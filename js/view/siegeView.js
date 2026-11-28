@@ -1,9 +1,18 @@
 /**
- * 責務: 攻城兵器の絵を戦闘の段に描く（足元を軸にした傾き・下へのずれ・濃さの見た目つき。敵の入りの横のずれも合わせる）。
+ * 責務: 攻城兵器の絵を戦闘の段に描く（足元を軸にした傾き・下へのずれ・濃さの見た目つき。敵の入りの横のずれも合わせる）と、城へ飛ぶ石を描く。
  * 状態は変えず、ルール層・anim は実行時に import しない。
  */
 
 import { drawSpriteFit } from './spriteView.js';
+
+/** 飛ぶ石の半径（px）。試遊で決め直す。 */
+const STONE_RADIUS = 10;
+/** 飛ぶ石の塗りの色（灰色）。 */
+const STONE_FILL = '#9e9e9e';
+/** 飛ぶ石の縁の色（黒）。 */
+const STONE_STROKE = '#000000';
+/** 飛ぶ石の縁の太さ（px）。 */
+const STONE_LINE_WIDTH = 3;
 
 /**
  * 描く兵器の値。
@@ -43,5 +52,24 @@ export function drawSiegeEngine(ctx, battleLayout, typeId, siege, entrance) {
   if (tilt !== 0) ctx.rotate(tilt);
   ctx.globalAlpha *= alpha;
   drawSpriteFit(ctx, battleLayout.siegePlaces[typeId].sprite, { x: -rect.w / 2, y: -rect.h, w: rect.w, h: rect.h });
+  ctx.restore();
+}
+
+/**
+ * 城へ飛ぶ石（灰色の丸＋黒い縁）を描く。`siege` が null か、石が見えないときは何もしない。
+ * @param {CanvasRenderingContext2D} ctx 描画先
+ * @param {{ shot: { visible: boolean, x: number, y: number } }|null} siege 攻防の演出中の兵器の見た目（`BattleLook.siege`。なければ null）
+ * @returns {void}
+ */
+export function drawSiegeShot(ctx, siege) {
+  if (siege === null || !siege.shot.visible) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(siege.shot.x, siege.shot.y, STONE_RADIUS, 0, Math.PI * 2);
+  ctx.fillStyle = STONE_FILL;
+  ctx.fill();
+  ctx.lineWidth = STONE_LINE_WIDTH;
+  ctx.strokeStyle = STONE_STROKE;
+  ctx.stroke();
   ctx.restore();
 }

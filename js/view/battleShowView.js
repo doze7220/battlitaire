@@ -1,10 +1,11 @@
 /**
  * 責務: 攻防の演出中の最上段の描画の取りまとめ（揺らして段の中で切り抜く戦闘の段（倒れる絵・兵を渡す）・ヒットマーク・エフェクト、段の暗さと光、
- * 溜めを持つ敵のシールドの残りの数の数字・人数の表示・敵の回復の量・最上部の HP・敵の名前・「激昂」・TURN・金貨のゲージ・敵を倒したときの案内（「倒した！」・内訳・合計・出そろった後のタップの案内））。
+ * 攻城兵器の石・溜めを持つ敵のシールドの残りの数の数字・人数の表示・敵の回復の量・最上部の HP・敵の名前・「激昂」・TURN・金貨のゲージ・敵を倒したときの案内（「倒した！」・内訳・合計・出そろった後のタップの案内））。
  * 状態は変えず、ルール層・anim は実行時に import しない。
  */
 
 import { drawBattleStage } from './battleStageView.js';
+import { drawSiegeShot } from './siegeView.js';
 import { drawHitMarks } from './hitMarkView.js';
 import { drawImpactFx, drawStageOverlay } from './battleFxView.js';
 import { drawTroopCounter } from './troopCountView.js';
@@ -111,6 +112,8 @@ function drawEnemyHealPop(ctx, battleLayout, typeId, pop) {
  */
 export function drawBattleShow(ctx, battleLayout, game, result, look, tally) {
   const { area } = battleLayout;
+  // 兵器の体が見える間だけ、兵器の絵・予告の札・最上部のゲージを出す（壊れて・撃って消えた後は出さない）
+  const siege = look.siege !== null && look.siege.body.visible ? look.siege : null;
   ctx.save();
   ctx.beginPath();
   ctx.rect(area.x, area.y, area.w, area.h);
@@ -127,12 +130,14 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally) {
     countdown: game.attackCountdown(),
     pose: look.pose,
     troops: look.troops,
+    siege,
   });
   const figures = battleLayout.enemyFigures;
   if (Object.prototype.hasOwnProperty.call(figures, game.enemy.typeId)) {
     const spot = figures[game.enemy.typeId].shieldCount;
     if (spot !== null) drawShieldCount(ctx, spot, look.shieldCount);
   }
+  drawSiegeShot(ctx, look.siege);
   drawHitMarks(ctx, look.hitMarks);
   drawImpactFx(ctx, look.fx);
   ctx.restore();
@@ -146,6 +151,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally) {
     enemy: { name: game.enemy.name, hp: look.enemyHp, maxHp: game.enemy.maxHp },
     level: game.stageNumber,
     rage: game.enemyRage(),
+    siege: siege !== null ? { hp: siege.hp, maxHp: siege.maxHp } : null,
     coins: game.gauges[conv.gauge] ?? 0,
     coinConversion: conv,
   });

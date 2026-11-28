@@ -1,6 +1,6 @@
 /**
  * 攻防の演出全体の管理。時計を進め（ヒットストップ）、終わったか・次へ進んでよいか・HP が 0 になったか・直前の進みの間に起きたきっかけを答え、
- * 見た目の値（兵・ヒットマーク・倒れる絵・人数・盤面・エフェクト・姿勢）を作る。描画せず、ゲームの状態に触れない。
+ * 見た目の値（兵・ヒットマーク・倒れる絵・人数・盤面・エフェクト・姿勢・攻城兵器）を作る。描画せず、ゲームの状態に触れない。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -18,6 +18,7 @@ import { applyDent } from './figureDent.js';
 import { BattleFx } from './battleFx.js';
 import { chargeLevel } from './chargeShow.js';
 import { sampleFigurePose } from './enemyIdle.js';
+import { sampleSiege } from './siegeShow.js';
 
 /**
  * 描画用の見た目の値。
@@ -31,6 +32,7 @@ import { sampleFigurePose } from './enemyIdle.js';
  * @property {{attack: number, defense: number, heal: number}} troopCounts 攻撃・防御・修理の人数の表示値（人数 + 上振れ）
  * @property {{attack: number, defense: number, heal: number}} troopExtras 攻撃・防御・修理の上振れ（人数の表示値のうち精鋭の上振れの分。表示は後のタスク）
  * @property {number} shieldCount シールドの残りの数（剣が当たった時刻ごとに 1 ずつ減る。シールドを張らない体は 0。数字を出す絵だけが読む）
+ * @property {import('./siegeShow.js').SiegeBodyLook|null} siege 攻城兵器の見た目（兵器の HP の表示値・体の見た目・飛ぶ石。兵器がある攻防だけ。ない攻防は null。読むだけ。毎回同じ入れ物）
  * @property {number} castleHp 表示する城の HP
  * @property {number} enemyHp 表示する敵の HP
  * @property {{amount: number, alpha: number}|null} enemyHealPop 敵の回復の量の浮き出し（なければ null）
@@ -80,6 +82,17 @@ export class BattleDirector {
     this.fx = new BattleFx(timeline);
     /** @type {import('./chargeShow.js').ChargePoseLook} 絵の姿勢の入れ物（ための姿勢に待機の伸び縮みと、へこむ敵のへこみを重ねる） */
     this.pose = { tilt: 0, scaleX: 1, scaleY: 1 };
+    /** @type {import('./siegeShow.js').SiegeBodyLook|null} 攻城兵器の見た目の入れ物（兵器がない攻防は null） */
+    this.siege = timeline.siege.present
+      ? {
+          hp: timeline.siege.hpStart,
+          maxHp: timeline.siege.maxHp,
+          power: timeline.siege.power,
+          turnsLeft: timeline.siege.turnsLeft,
+          body: { visible: true, dy: 0, tilt: 0, alpha: 1 },
+          shot: { visible: false, x: 0, y: 0 },
+        }
+      : null;
     this.sampleLooks();
   }
 
@@ -100,6 +113,7 @@ export class BattleDirector {
       this.pose,
     );
     applyDent(this.timeline.body.dents, this.clock, enemyFigureFallAt(this.timeline.body), this.pose);
+    if (this.siege !== null) sampleSiege(this.timeline.siege, this.clock, this.siege);
   }
 
   /**
@@ -182,6 +196,7 @@ export class BattleDirector {
       fx: this.fx.impacts,
       stage: this.fx.stage,
       pose: this.pose,
+      siege: this.siege,
       troopCounts: sampleTroopCounts(tl.troopCounter, this.clock),
       troopExtras: sampleTroopExtras(tl.troopCounter, this.clock),
       shieldCount: shieldCountAt(tl.body, this.clock),

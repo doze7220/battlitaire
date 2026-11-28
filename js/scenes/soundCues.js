@@ -34,6 +34,8 @@ export const BATTLE_CUE_SE = Object.freeze({
   burn: 'discard',
   strikeBlock: 'block',
   strikeCastle: 'castleHit',
+  siegeHit: 'enemyHit',
+  siegeFire: 'giantAttack',
 });
 
 /**
@@ -188,7 +190,7 @@ export function battleCueSeName(type, enemyTypeId, variant) {
  * @type {ReadonlySet<string>}
  */
 export const HIT_CUE_TYPES = Object.freeze(
-  new Set(['block', 'enemyBlock', 'shieldBlock', 'castleHit', 'enemyHit', 'strikeBlock', 'strikeCastle']),
+  new Set(['block', 'enemyBlock', 'shieldBlock', 'castleHit', 'enemyHit', 'strikeBlock', 'strikeCastle', 'siegeHit']),
 );
 
 /**
