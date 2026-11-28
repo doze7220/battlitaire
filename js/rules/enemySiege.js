@@ -1,5 +1,5 @@
 /**
- * 責務: 攻城兵器（敵の HP とは別の HP を持ち、発動までに壊さないと盾で防げない大ダメージを城に与えるもの）を持つ敵だけの純粋な計算（持つか・状態・ターンの始まりの数えと出す・威力・攻防の入力と結果の扱い）。
+ * 責務: 攻城兵器（敵の HP とは別の HP を持ち、発動までに壊さないと盾で防げない大ダメージを城に与えるもの）を持つ敵だけの純粋な計算（持つか・状態・ターンの始まりの数えと出す・威力・攻防の入力と結果の扱い・中断データの形の確かめ）。
  * 持つかは設定の `siege` の有無で決め、敵の識別子では分岐しない。渡された乱数だけを使う（ルール層）。
  */
 
@@ -215,4 +215,49 @@ export function siegeAfterBattle(spec, siege, calc, random) {
     return { engine: null, untilNext: rollAmount(config.interval, random) };
   }
   return { engine: { ...siege.engine, hp: result.hp }, untilNext: null };
+}
+
+/**
+ * 中断データの敵の兵器の状態 `siege` の形が正しいか（どんな値でも例外を投げない。設定の数値とは比べない）。
+ * - 兵器を持たない敵: `siege === null`。
+ * - 持つ敵: プレーンなオブジェクトで、`engine` は null か `{ hp（1 以上・maxHp 以下の整数）, maxHp（整数）, basePower（0 以上の整数）, turnsLeft（0 以上の整数）, arrived（真偽値） }` ちょうどこの 5 つのキー、`untilNext` は null か 0 以上の整数（兵器があるときは null）。余分なキーがあれば false。
+ * @param {{ siege?: unknown }} spec 敵の種類の設定
+ * @param {unknown} siege 中断データの兵器の状態
+ * @returns {boolean} 形が合えば true
+ */
+export function isSiegeShape(spec, siege) {
+  try {
+    if (!hasSiege(spec)) return siege === null;
+    if (!isPlainObject(siege) || Object.keys(siege).length !== 2) return false;
+    const { engine, untilNext } = /** @type {{ engine?: unknown, untilNext?: unknown }} */ (siege);
+    if (!Object.prototype.hasOwnProperty.call(siege, 'engine') || !Object.prototype.hasOwnProperty.call(siege, 'untilNext')) return false;
+    if (untilNext !== null && !(Number.isInteger(untilNext) && /** @type {number} */ (untilNext) >= 0)) return false;
+    if (engine === null) return true;
+    if (untilNext !== null || !isPlainObject(engine)) return false;
+    const keys = Object.keys(engine);
+    if (keys.length !== 5 || !['hp', 'maxHp', 'basePower', 'turnsLeft', 'arrived'].every((key) => keys.includes(key))) return false;
+    const e = /** @type {Record<string, unknown>} */ (engine);
+    const intFrom = (/** @type {unknown} */ v, /** @type {number} */ min) => Number.isInteger(v) && /** @type {number} */ (v) >= min;
+    return (
+      intFrom(e.hp, 1) &&
+      intFrom(e.maxHp, 0) &&
+      /** @type {number} */ (e.hp) <= /** @type {number} */ (e.maxHp) &&
+      intFrom(e.basePower, 0) &&
+      intFrom(e.turnsLeft, 0) &&
+      typeof e.arrived === 'boolean'
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 値がプレーンなオブジェクト（`null`・配列・クラスのインスタンスでない）か。
+ * @param {unknown} value 調べる値
+ * @returns {boolean} プレーンなオブジェクトなら true
+ */
+function isPlainObject(value) {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
 }
