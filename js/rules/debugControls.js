@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・持ち越した溜めの操作・強化の取る（上限で止まる）・すべて外す・3択を出す）と問い合わせ。
+ * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・持ち越した溜めの操作・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す）と問い合わせ。
  * 段取り中だけ効き、行動の回数は使わない（ルール層）。
  */
 
@@ -9,6 +9,7 @@ import { intentChoiceIds, planChosenIntent, chosenIntentOf } from './debugIntent
 import { ENEMY_SITUATIONS, enemySituationOf, partsWithTotal, zeroPart } from './enemyParts.js';
 import { intentWithMinions, hasMinions } from './enemySplit.js';
 import { carriesDefense, intentWithStock } from './enemyStock.js';
+import { hasSiege, spawnSiegeEngine } from './enemySiege.js';
 import { clearEliteOf } from './elites.js';
 import { upgradeIds, takeUpgrade, clearUpgrades, fixedUpgradeValue, isUpgradeCapped, takenUpgradeList } from './upgrades.js';
 
@@ -341,6 +342,50 @@ export function clearEnemyStock(game) {
   if (!carriesDefense(spec)) return false;
   if (!(game.enemy.defenseStock > 0)) return false;
   setEnemyStock(game, spec, 0);
+  return true;
+}
+
+/**
+ * 兵器を出す。段取り中で、攻城兵器を持つ敵（`hasSiege(spec)`）で、敵の HP が 0 より大きく、兵器がないときだけ、
+ * 今のターンに兵器を出す（`spawnSiegeEngine`。出てから撃つまでのターンの抽選に `game.random` を 1 回。`untilNext` は null）。行動の回数・HP・予告は触らない。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @returns {boolean} 出したら true（条件外・兵器を持たない敵・兵器がすでにあるなら false）
+ */
+export function spawnEnemySiege(game) {
+  if (!isPlanning(game)) return false;
+  const spec = enemySpecOf(game.config, game.enemy.typeId);
+  if (!hasSiege(spec)) return false;
+  if (!(game.enemy.hp > 0)) return false;
+  const siege = game.enemy.siege ?? null;
+  if (siege === null || siege.engine !== null) return false;
+  game.enemy.siege = { engine: spawnSiegeEngine(spec, game.stageBonus(), game.random), untilNext: null };
+  return true;
+}
+
+/**
+ * 今の兵器をこのターンに発動する（撃つまでのターンを 0 にする。威力は今のターンの激昂の倍率で求め直る）。
+ * 段取り中で、兵器があり、撃つまでのターンが 1 以上のときだけ。行動の回数・乱数・HP・予告は触らない。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @returns {boolean} 変えたら true（条件外・兵器がない・もう発動するターンなら false）
+ */
+export function fireEnemySiegeNow(game) {
+  if (!isPlanning(game)) return false;
+  const engine = game.enemy.siege?.engine ?? null;
+  if (engine === null || !(engine.turnsLeft > 0)) return false;
+  engine.turnsLeft = 0;
+  return true;
+}
+
+/**
+ * 今の兵器の HP を 1 にする。段取り中で、兵器があり、HP が 1 より大きいときだけ。行動の回数・乱数・予告は触らない。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @returns {boolean} 変えたら true（条件外・兵器がない・もう 1 なら false）
+ */
+export function setEnemySiegeHpToOne(game) {
+  if (!isPlanning(game)) return false;
+  const engine = game.enemy.siege?.engine ?? null;
+  if (engine === null || !(engine.hp > 1)) return false;
+  engine.hp = 1;
   return true;
 }
 

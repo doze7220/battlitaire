@@ -1,10 +1,11 @@
 /**
- * 責務: DEBUG タブで変えられるルールの値の項目の表（RULE_ITEMS）を、`RULES` の形から城・★の抽選・激昂と敵の種類・行動の決まりの種類・分裂（子を持つ敵）ごとに組み立てて持つ。
+ * 責務: DEBUG タブで変えられるルールの値の項目の表（RULE_ITEMS）を、`RULES` の形から城・★の抽選・激昂と敵の種類・行動の決まりの種類・分裂（子を持つ敵）・攻城兵器（兵器を持つ敵）ごとに組み立てて持つ。
  * 状態を持たない純粋な表と引く関数（ルール層）。
  */
 
 import { RULES } from './config.js';
 import { enemyTypeIds } from './enemyTypes.js';
+import { hasSiege } from './enemySiege.js';
 import { unitPointsOf } from './unitPoints.js';
 
 /**
@@ -12,9 +13,9 @@ import { unitPointsOf } from './unitPoints.js';
  * @typedef {Object} RuleItem
  * @property {string} id 識別子（例 'castle.maxHp'、'goblins.attack.min'）。
  * @property {string} group 組（'castle'・'stageStars'（★の抽選）・'rage'（激昂）か敵の種類の識別子）。
- * @property {string} kind 値の種類（'castleMaxHp'|'enemyMaxHp'|'defense'|'amount'|'chance'|'percent'|'risePercent'|'rageTurn'|'rageStep'|'cycleLength'|'burn'|'chargeTurns'|'confuseTurns'|'fortifyTurns'|'fortifyCount'。'fortifyTurns' は防御を取る間隔のターン数（1 以上の整数）、'fortifyCount' は身をかがめるまでに防御を取る回数（1 以上の整数）、'percent' は 0〜100 の整数の百分率、'risePercent' は★の抽選の1ステージごとに上がる確率の量（0〜100 の整数の百分率）、'rageTurn' は激昂の始まる戦闘のターン（1 以上の整数）、'rageStep' は激昂の1ターンごとに上がる倍率の量（0 以上の整数の百分率））。
+ * @property {string} kind 値の種類（'castleMaxHp'|'enemyMaxHp'|'defense'|'amount'|'chance'|'percent'|'risePercent'|'rageTurn'|'rageStep'|'cycleLength'|'burn'|'chargeTurns'|'confuseTurns'|'fortifyTurns'|'fortifyCount'|'siegeHp'|'siegePower'|'siegeTurns'。'siegeHp'・'siegePower' は攻城兵器の HP・威力（1 以上の整数）、'siegeTurns' は兵器のターン数（1 以上の整数）、'fortifyTurns' は防御を取る間隔のターン数（1 以上の整数）、'fortifyCount' は身をかがめるまでに防御を取る回数（1 以上の整数）、'percent' は 0〜100 の整数の百分率、'risePercent' は★の抽選の1ステージごとに上がる確率の量（0〜100 の整数の百分率）、'rageTurn' は激昂の始まる戦闘のターン（1 以上の整数）、'rageStep' は激昂の1ターンごとに上がる倍率の量（0 以上の整数の百分率））。
  * @property {string} name 項目の名前の識別子（DEBUG タブが文字を引く）。
- * @property {string} timing 今の敵（城・★の抽選）のときに効く時期（'now'|'nextIntent'|'nextCycle'|'nextCharge'|'nextConfuse'|'nextFortify'|'nextTackle'|'nextBattle'|'nextStage'）。
+ * @property {string} timing 今の敵（城・★の抽選）のときに効く時期（'now'|'nextIntent'|'nextCycle'|'nextCharge'|'nextConfuse'|'nextFortify'|'nextTackle'|'nextBattle'|'nextStage'|'nextSiege'（次の兵器から）|'siegeGone'（兵器がなくなってから）|'onAppear'）。
  * @property {string|null} pairId 最小と最大の組の相手の id（組でなければ null）。
  * @property {'min'|'max'|null} side 組の中で自分が最小か最大か（組でなければ null）。
  * @property {(config: any) => number} get 設定から値を読む。
@@ -171,6 +172,28 @@ function defenseItems(typeId, spec, unit) {
 }
 
 /**
+ * 敵の攻城兵器の項目（兵器の HP・威力・最初の兵器のターン・次の兵器までのターン・出てから撃つまでのターン）を作る。攻城兵器を持つ敵（`hasSiege(spec)`）だけ。
+ * @param {string} typeId 敵の種類の識別子
+ * @param {any} spec 敵の設定
+ * @returns {Readonly<RuleItem>[]} [HP, 威力, 最初の兵器のターン 最小・最大, 次の兵器まで 最小・最大, 撃つまで 最小・最大] の 8 本。持たない敵は空
+ */
+function siegeItems(typeId, spec) {
+  if (!hasSiege(spec)) return [];
+  return [
+    item(`${typeId}.siege.hp`, typeId, 'siegeHp', 'siegeHp', 'nextSiege', null, null,
+      (c) => c.enemies[typeId].siege.hp, (c, v) => { c.enemies[typeId].siege.hp = v; }),
+    item(`${typeId}.siege.power`, typeId, 'siegePower', 'siegePower', 'nextSiege', null, null,
+      (c) => c.enemies[typeId].siege.power, (c, v) => { c.enemies[typeId].siege.power = v; }),
+    ...rangeItems(`${typeId}.siege.firstTurn`, typeId, 'siegeFirstTurn', 'siegeTurns',
+      (c) => c.enemies[typeId].siege.firstTurn, null, 'onAppear'),
+    ...rangeItems(`${typeId}.siege.interval`, typeId, 'siegeInterval', 'siegeTurns',
+      (c) => c.enemies[typeId].siege.interval, null, 'siegeGone'),
+    ...rangeItems(`${typeId}.siege.fuse`, typeId, 'siegeFuse', 'siegeTurns',
+      (c) => c.enemies[typeId].siege.fuse, null, 'nextSiege'),
+  ];
+}
+
+/**
  * 敵の分裂の項目（子が生まれる割合）を作る。分裂を持つ敵（`split` を持つ敵）だけ。
  * @param {string} typeId 敵の種類の識別子
  * @param {any} spec 敵の設定
@@ -234,6 +257,7 @@ function buildItems(rules) {
       ...build(typeId, behavior, unit),
       ...splitItems(typeId, rules.enemies[typeId]),
       ...defenseItems(typeId, rules.enemies[typeId], unit),
+      ...siegeItems(typeId, rules.enemies[typeId]),
     );
   }
   return items;

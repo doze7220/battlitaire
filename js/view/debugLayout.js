@@ -81,7 +81,8 @@ const ENEMY_COLS = 2;
  * `upgradeAddButtons`（強化の種類ごとの「取る」。1段に `UPGRADE_COLS` 個ずつ。今は1つずつで幅は全幅）は敵の HP の下。
  * `enemyPartButtons`（子を 0 にする・親を 0 にする。半分の幅2つ）は敵の HP の「1 にする」「満タンにする」の下、
  * `enemyMinionButtons`（子スライム +5・子スライムを 0 にする。半分の幅2つ）はその下、
- * `enemyStockButtons`（溜め +5・溜めを 0 にする。半分の幅2つ）はさらにその下で、強化以降は3段ぶん下がる。
+ * `enemyStockButtons`（溜め +5・溜めを 0 にする。半分の幅2つ）はさらにその下、
+ * `enemySiegeButtons`（兵器を出す・このターン発動にする＝1段目の半分の幅2つ、兵器の HP を 1 にする＝2段目の左の半分）はその下で、強化以降は5段ぶん下がる。
  * `lineupLabel`・`lineupRows`（`LINEUP_ROWS` 行・行の間は空けない・全幅）はステージを移るボタンの下の先の並びの一覧で、
  * 敵の見出し以降はその分だけ下がる。
  * `ruleTop` はルールの値の並びの始まりの y。
@@ -99,6 +100,7 @@ const ENEMY_COLS = 2;
  *   enemyPartButtons: Readonly<{ child: object, parent: object }>,
  *   enemyMinionButtons: Readonly<{ add: object, clear: object }>,
  *   enemyStockButtons: Readonly<{ add: object, clear: object }>,
+ *   enemySiegeButtons: Readonly<{ spawn: object, fire: object, hpOne: object }>,
  *   upgradeLabel: object, upgradeButtons: Readonly<{ offer: object, clear: object }>,
  *   upgradeAddButtons: ReadonlyArray<object>,
  *   fpsCheckbox: object, fpsValue: object, bakeCheckbox: object,
@@ -146,8 +148,12 @@ export function createDebugLayout(enemyCount, upgradeCount) {
   const enemyMinionButtonsY = enemyPartButtonsY + BUTTON_H + GAP;
   /** 溜め +5・溜めを 0 にするボタンの y（子・亡者のボタンの下）。 */
   const enemyStockButtonsY = enemyMinionButtonsY + BUTTON_H + GAP;
+  /** 兵器のボタン（兵器を出す・このターン発動にする。2段目に兵器の HP を 1 にする）の1段目の y（溜めのボタンの下）。 */
+  const enemySiegeButtonsY = enemyStockButtonsY + BUTTON_H + GAP;
+  /** 兵器のボタンの2段目の y。 */
+  const enemySiegeButtons2Y = enemySiegeButtonsY + BUTTON_H + GAP;
   /** 強化の見出しの y。 */
-  const upgradeLabelY = enemyStockButtonsY + BUTTON_H + GAP;
+  const upgradeLabelY = enemySiegeButtons2Y + BUTTON_H + GAP;
   /** 3択を出す・すべて外すボタンの y（見出しのすぐ下）。 */
   const upgradeButtonsY = upgradeLabelY + LABEL_H;
   /** 強化の「取る」ボタンの最初の段の y。 */
@@ -211,6 +217,11 @@ export function createDebugLayout(enemyCount, upgradeCount) {
     enemyStockButtons: Object.freeze({
       add: rect(enemyStockButtonsY, BUTTON_H, 0, HALF_W),
       clear: rect(enemyStockButtonsY, BUTTON_H, HALF_W + BUTTON_GAP, HALF_W),
+    }),
+    enemySiegeButtons: Object.freeze({
+      spawn: rect(enemySiegeButtonsY, BUTTON_H, 0, HALF_W),
+      fire: rect(enemySiegeButtonsY, BUTTON_H, HALF_W + BUTTON_GAP, HALF_W),
+      hpOne: rect(enemySiegeButtons2Y, BUTTON_H, 0, HALF_W),
     }),
     upgradeLabel: rect(upgradeLabelY, LABEL_H),
     upgradeButtons: Object.freeze({

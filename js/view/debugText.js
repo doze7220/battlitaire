@@ -1,6 +1,6 @@
 /**
  * 責務: DEBUG タブの文字を凍結した定数で持ち、ステージを移るボタン・次の行動の選択肢・HP・FPS・
- * 強化のボタン・子・亡者のボタン・溜めのボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
+ * 強化のボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
  */
 
 /**
@@ -11,6 +11,7 @@
  *   stage: string, enemy: string, intent: string, noChoice: string, battleTurn: string,
  *   castleHp: string, enemyHp: string, hpToOne: string, hpToFull: string,
  *   childToZero: string, parentToZero: string, minionClear: string, stockClear: string,
+ *   siegeSpawn: string, siegeFire: string, siegeHpOne: string,
  *   upgrades: string, upgradeOffer: string, upgradeClear: string,
  *   fpsVisible: string, fps: string, bakedDrawing: string,
  *   rulesReset: string, lineup: string, lineupCurrent: string, lineupOther: string
@@ -34,6 +35,9 @@ export const DEBUG_TEXT = Object.freeze({
   parentToZero: '親を 0 にする',
   minionClear: '子・亡者を 0 にする',
   stockClear: '溜めを 0 にする',
+  siegeSpawn: '兵器を出す',
+  siegeFire: 'このターン発動にする',
+  siegeHpOne: '兵器の HP を 1 にする',
   upgrades: '強化',
   upgradeOffer: '3択を出す',
   upgradeClear: '強化をすべて外す',
@@ -115,6 +119,14 @@ export const RULE_ITEM_TEXT = Object.freeze({
   riseStar2: '★2 の上がる量',
   rageFromTurn: '激昂の始まるターン',
   rageStepPercent: '激昂の上がる量',
+  siegeHp: '兵器の HP',
+  siegePower: '兵器の威力',
+  siegeFirstTurnMin: '最初の兵器のターン 最小',
+  siegeFirstTurnMax: '最初の兵器のターン 最大',
+  siegeIntervalMin: '次の兵器までのターン 最小',
+  siegeIntervalMax: '次の兵器までのターン 最大',
+  siegeFuseMin: '出てから撃つまで 最小',
+  siegeFuseMax: '出てから撃つまで 最大',
 });
 
 /**
@@ -151,6 +163,8 @@ export const RULE_TIMING_TEXT = Object.freeze({
   nextBattle: '次の攻防から',
   nextStage: '次のステージから',
   onAppear: '出てきたときから',
+  nextSiege: '次の兵器から',
+  siegeGone: '兵器がなくなってから',
 });
 
 /**

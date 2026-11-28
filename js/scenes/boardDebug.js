@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面のデバッグの口。ルール層のデバッグ用の操作（ルールの値を含む）を呼び、段取りの間の兵の数・戦闘の曲・
+ * 責務: 盤面のデバッグの口。ルール層のデバッグ用の操作（ルールの値・攻城兵器を含む）を呼び、段取りの間の兵の数・戦闘の曲・
  * ステージの始まりの印を合わせ、DEBUG タブが読む値を答える（Scene を継承しない）。
  */
 import {
@@ -19,6 +19,9 @@ import {
   clearEnemyMinions,
   addEnemyStock,
   clearEnemyStock,
+  spawnEnemySiege,
+  fireEnemySiegeNow,
+  setEnemySiegeHpToOne,
   setBattleTurn,
   upgradeChoices,
   addUpgrade,
@@ -327,6 +330,27 @@ export class BoardDebug {
    */
   clearEnemyStock() {
     clearEnemyStock(this.game);
+  }
+
+  /**
+   * 敵に攻城兵器を出す（今のターンに。兵器を持たない敵・兵器がすでにあるときは何もしない）。見た目は描くときにルール層を読んで合う。
+   */
+  spawnEnemySiege() {
+    spawnEnemySiege(this.game);
+  }
+
+  /**
+   * 今の兵器をこのターンに発動する（兵器がない・もう発動するターンなら何もしない）。
+   */
+  fireEnemySiegeNow() {
+    fireEnemySiegeNow(this.game);
+  }
+
+  /**
+   * 今の兵器の HP を 1 にする（兵器がない・もう 1 なら何もしない）。
+   */
+  setEnemySiegeHpToOne() {
+    setEnemySiegeHpToOne(this.game);
   }
 
   /**

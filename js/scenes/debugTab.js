@@ -213,6 +213,22 @@ function buildDebugTab(debug, tab, close) {
     onPress: () => debug.clearEnemyStock(),
   });
 
+  area.addButton({
+    ...layout.enemySiegeButtons.spawn,
+    label: DEBUG_TEXT.siegeSpawn,
+    onPress: () => debug.spawnEnemySiege(),
+  });
+  area.addButton({
+    ...layout.enemySiegeButtons.fire,
+    label: DEBUG_TEXT.siegeFire,
+    onPress: () => debug.fireEnemySiegeNow(),
+  });
+  area.addButton({
+    ...layout.enemySiegeButtons.hpOne,
+    label: DEBUG_TEXT.siegeHpOne,
+    onPress: () => debug.setEnemySiegeHpToOne(),
+  });
+
   area.addValue({ ...layout.upgradeLabel, label: DEBUG_TEXT.upgrades, read: () => '' });
   area.addButton({
     ...layout.upgradeButtons.offer,
