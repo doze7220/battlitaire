@@ -1,12 +1,13 @@
 /**
  * 攻防の前の値の写しと、攻防の出来事の並びから演出の段の並びを組み立てる。
- * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（子の段は minionShow.js）も付ける。
+ * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（子の段は minionShow.js）・兵器の段（siegeShow.js）も付ける。
  * ルールの判定や計算はせず、描画も状態の変更も行わない。
  */
 
 import { insertDashSteps } from './dashSteps.js';
 import { minionAttackSteps } from './minionShow.js';
 import { enemyAttackShow, enemyDefenseShow, hasChargeShow, isHeavyAttack } from './enemyShows.js';
+import { siegeStepsOf } from './siegeShow.js';
 
 /**
  * 攻防の前の値の写し。
@@ -24,15 +25,17 @@ import { enemyAttackShow, enemyDefenseShow, hasChargeShow, isHeavyAttack } from 
  * @property {number} heal 攻防の前の修理ゲージの値（修理の兵のポイントの合計 = 人数 + 精鋭の上振れ）
  * @property {Object<string, {count: number, extra: number}>} elites 攻防の前のゲージごとの精鋭の数と上振れ（`game.eliteBoost()` の写し）
  * @property {Array<Array<*>>} columns 攻防の前の列ごとのカードの並びの写し（[0] が一番下）
+ * @property {{hp: number, maxHp: number, power: number, turnsLeft: number, arrived: boolean}|null} siege 攻防の前の攻城兵器の値（`game.siegeEngine()`。兵器がなければ null）
  */
 
 /**
  * 演出の1段。
  * @typedef {Object} BattleStep
- * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'minionSpawn'|'heal'|'enemyHeal'|'burn'|'charge'|'dash'|'dashBack'} type 段の種類
+ * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'minionSpawn'|'heal'|'enemyHeal'|'burn'|'charge'|'dash'|'dashBack'|'siegeHit'|'siegeFire'} type 段の種類
  * @property {'parent'|'child'} [part] `enemyHit` のみ: 当たる先（出来事 `enemyDamage` に `parts` があるときだけ付く）
  * @property {number} amount 量（`form`・`charge` は 0、`burn` は燃える枚数、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数）
- * @property {boolean} [heavy] 敵の攻撃の段（`enemyMarch`・`block`・`castleHit`・`strikeBlock`・`strikeCastle`）のみ: 大きな一撃なら true（そうでなければ付けない）
+ * @property {boolean} [heavy] 敵の攻撃の段（`enemyMarch`・`block`・`castleHit`・`strikeBlock`・`strikeCastle`）と兵器の撃つ段（`siegeFire`）のみ: 大きな一撃なら true（そうでなければ付けない）
+ * @property {boolean} [breaks] `siegeHit` のみ: この当たりで兵器が壊れるなら true（出来事に `siegeBreak` があるときだけ付く）
  * @property {Array<{columnIndex: number, cardIndex: number, card: *}>} [burns] `burn` のみ: 燃える札の並び（燃える順）
  * @property {number} [enemyGuards] `form` のみ: 現れる敵の守りの数
  * @property {number} [pairs] `enemyMarch` のみ: 防御の兵と相打ちで消し合うポイントの量（`block` の量から子の分を引いたもの。1体1ポイントなら組の数。なければ 0）。`minionMarch` のみ: 盾の兵と相打ちになる子の数（`block.minions`）。`march` のみ: 敵の守りと相打ちで消し合うポイントの量（`enemyBlock` の量。なければ 0）
@@ -45,7 +48,7 @@ import { enemyAttackShow, enemyDefenseShow, hasChargeShow, isHeavyAttack } from 
  */
 
 /** 「自軍の突撃」を、その直前に差し込む出来事の種類。 */
-const MARCH_BEFORE = new Set(['enemyBlock', 'enemyDamage', 'heal']);
+const MARCH_BEFORE = new Set(['enemyBlock', 'enemyDamage', 'heal', 'siegeHit', 'siegeFire']);
 
 /** 出来事の種類から、量をそのまま持つ段の種類への対応。 */
 const EVENT_TO_STEP = {
@@ -84,12 +87,13 @@ export function snapshotBattle(game) {
     heal: game.gauges.heal ?? 0,
     elites: game.eliteBoost(),
     columns: game.columns.map((col) => col.slice()),
+    siege: game.siegeEngine(),
   };
 }
 
 /**
  * 攻防の出来事の並びから、演出の段の並びを組み立てる。
- * `lose` に来たらそこで読むのをやめる。量が 0 の段は作らない。攻撃の見せ方が駆け寄りを持つときは、最後に駆け寄り・戻りの段を差し込む。
+ * `lose` に来たらそこで読むのをやめる。量が 0 の段は作らない。兵器の出来事（`siegeHit`・`siegeFire`。`siegeBreak` は `siegeHit` の `breaks` に写す）は `siegeStepsOf` で段にする。攻撃の見せ方が駆け寄りを持つときは、最後に駆け寄り・戻りの段を差し込む。
  * @param {import('../rules/Game.js').BattleResult} result 攻防の結果
  * @param {BattleSnapshot} before 攻防の前の値
  * @returns {BattleStep[]} 段の並び
@@ -168,6 +172,11 @@ export function buildBattleSteps(result, before) {
       for (const damage of event.parts) {
         if (damage.amount > 0) steps.push({ type: 'enemyHit', amount: damage.amount, part: damage.part });
       }
+      continue;
+    }
+    const siegeSteps = siegeStepsOf(event, events);
+    if (siegeSteps !== null) {
+      steps.push(...siegeSteps);
       continue;
     }
     const stepType = EVENT_TO_STEP[event.type];

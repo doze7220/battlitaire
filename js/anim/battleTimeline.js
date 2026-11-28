@@ -1,6 +1,6 @@
 /**
  * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・浮き出し・燃える札・音のきっかけの時刻を組み立てて時間割にする。
- * きっかけの時刻の式はここだけにある。描画も状態の変更も行わない。待っていた自軍の兵・子の引き継ぎと、亡者に変わる兵（raiseShow.js）の段ごとの呼び出しも行う。
+ * きっかけの時刻の式はここだけにある。描画も状態の変更も行わない。待っていた自軍の兵・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）の段ごとの呼び出しも行う。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -32,6 +32,7 @@ import { createImpactLog, recordStepImpacts, watchStep } from './impactLog.js';
 import { battleFxEnd } from './battleFx.js';
 import { checkWaitingMinions, hatchMinions, marchMinions, placeWaitingMinions } from './minionShow.js';
 import { raiseFallen, watchRaise } from './raiseShow.js';
+import { addSiegeFire, addSiegeHit, breakSiegeAt, createSiegeBody, siegeBodyEnd } from './siegeShow.js';
 
 /**
  * 時刻つきの段。BattleStep に start・end（ms）と、音のきっかけの時刻 cueTimes（絶対時刻 ms。なければ空）を足したもの。
@@ -49,6 +50,7 @@ import { raiseFallen, watchRaise } from './raiseShow.js';
  * @property {import('./popTrack.js').PopTrack[]} enemyHealPops 敵の回復の量の浮き出し
  * @property {import('./burnTrack.js').BurnTrack[]} burns 燃える札の記録（なければ空）
  * @property {import('./enemyBody.js').EnemyBody} body 敵の体（群れ・シールド・倒れる絵）の記録
+ * @property {import('./siegeShow.js').SiegeBody} siege 攻城兵器の体の記録（兵器がなければ `present: false` の空の記録）
  * @property {import('./hitMarks.js').HitMarkList} hitMarks ヒットマークの記録
  * @property {import('./impactLog.js').ImpactLog} impacts 当たりの記録（時刻・位置・種類・大きな一撃か・段の番号）
  * @property {number} castleHpStart 城の HP の表示値の初期値
@@ -67,6 +69,7 @@ import { raiseFallen, watchRaise } from './raiseShow.js';
  * @property {number} enemyShown 敵の HP の今の表示値
  * @property {import('./burnTrack.js').BurnTrack[]} burns 燃える札の記録
  * @property {import('./enemyBody.js').EnemyBody|null} body 敵の体（名簿の用意の後に作る）
+ * @property {import('./siegeShow.js').SiegeBody|null} siege 攻城兵器の体（名簿の用意の後に作る）
  * @property {import('./hitMarks.js').HitMarkList} hitMarks ヒットマークの記録
  * @property {import('./impactLog.js').ImpactLog} impacts 当たりの記録
  * @property {string} typeId 敵の種類の識別子
@@ -213,7 +216,7 @@ function addCastleHit(state, step, t) {
 
 /**
  * 攻撃の兵が敵に当たって（精鋭は自分のポイントを1回で使い）、敵の HP の表示が減る段。HP の表示は当たるたびにその当たりのポイントだけ減る。きっかけは当たりごと。
- * HP の表示が 0 になる時刻に、敵の体の倒れる動きを記録する。
+ * HP の表示が 0 になる時刻に、敵の体の倒れる動きを記録し、残っている攻城兵器も崩れ始める（撃たない）。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）
@@ -222,7 +225,10 @@ function addCastleHit(state, step, t) {
 function addEnemyHit(state, step, t) {
   const hits = hitEnemyBody(state.body, state.roster, step.amount, t, state.enemyShown, step.part ?? null);
   const d = dropEnemyHpByHits(state, step.amount, hits, t);
-  if (isEnemyFigureDown(state.body, state.enemyShown)) defeatEnemyBody(state.body, t + d);
+  if (isEnemyFigureDown(state.body, state.enemyShown)) {
+    defeatEnemyBody(state.body, t + d);
+    breakSiegeAt(state.siege, t + d);
+  }
   return d;
 }
 
@@ -398,6 +404,31 @@ function addDashBack(state, step, t) {
 }
 
 /**
+ * 剣が攻城兵器に当たる段。当たりごとに兵器の HP の表示値が減る（式は `siegeShow.js`）。きっかけは当たりごとの時刻。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {import('./battleSteps.js').BattleStep} step 段
+ * @param {number} t 開始時刻（ms）
+ * @returns {number} 段の長さ（ms）
+ */
+function addSiegeHitStep(state, step, t) {
+  const { duration, cueTimes } = addSiegeHit(state.siege, state.roster, step, t);
+  state.cueTimes.push(...cueTimes);
+  return duration;
+}
+
+/**
+ * 攻城兵器が撃つ段。石が城へ飛んで着いた時刻から、城の HP の表示値が量だけ減る（`dropHp`。きっかけは着いた時刻）。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {import('./battleSteps.js').BattleStep} step 段
+ * @param {number} t 開始時刻（ms）
+ * @returns {number} 段の長さ（ms）
+ */
+function addSiegeFireStep(state, step, t) {
+  const arrival = addSiegeFire(state.siege, state.hitMarks, state.roster.layout.castleHitArea, t);
+  return dropHp(state, 'castle', step.amount, [arrival], t);
+}
+
+/**
  * 段の種類ごとの組み立て。段の開始時刻を受け取り、段の長さを返す（きっかけの時刻は `state.cueTimes` に足す）。
  * @type {Object<string, (state: BuildState, step: import('./battleSteps.js').BattleStep, t: number) => number>}
  */
@@ -414,6 +445,8 @@ const STEP_BUILDERS = {
   enemyBlock: (state, step, t) => addClash(state, 'attack', step.amount, t),
   shieldBlock: addShieldBlock,
   enemyHit: addEnemyHit,
+  siegeHit: addSiegeHitStep,
+  siegeFire: addSiegeFireStep,
   heal: addHeal,
   enemyHeal: addEnemyHeal,
   burn: addBurn,
@@ -447,6 +480,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     enemyShown: before.enemyHp,
     burns: [],
     body: null,
+    siege: null,
     hitMarks: createHitMarkList(),
     impacts: createImpactLog(),
     typeId: before.enemyTypeId,
@@ -474,6 +508,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     waitingTotal += waiting[kind];
   }
   state.body = createEnemyBody(state.roster, boardLayout.battle, before.enemyTypeId, before.enemyHp, before.enemyDefense, before.enemyMaxHp, before.enemyUnit, before.enemyParts);
+  state.siege = createSiegeBody(boardLayout.battle, before.enemyTypeId, before.siege ?? null);
   placeWaitingMinions(state.roster, before.enemyMinions);
   checkWaitingMinions(steps, before.enemyMinions);
   /** @type {TimedStep[]} */
@@ -511,7 +546,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
   let endTime = Math.max(stepEnd, rosterEndTime(state.roster), state.riseEnd);
   for (const track of state.enemyHealPops) endTime = Math.max(endTime, popTrackEnd(track));
   for (const burn of state.burns) endTime = Math.max(endTime, burn.tween.delay + burn.tween.duration);
-  endTime = Math.max(endTime, enemyBodyEnd(state.body), hitMarksEnd(state.hitMarks));
+  endTime = Math.max(endTime, enemyBodyEnd(state.body), siegeBodyEnd(state.siege), hitMarksEnd(state.hitMarks));
   endTime = Math.max(endTime, battleFxEnd(state.impacts, timed));
   return {
     steps: timed,
@@ -522,6 +557,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     enemyHealPops: state.enemyHealPops,
     burns: state.burns,
     body: state.body,
+    siege: state.siege,
     hitMarks: state.hitMarks,
     impacts: state.impacts,
     castleHpStart: before.castleHp,

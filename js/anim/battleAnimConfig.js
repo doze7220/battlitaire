@@ -1,5 +1,5 @@
 /**
- * 攻防の演出の設定（段・兵の動き・亡者が待つ場所へ歩く時間・弾かれて落ちる距離・燃える札・段取りの間・自動兵士と攻城兵器の現れ方・敵の側の兵・打撃・ヒットマークの時間と大きさ、
+ * 攻防の演出の設定（段・兵の動き・亡者が待つ場所へ歩く時間・弾かれて落ちる距離・燃える札・段取りの間・自動兵士と攻城兵器の現れ方・崩れ方・石の飛び方・敵の側の兵・打撃・ヒットマークの時間と大きさ、
  * 兵ごとの動きのずれ・攻撃の兵が当たる間隔、攻防のエフェクトの値・呼吸の深さと速さ・敵の絵の呼吸の深さと速さ）を1か所に凍結して持つ。これらの数値は、ほかのファイルに書かない。
  */
 
@@ -43,6 +43,11 @@
  * @property {number} autoTroopAppearMs 自動兵士が（ターンの始まりに）陣地の家へその場で濃くなって現れる時間（ms）。試遊で決め直す。
  * @property {number} siegeArriveMs 攻城兵器が（ターンの始まりに）上から落ちて濃くなって現れる時間（ms）。試遊で決め直す。
  * @property {number} siegeDropH 攻城兵器が現れるときに落ちてくる高さ（px。始めは足元よりこの分だけ上）。試遊で決め直す。
+ * @property {number} siegeBreakMs 攻城兵器が（壊れた・撃った・本体を倒したときに）傾いて沈みながら薄くなって消えるまでの時間（ms）。試遊で決め直す。
+ * @property {number} siegeBreakTilt 攻城兵器が崩れて消えるときの、足元を軸にした傾き（rad）。試遊で決め直す。
+ * @property {number} siegeBreakSink 攻城兵器が崩れて消えるときの、沈む量（px）。試遊で決め直す。
+ * @property {number} siegeShotMs 攻城兵器の石が城へ飛ぶ時間（ms）。試遊で決め直す。
+ * @property {number} siegeShotArcH 攻城兵器の石の弧の高さ（px。真ん中で直線より上へ持ち上がる量）。試遊で決め直す。
  * @property {number} enterMs 敵の側の兵（群れの敵の兵・炎）が画面の外・ドラゴンの口から陣地の家まで動く時間（ms。前から出る遅れは別。敵の種類ごとに `ENEMY_PACES` の `moveScale` を掛ける）。試遊で決め直す。
  * @property {number} strikeStaggerMs 飛ぶもののない打撃で、防御の兵・城に1つずつ当たる間隔の上限（ms）。試遊で決め直す。
  * @property {number} strikeStaggerMaxMs 打撃の間隔の広がり全体の上限（ms）。試遊で決め直す。
@@ -129,6 +134,11 @@ export const BATTLE_ANIM = Object.freeze({
   autoTroopAppearMs: 300,
   siegeArriveMs: 300,
   siegeDropH: 60,
+  siegeBreakMs: 500,
+  siegeBreakTilt: 0.35,
+  siegeBreakSink: 16,
+  siegeShotMs: 600,
+  siegeShotArcH: 120,
   enterMs: 600,
   strikeStaggerMs: 90,
   strikeStaggerMaxMs: 1200,

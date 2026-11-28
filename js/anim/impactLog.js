@@ -148,7 +148,7 @@ function recordCastleHit(c) {
 /**
  * 段で足された、敵の HP を減らす当たり（`roster.strikes`）ごとに、その当たりの体（群れは体、絵は攻撃の兵）の当たりのうち
  * 時刻の最初の1つを `enemyDamage`（量はその当たりのポイント。合計は `step.amount` まで）にし、同じ当たりの残りの体の当たりは記録しない
- * （「-N」と光は1回）。当たりに含まれない当たりは `hit` にする。1体1ポイントの当たりなら、前から `step.amount` 個の体の当たりが量 1 の `enemyDamage` になる。
+ * （「-N」と光は1回）。当たりに含まれない当たりは `hit` にする。兵器に当たる段（`siegeHit`）も同じ記録（当たる先が兵器の位置になるだけ）。1体1ポイントの当たりなら、前から `step.amount` 個の体の当たりが量 1 の `enemyDamage` になる。
  * @param {RuleContext} c 引数
  * @returns {void}
  */
@@ -177,6 +177,18 @@ function recordEnemyHit(c) {
       addEventImpact(c.log, event, IMPACT_KINDS.enemyDamage, c.heavy, c.index, roles.get(event));
     }
   }
+}
+
+/**
+ * その段で足されたヒットマークの最初の1つを、マークの位置・時刻で、量が `step.amount` の `castleDamage` 1つにする（石の当たり1つが量の全部の城の被害）。
+ * @param {RuleContext} c 引数
+ * @returns {void}
+ */
+function recordSiegeFire(c) {
+  const marks = c.watch.marks;
+  const i = c.watch.marksFrom;
+  if (i >= marks.time.length) return;
+  addImpact(c.log, marks.x[i], marks.y[i], marks.time[i], IMPACT_KINDS.castleDamage, c.heavy, c.index, c.step.amount);
 }
 
 /**
@@ -214,6 +226,8 @@ const IMPACT_RULES = Object.freeze({
   strikeBlock: recordAllHit,
   castleHit: recordCastleHit,
   enemyHit: recordEnemyHit,
+  siegeHit: recordEnemyHit,
+  siegeFire: recordSiegeFire,
   strikeCastle: recordStrikeCastle,
   heal: recordRepair,
 });

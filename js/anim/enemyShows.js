@@ -1,6 +1,6 @@
 /**
  * 敵の種類ごとの攻防の見せ方の表（体の見せ方・行動の中の種類ごとの攻撃の見せ方・防御の見せ方）と、攻撃の見せ方ごとの段の作り方の表を持ち、引くだけ。
- * 大きな一撃・ための動きの表も持つ。敵の種類の識別子と行動の中の種類はルール層の値を読む。描画も状態の変更もしない。
+ * 大きな一撃（兵器の撃つ段を含む）・ための動きの表も持つ。敵の種類の識別子と行動の中の種類はルール層の値を読む。描画も状態の変更もしない。
  */
 
 import { ENEMY_PACES } from './battleAnimConfig.js';
@@ -173,6 +173,12 @@ export const ENEMY_SHOWS = Object.freeze({
 });
 
 /**
+ * 攻城兵器の撃つ段の見せ方の表（敵の種類に依らない）。`heavy` は撃つ段を大きな一撃にするか。
+ * @type {Readonly<{heavy: boolean}>}
+ */
+export const SIEGE_SHOW = Object.freeze({ heavy: true });
+
+/**
  * 敵の種類の見せ方の項目を引く。
  * @param {string} typeId 敵の種類の識別子
  * @param {string} name 呼び出し元の関数名（Error の文の頭）
@@ -245,6 +251,14 @@ function variantKey(variant) {
  */
 export function isHeavyAttack(typeId, variant) {
   return showOf(typeId, 'isHeavyAttack').heavy.includes(variantKey(variant));
+}
+
+/**
+ * 攻城兵器の撃つ段が大きな一撃か（`SIEGE_SHOW.heavy`）を返す。
+ * @returns {boolean} 大きな一撃なら true
+ */
+export function isHeavySiegeFire() {
+  return SIEGE_SHOW.heavy;
 }
 
 /**
