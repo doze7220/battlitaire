@@ -1,7 +1,7 @@
 /**
  * 責務: ゲーム全体の状態（山札・捨て札・列・手札・ゲージ・行動回数・フェーズと段階・城・敵）の保持と、
  * 問い合わせ・操作（置く・捨てる・放つ・手札に入れる・手札から置く・束を移す・攻防・次のフェーズ）の提供。予告に列の印を付け、印の列の束をひとりでに放つ。
- * ステージの番号・今の敵・今の戦闘の記録とスコア（結果の記録）・取った強化と3択の段階・この戦闘の間の行動の足し分・ゲージごとの精鋭の数と上振れを持ち（親子の敵は親と子の局面を予告に、親と子の HP を攻防に渡し、子を持つ敵は子の数を予告と攻防に渡し、亡者の敵は自軍の兵の人数と精鋭を攻防に渡す）、放つ計算とターンの始まりの行動に強化の足し分を渡す。攻防では札の燃やしを反映する。ターンをまたいで防御を持ち越す敵は、攻防の後に残った溜めを次の予告に渡す。操作は「何が起きたか」を返す。
+ * ステージの番号・今の敵・今の戦闘の記録とスコア（結果の記録）・取った強化と3択の段階・この戦闘の間の行動の足し分・ゲージごとの精鋭の数と上振れを持ち（親子の敵は親と子の局面を予告に、親と子の HP を攻防に渡し、子を持つ敵は子の数を予告と攻防に渡し、亡者の敵は自軍の兵の人数と精鋭を攻防に渡す）、放つ計算とターンの始まりの行動に強化の足し分を渡す。攻防では札の燃やしを反映する。攻城兵器を持つ敵は、ターンの始まりに兵器を数えて出し、攻防に兵器を渡して結果を兵器の状態に入れる。ターンをまたいで防御を持ち越す敵は、攻防の後に残った溜めを次の予告に渡す。操作は「何が起きたか」を返す。
  */
 
 import { RULES } from './config.js';
@@ -26,6 +26,7 @@ import { computeBattle } from './battle.js';
 import { intentWithMinions } from './enemySplit.js';
 import { intentWithStock, stockAfterBattle } from './enemyStock.js';
 import { raiseTroopsOf } from './enemyRaise.js';
+import { advanceSiege, siegeBattleInput, siegeAfterBattle, siegeEngineView } from './enemySiege.js';
 import { createIntent } from './enemyIntent.js';
 import { rageStatusOf } from './enemyRage.js';
 import { stageBonusOf } from './stageBonus.js';
@@ -185,6 +186,7 @@ export class Game {
 
   /**
    * いまの敵の次の行動を、行動の決まりで決めて予告と決まりの状態に入れる（乱数は決まりの抽選のあと、行動が防御の量を持たず、敵が防御の設定を持ち、隙でないときだけ防御の抽選（張るか・量の2回）。決まりの種類ごとの使い方は `enemyBehaviors.js`、防御は `enemyDefense.js` に従う）。
+   * その後、攻城兵器を持つ敵だけ兵器の数えを進め、出る番なら兵器を出す（`advanceSiege`。戦闘の 1 ターン目と兵器が出るターンだけ乱数 1 回）。
    */
   planIntent() {
     const { action, state } = planBehaviorAction(
@@ -196,6 +198,26 @@ export class Game {
     );
     this.enemy.intent = this.intentOf(action);
     this.enemy.behaviorState = state;
+    this.enemy.siege = advanceSiege(
+      enemySpecOf(this.config, this.enemy.typeId),
+      this.enemy.siege ?? null,
+      this.battleTurn,
+      this.stageBonus(),
+      this.random,
+    );
+  }
+
+  /**
+   * いまの敵の攻城兵器の値（乱数は呼ばず、状態も変えない。画面・演出・写しはこれだけを読む）。
+   * @returns {import('./enemySiege.js').SiegeView|null} 兵器の HP・最大 HP・威力・撃つまでのターン・出たターンか。兵器がなければ（持たない敵も）`null`。毎回新しいオブジェクト
+   */
+  siegeEngine() {
+    return siegeEngineView(
+      enemySpecOf(this.config, this.enemy.typeId),
+      this.enemy.siege ?? null,
+      this.battleTurn,
+      this.config.rage,
+    );
   }
 
   /**
@@ -651,6 +673,7 @@ export class Game {
    * 敵は入れ替えない（入れ替わりは次のフェーズの頭）。行動の `burn` があれば列の札を燃やして捨て札へ移す。
    * 設定に `raise` がある敵（亡者）には、盾・剣の兵の人数と精鋭（`raiseTroopsOf`）を攻防に渡し、死んだ兵の人数を次のターンの子の数にする。
    * 防御を持ち越す敵（`carryDefense`）は、攻防の後に残った防御（`stockAfterBattle`）を `enemy.defenseStock` に入れる（持ち越さない敵は 0）。
+   * 攻城兵器があれば攻防に渡し（`siegeBattleInput`）、攻防の後の兵器の状態を `enemy.siege` に入れる（`siegeAfterBattle`。壊れた・撃った兵器が消えたときだけ次の兵器までのターンの抽選で乱数 1 回）。
    * @returns {BattleResult|null} 結果。攻防に入れなければ `null`
    */
   resolveBattle() {
@@ -675,12 +698,14 @@ export class Game {
       minions: enemyAction.minions ?? 0,
       split: spec.split ?? null,
       raise: raiseTroopsOf(spec, this.gauges, this.elites),
+      siege: siegeBattleInput(spec, this.enemy.siege ?? null, this.battleTurn, this.config.rage),
     });
     this.castle.hp = calc.castleHp;
     this.enemy.hp = calc.enemyHp;
     this.enemy.parts = calc.enemyParts;
     this.enemy.minions = calc.minions;
     this.enemy.defenseStock = stockAfterBattle(spec, enemyAction, calc.events, calc.enemyDefeated);
+    this.enemy.siege = siegeAfterBattle(spec, this.enemy.siege ?? null, calc, this.random);
     this.stats = tallyBattle(this.stats, calc.events, attack);
     this.battleRecord = recordBattle(this.battleRecord, calc.events);
     let defeat = null;

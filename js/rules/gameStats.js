@@ -48,7 +48,7 @@ export function createGameStats(config) {
 /**
  * 1回の攻防を足した新しい記録を返す（引数は書き換えない）。
  * `phases` に 1 を足し、回数の表にある種類の出来事は 1 つごとに 1 を足し、最大の一撃を更新する。
- * 一撃は、出来事に `lose` がなければ `attack − Σ enemyBlock の量`（とどめで敵の残りの HP を超えた分も含む）、`lose` があれば 0（城が落ちた攻防では自軍の攻撃が起きないため）。
+ * 一撃は、出来事に `lose` がなければ `attack − Σ enemyBlock の量`（とどめで敵の残りの HP を超えた分も含む）、`lose` があれば 0（敵の攻撃で城が落ちた攻防では自軍の攻撃が起きないため。ただし兵器の攻撃 `siegeFire` で城が落ちた攻防は剣が先に当たっているので数える）。
  * @param {GameStats} stats 足す前の記録
  * @param {import('./battle.js').BattleEvent[]} events 1回の攻防の出来事の並び
  * @param {number} attack この攻防の自軍の攻撃の量（攻撃のゲージ）
@@ -58,13 +58,15 @@ export function tallyBattle(stats, events, attack) {
   const next = { ...stats, phases: stats.phases + 1 };
   let blocked = 0;
   let lost = false;
+  let fired = false;
   for (const event of events) {
     const countField = COUNT_FIELDS[event.type];
     if (countField !== undefined) next[countField] += 1;
     if (event.type === 'enemyBlock') blocked += event.amount;
     if (event.type === 'lose') lost = true;
+    if (event.type === 'siegeFire') fired = true;
   }
-  const hit = lost ? 0 : attack - blocked;
+  const hit = lost && !fired ? 0 : attack - blocked;
   next.maxHit = Math.max(stats.maxHit, hit);
   return next;
 }

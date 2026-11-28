@@ -4,6 +4,12 @@
  */
 
 /**
+ * 城の被害になる出来事の種類（敵の攻撃の被害と、兵器の攻撃）。
+ * @type {ReadonlySet<string>}
+ */
+const CASTLE_DAMAGE_EVENTS = new Set(['castleDamage', 'siegeFire']);
+
+/**
  * 今の敵との戦闘の記録。
  * @typedef {Object} BattleRecord
  * @property {number} turns 使ったターン数（攻防を解決した回数）。
@@ -43,11 +49,11 @@ export function recordRelease(record, segments) {
 /**
  * 1回の攻防を記録に足す（引数は書き換えない）。
  * @param {BattleRecord} record 今の記録
- * @param {ReadonlyArray<{type: string}>} events 攻防の出来事の並び
- * @returns {BattleRecord} `turns` を 1 足し、出来事に `castleDamage` があれば `castleDamaged` を真にした新しい記録
+ * @param {ReadonlyArray<{type: string, amount: number}>} events 攻防の出来事の並び
+ * @returns {BattleRecord} `turns` を 1 足し、出来事に城の被害（`castleDamage`・`siegeFire` の量が 1 以上）があれば `castleDamaged` を真にした新しい記録
  */
 export function recordBattle(record, events) {
-  const damaged = events.some((event) => event.type === 'castleDamage');
+  const damaged = events.some((event) => CASTLE_DAMAGE_EVENTS.has(event.type) && event.amount >= 1);
   return { ...record, turns: record.turns + 1, castleDamaged: record.castleDamaged || damaged };
 }
 

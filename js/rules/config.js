@@ -94,6 +94,16 @@
  */
 
 /**
+ * 攻城兵器の設定（敵の HP とは別の HP を持ち、発動までに壊さないと盾で防げない大ダメージを城に与える。計算は `enemySiege.js`）。
+ * @typedef {Object} EnemySiegeSpec
+ * @property {number} hp 兵器の元の HP（ステージの加算の前）。
+ * @property {number} power 兵器の元の威力（ステージの攻撃の加算の前）。
+ * @property {Readonly<AmountRangeSpec>} firstTurn その戦闘の最初の兵器が出るターンの幅（1 以上の整数）。
+ * @property {Readonly<AmountRangeSpec>} interval 兵器がなくなったターンから、次の兵器が出るターンまでのターン数の幅（1 以上の整数）。
+ * @property {Readonly<AmountRangeSpec>} fuse 兵器が出たターンを 1 ターン目と数えて、撃つのが何ターン目かの幅（1 以上の整数）。
+ */
+
+/**
  * 敵の種類の設定。
  * @typedef {Object} EnemySpec
  * @property {string} name 敵の名前（表示用）。
@@ -106,6 +116,7 @@
  * @property {string} [motion] 並びの組の鍵（任意。書かなければ behavior.type）。
  * @property {Readonly<EnemyBroodSpec>} [brood] 親と子を持つ敵の設定（任意。書かなければ親子でない）。
  * @property {Readonly<EnemySplitSpec>} [split] 分裂の設定（任意。書かなければ子を持たない。ダメージを受けると次のターンに襲う子が生まれる）。
+ * @property {Readonly<EnemySiegeSpec>} [siege] 攻城兵器の設定（任意。書かなければ兵器を持たない）。
  * @property {boolean} [raise] 亡者の設定（任意。`true` の敵だけ、敵の攻撃で死んだ盾の兵・敵の防御で死んだ剣の兵が、死んだ人数だけ次のターンに襲う子（亡者）になる）。
  */
 

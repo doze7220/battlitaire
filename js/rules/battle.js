@@ -1,12 +1,13 @@
 /**
  * 責務: 攻防（敵の攻撃・防御・振りかぶり、城の被害・札が燃える・敵の回復・敵への攻撃・回復・決着）の出来事の並びと結果を求める純粋な計算。
- * 親子の敵では、敵へのダメージを親と子に分けて出来事に出し、攻防の後の親と子の HP を返す。
+ * 親子の敵では、敵へのダメージを親と子に分けて出し、攻防の後の親と子の HP を返す。攻城兵器の敵では、剣を敵の防御 → 兵器 → 本体の順に当て、修理の後に兵器が撃つ。
  * 子（次のターンに持ち越す攻撃のユニット）を持つ敵では、襲う子をふつうの攻撃に上乗せ（子が先）し、生まれる子の数（亡者の敵は死んだ兵の人数を足す）を返す。
  */
 
 import { splitPartDamage } from './enemyParts.js';
 import { minionBirths, minionShares } from './enemySplit.js';
 import { troopDeaths } from './enemyRaise.js';
+import { siegeHitOf, siegeFireOf } from './enemySiege.js';
 
 /**
  * 攻防の計算の入力（すべて0以上の整数）。
@@ -24,6 +25,7 @@ import { troopDeaths } from './enemyRaise.js';
  * @property {import('./enemyParts.js').BattleParts|null} [enemyParts] 親子の敵の攻防の前の親と子の HP と当たる順（省く・null は親子でない敵。合計は enemyHp と同じ・enemyHeal は 0）
  * @property {number} [minions] この攻防でふつうの攻撃に上乗せして襲う子の数（省くと 0）
  * @property {{ percent: number }|null} [split] 分裂の設定（省く・null は子が生まれない）
+ * @property {import('./enemySiege.js').SiegeBattleInput|null} [siege] 攻城兵器の入力（省く・null は兵器がない。あれば剣は敵の防御 → 兵器 → 本体の順に当たり、`fires` なら修理の後に威力の全部が城の被害になる）
  * @property {{ shield: import('./enemyRaise.js').TroopPoints, sword: import('./enemyRaise.js').TroopPoints }|null} [raise] 盾・剣の兵のポイントの形（省く・null は亡者を作らない敵。あれば死んだ盾の兵・剣の兵の人数を数えて出来事に出す）
  */
 
@@ -31,9 +33,11 @@ import { troopDeaths } from './enemyRaise.js';
  * 攻防で起きた出来事。量は実際に変わった値。
  * `block`・`castleDamage`・`cardBurn`・`enemyHeal`・`enemyDefend`・`enemyBlock`・`enemyDamage`・`heal` は量が0のとき並びに入らない（敵の行動 `enemyAttack`／`enemyWindup`／`enemyGuard` は必ず1つ入る）。
  * `minionAttack`（襲う子の数）は子が 1 以上のとき敵の攻撃の側（と敵の防御）の直後に、`minionSpawn`（生まれた子の数）は 1 以上のとき `enemyDamage` の直後に入る（倒した攻防では入らない）。
+ * `siegeHit`（兵器に当たった剣の量）は `enemyBlock` の後に、`siegeBreak`（兵器が壊れた。量 0）は兵器の HP が当たりで 0 になったときだけ `siegeHit` の直後に入る。
+ * `siegeFire`（兵器が城に与えた被害の量）は修理の後に撃つとき必ず入り、城の HP が 0 になれば続けて `lose` が入る（本体を倒した・兵器を壊した攻防では撃たない）。
  * `enemyWindup`（敵の振りかぶり）・`enemyGuard`（敵の防御だけの行動）は量 0 で必ず入る（防御の量は続く `enemyDefend`）。`enemyDefeat` は敵の HP が 0 になったとき（量 0）に入る。
  * @typedef {Object} BattleEvent
- * @property {'enemyAttack'|'enemyDefend'|'enemyWindup'|'enemyGuard'|'block'|'castleDamage'|'cardBurn'|'enemyHeal'|'enemyBlock'|'enemyDamage'|'enemyDefeat'|'heal'|'lose'|'minionAttack'|'minionSpawn'} type 出来事の種類
+ * @property {'enemyAttack'|'enemyDefend'|'enemyWindup'|'enemyGuard'|'block'|'castleDamage'|'cardBurn'|'enemyHeal'|'enemyBlock'|'enemyDamage'|'enemyDefeat'|'heal'|'lose'|'minionAttack'|'minionSpawn'|'siegeHit'|'siegeBreak'|'siegeFire'} type 出来事の種類
  * @property {number} amount 量（`enemyWindup`・`enemyGuard`・`lose`・`enemyDefeat` は 0。`cardBurn` は燃えた枚数）
  * @property {import('./cardBurn.js').BurnedCard[]} [burns] 燃えた札の並び（`cardBurn` のときだけ）
  * @property {import('./enemyParts.js').PartDamage[]} [parts] 親と子に当たった量（当たる順。`enemyDamage` で親子の敵のときだけ。量の合計は amount）
@@ -53,6 +57,7 @@ import { troopDeaths } from './enemyRaise.js';
  * @property {import('./cardBurn.js').BurnedCard[]} burned 実際に燃えた札の並び（城が落ちて負けで終わったときは空）
  * @property {import('./enemyParts.js').EnemyParts|null} enemyParts 攻防の後の親と子の HP（城が落ちた攻防は入力のまま。親子でない敵は null）
  * @property {number} minions 攻防の後の子の数（その攻防で生まれた数と、亡者の敵では亡者になった兵の人数。倒した・城が落ちた攻防・生まれない敵は 0）
+ * @property {import('./enemySiege.js').SiegeBattleResult|null} siege 攻防の後の兵器の HP と撃ったか（入力の `siege` がなければ null。敵の攻撃で城が落ちた攻防は入力のまま・撃っていない）
  */
 
 /**
@@ -60,8 +65,8 @@ import { troopDeaths } from './enemyRaise.js';
  * 敵の防御の余りも消える（防御を持ち越す敵の余りは、出来事から `Game` が `enemyStock.js` で求める。この計算は変えない）。未知の敵の行動の種類は Error を投げる。親子の敵（入力の `enemyParts`）の親と子の合計が敵の HP と違うとき、敵の回復があるときも Error を投げる。
  * 入力の `raise` があるときは、前から使ったポイントで使い切られた兵の人数を数え（`troopDeaths`）、出来事 `block`（`raisedByMinions`・`raised`）と `enemyBlock`（`raised`）に付ける。
  * 倒した・城が落ちた攻防では 0 にする。量 0 で並びに入らない出来事には付かない。合計の量の式は変えない。
- * 順序: 敵の行動（攻撃か振りかぶりか防御だけ）→ 敵の防御（量があれば）→ 襲う子（あれば。ふつうの攻撃に上乗せし、盾の兵・城には子が先）→ 相殺 → 城の被害（0なら負け）→ 札が燃える → 敵の回復（最大 HP で頭打ち）→ 敵の防御での相殺 → 敵への攻撃
- * （0になったら撃破の出来事を入れて続ける。倒さず子を持つ敵なら生まれた子の出来事が続く）→ 回復。
+ * 順序: 敵の行動（攻撃か振りかぶりか防御だけ）→ 敵の防御（量があれば）→ 襲う子（あれば。ふつうの攻撃に上乗せし、盾の兵・城には子が先）→ 相殺 → 城の被害（0なら負け）→ 札が燃える → 敵の回復（最大 HP で頭打ち）→ 敵の防御での相殺 → 兵器への攻撃（あれば。壊れたら壊れた出来事）→ 敵への攻撃（防御と兵器に当たった残り）
+ * （0になったら撃破の出来事を入れて続ける。倒さず子を持つ敵なら生まれた子の出来事が続く）→ 回復 → 兵器が撃つ（撃つときだけ。城の HP が 0 になれば負け）。
  * @param {BattleInput} input 攻防の入力
  * @returns {BattleCalc} 計算結果
  */
@@ -75,6 +80,7 @@ export function computeBattle(input) {
     }
     if (enemyHeal > 0) throw new Error('親子の敵の回復は扱わない');
   }
+  const siegeInput = input.siege ?? null;
   const partsBefore = battleParts ? { parent: battleParts.hp.parent, child: battleParts.hp.child } : null;
   let castleHp = input.castleHp;
   let enemyHp = input.enemyHp;
@@ -121,7 +127,7 @@ export function computeBattle(input) {
       blockEvent.raised = 0;
     }
     events.push({ type: 'lose', amount: 0 });
-    return { events, castleHp, enemyHp, enemyDefeated: false, outcome: 'lose', burned: [], enemyParts: partsBefore, minions: 0 };
+    return { events, castleHp, enemyHp, enemyDefeated: false, outcome: 'lose', burned: [], enemyParts: partsBefore, minions: 0, siege: siegeInput === null ? null : { hp: siegeInput.hp, fired: false } };
   }
 
   const burned = burns.slice();
@@ -139,7 +145,12 @@ export function computeBattle(input) {
     events.push(enemyBlockEvent);
   }
 
-  const dealt = Math.min(attack - enemyBlocked, enemyHp);
+  const siegeHit = siegeHitOf(siegeInput, attack - enemyBlocked);
+  const siegeHp = siegeInput === null ? 0 : siegeInput.hp - siegeHit;
+  if (siegeHit > 0) events.push({ type: 'siegeHit', amount: siegeHit });
+  if (siegeHit > 0 && siegeHp === 0) events.push({ type: 'siegeBreak', amount: 0 });
+
+  const dealt = Math.min(attack - enemyBlocked - siegeHit, enemyHp);
   enemyHp -= dealt;
   let partsAfter = partsBefore;
   if (dealt > 0) {
@@ -177,5 +188,19 @@ export function computeBattle(input) {
   castleHp += healed;
   if (healed > 0) events.push({ type: 'heal', amount: healed });
 
-  return { events, castleHp, enemyHp, enemyDefeated, outcome: null, burned, enemyParts: partsAfter, minions: born + raisedTotal };
+  const siegeFire = siegeFireOf(siegeInput, siegeHp, enemyDefeated, castleHp);
+  let outcome = /** @type {'lose'|null} */ (null);
+  if (siegeFire !== null) {
+    castleHp -= siegeFire;
+    events.push({ type: 'siegeFire', amount: siegeFire });
+    if (castleHp === 0) {
+      events.push({ type: 'lose', amount: 0 });
+      outcome = 'lose';
+    }
+  }
+
+  return {
+    events, castleHp, enemyHp, enemyDefeated, outcome, burned, enemyParts: partsAfter, minions: born + raisedTotal,
+    siege: siegeInput === null ? null : { hp: siegeHp, fired: siegeFire !== null },
+  };
 }
