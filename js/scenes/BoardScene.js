@@ -1,6 +1,6 @@
 /**
  * 責務: 盤面のシーン。入力を受けてルール層の操作を呼び、選択の状態を持ち（扱いは boardSelection.js）、view を呼んで盤面と合図を描くこと。
- * 操作の結果を anim に渡して時間を進め、行動を使い切った後に印の列の束をひとりでに放たせ、段階の管理（boardFlow.js）を進めて、TURN の表示で自動兵士を陣地に現し、BATTLE! が終わったら攻防に入り待っていた兵の数（自動兵士の印の数・待っている精鋭を含む）を演出のシーンへ渡し、新しいゲームの始まりを中断データに保存し、中断データがあればそのターンの始まりへ戻して始めること。
+ * 操作の結果を anim に渡して時間を進め、行動を使い切った後に印の列の束をひとりでに放たせ、段階の管理（boardFlow.js）を進めて、TURN の表示で自動兵士を陣地に現し（攻城兵器が出たターンは兵器の現れる動きも始め）、BATTLE! が終わったら攻防に入り待っていた兵の数（自動兵士の印の数・待っている精鋭を含む）を演出のシーンへ渡し、新しいゲームの始まりを中断データに保存し、中断データがあればそのターンの始まりへ戻して始めること。
  * 3択の段階なら3択の画面を積み、操作・連鎖のきっかけで効果音を鳴らし（soundCues.js）、積んだ演出のシーンから札が燃える段の盤面を読んで描き、TURN の区画でメニューの窓を積み、兵の焼き付けを init で作り destroy で手放すこと。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
  */
 import { Engine, Scene } from 'oz';
@@ -17,6 +17,7 @@ import { BoardAnimator } from '../anim/boardAnimator.js';
 import { ReleaseShow } from '../anim/releaseShow.js';
 import { EnemyIdle } from '../anim/enemyIdle.js';
 import { MarkCallShow } from '../anim/markCallShow.js';
+import { SiegeArrival } from '../anim/siegeArrival.js';
 import { releaseGeometry } from '../view/releaseLayout.js';
 import { snapshotBoard, buildPlanningMotion } from '../anim/planningMotion.js';
 import { applyTap, boardUiFor } from './boardSelection.js';
@@ -81,6 +82,8 @@ export class BoardScene extends Scene {
     this.enemyIdle = null;
     /** @type {MarkCallShow|null} 「混乱！」の文字の時計（init で作る） */
     this.markCall = null;
+    /** @type {SiegeArrival|null} 段取りの間の攻城兵器の現れる動きの時計（init で作る） */
+    this.siegeArrival = null;
     /** @type {import('../view/bannerLayout.js').BannerLayout|null} 合図の配置（init で作る） */
     this.bannerLayout = null;
     /** @type {BoardFlow|null} 盤面の段階の管理（スタートの待ち・ステージとフェーズの始まり・準備終了・BATTLE!。init で作る） */
@@ -116,6 +119,7 @@ export class BoardScene extends Scene {
     this.releaseShow = new ReleaseShow(this.layout.battle.troops);
     this.enemyIdle = new EnemyIdle();
     this.markCall = new MarkCallShow();
+    this.siegeArrival = new SiegeArrival();
     this.bannerLayout = createBannerLayout(this.layout);
     this.flow = new BoardFlow(this.bannerLayout.enemyEntryDX);
     if (this.suspend !== null) this.flow.resumeFrom(this.game);
@@ -150,13 +154,16 @@ export class BoardScene extends Scene {
     this.animator.update(dt);
     this.releaseShow.update(dt);
     this.markCall.update(dt);
+    this.siegeArrival.update(dt);
     this.enemyIdle.update(dt, this.game.enemy.typeId, bodyCount(hordeHpOf(this.game.enemy), this.game.enemyUnitPoints()));
     for (const ordinal of this.releaseShow.chainCuesInLastUpdate()) playChainSe(ordinal);
     const boardIdle = !this.animator.isBusy() && !this.releaseShow.isBusy() && !this.markCall.isBusy();
     const flowEvent = this.flow.update(dt, this.game, boardIdle);
     if (flowEvent === 'battle') this.startBattle();
-    else if (flowEvent === 'turn') this.releaseShow.landAuto(this.game.autoTroopGains());
-    else if (flowEvent === 'mark') this.releaseMarked();
+    else if (flowEvent === 'turn') {
+      this.releaseShow.landAuto(this.game.autoTroopGains());
+      this.siegeArrival.start(this.game.siegeEngine());
+    } else if (flowEvent === 'mark') this.releaseMarked();
   }
 
   /**
@@ -284,7 +291,7 @@ export class BoardScene extends Scene {
     if (layer !== this.layer) return;
     const game = this.game;
     const burn = this.battleShow === null ? null : this.battleShow.boardLook();
-    drawBoard(ctx, this.layout, game, boardUiFor(game, this.selection), this.animator.view(), this.releaseShow.view(game.gauges, this.flow.isTurnStartPending(game) ? game.autoTroopGains() : null, game.eliteBoost()), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look());
+    drawBoard(ctx, this.layout, game, boardUiFor(game, this.selection), this.animator.view(), this.releaseShow.view(game.gauges, this.flow.isTurnStartPending(game) ? game.autoTroopGains() : null, game.eliteBoost()), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)));
     drawBanner(ctx, this.bannerLayout, this.flow.bannerLook(), {
       turn: game.battleTurn,
       stageNumber: game.stageNumber,
@@ -292,6 +299,7 @@ export class BoardScene extends Scene {
       enemyTypeId: game.enemy.typeId,
       intent: game.enemy.intent,
       countdown: game.attackCountdown(),
+      siege: game.siegeEngine(),
     });
   }
 }

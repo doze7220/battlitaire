@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面全体の描画の取りまとめ（背景・戦闘の段（段取りの間の兵を渡す）・人数の表示・最上部のゲージ・行動のゲージの帯とラベル・山札・捨て札・列・手札・放つボタンの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
+ * 責務: 盤面全体の描画の取りまとめ（背景・戦闘の段（段取りの間の兵を渡す）・人数の表示・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡す）・行動のゲージの帯とラベル・山札・捨て札・列・手札・放つボタンの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
  * 札が燃える段は、渡された見た目の値で列・捨て札の枚数・明滅と札の上の炎・飛ぶ札を差し替える。印の列の染め・印・「混乱！」も描く。状態は読むだけで変えず、ルールの判定は行わない。
  */
 
@@ -62,12 +62,25 @@ function troopExtras(game, release) {
 }
 
 /**
+ * 段取りの間の攻城兵器の描く値を作る（ルール層の問い合わせの値に、現れる動きの見た目をつける）。
+ * @param {import('../rules/Game.js').Game} game ゲームの状態（読み取り専用）
+ * @param {import('../anim/siegeArrival.js').SiegeArrivalLook|null} arrival 兵器の現れる動きの見た目（null は見えて・ずれなし）
+ * @returns {import('./siegeView.js').SiegeDrawValues|null} 兵器の値。兵器がなければ null
+ */
+function siegeValues(game, arrival) {
+  const engine = game.siegeEngine();
+  if (engine === null) return null;
+  return { hp: engine.hp, maxHp: engine.maxHp, power: engine.power, turnsLeft: engine.turnsLeft, body: arrival };
+}
+
+/**
  * 最上部のゲージに渡す値を作る（金貨は放つ演出の表示値。玉が着くまで増えない）。
  * @param {import('../rules/Game.js').Game} game ゲームの状態（読み取り専用）
  * @param {import('../anim/releaseShow.js').ReleaseLook} release 放つ演出の見た目の値
+ * @param {import('./siegeView.js').SiegeDrawValues|null} siege 攻城兵器の描く値（なければ null）
  * @returns {import('./topGaugeView.js').TopGaugeValues} 最上部のゲージの値
  */
-function topGaugeValues(game, release) {
+function topGaugeValues(game, release, siege) {
   const conv = game.config.muscleConversion;
   return {
     turn: game.battleTurn,
@@ -75,6 +88,7 @@ function topGaugeValues(game, release) {
     enemy: game.enemy,
     level: game.stageNumber,
     rage: game.enemyRage(),
+    siege: siege !== null && (siege.body === null || siege.body.visible) ? { hp: siege.hp, maxHp: siege.maxHp } : null,
     coins: release.gaugeValues[conv.gauge] ?? game.gauges[conv.gauge] ?? 0,
     coinConversion: conv,
   };
@@ -92,18 +106,20 @@ function topGaugeValues(game, release) {
  * @param {import('../anim/enemyIdle.js').EnemyIdleLook|null} [idle] 段取りの間の敵の待機の伸び縮みの見た目（戦闘の段へ渡す。なければ null）
  * @param {import('../anim/enemyEntrance.js').EnemyEntranceLook|null} [entrance] 段取りの間の敵の入りの見た目（見えるか・横のずれ。戦闘の段へ渡す。なければ null）
  * @param {import('../anim/markCallShow.js').MarkCallLook|null} [markCall] 「混乱！」の見た目の値（なければ null で描かない）
+ * @param {import('../anim/siegeArrival.js').SiegeArrivalLook|null} [siegeArrival] 段取りの間の攻城兵器の現れる動きの見た目（戦闘の段へ渡す。なければ null で見えて・ずれなし。兵器がなければ使わない）
  * @returns {void}
  */
-export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idle = null, entrance = null, markCall = null) {
+export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idle = null, entrance = null, markCall = null, siegeArrival = null) {
   ctx.save();
   ctx.fillStyle = BACKGROUND_COLOR;
   ctx.fillRect(0, 0, layout.screen.width, layout.screen.height);
   ctx.restore();
 
-  drawBattleStage(ctx, layout.battle, { enemy: game.enemy, countdown: game.attackCountdown(), idle, entrance, troops: release.troops, unitPoints: game.enemyUnitPoints() });
+  const siege = siegeValues(game, siegeArrival);
+  drawBattleStage(ctx, layout.battle, { enemy: game.enemy, countdown: game.attackCountdown(), idle, entrance, troops: release.troops, unitPoints: game.enemyUnitPoints(), siege });
 
   if (!game.isChoosingUpgrade()) drawTroopCounter(ctx, layout.battle.troopCounter, troopCounts(game, release), troopExtras(game, release));
-  drawTopGauges(ctx, layout.battle.topGauges, topGaugeValues(game, release));
+  drawTopGauges(ctx, layout.battle.topGauges, topGaugeValues(game, release, siege));
   drawActionGauge(ctx, layout.actionGauge, game.actionsLeft);
   drawActionGaugeLabel(ctx, layout.actionGauge, game.actionUpgradeStatus());
 

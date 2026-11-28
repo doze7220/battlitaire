@@ -1,12 +1,12 @@
 /**
- * 責務: 敵の頭の上の予告の札（攻撃の側・防御の側の絵と量の数字・防御の側に添える溜めの「+量」・ブレス・大攻撃・大突進・体当たりの目立たせ、量のない行動の「怒り」「身をかがめる」の文字。右端からはみ出さない）と、攻撃の札の右に並べる子の絵と数の札・列の印の札（「混乱」。渦巻きの絵と文字）、その下の数え下ろしの文字の描画。
+ * 責務: 敵の頭の上の予告の札（攻撃の側・防御の側の絵と量の数字・防御の側に添える溜めの「+量」・ブレス・大攻撃・大突進・体当たりの目立たせ、量のない行動の「怒り」「身をかがめる」の文字。右端からはみ出さない）と、攻撃の札の右に並べる子の絵と数の札・列の印の札（「混乱」。渦巻きの絵と文字）・攻城兵器の札（投石機の絵と威力。撃つターンは赤い札）、その下の数え下ろしと「発動まで あとN」の文字の描画。
  * 予告の種類 → 絵の表を持つ。状態は変えず、ルール層・anim は実行時に import しない。
  */
 
 import { roundRectPath } from './cardView.js';
-import { intentAmountText, intentBadgeLabel, intentDefenseText, intentStockGainText, intentMinionText, markLabelText, unknownIntentText, countdownText } from './battleText.js';
+import { intentAmountText, intentBadgeLabel, intentDefenseText, intentStockGainText, intentMinionText, markLabelText, unknownIntentText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
 import { intentParts } from './intentParts.js';
-import { INTENT_IDS, drawIntentIcon, drawSpriteCentered } from './spriteView.js';
+import { INTENT_IDS, SPRITE_IDS, drawIntentIcon, drawSpriteCentered } from './spriteView.js';
 import { minionSkinOf } from './minionSkins.js';
 import { markLookOf, drawMarkIcon } from './markLooks.js';
 import { bodyScale, scaledIntentY } from './figureScale.js';
@@ -179,7 +179,39 @@ function drawMarkBadge(ctx, badge, kind, label, left, top, w) {
 }
 
 /**
- * 敵の頭の上の予告の札と、その下の数え下ろしを描く。右に足す札（子の札、その右に列の印の札）は、攻撃の札の右に間 badge.minionGap を空けて順に並べ、全部の合計の幅で中心を揃える（右端を越えるときは左へ寄せる。数え下ろしは攻撃の札の下）。引数は読むだけで書き換えない。
+ * 攻城兵器の札（投石機の絵と威力の数字）を1枚描く。撃つターンは赤い札（今のブレス・大攻撃と同じ塗り・縁・数字の色）。
+ * ctx の設定は内部で save／restore に囲む。
+ * @param {CanvasRenderingContext2D} ctx 描画先
+ * @param {import('./layout.js').IntentBadgeLayout} badge 予告の札の大きさ
+ * @param {string} amount 威力の文字
+ * @param {boolean} fires 撃つターン（赤い札にする）か
+ * @param {number} left 札の左端の x
+ * @param {number} top 札の上端の y
+ * @param {number} w 札の幅
+ * @returns {void}
+ */
+function drawSiegeBadge(ctx, badge, amount, fires, left, top, w) {
+  const cy = top + badge.h / 2;
+  ctx.save();
+  roundRectPath(ctx, left, top, w, badge.h, BADGE_CORNER);
+  ctx.fillStyle = fires ? EMPHASIS_FILL : BADGE_FILL;
+  ctx.fill();
+  ctx.lineWidth = fires ? EMPHASIS_STROKE_WIDTH : BADGE_STROKE_WIDTH;
+  ctx.strokeStyle = fires ? EMPHASIS_STROKE : BADGE_STROKE;
+  ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  drawSpriteCentered(ctx, SPRITE_IDS.catapult, left + badge.padX + badge.iconW / 2, cy, badge.iconW);
+  ctx.restore();
+  ctx.save();
+  drawOutlinedText(ctx, amount, left + badge.padX + badge.iconW + badge.gap, cy, {
+    font: AMOUNT_FONT, align: 'left', color: fires ? EMPHASIS_AMOUNT_COLOR : AMOUNT_COLOR, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+  });
+  ctx.restore();
+}
+
+/**
+ * 敵の頭の上の予告の札と、その下の数え下ろしを描く。右に足す札（子の札、その右に列の印の札、その右に攻城兵器の札）は、攻撃の札の右に間 badge.minionGap を空けて順に並べ、全部の合計の幅で中心を揃える（右端を越えるときは左へ寄せる。数え下ろしは攻撃の札の下）。引数は読むだけで書き換えない。
  * enemy.intent が null、または enemy.hp が 0 以下なら何も描かない（数え下ろしも）。
  * entrance が null でなく visible が偽なら何も描かず、dx が 0 でなければ右へずらして描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
@@ -187,9 +219,10 @@ function drawMarkBadge(ctx, badge, kind, label, left, top, w) {
  * @param {{ typeId: string, hp: number, maxHp: number, intent: import('../rules/combatants.js').EnemyIntent|null }} enemy 表示する敵（札と数え下ろしの高さは HP と最大 HP と表の `minScale` の体の縮みに合わせて下げる。ほかの項目は読まない）
  * @param {number|null} countdown 攻撃までの残りフェーズ数。null なら数え下ろしを描かない
  * @param {import('../anim/enemyEntrance.js').EnemyEntranceLook|null} entrance 段取りの間の敵の入りの見た目。攻防の演出中は null
+ * @param {{ power: number, turnsLeft: number }|null} [siege=null] 攻城兵器の値（なければ null で兵器の札と「発動まで」の文字を描かない）。撃つターン（turnsLeft が 0）は赤い札。「発動まで あとN」「このターン発動」は兵器の札の右端に右詰めで、数え下ろしと同じ高さに描く
  * @returns {void}
  */
-export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance) {
+export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, siege = null) {
   const action = enemy.intent;
   if (action === null || enemy.hp <= 0) return;
   if (entrance !== null && !entrance.visible) return;
@@ -197,7 +230,9 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance) {
   const hasFigure = Object.prototype.hasOwnProperty.call(battleLayout.enemyFigures, enemy.typeId);
   const fig = hasFigure ? battleLayout.enemyFigures[enemy.typeId] : null;
   const spot = fig !== null ? fig.intent : battleLayout.enemyIntent;
-  const spotY = fig !== null ? scaledIntentY(fig, bodyScale(fig.minScale, enemy.hp, enemy.maxHp)) : spot.y;
+  const hasSiegePlace = Object.prototype.hasOwnProperty.call(battleLayout.siegePlaces, enemy.typeId);
+  const siegeDy = hasSiegePlace ? battleLayout.siegePlaces[enemy.typeId].intentDy : 0;
+  const spotY = (fig !== null ? scaledIntentY(fig, bodyScale(fig.minScale, enemy.hp, enemy.maxHp)) : spot.y) + siegeDy;
   const badge = battleLayout.intentBadge;
   const area = battleLayout.area;
   const parts = intentParts(action);
@@ -246,7 +281,7 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance) {
     side.gainW = ctx.measureText(side.gain).width;
     w += badge.gap + side.gainW;
   }
-  /** 攻撃・防御の札の右に足す札（左から子の札、印の札）。w は札の幅、draw は左端の x を受けて描く。 */
+  /** 攻撃・防御の札の右に足す札（左から子の札、印の札、兵器の札）。w は札の幅、draw は左端の x を受けて描く、fuse は札の右端に右詰めで札の下に出す文字（兵器の札だけ）。 */
   const extras = [];
   if (parts.minions) {
     const minionAmount = intentMinionText(action);
@@ -260,6 +295,16 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance) {
     ctx.font = BADGE_LABEL_FONT;
     const markW = badge.padX * 2 + badge.iconW + badge.gap + ctx.measureText(markLabel).width;
     extras.push({ w: markW, draw: (x) => drawMarkBadge(ctx, badge, markKind, markLabel, x, spotY, markW) });
+  }
+  if (siege !== null) {
+    const siegeAmount = siegePowerText(siege.power);
+    ctx.font = AMOUNT_FONT;
+    const siegeW = badge.padX * 2 + badge.iconW + badge.gap + ctx.measureText(siegeAmount).width;
+    extras.push({
+      w: siegeW,
+      draw: (x) => drawSiegeBadge(ctx, badge, siegeAmount, siege.turnsLeft === 0, x, spotY, siegeW),
+      fuse: siegeFuseText(siege.turnsLeft),
+    });
   }
   let totalW = w;
   for (const extra of extras) totalW += badge.minionGap + extra.w;
@@ -318,6 +363,14 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance) {
   for (const extra of extras) {
     extra.draw(extraLeft + badge.minionGap);
     extraLeft += badge.minionGap + extra.w;
+    if (extra.fuse !== undefined) {
+      ctx.save();
+      drawOutlinedText(ctx, extra.fuse, extraLeft, spotY + badge.countdownDy, {
+        font: COUNTDOWN_FONT, align: 'right', color: siege.turnsLeft === 0 ? EMPHASIS_AMOUNT_COLOR : COUNTDOWN_COLOR,
+        outlineWidth: COUNTDOWN_OUTLINE_WIDTH, maxW: badge.countdownMaxW,
+      });
+      ctx.restore();
+    }
   }
 
   if (countdown !== null) {

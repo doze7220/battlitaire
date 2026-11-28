@@ -1,10 +1,10 @@
 /**
- * 責務: 画面の最上部のゲージ（城と敵の HP・敵の名前とレベルと「激昂」・「TURN」の区画と戦闘ごとのターン番号・金貨）を描く。
+ * 責務: 画面の最上部のゲージ（城と敵の HP・敵の名前とレベルと「激昂」・「TURN」の区画と戦闘ごとのターン番号・金貨・攻城兵器の HP ゲージ）を描く。
  * 状態は変えず、値は呼ぶ側から受け取る。ルール層・anim は実行時に import しない。
  */
 
 import { roundRectPath } from './cardView.js';
-import { enemyLabelText, rageLabelText } from './battleText.js';
+import { enemyLabelText, rageLabelText, siegeGaugeText } from './battleText.js';
 
 /**
  * 最上部のゲージの描画に渡す値。
@@ -14,6 +14,7 @@ import { enemyLabelText, rageLabelText } from './battleText.js';
  * @property {{ name: string, hp: number, maxHp: number }} enemy 敵の名前と HP（表示値）と最大 HP
  * @property {number} level 敵のレベル（ステージの番号。名前に「Lv」を付けて描く）
  * @property {{ enraged: boolean, percent: number }} rage 敵の激昂（ルール層の RageStatus と同じ形。enraged のとき percent は倍率の百分率の整数）
+ * @property {{ hp: number, maxHp: number }|null} [siege] 攻城兵器の HP（表示値）と最大 HP（兵器がなければ null か省く。あるときだけ敵の名前の行の下にゲージと文字を描く）
  * @property {number} coins 金貨の表示値
  * @property {{ per: number, maxBonus: number }} coinConversion 金貨の換算（満タン = per。1 ブロック＝金貨 1 枚）
  */
@@ -52,6 +53,13 @@ const HP_FONT = 'bold 28px sans-serif';
 const PHASE_LABEL_FONT = 'bold 16px sans-serif';
 /** @type {string} フェーズの番号のフォント。 */
 const PHASE_VALUE_FONT = 'bold 30px sans-serif';
+
+/** @type {string} 攻城兵器の HP ゲージの色（茶色の橙。試遊で決め直す）。 */
+const SIEGE_COLOR = '#d0883a';
+/** @type {string} 「攻城兵器 15」のフォント。 */
+const SIEGE_FONT = 'bold 16px sans-serif';
+/** @type {number} 「攻城兵器 15」の縁取りの線の太さ。 */
+const SIEGE_TEXT_STROKE_WIDTH = 4;
 
 /** @type {string} 敵の名前・「激昂」のフォント。 */
 const ENEMY_LABEL_FONT = 'bold 20px sans-serif';
@@ -262,6 +270,13 @@ export function drawTopGauges(ctx, topLayout, values) {
     drawOutlinedText(
       ctx, rageLabelText(values.rage.percent), topLayout.rage.x, topLayout.rage.y, 'right', ENEMY_LABEL_FONT,
       RAGE_COLOR, ENEMY_LABEL_STROKE_WIDTH,
+    );
+  }
+  if (values.siege !== undefined && values.siege !== null) {
+    drawHpBar(ctx, topLayout.siegeBar, hpRatio(values.siege.hp, values.siege.maxHp), false, SIEGE_COLOR);
+    drawOutlinedText(
+      ctx, siegeGaugeText(values.siege.hp), topLayout.siegeText.x, topLayout.siegeText.y, 'right', SIEGE_FONT,
+      TEXT_COLOR, SIEGE_TEXT_STROKE_WIDTH,
     );
   }
   drawOutlinedText(ctx, String(values.turn), topLayout.phaseValue.x, topLayout.phaseValue.y, 'center', PHASE_VALUE_FONT);
