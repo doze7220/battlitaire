@@ -22,6 +22,7 @@ export const HORDE_SKINS = Object.freeze({
   boar: Object.freeze({ body: SPRITE_IDS.uribo, item: null, bake: 'uribo' }),
   ogres: Object.freeze({ body: SPRITE_IDS.ogre, item: null, bake: 'ogre' }),
   skeletons: Object.freeze({ body: SPRITE_IDS.skeleton, item: null, bake: 'skeleton' }),
+  invaders: Object.freeze({ body: SPRITE_IDS.invader, item: SPRITE_IDS.sword, bake: 'invader' }),
 });
 
 /**

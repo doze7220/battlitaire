@@ -1,12 +1,13 @@
 /**
  * 責務: 盤面の画面配置（戦闘の段の兵の陣地・敵の頭の上の予告の札・敵ごとの当たる位置・炎の出る位置・画面の外の x・城の打撃の範囲・人数の表示・城と敵の絵の矩形・群れの敵の群れの並び（種類ごとの大きさと範囲は hordePlaces.js の表）・敵を倒したときの案内（配置は defeatLayout.js に任せる）・最上部のゲージ・行動のゲージの帯とラベルを含む）を一手に持ち、座標から「何に当たるか」を求める。
- * 子を持つ敵の子の待つ場所（種類ごとの大きさと範囲は minionPlaces.js の表）も持つ。タイトル画面・遊び方の画面の配置と当たりも持つ。ルール層は import せず、数の情報は引数で受け取る。状態は変えない。絵の縦横比は spriteView.js から得る。絵の敵の配置の組み立ては enemyFigures.js に任せる。
+ * 子を持つ敵の子の待つ場所（種類ごとの大きさと範囲は minionPlaces.js の表）も持つ。兵器を持つ敵の兵器の絵の配置（siegePlaces.js の表）・最上部の兵器の HP ゲージの行も持つ。タイトル画面・遊び方の画面の配置と当たりも持つ。ルール層は import せず、数の情報は引数で受け取る。状態は変えない。絵の縦横比は spriteView.js から得る。絵の敵の配置の組み立ては enemyFigures.js に任せる。
  */
 
 import { INTENT_CELL, SPRITE_IDS, spriteFitRect } from './spriteView.js';
 import { campSlot } from './campSlots.js';
 import { createEnemyFigures } from './enemyFigures.js';
 import { createHordePlaces } from './hordePlaces.js';
+import { createSiegePlaces } from './siegePlaces.js';
 import { MINION_PLACES, createMinionPlaces } from './minionPlaces.js';
 import { handSlotRects } from './handLayout.js';
 import { createDefeatLayout } from './defeatLayout.js';
@@ -48,6 +49,8 @@ import { createDefeatLayout } from './defeatLayout.js';
  * @property {{ x: number, y: number }} castleValue 城の HP の数字の左端・中心 y
  * @property {{ x: number, y: number }} enemyValue 敵の HP の数字の右端・中心 y
  * @property {{ x: number, y: number, maxW: number }} enemyName 敵の名前とレベルの左端・中心 y・最大の幅（敵の HP ゲージの下）
+ * @property {Rect} siegeBar 攻城兵器の HP ゲージ（敵の名前の行の下の行。左端が根元。兵器があるときだけ描く）
+ * @property {{ x: number, y: number }} siegeText 攻城兵器の HP の文字の右端・中心 y（右詰め）
  * @property {{ x: number, y: number }} rage 「激昂」の文字の右端・中心 y（敵の HP ゲージの下）
  * @property {{ x: number, y: number }} phaseLabel 「PHASE」の中心
  * @property {{ x: number, y: number }} phaseValue 戦闘ごとの TURN の番号の中心
@@ -126,6 +129,7 @@ import { createDefeatLayout } from './defeatLayout.js';
  * @property {{ box: Rect, iconSize: number, items: Array<{ iconX: number, iconY: number, textX: number, textY: number }> }} troopCounter 人数の表示の配置（枠・アイコンの大きさ・攻撃・防御・修理の順の各項目のアイコン中心と文字の左端・中心 y）
  * @property {import('./defeatLayout.js').DefeatLayout} defeat 敵を倒したときの案内の配置（「〜を倒した！」・内訳の格子・合計・「タップで次へ」の位置。`defeatLayout.js` の `createDefeatLayout`）
  * @property {function(number, Rect): Rect[]} shieldRects シールドマーク count 個の矩形（body の矩形の中の格子。最後の行は中央にそろえる）
+ * @property {Readonly<Record<string, import('./siegePlaces.js').SiegePlace>>} siegePlaces 兵器を持つ敵の種類の識別子 → 兵器の絵の配置（凍結。兵器を持たない敵は含まれない）
  * @property {Object<string, import('./hordePlaces.js').HordePlace>} hordePlaces 群れの敵の種類の識別子 → 体の大きさと並ぶ場所（凍結。焼き付けの大きさに troopView.js が読む）
  * @property {function(string, number): Array<{ x: number, footY: number, size: number }>} hordeSlots 群れの敵（識別子）の兵 count 体の並び（番号の順。x は中心、footY は足元の y、size はその敵の体の大きさ。その敵の群れの足元の範囲の中の R2 列。表にない識別子は Error）
  * @property {Object<string, import('./minionPlaces.js').MinionPlace>} minionPlaces 子を持つ敵の種類の識別子 → 子の大きさと待つ場所・生まれ出る位置（凍結。焼き付けの大きさに troopView.js が読む）
@@ -209,6 +213,12 @@ const HP_VALUE_INSET = 8;
 const ENEMY_LABEL_Y = 44;
 /** 敵の名前の最大の幅。試遊で決め直す。 */
 const ENEMY_NAME_MAX_W = 220;
+/** 攻城兵器の HP ゲージの上端の y（敵の名前の行の下。試遊で決め直す）。 */
+const SIEGE_GAUGE_Y = 58;
+/** 攻城兵器の HP ゲージの高さ。 */
+const SIEGE_GAUGE_H = 10;
+/** 攻城兵器の HP の文字の欄の幅（敵の HP ゲージの幅から引いてゲージを短くする）。 */
+const SIEGE_TEXT_W = 120;
 /** 「PHASE」の文字の中心 y。試遊で決め直す。 */
 const PHASE_LABEL_Y = 16;
 /** フェーズの番号の中心 y。試遊で決め直す。 */
@@ -498,6 +508,8 @@ function createTopGaugeLayout(width, coinBlockCount) {
     castleValue: { x: castleBar.x + HP_VALUE_INSET, y: castleBar.y + castleBar.h / 2 },
     enemyValue: { x: enemyBar.x + enemyBar.w - HP_VALUE_INSET, y: enemyBar.y + enemyBar.h / 2 },
     enemyName: { x: enemyBar.x, y: ENEMY_LABEL_Y, maxW: ENEMY_NAME_MAX_W },
+    siegeBar: { x: enemyBar.x, y: SIEGE_GAUGE_Y, w: enemyBar.w - SIEGE_TEXT_W, h: SIEGE_GAUGE_H },
+    siegeText: { x: enemyBar.x + enemyBar.w, y: SIEGE_GAUGE_Y + SIEGE_GAUGE_H / 2 },
     rage: { x: enemyBar.x + enemyBar.w, y: ENEMY_LABEL_Y },
     phaseLabel: { x: width / 2, y: PHASE_LABEL_Y },
     phaseValue: { x: width / 2, y: PHASE_VALUE_Y },
@@ -739,6 +751,7 @@ function createBattleLayout(width, coinBlockCount) {
     troopCounter,
     defeat: createDefeatLayout(area, SIDE_MARGIN),
     shieldRects,
+    siegePlaces: createSiegePlaces({ groundY }),
     hordePlaces,
     hordeSlots,
     minionPlaces,

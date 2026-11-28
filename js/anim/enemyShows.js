@@ -116,6 +116,15 @@ export const ENEMY_SHOWS = Object.freeze({
     pace: 'normal',
     swordsReturn: false,
   }),
+  invaders: Object.freeze({
+    body: 'horde',
+    attacks: Object.freeze({ default: 'march' }),
+    heavy: Object.freeze([]),
+    charge: Object.freeze([]),
+    dents: false,
+    pace: 'normal',
+    swordsReturn: false,
+  }),
   mushroom: Object.freeze({
     body: 'figure',
     attacks: Object.freeze({ default: 'dashBounce' }),
