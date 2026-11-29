@@ -9,6 +9,7 @@
  * @property {{ x: number, y: number, w: number, h: number }} rect 絵の矩形（足元が下端）
  * @property {{ x: number, y: number, w: number, h: number }|null} shieldArea シールドマークを並べる矩形（なければ null）
  * @property {{ x: number, y: number }} intent 予告の札の上端の基準
+ * @property {boolean} intentFollowsBody 予告の札が体の縮みについて下がるか（偽なら札の高さは変えない）
  */
 
 /**
@@ -52,11 +53,12 @@ export function scaledShieldArea(figure, scale) {
 }
 
 /**
- * 予告の札の上端の y を、体の縮みに合わせて下げる（`intent.y + rect.h × (1 − scale)`）。
+ * 予告の札の上端の y を、体の縮みに合わせて下げる（`intentFollowsBody` が真なら `intent.y + rect.h × (1 − scale)`、偽なら `intent.y` のまま）。
  * @param {ScaleFigure} figure 絵の配置
  * @param {number} scale 体の倍率
  * @returns {number} 札の上端の y
  */
 export function scaledIntentY(figure, scale) {
+  if (!figure.intentFollowsBody) return figure.intent.y;
   return figure.intent.y + figure.rect.h * (1 - scale);
 }

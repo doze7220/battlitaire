@@ -275,3 +275,53 @@
 * **時間割の違い（タスク4の結論）**: 子を持たない敵は、時間割・描画の記録とも変更前と完全に同じ。子を持つ敵は、段の並びは同じで、行進のある攻防の一部で行進の段の長さが 12 ms の整数倍（-24〜+72 ms。タスク1は 24 ms の整数倍としたが、今回 -12 ms が初めて出たので言い直した）変わり、その後がその分だけ一様にずれる（20 件中 13 件。残り 7 件は段の長さ・段の時刻・終わりの時刻が同じで、子の兵には違いがある。行進のある攻防では子の兵の脚の時刻も変わる（タスク1の実測）。位置と時刻は分けて比べていない。行進のない攻防は、タスク1の実測で家の位置のほかの差は 0）。REQ の「子の家の位置のほかは同じ」とはこの点で違う。コードでは合わせ込んでいない。発注者が許容するか決めてほしい（直すなら、行進の組・遅れを家の x の順でなく番号の順にする別の指示が要る）。
 * **新しいスプライトでの通し**: タスク4の確かめは 9babbdf（TASK3 のコミット）の時点のコードで行ったので、その後に入った発注者自身のスプライトの変更 4b27e2d「fix: unit enemy」（`assets/sprites/` の8ファイル）での通しは確かめていない（発注者の判断で、確かめのやり直しはしない）。新しいスプライトでの見え方（子の重なり方・予告の札の中の子の絵など）は、テストプレイで見てほしい。
 * **タスク5の資料更新の注意（将来の修正時）**: 資料は1章の画面の説明・2章（子・亡者の見せ方）・4章の表を、実際のコード（コミット済み）と更新予定の欄に合わせて直した。帯の座標（上 y 145〜200・下 y 280〜335）は今の画面の値で、`MINION_BAND_MARGIN` や絵の配置を変えたときは資料の数字も直すこと。時間割の違い（家の x の順が変わり行進の段の長さが変わる）は資料に書いていない（発注者の判断待ちで、5章の記述に残す）。
+
+### Interrupt（追記）: スライムの絵を持ち上げ、予告の札をプレイヤーと同じ高さにする（テストプレイの所見による修正）
+* 参照元REQ（追加分）: チャット直接指示（オーケストレータ経由の REQ「スライムの絵を持ち上げ、予告の札をプレイヤーと同じ高さにする」と、作業中に届いた要件の追加・変更）
+
+#### 追加作業目的
+* 発注者のテストプレイの所見による、スライムの見せ方だけの調整。ルール（`js/rules/`）・演出の時間（`battleAnimConfig.js`）・`config.js`・`assets/`・`oz/` は変えない。
+  1. スライムの絵の高さは 120 のまま、足元を地面から持ち上げる。持ち上げる量は `ENEMY_FIGURES` の各行の値 `lift`（px。試遊で決め直す値）。初めの REQ ではネクロマンサーの体の中心（y 255）にそろえる 20 だったが、作業中の追加の所見で **70** に変更（体の中心をそろえる要件は取り下げ）。ほかの行は 0。絵の矩形 `rect` から求める値（シールドの並べ先・回復の文字・予告の札の x・当たる x・口）は持ち上げた `rect` についていく。HP で縮むときの軸は持ち上げた絵の足元（`rect` の下端）。
+  2. スライムの予告の札を人数の表示の枠と同じ高さにする（`ENEMY_FIGURES.slime.intent.gap` を null。`intent.x` 0.5 はそのまま）。
+  3. 追加の所見: 札が人数の表示の枠より下に描かれていた（`scaledIntentY` が HP で体が縮むと札も下げていたため）。`intent.gap` が null の敵は体が縮んでも札を下げず、`gap` を持つ敵は今と同じく絵についていく。どちらかは表から求める（識別子で分岐しない）。
+  4. 子スライムは持ち上げた足元から生まれ出る（`hatch.y` = `rect` の下端 − `HATCH_RISE`）。帯（上 145〜200・下 280〜335、横は `rect` の x・w）・子の番号・描く順の決まり・`groundY` は変えない。
+  5. ほかの敵（`lift` 0）の絵・札・描き方・攻防の演出は1つも変えない。
+  6. 作業ツリーの `assets/sprites/` の変更（logo_battle・logo_ready・logo_stage・logo_turn・unit_slime・unit_slime_child）は発注者自身の作業中の変更なので触らない。
+
+#### 対象ファイル
+* `./js/view/enemyFigures.js` :（更新）
+* `./js/view/minionPlaces.js` :（更新）
+* `./js/view/figureScale.js` :（更新。作業中の追加の所見で変えてよいファイルに足された）
+* `./js/view/enemyView.js` :（変更なし。縮む軸 `applyFootPose` は元から `rect` の下端を使っていたため、替える必要がなかった）
+
+#### 対応: スライムの持ち上げ（`lift`）・札の高さ（`gap` null と `intentFollowsBody`）・生まれ出る位置
+* `enemyFigures.js`
+  * `ENEMY_FIGURES` の全行に `lift` を足した（`height` の次。slime 70、wolf・boar・mushroom・giant・golem・necromancer・dragon は 0）。表の説明の JSDoc に「lift は絵の足元を地面（groundY）から持ち上げる量（px。0 なら足元が地面。試遊で決め直す）」と、「全行で lift・shieldMax・shieldCount を必ず書く」を足した。
+  * `slime.intent` を `{ x: 0.5, gap: null }` にした。
+  * `createEnemyFigures`: 絵の矩形を `spriteFitRect(def.sprite, centerX, groundY - def.lift, …)` で作る（ほかの値はすべてこの `rect` から求めるので、持ち上げた `rect` についていく）。絵の配置に `intentFollowsBody: def.intent.gap !== null` を足した。
+  * JSDoc: 型 `EnemyFigure` の `rect`（足元が地面から `lift` だけ上）と `intentFollowsBody`（`gap` を持つ敵は真、null の敵は偽で体が縮んでも札は人数の表示の枠の高さのまま）、`createEnemyFigures` の説明（足元が groundY − `lift`、どれも持ち上げた絵の矩形から求める、札が体の縮みについて下がるか）と `params.groundY`（`lift` 0 の敵の絵の足元）を直した。先頭の責務は変えていない（範囲内）。
+* `figureScale.js`
+  * `scaledIntentY(figure, scale)`: `figure.intentFollowsBody` が偽なら `figure.intent.y` をそのまま返す。真なら今と同じ `intent.y + rect.h × (1 − scale)`。型 `ScaleFigure` に `intentFollowsBody` を足し、`scaledIntentY` の JSDoc を直した。
+  * `scaledIntentY` を使う所は `grep` で `js/view/intentView.js` の `drawEnemyIntent`（絵の配置 `enemyFigures[typeId]` をそのまま渡す）だけ。渡す値が `createEnemyFigures` の配置なので `intentFollowsBody` を持っており、`intentView.js` は変えていない。
+* `minionPlaces.js`
+  * `createMinionPlaces` の `hatch.y` を `groundY - HATCH_RISE` から `rect.y + rect.h - HATCH_RISE` に替えた（`lift` 0 の敵では同じ値）。`HATCH_RISE`（2）・`minionHatchMs` は変えていない。型 `MinionPlace.hatch`・`HATCH_RISE`・`createMinionPlaces` の JSDoc を「絵の足元（絵の矩形の下端）」に直した。帯・`front` の式は変えていない。
+* 構文チェック（`node --input-type=module --check < <ファイル>`）: 3ファイルとも OK。
+* 確かめ（スクラッチ。リポジトリの外。終わった後に消した）: `git archive 772a3ef` の `js/` を変更前として展開し、`oz` の代用（最小の置き物）と、`oz` と `assets/` の指定子だけを解く `module.register` のローダーで読んだ。**スプライトは変更前・変更後とも作業ツリーの `assets/` を読ませた**（発注者の作業中のスプライトの差分を比べる対象に入れないため）。
+  * **`createEnemyFigures` の値（スライム以外）**: wolf・boar・mushroom・giant・golem・necromancer・dragon の全項目が、足した `intentFollowsBody` を除いて変更前と同じ。`intentFollowsBody` は gap を持つ wolf・mushroom が真、boar・giant・golem・necromancer・dragon・slime が偽。ネクロマンサーの `minionPlaces`・各敵の `troopsFor` の値（JSON にできる項目）も同じ。
+  * **描画の呼び出し（スライム以外）**: `BoardScene` の `init` → `update`（段取り → 攻防の演出 → 次のターンの段取り）→ 積んだシーン全部の `draw` を、記録する ctx（呼び出しと設定を順・引数まで記録）でフレームごとにまとめて突き合わせた。全12種（goblins・ogres・wolf・boar・skeletons・giant・mushroom・necromancer・golem・invaders・dragon、それとスライム）× HP（満タン・最大の 3 割）で、ネクロマンサーは待つ亡者 0・3 の両方。スライム以外の 24 通りは、段取りの間・攻防の演出中・次の段取りの全フレームが変更前と同じ（差 0）。HP 3 割の通りは、体の縮みと札の高さの扱いを替えたことがほかの敵に効かないことの確かめ（ほかの敵は `minScale` 1）。
+  * **スライムの値**（今の画面。スプライトは作業ツリーのもの）:
+    * 絵の矩形: 満タン x 544.75・y 145・w 150.5・h 120（足元 265、体の中心 y 205）。変更前は y 215（足元 335）。HP 1/40（倍率 0.5125）では x 581.43・y 203.50・w 77.13・h 61.50（足元 265 のまま）。
+    * シールドの並べ先: 満タン x 563.56・y 181・w 112.88・h 60、HP 1 では y 207.32（幅・高さは同じ）。
+    * 予告の札（上端 y 60・下端 104 ＝ 人数の表示の枠の下端 104。HP 満タン・HP 1 とも同じ高さ）: 攻撃のターン 子 0 は [x 588.5・w 63]、子 2 は [x 555.5・w 129]。攻撃と防御 3 のターン 子 0 は [x 554・w 63][x 623・w 63]、子 2 は [x 514・w 129][x 649・w 63]。防御だけのターン（`kind: 'guard'`・防御 3 を作って渡した。スライムの設定には防御がないため）子 0 は [x 588.5・w 63]、子 2 は [x 554・w 63][x 623・w 63]。札の右端の最大は 712 で、`area.x + area.w − badge.edge`（712）を越えない（はみ出さない）。札の幅は置き物の文字の幅（1 文字 7px）での値で、実機とは数字が違う。
+    * 変更前の札の上端は満タンで y 141、HP 1 で y 199.5（体の縮みで下がっていた）。
+    * `hatch`: x 620・y 263（変更前 y 333）。帯: 上 x 544.75・y 145・w 150.5・h 55、下 x 544.75・y 280・w 150.5・h 55（変更前と同じ）。`front` x 544.75・y 280（同じ）。
+  * **起動とプレイ**: スライム（待つ子 0・3 × HP 満タン・3 割）で、`BoardScene` の `init` → `update`（段取り → 攻防の演出 → 次のターンの段取り）→ `draw` が Error なく回り、どのフレームも `save`・`restore` の数がそろった（深さが負になるフレームもなし）。フレーム数（段取り・攻防の演出の長さ）は変更前と同じ。
+  * `js/rules/`・`battleAnimConfig.js`・`config.js`・`oz/`・`PROJECT_ARCHITECTURE.md` に差分なし。差分に敵の種類の識別子で分岐するコードはない。`assets/sprites/` は触っていない。
+* 懸念事項（重なり方など）:
+  * **上の帯の子スライムが親の絵に隠れる（発注者が了承済み）**: 絵が y 145〜265 に上がったので、上の帯（足元 y 145〜200・横は絵の矩形と同じ）の子スライムは、絵の奥に描かれ、絵にほぼ隠れる。予告の札の「+」で数が読めるため、発注者が了承済み。なお 5章の「スライムの上の帯の子スライムが予告の札に隠れる」は、札が y 60〜104 に上がったので当たらなくなった（札と上の帯は重ならない）。
+  * **下の帯の子スライムと絵の間**: 絵の足元が 265、下の帯は足元 280〜335 なので、下の帯の子スライムは親の足元より下（手前）に離れて並ぶ。テストプレイで見てほしい。
+  * **兵との重なり**: スライムの絵が当たる高さ（足元 y 210〜270）と重なるようになった。兵を奥と手前に分ける境目は `groundY`（335）のままなので、当たる高さにいる兵（足元が絵の足元 265 より下の 265〜270 の兵も）は絵の奥に描かれる。シールドの並べ先（y 181〜241）も上がった。
+  * **生まれ出る位置**: `hatch.y` 263 は当たる高さの中にある。生まれた子スライムはここから上・下の帯へ跳ぶ（跳ぶ時間 `minionHatchMs` は同じなので、下の帯へ跳ぶ道のりは長く、上の帯へは短くなる）。
+  * **札が体の縮みについていかない敵**: `gap` が null で体が縮む敵は今はスライムだけ。今後 `gap` null で `minScale` < 1 の敵を足すと、札は人数の表示の枠の高さのまま動かない（`intentFollowsBody` 偽）。
+  * スプライトは作業ツリーの、発注者が作業中のもの（`unit_slime.js` など）で確かめた。絵の矩形の幅（150.5）はスプライトの範囲で決まるので、スプライトが変わると x・w・札の x も変わる。
+* 開発資料（`PROJECT_ARCHITECTURE.md`）への影響（資料本体は直していない）: スライムの絵の置き方（足元が地面から `lift` 70 上）、`ENEMY_FIGURES` の列 `lift`（全行に書く）、絵の配置の `intentFollowsBody`（`gap` が null の敵は体が縮んでも札を下げない。`figureScale.js` の `scaledIntentY`）、スライムの予告の札の高さ（人数の表示の枠にそろえる）、`minionPlaces.js` の `hatch.y`（絵の矩形の下端 − `HATCH_RISE`）の記述が資料にあれば直す必要がある。

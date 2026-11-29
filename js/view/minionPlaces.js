@@ -15,7 +15,7 @@
  * @property {number} size 子の体の大きさ（直径）
  * @property {Array<{ x: number, y: number, w: number, h: number }>} bands 待つ場所の帯 `[上の帯（奥）, 下の帯（手前）]`（子の足元の中心が入る範囲。親の絵と同じ横の範囲で、当たる高さの上と下）
  * @property {{ x: number, y: number }} front 絵の手前に描く子の範囲（家の足元の y が y 以上・いまの足元の x が x 以上。y は下の帯の上端、x は親の絵の左端）
- * @property {{ x: number, y: number }} hatch 生まれ出る足元の位置（その敵の絵の足元の中央から少しだけ上）
+ * @property {{ x: number, y: number }} hatch 生まれ出る足元の位置（その敵の絵の足元（矩形の下端。持ち上げた絵ではその下端）の中央から少しだけ上）
  */
 
 /**
@@ -34,7 +34,7 @@ export const MINION_PLACES = Object.freeze({
 export const MINION_BAND_MARGIN = 10;
 
 /**
- * 生まれ出る足元の y の、groundY から上への高さ（絵の奥から出るように、絵の足元より少しだけ上）。試遊で決め直す値。
+ * 生まれ出る足元の y の、絵の足元（絵の矩形の下端）から上への高さ（絵の奥から出るように、絵の足元より少しだけ上）。試遊で決め直す値。
  * @type {number}
  */
 const HATCH_RISE = 2;
@@ -43,7 +43,7 @@ const HATCH_RISE = 2;
  * 子を持つ敵の種類ごとの配置を作る。帯は親の絵の配置の矩形 `rect` の横の範囲で、
  * 上の帯（奥）は y = groundY − fieldH から contactTop − MINION_BAND_MARGIN まで、
  * 下の帯（手前）は y = contactBottom + MINION_BAND_MARGIN から groundY まで。`front` は下の帯の上端と `rect.x`。
- * 生まれ出る位置は、その敵の絵の矩形の下端の中央の x（体が縮んでも足元の中央は動かない）と、y = groundY − HATCH_RISE。
+ * 生まれ出る位置は、その敵の絵の矩形の下端の中央の x（体が縮んでも足元の中央は動かない）と、y = 絵の矩形の下端 − HATCH_RISE（足元を持ち上げない敵では groundY − HATCH_RISE）。
  * @param {Object} params 引数
  * @param {number} params.groundY 地面の下端の y（足元の範囲の下端）
  * @param {number} params.fieldH 兵の足元の範囲の高さ
@@ -75,7 +75,7 @@ export function createMinionPlaces({ groundY, fieldH, contactTop, contactBottom,
       size: def.size,
       bands: Object.freeze([Object.freeze(upper), Object.freeze(lower)]),
       front: Object.freeze({ x: rect.x, y: lowerTop }),
-      hatch: Object.freeze({ x: rect.x + rect.w / 2, y: groundY - HATCH_RISE }),
+      hatch: Object.freeze({ x: rect.x + rect.w / 2, y: rect.y + rect.h - HATCH_RISE }),
     });
   }
   return Object.freeze(places);
