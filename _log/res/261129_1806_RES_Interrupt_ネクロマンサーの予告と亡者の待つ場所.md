@@ -325,3 +325,4 @@
   * **札が体の縮みについていかない敵**: `gap` が null で体が縮む敵は今はスライムだけ。今後 `gap` null で `minScale` < 1 の敵を足すと、札は人数の表示の枠の高さのまま動かない（`intentFollowsBody` 偽）。
   * スプライトは作業ツリーの、発注者が作業中のもの（`unit_slime.js` など）で確かめた。絵の矩形の幅（150.5）はスプライトの範囲で決まるので、スプライトが変わると x・w・札の x も変わる。
 * 開発資料（`PROJECT_ARCHITECTURE.md`）への影響（資料本体は直していない）: スライムの絵の置き方（足元が地面から `lift` 70 上）、`ENEMY_FIGURES` の列 `lift`（全行に書く）、絵の配置の `intentFollowsBody`（`gap` が null の敵は体が縮んでも札を下げない。`figureScale.js` の `scaledIntentY`）、スライムの予告の札の高さ（人数の表示の枠にそろえる）、`minionPlaces.js` の `hatch.y`（絵の矩形の下端 − `HATCH_RISE`）の記述が資料にあれば直す必要がある。
+* 開発資料への反映（実装統括が完了処理で行った）: `PROJECT_ARCHITECTURE.md` の1章（絵の敵の足元に `lift` の例外とスライムの絵の位置、予告の札の高さで `gap: null` の札は体が縮んでも下がらないこと・スライムが人数の表示の枠の高さ）、2章「敵の種類を足すときに書き足す所」の絵の行（`lift` は必須）、4章の `minionPlaces.js`（`hatch` は絵の矩形の下端から）・`figureScale.js`（`scaledIntentY` と `intentFollowsBody`）・`enemyFigures.js`（`lift`・`intentFollowsBody`）の行を直した。テストプレイは発注者の OK で終わった。
