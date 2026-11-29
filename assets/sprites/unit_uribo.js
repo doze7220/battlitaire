@@ -1,16 +1,16 @@
 /**
  * OZ Vector Editor が出力したスプライト（ESモジュール）。他のファイルに依存しない。
- * 既定のexportは、スプライトデータ（format・formatVersion・bounds・elements）と、
+ * 既定のexportは、スプライトデータ（format・formatVersion・bounds・elements・source）と、
  * それを描く draw(ctx) を持つ1つのオブジェクト。座標の単位はpx、基準点は原点(0, 0)、y軸は下向き。
  */
 const spriteData = {
   "format": "oz-vector-editor-sprite",
   "formatVersion": 5,
   "bounds": {
-    "minX": -250.32321194154633,
-    "minY": -157.00000000000006,
-    "maxX": 252.44835263239463,
-    "maxY": 143
+    "minX": -255.82321194154633,
+    "minY": -162.50000000000006,
+    "maxX": 257.94835263239463,
+    "maxY": 148.5
   },
   "elements": [
     {
@@ -81,7 +81,7 @@ const spriteData = {
         }
       ],
       "strokeColor": "#050505",
-      "strokeWidth": 4,
+      "strokeWidth": 15,
       "fillColor": "#bf8b5a"
     },
     {
@@ -106,7 +106,7 @@ const spriteData = {
       ],
       "closed": true,
       "strokeColor": "#050505",
-      "strokeWidth": 4,
+      "strokeWidth": 15,
       "fillColor": "#bf8b5a"
     },
     {
@@ -131,7 +131,7 @@ const spriteData = {
       ],
       "closed": true,
       "strokeColor": "#050505",
-      "strokeWidth": 4,
+      "strokeWidth": 15,
       "fillColor": "#bf8b5a"
     },
     {
@@ -160,7 +160,7 @@ const spriteData = {
       ],
       "closed": true,
       "strokeColor": "#050505",
-      "strokeWidth": 4,
+      "strokeWidth": 15,
       "fillColor": "#bf8b5a"
     },
     {
@@ -189,7 +189,7 @@ const spriteData = {
       ],
       "closed": true,
       "strokeColor": "#050505",
-      "strokeWidth": 4,
+      "strokeWidth": 15,
       "fillColor": "#bf8b5a"
     },
     {
@@ -350,7 +350,7 @@ const spriteData = {
         }
       ],
       "strokeColor": "#050505",
-      "strokeWidth": 4,
+      "strokeWidth": 15,
       "fillColor": "#bf8b5a"
     },
     {
@@ -371,7 +371,7 @@ const spriteData = {
       ],
       "closed": false,
       "strokeColor": "#050505",
-      "strokeWidth": 4,
+      "strokeWidth": 15,
       "fillColor": null
     },
     {
@@ -392,7 +392,7 @@ const spriteData = {
       ],
       "closed": true,
       "strokeColor": "#050505",
-      "strokeWidth": 4,
+      "strokeWidth": 15,
       "fillColor": "#bf8b5a"
     },
     {
@@ -437,7 +437,7 @@ const spriteData = {
         }
       ],
       "strokeColor": "#050505",
-      "strokeWidth": 4,
+      "strokeWidth": 15,
       "fillColor": null
     },
     {
@@ -482,7 +482,7 @@ const spriteData = {
         }
       ],
       "strokeColor": "#050505",
-      "strokeWidth": 4,
+      "strokeWidth": 15,
       "fillColor": null
     },
     {
@@ -527,7 +527,7 @@ const spriteData = {
         }
       ],
       "strokeColor": "#050505",
-      "strokeWidth": 4,
+      "strokeWidth": 15,
       "fillColor": null
     },
     {
@@ -541,10 +541,562 @@ const spriteData = {
       "endAngle": 6.283185307179586,
       "closed": true,
       "strokeColor": "#050505",
-      "strokeWidth": 4,
+      "strokeWidth": 15,
       "fillColor": "#000000"
     }
-  ]
+  ],
+  "source": {
+    "format": "oz-vector-editor",
+    "version": 5,
+    "shapes": [
+      {
+        "type": "path",
+        "id": "shape-332",
+        "points": [
+          {
+            "x": 219.72652222515558,
+            "y": -64.88325050776427
+          },
+          {
+            "x": 248.7613396044557,
+            "y": -101.83665444505527
+          },
+          {
+            "x": 243.48228189912845,
+            "y": -54.325135097109694
+          },
+          {
+            "x": 214.44746451982832,
+            "y": -38.487961981127825
+          }
+        ],
+        "closed": true,
+        "segments": [
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 15,
+        "fillColor": "#bf8b5a",
+        "name": "パス 16",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "path",
+        "id": "shape-334",
+        "points": [
+          {
+            "x": 174.85453172987366,
+            "y": 90.84895179939076
+          },
+          {
+            "x": 182.77311828786458,
+            "y": 127.80235573668179
+          },
+          {
+            "x": 151.0987720559009,
+            "y": 133.08141344200908
+          },
+          {
+            "x": 145.81971435057358,
+            "y": 96.12800950471805
+          }
+        ],
+        "closed": true,
+        "segments": [
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 15,
+        "fillColor": "#bf8b5a",
+        "name": "パス 17",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "path",
+        "id": "shape-335",
+        "points": [
+          {
+            "x": 98.30819500262797,
+            "y": 93.4884806520544
+          },
+          {
+            "x": 98.30819500262797,
+            "y": 127.80235573668179
+          },
+          {
+            "x": 132.62207008725534,
+            "y": 127.80235573668179
+          },
+          {
+            "x": 124.70348352926442,
+            "y": 96.12800950471805
+          }
+        ],
+        "closed": true,
+        "segments": [
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 15,
+        "fillColor": "#bf8b5a",
+        "name": "パス 18",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "path",
+        "id": "shape-336",
+        "points": [
+          {
+            "x": -118.13317091579088,
+            "y": 101.40706721004534
+          },
+          {
+            "x": -128.69128632644546,
+            "y": 133.08141344200908
+          },
+          {
+            "x": -104.93552665247267,
+            "y": 141
+          },
+          {
+            "x": -94.37741124181808,
+            "y": 96.12800950471805
+          },
+          {
+            "x": -115.49364206312725,
+            "y": 90.84895179939076
+          }
+        ],
+        "closed": true,
+        "segments": [
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 15,
+        "fillColor": "#bf8b5a",
+        "name": "パス 19",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "path",
+        "id": "shape-337",
+        "points": [
+          {
+            "x": -165.64469026373646,
+            "y": 77.65130753607254
+          },
+          {
+            "x": -178.8423345270547,
+            "y": 111.96518262069992
+          },
+          {
+            "x": -160.3656325584092,
+            "y": 130.44188458934542
+          },
+          {
+            "x": -147.16798829509096,
+            "y": 104.04659606270899
+          },
+          {
+            "x": -141.88893058976367,
+            "y": 88.20942294672712
+          }
+        ],
+        "closed": true,
+        "segments": [
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 15,
+        "fillColor": "#bf8b5a",
+        "name": "パス 20",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "path",
+        "id": "shape-326",
+        "points": [
+          {
+            "x": -89.09835353649079,
+            "y": -130.87147182435538
+          },
+          {
+            "x": -149.80751714775462,
+            "y": -93.91806788706435
+          },
+          {
+            "x": -210.51668075901844,
+            "y": -33.208904275800535
+          },
+          {
+            "x": -236.9119692856549,
+            "y": -20.01126001248231
+          },
+          {
+            "x": -236.9119692856549,
+            "y": 30.139788188126936
+          },
+          {
+            "x": -97.01694009448173,
+            "y": 109.32565376803626
+          },
+          {
+            "x": 114.14536811860984,
+            "y": 111.96518262069992
+          },
+          {
+            "x": 225.0055799304829,
+            "y": 51.25601900943609
+          },
+          {
+            "x": 182.77311828786458,
+            "y": -112.39476985570985
+          },
+          {
+            "x": 3.2851563067367806,
+            "y": -154.62723149832817
+          }
+        ],
+        "closed": true,
+        "segments": [
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 15,
+        "fillColor": "#bf8b5a",
+        "name": "パス 10",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "path",
+        "id": "shape-327",
+        "points": [
+          {
+            "x": -83.8192958311635,
+            "y": -85.99948132907343
+          },
+          {
+            "x": -81.17976697849986,
+            "y": -107.11571215038259
+          },
+          {
+            "x": -44.22636304120883,
+            "y": -80.72042362374611
+          }
+        ],
+        "closed": false,
+        "segments": [
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 15,
+        "fillColor": "#bf8b5a",
+        "name": "パス 11",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "path",
+        "id": "shape-328",
+        "points": [
+          {
+            "x": -120.77269976845452,
+            "y": -115.03429870837351
+          },
+          {
+            "x": -163.00516141107283,
+            "y": -125.59241411902809
+          },
+          {
+            "x": -149.80751714775462,
+            "y": -93.91806788706435
+          }
+        ],
+        "closed": true,
+        "segments": [
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 15,
+        "fillColor": "#bf8b5a",
+        "name": "パス 12",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "path",
+        "id": "shape-329",
+        "points": [
+          {
+            "x": 77.19196418131881,
+            "y": -43.767019686455114
+          },
+          {
+            "x": 143.18018549790992,
+            "y": -59.604192802436984
+          },
+          {
+            "x": 185.41264714052824,
+            "y": -54.325135097109694
+          }
+        ],
+        "closed": false,
+        "segments": [
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 15,
+        "fillColor": "#bf8b5a",
+        "name": "パス 13",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "path",
+        "id": "shape-330",
+        "points": [
+          {
+            "x": 53.43620450734602,
+            "y": -104.47618329771893
+          },
+          {
+            "x": 90.38960844463702,
+            "y": -117.67382756103717
+          },
+          {
+            "x": 135.261598939919,
+            "y": -115.03429870837351
+          }
+        ],
+        "closed": false,
+        "segments": [
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 15,
+        "fillColor": "#bf8b5a",
+        "name": "パス 14",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "path",
+        "id": "shape-331",
+        "points": [
+          {
+            "x": 100.9477238552916,
+            "y": 9.023557366817784
+          },
+          {
+            "x": 166.93594517188274,
+            "y": 24.860730482799646
+          },
+          {
+            "x": 195.97076255118282,
+            "y": 38.05837474611787
+          }
+        ],
+        "closed": false,
+        "segments": [
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 15,
+        "fillColor": "#bf8b5a",
+        "name": "パス 15",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "circle",
+        "id": "shape-325",
+        "points": [
+          {
+            "x": -118.13317091579088,
+            "y": -20.01126001248231
+          },
+          {
+            "x": -107.5750555051363,
+            "y": -20.01126001248231
+          },
+          {
+            "x": -118.13317091579088,
+            "y": -30.56937542313689
+          },
+          {
+            "x": -107.5750555051363,
+            "y": -20.01126001248231
+          },
+          {
+            "x": -107.5750555051363,
+            "y": -20.01126001248231
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 15,
+        "fillColor": "#000000",
+        "name": "円 7",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "circle",
+        "id": "shape-333",
+        "points": [
+          {
+            "x": -103,
+            "y": 101
+          },
+          {
+            "x": -99,
+            "y": 101
+          },
+          {
+            "x": -103,
+            "y": 97
+          },
+          {
+            "x": -99,
+            "y": 101
+          },
+          {
+            "x": -99,
+            "y": 101
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 4,
+        "fillColor": "#000000",
+        "name": "円 7",
+        "visible": false,
+        "locked": false
+      }
+    ]
+  }
 };
 
 const DEFAULT_STROKE_WIDTH = 2;

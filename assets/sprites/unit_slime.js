@@ -1,16 +1,16 @@
 /**
  * OZ Vector Editor が出力したスプライト（ESモジュール）。他のファイルに依存しない。
- * 既定のexportは、スプライトデータ（format・formatVersion・bounds・elements）と、
+ * 既定のexportは、スプライトデータ（format・formatVersion・bounds・elements・source）と、
  * それを描く draw(ctx) を持つ1つのオブジェクト。座標の単位はpx、基準点は原点(0, 0)、y軸は下向き。
  */
 const spriteData = {
   "format": "oz-vector-editor-sprite",
   "formatVersion": 5,
   "bounds": {
-    "minX": -195.09763661979608,
-    "minY": -79,
-    "maxX": 197.10951733866503,
-    "maxY": 95.01986400081599
+    "minX": -198.09763661979608,
+    "minY": -82,
+    "maxX": 200.10951733866503,
+    "maxY": 98.01986400081599
   },
   "elements": [
     {
@@ -231,7 +231,7 @@ const spriteData = {
         }
       ],
       "strokeColor": "#050505",
-      "strokeWidth": 2,
+      "strokeWidth": 8,
       "fillColor": "#6ec6ee"
     },
     {
@@ -347,7 +347,7 @@ const spriteData = {
         }
       ],
       "strokeColor": "#050505",
-      "strokeWidth": 2,
+      "strokeWidth": 8,
       "fillColor": "#dbf4ff"
     },
     {
@@ -361,7 +361,7 @@ const spriteData = {
       "endAngle": 6.283185307179586,
       "closed": true,
       "strokeColor": "#050505",
-      "strokeWidth": 2,
+      "strokeWidth": 8,
       "fillColor": "#ff9029"
     },
     {
@@ -375,7 +375,7 @@ const spriteData = {
       "endAngle": 6.283185307179586,
       "closed": true,
       "strokeColor": "#050505",
-      "strokeWidth": 2,
+      "strokeWidth": 8,
       "fillColor": "#ffa8a8"
     },
     {
@@ -389,10 +389,305 @@ const spriteData = {
       "endAngle": 6.283185307179586,
       "closed": true,
       "strokeColor": "#050505",
-      "strokeWidth": 2,
+      "strokeWidth": 8,
       "fillColor": "#6598ae"
     }
-  ]
+  ],
+  "source": {
+    "format": "oz-vector-editor",
+    "version": 5,
+    "shapes": [
+      {
+        "type": "path",
+        "id": "shape-292",
+        "points": [
+          {
+            "x": 179,
+            "y": 57
+          },
+          {
+            "x": 196,
+            "y": 81
+          },
+          {
+            "x": 170,
+            "y": 92
+          },
+          {
+            "x": 130,
+            "y": 78
+          },
+          {
+            "x": 102,
+            "y": 94
+          },
+          {
+            "x": 62,
+            "y": 74
+          },
+          {
+            "x": 14,
+            "y": 88
+          },
+          {
+            "x": -31,
+            "y": 92
+          },
+          {
+            "x": -99,
+            "y": 76
+          },
+          {
+            "x": -169,
+            "y": 91
+          },
+          {
+            "x": -194,
+            "y": 59
+          },
+          {
+            "x": -177,
+            "y": 38
+          },
+          {
+            "x": -3,
+            "y": -78
+          },
+          {
+            "x": 171,
+            "y": 38
+          }
+        ],
+        "closed": true,
+        "segments": [
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "bezier",
+            "control1": {
+              "x": -177,
+              "y": -26.065030980372057
+            },
+            "control2": {
+              "x": -99.09754647055809,
+              "y": -78
+            }
+          },
+          {
+            "kind": "bezier",
+            "control1": {
+              "x": 93.09754647055809,
+              "y": -78
+            },
+            "control2": {
+              "x": 171,
+              "y": -26.065030980372057
+            }
+          },
+          {
+            "kind": "smooth"
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 8,
+        "fillColor": "#6ec6ee",
+        "name": "弧 1",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "path",
+        "id": "shape-293",
+        "points": [
+          {
+            "x": 82,
+            "y": -30
+          },
+          {
+            "x": 122,
+            "y": -15
+          },
+          {
+            "x": 152,
+            "y": 18
+          },
+          {
+            "x": 137,
+            "y": 25
+          },
+          {
+            "x": 117,
+            "y": 0
+          },
+          {
+            "x": 88,
+            "y": -13
+          },
+          {
+            "x": 74,
+            "y": -23
+          }
+        ],
+        "closed": true,
+        "segments": [
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 8,
+        "fillColor": "#dbf4ff",
+        "name": "パス 2",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "circle",
+        "id": "shape-294",
+        "points": [
+          {
+            "x": 14,
+            "y": 13
+          },
+          {
+            "x": 46,
+            "y": 13
+          },
+          {
+            "x": 14,
+            "y": -7
+          },
+          {
+            "x": 46,
+            "y": 13
+          },
+          {
+            "x": 46,
+            "y": 13
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 8,
+        "fillColor": "#ff9029",
+        "name": "円 6",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "circle",
+        "id": "shape-295",
+        "points": [
+          {
+            "x": -127,
+            "y": 27
+          },
+          {
+            "x": -117,
+            "y": 27
+          },
+          {
+            "x": -127,
+            "y": 20
+          },
+          {
+            "x": -117,
+            "y": 27
+          },
+          {
+            "x": -117,
+            "y": 27
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 8,
+        "fillColor": "#ffa8a8",
+        "name": "円 7",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "circle",
+        "id": "shape-296",
+        "points": [
+          {
+            "x": 19,
+            "y": -58
+          },
+          {
+            "x": 28,
+            "y": -58
+          },
+          {
+            "x": 19,
+            "y": -66
+          },
+          {
+            "x": 28,
+            "y": -58
+          },
+          {
+            "x": 28,
+            "y": -58
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 8,
+        "fillColor": "#6598ae",
+        "name": "円 8",
+        "visible": true,
+        "locked": false
+      }
+    ]
+  }
 };
 
 const DEFAULT_STROKE_WIDTH = 2;

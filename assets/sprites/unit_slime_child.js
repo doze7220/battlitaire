@@ -1,16 +1,16 @@
 /**
  * OZ Vector Editor が出力したスプライト（ESモジュール）。他のファイルに依存しない。
- * 既定のexportは、スプライトデータ（format・formatVersion・bounds・elements）と、
+ * 既定のexportは、スプライトデータ（format・formatVersion・bounds・elements・source）と、
  * それを描く draw(ctx) を持つ1つのオブジェクト。座標の単位はpx、基準点は原点(0, 0)、y軸は下向き。
  */
 const spriteData = {
   "format": "oz-vector-editor-sprite",
   "formatVersion": 5,
   "bounds": {
-    "minX": -116.54451545068818,
-    "minY": -74,
-    "maxX": 121.00232564475876,
-    "maxY": 35.19854936685775
+    "minX": -120.54451545068818,
+    "minY": -78,
+    "maxX": 125.00232564475876,
+    "maxY": 39.19854936685775
   },
   "elements": [
     {
@@ -141,13 +141,13 @@ const spriteData = {
         }
       ],
       "strokeColor": "#050505",
-      "strokeWidth": 4,
+      "strokeWidth": 12,
       "fillColor": "#6ec6ee"
     },
     {
       "kind": "ellipse",
-      "x": 55,
-      "y": -33,
+      "x": 49,
+      "y": -29,
       "radiusX": 28,
       "radiusY": 16,
       "rotation": 0,
@@ -155,10 +155,135 @@ const spriteData = {
       "endAngle": 6.283185307179586,
       "closed": true,
       "strokeColor": "#000000",
-      "strokeWidth": 3,
+      "strokeWidth": 12,
       "fillColor": "#dff4ff"
     }
-  ]
+  ],
+  "source": {
+    "format": "oz-vector-editor",
+    "version": 5,
+    "shapes": [
+      {
+        "type": "path",
+        "id": "shape-321",
+        "points": [
+          {
+            "x": 119,
+            "y": 1
+          },
+          {
+            "x": 105,
+            "y": 16
+          },
+          {
+            "x": 60,
+            "y": 31
+          },
+          {
+            "x": -27,
+            "y": 31
+          },
+          {
+            "x": -108,
+            "y": 11
+          },
+          {
+            "x": -110,
+            "y": -3
+          },
+          {
+            "x": -2,
+            "y": -72
+          },
+          {
+            "x": 106,
+            "y": -3
+          }
+        ],
+        "closed": true,
+        "segments": [
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "smooth"
+          },
+          {
+            "kind": "bezier",
+            "control1": {
+              "x": -110,
+              "y": -41.10764773832476
+            },
+            "control2": {
+              "x": -61.646752981725705,
+              "y": -72
+            }
+          },
+          {
+            "kind": "bezier",
+            "control1": {
+              "x": 57.646752981725705,
+              "y": -72
+            },
+            "control2": {
+              "x": 106,
+              "y": -41.10764773832476
+            }
+          },
+          {
+            "kind": "smooth"
+          }
+        ],
+        "strokeColor": "#050505",
+        "strokeWidth": 12,
+        "fillColor": "#6ec6ee",
+        "name": "弧 1",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "circle",
+        "id": "shape-2",
+        "points": [
+          {
+            "x": 49,
+            "y": -29
+          },
+          {
+            "x": 77,
+            "y": -29
+          },
+          {
+            "x": 49,
+            "y": -45
+          },
+          {
+            "x": 77,
+            "y": -29
+          },
+          {
+            "x": 77,
+            "y": -29
+          }
+        ],
+        "strokeColor": "#000000",
+        "strokeWidth": 12,
+        "fillColor": "#dff4ff",
+        "name": "円 1",
+        "visible": true,
+        "locked": false
+      }
+    ]
+  }
 };
 
 const DEFAULT_STROKE_WIDTH = 2;
