@@ -5,7 +5,7 @@
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
-import { campSlot } from '../view/campSlots.js';
+import { bandSlot, campSlot } from '../view/campSlots.js';
 import { durationScale, startJitter } from './troopJitter.js';
 import { addTroopLeg, createTroopUnit, setTroopEnd, spendTroopPoints, touchTroopPoints, troopHitEnd } from './troopMotion.js';
 import { matchPoints, spendFromFront } from './pointMatch.js';
@@ -46,8 +46,8 @@ import { matchPoints, spendFromFront } from './pointMatch.js';
  */
 
 /**
- * 種類 → 陣地（`layout.camps` の項目名）の表。敵の側の種類もそれぞれ別の陣地を持つ。
- * 子は待っている・襲う子（minion）と、その攻防で生まれた子（minionBorn。番号を 0 から数えるために分ける）が同じ陣地 minion を使う（陣地は子を持つ敵の配置だけにある）。
+ * 種類 → 陣地（`layout.camps` か `layout.campBands` の項目名）の表。敵の側の種類もそれぞれ別の陣地を持つ。
+ * 子は待っている・襲う子（minion）と、その攻防で生まれた子（minionBorn。番号を 0 から数えるために分ける）が同じ陣地 minion を使う（陣地 minion は `layout.campBands` にあり、子を持つ敵の配置だけにある）。
  * @type {Readonly<Record<string, string>>}
  */
 const CAMP_OF = Object.freeze({
@@ -213,6 +213,25 @@ function fallOutOf(roster, unit) {
 }
 
 /**
+ * 陣地の名前と番号から家の位置を求める。`layout.campBands` に陣地があれば帯の家（`bandSlot`）、なければ `layout.camps` の矩形の家（`campSlot`）。
+ * @param {string} name 呼び出し元の名前（Error の文の頭）
+ * @param {import('../view/layout.js').TroopLayout} layout 兵の配置
+ * @param {string} campName 陣地の名前（`layout.camps` か `layout.campBands` の項目名）
+ * @param {number} index 種類の中の何番目か（0 から）
+ * @returns {{x: number, y: number}} 家の位置
+ * @throws {Error} 陣地が `campBands` にも `camps` にもないとき
+ */
+function homeOf(name, layout, campName, index) {
+  if (Object.prototype.hasOwnProperty.call(layout.campBands, campName)) {
+    return bandSlot(layout.campBands[campName], index);
+  }
+  if (Object.prototype.hasOwnProperty.call(layout.camps, campName)) {
+    return campSlot(layout.camps[campName], index);
+  }
+  throw new Error(`${name}: 陣地 ${campName} が配置にありません`);
+}
+
+/**
  * 名簿を作る（兵はまだいない）。
  * @param {import('../view/layout.js').TroopLayout} troopLayout 兵の配置
  * @returns {TroopRoster} 空の名簿
@@ -235,12 +254,11 @@ export function createTroopRoster(troopLayout) {
 export function spawnTroops(roster, kind, count, t, appearMs, auto = false) {
   const campName = CAMP_OF[kind];
   if (campName === undefined) throw new Error(`spawnTroops: 未知の種類 ${kind}`);
-  const camp = roster.layout.camps[campName];
   const list = roster.ranked[kind] || (roster.ranked[kind] = []);
   const first = list.length;
   for (let i = 0; i < count; i++) {
     const index = first + i;
-    const home = campSlot(camp, index);
+    const home = homeOf('spawnTroops', roster.layout, campName, index);
     const unit = createTroopUnit(kind, index, home.x, home.y, t, appearMs);
     unit.size = roster.layout.kindSizes[kind] ?? 0;
     unit.auto = auto;
@@ -369,7 +387,6 @@ export function clearEliteTroops(roster, kind) {
 function jumpTroops(name, roster, kind, count, bodies, fromX, fromY, t, moveMs, staggerMs, maxMs, jitterMs, spread, elites = 0, elitePoints = 1) {
   const campName = CAMP_OF[kind];
   if (campName === undefined) throw new Error(`${name}: 未知の種類 ${kind}`);
-  const camp = roster.layout.camps[campName];
   const list = roster.ranked[kind] || (roster.ranked[kind] = []);
   const first = list.length;
   const n = Math.max(0, count);
@@ -379,7 +396,7 @@ function jumpTroops(name, roster, kind, count, bodies, fromX, fromY, t, moveMs, 
   let end = t;
   for (let i = 0; i < n; i++) {
     const index = first + i;
-    const home = campSlot(camp, index);
+    const home = homeOf(name, roster.layout, campName, index);
     const start = t + delays[i];
     const ms = legMs(kind, index, moveMs, spread);
     const unit = createTroopUnit(kind, index, home.x, home.y, start, 0);

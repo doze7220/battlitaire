@@ -48,11 +48,11 @@ export function watchRaise(roster, step) {
  * @param {RaiseWatch} watched `watchRaise` の戻り値
  * @param {number} count 亡者に変える人数（段の `raised`）
  * @returns {number} 亡者が全員待つ場所に着く時刻（ms。選ぶ兵がなければ 0）
- * @throws {Error} count が 1 以上で、配置に子の陣地（`camps.minion`）がないとき
+ * @throws {Error} count が 1 以上で、配置に子の陣地（`campBands.minion`）がないとき
  */
 export function raiseFallen(roster, watched, count) {
-  if (count >= 1 && roster.layout.camps.minion === undefined) {
-    throw new Error('raiseFallen: 配置に子の陣地（camps.minion）がありません');
+  if (count >= 1 && !Object.prototype.hasOwnProperty.call(roster.layout.campBands, 'minion')) {
+    throw new Error('raiseFallen: 配置に子の陣地（campBands.minion）がありません');
   }
   const fallen = watched.open
     .filter((unit) => unit.end !== null && unit.end.type === 'fall')

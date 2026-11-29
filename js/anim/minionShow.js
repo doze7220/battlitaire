@@ -35,12 +35,12 @@ export function minionAttackSteps(events) {
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿
  * @param {number} count 待っていた子の数（`BattleSnapshot.enemyMinions`）
  * @returns {void}
- * @throws {Error} count が 1 以上で、配置に子の陣地（`camps.minion`）がないとき
+ * @throws {Error} count が 1 以上で、配置に子の陣地（`campBands.minion`）がないとき
  */
 export function placeWaitingMinions(roster, count) {
   if (!(count >= 1)) return;
-  if (roster.layout.camps.minion === undefined) {
-    throw new Error('placeWaitingMinions: 配置に子の陣地（camps.minion）がありません');
+  if (!Object.prototype.hasOwnProperty.call(roster.layout.campBands, 'minion')) {
+    throw new Error('placeWaitingMinions: 配置に子の陣地（campBands.minion）がありません');
   }
   spawnTroops(roster, 'minion', count, 0, 0);
 }
