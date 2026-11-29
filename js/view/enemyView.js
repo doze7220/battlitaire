@@ -1,5 +1,5 @@
 /**
- * 責務: 戦闘の段の敵の絵（どの絵の敵も。攻防中は倒れる動き・駆け寄りのずれ・姿勢で段の中に切り抜く）と、段取りの間の絵・群れ（待機の伸び縮み）・待っている子の群れ・シールドマーク（上限つき）・溜めの数字を描く。
+ * 責務: 戦闘の段の敵の絵（どの絵の敵も。攻防中は倒れる動き・駆け寄りのずれ・姿勢で段の中に切り抜く）と、段取りの間の絵・群れ（待機の伸び縮み）・待っている子の群れ（下の帯の子は絵の手前）・シールドマーク（上限つき）・溜めの数字を描く。
  * 段取りの間は入りのずれ（見えるか・横のずれ）を受けて描く。状態は変えず、ルール層・anim は実行時に import しない。
  */
 
@@ -46,20 +46,21 @@ function drawHorde(ctx, battleLayout, typeId, hp, unitPoints, idle) {
 }
 
 /**
- * 段取りの間に待っている子（次のターンに持ち越す攻撃のユニット）の群れを、足元の y の小さい（奥の）順（同じなら番号の小さい順）に描く。
- * 位置と大きさは battleLayout.minionSlots（番号だけで決まり、子の数によらない）。伸び縮みはしない（攻防の始めの名簿の形とそろえる）。
+ * 段取りの間に待っている子（次のターンに持ち越す攻撃のユニット）の群れのうち、`front` が同じ子だけを、足元の y の小さい（奥の）順（同じなら番号の小さい順）に描く。
+ * 位置・大きさ・絵の手前か（`front`）は battleLayout.minionSlots（番号だけで決まり、子の数によらない）。伸び縮みはしない（攻防の始めの名簿の形とそろえる）。
  * 子を持たない敵・0 匹・minions が数でないときは何も描かない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置
  * @param {string} typeId 敵の種類の識別子（子の絵・待つ場所を選ぶ）
  * @param {number|undefined} minions 待っている子の数（省く・0 以下は描かない）
+ * @param {boolean} front 描く子の層（偽: 絵の奥の子（上の帯）、真: 絵の手前の子（下の帯））
  * @returns {void}
  */
-function drawMinions(ctx, battleLayout, typeId, minions) {
+function drawMinions(ctx, battleLayout, typeId, minions, front) {
   if (typeof minions !== 'number' || !(minions > 0)) return;
   const slots = battleLayout.minionSlots(typeId, minions);
   const order = [];
-  for (let i = 0; i < slots.length; i++) order.push(i);
+  for (let i = 0; i < slots.length; i++) if (slots[i].front === front) order.push(i);
   order.sort((a, b) => slots[a].footY - slots[b].footY || a - b);
   for (const i of order) {
     const slot = slots[i];
@@ -98,7 +99,7 @@ function drawShieldMark(ctx, rect) {
 }
 
 /**
- * 敵の絵を描く。段取りの間（figure が null）は兵の群れ（群れの絵を持つ敵）と待っている子の群れ（enemy.minions が 1 以上の敵）と絵（絵を持ち、絵の体の HP が 0 より大きい敵。群れが奥・絵が手前）を描き、絵を持つ敵にはそのターンの防御の量のシールドマーク（絵に `shieldMax` があればその数まで。`shieldCount` を持つ絵にはそのターンの防御の量の数字も）も描き、
+ * 敵の絵を描く。段取りの間（figure が null）は兵の群れ（群れの絵を持つ敵）と待っている子の群れ（enemy.minions が 1 以上の敵。上の帯の子は絵の奥・下の帯の子は絵の手前）と絵（絵を持ち、絵の体の HP が 0 より大きい敵。群れ・上の帯の子が奥・絵が手前）を、群れ → 奥の子 → 絵 → 手前の子 → シールドマークの順に描き、絵を持つ敵にはそのターンの防御の量のシールドマーク（絵に `shieldMax` があればその数まで。`shieldCount` を持つ絵にはそのターンの防御の量の数字も）も描き、
  * 攻防の演出中は絵だけを倒れる動きのずれで段の中に切り抜いて描く（群れ・シールドは名簿の1体として別に描かれる）。
  * 段取りの間は entrance を受け、見えないなら何も描かず、横のずれがあれば絵・群れ・子の群れ・シールドマークをまとめてずらす。
  * 引数は読むだけで書き換えない。
@@ -138,13 +139,17 @@ export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = 
   if (isHordeEnemy(enemy.typeId)) {
     drawHorde(ctx, battleLayout, enemy.typeId, hordeHpOf(enemy), unitPoints, idle);
   }
-  drawMinions(ctx, battleLayout, enemy.typeId, enemy.minions);
+  drawMinions(ctx, battleLayout, enemy.typeId, enemy.minions, false);
   if (hasFigure && figureHpOf(enemy) > 0) {
     const fig = battleLayout.enemyFigures[enemy.typeId];
     ctx.save();
     applyFootPose(ctx, fig.rect, idle === null ? NO_POSE : idle.figure, scale);
     drawSpriteFit(ctx, fig.sprite, fig.rect);
     ctx.restore();
+  }
+  drawMinions(ctx, battleLayout, enemy.typeId, enemy.minions, true);
+  if (hasFigure && figureHpOf(enemy) > 0) {
+    const fig = battleLayout.enemyFigures[enemy.typeId];
     if (fig.shieldArea !== null && enemy.intent !== null && enemy.intent.defense > 0) {
       const shieldArea = scale === 1 ? fig.shieldArea : scaledShieldArea(fig, scale);
       const defense = enemy.intent.defense;

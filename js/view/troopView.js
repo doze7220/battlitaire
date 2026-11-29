@@ -1,5 +1,5 @@
 /**
- * 責務: 状態は変えず、兵（攻撃・防御・修理の兵、敵兵・敵の守り・HP の群れの兵・子（子スライム）・シールド・炎）を1体ずつ描き、城・敵の絵の足元の y で奥・手前に分けて描くこと。
+ * 責務: 状態は変えず、兵（攻撃・防御・修理の兵、敵兵・敵の守り・HP の群れの兵・子（子スライム）・シールド・炎）を1体ずつ描き、城・敵の絵の足元の y で奥・手前に分けて描く（下の帯の子は絵の手前の層）こと。
  * 見た目と大きさごとの焼き付けの一覧を作り、焼き付けがあればそれで描く（描き分けは drawTroop の1か所。自動兵士は薄いオレンジの体・精鋭は青い体）。ルール層・anim は実行時に import しない。
  */
 
@@ -9,6 +9,7 @@ import { openTroopBakes, findTroopBake } from './troopBakes.js';
 import { ELITE_BODY_COLOR } from './eliteStyle.js';
 import { HORDE_SKINS, hordeSkinOf } from './hordeSkins.js';
 import { MINION_SKINS, minionSkinOf } from './minionSkins.js';
+import { isMinionInFront } from './minionPlaces.js';
 
 /** 持ち物の大きさの、体の直径に対する割合。 */
 const ITEM_SIZE_RATIO = 0.7;
@@ -344,25 +345,35 @@ const OVER_FIGURE_KINDS = Object.freeze(new Set(['shield', 'flame']));
 /**
  * 兵の名簿の見た目を、order の順（奥から手前）に、見えている兵だけ描く。読むだけで書き換えない。
  * layer で、城・敵の絵の足元の y（depthY）を境目に奥の兵・手前の兵の片方だけを描ける。
- * 奥の兵は sortY が depthY より小さく、絵の手前に描く種類でない兵。手前の兵はそれ以外。
+ * 絵の手前の子は、`minionFront` が null でなく、子の兵の種類（`TROOP_LOOKS` の `minion` が真）で、sortY が depthY より小さく、`isMinionInFront(minionFront, homeY, x)` が真の兵（下の帯に家があり、絵の左端より右にいる子）。
+ * 奥の兵は sortY が depthY より小さく、絵の手前に描く種類でなく、絵の手前の子でない兵。手前の兵は奥の兵でも絵の手前の子でもない兵（`minionFront` が null なら今と同じ奥・手前）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('../anim/troopSwarm.js').TroopSwarmLook} troops 名簿の見た目
  * @param {number} size 兵の大きさ（直径。兵ごとの大きさが 0 のときに使う）
- * @param {'all'|'back'|'front'} [layer='all'] 描く層（'all' 全員・'back' 奥の兵だけ・'front' 手前の兵だけ）
+ * @param {'all'|'back'|'minionFront'|'front'} [layer='all'] 描く層（'all' 全員・'back' 奥の兵だけ・'minionFront' 絵の手前の子だけ・'front' 手前の兵だけ）
  * @param {number} [depthY=0] 奥と手前の境目の y（城・敵の絵の足元の y。'all' では使わない）
  * @param {string|null} [enemyTypeId=null] 敵の種類の識別子（群れの敵の兵の絵を選ぶ。null は既定のゴブリンの絵。子（`minion`・`minionBorn`）の兵では子の絵（`minionSkins.js`）も選ぶ）
+ * @param {{ x: number, y: number }|null} [minionFront=null] 絵の手前に描く子の範囲（`MinionPlace.front`。null なら絵の手前の子はいない）
  * @returns {void}
  * @throws {Error} 未知の layer のとき
  */
-export function drawTroopSwarm(ctx, troops, size, layer = 'all', depthY = 0, enemyTypeId = null) {
-  if (layer !== 'all' && layer !== 'back' && layer !== 'front') throw new Error(`未知の層: ${layer}`);
-  const { count, kinds, order, visible, sortY, x, footY, tilt, alpha, size: sizes, scaleX, scaleY, wounded, auto, elite } = troops;
+export function drawTroopSwarm(ctx, troops, size, layer = 'all', depthY = 0, enemyTypeId = null, minionFront = null) {
+  if (layer !== 'all' && layer !== 'back' && layer !== 'minionFront' && layer !== 'front') throw new Error(`未知の層: ${layer}`);
+  const { count, kinds, order, visible, sortY, homeY, x, footY, tilt, alpha, size: sizes, scaleX, scaleY, wounded, auto, elite } = troops;
   for (let n = 0; n < count; n++) {
     const i = order[n];
     if (visible[i] === 0) continue;
     if (layer !== 'all') {
-      const isBack = sortY[i] < depthY && !OVER_FIGURE_KINDS.has(kinds[i]);
-      if (isBack !== (layer === 'back')) continue;
+      const behind = sortY[i] < depthY;
+      const inFront =
+        minionFront !== null &&
+        behind &&
+        TROOP_LOOKS[kinds[i]] !== undefined &&
+        TROOP_LOOKS[kinds[i]].minion === true &&
+        isMinionInFront(minionFront, homeY[i], x[i]);
+      const isBack = behind && !OVER_FIGURE_KINDS.has(kinds[i]) && !inFront;
+      const own = inFront ? 'minionFront' : isBack ? 'back' : 'front';
+      if (own !== layer) continue;
     }
     drawTroop(ctx, kinds[i], x[i], footY[i], sizes[i] > 0 ? sizes[i] : size, tilt[i], alpha[i], scaleX[i], scaleY[i], enemyTypeId, wounded[i] === 1, auto[i] === 1, elite[i] === 1);
   }

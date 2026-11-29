@@ -14,6 +14,7 @@ import { breathScale } from './troopBreath.js';
  * @property {Int32Array} order 描く順の添字（奥から）
  * @property {Uint8Array} visible 見えるか（1／0）
  * @property {Float64Array} sortY 描く順に使う地面の上の y（持ち上がり・跳ね・落ちを含まない）
+ * @property {Float64Array} homeY 家の足元の y（作るときに名簿から1回だけ書く。下の帯の子を絵の手前に描くかの判定に使う）
  * @property {Float64Array} x 足元の x
  * @property {Float64Array} footY 足元の y（跳ね・落ちを含む）
  * @property {Float64Array} tilt 傾き（rad）
@@ -52,6 +53,8 @@ export class TroopSwarm {
     this.alpha = new Float64Array(n);
     /** @type {Float64Array} 兵ごとの描く大きさ（0 なら配置の大きさ。作るときだけ書く） */
     this.size = new Float64Array(n);
+    /** @type {Float64Array} 家の足元の y（作るときだけ書く） */
+    this.homeY = new Float64Array(n);
     /** @type {Float64Array} 描く順に使う地面の上の y */
     this.sortY = new Float64Array(n);
     /** @type {Uint8Array} 見えるか */
@@ -72,6 +75,7 @@ export class TroopSwarm {
     this.elite = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
       this.order[i] = i;
+      this.homeY[i] = units[i].homeY;
       this.sortY[i] = units[i].homeY;
       this.size[i] = units[i].size;
       this.auto[i] = units[i].auto ? 1 : 0;
