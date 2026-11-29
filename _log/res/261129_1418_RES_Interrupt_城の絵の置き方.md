@@ -30,3 +30,19 @@
 * 目視確認: 城が高さ約 300px で描かれ、中央が地面の中央にそろうか。兵が城の右端の少し内側で当たり、ヒットマークが城の絵の上に出るか。
 * 城が大きくなり、最上部のゲージや左上の人数の表示の枠と重なる可能性がある（REQ のとおり変更していない）。
 * 城の足元は y 340 で、`groundY`（335）より 5px 下になる。
+
+### Interrupt 追加修正 : 兵が当たる足元の y の範囲
+* 参照元REQ（追加分）: チャット直接指示（テストプレイでの発注者の報告）
+
+#### 追加作業目的
+* 敵（群れの敵）の城への突撃や修理の兵が、城の絵が変わる前と同じ場所（地面の下端寄り）へ行くのを直す。
+
+#### 対象ファイル
+* `./js/view/layout.js` : 更新
+
+#### 対応: 当たる足元の y の範囲を兵の足元の範囲の中央から上下 30px にした
+* `CONTACT_FOOT_ABOVE`（40）を削除し、`CONTACT_HALF_H = 30` を追加した。`contactTop = groundY - FIELD_H/2 - CONTACT_HALF_H`、`contactBottom = groundY - FIELD_H/2 + CONTACT_HALF_H`。`BattleLayout` の `contactTop`・`contactBottom` の `@property` の説明を今の決め方に合わせた。`createBattleLayout` の JSDoc に範囲の決め方の記述はなかったので変更なし。範囲を使う側と、`castleHitX`・`castleEntryX` などの横の位置は変えていない。
+* 今の画面での値: 兵の足元の範囲は y 145〜335、中央 y 240。`contactTop` = 210、`contactBottom` = 270（以前は 295〜335）。
+* 構文確認: `node --input-type=module --check < js/view/layout.js` 問題なし。
+* 目視確認の推奨: この範囲を使う当たる動きすべてが変わる。城への突撃・修理の兵・帰る兵が城の絵の中ほどの高さへ行くか。味方が敵に当たる高さ（敵に当たるときの足元の y）も上へ移るので、味方の突撃が不自然に見えないか。
+* 開発資料（`PROJECT_ARCHITECTURE.md`）への影響: `layout.js` の `contactTop`・`contactBottom` の決め方の記載（groundY から上へ一定の長さ）があれば、「兵の足元の範囲の中央から上下 `CONTACT_HALF_H`」へ直す必要がある。`CONTACT_FOOT_ABOVE` の記載があれば削除し `CONTACT_HALF_H` へ。資料本体は直していない。

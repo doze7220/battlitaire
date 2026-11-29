@@ -88,8 +88,8 @@ import { createDefeatLayout } from './defeatLayout.js';
  * @property {number} enemyAdvanceX 相打ちにならない敵兵が左へ進む距離
  * @property {number} fieldTop 兵の足元の範囲（陣地と攻防の演出で兵が動く範囲）の上端の y
  * @property {number} fieldBottom 兵の足元の範囲の下端の y（groundY）
- * @property {number} contactTop 兵が城・敵に当たる・城に入るときの足元の y の上端（陣地での高さの割合のまま、この範囲へ縮めて当てる）
- * @property {number} contactBottom 兵が城・敵に当たる・城に入るときの足元の y の下端（陣地での高さの割合のまま、この範囲へ縮めて当てる）
+ * @property {number} contactTop 兵が城・敵に当たる・城に入るときの足元の y の上端（兵の足元の範囲の中央から CONTACT_HALF_H 上。陣地での高さの割合のまま、この範囲へ縮めて当てる）
+ * @property {number} contactBottom 兵が城・敵に当たる・城に入るときの足元の y の下端（兵の足元の範囲の中央から CONTACT_HALF_H 下。陣地での高さの割合のまま、この範囲へ縮めて当てる）
  * @property {number} castleHitX 城に当たる位置の x（城の右端の少し内側）
  * @property {number} offscreenX 敵の側の兵が現れる・帰る画面の外の x（段の右端 + 兵の大きさ。大きな体の敵は、その大きさ）
  * @property {Rect} castleHitArea 城の打撃のヒットマークを出す範囲（城の絵の矩形の内側）
@@ -334,8 +334,8 @@ const TROOP_CAMPS_X = Object.freeze({
 });
 /** 兵の足元の範囲（陣地と攻防の演出で兵が動く範囲）の、groundY から上への高さ（上端は背景の地面の上端（約 y 125）より約 20px 下。試遊で決め直す） */
 const FIELD_H = 190;
-/** 兵が城・敵に当たる・城に入るときの足元の y の範囲の、groundY から上への長さ（下端は groundY。試遊で決め直す） */
-const CONTACT_FOOT_ABOVE = 40;
+/** 兵が城・敵に当たる・城に入るときの足元の y の範囲の、兵の足元の範囲（フィールド）の中央から上下への幅。試遊で決め直す */
+const CONTACT_HALF_H = 30;
 /** 相打ちの相手が前へ踏み出す距離（試遊で決め直す） */
 const BLOCK_STEP_X = 30;
 /** 相打ちでぶつかる2体の間隔（試遊で決め直す） */
@@ -612,8 +612,8 @@ function createBattleLayout(width, coinBlockCount) {
     enemyAdvanceX: ENEMY_ADVANCE_X,
     fieldTop: groundY - FIELD_H,
     fieldBottom: groundY,
-    contactTop: groundY - CONTACT_FOOT_ABOVE,
-    contactBottom: groundY,
+    contactTop: groundY - FIELD_H / 2 - CONTACT_HALF_H,
+    contactBottom: groundY - FIELD_H / 2 + CONTACT_HALF_H,
     castleHitX: castle.x + castle.w - CASTLE_HIT_INSET,
     offscreenX: area.x + area.w + TROOP_SIZE,
     castleHitArea: {
