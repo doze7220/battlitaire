@@ -129,7 +129,7 @@ const CARD_ART_RANGE = Object.freeze({ minX: -50, maxX: 50, minY: -70, maxY: 70 
  */
 const SPRITE_TABLE = Object.freeze({
   [SPRITE_IDS.background]: Object.freeze({ sprite: background, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
-  [SPRITE_IDS.castle]: Object.freeze({ sprite: unitCastle, minX: -115, maxX: 101, minY: -292, maxY: 150 }),
+  [SPRITE_IDS.castle]: Object.freeze({ sprite: unitCastle, minX: -72, maxX: 73, minY: -192, maxY: 110 }),
   [SPRITE_IDS.giant]: Object.freeze({ sprite: unitGiant, minX: -113, maxX: 160, minY: -153, maxY: 243 }),
   [SPRITE_IDS.golem]: Object.freeze({ sprite: unitGolem, minX: -113, maxX: 160, minY: -153, maxY: 243 }),
   [SPRITE_IDS.necromancer]: Object.freeze({ sprite: unitNecromancer, minX: -113, maxX: 160, minY: -153, maxY: 243 }),
@@ -257,6 +257,32 @@ export function spriteFitRect(id, centerX, footY, height) {
   const e = lookupSprite(id);
   const w = height * (e.maxX - e.minX) / (e.maxY - e.minY);
   return { x: centerX - w / 2, y: footY - height, w, h: height };
+}
+
+/**
+ * drawSpriteFit が rect に絵を描くときの倍率（絵の範囲の幅・高さに対する rect の幅・高さの比の小さい方）を求める。
+ * @param {string} id SPRITE_IDS の値
+ * @param {Rect} rect 絵を収める矩形
+ * @returns {number} 倍率
+ */
+export function spriteFitScale(id, rect) {
+  const e = lookupSprite(id);
+  return Math.min(rect.w / (e.maxX - e.minX), rect.h / (e.maxY - e.minY));
+}
+
+/**
+ * 絵の範囲を倍率 scale で拡縮した矩形を求める。横は絵の範囲の中央を centerX に、下端を footY にそろえる。
+ * @param {string} id SPRITE_IDS の値
+ * @param {number} centerX 絵の中心の x
+ * @param {number} footY 絵の下端の y
+ * @param {number} scale 倍率
+ * @returns {Rect} 絵の範囲の矩形
+ */
+export function spriteScaledRect(id, centerX, footY, scale) {
+  const e = lookupSprite(id);
+  const w = (e.maxX - e.minX) * scale;
+  const h = (e.maxY - e.minY) * scale;
+  return { x: centerX - w / 2, y: footY - h, w, h };
 }
 
 /**

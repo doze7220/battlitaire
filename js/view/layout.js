@@ -3,7 +3,7 @@
  * 子を持つ敵の子の待つ場所（種類ごとの大きさと範囲は minionPlaces.js の表）も持つ。兵器を持つ敵の兵器の絵の配置（siegePlaces.js の表）・最上部の兵器の HP ゲージの行も持つ。タイトル画面・遊び方の画面の配置と当たりも持つ。ルール層は import せず、数の情報は引数で受け取る。状態は変えない。絵の縦横比は spriteView.js から得る。絵の敵の配置の組み立ては enemyFigures.js に任せる。
  */
 
-import { INTENT_CELL, SPRITE_IDS, spriteFitRect } from './spriteView.js';
+import { INTENT_CELL, SPRITE_IDS, spriteFitScale, spriteScaledRect } from './spriteView.js';
 import { campSlot } from './campSlots.js';
 import { createEnemyFigures } from './enemyFigures.js';
 import { createHordePlaces } from './hordePlaces.js';
@@ -117,7 +117,7 @@ import { createDefeatLayout } from './defeatLayout.js';
  * 兵の陣地は右から防御 → 城 → 攻撃 → 修理の並び）。
  * @typedef {Object} BattleLayout
  * @property {Rect} area 段全体
- * @property {number} groundY 城・敵の絵の足元の y（地面の下端。兵を奥と手前に分けて描く境目）
+ * @property {number} groundY 敵の絵の足元の y（地面の下端。兵を奥と手前に分けて描く境目）
  * @property {Rect} castle 城の絵の矩形
  * @property {Rect} enemy 標準の群れの敵（ゴブリン・骸骨）の群れの矩形（群れの兵の体が入る範囲）。いまは layout.js の中で敵の回復の文字の位置（`enemyHealText`）の基準にだけ使い、layout.js の外から読む箇所はない
  * @property {Object<string, import('./enemyFigures.js').EnemyFigure>} enemyFigures 敵の種類の識別子 → 敵の絵の配置（凍結。絵を持たない敵は含まれない）
@@ -278,18 +278,16 @@ const COLUMN_BOTTOM_GAP = 16;
 /** 長い列で、重ね幅を保って残す上からの枚数 */
 const COLUMN_KEEP_TOP = 3;
 
-/** 城・敵の絵の大きさの上限を求める基準（今までの枠の行の高さ。絵の大きさを変えないために残す）。人数の表示の枠の高さにも使う。 */
+/** 敵の絵の大きさの上限を求める基準（今までの枠の行の高さ。絵の大きさを変えないために残す）。人数の表示の枠の高さにも使う。 */
 const BOX_H = 40;
-/** 城・敵の絵の大きさの上限を求める基準（今までの枠の行の上の余白。絵の大きさを変えないために残す） */
+/** 敵の絵の大きさの上限を求める基準（今までの枠の行の上の余白。絵の大きさを変えないために残す） */
 const BATTLE_TOP_PAD = 12;
-/** 地面の下端（城・敵の絵の足元・兵の足元の範囲の下端。groundY）から段の下端までの距離。試遊で決め直す。 */
+/** 地面の下端（敵の絵の足元・兵の足元の範囲の下端。groundY）から段の下端までの距離。試遊で決め直す。 */
 const GROUND_OFFSET = 25;
-/** 城・敵の絵の大きさの上限を求める基準（今までの枠の行の下端と城の上端の最小の間隔。絵の大きさを変えないために残す） */
-const BODY_GAP = 16;
 /** 城の絵の中心の x（段の左端から約 1/3。試遊で動かす1か所） */
 const CASTLE_CX = 240;
-/** 城の絵の高さ（大きさを変える1か所） */
-const CASTLE_H = 190;
+/** 城の絵の下端の、戦闘の段の下端からの距離。倍率をかける前の原寸。背景の高さに合わせて描いた城の絵で、城の中央を地面の中央にそろえる値 */
+const CASTLE_BOTTOM_MARGIN = 20;
 /** 敵の中心の x（絵の敵の絵の中心） */
 const ENEMY_CX = 620;
 /** 城の打撃のヒットマークを出す範囲の、城の絵の矩形に対する割合（x・y は左上、w・h は幅・高さ。試遊で決め直す） */
@@ -523,18 +521,24 @@ function createTopGaugeLayout(width, coinBlockCount) {
 }
 
 /**
- * 最上段（戦闘）の配置を作る。地面の下端（groundY）は段の下端から GROUND_OFFSET 上、城・敵の絵はその上に足元をそろえて立つ。
+ * 最上段（戦闘）の配置を作る。地面の下端（groundY）は段の下端から GROUND_OFFSET 上、敵の絵はその上に足元をそろえて立つ。
  * 兵の足元の範囲は groundY から FIELD_H 上まで。
- * 城の絵は CASTLE_CX、絵の敵の絵の中心は ENEMY_CX、群れの敵の群れは種類ごとの範囲（標準は HORDE_AREA_X。大きさの違う敵は hordePlaces.js の表）。絵の敵の絵の配置は enemyFigures.js の表で決める。
+ * 城の絵は背景と同じ倍率で、中心の x を CASTLE_CX、下端を段の下端から CASTLE_BOTTOM_MARGIN×倍率 上に置く。
+ * 絵の敵の絵の中心は ENEMY_CX、群れの敵の群れは種類ごとの範囲（標準は HORDE_AREA_X。大きさの違う敵は hordePlaces.js の表）。絵の敵の絵の配置は enemyFigures.js の表で決める。
  * @param {number} width 画面の幅
  * @param {number} coinBlockCount 金貨のゲージのブロックの数
  * @returns {BattleLayout} 戦闘の段の配置
  */
 function createBattleLayout(width, coinBlockCount) {
   const groundY = BATTLE_H - GROUND_OFFSET;
-  const bodyTop = BATTLE_TOP_PAD + BOX_H + BODY_GAP;
   const area = { x: 0, y: 0, w: width, h: BATTLE_H };
-  const castle = spriteFitRect(SPRITE_IDS.castle, CASTLE_CX, groundY, Math.min(CASTLE_H, groundY - bodyTop));
+  const backgroundScale = spriteFitScale(SPRITE_IDS.background, area);
+  const castle = spriteScaledRect(
+    SPRITE_IDS.castle,
+    CASTLE_CX,
+    BATTLE_H - CASTLE_BOTTOM_MARGIN * backgroundScale,
+    backgroundScale,
+  );
   /** 標準の群れの敵（ゴブリン・骸骨）の群れの足元の中心が入る範囲 */
   const hordeArea = { x: HORDE_AREA_X.x, y: groundY - FIELD_H, w: HORDE_AREA_X.w, h: FIELD_H };
   /** 標準の群れの敵（ゴブリン・骸骨）の群れの兵の体が入る矩形 */
