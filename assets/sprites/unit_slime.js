@@ -1,702 +1,398 @@
 /**
- * スライムの仮のスプライト（左向き。原点は体の中ほど、足元は範囲の下端）。
- * 手で書いた仮のスプライトで、source を持つため OZ Vector Editor の「開く」で開ける（エディタの書き出しに差し替える予定）。
- * 既定のexportは、スプライトデータ（format・formatVersion・bounds・elements・source）と描く draw(ctx)。
+ * OZ Vector Editor が出力したスプライト（ESモジュール）。他のファイルに依存しない。
+ * 既定のexportは、スプライトデータ（format・formatVersion・bounds・elements）と、
+ * それを描く draw(ctx) を持つ1つのオブジェクト。座標の単位はpx、基準点は原点(0, 0)、y軸は下向き。
  */
 const spriteData = {
   "format": "oz-vector-editor-sprite",
-  "formatVersion": 2,
+  "formatVersion": 5,
   "bounds": {
-    "minX": -158,
-    "minY": -122,
-    "maxX": 147,
-    "maxY": 122
+    "minX": -195.09763661979608,
+    "minY": -79,
+    "maxX": 197.10951733866503,
+    "maxY": 95.01986400081599
   },
   "elements": [
     {
-      "kind": "polyline",
-      "id": "shape-1",
+      "kind": "bezierPath",
       "points": [
         {
-          "x": -40,
-          "y": -120
+          "x": 179,
+          "y": 57
         },
         {
-          "x": -10,
-          "y": -108
+          "x": 196,
+          "y": 81
         },
         {
-          "x": 12,
-          "y": -96
+          "x": 170,
+          "y": 92
         },
         {
-          "x": 32,
-          "y": -84
+          "x": 130,
+          "y": 78
         },
         {
-          "x": 49,
-          "y": -72
+          "x": 102,
+          "y": 94
         },
         {
-          "x": 65,
-          "y": -60
+          "x": 62,
+          "y": 74
         },
         {
-          "x": 79,
-          "y": -48
+          "x": 14,
+          "y": 88
         },
         {
-          "x": 92,
-          "y": -36
+          "x": -31,
+          "y": 92
         },
         {
-          "x": 103,
-          "y": -24
+          "x": -99,
+          "y": 76
         },
         {
-          "x": 113,
-          "y": -12
+          "x": -169,
+          "y": 91
         },
         {
-          "x": 122,
-          "y": 0
+          "x": -194,
+          "y": 59
         },
         {
-          "x": 129,
-          "y": 12
+          "x": -177,
+          "y": 38
         },
         {
-          "x": 135,
-          "y": 24
+          "x": -3,
+          "y": -78
         },
         {
-          "x": 140,
-          "y": 36
-        },
-        {
-          "x": 143,
-          "y": 48
-        },
-        {
-          "x": 145,
-          "y": 60
-        },
-        {
-          "x": 143,
-          "y": 72
-        },
-        {
-          "x": 135,
-          "y": 84
-        },
-        {
-          "x": 119,
-          "y": 96
-        },
-        {
-          "x": 90,
-          "y": 108
-        },
-        {
-          "x": 0,
-          "y": 120
-        },
-        {
-          "x": -90,
-          "y": 108
-        },
-        {
-          "x": -121,
-          "y": 96
-        },
-        {
-          "x": -140,
-          "y": 84
-        },
-        {
-          "x": -151,
-          "y": 72
-        },
-        {
-          "x": -155,
-          "y": 60
-        },
-        {
-          "x": -156,
-          "y": 48
-        },
-        {
-          "x": -156,
-          "y": 36
-        },
-        {
-          "x": -155,
-          "y": 24
-        },
-        {
-          "x": -153,
-          "y": 12
-        },
-        {
-          "x": -150,
-          "y": 0
-        },
-        {
-          "x": -146,
-          "y": -12
-        },
-        {
-          "x": -141,
-          "y": -24
-        },
-        {
-          "x": -134,
-          "y": -36
-        },
-        {
-          "x": -126,
-          "y": -48
-        },
-        {
-          "x": -117,
-          "y": -60
-        },
-        {
-          "x": -106,
-          "y": -72
-        },
-        {
-          "x": -94,
-          "y": -84
-        },
-        {
-          "x": -80,
-          "y": -96
-        },
-        {
-          "x": -64,
-          "y": -108
+          "x": 171,
+          "y": 38
         }
       ],
       "closed": true,
-      "strokeColor": "#000000",
-      "strokeWidth": 4,
+      "segments": [
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": 183.16666666666666,
+            "y": 64.16666666666667
+          },
+          "control2": {
+            "x": 197.5,
+            "y": 75.16666666666667
+          }
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": 194.5,
+            "y": 86.83333333333333
+          },
+          "control2": {
+            "x": 181,
+            "y": 92.5
+          }
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": 159,
+            "y": 91.5
+          },
+          "control2": {
+            "x": 141.33333333333334,
+            "y": 77.66666666666667
+          }
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": 118.66666666666667,
+            "y": 78.33333333333333
+          },
+          "control2": {
+            "x": 113.33333333333333,
+            "y": 94.66666666666667
+          }
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": 90.66666666666667,
+            "y": 93.33333333333333
+          },
+          "control2": {
+            "x": 76.66666666666667,
+            "y": 75
+          }
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": 47.333333333333336,
+            "y": 73
+          },
+          "control2": {
+            "x": 29.5,
+            "y": 85
+          }
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": -1.5,
+            "y": 91
+          },
+          "control2": {
+            "x": -12.166666666666668,
+            "y": 94
+          }
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": -49.83333333333333,
+            "y": 90
+          },
+          "control2": {
+            "x": -76,
+            "y": 76.16666666666667
+          }
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": -122,
+            "y": 75.83333333333333
+          },
+          "control2": {
+            "x": -153.16666666666666,
+            "y": 93.83333333333333
+          }
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": -184.83333333333334,
+            "y": 88.16666666666667
+          },
+          "control2": {
+            "x": -192.66666666666666,
+            "y": 67.83333333333333
+          }
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": -195.33333333333334,
+            "y": 50.166666666666664
+          },
+          "control2": {
+            "x": -182.66666666666666,
+            "y": 45
+          }
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": -177,
+            "y": -26.065030980372057
+          },
+          "control2": {
+            "x": -99.09754647055809,
+            "y": -78
+          }
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": 93.09754647055809,
+            "y": -78
+          },
+          "control2": {
+            "x": 171,
+            "y": -26.065030980372057
+          }
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": 173.66666666666666,
+            "y": 44.333333333333336
+          },
+          "control2": {
+            "x": 174.83333333333334,
+            "y": 49.833333333333336
+          }
+        }
+      ],
+      "strokeColor": "#050505",
+      "strokeWidth": 2,
       "fillColor": "#6ec6ee"
     },
     {
-      "kind": "ellipse",
-      "id": "shape-2",
-      "x": 40,
-      "y": -10,
-      "radiusX": 28,
-      "radiusY": 16,
-      "startAngle": 0,
-      "endAngle": 6.283185307179586,
+      "kind": "bezierPath",
+      "points": [
+        {
+          "x": 82,
+          "y": -30
+        },
+        {
+          "x": 122,
+          "y": -15
+        },
+        {
+          "x": 152,
+          "y": 18
+        },
+        {
+          "x": 137,
+          "y": 25
+        },
+        {
+          "x": 117,
+          "y": 0
+        },
+        {
+          "x": 88,
+          "y": -13
+        },
+        {
+          "x": 74,
+          "y": -23
+        }
+      ],
       "closed": true,
-      "strokeColor": "#000000",
-      "strokeWidth": 3,
-      "fillColor": "#dff4ff"
-    },
-    {
-      "kind": "ellipse",
-      "id": "shape-3",
-      "x": -70,
-      "y": 10,
-      "radiusX": 22,
-      "radiusY": 26,
-      "startAngle": 0,
-      "endAngle": 6.283185307179586,
-      "closed": true,
-      "strokeColor": "#000000",
-      "strokeWidth": 4,
-      "fillColor": "#ffffff"
-    },
-    {
-      "kind": "ellipse",
-      "id": "shape-4",
-      "x": -10,
-      "y": 10,
-      "radiusX": 22,
-      "radiusY": 26,
-      "startAngle": 0,
-      "endAngle": 6.283185307179586,
-      "closed": true,
-      "strokeColor": "#000000",
-      "strokeWidth": 4,
-      "fillColor": "#ffffff"
-    },
-    {
-      "kind": "ellipse",
-      "id": "shape-5",
-      "x": -76,
-      "y": 14,
-      "radiusX": 9,
-      "radiusY": 11,
-      "startAngle": 0,
-      "endAngle": 6.283185307179586,
-      "closed": true,
-      "strokeColor": "#000000",
-      "strokeWidth": 4,
-      "fillColor": "#000000"
-    },
-    {
-      "kind": "ellipse",
-      "id": "shape-6",
-      "x": -16,
-      "y": 14,
-      "radiusX": 9,
-      "radiusY": 11,
-      "startAngle": 0,
-      "endAngle": 6.283185307179586,
-      "closed": true,
-      "strokeColor": "#000000",
-      "strokeWidth": 4,
-      "fillColor": "#000000"
-    }
-  ],
-  "source": {
-    "format": "oz-vector-editor",
-    "version": 2,
-    "shapes": [
-      {
-        "type": "path",
-        "id": "shape-1",
-        "points": [
-          {
-            "x": -40,
-            "y": -120
-          },
-          {
-            "x": -10,
-            "y": -108
-          },
-          {
-            "x": 12,
-            "y": -96
-          },
-          {
-            "x": 32,
-            "y": -84
-          },
-          {
-            "x": 49,
-            "y": -72
-          },
-          {
-            "x": 65,
-            "y": -60
-          },
-          {
-            "x": 79,
-            "y": -48
-          },
-          {
-            "x": 92,
-            "y": -36
-          },
-          {
-            "x": 103,
-            "y": -24
-          },
-          {
-            "x": 113,
-            "y": -12
-          },
-          {
-            "x": 122,
-            "y": 0
-          },
-          {
-            "x": 129,
-            "y": 12
-          },
-          {
-            "x": 135,
-            "y": 24
-          },
-          {
-            "x": 140,
-            "y": 36
-          },
-          {
-            "x": 143,
-            "y": 48
-          },
-          {
-            "x": 145,
-            "y": 60
-          },
-          {
-            "x": 143,
-            "y": 72
-          },
-          {
-            "x": 135,
-            "y": 84
-          },
-          {
-            "x": 119,
-            "y": 96
-          },
-          {
+      "segments": [
+        {
+          "kind": "cubic",
+          "control1": {
             "x": 90,
-            "y": 108
+            "y": -28.666666666666668
           },
-          {
-            "x": 0,
-            "y": 120
-          },
-          {
-            "x": -90,
-            "y": 108
-          },
-          {
-            "x": -121,
-            "y": 96
-          },
-          {
-            "x": -140,
-            "y": 84
-          },
-          {
-            "x": -151,
-            "y": 72
-          },
-          {
-            "x": -155,
-            "y": 60
-          },
-          {
-            "x": -156,
-            "y": 48
-          },
-          {
-            "x": -156,
-            "y": 36
-          },
-          {
-            "x": -155,
-            "y": 24
-          },
-          {
-            "x": -153,
-            "y": 12
-          },
-          {
-            "x": -150,
-            "y": 0
-          },
-          {
-            "x": -146,
-            "y": -12
-          },
-          {
-            "x": -141,
-            "y": -24
-          },
-          {
-            "x": -134,
-            "y": -36
-          },
-          {
-            "x": -126,
-            "y": -48
-          },
-          {
-            "x": -117,
-            "y": -60
-          },
-          {
-            "x": -106,
-            "y": -72
-          },
-          {
-            "x": -94,
-            "y": -84
-          },
-          {
-            "x": -80,
-            "y": -96
-          },
-          {
-            "x": -64,
-            "y": -108
+          "control2": {
+            "x": 110.33333333333333,
+            "y": -23
           }
-        ],
-        "closed": true,
-        "segments": [
-          {
-            "kind": "line"
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": 133.66666666666666,
+            "y": -7
           },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
+          "control2": {
+            "x": 149.5,
+            "y": 11.333333333333332
           }
-        ],
-        "strokeColor": "#000000",
-        "strokeWidth": 4,
-        "fillColor": "#6ec6ee"
-      },
-      {
-        "type": "circle",
-        "id": "shape-2",
-        "points": [
-          {
-            "x": 40,
-            "y": -10
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": 154.5,
+            "y": 24.666666666666668
           },
-          {
-            "x": 68,
-            "y": -10
-          },
-          {
-            "x": 40,
-            "y": -26
-          },
-          {
-            "x": 68,
-            "y": -10
-          },
-          {
-            "x": 68,
-            "y": -10
+          "control2": {
+            "x": 142.83333333333334,
+            "y": 28
           }
-        ],
-        "strokeColor": "#000000",
-        "strokeWidth": 3,
-        "fillColor": "#dff4ff"
-      },
-      {
-        "type": "circle",
-        "id": "shape-3",
-        "points": [
-          {
-            "x": -70,
-            "y": 10
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": 131.16666666666666,
+            "y": 22
           },
-          {
-            "x": -48,
-            "y": 10
-          },
-          {
-            "x": -70,
-            "y": -16
-          },
-          {
-            "x": -48,
-            "y": 10
-          },
-          {
-            "x": -48,
-            "y": 10
+          "control2": {
+            "x": 125.16666666666667,
+            "y": 6.333333333333333
           }
-        ],
-        "strokeColor": "#000000",
-        "strokeWidth": 4,
-        "fillColor": "#ffffff"
-      },
-      {
-        "type": "circle",
-        "id": "shape-4",
-        "points": [
-          {
-            "x": -10,
-            "y": 10
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": 108.83333333333333,
+            "y": -6.333333333333333
           },
-          {
-            "x": 12,
-            "y": 10
-          },
-          {
-            "x": -10,
-            "y": -16
-          },
-          {
-            "x": 12,
-            "y": 10
-          },
-          {
-            "x": 12,
-            "y": 10
+          "control2": {
+            "x": 95.16666666666667,
+            "y": -9.166666666666666
           }
-        ],
-        "strokeColor": "#000000",
-        "strokeWidth": 4,
-        "fillColor": "#ffffff"
-      },
-      {
-        "type": "circle",
-        "id": "shape-5",
-        "points": [
-          {
-            "x": -76,
-            "y": 14
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": 80.83333333333333,
+            "y": -16.833333333333332
           },
-          {
-            "x": -67,
-            "y": 14
-          },
-          {
-            "x": -76,
-            "y": 3
-          },
-          {
-            "x": -67,
-            "y": 14
-          },
-          {
-            "x": -67,
-            "y": 14
+          "control2": {
+            "x": 75,
+            "y": -20.166666666666668
           }
-        ],
-        "strokeColor": "#000000",
-        "strokeWidth": 4,
-        "fillColor": "#000000"
-      },
-      {
-        "type": "circle",
-        "id": "shape-6",
-        "points": [
-          {
-            "x": -16,
-            "y": 14
+        },
+        {
+          "kind": "cubic",
+          "control1": {
+            "x": 73,
+            "y": -25.833333333333332
           },
-          {
-            "x": -7,
-            "y": 14
-          },
-          {
-            "x": -16,
-            "y": 3
-          },
-          {
-            "x": -7,
-            "y": 14
-          },
-          {
-            "x": -7,
-            "y": 14
+          "control2": {
+            "x": 74,
+            "y": -31.333333333333332
           }
-        ],
-        "strokeColor": "#000000",
-        "strokeWidth": 4,
-        "fillColor": "#000000"
-      }
-    ]
-  }
+        }
+      ],
+      "strokeColor": "#050505",
+      "strokeWidth": 2,
+      "fillColor": "#dbf4ff"
+    },
+    {
+      "kind": "ellipse",
+      "x": 14,
+      "y": 13,
+      "radiusX": 32,
+      "radiusY": 20,
+      "rotation": 0,
+      "startAngle": 0,
+      "endAngle": 6.283185307179586,
+      "closed": true,
+      "strokeColor": "#050505",
+      "strokeWidth": 2,
+      "fillColor": "#ff9029"
+    },
+    {
+      "kind": "ellipse",
+      "x": -127,
+      "y": 27,
+      "radiusX": 10,
+      "radiusY": 7,
+      "rotation": 0,
+      "startAngle": 0,
+      "endAngle": 6.283185307179586,
+      "closed": true,
+      "strokeColor": "#050505",
+      "strokeWidth": 2,
+      "fillColor": "#ffa8a8"
+    },
+    {
+      "kind": "ellipse",
+      "x": 19,
+      "y": -58,
+      "radiusX": 9,
+      "radiusY": 8,
+      "rotation": 0,
+      "startAngle": 0,
+      "endAngle": 6.283185307179586,
+      "closed": true,
+      "strokeColor": "#050505",
+      "strokeWidth": 2,
+      "fillColor": "#6598ae"
+    }
+  ]
 };
 
 const DEFAULT_STROKE_WIDTH = 2;
@@ -721,27 +417,60 @@ function draw(ctx) {
 }
 
 /**
- * 描画要素1つの塗りと線を描く（パス → 塗り → 線の順）。
- * 塗るのは、fillColor が文字列で、かつ kind が polyline または ellipse で closed が true の要素だけ（fill() は引数なし）。
- * 線を描くのは strokeColor が文字列の要素だけ。どちらも描かない要素はパスも組み立てない。
- * 形の項目が足りない要素・未知の kind の要素は塗りも線も描かない。
- * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト
+ * 描画要素1つの形の項目が足りているか（パスを組み立てられるか）を返す。kind ごとの条件は次のとおり。
+ * polyline は points が2点以上の配列、quadratic は points が3点以上の配列、
+ * bezierPath は points が2点以上の配列で segments の数が一致し（閉じていれば points の数、開いていれば points の数 - 1）、各区間が line、または control1・control2 を持つ cubic、
+ * ellipse は radiusX・radiusY が0以上の数値。未知の kind は false。fillColor・strokeColor・closed の値は見ない。
  * @param {Object} element - 描画要素
+ * @returns {boolean} 形の項目が足りていれば true
  */
-function drawElement(ctx, element) {
-    const shouldStroke = typeof element.strokeColor === 'string';
-    const shouldFill = typeof element.fillColor === 'string' && element.closed === true
-        && (element.kind === 'polyline' || element.kind === 'ellipse');
-    if (!shouldStroke && !shouldFill) {
-        return;
+function canTrace(element) {
+    switch (element.kind) {
+        case 'polyline':
+            return Array.isArray(element.points) && element.points.length >= 2;
+        case 'quadratic':
+            return Array.isArray(element.points) && element.points.length >= 3;
+        case 'bezierPath': {
+            const points = element.points;
+            const segments = element.segments;
+            if (!Array.isArray(points) || points.length < 2 || !Array.isArray(segments)
+                || segments.length !== (element.closed === true ? points.length : points.length - 1)) {
+                return false;
+            }
+            for (const segment of segments) {
+                if (typeof segment !== 'object' || segment === null) {
+                    return false;
+                }
+                if (segment.kind === 'cubic') {
+                    if (typeof segment.control1 !== 'object' || segment.control1 === null
+                        || typeof segment.control2 !== 'object' || segment.control2 === null) {
+                        return false;
+                    }
+                } else if (segment.kind !== 'line') {
+                    return false;
+                }
+            }
+            return true;
+        }
+        case 'ellipse':
+            return typeof element.radiusX === 'number' && element.radiusX >= 0
+                && typeof element.radiusY === 'number' && element.radiusY >= 0;
+        default:
+            return false;
     }
+}
+
+/**
+ * 描画要素1つの形のパスを ctx へ足す（beginPath は呼ばない。canTrace が true の要素だけに使う）。
+ * 始点への moveTo から、線・曲線・楕円の命令、閉じた要素の closePath まで。
+ * ellipse の rotation（ラジアン）が有限の数値でなければ0として描く（rotation の無い版3以前の要素も描ける）。
+ * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト
+ * @param {Object} element - 描画要素（canTrace が true）
+ */
+function traceElement(ctx, element) {
     switch (element.kind) {
         case 'polyline': {
             const points = element.points;
-            if (!Array.isArray(points) || points.length < 2) {
-                return;
-            }
-            ctx.beginPath();
             ctx.moveTo(points[0].x, points[0].y);
             for (let i = 1; i < points.length; i++) {
                 ctx.lineTo(points[i].x, points[i].y);
@@ -753,29 +482,114 @@ function drawElement(ctx, element) {
         }
         case 'quadratic': {
             const points = element.points;
-            if (!Array.isArray(points) || points.length < 3) {
-                return;
-            }
-            ctx.beginPath();
             ctx.moveTo(points[0].x, points[0].y);
             ctx.quadraticCurveTo(points[1].x, points[1].y, points[2].x, points[2].y);
             break;
         }
-        case 'ellipse': {
-            if (typeof element.radiusX !== 'number' || !(element.radiusX >= 0)
-                || typeof element.radiusY !== 'number' || !(element.radiusY >= 0)) {
-                return;
+        case 'bezierPath': {
+            const points = element.points;
+            const segments = element.segments;
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 0; i < segments.length; i++) {
+                const end = points[(i + 1) % points.length];
+                if (segments[i].kind === 'cubic') {
+                    ctx.bezierCurveTo(segments[i].control1.x, segments[i].control1.y, segments[i].control2.x, segments[i].control2.y, end.x, end.y);
+                } else if (!(element.closed === true && i === points.length - 1)) {
+                    ctx.lineTo(end.x, end.y);
+                }
             }
-            ctx.beginPath();
-            ctx.ellipse(element.x, element.y, element.radiusX, element.radiusY, 0, element.startAngle, element.endAngle);
+            if (element.closed === true) {
+                ctx.closePath();
+            }
+            break;
+        }
+        case 'ellipse': {
+            ctx.ellipse(element.x, element.y, element.radiusX, element.radiusY, Number.isFinite(element.rotation) ? element.rotation : 0, element.startAngle, element.endAngle);
             if (element.closed === true) {
                 ctx.closePath();
             }
             break;
         }
         default:
-            return;
+            break;
     }
+}
+
+/**
+ * 描画要素 compoundPath（複数の輪郭を持つ1つの要素）を描く（beginPath → 輪郭ごとのパス → 塗り → 線の順）。
+ * 塗るのは fillColor が文字列のとき（輪郭の種類・closed を問わない。開いた輪郭も塗りでは始点と終点を結んだ形として数える）、fill('evenodd') で塗る。
+ * 線を描くのは strokeColor が文字列のときだけ。どちらも描かない要素はパスも組み立てない。
+ * outlines が配列でない・空、または canTrace が false の輪郭（形の項目が足りない・未知の kind・入れ子の compoundPath）が1つでもあれば何も描かない
+ * （一部だけ描くと穴が塗られた形になり、何も描かないより見た目を誤らせるため）。
+ * ellipse の輪郭は、前の輪郭の終点とつながる直線ができないよう、先に始点へ moveTo してから楕円を足す。
+ * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト
+ * @param {Object} element - compoundPath の描画要素
+ */
+function drawCompoundPath(ctx, element) {
+    const shouldStroke = typeof element.strokeColor === 'string';
+    const shouldFill = typeof element.fillColor === 'string';
+    if (!shouldStroke && !shouldFill) {
+        return;
+    }
+    const outlines = element.outlines;
+    if (!Array.isArray(outlines) || outlines.length === 0) {
+        return;
+    }
+    for (const outline of outlines) {
+        if (typeof outline !== 'object' || outline === null || !canTrace(outline)) {
+            return;
+        }
+    }
+    ctx.beginPath();
+    for (const outline of outlines) {
+        if (outline.kind === 'ellipse') {
+            const rotation = Number.isFinite(outline.rotation) ? outline.rotation : 0;
+            const ex = outline.radiusX * Math.cos(outline.startAngle);
+            const ey = outline.radiusY * Math.sin(outline.startAngle);
+            const cosR = Math.cos(rotation);
+            const sinR = Math.sin(rotation);
+            ctx.moveTo(outline.x + ex * cosR - ey * sinR, outline.y + ex * sinR + ey * cosR);
+        }
+        traceElement(ctx, outline);
+    }
+    if (shouldFill) {
+        ctx.fillStyle = element.fillColor;
+        ctx.fill('evenodd');
+    }
+    if (shouldStroke) {
+        ctx.strokeStyle = element.strokeColor;
+        ctx.lineWidth = typeof element.strokeWidth === 'number' && Number.isFinite(element.strokeWidth) && element.strokeWidth > 0
+            ? element.strokeWidth
+            : DEFAULT_STROKE_WIDTH;
+        ctx.stroke();
+    }
+}
+
+/**
+ * 描画要素1つの塗りと線を描く（パス → 塗り → 線の順）。
+ * kind が compoundPath の要素は drawCompoundPath で描く（塗りの規則はそちらに書く）。
+ * ほかの要素で塗るのは、fillColor が文字列で、かつ kind が polyline・ellipse・bezierPath のいずれかで closed が true の要素だけ（fill() は引数なし）。
+ * 線を描くのは strokeColor が文字列の要素だけ。どちらも描かない要素はパスも組み立てない。
+ * 形の項目が足りない要素・未知の kind の要素は塗りも線も描かない。
+ * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト
+ * @param {Object} element - 描画要素
+ */
+function drawElement(ctx, element) {
+    if (element.kind === 'compoundPath') {
+        drawCompoundPath(ctx, element);
+        return;
+    }
+    const shouldStroke = typeof element.strokeColor === 'string';
+    const shouldFill = typeof element.fillColor === 'string' && element.closed === true
+        && (element.kind === 'polyline' || element.kind === 'ellipse' || element.kind === 'bezierPath');
+    if (!shouldStroke && !shouldFill) {
+        return;
+    }
+    if (!canTrace(element)) {
+        return;
+    }
+    ctx.beginPath();
+    traceElement(ctx, element);
     if (shouldFill) {
         ctx.fillStyle = element.fillColor;
         ctx.fill();
