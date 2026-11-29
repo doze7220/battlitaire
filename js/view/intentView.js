@@ -1,10 +1,10 @@
 /**
- * 責務: 敵の頭の上の予告の札（攻撃の側・防御の側の絵と量の数字・防御の側に添える溜めの「+量」・ブレス・大攻撃・大突進・体当たりの目立たせ、量のない行動の「怒り」「身をかがめる」の文字。右端からはみ出さない）と、攻撃の札の右に並べる子の絵と数の札・列の印の札（「混乱」。渦巻きの絵と文字）・攻城兵器の札（投石機の絵と威力。撃つターンは赤い札）、その下の数え下ろしと「発動まで あとN」の文字の描画。
+ * 責務: 敵の頭の上の予告の札（攻撃の側・防御の側の絵と量の数字・防御の側に添える溜めの「+量」・ブレス・大攻撃・大突進・体当たりの目立たせ、量のない行動の「怒り」「身をかがめる」の文字。右端からはみ出さない。子を持つ敵は攻撃の札に「+子の絵 数」を足し、防御は別の札）と、右に並べる子だけの札・列の印の札（「混乱」。渦巻きの絵と文字）・攻城兵器の札（投石機の絵と威力。撃つターンは赤い札）、その下の数え下ろしと「発動まで あとN」の文字の描画。
  * 予告の種類 → 絵の表を持つ。状態は変えず、ルール層・anim は実行時に import しない。
  */
 
 import { roundRectPath } from './cardView.js';
-import { intentAmountText, intentBadgeLabel, intentDefenseText, intentStockGainText, intentMinionText, markLabelText, unknownIntentText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
+import { intentAmountText, intentBadgeLabel, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, unknownIntentText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
 import { intentParts } from './intentParts.js';
 import { INTENT_IDS, SPRITE_IDS, drawIntentIcon, drawSpriteCentered } from './spriteView.js';
 import { minionSkinOf } from './minionSkins.js';
@@ -211,7 +211,185 @@ function drawSiegeBadge(ctx, badge, amount, fires, left, top, w) {
 }
 
 /**
- * 敵の頭の上の予告の札と、その下の数え下ろしを描く。右に足す札（子の札、その右に列の印の札、その右に攻城兵器の札）は、攻撃の札の右に間 badge.minionGap を空けて順に並べ、全部の合計の幅で中心を揃える（右端を越えるときは左へ寄せる。数え下ろしは攻撃の札の下）。引数は読むだけで書き換えない。
+ * 子を持つ敵の予告の札を並べて描く。左から [攻撃の札（攻撃の側＋「+」子の絵 子の数）] か [子だけの札]、[防御の札]、右に extras（印の札・兵器の札）。
+ * 間は badge.minionGap。合計の幅で中心を揃え、右端を越えるときは左へ寄せる。数え下ろしは先頭の札の下の中央、兵器の「発動まで」は兵器の札の右端。
+ * 呼ぶ側の save／restore の中で呼ぶ（ctx の設定は札ごとに内部で save／restore に囲む）。
+ * @param {CanvasRenderingContext2D} ctx 描画先
+ * @param {{
+ *   badge: import('./layout.js').IntentBadgeLayout, area: import('./layout.js').Rect, spot: { x: number }, spotY: number,
+ *   action: import('../rules/combatants.js').EnemyIntent, parts: ReturnType<typeof intentParts>, typeId: string,
+ *   iconId: string|null, emphasized: boolean, amountColor: string,
+ *   extras: Array<{ w: number, draw: function(number): void, fuse?: string }>,
+ *   countdown: number|null, siege: { power: number, turnsLeft: number }|null,
+ * }} p 札の大きさ・描く範囲・札の位置・予告・出す側・敵の種類・攻撃の絵（null は「？」）・目立たせか・数字の色・右に足す札・数え下ろし・兵器
+ * @returns {void}
+ */
+function drawSplitIntent(ctx, p) {
+  const { badge, spotY, action, parts, extras } = p;
+  const cy = spotY + badge.h / 2;
+  /** 並べる札（左から）。w は幅、draw は左端の x を受けて描く、fuse は兵器の札の下の文字。 */
+  const cards = [];
+  if (parts.attack) {
+    const amount = intentAmountText(action);
+    const label = amount === null ? intentBadgeLabel(action) : null;
+    const joinText = intentMinionJoinText();
+    const minionAmount = parts.minions ? intentMinionText(action) : null;
+    let w = badge.padX * 2 + badge.iconW;
+    ctx.font = AMOUNT_FONT;
+    const amountW = amount === null ? 0 : ctx.measureText(amount).width;
+    if (amount !== null) w += badge.gap + amountW;
+    let labelW = 0;
+    if (label !== null) {
+      ctx.font = BADGE_LABEL_FONT;
+      labelW = ctx.measureText(label).width;
+      w += badge.gap + labelW;
+    }
+    let joinW = 0;
+    let minionW = 0;
+    if (minionAmount !== null) {
+      ctx.font = AMOUNT_FONT;
+      joinW = ctx.measureText(joinText).width;
+      minionW = ctx.measureText(minionAmount).width;
+      w += badge.gap + joinW + badge.gap + badge.iconW + badge.gap + minionW;
+    }
+    const cardW = w;
+    cards.push({
+      w: cardW,
+      draw: (left) => {
+        ctx.save();
+        roundRectPath(ctx, left, spotY, cardW, badge.h, BADGE_CORNER);
+        ctx.fillStyle = p.emphasized ? EMPHASIS_FILL : BADGE_FILL;
+        ctx.fill();
+        ctx.lineWidth = p.emphasized ? EMPHASIS_STROKE_WIDTH : BADGE_STROKE_WIDTH;
+        ctx.strokeStyle = p.emphasized ? EMPHASIS_STROKE : BADGE_STROKE;
+        ctx.stroke();
+        ctx.restore();
+        let cursor = left + badge.padX;
+        const iconCx = cursor + badge.iconW / 2;
+        if (p.iconId !== null) {
+          drawIntentIcon(ctx, p.iconId, iconCx, cy);
+        } else {
+          ctx.save();
+          drawOutlinedText(ctx, unknownIntentText(), iconCx, cy, {
+            font: AMOUNT_FONT, align: 'center', color: p.amountColor, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+          });
+          ctx.restore();
+        }
+        cursor += badge.iconW;
+        if (amount !== null) {
+          ctx.save();
+          drawOutlinedText(ctx, amount, cursor + badge.gap, cy, {
+            font: AMOUNT_FONT, align: 'left', color: p.amountColor, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+          });
+          ctx.restore();
+          cursor += badge.gap + amountW;
+        } else if (label !== null) {
+          ctx.save();
+          drawOutlinedText(ctx, label, cursor + badge.gap, cy, {
+            font: BADGE_LABEL_FONT, align: 'left', color: BADGE_LABEL_COLOR, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+          });
+          ctx.restore();
+          cursor += badge.gap + labelW;
+        }
+        if (minionAmount !== null) {
+          ctx.save();
+          drawOutlinedText(ctx, joinText, cursor + badge.gap, cy, {
+            font: AMOUNT_FONT, align: 'left', color: p.amountColor, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+          });
+          ctx.restore();
+          cursor += badge.gap + joinW;
+          ctx.save();
+          drawSpriteCentered(ctx, minionSkinOf(p.typeId).body, cursor + badge.gap + badge.iconW / 2, cy, badge.iconW);
+          ctx.restore();
+          cursor += badge.gap + badge.iconW;
+          ctx.save();
+          drawOutlinedText(ctx, minionAmount, cursor + badge.gap, cy, {
+            font: AMOUNT_FONT, align: 'left', color: p.amountColor, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+          });
+          ctx.restore();
+        }
+      },
+    });
+  } else if (parts.minions) {
+    const minionAmount = intentMinionText(action);
+    ctx.font = AMOUNT_FONT;
+    const minionW = badge.padX * 2 + badge.iconW + badge.gap + ctx.measureText(minionAmount).width;
+    cards.push({ w: minionW, draw: (left) => drawMinionBadge(ctx, badge, p.typeId, minionAmount, left, spotY, minionW) });
+  }
+  if (parts.defense) {
+    const amount = intentDefenseText(action);
+    const gain = parts.gain ? intentStockGainText(action) : null;
+    ctx.font = AMOUNT_FONT;
+    const amountW = ctx.measureText(amount).width;
+    let w = badge.padX * 2 + badge.iconW + badge.gap + amountW;
+    let gainW = 0;
+    if (gain !== null) {
+      ctx.font = BADGE_LABEL_FONT;
+      gainW = ctx.measureText(gain).width;
+      w += badge.gap + gainW;
+    }
+    const cardW = w;
+    cards.push({
+      w: cardW,
+      draw: (left) => {
+        ctx.save();
+        roundRectPath(ctx, left, spotY, cardW, badge.h, BADGE_CORNER);
+        ctx.fillStyle = BADGE_FILL;
+        ctx.fill();
+        ctx.lineWidth = BADGE_STROKE_WIDTH;
+        ctx.strokeStyle = BADGE_STROKE;
+        ctx.stroke();
+        ctx.restore();
+        let cursor = left + badge.padX;
+        drawIntentIcon(ctx, DEFENSE_ICON, cursor + badge.iconW / 2, cy);
+        cursor += badge.iconW;
+        ctx.save();
+        drawOutlinedText(ctx, amount, cursor + badge.gap, cy, {
+          font: AMOUNT_FONT, align: 'left', color: AMOUNT_COLOR, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+        });
+        ctx.restore();
+        cursor += badge.gap + amountW;
+        if (gain !== null) {
+          ctx.save();
+          drawOutlinedText(ctx, gain, cursor + badge.gap, cy, {
+            font: BADGE_LABEL_FONT, align: 'left', color: STOCK_GAIN_COLOR, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+          });
+          ctx.restore();
+        }
+      },
+    });
+  }
+  for (const extra of extras) cards.push(extra);
+
+  let totalW = badge.minionGap * Math.max(0, cards.length - 1);
+  for (const card of cards) totalW += card.w;
+  const left = Math.min(p.spot.x - totalW / 2, p.area.x + p.area.w - badge.edge - totalW);
+  let cardLeft = left;
+  for (const card of cards) {
+    card.draw(cardLeft);
+    cardLeft += card.w;
+    if (card.fuse !== undefined) {
+      ctx.save();
+      drawOutlinedText(ctx, card.fuse, cardLeft, spotY + badge.countdownDy, {
+        font: COUNTDOWN_FONT, align: 'right', color: p.siege.turnsLeft === 0 ? EMPHASIS_AMOUNT_COLOR : COUNTDOWN_COLOR,
+        outlineWidth: COUNTDOWN_OUTLINE_WIDTH, maxW: badge.countdownMaxW,
+      });
+      ctx.restore();
+    }
+    cardLeft += badge.minionGap;
+  }
+  if (p.countdown !== null && cards.length > 0) {
+    ctx.save();
+    drawOutlinedText(ctx, countdownText(p.countdown), left + cards[0].w / 2, spotY + badge.countdownDy, {
+      font: COUNTDOWN_FONT, align: 'center', color: COUNTDOWN_COLOR,
+      outlineWidth: COUNTDOWN_OUTLINE_WIDTH, maxW: badge.countdownMaxW,
+    });
+    ctx.restore();
+  }
+}
+
+/**
+ * 敵の頭の上の予告の札と、その下の数え下ろしを描く。子を持たない敵（minionSkinOf が null）は、攻撃の側と防御の側を1枚の札にして右に足す札（列の印の札、その右に攻城兵器の札）を間 badge.minionGap で並べる。子を持つ敵は、攻撃の札（攻撃の側＋「+」子の絵 子の数。攻撃の側がなければ子だけの札）と防御の札を別の札にして、右に印・兵器の札を並べる（drawSplitIntent）。どちらも全部の合計の幅で中心を揃える（右端を越えるときは左へ寄せる。数え下ろしは先頭の札の下）。引数は読むだけで書き換えない。
  * enemy.intent が null、または enemy.hp が 0 以下なら何も描かない（数え下ろしも）。
  * entrance が null でなく visible が偽なら何も描かず、dx が 0 でなければ右へずらして描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
@@ -240,10 +418,12 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, s
   const hasIcon = Object.prototype.hasOwnProperty.call(INTENT_ICONS, iconKey);
   const emphasized = typeof action.variant === 'string' && EMPHASIZED_VARIANTS.has(action.variant);
   const amountColor = emphasized ? EMPHASIS_AMOUNT_COLOR : AMOUNT_COLOR;
+  /** 子を持つ敵か（真なら攻撃の札（+子）と防御の札を別々に並べる）。 */
+  const split = minionSkinOf(enemy.typeId) !== null;
 
   /** 札に並べる側（左から攻撃の側、防御の側）。iconId が null なら「？」を出す。gain は防御の側の数字の右に添える「+量」の文字（なければ省く）。 */
   const sides = [];
-  if (parts.attack) {
+  if (!split && parts.attack) {
     const amount = intentAmountText(action);
     sides.push({
       iconId: hasIcon ? INTENT_ICONS[iconKey] : null,
@@ -251,7 +431,7 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, s
       label: amount === null ? intentBadgeLabel(action) : null,
     });
   }
-  if (parts.defense) {
+  if (!split && parts.defense) {
     sides.push({
       iconId: DEFENSE_ICON,
       amount: intentDefenseText(action),
@@ -281,9 +461,9 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, s
     side.gainW = ctx.measureText(side.gain).width;
     w += badge.gap + side.gainW;
   }
-  /** 攻撃・防御の札の右に足す札（左から子の札、印の札、兵器の札）。w は札の幅、draw は左端の x を受けて描く、fuse は札の右端に右詰めで札の下に出す文字（兵器の札だけ）。 */
+  /** 攻撃・防御の札の右に足す札（左から子の札（子を持たない敵では空）、印の札、兵器の札）。子を持つ敵の子の札は drawSplitIntent が並べる。w は札の幅、draw は左端の x を受けて描く、fuse は札の右端に右詰めで札の下に出す文字（兵器の札だけ）。 */
   const extras = [];
-  if (parts.minions) {
+  if (!split && parts.minions) {
     const minionAmount = intentMinionText(action);
     ctx.font = AMOUNT_FONT;
     const minionW = badge.padX * 2 + badge.iconW + badge.gap + ctx.measureText(minionAmount).width;
@@ -305,6 +485,14 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, s
       draw: (x) => drawSiegeBadge(ctx, badge, siegeAmount, siege.turnsLeft === 0, x, spotY, siegeW),
       fuse: siegeFuseText(siege.turnsLeft),
     });
+  }
+  if (split) {
+    drawSplitIntent(ctx, {
+      badge, area, spot, spotY, action, parts, typeId: enemy.typeId,
+      iconId: hasIcon ? INTENT_ICONS[iconKey] : null, emphasized, amountColor, extras, countdown, siege,
+    });
+    ctx.restore();
+    return;
   }
   let totalW = w;
   for (const extra of extras) totalW += badge.minionGap + extra.w;
