@@ -1,6 +1,7 @@
 /**
  * 責務: 敵の行動（EnemyAction。攻撃・振りかぶり・防御だけと、その中の種類・印の求め・溜めを移す印）を作る小さな関数。
  * 行動の決まり・DEBUG の次の行動の指定から使う。渡された乱数だけを使う純粋な関数（ルール層）。
+ * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
  */
 
 import { CONFUSE_MARK } from './columnMarks.js';

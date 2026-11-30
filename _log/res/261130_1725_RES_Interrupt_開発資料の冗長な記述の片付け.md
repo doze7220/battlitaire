@@ -718,7 +718,7 @@
         *   振り分けの表で `T3` の行（C40a〜C40d2・C40g・C40h・C40j・C40l・C40o・C40p・C40q・C41d・C41e・D5g の `fixedUpgradeValue`・E-L276〜E-L280）を突き合わせ、書いてないものだけを書き足す。
         *   `upgradeEffects.js` の先頭の責務定義の直後に（空行を挟まずに）手順のブロック「足すときに書き足す所（強化の効き方の種類）」を置く（C41d・C41e）。
         *   構文チェックを行い、タスク3の欄に記載する。
-*   [ ] タスク4: コメントを移す（ルール層の敵の生成・並び・予告・激昂）
+*   [x] タスク4: コメントを移す（ルール層の敵の生成・並び・予告・激昂）
     *   **対象ファイル** :
         *   `./js/rules/combatants.js`・`amountRoll.js`・`enemyActions.js`・`enemyDefense.js`・`enemyTypes.js`・`stageOrder.js`・`starDraw.js`・`seededIndex.js`・`motionOrder.js`・`bagOrder.js`・`stageBonus.js`・`unitPoints.js`・`enemyIntent.js`・`enemyRage.js`・`cardBurn.js` : 更新（コメントだけ）
     *   **作業内容** :
@@ -1062,7 +1062,59 @@
 
 ### タスク4: コメントを移す（ルール層の敵の生成・並び・予告・激昂）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   変更したファイル（`js/rules/` のコメントの行だけ。実行される行・空行は変えていない）: `combatants.js`・`amountRoll.js`・`enemyActions.js`・`stageOrder.js`・`starDraw.js`・`bagOrder.js`・`enemyIntent.js`・`enemyRage.js`・`cardBurn.js`。変えなかったファイル（もとから足りていた）: `enemyDefense.js`・`enemyTypes.js`・`seededIndex.js`・`motionOrder.js`・`stageBonus.js`・`unitPoints.js`。
+    *   `git diff --numstat`（`js/rules/`）: amountRoll 1/1・bagOrder 3/2・cardBurn 2/2・combatants 2/1・enemyActions 1/0・enemyIntent 1/1・enemyRage 1/1・stageOrder 4/0・starDraw 3/0（追加/削除）。合計は追加 18 行・削除 8 行（削除は、既存の行の文末に文を付け足した行が「変更」として数えられたもの。付け足しの前の文はそのまま）。
+    *   構文チェック: 15 ファイルすべてに `node --input-type=module --check < <ファイル>` を実行し成功。
+    *   作業ツリーの改行は CRLF で、編集ツールが LF で書き直した（HEAD は LF なので `git diff` は上の行数のとおり）。
+
+    | 振り分けの表の行 | 結果 |
+    | --- | --- |
+    | C10 | もとから: `combatants.js` の `Castle` |
+    | C11a | もとから: `combatants.js` の `Enemy`（`hp`・`parts`・`minions`・`defenseStock`・`siege`・`intent`）。`EnemyIntent` の `minions`・`mark`・`stock` も `EnemyIntent` にもとから |
+    | C11b | 書き足した: `combatants.js` の `EnemyIntent`（予告は攻撃の側と防御の側を同時に持つ・防御は毎ターンの予告で決まる）、`EnemyAction` の `sureHeal`（次のフェーズの予告はふつうに作り直すので `sureHeal` は1回の攻防で消える）。ほかはもとから: `EnemyAction`（`kind`・`guard`・`variant` の13種・`burn`・`spendStock`・`mark`）・`EnemyIntent`（`amount`・`baseAmount`・`defense`・`minions`・`stock`・`mark`）。`variant` の13種は型の値と突き合わせ済み |
+    | C11e | 書き足した: `starDraw.js` の `starDrawAt`（同じ日付なら同じ並び・ステージ 1 から順に求める理由・★の識別子で分岐しない・鍵が変わる例）。ほかはもとから: `starDraw.js` の先頭・`PERCENT`・`StarMemo`・`memoKey`・`extend`・`starDrawAt`（`{ star, position }`・鍵・写しはゲームの状態でない）、`config.js` の `StarDrawSpec`・`StageStarsSpec`。「ステージ 1 はかならず★1」「★3 8%・★2 30%」「強敵は 2〜4 ステージの間隔」「★2 → ★3 の2連続」は要件3へ（下の表）。「今は★3 → ★2」は設定の値なので書いていない |
+    | C11f | 書き足した: `stageOrder.js` の `STAGE_ORDERS`（敵の識別子で分岐しない）。ほかはもとから: `stageOrder.js` の先頭・`enemyTypeIdOfStage` の1行目・`starDrawAt` の `@param seed`（どの敵かは日付から作った種とステージの番号だけから決まる）・`starRuleOf`（`baseOrder`・`draws` の行・★の数字で分岐しない）・`pickOf`・`enemyTypeIdOfStage`（知らない名前は Error）、`config.js` の `StarDrawSpec` の `order`・`StageStarsSpec` の `baseOrder`（`'motion'`・`'bag'`）。「今は★1が `motion`、★2・★3が `bag`」は設定の値なので書いていない |
+    | C11g | 書き足した: `stageOrder.js` の `motionTypeIdAt`（何番目かが 0 のステージは `first`。`first` を書いた行だけ）・`bagTypeIdAt`（最初の袋の先頭は `first` があればそれ）。ほかはもとから: `stageOrder.js` の `pickOf`（`first` が設定にない・★の違う敵は Error）、`bagOrder.js` の `lastOfBag`（最初の袋の最後には `first` を置かない）。「今は★2 巨人・★3 ドラゴン」は設定の値なので書いていない。「種類が増えても最初に出る敵は守られる」は要件3へ（下の表） |
+    | C11h | 書き足した: `stageOrder.js` の `motionTypeIdAt`（動きの番号は `motionIndexAt`・同じ動きの中の敵は `seededIndex(seed, STREAM.member, stageNumber, 数)`）。ほかはもとから: `enemyTypes.js` の `enemyMotionsOfStar`・`motionKeyOf`（`motion` があればそれ、なければ `behavior.type`）、`motionOrder.js` の先頭・`motionIndexAt`（組の中は1回ずつ・組の境目でも続かない）、`starDraw.js` の `starDrawAt`（別の★を挟んでも続けて数える）、`seededIndex.js` の `STREAM`。「猪の親子の導入前と変わらない」は消すだけ（経緯）。「同じ敵が隣り合わない」「ステージ 1〜3 は3つの動きが1回ずつ」「★1の3つの組」「★2・★3では動きの組を使わない」は要件3へ／設定の値（下の表）。「★1 は強敵を飛ばして数える」は `starDrawAt` の「同じ★の中の何番目か」の定義にもとから |
+    | C11i | 書き足した: `bagOrder.js` の先頭（覚える写しも持たない）・`bagMemberAt`（`size` が 1 のときは同じ中身が続く・その★の敵が増えると同じ日付でも並びが変わる）、`stageOrder.js` の `bagTypeIdAt`（袋の大きさはその★の全種の数・設定に書いた順は中身の数え方だけ）。ほかはもとから: `bagOrder.js` の `BagLane`・`keyOf`・`lastOfBag`・`firstOfBag`・`bagSlotOf`・`bagMemberAt`（袋の番号と何番目か・最後を先に決める・大きさ 2 は最後がいつも同じ・最初は最後と前の袋の最後を除く・真ん中は混ぜる）、`stageOrder.js` の `StagePick`（`lane`・`lanes`）。「今の★2 の5種」「袋が5つ」「★3はドラゴンが続く」は設定の値なので書いていない |
+    | C11j | もとから: `combatants.js` の `createEnemy` の1行目・`@param bonus`・`@returns`・先頭（最大 HP のステージの加算は敵を作るとき `grownMaxHp` に足す）、 `stageBonus.js` の先頭（求めるのはこのファイルだけ）・`stageBonusOf`（章ごと・最後の章はそれより先でも使う・ステージ 1 を除く・端数切り捨て）・`grownMaxHp`、`config.js` の `StageGrowthSpec`・`ChapterGrowth`、`enemyIntent.js` の先頭（攻撃・防御の加算を足すのはここだけ）・`createIntent`（1体のポイントの倍数に切り捨て）。「章（5ステージごと）」「今の値（+2%・+0.25・0.5・0.75・1・1.25）」は設定の値なので書いていない。資料の2章に1行は T18 |
+    | C12 | 書き足した: `amountRoll.js` の `rollAmount`（最小と最大が同じなら一定）。ほかはもとから: `enemyIntent.js` の `createIntent`（`baseAmount`・`amount`・振りかぶり・吸い込むは 0）、`combatants.js` の `EnemyAction` の `amount`・`EnemyIntent`（予告にそのまま出し攻防はその値） |
+    | C23 | 書き足した: `enemyIntent.js` の `createIntent`（大防御も同じ道）。もとから: 乱数の順（行動の決まりの抽選 → 張るか → 防御の量）は `enemyTurn.js` の L70 のコメント・`rollDefense`、 `createIntent`（`guard` を持つときは乱数を呼ばず加算を足す・設定のない敵は 0・隙は乱数を呼ばず 0・`rollDefense`・張れば加算を足す）、`enemyDefense.js` の `rollDefense`（張るか → 量・張らなくても2回・0 でも張ったなら 0）、`enemyIntent.js` の `stockedIntent`・`combatants.js` の `EnemyIntent`（持ち越す敵の溜め）。「防御を持たない敵の列挙」は要件3へ（タスク1の C11c と同じ）。「隙のターンの一覧」は C13〜C21（T5）と重複（消すだけ） |
+    | C24a | 書き足した: `enemyRage.js` の先頭（どの敵も同じ決まりで、敵の識別子で分岐しない）。ほかはもとから: `enemyIntent.js` の先頭の「このファイルだけ」が予告の量に限られること（同じ行・`enemySiege.js` の `siegePowerOf`（攻城兵器の威力）にもとから）、`enemyRage.js` の `rageStatusOf`（式・例 16 → 120・上限なし）・`ragedAmount`（整数だけ・1体のポイントの倍数に切り捨て・例 0 → 0）・先頭（激昂の式はここだけ）、`config.js` の `RageSpec`（`fromTurn`・`stepPercent`）、`enemyIntent.js` の先頭・`refreshIntent`（体当たりは溜めを足した威力全体・例 15 ターン目まで 9、16 ターン目 10、17 ターン目 12）、`enemySiege.js` の `siegePowerOf`（攻城兵器の威力に同じ倍率）、`Game.js` の `battleTurn`（敵が替わると 1 に戻る）・`enemyRage()`（画面・BGM はこれを読むだけ）。「倍率をかけないもの」の列挙・「21 ターン目以降も防御はふつうどおり」は要件3へ（下の表）。「今は 16・20」は設定の値なので書いていない。資料の2章に1行は T18 |
+    | C25 | もとから: `amountRoll.js` の `rollAmount`（`random()` は必ず1回呼ぶ）、 `unitPoints.js` の先頭・`unitPointsOf`（書かなければ 1）・`floorToUnit`、`amountRoll.js` の `rollAmount`（倍数から等確率・幅は倍数で書く＝設定の責任）、`createIntent`・`ragedAmount`・`grownMaxHp`（加算・激昂・最大 HP も倍数に切り捨て）、`Game.js` の `enemyUnitPoints`。「オーガは 2」は設定の値なので書いていない。「攻防の計算（`battle.js`）はポイントを知らない」は守る側が T6 のファイルなので要件3へ |
+    | C26a | 書き足した: `cardBurn.js` の `planActionBurns`（山札・手札・捨て札は燃えない）・`applyBurns`（山札の補充はしない）。ほかはもとから: `cardBurn.js` の `planActionBurns`（枚数に1回・1枚ごとに列の選択に1回・札のある列がなくなったら止める）・`applyBurns`（列の一番上から捨て札へ）・`BurnedCard`、`enemyBattle.js` の `resolveEnemyBattle`（乱数は 回復の抽選 → 燃やす枚数 → 燃やす列。攻防の計算より前に燃やす札を決める）、`battle.js` の `burns`・`burned`（城が落ちたときは燃えない）、`Game.js` の `resolveBattle`（`applyBurns`）。「城の被害の後に燃やす」順は、もとから: `battle.js` の `computeBattle` の順序（L68） |
+    | C36c（`stockedIntent`・`refreshIntent`） | もとから: `enemyIntent.js` の `refreshIntent`（`baseAmount` ＋ `stockSpentOf` に倍率・何度通しても同じ・乱数なし・例）・`stockedIntent`（`intentWithStock` の後に `refreshIntent`・乱数なし・持ち越さない敵は予告そのもの）。呼ぶ側は `enemyTurn.js` の `INTENT_ADDITIONS`（1行目・`stockedIntent`）・`debugControls.js` の溜めの共通処理（`stockedIntent`）に、`refreshIntent` を呼ぶ DEBUG の側は `EnemyIntent` の `baseAmount` にもとから |
+    | E-L285 | もとから: `combatants.js` の先頭・`Castle`・`Enemy`・`EnemyAction`・`EnemyIntent`・`createEnemy`（加算後の最大 HP は1体のポイントの倍数）。最大 HP のステージの加算は C11j で書き足した |
+    | E-L286 | もとから: `amountRoll.js` の先頭・`rollAmount`（乱数は必ず1回・何も import しない）。使う側の一覧は索引なので書かない（`rollAmount` を使う各ファイルが import している） |
+    | E-L287 | 書き足した: `enemyActions.js` の先頭（行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`）を作るのはここだけ・新しい行動の形が要るときはここに関数を1つ足す）。`kind`・`variant`・`guard`・`spendStock` は `js/rules/` で `enemyActions.js` の外に作る所がないこと、`burn`・行動の `mark` も同じことを grep で確かめた。ほかはもとから: `enemyActions.js` の各関数（乱数の呼び方・`unit`）・`breathAction`（燃やす札の範囲は設定の写し）・`confusedAction`・`tackleAction`（`spendStock`）。「行動の形はここだけ」の資料の2章への1行は T18 |
+    | E-L305 | もとから: `enemyDefense.js` の先頭・`rollDefense`（1体のポイントの倍数・張らなければ `null`） |
+    | E-L306 | もとから: `enemyTypes.js` の先頭と各関数（`enemyTypeIds`・`enemyTypeIdsOfStar`・`motionKeyOf`・`enemyMotionsOfStar`・`enemySpecOf`（ない識別子は Error）） |
+    | E-L307 | もとから: `stageOrder.js` の先頭（乱数は呼ばない・`first`）・`enemyTypeIdOfStage`・`stageBagSlotOf`（袋でなければ `null`）・`pickOf` の `@throws`。「同じ動き・同じ敵が隣り合わない」は C11h のとおり要件3へ |
+    | E-L308 | もとから: `starDraw.js` の先頭（乱数は呼ばず日付も読まない・写しはゲームの状態でない・答えは引数だけで決まる）・`PERCENT`・`extend`（`seededIndex(seed, STREAM.star, …)`・確率・`resetBy`）・`starDrawAt`。「★の識別子で分岐する if は書かない」は C11e で書き足した。`seededIndex.js` だけを import することは import 行にある |
+    | E-L310 | もとから: `seededIndex.js` の先頭（前の番号を順に計算せず・乱数も呼ばない）・`STREAM`（凍結・混ぜ合わせの値でルールの数値ではない・全 8 つの用途）・`mix32`・`seededIndex` |
+    | E-L311 | もとから: `motionOrder.js` の先頭（前を順に計算せず求める）・`motionIndexAt`（組の中は1回ずつ・組の境目でも続かない）・`lastOfGroup`・`firstOfGroup` |
+    | E-L312 | もとから: `bagOrder.js` の先頭・`bagSlotOf`・`bagMemberAt`（袋の中は全部が1回ずつ・入れ直した直後は直前と違う・`firstIndex` で固定）・`lastOfBag`・`firstOfBag`。大きさ 1 を除くことは C11i で書き足した |
+    | E-L313 | もとから: `stageBonus.js` の先頭（加算量を求めるのはこのファイルだけ）・`stageBonusOf`・`grownMaxHp`（切り捨て・unit の倍数）、`enemyIntent.js` の `createIntent`（攻撃・防御の加算の切り捨て） |
+    | E-L314 | もとから: `unitPoints.js` の先頭・`unitPointsOf`・`floorToUnit`（何も import しない） |
+    | E-L315 | もとから: `enemyIntent.js` の先頭・`createIntent`・`refreshIntent`・`stockedIntent`（「新規の」は経緯として書かない）。攻城兵器の威力の但し書きは C24a のとおりもとから |
+    | E-L316 | もとから: `enemyRage.js` の先頭・`rageStatusOf`・`ragedAmount`・`RageStatus`（`unitPoints.js` だけを import することは import 行にある）。敵の識別子を読まないことは C24a で書き足した |
+    | E-L319 | もとから: `cardBurn.js` の先頭・`planActionBurns`・`applyBurns`・`BurnedCard` |
+
+    **発注者に確かめる箇所**
+
+    | 振り分けの表の行 | 資料の今の文 | 移し先と書く文の案（または消す案） | 確かめる理由 |
+    | --- | --- | --- | --- |
+    | C11e（L75） | 「（ステージ 1 はかならず★1、ステージ 2 は★3 8%・★2 30%）」「★3は8%ずつ・★2は30%ずつ上がる」「強敵（★2・★3）は 2〜4 ステージほどの間隔で、ときどき2連続する」「★2が出ても★3は戻らないので、★2 → ★3 の2連続がありうる」 | 移さず消す案（設定の値 `risePercent`・`resetBy` から出る結果）。書くなら `starDrawAt` に「ステージ 1 は戻ってからのステージ数が 0 なので、どの抽選も外れて `base` になる」の案 | 設定を変えると古くなる数・結果の言い回し。「ステージ 1 はかならず `base`」は設定によらない事実なので、書くかどうか |
+    | C11g（L75） | 「今は★2 巨人・★3 ドラゴン（種類が増えても最初に出る敵は守られる）」 | 「種類が増えても最初に出る敵は守られる」だけを `StarDrawSpec` の `first` に追記する案（「今は…」は設定の値なので書かない）。移さず消す案もある | 設定の値と今の事実（`first` は並びの決まりに依らず最初に出る）が1文に混ざる |
+    | C11h（L75） | 「★1…では同じ動き・同じ敵が隣り合わず、ステージ 1〜3 は3つの動きが1回ずつ出る」「★2・★3では動きの組を使わない」 | 移さず消す案（動きの数 3・どの★が `motion` かは設定の値。「同じ動きが続かない」は `motionIndexAt` にもとから）。書くなら `motionTypeIdAt` に「同じ動きが隣り合わなければ同じ敵も隣り合わない」の案 | 「同じ敵が隣り合わない」は動きの組が重ならない前提の結果（コードの保証は動きだけ）で、設定の値に依る |
+    | C23（L87） | 「敵の種類が防御の設定を持たないとき（狼の群れ・猪の親子・骸骨・スライム・ゴーレムの攻撃・溜める・大攻撃・突進・怒りを溜める・大突進・身をかがめる・体当たり）は抽選せず 0。…持つとき（ゴブリン・オーガ・巨人・ドラゴン）は…」 | 移さず消す案（防御を持つ敵は設定の `defense` の有無で決まり、`createIntent` が `spec.defense !== undefined` で見る。タスク1の C11c と同じ） | 敵の名前・行動名の現況の列挙で、設定を変えると古くなる。列挙の中の行動名はコードの行動（`enemyActions.js` の各関数）と照合していない |
+    | C24a（L88。かけないもの） | 「防御（防御を取るの今回足す量を含む）・行動の型・周期・確率・攻撃の直後の回復・燃やす札の枚数・子（スライムの子スライム）の数・溜めそのもの（溜まり方・攻防の後の溜め・`stock.spent`）にはかけない」 | `ragedAmount` に「倍率をかけるのは攻撃の量だけ（防御・行動の型・周期・確率・攻撃の直後の回復・燃やす札の枚数・子の数・溜めの溜まり方・攻防の後の溜めにはかけない）」と書く案。コードでは `ragedAmount` の呼び先は `createIntent`・`refreshIntent`・`siegePowerOf` だけなので、挙げた物は倍率を受けない | 列挙の中の「溜めそのもの（`stock.spent`）」は、同じ資料の「体当たりは `baseAmount` ＋ `stock.spent` の威力全体にかける」と矛盾して見える。`stock.spent` の値自体はそのままだが、威力の中では倍率を受ける。言い回しの決め方を確かめたい。書かなかった |
+    | C24a（L88。21 ターン目） | 「21 ターン目以降も防御はふつうどおり。」 | 移さず消す案。書くなら `createIntent` に「防御は何ターン目でも激昂の倍率をかけない」（「21」は書かない）の案 | 「21」は設定の `fromTurn`（16）と合わず、何の数字か分からない。「防御に倍率をかけない」は `createIntent` の `defense` の行にもとからある |
+    | C26a（L90。敵の種類で分岐しない） | 「ゲーム・攻防の計算は敵の種類で分岐しない」（`burn` は行動の設定の任意の項目から読む） | `battle.js` の `computeBattle` か `Game.js` の `resolveBattle` に書く案。移さず消す案もある | 守る側が `battle.js`／`Game.js` で本タスクのファイルでない。`planActionBurns` に書いた前半（`burn` から読む）はもとから `action.burn` の1行目にある |
+    | C25（L89） | 「攻防の計算（`battle.js`）はポイントを知らない（量はポイントのまま）」 | `battle.js` の `computeBattle` に書く案（T6 の受け持ち）。移さず消す案もある | 守る側（`battle.js`）が本タスクのファイルでない。`battle.js` の「ポイント」の語は兵のポイント（`TroopPoints`）で、1体のポイントではない |
+
+    *   **監査の指摘による修正**: 次を直した。(1) `amountRoll.js` の「乱数を呼ぶ順と回数は…」・`combatants.js` の `createEnemy` の「最大 HP のステージの加算は…」・`stageOrder.js` の `enemyTypeIdOfStage` の「どの敵かは…」・`enemyIntent.js` の `createIntent` の「乱数の順は…」・先頭の「このファイルだけというのは…」を消した（もとからあるため。C25・C11j・C11f・C23・C24a・E-L315 の欄を「もとから」に直した）。(2) `cardBurn.js` の `planActionBurns` の2行目を消し、「ゲーム・攻防の計算は敵の種類で分岐しない」を発注者に確かめる箇所へ移し、「山札の補充はしない。」は `applyBurns` のコメントへ移した。(3) `combatants.js` の `sureHeal` の「印は…」を「`sureHeal` は…」にした。(4) `stageOrder.js` の `motionTypeIdAt` の括弧を「（`first` を書いた行だけ）」に縮めた。(5) C26a の「城の被害の後に燃やす」順を、もとから: `battle.js` の `computeBattle` の順序（L68）に直した。変えた5ファイルに構文チェックを行い成功。`git diff --numstat -- js/rules/` は上の行数に直した。
+    *   **記載の修正（2回目）**: `git diff -- js/rules/` の実差分に合わせ、RES の記載だけを直した（`.js` は変えていない）。(1) E-L315 の「攻城兵器の威力の但し書き」を「C24a のとおりもとから」に直した。(2) C24a の行で、`enemyIntent.js` の先頭の「このファイルだけ」が予告の量に限られることを「書き足した:」から「ほかはもとから:」へ移した。(3) 5章「タスク4の目視確認」から、消した文（`enemyIntent.js` の先頭の「このファイルだけというのは…」・`stageOrder.js` の `motionTypeIdAt` の「書かなければ以降の選び方」）の記載を消し、`enemyActions.js` の重なりの件だけを残した。
 
 ### タスク5: コメントを移す（ルール層の行動の決まり）
 *   **作業内容** :
@@ -1177,4 +1229,5 @@
 * **`js/rules/config.js` の先頭の責務定義**: 今は非常に長い1行の JSDoc である。本作業は書き足す所の外を変えないため、この1行は変えない（手順のブロックはその直後に置く）。
 * **敵の種類を足す手順の欠け**: 要件4により、`config.js` の「敵の種類」の手順のブロックには、演出・絵・予告の札・文字（`enemyShows.js`・`battleAnimConfig.js`・`enemyFigures.js`・`hordeSkins.js`・`hordePlaces.js`・`minionSkins.js`・`minionPlaces.js`・`siegePlaces.js`・`intentView.js`・`intentParts.js`・`battleText.js`）への書き足しの行が入らない。次の作業でこれらのファイルがまとめられた後に、タスク29の「次の作業で移す」の表から書き足す必要がある。
 * **測定の事実の置き場（C35j・C37h）**: 描く体の数の実測と「発注者の判断待ち」は、ソースに置き場がない見込み。要件3として発注者に扱い（ソースのどこかに残す・消す）を確かめる。
+* **タスク4の目視確認**: `js/rules/enemyActions.js` の先頭に「新しい行動の形が要るときはここに関数を1つ足す」を書いた。タスク5の `enemyBehaviors.js` の手順のブロックに `enemyActions.js` への書き足しの行を入れるときは、同じ文を重ねず「`enemyActions.js` の先頭を参照」の形にするか、どちらを正にするか決める。
 * **縮めた資料の章番号と、ほかの資料**: `_doc/COWORK_STATUS.md`・DIR などが今の資料の章（1〜4章）を名指ししている場合、その直しは本作業の後に現場設計が行う（本作業では変えない）。

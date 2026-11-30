@@ -17,7 +17,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {'claw'|'breath'|'inhale'|'charge'|'heavy'|'bigGuard'|'protect'|'rush'|'rage'|'bigRush'|'fortify'|'crouch'|'tackle'} [variant] 行動の中の種類（任意。攻撃の爪・ブレス・大攻撃、振りかぶりの吸い込む・溜める、防御だけの大防御、親子の敵の守る（防御だけ）・突進・怒りを溜める（振りかぶり）・大突進（攻撃）、ゴーレムの防御を取る（防御だけ）・身をかがめる（振りかぶり）・体当たり（攻撃）。表示の違いだけで、城へのダメージ・行動の扱いは種類で変わらない）
  * @property {{ min: number, max: number }} [burn] 行動に付く列の札を燃やす効果の枚数の範囲（任意）
  * @property {boolean} [spendStock] 真の行動（体当たり）の予告は、持ち越した溜めの全部を攻撃に移す（任意。持つのはこの行動だけ。移し方は `enemyStock.js` の `intentWithStock`、威力は `enemyIntent.js` の `stockedIntent`）
- * @property {boolean} [sureHeal] デバッグで「攻撃して回復」を指定した予告だけが持つ（任意）。攻撃の直後の回復が必ず当たる
+ * @property {boolean} [sureHeal] デバッグで「攻撃して回復」を指定した予告だけが持つ（任意）。攻撃の直後の回復が必ず当たる。次のフェーズの予告はふつうに作り直すので、`sureHeal` は1回の攻防で消える
  * @property {import('./columnMarks.js').MarkRequest} [mark] 行動が持つ印の求め（任意。種類だけで列はまだない）。行動の決まりが付け、`createIntent` が予告へ写し、`Game.intentOf` が `withMarkColumn` で列の印（`ColumnMark`）に置き換える
  */
 
@@ -27,6 +27,7 @@ import { unitPointsOf } from './unitPoints.js';
  * baseAmount は加算の後・倍率の前の量（溜めは含まない。DEBUG でターンの番号・激昂の値を変えたときと、溜めを付けるとき（`Game.intentOf` の `stockedIntent`）に、
  * `baseAmount + stock.spent` に倍率をかけて amount を数え直す元になるだけ）、
  * defense は抽選した（防御だけの行動では行動が持つ）防御の量にステージの加算を足した後の防御の量（激昂の倍率はかけない。張らない・隙のターンは 0。予告・シールド・攻防が読むのはこれだけ）。
+ * 予告は「攻撃の側」（種類と量 `amount`）と「防御の側」（そのターンだけの防御の量 `defense`）を同時に持ち、防御は毎ターンの予告で決まる。
  * 子を持つ敵（設定に `split` か `raise`（亡者）がある）の予告だけ、このターンのふつうの攻撃に上乗せして襲う子の数 `minions` を持つ（任意）。
  * 防御を持ち越す敵（設定に `carryDefense`）の予告だけ、`stock`（`{ gain, spent }`。`gain`＝このターンに溜めに足した量、`spent`＝攻撃に移した溜め）を持つ（任意）。
  * その敵の `defense` は持ち越した溜めを足した後のそのターンの防御（体当たりのターンは 0）、体当たりの `amount` は溜めを足した後の量に激昂の倍率をかけた量（`enemyIntent.js` の `refreshIntent`）。

@@ -13,7 +13,7 @@
 /**
  * 行動に付く `burn` から、燃やす札を順に決める。`columns` は書き換えない。
  * `action.burn` がなければ乱数を呼ばず空配列を返す。あれば枚数に1回、1枚ごとに列の選択に1回、乱数を使う。
- * 札のある列がなくなったら、そこで止める。
+ * 札のある列がなくなったら、そこで止める。山札・手札・捨て札は燃えない。
  * @param {{ burn?: { min: number, max: number } }} action 敵の行動の予告
  * @param {import('./card.js').Card[][]} columns 列（`[0]` が一番下）
  * @param {() => number} random `[0, 1)` の値を返す乱数の関数
@@ -41,7 +41,7 @@ export function planActionBurns(action, columns, random) {
 }
 
 /**
- * 燃えた札を、並びの順に列の一番上から取り除いて捨て札の末尾へ移す（渡された配列を書き換える）。
+ * 燃えた札を、並びの順に列の一番上から取り除いて捨て札の末尾へ移す（渡された配列を書き換える）。山札の補充はしない。
  * @param {import('./card.js').Card[][]} columns 列（書き換える）
  * @param {import('./card.js').Card[]} discard 捨て札（書き換える）
  * @param {BurnedCard[]} burns 燃える札の並び

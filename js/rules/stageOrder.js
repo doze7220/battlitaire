@@ -41,6 +41,8 @@ function starRuleOf(stageStars, star) {
 
 /**
  * 動きの組で敵を選ぶ（今までの選び方そのまま）。
+ * 同じ★の中の何番目かが 0 のステージは、その★の抽選の行の `first`（`first` を書いた行だけ）。
+ * 動きの番号は `motionIndexAt`（`position` から）で決め、同じ動きの中の敵は `seededIndex(seed, STREAM.member, stageNumber, 数)` で選ぶ。
  * @param {StageOrderConfig} config ルールの設定。
  * @param {number} seed 種（整数）。
  * @param {StagePick} pick 選び方に要る値。
@@ -57,6 +59,7 @@ function motionTypeIdAt(config, seed, pick) {
 
 /**
  * くじ袋で敵を選ぶ（その★の全種を1体ずつ袋に入れ、空になったら入れ直す）。
+ * 袋の大きさはその★の全種の数で、設定に書いた順は中身の数え方だけに使う。最初の袋の先頭は、`first` があればそれ。
  * @param {StageOrderConfig} config ルールの設定。
  * @param {number} seed 種（整数）。
  * @param {StagePick} pick 選び方に要る値。
@@ -71,6 +74,7 @@ function bagTypeIdAt(config, seed, pick) {
 
 /**
  * 並びの決まりの名前 → 選び方（敵の選び方 typeIdAt と袋の位置の求め方 slotAt）の表。
+ * 敵の識別子で分岐する if は書かない。
  * @type {Readonly<Object<string, {typeIdAt: function(StageOrderConfig, number, StagePick): string, slotAt: function(StagePick): ({bag: number, slot: number}|null)}>>}
  */
 const STAGE_ORDERS = Object.freeze({
