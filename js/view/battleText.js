@@ -1,5 +1,5 @@
 /**
- * 責務: 敵の行動（爪・吸い込む・ブレス・溜める・大攻撃・突進・怒りを溜める・大突進・防御を取る・身をかがめる・体当たりの種類と防御と子の数を含む）・予告の量の数字・子の数の数字・量の代わりの文字（怒り・身をかがめる）・表にない予告の印・決着・敵を倒したときの案内・敵の名前とレベル・激昂の倍率・数え下ろし・回復の量・当たりのダメージの数字・放った区切りの式・4スートそろいの文字・攻城兵器の文字（始まりの文字・札の威力・発動まで・ゲージ）を、画面に出す文字に直す。
+ * 責務: 敵の行動（爪・吸い込む・ブレス・溜める・大攻撃・突進・怒りを溜める・大突進・防御を取る・身をかがめる・体当たりの種類と防御と子の数を含む）・予告の量の数字・子の数の数字・量の代わりの文字（身をかがめる）・表にない予告の印・決着・敵を倒したときの案内・敵の名前とレベル・激昂の倍率・数え下ろし・回復の量・当たりのダメージの数字・放った区切りの式・4スートそろいの文字・攻城兵器の文字（始まりの文字・札の威力・発動まで・ゲージ）を、画面に出す文字に直す。
  * 体の前のシールドの残りの数（溜めた防御の数字）と、溜めに足した量（「+5」）・予告の札で攻撃に子を足す「+」も文字にする。列の印の名前（「混乱」。予告の札と始まりの文字の頭）と、ひとりでに放つときの呼び（「混乱！」）も文字に直す。計算はせず、量をそのまま文字にする。ルール層は実行時に import しない。
  */
 
@@ -55,7 +55,6 @@ const VARIANT_LABELS = Object.freeze({
  * @type {Readonly<Record<string, string>>}
  */
 const BADGE_LABELS = Object.freeze({
-  rage: '怒り',
   crouch: '身をかがめる',
 });
 
@@ -316,7 +315,7 @@ export function intentAmountText(action) {
 /**
  * 敵の行動に、予告の札へ量の代わりに出す文字があれば返す。
  * @param {import('../rules/combatants.js').EnemyAction} action 敵の行動
- * @returns {string|null} 表（BADGE_LABELS）にある中の種類ならその文字（「怒り」）。なければ null
+ * @returns {string|null} 表（BADGE_LABELS）にある中の種類ならその文字（「身をかがめる」）。なければ null
  */
 export function intentBadgeLabel(action) {
   return typeof action.variant === 'string' && Object.prototype.hasOwnProperty.call(BADGE_LABELS, action.variant)

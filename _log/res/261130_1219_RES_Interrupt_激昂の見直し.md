@@ -212,7 +212,7 @@
         *   `battleShowView.js`: `drawBattleShow` に末尾の引数 `rageMark = null` を足し、`look.markScale` と合わせて戦闘の段へ渡す。JSDoc と先頭の責務に足す（2章 要件2「描く順と受け渡し」）。
         *   `BattleShowScene.js`: コンストラクタで `this.rageMark = null`、`init` で攻防の前の写しから `rageMarkPickOf(...)` を1回求め、`draw` で `drawBattleShow` の末尾へ渡す。JSDoc（フィールド・`init`・`draw`）と先頭の責務に足す（2章 要件2「出すかと色」の攻防の演出の間）。
         *   確かめ: 2章 要件3の「怒りマーク」のうち攻防の演出の間（絵の敵は駆け寄り・倒れる動きのずれについて動き、倒れて見えなくなると消える・群れの敵は演出の HP が 0 で消える・攻防の途中でうり坊が全部倒れてもその演出ではオレンジが出ず次の段取りから出る・激昂の攻防では赤・揺れの中で描かれる）。マークを描かない攻防のフレームの描画の呼び出しと時間割が変更前と同じ。`BoardScene` の `init` → `update` → `draw` が攻防の演出を含めて Error なく回る。
-*   [ ] タスク5: 猪の親の「怒りを溜める」の札の「怒り」の文字をやめる
+*   [x] タスク5: 猪の親の「怒りを溜める」の札の「怒り」の文字をやめる
     *   **対象ファイル** :
         *   `./js/view/battleText.js` :（更新）
         *   `./js/view/intentView.js` :（更新。コメントだけ）
@@ -299,7 +299,14 @@
 
 ### タスク5: 猪の親の「怒りを溜める」の札の「怒り」の文字をやめる
 *   **作業内容** :
-    *   (未記入)
+    *   `battleText.js`: `BADGE_LABELS` から `rage: '怒り'` の行を外した（`crouch` は残す）。先頭の責務の「量の代わりの文字（怒り・身をかがめる）」を「（身をかがめる）」に、`intentBadgeLabel` の JSDoc の戻り値の例を「身をかがめる」に直した。予告の名前「怒りを溜める」（`VARIANT_LABELS`）は変えていない。
+    *   `intentView.js`: 先頭の責務・`BADGE_LABEL_FONT` の説明・`BADGE_LABEL_COLOR` の説明から「怒り」を外した（コメントだけ。値・処理は変えていない。`label === null` の分岐は既存のまま）。
+    *   変更した .js 2 つとも構文チェック OK。
+    *   確かめ（一時スクリプト・ローダー・変更前の取り出し（`git archive 3eab3c1 js`）はスクラッチに置いて実行し、削除済み。記録する ctx で `drawEnemyIntent` を、猪（子を持つ）・ゴーレム・ゴブリンの群れ × 怒りを溜める・身をかがめる・爪・突進の予告で変更前と比べた）:
+        *   怒りを溜める: 描画の呼び出しが 78 → 66 に減り（文字の描画の分だけ）、札の幅は 76 → 52（記録する ctx の `measureText` が 1 文字 10 の代用で、変更前は絵＋余白＋「怒り」の文字分、今は `padX × 2 + iconW` の絵だけの幅）。`intentBadgeLabel` は null を返す。3 種の敵とも同じ。
+        *   身をかがめる・爪・突進の札の描画の呼び出しは、3 種の敵とも変更前と全件一致（`intentBadgeLabel` も「身をかがめる」のまま）。
+        *   合図の文字 `enemyActionText`（怒りを溜める）は「怒りを溜める」で変更前と同じ。
+    *   検索: 足した行に `Math.random`・`requestAnimationFrame`・`addEventListener`・`getContext`・`performance.now`・`Date.now`・敵の識別子の分岐はない（コメントと表の行の削除だけ）。
 
 ### タスク6: 通しの確かめ（コードは変えない。結果を本 RES に書く）
 *   **作業内容** :
