@@ -1,59 +1,17 @@
 /**
- * 責務: 敵の行動の決まり（毎ターン攻撃だけ・混乱の周期を含む。種類ごとの状態の初期値・状態の形の確かめ・次の行動の決め方・数え下ろし・隙かの問い合わせ）の表と呼び分け、
- * 攻撃の直後の回復の抽選、親子の敵の局面ごとの行動、防御を溜めて体当たりの並び。渡された乱数だけを使う純粋な関数（ルール層）。
+ * 責務: 敵の行動の決まりの種類の一覧（種類 → 実装。実装は `behaviors/` の種類ごとのファイル）と、一覧から引いて呼び分ける口
+ * （状態の初期値・状態の形の確かめ・次の行動・数え下ろし・隙か）、決まりの設定の攻撃の直後の回復の抽選。渡された乱数だけを使う純粋な関数（ルール層）。
  */
 
-import {
-  protectAction,
-  rushAction,
-  rageAction,
-  bigRushAction,
-  steadyAttackAction,
-  heavyAction,
-  bigGuardAction,
-  confusedAction,
-  fortifyAction,
-  crouchAction,
-  tackleAction,
-} from './enemyActions.js';
-import { rollAmount } from './amountRoll.js';
 import { steadyBehavior } from './behaviors/steady.js';
 import { assaultBehavior } from './behaviors/assault.js';
 import { cycleBehavior } from './behaviors/cycle.js';
 import { inhaleBehavior } from './behaviors/inhale.js';
 import { buildupBehavior } from './behaviors/buildup.js';
 import { eitherBehavior } from './behaviors/either.js';
-
-/**
- * 値がプレーンなオブジェクト（`null`・配列・関数でない）か。
- * @param {unknown} value 調べる値
- * @returns {boolean} プレーンなオブジェクトなら true
- */
-function isPlainObject(value) {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/**
- * 親子の敵（`brood`）の、局面 → 次の行動の決め方の表。表にない局面（`null` など）は呼ぶ側が Error にする。
- * 各行は (設定, 状態, 乱数, 1体のポイント) から行動を返す。
- * - `together`（子がいる間）: 毎ターン乱数2回。`random() < protectChance` なら守る（量1回）、外れれば子の攻撃（量1回）。
- * - `enraged`（怒り）: 直前が `rage` なら大突進（1回）、直前が `bigRush` なら突進（1回）、それ以外は `random() < rageChance` なら怒りを溜める（抽選1回）、外れれば突進（抽選1回＋量1回）。
- * - `young`（子だけ）: 子の攻撃（量1回）。
- * @type {Readonly<Object<string, (behavior: any, state: { lastVariant: string|null }, random: () => number, unit: number) => import('./combatants.js').EnemyAction>>}
- */
-const BROOD_PLANS = Object.freeze({
-  together: (behavior, state, random, unit) =>
-    random() < behavior.protectChance
-      ? protectAction(behavior, random, unit)
-      : steadyAttackAction(behavior, random, unit),
-  enraged: (behavior, state, random, unit) => {
-    if (state.lastVariant === 'rage') return bigRushAction(behavior, random, unit);
-    if (state.lastVariant === 'bigRush') return rushAction(behavior, random, unit);
-    if (random() < behavior.rageChance) return rageAction();
-    return rushAction(behavior, random, unit);
-  },
-  young: (behavior, state, random, unit) => steadyAttackAction(behavior, random, unit),
-});
+import { broodBehavior } from './behaviors/brood.js';
+import { confuseBehavior } from './behaviors/confuse.js';
+import { hoardBehavior } from './behaviors/hoard.js';
 
 /**
  * 行動の決まり1種類の実装の形。
@@ -78,90 +36,9 @@ const BEHAVIORS = Object.freeze({
   inhale: inhaleBehavior,
   buildup: buildupBehavior,
   either: eitherBehavior,
-  brood: Object.freeze({
-    initialState: () => ({ lastVariant: null }),
-    isState: (state) =>
-      isPlainObject(state) && [null, 'protect', 'rush', 'rage', 'bigRush'].includes(state.lastVariant),
-    planNext: (behavior, state, random, unit, situation = null) => {
-      const plan = BROOD_PLANS[situation];
-      if (!plan) throw new Error(`unknown brood situation: ${situation}`);
-      const action = plan(behavior, state, random, unit);
-      return { action, state: { lastVariant: action.variant ?? null } };
-    },
-    countdown: () => null,
-    isOpening: (action) => action.kind !== 'guard',
-  }),
-  /**
-   * 混乱の周期（毒キノコ）。状態 `untilConfuse` は、いま予告したターンから次の混乱のターンまでのターン数（0 なら次のターンの予告で混乱。null はその戦闘でまだ予告していない）。
-   * ふつうのターンは攻撃（防御は `createIntent` が抽選）。混乱のターンは強い攻撃（`heavy`）か厚い守り（`bigGuard`）に混乱の印の求めを付ける。
-   * 隙は強い攻撃のターンだけ。
-   */
-  confuse: Object.freeze({
-    initialState: () => ({ untilConfuse: null }),
-    isState: (state) =>
-      isPlainObject(state) &&
-      (state.untilConfuse === null || (Number.isInteger(state.untilConfuse) && state.untilConfuse >= 0)),
-    planNext: (behavior, state, random, unit) => {
-      const remaining = state.untilConfuse === null
-        ? rollAmount(behavior.firstConfuseTurn, random) - 1
-        : state.untilConfuse - 1;
-      if (remaining > 0) {
-        return { action: steadyAttackAction(behavior, random, unit), state: { untilConfuse: remaining } };
-      }
-      const base = random() < behavior.heavyChance
-        ? heavyAction(behavior, random, unit)
-        : bigGuardAction(behavior, random, unit);
-      return { action: confusedAction(base), state: { untilConfuse: rollAmount(behavior.confuseInterval, random) } };
-    },
-    countdown: () => null,
-    isOpening: (action) => action.variant === 'heavy',
-  }),
-  /**
-   * 防御を溜めて体当たり（ゴーレム）。状態 `untilFortify`＝いま予告したターンから次の防御を取るの番まであと何ターンか（null＝並びが未開始＝戦闘の始まり・体当たりの後）、
-   * `fortifiesLeft`＝身をかがめるまでに残る防御を取るの回数（null は同じく未開始）、`tackleNext`＝次のターンが体当たりか（身をかがめるを予告したターンだけ真）。
-   * 体当たりの次のターンから、戦闘の始まりと同じ数え方で始め直す。数え下ろしは持たない。隙は体当たりのターン（溜めを攻撃に移す行動）。
-   */
-  hoard: Object.freeze({
-    initialState: () => ({ untilFortify: null, fortifiesLeft: null, tackleNext: false }),
-    isState: (state) =>
-      isPlainObject(state) &&
-      (state.untilFortify === null || (Number.isInteger(state.untilFortify) && state.untilFortify >= 0)) &&
-      (state.fortifiesLeft === null || (Number.isInteger(state.fortifiesLeft) && state.fortifiesLeft >= 0)) &&
-      typeof state.tackleNext === 'boolean',
-    planNext: (behavior, state, random, unit) => {
-      if (state.tackleNext) {
-        return {
-          action: tackleAction(behavior, random, unit),
-          state: { untilFortify: null, fortifiesLeft: null, tackleNext: false },
-        };
-      }
-      let remaining;
-      let left;
-      if (state.untilFortify === null) {
-        const first = rollAmount(behavior.firstFortifyTurn, random);
-        const count = rollAmount(behavior.fortifyCount, random);
-        remaining = first - 1;
-        left = count;
-      } else {
-        remaining = state.untilFortify - 1;
-        left = state.fortifiesLeft;
-      }
-      if (remaining > 0) {
-        return {
-          action: steadyAttackAction(behavior, random, unit),
-          state: { untilFortify: remaining, fortifiesLeft: left, tackleNext: false },
-        };
-      }
-      if (left > 0) {
-        const action = fortifyAction(behavior, random, unit);
-        const interval = rollAmount(behavior.fortifyInterval, random);
-        return { action, state: { untilFortify: interval, fortifiesLeft: left - 1, tackleNext: false } };
-      }
-      return { action: crouchAction(), state: { untilFortify: null, fortifiesLeft: null, tackleNext: true } };
-    },
-    countdown: () => null,
-    isOpening: (action) => action.spendStock === true,
-  }),
+  brood: broodBehavior,
+  confuse: confuseBehavior,
+  hoard: hoardBehavior,
 });
 
 /**
@@ -188,11 +65,7 @@ export function createBehaviorState(behavior) {
 
 /**
  * 値が、その決まりの状態の形か（保存したデータの確かめ用。乱数は呼ばない）。
- * 決まりごと（steady・assault・either: プレーンなオブジェクト。cycle: `countdown` が 0 以上の整数。inhale: `lastVariant` が 'claw'・'inhale'・'breath'。
- * brood: `lastVariant` が null か 'protect'・'rush'・'rage'・'bigRush'。
- * confuse: `untilConfuse` が null か 0 以上の整数。
- * hoard: `untilFortify`・`fortifiesLeft` が null か 0 以上の整数、`tackleNext` が真偽値。
- * buildup: `turnsToHeavy` が null か 0 以上の整数、`chargeTurns` が 0 以上の整数）。
+ * 決まりごとの形は `behaviors/` の各種類のファイルの JSDoc にある。
  * @param {{ type: string }} behavior 行動の決まりの設定
  * @param {unknown} state 調べる値
  * @returns {boolean} 形が合えば true
@@ -204,12 +77,7 @@ export function isBehaviorState(behavior, state) {
 
 /**
  * 次の行動を決める。引数の状態は書き換えず、新しい状態を返す。
- * 乱数の使い方は決まりごと（steady: 攻撃の量。assault: 攻撃の量。cycle: 攻撃のフェーズだけ量。inhale: ブレス・爪は量、それ以外は吸い込むの抽選→外れなら爪の量。
- * buildup: 溜めていないターンは溜める抽選1回（外れれば量1回が続く）・溜めの続きは0回・大攻撃は量1回・大攻撃の次は量1回。
- * either: 攻撃の抽選1回→当たれば量1回、外れれば大防御の抽選1回→量1回。
- * brood: 局面ごと（together: 毎ターン2回。enraged: 溜めの抽選のターンは溜める1回・突進2回、大突進1回、大突進の次の突進1回。young: 1回）。
- * confuse: 戦闘の最初のターンは最初の混乱のターンの抽選1回→（ふつうなら）攻撃の量1回、ふつうのターンは攻撃の量1回、混乱のターンは強い攻撃か厚い守りかの抽選1回→量1回→次の混乱までの間隔1回。印の列の選び方は乱数を呼ばない。
- * hoard: 並びの始まりのターン（戦闘の1ターン目・体当たりの次のターン）は最初の防御を取るのターン1回・防御を取る回数1回を先に引き、続けて 攻撃は量1回・防御を取るは量1回→次の間隔1回・身をかがめるは0回・体当たりは量1回）。
+ * 乱数の使い方は決まりごとで、`behaviors/` の各種類のファイルの JSDoc にある。
  * @param {{ type: string }} behavior 行動の決まりの設定
  * @param {object} state いまの決まりの状態
  * @param {() => number} random 0以上1未満を返す乱数の関数
