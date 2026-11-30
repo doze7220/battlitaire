@@ -85,7 +85,7 @@ export const LOST_HORDE = Object.freeze({
  * @property {Rect} panel 結果の板
  * @property {Rect} viewport 中身の見える範囲（ここで切り抜く）
  * @property {{ x: number, w: number }} content 中身を置く横の範囲（`x`・`w`）
- * @property {{ retry: Rect, title: Rect }} buttons 「もう一度」「タイトルへ」のボタン
+ * @property {{ retry: Rect, title: Rect }} buttons 「もう一度」「タイトルへ」のボタン（板の下に固定する）
  * @property {number} buttonTextMaxW ボタンの文字の最大幅
  * @property {Rect} scrollBar 位置の表示の帯（見える範囲の右端の内側。つまみが動く範囲）
  */

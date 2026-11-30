@@ -51,7 +51,7 @@ export const DEBUG_TEXT = Object.freeze({
 });
 
 /**
- * 先の並びの一覧の1行を文字にする。今のステージの行は先頭に印「▶」を付ける。
+ * 先の並びの一覧の1行を文字にする。今のステージの行は先頭に印「▶」を付ける。ほかの行の先頭は全角の空白。
  * くじ袋の決まりの★の行は末尾に袋の位置を足す。
  * @param {{ stageNumber: number, star: number, name: string, current: boolean, bag: { number: number, slot: number } | null }} row 1行の中身
  * @returns {string} 例「▶ 12　★1　ゴブリンの軍勢」「▶ 5　★2　巨人　袋1の1番目」

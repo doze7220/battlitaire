@@ -776,7 +776,7 @@
         *   振り分けの表で `T12` の行（A8・B25e・B30f・B30g・B30i・B30o・B30s・B30t・B30v の描く順・B30x・B31a の色・B31b・B31d・B31f・B31g の `drawRageMark`・C34f・D5h の `troopBakes.js`・D8h・D10l の `figureScale.js`・D10p の `battleShowView.js`・D11b の `defeatLayout.js`・`drawDefeat`・E7 の例外の理由・E-L383・E-L387・E-L388・E-L390・E-L393・E-L420・E-L422・E-L423・E-L426〜E-L430・E-L432・E-L434・E-L435）を突き合わせ、書いてないものだけを書き足す。
         *   B30o（「戦闘の段に〜の枠はない」）は移さず、要件3（判断が分かれるもの）として「発注者に確かめる箇所」に挙げる。
         *   構文チェックを行い、タスク12の欄に記載する。
-*   [ ] タスク13: コメントを移す（描画の画面と文字）
+*   [x] タスク13: コメントを移す（描画の画面と文字）
     *   **対象ファイル** :
         *   `./js/view/titleText.js`・`titleView.js`・`debugModeView.js`・`debugText.js`・`debugLayout.js`・`menuLayout.js`・`menuText.js`・`creditText.js`・`howToText.js`・`howToRichText.js`・`howToArt.js`・`howToView.js`・`resultView.js`・`resultText.js`・`resultLayout.js`・`scoreText.js`・`upgradeChoiceLayout.js`・`upgradeText.js`・`upgradeChoiceView.js` : 更新（コメントだけ）
     *   **作業内容** :
@@ -1552,7 +1552,45 @@
 
 ### タスク13: コメントを移す（描画の画面と文字）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   振り分けの表の `T13` の行を、対象19ファイルの先頭の責務定義・ドキュメントコメントと突き合わせた。`.js` の差分は8ファイルのコメント行の書き換えのみ（`git diff --stat -- js/`: 8 files, 8 insertions(+), 8 deletions(-)。どれも既存の1行の末尾への付け足しで、空行は足していない）。
+    *   書き足した所: `debugModeView.js`（先頭）・`howToRichText.js`（先頭）・`howToText.js`（先頭）・`howToArt.js`（`drawPlainTroop`）・`debugText.js`（`lineupRowText`）・`debugLayout.js`（`DebugLayout` の型）・`resultText.js`（`ResultModel.bests`）・`resultLayout.js`（`ResultLayout.buttons`）。ほかの11ファイルは変えていない（もとから）。
+
+    | 振り分けの表の行 | 結果 |
+    | --- | --- |
+    | C30c（`scoreText.js`） | もとから: `scoreText.js` の `defeatScoreLines`（0 点の項目は出さない）。取った回数に数えない側は T7 |
+    | C41c（`upgradeText.js`） | もとから: `config.js` の先頭の手順のブロック「強化の種類」（L67。`UPGRADE_TEXTS` に1行・`name`・`choice(value, preview)`・`taken(row)`・`row` の形・`takenUpgradeLines`・「キーは `upgrades` と一致させる」・「`preview` が返した値…を並べるだけ」）。`upgradeText.js` の先頭（値を並べるだけで計算しない）・`UpgradeRowLike`・`UpgradePreviewLike`（`left`・`cards`・`actions`）・`takenUpgradeLines`・`upgradeTextOf`（表にない識別子は Error）。同じ事実を2か所に書かないため `UPGRADE_TEXTS` には書き足さなかった |
+    | D4d（`resultText.js`） | 書き足した: `resultText.js` の `ResultModel.bests`（デバッグでは欄に「デバッグでは記録しません」の1行が出る）。もとから: `RESULT_TEXT.lines.debug`。出す処理はコードの `placeResultPieces`（`resultLayout.js` L266-268。`bests` が null なら `debug` の行）で、コメントには無い（コメントは `resultText.js` の `ResultModel.bests`＝書き足した）。ほかは T15 |
+    | D5c（`debugLayout.js`・`debugText.js`） | もとから: `debugLayout.js` の `LINEUP_ROWS`・`LINEUP_ROW_H`（行の間は空けない）・`DebugLayout` の型（`lineupLabel`・`lineupRows`・敵の見出し以降はその分下がる）、`debugText.js` の `lineupRowText`（今のステージの行は先頭に印「▶」・★の行は末尾に袋の位置）、`debugLineup.js` の `LineupRow.bag`・`stageLineupRow`（1 から・並びの上の位置・敵を切り替えても変わらない）。書き足した: `lineupRowText`（ほかの行の先頭は全角の空白）。行の数・高さ・下がる量は値（コードにある）。「試遊で決め直す値」は予定として消す |
+    | D5g（`debugLayout.js`） | もとから: `debugLayout.js` の `UPGRADE_COLS`（1 なら1段に1つ・縮みすぎるため）・`UPGRADE_W`・`DebugLayout` の型（`upgradeAddButtons`・1段に `UPGRADE_COLS` 個ずつ）。ほかは T7・T15・T3 |
+    | D5i（`debugText.js`） | もとから: `debugText.js` の `RULE_ITEM_TEXT`・`RULE_TIMING_TEXT`（時期の文字の12個）・`ruleItemText`（項目名の横に時期）・`wholePercentText`・`percentText`。値の文字（「最大 HP（合計）」ほか）はコードにある |
+    | D11b（`scoreText.js`） | もとから: `scoreText.js` の `defeatScoreLines`（0 点の項目は出さない・項目の並びの順）・`defeatTotalText`（例「+975　SCORE 3,250」） |
+    | D11c（`upgradeChoiceView.js`） | もとから: `upgradeChoiceView.js` の先頭・`drawUpgradeChoice`・`drawNextEnemy`・`drawCard`（スライドのずれ・倍率・濃さ・光）・`UpgradeChoiceModel`・`upgradeChoiceModel`、`upgradeText.js` の `nextEnemyText`（最上部のゲージと同じ書き方） |
+    | D11f（`resultLayout.js`・`resultView.js`・`resultText.js`） | 書き足した: `resultLayout.js` の `ResultLayout.buttons`（板の下に固定する）。もとから: `resultLayout.js` の先頭・`placeResultPieces`・`scrollThumb`・`resultHitTest`、`resultView.js` の先頭・`drawResultScreen`（見える範囲で切り抜く・つまみ）・`drawResultButton`。板の高さは値（`PANEL_H_RATIO`）。ほかは T14・T15 |
+    | E-L405 | もとから: `titleText.js` の先頭・`resumePlaceText`（3択の段階は「STAGE 5・強化を選ぶ」） |
+    | E-L406 | もとから: `titleView.js` の先頭・`drawTitle`（中断データがないときは null・配置の `resumeButton` があるときだけ描く・状態は変えない） |
+    | E-L407 | 書き足した: `debugModeView.js` の先頭（何も import しない）。もとから: 先頭（右下に出す2行・出すかどうかは呼ぶ側が決める・状態は変えない）・各定数。「試遊で決め直す値」は予定として消す |
+    | E-L408 | もとから: `debugText.js` の先頭・`DEBUG_TEXT`・各表・各関数（何も import しない） |
+    | E-L409 | 書き足した: `debugLayout.js` の `DebugLayout` の型（強化の段は FPS のチェックボックスの上）。もとから: 先頭（import は `menuLayout.js` の `MENU_LAYOUT` だけ）・`AREA`・`DebugLayout`・`createDebugLayout`・`debugRuleLayout`・`DEBUG_FPS_POSITION`。下がる段数・個数は値（コードにある） |
+    | E-L410 | もとから: `menuLayout.js` の先頭・`MENU_LAYOUT`（`upgradeArea`・`upgradeLine` を含む）。何も import しない |
+    | E-L411 | もとから: `menuText.js` の先頭・`MENU_TEXT`（演出の速さの選択肢の文字は `settingsStore.js` の `BATTLE_SPEEDS`）・`volumePercentText` |
+    | E-L412 | もとから: `creditText.js` の先頭（発注者はここだけを書き換える）・`CREDIT_LINES`（行を足せば窓に行が増える） |
+    | E-L413 | 書き足した: `howToText.js` の先頭（何も import しない）。もとから: 先頭（設定の値を変えたら文章も手で直す）・`HOW_TO_ART_IDS`・`HOW_TO_ART_LABELS`・`HOW_TO_PAGES`（印の書き方・ページの追加・削除・並べ替え）・`HOW_TO_LABELS` |
+    | E-L414 | 書き足した: `howToRichText.js` の先頭（何も import しない）。もとから: 先頭（印・割り付け・行頭禁止・ぶら下げ）・`wrapRichText`（1行に収まらないかたまりに限り1文字単位）・`drawRichLines` |
+    | E-L415 | 書き足した: `howToArt.js` の `drawPlainTroop`（大きさが盤面と違うので直接描かれる）。もとから: 先頭（描く口は `spriteView.js`・`cardView.js`・`troopView.js` の export だけ・焼き付けの資源には触れない・止まった絵で状態は変えない）・各定数（区画に対する割合）・`drawHowToArt` |
+    | E-L416 | もとから: `howToView.js` の先頭・`TONE_COLORS`（絵柄の色は `SUIT_LOOKS` から読む）・`drawParagraphs`（段落の間は半行）・`drawEnemyRows`・`drawButton`（押せないときは薄く） |
+    | E-L417 | もとから: `resultView.js` の先頭・`PieceDrawer`・`PIECE_DRAWERS`・`drawPortraitsPiece`・`drawLostPiece`・`drawResultScreen`（状態は変えない）・`resultView.js` の `BUTTON_FILL_PRESSED`（L76。押している間のボタンの塗りの色（明るい）） |
+    | E-L418 | もとから: `resultText.js` の先頭・`RESULT_TEXT`・`ResultModel`・`resultModel`（計算はしない） |
+    | E-L419 | もとから: `resultLayout.js` の先頭・`ResultLayout`・`ResultPiece`・`createResultLayout`・`placeResultPieces`・`resultHitTest`・`scrollThumb`・`PORTRAIT_HORDE`・`LOST_HORDE`。何も import しない |
+    | E-L421 | もとから: `scoreText.js` の先頭・`SCORE_ITEM_TEXTS`（識別子は `config.scoreItems` と同じ）・各関数（計算も足し算もしない・何も import しない・表にない識別子は Error） |
+    | E-L436 | もとから: `upgradeChoiceLayout.js` の先頭・`createUpgradeChoiceLayout`・`upgradeChoiceHitTest`（何も import しない） |
+    | E-L437 | もとから: `upgradeText.js` の先頭・`UPGRADE_SLOT_TEXT`・`UPGRADE_NONE_TEXT`・`eliteChanceText`・`elitePowerText`・`CHANCE_ACCENT_FROM`・`ChoiceText.titleAccent`・`repairChoiceText`・`nextEnemyText`・`takenUpgradeLines`（`game.takenUpgradeRows()` の結果）。精鋭の確率の金色の分かれ目の値は値（`CHANCE_ACCENT_FROM`） |
+    | E-L438 | もとから: `upgradeChoiceView.js` の先頭（ルール層・anim は型の参照だけ）・`NEXT_ENEMY_HORDE`・`drawNextEnemy`（`drawEnemyPortrait` に渡す）・`UpgradeChoiceModel`（`titleAccent`）・`drawCard`（見出しの後ろに金色で続けて描く） |
+
+    **発注者に確かめる箇所**: なし
+
+    構文チェック: 変更した8ファイル（`debugModeView.js`・`howToRichText.js`・`howToText.js`・`howToArt.js`・`debugText.js`・`debugLayout.js`・`resultText.js`・`resultLayout.js`）すべてで `node --input-type=module --check < <ファイル>` が成功した。
+
+    修正（E-L413 ほか）: `howToText.js` の先頭の責務定義の3行目末尾に「何も import しない。」を足した（E-L413 を「書き足した」に変更）。E-L417 の `drawResultButton` の記載を `resultView.js` の `BUTTON_FILL_PRESSED`（L76）に直した。D4d の `placeResultPieces` はコメントではなくコード（`resultLayout.js` L266-268）である旨を明記した。差分は8 files, 8 insertions(+), 8 deletions(-)。`howToText.js` の構文チェックは成功。
 
 ### タスク14: コメントを移す（シーンの盤面・攻防・3択・結果と、音・乱数・日付の補助）
 *   **作業内容** :
@@ -1623,6 +1661,7 @@
     *   （タスク実行時に記入）
 
 ## 5. 懸念事項・要確認ポイント
+* **タスク13の目視確認**: C41c（`UPGRADE_TEXTS` のキーを `config.upgrades` に一致させる決まり）は `config.js` の手順のブロック（L67）にもとからあるので `upgradeText.js` には書き足さなかった（振り分けの表は `UPGRADE_TEXTS` を移し先に挙げている）。D4d は `ResultModel.bests` の説明に「欄には「デバッグでは記録しません」の1行が出る」を付け足した（出す処理はコードの `placeResultPieces`（`resultLayout.js` L266-268）で、コメントには無い。文字は `RESULT_TEXT.lines.debug`）。E-L413 の「何も import しない」は `howToText.js` のコメントに無かったので先頭に書き足した。`DebugLayout` の型に足した「強化の段は FPS のチェックボックスの上」は `createDebugLayout` の `fpsCheckY` の位置で確かめた。
 * **タスク12の目視確認**: `battleShowView.js` の `drawBattleShow` に足した2行（敵の HP に演出の HP の表示値を渡す・ヒットマークは兵の上／最上部のゲージは段の中のほかの表示より手前・暗幕の下・揺らさない）は、コードの呼ぶ順（`drawBattleStage` → シールドの数字 → 飛ぶ石 → ヒットマーク → エフェクト → `restore` → 暗さ・光 → 人数の表示 → 最上部のゲージ → 倒したときの案内）に合わせて書いた。`campSlots.js` の先頭に足した import 元の列挙（`layout.js`・`troopRoster.js`・`enemyAttacks.js`）は `grep` で確かめた。`figureScale.js` は資料どおり「`enemyBody.js`（anim）・`intentView.js` など」と書いた（ほかに `enemyView.js`・`layout.js`・`rageMarkView.js` も使う）。要件3に3件（B30o・B30s・E-L434）を挙げた。
 * **タスク11の目視確認**: `spriteView.js` の手順のブロックは、`SPRITE_TABLE`・`CARD_ART_RANGE`・`LOGO_TABLE`・`DIGIT_SPRITES`・`DIGIT_CELL`・`INTENT_CELL` にもとからある約束・手順を重ねず、それらのコメントを指す形にした（同じ事実を2か所に書かないため）。`SPRITE_IDS` に足した用途（`background`・スート・`fire`・`hit`）は、使っているファイル（`troopView.js`・`boardView.js`・`cardView.js`・`hitMarkView.js`）で確かめた。`topGaugeView.js` の `TopGaugeValues.siege` の説明は既存の括弧の中に付け足したので、読みにくければ分け方を見直す。`assets/sprites/` の今のヘッダと資料の各スプライトの記述（仮・コピー）が合わない所は、4章のタスク11の「発注者に確かめる箇所」に挙げた。 「仮のスプライト」の扱いがそろっていない: カードの枠・裏・予告の絵は `SPRITE_IDS`・`INTENT_IDS` のコメントに「手で書いた仮のスプライト」と書いた（`assets/sprites/card_front_sword.js:4`・`intent_attack.js:4` のヘッダにも「仮のスプライト」とある）一方、ユニット・ロゴは要件3の案が「ヘッダにあるので書かない」になっている。どちらにそろえるかをタスク16で発注者に確かめる。
 * **タスク10の目視確認**: `battleSteps.js` の `buildBattleSteps` の足した文は、`battle.js` の出来事の順序（子・城の被害・燃える・敵へのダメージ）に合わせて書いた（子が生まれる段の順は `battle.js` の `BattleEvent` にもとからある）。C35j・C37h は測定値のため書かず、C37g は 4章の「発注者に確かめる箇所」に挙げた。

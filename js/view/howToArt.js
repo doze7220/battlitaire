@@ -112,7 +112,7 @@ const GOBLINS = Object.freeze({
 });
 
 /**
- * 兵・ゴブリンを描く（傾き 0・濃さ 1・伸び縮み 1）。
+ * 兵・ゴブリンを描く（傾き 0・濃さ 1・伸び縮み 1）。大きさが盤面と違うので直接描かれる。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {string} kind 兵の種類
  * @param {number} x 足元の中心 x

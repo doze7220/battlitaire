@@ -56,7 +56,7 @@ export const RESULT_TEXT = Object.freeze({
  * @property {{ typeId: string, text: string }} lost 負けた敵の種類と「名前 LvN」
  * @property {string[]} upgradeLines 取った強化の行
  * @property {Array<{ label: string, value: string }>} records 記録の行（最大の一撃・一番長いコンボ）
- * @property {Array<{ label: string, value: string, isNew: boolean }>|null} bests ベストの行。デバッグでは null
+ * @property {Array<{ label: string, value: string, isNew: boolean }>|null} bests ベストの行。デバッグでは null（欄には「デバッグでは記録しません」の1行が出る）
  */
 
 /**

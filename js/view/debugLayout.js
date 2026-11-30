@@ -85,7 +85,7 @@ const ENEMY_COLS = 2;
  * `enemySiegeButtons`（兵器を出す・このターン発動にする＝1段目の半分の幅2つ、兵器の HP を 1 にする＝2段目の左の半分）はその下で、強化以降は5段ぶん下がる。
  * `lineupLabel`・`lineupRows`（`LINEUP_ROWS` 行・行の間は空けない・全幅）はステージを移るボタンの下の先の並びの一覧で、
  * 敵の見出し以降はその分だけ下がる。
- * `ruleTop` はルールの値の並びの始まりの y。
+ * `ruleTop` はルールの値の並びの始まりの y。強化の段は FPS のチェックボックスの上。
  * @typedef {Readonly<{
  *   area: Readonly<{ x: number, y: number, width: number, height: number }>,
  *   troopNote: object,
