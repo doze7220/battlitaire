@@ -1,7 +1,7 @@
 /**
  * 責務: 攻防の演出中の最上段の描画の取りまとめ（揺らして段の中で切り抜く戦闘の段（倒れる絵・兵を渡す）・ヒットマーク・エフェクト、段の暗さと光、
  * 攻城兵器の石・溜めを持つ敵のシールドの残りの数の数字・人数の表示・敵の回復の量・最上部の HP・敵の名前・「激昂」・TURN・金貨のゲージ・敵を倒したときの案内（「倒した！」・内訳・合計・出そろった後のタップの案内））。
- * 状態は変えず、ルール層・anim は実行時に import しない。
+ * 敵の左上の怒りマークは渡された種類・体と演出の脈打ちの倍率を戦闘の段へ渡す。状態は変えず、ルール層・anim は実行時に import しない。
  */
 
 import { drawBattleStage } from './battleStageView.js';
@@ -108,9 +108,10 @@ function drawEnemyHealPop(ctx, battleLayout, typeId, pop) {
  * @param {import('../rules/Game.js').BattleResult} result 攻防の結果（敵の行動・敵を倒したときの案内を読む）
  * @param {import('../anim/battleDirector.js').BattleLook} look 演出の見た目の値
  * @param {{ items: number[], total: number, hint: boolean }|null} tally 敵を倒したときの内訳の見た目の値（`DefeatTally.look()`。敵を倒していないときは null）
+ * @param {import('./rageMarkView.js').RageMarkPick|null} [rageMark] 敵の左上に出す怒りマーク（攻防の前の状態で選んだ種類と付ける体。脈打ちの倍率は look.markScale を合わせて戦闘の段へ渡す。なければ null で描かない）
  * @returns {void}
  */
-export function drawBattleShow(ctx, battleLayout, game, result, look, tally) {
+export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rageMark = null) {
   const { area } = battleLayout;
   // 兵器の体が見える間だけ、兵器の絵・予告の札・最上部のゲージを出す（壊れて・撃って消えた後は出さない）
   const siege = look.siege !== null && look.siege.body.visible ? look.siege : null;
@@ -131,6 +132,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally) {
     pose: look.pose,
     troops: look.troops,
     siege,
+    rageMark: rageMark === null ? null : { kind: rageMark.kind, body: rageMark.body, scale: look.markScale },
   });
   const figures = battleLayout.enemyFigures;
   if (Object.prototype.hasOwnProperty.call(figures, game.enemy.typeId)) {

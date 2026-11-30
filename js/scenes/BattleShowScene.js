@@ -1,7 +1,7 @@
 /**
  * 責務: 攻防の演出のシーン。結果を anim に渡して時間を進め、敵を倒した後のタップだけを受けること（演出の途中のタップでは何もしない）。
  * 終わったら（敵が生きていれば）次のフェーズへ進めて（ターンの始まりを中断データに保存して）戻る／敵を倒したときは内訳が出そろった後のタップで3択を始めて（3択の段階を保存して）3択の画面を積む／負けの結果が出たとき中断データを消してベストを記録し（bestStore.js）結果の画面を積み、見た目の値を view に渡して描き、背面の盤面のシーンへ札が燃える段の盤面の見た目を答えること。
- * 攻防のきっかけ・決着と敵の撃破の表示で効果音を鳴らし（soundCues.js）、HP が 0 になった瞬間に BGM を止めること（bgmCues.js）。設定の演出の速さで時間を進めること。
+ * 敵の左上の怒りマークは攻防の前の状態から init で1回だけ選んで渡し（rageMarkPick.js）、攻防のきっかけ・決着と敵の撃破の表示で効果音を鳴らし（soundCues.js）、HP が 0 になった瞬間に BGM を止めること（bgmCues.js）。設定の演出の速さで時間を進めること。
  */
 import { Engine, Scene } from 'oz';
 import { saveSuspend, clearSuspend } from './suspendStore.js';
@@ -13,6 +13,7 @@ import { buildBattleSteps } from '../anim/battleSteps.js';
 import { buildBattleTimeline } from '../anim/battleTimeline.js';
 import { BattleDirector } from '../anim/battleDirector.js';
 import { DefeatTally } from '../anim/defeatTally.js';
+import { rageMarkPickOf } from './rageMarkPick.js';
 import { drawBattleShow } from '../view/battleShowView.js';
 import { defeatScoreLines } from '../view/scoreText.js';
 import { drawActionGaugeLabel } from '../view/actionGaugeView.js';
@@ -62,6 +63,8 @@ export class BattleShowScene extends Scene {
     this.director = null;
     /** @type {DefeatTally|null} 敵を倒したときの内訳が順に出る動き（敵を倒したときだけ init で作る） */
     this.tally = null;
+    /** @type {import('../view/rageMarkView.js').RageMarkPick|null} 敵の左上に出す怒りマーク（攻防の前の状態で init が1回だけ選ぶ。出さないなら null） */
+    this.rageMark = null;
     /** @type {boolean} 決着（負け）・敵を倒したときの効果音を鳴らし済みか（音を鳴らす・中断データを消すのを1回に限るためだけに使い、演出の進み方には使わない） */
     this.outcomeSePlayed = false;
     /** @type {boolean} この攻防で HP が 0 になって BGM を止め済みか（止めるのを1回に限るためだけに使う） */
@@ -73,7 +76,7 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 演出の管理を作る（シーンの操作はしない）。待っていた兵の数（自動兵士の印のある数・待っていた精鋭を含む）を時間割へ渡し、設定の演出の速さの倍率を1回読む（次の攻防から効く。演出の途中ではメニューを開けない）。敵を倒したときだけ内訳の動き（DefeatTally）を作る。
+   * 演出の管理を作る（シーンの操作はしない）。敵の左上の怒りマークを攻防の前の写し（種類・HP・親子の HP）から1回だけ選ぶ（攻防の途中で最後のうり坊が倒れてもオレンジは出ない）。待っていた兵の数（自動兵士の印のある数・待っていた精鋭を含む）を時間割へ渡し、設定の演出の速さの倍率を1回読む（次の攻防から効く。演出の途中ではメニューを開けない）。敵を倒したときだけ内訳の動き（DefeatTally）を作る。
    * @returns {void}
    */
   init() {
@@ -86,6 +89,7 @@ export class BattleShowScene extends Scene {
       before: this.before,
     });
     this.tally = this.result.defeat !== null ? new DefeatTally(defeatScoreLines(this.result.defeat.score).length) : null;
+    this.rageMark = rageMarkPickOf(this.layout.battle, this.before.enemyTypeId, this.game.enemyRage(), { hp: this.before.enemyHp, parts: this.before.enemyParts });
   }
 
   /**
@@ -168,7 +172,7 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 演出中の最上段を描き、行動のゲージのラベル（揺らさない。戦闘の段より手前。右の強化の表示の値 `game.actionUpgradeStatus()` も渡す）を重ねる（状態は変えない。結果の画面は別のシーンとして上に積まれる）。
+   * 演出中の最上段を描き、行動のゲージのラベル（揺らさない。戦闘の段より手前。右の強化の表示の値 `game.actionUpgradeStatus()` も渡す）を重ねる（状態は変えない。結果の画面は別のシーンとして上に積まれる）。init で選んだ怒りマーク（this.rageMark）を drawBattleShow の末尾へ渡す。
    * @param {CanvasRenderingContext2D} ctx 描画先
    * @param {string} layer レイヤー名
    * @returns {void}
@@ -176,7 +180,7 @@ export class BattleShowScene extends Scene {
   draw(ctx, layer) {
     if (layer !== this.layer) return;
     const look = this.director.view();
-    drawBattleShow(ctx, this.layout.battle, this.game, this.result, look, this.tally === null ? null : this.tally.look());
+    drawBattleShow(ctx, this.layout.battle, this.game, this.result, look, this.tally === null ? null : this.tally.look(), this.rageMark);
     drawActionGaugeLabel(ctx, this.layout.actionGauge, this.game.actionUpgradeStatus());
   }
 }

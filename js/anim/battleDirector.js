@@ -1,6 +1,6 @@
 /**
  * 攻防の演出全体の管理。時計を進め（ヒットストップ）、終わったか・次へ進んでよいか・HP が 0 になったか・直前の進みの間に起きたきっかけを答え、
- * 見た目の値（兵・ヒットマーク・倒れる絵・人数・盤面・エフェクト・姿勢・攻城兵器）を作る。描画せず、ゲームの状態に触れない。
+ * 見た目の値（兵・ヒットマーク・倒れる絵・人数・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率）を作る。描画せず、ゲームの状態に触れない。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -19,6 +19,7 @@ import { BattleFx } from './battleFx.js';
 import { chargeLevel } from './chargeShow.js';
 import { sampleFigurePose } from './enemyIdle.js';
 import { sampleSiege } from './siegeShow.js';
+import { rageMarkScale } from './rageMarkPulse.js';
 
 /**
  * 敵の群れの体を名簿へ置くときの兵の種類（`enemyBody.js` の置き方と同じ。ための姿勢を重ねる相手）。
@@ -42,6 +43,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {number} castleHp 表示する城の HP
  * @property {number} enemyHp 表示する敵の HP
  * @property {{amount: number, alpha: number}|null} enemyHealPop 敵の回復の量の浮き出し（なければ null）
+ * @property {number} markScale 怒りマークの脈打ちの倍率（演出の時計から求める。ヒットストップの間は時計と一緒に止まる。1 で等倍）
  * @property {boolean} finished 演出が終わったか
  */
 
@@ -213,6 +215,7 @@ export class BattleDirector {
       castleHp: finished ? this.result.castleHp : sampleHp(tl.castleHpStart, tl.castleHpChanges, this.clock),
       enemyHp: finished ? this.result.enemyHp : sampleHp(tl.enemyHpStart, tl.enemyHpChanges, this.clock),
       enemyHealPop,
+      markScale: rageMarkScale(this.clock),
       finished,
     };
   }
