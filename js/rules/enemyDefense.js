@@ -3,7 +3,7 @@
  * 渡された乱数だけを使う純粋な関数（ルール層）。予告の組み立ては enemyIntent.js。
  */
 
-import { rollAmount } from './enemyBehaviors.js';
+import { rollAmount } from './amountRoll.js';
 
 /**
  * 防御の量を抽選する。張るかの抽選（1回）→ 量の抽選（1回）の順で、張らない結果でも必ず2回 `random()` を呼ぶ。

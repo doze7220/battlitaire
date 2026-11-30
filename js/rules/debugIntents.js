@@ -22,8 +22,8 @@ import {
   fortifyAction,
   crouchAction,
   tackleAction,
-  rollAmount,
 } from './enemyBehaviors.js';
+import { rollAmount } from './amountRoll.js';
 
 /**
  * 決まりの種類ごとの、指定できる行動の表。

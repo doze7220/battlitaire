@@ -3,7 +3,7 @@
  * 持つかは設定の `siege` の有無で決め、敵の識別子では分岐しない。渡された乱数だけを使う（ルール層）。
  */
 
-import { rollAmount } from './enemyBehaviors.js';
+import { rollAmount } from './amountRoll.js';
 import { rageStatusOf, ragedAmount } from './enemyRage.js';
 import { grownMaxHp } from './stageBonus.js';
 import { unitPointsOf, floorToUnit } from './unitPoints.js';

@@ -3,7 +3,7 @@
  * 強化の種類の識別子では分岐せず、設定の `effect` でこの表を引く（ルール層。渡された乱数だけを使う）。
  */
 
-import { rollAmount } from './enemyBehaviors.js';
+import { rollAmount } from './amountRoll.js';
 import { scaledReleaseBonus, bundleBonus } from './release.js';
 import { growHand, shrinkHand } from './hand.js';
 
