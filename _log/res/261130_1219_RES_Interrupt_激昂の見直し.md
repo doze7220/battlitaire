@@ -344,6 +344,7 @@
         *   2章 猪の親子: 怒りの局面のオレンジの怒りマーク（激昂と重なれば赤だけ）・「怒りを溜める」の札に「怒り」の文字を出さないことを足した。画面の説明の「怒り」の文字の記述（札の説明）を直し、描く順に「怒りマーク」を足し、新しい項「怒りマーク（戦闘の段）」（出す間と色・重なり・位置・大きさ・脈打ち・描く順・攻防の演出の間は攻防の前の状態・倒れたら消える・初期値）を足した。
         *   4章の表: `enemyIntent.js`（`refreshIntent` の式・`stockedIntent`・「ここ1か所」を範囲つきに）・`enemyStock.js`・`battleText.js`（`BADGE_LABELS` は身をかがめるだけ）・`intentView.js`（「怒り」の文字の記述を外した）の行を直し、`layout.js`・`figureScale.js`・`battleStageView.js`・`boardView.js`・`battleShowView.js`・`enemyIdle.js`・`battleDirector.js`・`BoardScene.js`・`BattleShowScene.js` の行に怒りマークの記述を足し、新規 `rageMarkView.js`・`rageMarkPulse.js`・`rageMarkPick.js` の行を足した。
     *   検索で古い記述の残りを確かめた: 「溜めの分には倍率をかけない」「攻撃の分だけ倍率がかかる」「かけるのは `createIntent` の1か所」「怒り」の文字を出す記述・`intentWithStock` で予告を付け直す記述は残っていない（`intentWithStock` は `defense`・`stock` を付け直す部品として、`stockedIntent` との関係つきで残る）。`BADGE_LABELS` は「身をかがめるだけ」。「怒り」は予告の名前「怒りを溜める」と猪の親子の局面名「怒り」だけが残る。攻城兵器の威力（`siegePowerOf`）の記述は変えていない。
+* テストプレイ（実装統括が完了処理で記録）: 発注者のテストプレイで OK（2026-11-30）。開発資料への反映はタスク7で済み（実装統括が監査の軽微な指摘2点（4章 `Game.js` の行の `refreshIntent` の所属の言い回し・`js/scenes/` の行の例への `rageMarkPick.js` の追加）を直した）。
 
 ## 5. 懸念事項・要確認ポイント
 * **前の版の中断データの体当たりの威力**: 形・版を変えないので、この変更の前に保存された体当たりの予告は、古い威力（攻撃の分にだけ倍率をかけて溜めを足した値）のまま読み戻されて使われる（REQ の「そのまま読んで使う」のとおり）。差が出るのは、激昂の間に体当たりの予告で中断したデータだけで、DEBUG の操作（ターンの番号・激昂の値・溜め）をすると新しい式で数え直る。
