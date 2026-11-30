@@ -2,6 +2,13 @@
  * 強化の「効き方の種類」ごとの表（出せるか・上限・値の抽選・DEBUG の値・取る・外す・足し分・札の +◯・発動率・手札の枠・精鋭の確率と能力・取る前と後の値・「強化」タブの値）。
  * 強化の種類の識別子では分岐せず、設定の `effect` でこの表を引く（ルール層。渡された乱数だけを使う）。
  */
+/**
+ * 足すときに書き足す所（強化の効き方の種類）:
+ * - 効き方が既存の種類（`UPGRADE_EFFECTS` にある種類）ならここは要らない。新しい効き方のときだけ、`js/rules/upgradeEffects.js` の `UPGRADE_EFFECTS` に1行 `Object.freeze({ ...EFFECT_DEFAULTS, …その行の口 })`。
+ * - 口は `UpgradeEffect` の各口。`roll`・`fixedValue`・`preview` は各行が必ず書き、ほかの口は既定（`EFFECT_DEFAULTS`）のままでよい。
+ * - 合計は種類ごとに書き足さず、表から引く: 城の最大 HP（`castleMaxHpBonus`）・ターンの頭のゲージ（`turnGains`）の足し分は `upgrades.js`（`castleMaxHpBonus`・`turnGainsOf`）が合計し、札の +◯・束の補正の段・4スートそろいの足し分・発動率・手札の枠の数・精鋭の確率と能力（`eliteStatusOf`）は `upgradeBoosts.js` が合計する（`Game`・`release.js` は書き足さない）。
+ * - `status`・`preview` はゲームの問い合わせ（`eliteStatus()`。型 `UpgradeTarget` の `eliteStatus`）を読んでよい。
+ */
 
 import { rollAmount } from './amountRoll.js';
 import { scaledReleaseBonus, bundleBonus } from './release.js';
@@ -74,7 +81,7 @@ import { growHand, shrinkHand } from './hand.js';
  */
 
 /**
- * 効き方の既定の口（各行に広げる。行は自分に要る口だけ上書きする）。
+ * 効き方の既定の口（各行に広げる。行は自分に要る口だけ上書きする）。何もしない・0・いつも出せる。`status` は効いた量の合計を出す。
  * @type {Readonly<Partial<UpgradeEffect>>}
  */
 export const EFFECT_DEFAULTS = Object.freeze({
@@ -155,7 +162,7 @@ export const UPGRADE_EFFECTS = Object.freeze({
     },
     status: (game, spec, taken) => ({ shown: true, value: game.config.allSuitsBonus + taken.amount, limit: 0 }),
   }),
-  /** コンボ（束の補正）の強化。`preview`・`status` は自分の行の取った記録だけから求める（同じ効き方の行は1つだけの前提）。 */
+  /** コンボ（束の補正）の強化。`preview`・`status` は自分の行の取った記録だけから求める（同じ効き方の行は1つだけの前提）。束の補正の式のため `release.js` を import する（ルール層どうし）。 */
   comboBoost: Object.freeze({
     ...EFFECT_DEFAULTS,
     canOffer: (spec, taken) => taken.count < spec.maxCount,
@@ -194,6 +201,7 @@ export const UPGRADE_EFFECTS = Object.freeze({
   }),
   /**
    * 精鋭の確率（放った兵が精鋭になる確率。ゲージごと）。取った記録の `amount` がそのまま確率の百分率になる。
+   * 上限の手前の3択の値は `min(抽選, 上限 − 今の率)`。上限に着くと3択に出ない（`isCapped`）。
    * `preview`・`status` は自分の行の取った記録と、ゲームの合計（`eliteStatus()`）を読む（同じゲージの確率の行・能力の行は1つずつの前提）。
    */
   eliteChance: Object.freeze({
@@ -211,7 +219,7 @@ export const UPGRADE_EFFECTS = Object.freeze({
     }),
   }),
   /**
-   * 精鋭の能力（精鋭1体のポイントに足す量。ゲージごと。上限なし）。乱数は呼ばない。
+   * 精鋭の能力（精鋭1体のポイントに足す量。ゲージごと。上限なし）。乱数は呼ばない。DEBUG の「取る」は確率を取らなくても取れる。
    * `preview` はゲームの合計（`eliteStatus()`）から精鋭1体のポイントの前後を求める（同じゲージの確率の行・能力の行は1つずつの前提）。
    * 「強化」タブの行は確率の行に能力を並べるので、この行は出さない。
    */

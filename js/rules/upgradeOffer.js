@@ -16,7 +16,7 @@ import { upgradeIds, upgradeSpecOf, upgradeTakenOf, isUpgradeCapped } from './up
  * 3択の候補の一式。
  * @typedef {Object} UpgradeOffer
  * @property {UpgradeChoice[]} choices 候補（同じ強化は2つ出ない）。
- * @property {'stage'|'planning'} next 選んだ後の行き先（'stage'＝次のステージ、'planning'＝今の段取りへ戻る）。
+ * @property {'stage'|'planning'} next 選んだ後の行き先（'stage'＝次のステージ、'planning'＝今の段取りへ戻る）。敵を倒した後は 'stage'、DEBUG の「3択を出す」は 'planning'。
  */
 
 /**
@@ -38,6 +38,9 @@ export function pickWeighted(weights, random) {
 
 /**
  * 3択の候補を抽選する（出せる強化は、重み > 0・`canOffer` が真・`after` があればその強化が上限・`requires` があればその強化を1回以上取っている）。乱数の順: 枠（1つにつき1回）→ 枠の中の強化（1つにつき1回）→ 足りなければ埋める（1つにつき1回）→ 値（効き方の `roll`）。
+ * 強化の種類は設定 `upgrades` の `slot` で枠に属し、枠の重みは設定の `upgradeSlots`。出せる強化のある枠（重み 0 でない）から、重みで枠を重ならないように最大 `upgradeChoiceCount` 個選び（`pickWeighted`）、それぞれの枠の中から重みで強化を1つ選ぶ。
+ * 候補の枠（重みが 0 より大きく出せる強化がある枠）に属する、まだ選ばれていない出せる強化から重みで埋める（枠は選び直さない。重み 0 の枠の強化は出ない）。出せる強化が足りなければ候補は少なくなる（なければ空）。
+ * 値（`roll`）には取った記録も渡す。
  * @param {{ upgrades: Object, upgradeSlots: Object<string, number>, upgradeChoiceCount: number }} config ルールの設定
  * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
  * @param {() => number} random 0以上1未満を返す乱数の関数

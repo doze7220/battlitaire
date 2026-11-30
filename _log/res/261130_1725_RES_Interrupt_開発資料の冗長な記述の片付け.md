@@ -711,7 +711,7 @@
         *   振り分けの表で `T2` の行（C3〜C7・C8c・C9・C11d・C24b・C27・C30b・C31b・C37d・C38n・C39a〜C39e・C40c・C40h・C40j・C40k・C40l・C40m・C40n・C40r・C43・C44a・C45・D7b・E-L267・E-L268・E-L270〜E-L275・E-L321〜E-L323）を突き合わせ、書いてないものだけを先頭の責務定義・JSDoc に書き足す。
         *   `columnMarks.js` の先頭の責務定義の直後に（空行を挟まずに）手順のブロック「足すときに書き足す所（列の印の種類）」を置く（C38n。`battleText.js` への書き足しは書かない）。
         *   構文チェックを行い、タスク2の欄に記載する。
-*   [ ] タスク3: コメントを移す（ルール層の強化と精鋭）
+*   [x] タスク3: コメントを移す（ルール層の強化と精鋭）
     *   **対象ファイル** :
         *   `./js/rules/upgradeEffects.js`・`upgrades.js`・`upgradeOffer.js`・`upgradeBoosts.js`・`elites.js` : 更新（コメントだけ）
     *   **作業内容** :
@@ -1017,7 +1017,48 @@
 
 ### タスク3: コメントを移す（ルール層の強化と精鋭）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   変更したファイルは `js/rules/` の `upgradeEffects.js`・`upgrades.js`・`upgradeOffer.js`・`upgradeBoosts.js`・`elites.js`（コメントの行の追加と、既存のコメントの行の文末への書き足しのみ。実行される行・空行・字下げ・import は変えていない。`git diff --numstat -- js/` は追加 22 行・削除 5 行（elites 1/1・upgradeBoosts 1/0・upgradeEffects 11/3・upgradeOffer 4/1・upgrades 5/0）で、削除は文末に書き足した行の書き換え）。
+    *   `upgradeEffects.js` の先頭の責務定義の直後（空行なし）に、手順のブロック「足すときに書き足す所（強化の効き方の種類）」を置いた（C41d・C41e。口の一覧は `UpgradeEffect` を参照する形にし、同じ列挙を重ねて書いていない。「今は11種」は `UPGRADE_EFFECTS` の種類の数なので書いていない）。
+    *   修正（diff 監査の指摘）: 確かめる箇所に挙げた C40d の `upgradeChoiceCount`・C40h の「スート」・C40b の `isUpgradeCapped` の括弧の列挙の書き足しを外した。手順のブロックの「強化」タブの行（5行目。`upgrades.js`・`upgradeText.js` にもとから）・`EliteDraw` の `extra` の文末の書き足し・`drawUpgradeChoices` の「同じ強化は重ならない」・`turnGainsOf` の「（ターンの頭）」も消した。構文チェックは5ファイルとも再実行して成功。
+    *   修正（2回目）: 確かめる箇所の C40d（`upgradeChoiceCount`）の「資料の今の文」から「最大 `upgradeChoiceCount`（3）個選び」を外し、振り分けの結果の C40d に `drawUpgradeChoices` へ書いた（「（3）」だけ外した）ことを書き添えた。差分の行数を `git diff --numstat -- js/` で確かめて追加 22 行・削除 5 行に直した。E-L278 に `drawUpgradeChoices` へ移した文を書き添えた。`.js` は変えていない。
+    *   構文チェック: 5ファイルすべてで `node --input-type=module --check < <ファイル>` は成功。
+
+    | 振り分けの表の行 | 結果 |
+    | --- | --- |
+    | C40a | 書き足した: `upgrades.js` の先頭の責務定義（敵を1体倒すたびの3択と「城を修理」・ルール層が持ち画面は読むだけ・種類ごとの分岐は表に任せる）。3択に「城を修理」がいつも付くことはここ（C40p の `castleRepairAmount` には書いていない） |
+    | C40b | 書き足した: `upgrades.js` の `UpgradeState`（強化で変わる値は状態から求める・関数の一覧）・`isUpgradeCapped`（上限のある強化は上限で `canOffer` が偽・DEBUG の「取る」も止まる。上限の種類の括弧の列挙は書かず、確かめる箇所に残す）。`game.upgrades` の形・新しい `Game` で空・`config.js` を書き換えないは `UpgradeTaken`・`Game.js` の `upgrades` にもとから |
+    | C40c | 書き足した: `upgradeOffer.js` の `UpgradeOffer` の `next`（敵を倒した後は `'stage'`・DEBUG の「3択を出す」は `'planning'`）。`{ choices: [{ id, value }], next }` の形はもとから。「選んでいる間だけ持ち、選ぶと `null`」は `Game.js` の `upgradeOffer`（T2）にもとから |
+    | C40d | 書き足した: `upgradeOffer.js` の `drawUpgradeChoices`（枠・枠の重み・枠を重ならないように選ぶ・足りないときの埋め方・候補が少なくなる場合・値に取った記録も渡す）。「最大 `upgradeChoiceCount` 個選び」は書いた（元の L173 に識別子がもとからある。設定の値「（3）」だけを外した）。「枠が `upgradeChoiceCount` 個に満たないとき」の数の言い回しは書かず、確かめる箇所に残す。出せる強化の条件と乱数の順（枠 → 枠の中 → 埋め → 値）はもとから。`roll` の乱数の呼び出しと今の設定の確率・兵士の枠の中の重みは要件3へ（下の表） |
+    | C40d2 | 要件3へ（書いていない。下の表） |
+    | C40g（効き方の側） | 書き足した: `upgradeEffects.js` の `eliteChance` の行（上限の手前の3択の値は `min(抽選, 上限 − 今の率)`・上限に着くと3択に出ない）・`elitePower` の行（DEBUG の「取る」は確率を取らなくても取れる）。乱数なし・上限なし・`requires` で出す条件（`drawUpgradeChoices`）・`preview`・`status` はもとから。「DEBUG の「取る」は 5%」は要件3へ。確率 0 のスートの能力は出ない（T1 から続く）も要件3 |
+    | C40h | 書き足した: `elites.js` の `clearEliteOf`（DEBUG の兵の数のスライダー）。乱数の順・確率 0 では呼ばない・`EliteStatus`（`points` = 1 + 能力）・`EliteState` の形はもとから。`EliteDraw` の `extra` の「人数は変わらず、ゲージ = 人数 + 上振れ」は `Game.js` の `release`・`planningResults.js` の `gains` にもとから。「確率を取ったスートの兵が精鋭になる」は `drawElites` に書かず確かめる箇所に残す。`game.elites`・`eliteStatus()`・`eliteBoost()`・結果の `elites` は `Game.js`・`planningResults.js`（T2）にもとから。`Game.release` の中の順は T2 の要件3 |
+    | C40j | 書き足した: `upgradeBoosts.js` の `cardBonusOf`（そのスートの札 + その数字の札・並べるための数字と束の補正の枚数の数え方は変えない）。札そのものは書き換えないはもとから。山札・手札・列・捨て札のどこにあっても・`game.cardBonus(card)` は `Game.js` の `cardBonus`（T2）にもとから |
+    | C40l | もとから: `upgradeBoosts.js` の `turnUpgradeActions`（発動率が 0 より大きいときだけ乱数を1回呼ぶ・率 0 では呼ばない）・`actionChanceOf`。行動の数の式・`battleActions`・`chanceActions`・保存より前に決まるは `Game.js` の `advancePhase`（T2）にもとから |
+    | C40o | もとから: `upgradeBoosts.js` の `handSizeOf`（設定の初めの枠の数 + `handSlots` の合計・中断データの確かめが使う）。取ったその場で `game.hand` が伸びるは `upgradeEffects.js` の `handSlot` の行にもとから |
+    | C40p | 書き足した: `upgrades.js` の `castleRepairAmount`（百分率は設定の `castleRepairPercent`・修理の量は結果の記録に入らない）。最大 HP の百分率・切り捨て・頭打ちはもとから。「今は 30」は設定の値なので書いていない |
+    | C40q | 書き足した: `upgrades.js` の `turnGainsOf`（自動兵士: ルール層はゲージに足すだけ。「ターンの頭」は直前の行にあるので重ねない）。画面側（薄いオレンジの兵・人数の表示・名簿の印 `auto`）は T8・T9 の受け持ち |
+    | C41d | 書き足した: `upgradeEffects.js` の先頭の手順のブロック「足すときに書き足す所（強化の効き方の種類）」の1・2行目。`EFFECT_DEFAULTS` の既定（何もしない・0・いつも出せる・`status` は効いた量の合計）は `EFFECT_DEFAULTS` のコメントに書き足した。口の一覧・各口の意味は `UpgradeEffect` にもとから |
+    | C41e | 書き足した: `upgradeEffects.js` の先頭の手順のブロックの3〜4行目（合計は表から引く・`status`・`preview` はゲームの問い合わせを読んでよい）。「強化」タブの行と「まだ強化を取っていません」はもとから: `upgrades.js` の `takenUpgradeRows`・`js/view/upgradeText.js` の `takenUpgradeLines`。4スートそろい・コンボの `preview`・`status` は同じ効き方の行は1つの前提は `allSuitsBoost`・`comboBoost` の行にもとから |
+    | D5g（`fixedUpgradeValue`） | もとから: `upgrades.js` の `fixedUpgradeValue`（DEBUG の「取る」で取る値・乱数なし）。「最大 HP の「取る」は +5」は設定の値（`castleMaxHp` の `range` の下限）なので書いていない。ほかは T7・T15・T13 |
+    | E-L276 | 書き足した: `upgradeEffects.js` の先頭の責務定義の足し（手順のブロック）・`EFFECT_DEFAULTS`・`comboBoost` の行（束の補正の式のため `release.js` を import する）。表・口・`effectOf`（表にないものは Error）・渡された乱数だけを使うはもとから。「今は11種」は書いていない |
+    | E-L277 | 書き足した: `upgrades.js` の先頭の責務定義（種類ごとの分岐は表に任せる）。関数の一覧・`UpgradeRow`・`castleRepairPreview`・`isUpgradeState` はもとから |
+    | E-L278 | 書き足した: `upgradeOffer.js` の `drawUpgradeChoices`（C40d のとおり。L278 の「（枠は選び直さない）」を `drawUpgradeChoices` の埋め方の行へ移した（同じ括弧の「重み 0 の枠の強化は出ない」は L173（C40d）から））。`UpgradeOffer`・`isUpgradeOffer`・乱数の順はもとから |
+    | E-L279 | もとから: `upgradeBoosts.js` の先頭の責務定義・各関数・`EliteStatus`・`handSizeOf`（中断データの確かめが使う） |
+    | E-L280 | もとから: `elites.js` の先頭の責務定義・各関数・`isEliteState`（プロトタイプまで確かめる）。`drawElites` の足しは C40h |
+
+    **発注者に確かめる箇所**
+
+    | 振り分けの表の行 | 資料の今の文 | 移し先と書く文の案（または消す案） | 確かめる理由 |
+    | --- | --- | --- | --- |
+    | C40d2（L173 末尾） | 「3択の抽選を除けば、強化を取らないゲームの攻防・予告・乱数の呼び出しは強化の導入前と同じ」 | 移さず消す案（書くなら `drawUpgradeChoices` に「強化を取らないゲームでは、攻防・予告・乱数の呼び出しは3択の抽選を除いて増えない」の案） | 経緯（導入前との比較）の言い回しに今の事実（強化を取らなければ乱数の呼び出しが増えない）が混ざる。残すか消すか |
+    | C40d（L173。`roll` の乱数） | 値（`roll`）は「最大 HP・アクションポイントは幅から1回、ほかは乱数なし」 | `UpgradeEffect` の `roll` に書く案は、元の文のまま「最大 HP・アクションポイントは幅から1回、ほかは乱数なし。`roll` は取った記録も受ける」 | コードでは精鋭の確率（`eliteChance`）の `roll` も幅から1回乱数を呼ぶので、資料の列挙と食い違う。書かなかった（「`roll` は取った記録も受ける」だけは `drawUpgradeChoices` に書いた） |
+    | C40d（L173。今の設定の確率・兵士の枠の中の重み） | 「今の設定は兵士の枠に強化（精鋭の確率3種・能力3種）が入っているので、候補の枠は城・兵士・カード・特別の4つで、各枠が候補に入る確率は 特別の枠 ≈54.3%・ほかの枠 ≈81.9%（兵士の枠の中は、取る前は確率の3つが 1/3 ずつ。確率を取った後は、その確率と能力が重みで並ぶ。上限の確率・確率 0 のスートの能力は出ない）」 | 移さず消す案（現況の設定から出る値で、設定を変えると古くなる） | 設定の値から計算した数字で、設定とともに変わる。「確率 0 のスートの能力は出ない」は T1 の C40g（スート／ゲージの言い回し）と同じ |
+    | C40d（L173。`upgradeChoiceCount`） | 「枠が3つに満たないときは」 | 「枠が `upgradeChoiceCount` 個に満たないときは」と書く案（3 は設定の値なので識別子に直す）。コメントには書いていない | 数を識別子に言い換えるか。それでよいか |
+    | C40g（L176。DEBUG の「取る」は 5%） | 精鋭の確率の「DEBUG の「取る」は 5%」 | 移さず消す案（`fixedValue` は `min(幅の下限, 上限 − 今の率)`。5 は設定の値） | 設定の値（幅の下限）なので書かなかった。「幅の下限」と書く案もある |
+    | C40h（L177。確率 0 のゲージ） | 「確率 0 のゲージ（金貨を含む）では乱数を呼ばないので、精鋭の強化を取らないゲームの乱数の呼び出しは今までと同じ」 | 移さず消す案（「確率 0 では呼ばない」は `drawElites` にもとから。「金貨を含む」「今までと同じ」だけを書かない） | 「今までと同じ」は経緯の言い回しに今の事実が混ざる（C40d2 と同じ種類） |
+    | C40h（L177。「スート」と書いた） | 「確率を取ったスート（剣・盾・ハンマー。金貨・自動兵士は対象外）の兵」 | `drawElites` に、元の文のまま「スート」と書く案（コメントには書いていない） | コードでは「ゲージ」（`attack`・`defense`・`heal`）で、`EliteState` などは「ゲージ」と書いている。言い回しがそろっていない。どちらで書くか |
+    | E-L276（L276） | 効き方の表は「今は `castleMaxHp`・…の11種」 | 書かない案（種類の数は `UPGRADE_EFFECTS` が正） | 現況の列挙を落としてよいか（C41d・タスク1と同じ） |
+    | C40b（`isUpgradeCapped`） | 「取れる回数に上限がある強化（4スートそろい・コンボ・手札の枠は設定の `maxCount`、アクションポイントは発動率の `maxPercent`）は、上限に着くと3択に出ない」 | 移さず、`isUpgradeCapped` には「上限のある強化は上限で `canOffer` が偽」とだけ書いた。列挙を書くなら精鋭の確率 `eliteChance` も加える案 | 精鋭の確率 `eliteChance` も `maxPercent` で上限に着く（`upgradeEffects.js` の `eliteChance`）のに、資料の列挙は抜けていて、コードと食い違って見える。列挙の入れ方（精鋭の確率を足す・書かない）を決めたい |
 
 ### タスク4: コメントを移す（ルール層の敵の生成・並び・予告・激昂）
 *   **作業内容** :
@@ -1128,6 +1169,7 @@
     *   （タスク実行時に記入）
 
 ## 5. 懸念事項・要確認ポイント
+* **タスク3の目視確認**: `js/rules/upgradeEffects.js` の手順のブロック（C41e の「合計は表から引く」）は、`upgrades.js`・`upgradeBoosts.js` の合計する側に同じ決まりを書かず、ブロックを正にした。`upgrades.js` の先頭の責務定義は説明文が2行になった（長ければ分け方を見直す）。
 * **タスク2の目視確認**: `js/rules/columnMarks.js` の手順のブロックは `battleText.js` の `MARK_LABELS`・`MARK_CALL_LABELS` への書き足しの行が入らない（要件4。タスク29の表で挙げる）。`Game.js` の `phase`・`battleTurn`・`stageNumber` などのフィールドのコメントが長くなったので、読みにくければ分け方を見直す。
 * **2章の持ち主の確かめ（計画の時点の grep）**: `Math.random` を呼ぶのは `js/scenes/playRng.js` だけ（`js/rules/rng.js` はコメントの中の語だけ）。`Storage.open/get/set` は `js/main.js`・`settingsStore.js`・`suspendStore.js`・`bestStore.js` だけ。`Sound.` の呼び出しは `soundCues.js`・`bgmCues.js` だけ（`js/audio/soundConfig.js` はコメントの中の語だけ）。`CanvasCache.` は `js/view/troopBakes.js` だけ。日付（`new Date`・`Date.now`）は `js/scenes/dateSeed.js` だけ。`location.` は `js/main.js` だけ。`performance.now` はなし。`computeBattle(` の呼び出しは `js/rules/enemyBattle.js` だけ。`ragedAmount(` を呼ぶのは `enemyIntent.js`・`enemySiege.js`（資料のとおり）。`assets/sprites/` の import は `js/view/spriteView.js` だけ。`Engine.debug` を読むのは資料の一覧のファイル（`BoardScene.js` はコメントの中の語だけ）。いずれも持ち主の外での使用は見つかっていない。タスク18が書く時点で確かめ直す。
 * **import の向き（計画の時点の確かめ）**: `js/rules/` は `js/rules/` の中だけ、`js/anim/` の外への実行時の import は `js/view/campSlots.js`・`bodyPoints.js`・`figureScale.js` だけ、`js/view/` の外は `assets/sprites/`（`spriteView.js`）と `oz`（`troopBakes.js`）だけ、`js/ui/virtualPadView.js` は `oz` を import する。1章の向きの元にする。

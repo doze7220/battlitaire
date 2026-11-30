@@ -8,6 +8,7 @@ import { upgradeIds, upgradeSpecOf, upgradeTakenOf } from './upgrades.js';
 
 /**
  * 札の +◯（全種類の `cardBonus` の合計）。札そのものは書き換えない。
+ * 札の +◯ は「そのスートの札に取った量 + その数字の札に取った量」。並べるための数字（置けるか）と束の補正の枚数の数え方は変えない。
  * @param {{ upgrades: Object }} config ルールの設定
  * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
  * @param {{ suit: string, rank: number }} card 札

@@ -109,7 +109,7 @@ export function addElites(state, draw) {
 }
 
 /**
- * 1つのゲージの精鋭をなくす（元の状態は書き換えない）。
+ * 1つのゲージの精鋭をなくす（元の状態は書き換えない）。DEBUG の兵の数のスライダーで、そのゲージの分が消える。
  * @param {EliteState} state 今の状態
  * @param {string} gauge ゲージの識別子
  * @returns {EliteState} 新しい状態（そのゲージだけ `{ count: 0, extra: 0 }`）

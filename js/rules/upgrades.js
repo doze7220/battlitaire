@@ -1,11 +1,13 @@
 /**
  * 取った強化の状態（種類 → 回数と効いた量）の生成・問い合わせ・取る・外す、上限、「強化」タブの行、城の修理の量、取る前と後の値（ルール層。純粋な計算だけ）。
+ * 敵を1体倒すたびに、強化を1つ選ぶ3択（と、いつも選べる「城を修理」）が出る。ルール層（`upgradeEffects.js`・`upgrades.js`・`upgradeOffer.js`・`Game.js`）が持ち、画面は読むだけ。種類ごとの分岐は `upgradeEffects.js` の表に任せる。
  */
 
 import { effectOf } from './upgradeEffects.js';
 
 /**
  * 取った強化の状態。取った種類だけが入る。
+ * 強化で変わる値（城の最大 HP の足し分・ターンの頭の自動兵士の量・札の +◯・束の補正の段・4スートそろいの足し分・アクションポイントの発動率・手札の枠の数）は、この状態から求める（`castleMaxHpBonus`・`turnGainsOf`（`upgrades.js`）と、`upgradeBoosts.js` の `cardBonusOf`・`comboStepsOf`・`allSuitsExtraOf`・`releaseBoostOf`・`actionChanceOf`・`turnUpgradeActions`・`handSizeOf`）。
  * @typedef {Object<string, import('./upgradeEffects.js').UpgradeTaken>} UpgradeState
  */
 
@@ -145,6 +147,7 @@ export function fixedUpgradeValue(config, state, id) {
 
 /**
  * 強化が上限に着いたか。
+ * 取れる回数に上限がある強化は、上限に着くと効き方の `canOffer` が偽になり3択に出ない。DEBUG の「取る」も止まる。
  * @param {{ upgrades: Object }} config ルールの設定
  * @param {UpgradeState} state 取った強化の状態
  * @param {string} id 強化の種類の識別子
@@ -172,6 +175,7 @@ export function castleMaxHpBonus(config, state) {
 
 /**
  * ターンの頭にゲージへ足す量（ゲージごとの合計。0 のゲージは入れない）。
+ * 自動兵士: ルール層はゲージに足すだけ。
  * @param {{ upgrades: Object }} config ルールの設定
  * @param {UpgradeState} state 取った強化の状態
  * @returns {Object<string, number>} ゲージの識別子 → 量
@@ -191,6 +195,7 @@ export function turnGainsOf(config, state) {
 
 /**
  * 城を修理で戻す量（最大 HP の百分率を切り捨て、最大 HP で頭打ち。満タンなら 0）。
+ * 戻す割合の百分率は設定の `castleRepairPercent`。修理の量は結果の記録に入らない（結果の記録は修理の合計を持たず、点の項目にもない）。
  * @param {{ hp: number, maxHp: number }} castle 城
  * @param {number} percent 戻す割合の百分率
  * @returns {number} 戻す量
