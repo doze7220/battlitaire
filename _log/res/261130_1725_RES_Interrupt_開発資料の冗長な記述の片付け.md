@@ -737,7 +737,7 @@
     *   **作業内容** :
         *   振り分けの表で `T6` の行（C8b・C26b・C28・C34a〜C34e・C35a〜C35c・C35e・C35f・C36a〜C36e・C37a〜C37e・C37i・D5f の `zeroPart`・E-L298〜E-L304・E-L320）を突き合わせ、書いてないものだけを書き足す。
         *   構文チェックを行い、タスク6の欄に記載する。
-*   [ ] タスク7: コメントを移す（ルール層の記録・中断データ・デバッグ）
+*   [x] タスク7: コメントを移す（ルール層の記録・中断データ・デバッグ）
     *   **対象ファイル** :
         *   `./js/rules/gameStats.js`・`battleRecord.js`・`score.js`・`bestScores.js`・`suspendData.js`・`debugRuleItems.js`・`debugRules.js`・`debugLineup.js`・`debugIntents.js`・`debugControls.js` : 更新（コメントだけ）
     *   **作業内容** :
@@ -1219,7 +1219,51 @@
 
 ### タスク7: コメントを移す（ルール層の記録・中断データ・デバッグ）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   変更したファイルは `js/rules/` の `suspendData.js`・`bestScores.js`・`debugLineup.js`・`debugRules.js`・`debugIntents.js`・`debugControls.js`・`debugRuleItems.js` の7つ（コメントの行の追加だけ。`git diff` は追加 19 行・削除 0 行。実行される行・空行は変えていない。`git diff --numstat -- js/` は bestScores 1・debugControls 4・debugIntents 1・debugLineup 1・debugRuleItems 1・debugRules 1・suspendData 10）。`gameStats.js`・`battleRecord.js`・`score.js` は変えていない（すべてもとから）。
+    *   `suspendData.js` の先頭の責務定義の直後（空行なし）に手順のブロック「足すときに書き足す所（中断データの項目）」を置いた（C54）。
+    *   構文チェック: 対象10ファイルすべてに `node --input-type=module --check < js/rules/<ファイル>` を実行し、すべて成功。
+    *   diff 監査の指摘の修正（`debugRules.js`・`suspendData.js`・`debugRuleItems.js` のタスク7で足したコメントの行と本欄・5章だけ）: (1) `createDebugRules` は「写しの値は、このファイルの操作でだけ変える。」の1文だけにした。(2) `suspendData.js` の先頭の「（1つだけ。上書きで保存する）」を消した。(3) `RuleItem` の「効く時期の意味」は括弧の中身のある5つだけにした。(4) 手順のブロックは表の名前にファイルのパスを付け、「`load` は値を写して使う」の句を外した。(5) `SUSPEND_VERSION` は「並びそのものは持たず、`seed`・ステージの番号・今の敵から続く」だけにした。(6) `SuspendData` は「激昂の倍率は持たない（予告の `amount`・`baseAmount` は保存した値のまま）」の形に縮めた。(7) C51 の行・5章を直した。構文チェックは3ファイルとも成功。`git diff --numstat -- js/` は追加の合計 19 行・削除 0 行のまま。
+
+    | 振り分けの表の行 | 結果 |
+    | --- | --- |
+    | C29 | もとから: `gameStats.js` の `GameStats`・`createGameStats`・`tallyBattle`・`addDefeat`・`COUNT_FIELDS`、`Game.js` の `gameStats`（深い写し） |
+    | C30a | もとから: `score.js` の先頭・`SCORE_RULES`・`scoreItemIds`・`scoreDefeat`・`DefeatScore`、`Game.js` の `resolveBattle`（攻防の中で足す・3択の保存より前・乱数は呼ばない・負けた敵の分は入らない） |
+    | C30c | もとから: `score.js` の `ScoreBreakdown`・`scoreDefeat`（0 点も内訳に入る・出さないのは画面の側）、`gameStats.js` の `addDefeat`（点が 0 でなければ回数を 1 足す） |
+    | C31a | もとから: `battleRecord.js` の先頭・`BattleRecord`・`CASTLE_DAMAGE_EVENTS`・`recordBattle`・`recordRelease`、`Game.js` の `battleRecord`（`spawnEnemy` で新しくなる・足す所）、`suspendData.js` の `FIELDS`・`SuspendData` の `battleRecord` |
+    | C33c | 書き足した: `debugRules.js` の `createDebugRules`（写しの値はこのファイルの操作でだけ変える）。もとから: 保存しない（`js/main.js`）・ふつうのゲームはいつも `RULES`（`js/scenes/BoardScene.js`・`js/rules/Game.js`）。もとから: 同ファイルの先頭（デバッグのゲームが使う写し・写しを使うゲームだけに効く）・`copyPlain`（凍結しない）。`js/main.js` の `createDebugBoard` が最初のゲームで1回だけ作る点は T15 の受け持ち（守る側） |
+    | C47b | 書き足した: `bestScores.js` の `updateBestScores`（保存された日付が今日と違えば今日のベストは 0 とみなす）。もとから: 同ファイルの先頭（日付の取得・保存をしない）・`readBestScores`（壊れた値はベストなし）・`BestScores`（`date` はゲームの種）・`updateBestScores`（NEW の判定・同じ点は更新しない・日付はそのゲームの日付で書き換える） |
+    | C48 | 書き足した: `suspendData.js` の先頭（「再開」から続けるためのデータ）。もとから: `js/scenes/suspendStore.js`（1つだけ・上書き） |
+    | C49a | 書き足した: `suspendData.js` の `toSuspendData`（ターンの始まりは予告などの抽選が決まった後・3択の段階は敵を倒した後）。もとから: 同関数・`SuspendData` の `stage`（操作の前・段階の名前） |
+    | C50b | 書き足した: `suspendData.js` の `SUSPEND_VERSION`（並びそのものは持たず、`seed`・ステージの番号・今の敵から続く）。もとから: 同定数（版番号はここ1か所）。「抽選・袋を入れる前の途中のゲームは…」は経緯として書かない（消すだけ） |
+    | C50c | もとから: `suspendData.js` の `FIELDS`・`SuspendField`（保存・確かめ・戻しの1行・共有しない写し）・`SuspendData` の各 `@property`（全項目と意味。`parts`・`minions`・`defenseStock`・`siege` を持つ敵・持たない敵の値）・`FIELDS` の各行の `check`（各ファイルの `isEliteState`・`isEnemyPartsShape`・`isEnemyMinionsShape`・`isEnemyStockShape`・`isSiegeShape`・`isColumnMarkShape`・`isGameStats`・`isBattleRecord` を呼ぶ。細部は各ファイルの関数にある）・`isIntentShape`（予告の各項目の確かめ）、`upgrades.js` の先頭（強化で変わる値は状態から求める）。`battleRecord` が `stats` と `upgrades` の間にあることは `FIELDS` の並びそのもの（コードで読み取れる）なので書いていない |
+    | C51 | 書き足した: `suspendData.js` の `SuspendData`（再開した3択は入りから始める・激昂の倍率は持たない・予告の `amount`・`baseAmount` は保存した値のまま）。もとから: 同型の「保存しないもの: `outcome`・`config`・画面の状態」。「予告の量は保存した値のまま」はタスク6の欄の「C36e（L118。中断データ）」の「読み戻した予告の量はそのまま使う」と同じ事実で、C51 の行として書いた（タスク16で C36e（中断データ）を確かめるときに合わせて見る） |
+    | C52 | 書き足した: `suspendData.js` の `FIELDS` の `enemy` の行（決まりの状態の確かめは `isBehaviorState`。種類で分岐する if を書かない）。もとから: `toSuspendData`・`readSuspendData`（例外を投げない）・`restoreGame`（乱数の状態も保存したものに戻る）、`enemyBehaviors.js` の `isBehaviorState` |
+    | C53a | もとから: `suspendData.js` の `readSuspendData`（版番号・形・`actionsLeft <= actionsMax`・段階の整合・手札の長さ・全部の札の組を順に見る。敵の数値などは設定と比べない）・`isStageConsistent`・`isHandConsistent`（`handSizeOf` と比べる。設定の `handSize` とは比べない）・`hasAllCards`。「`readSuspendData` が `null` を返したとき `loadSuspend` が保存から消す・`?debug` では消さない・負けの結果で消す・敵を倒したときは消さない・「はじめる」は確かめない」は `suspendStore.js`・`BattleShowScene.js`・`BoardScene.js`（T14）の受け持ち |
+    | C54 | 書き足した: `suspendData.js` の先頭の手順のブロック「足すときに書き足す所（中断データの項目）」。`FIELDS` の説明（「状態が増えたらここへ1行足し、`SUSPEND_VERSION` を上げる」）と一部重なる（既存の文は変えない方針なので、ブロックは `check` の決まりを足す形にした（`load` の決まりは `SuspendField` の `@property load` にもとから）。5章の記載を参照） |
+    | D5b | 書き足した: `debugControls.js` の `setTroopGauge`（今の値のままにしたときは何も変わらず精鋭も消えない）。もとから: 同関数（段取り中・0 以上の整数・精鋭がなくなる・`clearEliteOf`）。「0〜99 は目安・超えた値はつまみが端」は `debugTab.js` の `TROOP_SLIDER`（T15） |
+    | D5c | 書き足した: `debugLineup.js` の `stageLineupRow`（今のステージの行も並びの上の袋の位置を出す・敵を切り替えても変わらない）。もとから: 同ファイルの先頭・`LineupRow`（1行の項目・袋の位置は 1 から・並びの上の位置）・`stageLineupRow`（今のステージは今の敵）。20 行・1行の高さ・下がる量・行の文字は `debugTab.js`（T15）・`debugText.js`・`debugLayout.js`（T13）。「試遊で決め直す値」は予定として書かない（消すだけ） |
+    | D5d | 書き足した: `debugIntents.js` の `INTENT_TABLE` の `confuse` の行のコメント（「混乱＋…」の予告に印の列が付く・「攻撃と防御」は印を外す）。もとから: 同表の `confuse`（間隔を引き直す・今の決まりの状態を残す）・`hoard`（行動の指定ごとの状態）・`brood`（局面ごとにできる行動）、`debugControls.js` の `intentChoiceIdsOf`（猪の親子は今の局面でできる行動だけ）・`intentChoiceSlotCount`（枠は局面ごとの最大）。ゴーレムの体当たりの威力が今の溜めで決まることは `enemyStock.js` の `stockAfterBattle` にもとから。行動の名前・どの敵がどの行動を持つかはコードの表の値 |
+    | D5f | 書き足した: `debugControls.js` の `clearEnemyStock`（体当たりの攻撃の分は残る）。もとから: `setEnemyHp`・`zeroEnemyPart`・`zeroEnemyChild`・`zeroEnemyParent`（予告の決め直し）・`addEnemyMinions`・`clearEnemyMinions`・`setEnemyStock`・`addEnemyStock`・`clearEnemyStock`・`spawnEnemySiege`・`fireEnemySiegeNow`・`setEnemySiegeHpToOne`（効く条件・何もしない条件・乱数・触らないもの）。`zeroPart` は `enemyParts.js`（T6）にもとから。「ボタンはどの敵でも出る」は `debugTab.js`（T15） |
+    | D5g | 書き足した: `debugControls.js` の `addUpgrade`（精鋭の確率・能力は次に放つときから効く・城の最大 HP は取ったときにすぐ最大 HP も今の HP も増える）。もとから: `addUpgrade`・`clearAllUpgrades`（手札は設定の枠・捨て札・「この戦闘の間」の足し分は 0・今のターンの行動の数は変えない）・`openUpgradeChoice`（選ぶと今の段取りへ戻る・ステージは進まない）、`upgradeEffects.js` の `elitePower`（DEBUG の「取る」は確率を取らなくても取れる）、`upgrades.js` の `fixedUpgradeValue`（T3）。「窓を閉じ次の更新で積む」は `debugTab.js`（T15）。「26 個」「1列」は値・配置（`UPGRADE_COLS`。T13） |
+    | D5i | 書き足した: `debugRuleItems.js` の `RuleItem`（効く時期 `timing` のうち 'nextCharge'・'nextFortify'・'nextTackle'・'nextStage'・'nextSiege' の括弧の中身だけ）。もとから: `debugRules.js` の先頭・`applyNow`（すぐ効く値・親と子の `fitPartsToMax`・今の HP は超えるときだけ下げる・激昂は数え直す）・`ruleGroups`（並び）・`ruleTiming`（`'onAppear'`）・`setRuleValue`（最小 ≤ 最大・刻み）・`resetRuleValues`、`debugRuleItems.js` の `RuleItem` の `unit`・`rangeItems`・`BEHAVIOR_ITEMS` の `confuse`・`hoard` のコメント（スライダーに出さない値）。個数（110）は書かない（値）。値の種類と範囲・文字・時期の文字は `debugRuleSliders.js`（T15）・`debugText.js`（T13） |
+    | D5k | もとから: `debugControls.js` の `setBattleTurn`（段取り中・数え直す・乱数は呼ばない・元の番号に戻すと元の量）と `switchEnemy`（戦闘のターンの番号は 1 に戻す）。表示と曲が合う点は `boardDebug.js`（T15） |
+    | D5l | 書き足した: `debugControls.js` の `switchEnemy`（加算は今のステージの分・倒すと次のステージのふつうの敵）。もとから: `moveStage`（そのステージのふつうの敵・HP 満タン・決まりの状態は初期値・予告を決め直す・戦闘のターンは 1）・`switchEnemy`（種類だけ・段取り中だけ・触らないもの）、`Game.js` の `spawnEnemy`。「戦闘の記録は触らない」は食い違いのため要件3へ（下の表）。`releaseShow.isBusy()`・`enterSwitchedEnemy` は T15・T14 |
+    | E-L265 | もとから: `debugRuleItems.js` の先頭・`RuleItem`・`item`・`rangeItems`・`BEHAVIOR_ITEMS`・`defenseItems`・`siegeItems`・`splitItems`・`stageStarItems`・`rageItems`・`buildItems`・`RULE_ITEMS`・`ruleItemById` |
+    | E-L266 | もとから: `debugRules.js` の先頭・各関数（`createDebugRules`・`ruleGroups`・`ruleItemInfo`・`ruleValue`・`ruleTiming`・`setRuleValue`・`resetRuleValues`） |
+    | E-L269 | 書き足した/もとから: `suspendData.js`（C48〜C54 の行のとおり）。「版 11 のデータは捨てられる」「このとき版を 10 に上げた」「版 11・12 で足した」は経緯として書かない（`SUSPEND_VERSION` の既存の履歴の行は変えていない） |
+    | E-L281 | もとから: `gameStats.js` の先頭・各関数（`createGameStats`・`tallyBattle`・`addRelease`・`addDefeat`・`isGameStats`） |
+    | E-L282 | もとから: `battleRecord.js` の先頭・各関数（`createBattleRecord`・`longestSegmentOf`・`recordRelease`・`recordBattle`・`isBattleRecord`） |
+    | E-L283 | もとから: `score.js` の先頭・各関数・型 |
+    | E-L284 | もとから: `bestScores.js` の先頭・各関数・型（C47b の行のとおり1行足した） |
+    | E-L309 | もとから: `debugLineup.js` の先頭・`LineupRow`・`stageLineupRow` |
+    | E-L317 | もとから: `debugIntents.js` の先頭・`INTENT_TABLE`・各関数。末尾の「新しい決まりを足すときの DEBUG の指定はこの表の1行」は `enemyBehaviors.js` の先頭の手順のブロック（T5）にもとから |
+    | E-L318 | もとから: `debugControls.js` の先頭の責務定義（DEBUG タブから呼ばれる）・各関数。「`boardDebug.js` 経由でだけ呼ばれる」は呼ぶ側（`boardDebug.js`。T15）の決まりで、本ファイルには書かない（`config.js` と `boardDebug.js` だけが `debugControls.js` を参照している） |
+
+    **発注者に確かめる箇所**
+
+    | 振り分けの表の行 | 資料の今の文 | 移し先と書く文の案（または消す案） | 確かめる理由 |
+    | --- | --- | --- | --- |
+    | D5l（L220） | 「操作は段取りの間だけ効き、行動の回数・通しのフェーズの番号・山札・列・手札・金貨のゲージ・結果の記録・戦闘の記録は触らない」（ステージを移す・敵の切り替えの共通の文） | 戦闘の記録を除いた文（山札・列・手札・ゲージ・結果の記録は触らない。戦闘の記録は `spawnEnemy` で新しくなる）を `moveStage`・`switchEnemy` に書く案。または消す案 | コードと食い違う。`Game.js` の `spawnEnemy` が戦闘の記録（`battleRecord`）を新しくするので、`moveStage`・`switchEnemy` を呼ぶと戦闘の記録は触られる。今の `moveStage`・`switchEnemy` のコメントは「結果の集計は触らない」（結果の記録 `stats` のこと）だけで、戦闘の記録は書いていない |
 
 ### タスク8: コメントを移す（演出の盤面・放つ・合図・待機・3択・倒したときの内訳）
 *   **作業内容** :
@@ -1314,6 +1358,7 @@
     *   （タスク実行時に記入）
 
 ## 5. 懸念事項・要確認ポイント
+* **タスク7の目視確認**: `suspendData.js` の手順のブロック（C54）は、`FIELDS` の既存の説明（「状態が増えたらここへ1行足し、`SUSPEND_VERSION` を上げる」）と一部重なる（既存の文は変えない方針）。重なりを減らすなら、タスク17以降で `FIELDS` の説明を短くするか、ブロックの2行目を外す。`suspendData.js` の先頭の責務定義は説明の行を1行足して3行になった（長ければ分け方を見直す）。`debugRuleItems.js` の `RuleItem` に足した「効く時期の意味」は、識別子と呼び名の組を書かず、括弧の中身のある5つだけにした（`nextSiege` は既存の `@property timing` の括弧の説明と近い）。C36e（タスク6の確かめる箇所。中断データ）と同じ事実を、C51 として `suspendData.js` の `SuspendData` に書いた（タスク7）。
 * **タスク6の目視確認**: `enemySplit.js`・`enemyRaise.js` の先頭の責務定義は説明の行を1行足して3行になった（長ければ分け方を見直す）。`enemyBattle.js`・`enemyTurn.js` は、足す手順が `config.js` の先頭の敵の種類のブロックにもとからあるため変えていない。既存の行の削除・置き換えはなく、追加のみ（`enemySiege.js` の `siegeFireOf` の1行目も元のまま）。
 * **タスク5の目視確認**: `enemyBehaviors.js` の手順のブロックの `INTENT_TABLE` の行は `config.js` の先頭の敵の種類のブロックを指す参照にした。`enemyActions.js` の行は「先頭を参照」だけにして、タスク4の文と重ねていない。`behaviors/` の各ファイルの先頭の責務定義は変えていない。
 * **タスク3の目視確認**: `js/rules/upgradeEffects.js` の手順のブロック（C41e の「合計は表から引く」）は、`upgrades.js`・`upgradeBoosts.js` の合計する側に同じ決まりを書かず、ブロックを正にした。`upgrades.js` の先頭の責務定義は説明文が2行になった（長ければ分け方を見直す）。

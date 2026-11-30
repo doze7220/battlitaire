@@ -29,6 +29,7 @@ function copyPlain(value) {
 
 /**
  * `RULES` と同じ形の、凍結していない写しを作る。
+ * 写しの値は、このファイルの操作でだけ変える。
  * @returns {any} ルールの値の写し
  */
 export function createDebugRules() {

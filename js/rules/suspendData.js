@@ -1,6 +1,12 @@
 /**
  * 責務: 中断データ（ターンの始まり、または3択の段階（候補が決まった後）のゲームの状態）の形（版番号・項目の表）、ゲームからデータへの変換、データの確かめ、データからゲームへの復元。
  * 純粋な計算だけ（保存先・画面・エンジンには触れない。ルール層）。
+ * ブラウザを閉じても「再開」から続けるためのデータ。
+ */
+/**
+ * 足すときに書き足す所（中断データの項目）:
+ * - 状態が増えたときは、`js/rules/suspendData.js` の `FIELDS` に1行（`check` は形だけを見て、設定の数値と比べない）。
+ * - 形が変わるので、`js/rules/suspendData.js` の `SUSPEND_VERSION` を上げる。
  */
 
 import { RULES } from './config.js';
@@ -23,6 +29,7 @@ import { handSizeOf } from './upgradeBoosts.js';
 
 /**
  * 中断データの版番号（形が変わったら上げる。版番号はここ1か所）。
+ * 並びそのものは持たず、`seed`・ステージの番号・今の敵から続く。
  * 4: 強化のカード・特別の枠（この戦闘の間の足し分 `battleActionBonus`・強化から決まる手札の枠の数）を足したとき 3 から上げた。
  * 5: 精鋭の状態 `elites` を足したとき 4 から上げた。
  * 6: スコア（結果の記録の形の変更）と戦闘の記録 `battleRecord` を足したとき 5 から上げた。
@@ -39,6 +46,7 @@ export const SUSPEND_VERSION = 12;
 /**
  * 中断データ（ターンの始まり、または3択の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
  * 保存しないもの: `outcome`（いつも null）・`config`・画面の状態。
+ * 再開した3択は入りから始める。激昂の倍率は持たない（予告の `amount`・`baseAmount` は保存した値のまま）。
  * @typedef {Object} SuspendData
  * @property {number} version 版番号（`SUSPEND_VERSION`）
  * @property {number[]} rng 乱数の状態（4つの整数）
@@ -253,6 +261,7 @@ const FIELDS = Object.freeze({
       game.castle = { ...(/** @type {any} */ (value)) };
     },
   }),
+  /** 決まりの状態の形の確かめは `enemyBehaviors.js` の `isBehaviorState` に任せる（各種類の確かめは `behaviors/` の種類ごとのファイルの `isState`）。種類で分岐する if をここに書かない。 */
   enemy: Object.freeze({
     save: (game) =>
       structuredClone({
@@ -382,6 +391,7 @@ function hasAllCards(data, config) {
 
 /**
  * ゲームから中断データを作る（ターンの始まり、または3択の段階（候補が決まった後）で、操作の前に呼ぶ。`game` は変えない。結果は `game` と参照を共有しない）。
+ * ターンの始まりは予告などの抽選が決まった後。3択の段階は敵を倒した後。
  * @param {Game} game ターンの始まり、または3択の段階（候補が決まった後）のゲーム
  * @returns {SuspendData} 中断データ
  */

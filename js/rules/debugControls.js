@@ -34,6 +34,7 @@ export function troopGaugeIds(config) {
 /**
  * 兵のゲージの値を指定した数にする。段取り中で、兵のゲージで、0 以上の整数のときだけ。
  * 上限はここでは決めない。行動の回数は使わない。そのゲージの精鋭はなくなる（値はすべて人数になる）。
+ * 今の値のままにしたときは何も変わらず、精鋭も消えない。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {string} gauge ゲージの識別子
  * @param {number} count 新しい値
@@ -61,6 +62,7 @@ export function enemyChoices(config) {
 /**
  * 今の敵を指定した種類の敵（HP 満タン・決まりの状態は初期値）に入れ替え、ふつうに予告を決める。
  * 段取り中で、設定にある識別子で、今の敵の種類と違うときだけ。ステージの番号・通しのターンの番号・城・盤面・ゲージ・行動の回数・結果の集計は触らない。戦闘のターンの番号は 1 に戻す。
+ * 加算は今のステージの分。倒すと次のステージのふつうの敵になる。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {string} typeId 敵の種類の識別子
  * @returns {boolean} 入れ替えたら true
@@ -333,6 +335,7 @@ export function addEnemyStock(game, count) {
 /**
  * 持ち越した溜めを 0 にする。予告も付け直す（防御を取るのターンは今回足す量が残る）。
  * 段取り中で、溜めを持ち越す敵で、溜めが 1 以上のときだけ。行動の回数・乱数・HP は触らない。
+ * 体当たりの攻撃の分は残る。
  * @param {import('./Game.js').Game} game ゲーム
  * @returns {boolean} 0 にしたら true（条件外・溜めを持ち越さない敵・もう 0 なら false）
  */
@@ -401,6 +404,7 @@ export function upgradeChoices(config) {
 /**
  * 強化を1つ取る（DEBUG の「取る」。値は乱数なしの決まった値）。段取り中で、一覧にある識別子で、上限に着いていないときだけ（上限では何もしない）。
  * 自動兵士・アクションポイント・「次の戦闘の間」は次のターンの頭から効く（今のターンのゲージ・行動の数は変えない）。手札の枠はその場で増える。
+ * 精鋭の確率・能力は次に放つときから効く。城の最大 HP は、取ったときにすぐ最大 HP も今の HP も増える。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {string} id 強化の種類の識別子
  * @returns {boolean} 取ったら true（条件外・上限なら false）

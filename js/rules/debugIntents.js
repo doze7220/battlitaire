@@ -150,6 +150,7 @@ const INTENT_TABLE = Object.freeze({
     },
   }),
   // 混乱の周期（毒キノコ）。「混乱＋…」は混乱したことにして次の混乱までの間隔を引き直す。「攻撃と防御」は今の決まりの状態（次の混乱までの残り）をそのまま残す
+  // 「混乱＋…」を選ぶと、その予告に印の列が付く。「攻撃と防御」は印を外す
   confuse: Object.freeze({
     ids: () => ['attackDefend', 'confuseGuard', 'confuseHeavy'],
     plan: (behavior, id, random, unit, state) => {

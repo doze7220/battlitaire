@@ -18,6 +18,7 @@ import { enemySpecOf } from './enemyTypes.js';
 /**
  * 今のステージから offset 先のステージの1行を求める。今のステージ（offset 0）は今の敵（DEBUG の敵の切り替えの後も画面の敵と合わせる）、
  * ほかは `enemyTypeIdOfStage` の敵。状態は変えない。
+ * 袋の位置は、今のステージの行も並びの上の位置を出す（DEBUG で敵を切り替えても変わらない）。
  * @param {{ config: object, seed: number, stageNumber: number, enemy: { typeId: string } }} game ルール層の状態
  * @param {number} offset 今のステージからの先の数（0 以上の整数）
  * @returns {LineupRow} 1行の中身

@@ -63,6 +63,7 @@ export function readBestScores(raw) {
 
 /**
  * 今回のスコアでベストを書き換える。同じ点は更新しない（NEW にしない）。今日のベストの日付は、いつもそのゲームの日付で書き換える。
+ * 保存された日付が今日（`date`）と違えば、今日のベストは 0 とみなして書き換える。
  * @param {BestScores} stored 保存されているベスト（readBestScores を通したもの）
  * @param {number} date そのゲームの日付（ゲームの種）
  * @param {number} score 今回のスコア
