@@ -188,7 +188,7 @@
         *   `rageMarkView.js`（新規）: 先頭の責務（怒りマークの形・色・付ける体の選び方・描画。状態は変えず、ルール層・anim は実行時に import しない）、型 `RageMarkKind`・`RageMarkBody`・`RageMarkPick`・`RageMarkLook`、定数 `RAGE_MARK_COLORS`・`RAGE_MARK_OUTLINE_COLOR`・`RAGE_MARK_OUTLINE_WIDTH`・`RAGE_MARK_LINE_WIDTH`・`RAGE_MARK_SHAPE`、関数 `rageMarkBodyOf`・`drawRageMark`（ずれと見えるかの決まり）・`drawRageMarkShape`（形・縁取り・脈打ち）を書く（2章 要件2「マークを付ける体」「位置と大きさ」の描画でのずれ・「形と色」）。import は `bodyHp.js`（`figureHpOf`・`hordeHpOf`）と `figureScale.js`（`bodyScale`）だけ。
         *   `rageMarkPulse.js`（新規）: 先頭の責務、`RAGE_MARK_PULSE`・`rageMarkScale(clock)` を書く（2章 要件2「脈打ち」）。
         *   確かめ: 2章 要件3の「配置」（全敵種の `rageMarkCenter`。標準の群れの左上が今の `enemy` の矩形の左上と同じ・体の数によらない・スライムの縮み）。`rageMarkScale` が 0・300・600・900・1200 ms で 1・1.12・1・0.88・1（誤差の範囲）。`drawRageMarkShape` を記録する ctx で呼び、`save`／`restore` がそろい、線が 4 本の折れ線 × 2 回（縁取りと芯）であること。既存の描画の呼び出しが変更前と同じ（まだ呼ばれない）。
-*   [ ] タスク3: 段取りの間に怒りマークを出す
+*   [x] タスク3: 段取りの間に怒りマークを出す
     *   **対象ファイル** :
         *   `./js/scenes/rageMarkPick.js` :（新規）
         *   `./js/anim/enemyIdle.js` :（更新）
@@ -269,7 +269,19 @@
 
 ### タスク3: 段取りの間に怒りマークを出す
 *   **作業内容** :
-    *   (未記入)
+    *   `rageMarkPick.js`（新規）: `rageMarkPickOf(battleLayout, typeId, rage, enemy)`。激昂なら 'rage'、そうでなく `enemySituationOf(enemy.parts) === 'enraged'` なら 'enraged'、どちらでもなければ null。体は `rageMarkBodyOf` で決め、null なら null。import は `enemyParts.js` と `rageMarkView.js` だけ。
+    *   `enemyIdle.js`: `markScale`（初期 1）を足し、`update` で `rageMarkScale(this.clock)` を書く。型・先頭の責務に追記。
+    *   `battleStageView.js`: `state.rageMark`（既定 null）を足し、手前の兵の後・予告の前に `drawRageMark(ctx, battleLayout, enemy, rageMark, figure, entrance)` を呼ぶ。JSDoc・先頭の責務に追記。
+    *   `boardView.js`: `drawBoard` の末尾に `rageMark = null` を足し、`{ kind, body, scale: idle === null ? 1 : idle.markScale }` を戦闘の段へ渡す。JSDoc・先頭の責務に追記。
+    *   `BoardScene.js`: `draw` で `rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy)` を求めて `drawBoard` の末尾へ渡す。import・`draw` の JSDoc・先頭の責務に追記。
+    *   変更・新規の .js すべて構文チェック OK。
+    *   確かめ（一時スクリプト・ローダー・変更前の取り出し（`git archive 3eab3c1 js`）はスクラッチに置いて実行し、削除済み。`oz` は何もしない代用、`assets/` はリポジトリへ解く `module.register` のローダー。記録する ctx で `BoardScene` の `init` → `update` → `draw` を回した）:
+        *   全 12 敵種 × 戦闘のターン 1・15・16・17 × （始まりの 2 フレーム・400 フレーム後）、HP 1 にした敵（ターン 16）、倒れた敵（HP 0・親子も 0）、猪の親子の局面（子を 0 にした＝怒りの局面・親を 0 にした＝うり坊だけ）を含む 125 通りで、Error なし、`save`／`restore` の数が全件そろう。
+        *   マークの線（赤 `#e53935`・オレンジ `#ffb347`、`lineJoin = 'miter'` の `stroke`）は、出たフレームでちょうど 4 本（芯の 1 つ分）、全 39 フレームで 1 つだけ。ターン 1・15 では出ず、ターン 16・17 の全敵種で赤が出る。猪の親子の怒りの局面（ターン 1）はオレンジ、同じ状態でターン 16 にすると赤だけ（重なりは赤の 1 つ）。親が倒れてうり坊だけ残った状態はターン 1 で出ず、ターン 16 で赤がうり坊の左上（552,133）に出る。倒れた敵（HP 0）には出ない。
+        *   位置（中心）: 標準の群れ (580,133)・オーガ (593,133)・侵略軍 (618,133)・猪の親（絵）(564,202)・巨人／ゴーレム (563.06,147)・ドラゴン (551.70,147)・毒キノコ (556.75,227)・ネクロマンサー (576.85,187)・スライム (556.75,157)。スライムは HP 1 で縮んだ体の左上へ動いた (593.43,215.5)。脈打ちの倍率は `idle.markScale`（1.07〜1.10 付近の値を確認）。始まりの 2 フレームは入りの見た目が見えない間なので描かれない。
+        *   DEBUG: 猪の親子でターンの番号を 15 → 16 → 15 → 17 と変えると、次の描画のマークの線が 0・4・0・4 本と、すぐ出る・消える。
+        *   マークを描かないフレームの描画の呼び出し（記録した ctx の列の全体）は、変更前と同じ（上の 125 通りのうち、マークが出ない 86 件で全文一致。マークが出る 39 件は、マークの部分（`save → translate → scale → lineJoin 設定 → … → restore`）だけを除いた列が変更前の列と一致）。変更前にはマークの線はない。
+    *   検索: 足した行に `Math.random`・`requestAnimationFrame`・`addEventListener`・`getContext`・`performance.now`・`Date.now`・敵の識別子（`'boar'`・`'golem'`）の分岐はない。
 
 ### タスク4: 攻防の演出の間に怒りマークを出す
 *   **作業内容** :
@@ -292,3 +304,4 @@
 * **攻防の途中で猪の親が倒れたとき（親子がいる攻防）**: マークの体は攻防の前の状態（親の絵）で決めるので、激昂の攻防で親だけが倒れてうり坊が残ると、赤のマークは親の絵が倒れて見えなくなるのと一緒に消え、次の段取りからうり坊の群れの左上に出る（攻防の途中で体を付け替える見せ方は足さない）。見え方を目視で確かめてほしい。
 * **位置と形の初期値**: ずらし量（12px・12px。絵の矩形にも群れの範囲にも同じ値）、形の割合（`gap` 0.08・`flare` 0.2・`reach` 0.46）・線の太さ（大きさの 14%）・縁取り（片側 3px・`#2b0a0a`）は仮の値。スプライトの矩形の左上は絵の外の透明な所のこともあるので、絵ごとの見え方（巨人・ドラゴン・持ち上げた猪の親・スライム・毒キノコ）、予告の札との重なり（札が上）、侵略軍の攻城兵器の絵との重なり（マークは兵器の絵より手前に描く）を目視で確かめてほしい（P10 で磨く）。
 * **脈打ちの時計**: 段取りの間は `EnemyIdle` の時計、攻防の演出の間は演出の時計（ヒットストップの間は止まる）を使うので、段取りと攻防の切り替わりで脈打ちの位相が飛ぶ。マークの出入りの動きは足さない（REQ の「今回やらないこと」）。
+* **（タスク3）ステージの始まりの入りの間**: ステージの始まりを出す前・入りの間は、敵の絵・群れと同じく怒りマークも描かれず（入りの見た目が見えない間）、入りが済むと現れる（激昂のターンの始まりのマークの出方を目視で確かめてほしい）。猪の親子の怒りの局面（オレンジ）は親が生きていてうり坊が 0 のとき、親が倒れてうり坊だけ残ったときはオレンジは出ない（激昂なら赤）。

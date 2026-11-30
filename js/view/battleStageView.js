@@ -1,10 +1,11 @@
 /**
- * 責務: 最上段（戦闘）の描画（背景 → 奥の兵 → 城 → 敵の絵（enemyView.js）→ 攻城兵器の絵（siegeView.js）→ 絵の手前の子・帯で並ぶ群れの手前の兵 → 手前の兵（troopView.js。段の中で切り抜く）→ 予告と数え下ろし（intentView.js））。
+ * 責務: 最上段（戦闘）の描画（背景 → 奥の兵 → 城 → 敵の絵（enemyView.js）→ 攻城兵器の絵（siegeView.js）→ 絵の手前の子・帯で並ぶ群れの手前の兵 → 手前の兵（troopView.js。段の中で切り抜く）→ 怒りマーク（rageMarkView.js）→ 予告と数え下ろし（intentView.js））。
  * 状態は変えず、ルール層は実行時に import しない。
  */
 
 import { drawEnemyFigure } from './enemyView.js';
 import { drawEnemyIntent } from './intentView.js';
+import { drawRageMark } from './rageMarkView.js';
 import { drawSiegeEngine } from './siegeView.js';
 import { SPRITE_IDS, drawSpriteFit } from './spriteView.js';
 import { drawTroopSwarm } from './troopView.js';
@@ -41,13 +42,13 @@ function drawTroopLayer(ctx, battleLayout, troops, layer, enemyTypeId, minionFro
 }
 
 /**
- * 最上段（戦闘）を描く（背景 → 奥の兵 → 城 → 敵 → 攻城兵器 → 絵の手前の子・帯で並ぶ群れの手前の兵（子の配置か帯で並ぶ群れの配置を持つ敵だけ）→ 手前の兵 → 予告）。敵の予告の札と数え下ろしは敵の頭の上に出す（enemy.hp が 0 以下か enemy.intent が null なら出さない。段取りの間は entrance に合わせる）。引数は読むだけで書き換えない。
+ * 最上段（戦闘）を描く（背景 → 奥の兵 → 城 → 敵 → 攻城兵器 → 絵の手前の子・帯で並ぶ群れの手前の兵（子の配置か帯で並ぶ群れの配置を持つ敵だけ）→ 手前の兵 → 怒りマーク（rageMark があるときだけ）→ 予告）。敵の予告の札と数え下ろしは敵の頭の上に出す（enemy.hp が 0 以下か enemy.intent が null なら出さない。段取りの間は entrance に合わせる）。引数は読むだけで書き換えない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置
- * @param {{ enemy: { typeId: string, hp: number, maxHp: number, intent: import('../rules/combatants.js').EnemyIntent|null }, figure?: { visible: boolean, dy: number, dx: number }|null, countdown?: number|null, pose?: { tilt: number, scaleX: number, scaleY: number }|null, siege?: import('./siegeView.js').SiegeDrawValues|null, idle?: { count: number, scaleX: Float64Array, scaleY: Float64Array, figure: { tilt: number, scaleX: number, scaleY: number } }|null, entrance?: import('../anim/enemyEntrance.js').EnemyEntranceLook|null, troops?: import('../anim/troopSwarm.js').TroopSwarmLook|null, unitPoints?: number }} state 表示する状態（unitPoints: 敵の1体のポイント（既定 1。群れの体の数・傷ついた体を決める）。troops: 兵の見た目。null か省くと兵を描かない。entrance: 段取りの間の敵の入りの見た目（見えるか・横のずれ）。攻防中は渡さない。null か省くと常に見えてずれなし。idle: 段取りの間の敵の待機の伸び縮み（EnemyIdleLook）。攻防中は渡さない。null か省くと伸び縮みなし。figure: 攻防の演出中の敵の絵の見た目（倒れる動き・駆け寄りのずれ）。null か省くと段取りの絵。countdown: 攻撃までの残りフェーズ数（予告の札の下に出す）。null か省くと数え下ろしを描かない。pose: ための姿勢（ChargePoseLook）。null か省くと姿勢なし。siege: 攻城兵器の値（兵器の絵を敵の絵の後に描き、予告の札に兵器の札を足す）。null か省くと兵器なし）
+ * @param {{ enemy: { typeId: string, hp: number, maxHp: number, intent: import('../rules/combatants.js').EnemyIntent|null }, figure?: { visible: boolean, dy: number, dx: number }|null, countdown?: number|null, pose?: { tilt: number, scaleX: number, scaleY: number }|null, siege?: import('./siegeView.js').SiegeDrawValues|null, idle?: { count: number, scaleX: Float64Array, scaleY: Float64Array, figure: { tilt: number, scaleX: number, scaleY: number } }|null, entrance?: import('../anim/enemyEntrance.js').EnemyEntranceLook|null, troops?: import('../anim/troopSwarm.js').TroopSwarmLook|null, unitPoints?: number, rageMark?: import('./rageMarkView.js').RageMarkLook|null }} state 表示する状態（rageMark: 敵の左上に出す怒りマーク（種類・付ける体・脈打ちの倍率）。null か省くと描かない。unitPoints: 敵の1体のポイント（既定 1。群れの体の数・傷ついた体を決める）。troops: 兵の見た目。null か省くと兵を描かない。entrance: 段取りの間の敵の入りの見た目（見えるか・横のずれ）。攻防中は渡さない。null か省くと常に見えてずれなし。idle: 段取りの間の敵の待機の伸び縮み（EnemyIdleLook）。攻防中は渡さない。null か省くと伸び縮みなし。figure: 攻防の演出中の敵の絵の見た目（倒れる動き・駆け寄りのずれ）。null か省くと段取りの絵。countdown: 攻撃までの残りフェーズ数（予告の札の下に出す）。null か省くと数え下ろしを描かない。pose: ための姿勢（ChargePoseLook）。null か省くと姿勢なし。siege: 攻城兵器の値（兵器の絵を敵の絵の後に描き、予告の札に兵器の札を足す）。null か省くと兵器なし）
  * @returns {void}
  */
-export function drawBattleStage(ctx, battleLayout, { enemy, figure = null, countdown = null, pose = null, idle = null, entrance = null, troops = null, unitPoints = 1, siege = null }) {
+export function drawBattleStage(ctx, battleLayout, { enemy, figure = null, countdown = null, pose = null, idle = null, entrance = null, troops = null, unitPoints = 1, siege = null, rageMark = null }) {
   const hasMinionPlace = Object.prototype.hasOwnProperty.call(battleLayout.minionPlaces, enemy.typeId);
   const minionFront = hasMinionPlace ? battleLayout.minionPlaces[enemy.typeId].front : null;
   const hasHordePlace = Object.prototype.hasOwnProperty.call(battleLayout.hordePlaces, enemy.typeId);
@@ -59,5 +60,6 @@ export function drawBattleStage(ctx, battleLayout, { enemy, figure = null, count
   drawSiegeEngine(ctx, battleLayout, enemy.typeId, siege, entrance);
   if (troops !== null && (hasMinionPlace || hordeFront !== null)) drawTroopLayer(ctx, battleLayout, troops, 'minionFront', enemy.typeId, minionFront, hordeFront);
   if (troops !== null) drawTroopLayer(ctx, battleLayout, troops, 'front', enemy.typeId, minionFront, hordeFront);
+  drawRageMark(ctx, battleLayout, enemy, rageMark, figure, entrance);
   drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, siege);
 }

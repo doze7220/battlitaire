@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面全体の描画の取りまとめ（背景・戦闘の段（段取りの間の兵を渡す）・人数の表示・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡す）・行動のゲージの帯とラベル・山札・捨て札・列・手札・放つボタンの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
+ * 責務: 盤面全体の描画の取りまとめ（背景・戦闘の段（段取りの間の兵と怒りマークを渡す）・人数の表示・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡す）・行動のゲージの帯とラベル・山札・捨て札・列・手札・放つボタンの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
  * 札が燃える段は、渡された見た目の値で列・捨て札の枚数・明滅と札の上の炎・飛ぶ札を差し替える。印の列の染め・印・「混乱！」も描く。状態は読むだけで変えず、ルールの判定は行わない。
  */
 
@@ -107,16 +107,18 @@ function topGaugeValues(game, release, siege) {
  * @param {import('../anim/enemyEntrance.js').EnemyEntranceLook|null} [entrance] 段取りの間の敵の入りの見た目（見えるか・横のずれ。戦闘の段へ渡す。なければ null）
  * @param {import('../anim/markCallShow.js').MarkCallLook|null} [markCall] 「混乱！」の見た目の値（なければ null で描かない）
  * @param {import('../anim/siegeArrival.js').SiegeArrivalLook|null} [siegeArrival] 段取りの間の攻城兵器の現れる動きの見た目（戦闘の段へ渡す。なければ null で見えて・ずれなし。兵器がなければ使わない）
+ * @param {import('./rageMarkView.js').RageMarkPick|null} [rageMark] 敵の左上に出す怒りマーク（種類と付ける体。脈打ちの倍率は idle.markScale を合わせて戦闘の段へ渡す。なければ null で描かない）
  * @returns {void}
  */
-export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idle = null, entrance = null, markCall = null, siegeArrival = null) {
+export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idle = null, entrance = null, markCall = null, siegeArrival = null, rageMark = null) {
   ctx.save();
   ctx.fillStyle = BACKGROUND_COLOR;
   ctx.fillRect(0, 0, layout.screen.width, layout.screen.height);
   ctx.restore();
 
   const siege = siegeValues(game, siegeArrival);
-  drawBattleStage(ctx, layout.battle, { enemy: game.enemy, countdown: game.attackCountdown(), idle, entrance, troops: release.troops, unitPoints: game.enemyUnitPoints(), siege });
+  drawBattleStage(ctx, layout.battle, { enemy: game.enemy, countdown: game.attackCountdown(), idle, entrance, troops: release.troops, unitPoints: game.enemyUnitPoints(), siege,
+    rageMark: rageMark === null ? null : { kind: rageMark.kind, body: rageMark.body, scale: idle === null ? 1 : idle.markScale } });
 
   if (!game.isChoosingUpgrade()) drawTroopCounter(ctx, layout.battle.troopCounter, troopCounts(game, release), troopExtras(game, release));
   drawTopGauges(ctx, layout.battle.topGauges, topGaugeValues(game, release, siege));

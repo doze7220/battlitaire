@@ -1,11 +1,12 @@
 /**
  * 敵（群れの敵・絵の敵）の待機の伸び縮み。段取りの間の見た目の入れ物と、攻防の間の絵の姿勢を求める。
- * 絵の伸び縮みの式はここだけ（群れの兵は `troopBreath.js` の式）。描画も状態の変更もしない。
+ * 絵の伸び縮みの式はここだけ（群れの兵は `troopBreath.js` の式）。怒りマークの脈打ちの倍率（式は `rageMarkPulse.js`）も自分の時計から書く。描画も状態の変更もしない。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
 import { breathScale } from './troopBreath.js';
 import { enemyHasHorde } from './enemyShows.js';
+import { rageMarkScale } from './rageMarkPulse.js';
 
 /**
  * 段取りの間の敵の待機の見た目（描画が読む）。
@@ -14,6 +15,7 @@ import { enemyHasHorde } from './enemyShows.js';
  * @property {Float64Array} scaleX 群れの並びの番号ごとの横の伸び縮み（先頭 count 個が有効）
  * @property {Float64Array} scaleY 群れの並びの番号ごとの縦の伸び縮み（先頭 count 個が有効）
  * @property {{tilt: number, scaleX: number, scaleY: number}} figure 絵の伸び縮み（傾きは常に 0）
+ * @property {number} markScale 怒りマークの脈打ちの倍率（1 で等倍）
  */
 
 /**
@@ -62,6 +64,8 @@ export class EnemyIdle {
     this.scaleY = new Float64Array(0);
     /** @type {{tilt: number, scaleX: number, scaleY: number}} 絵の伸び縮み */
     this.figure = { tilt: 0, scaleX: 1, scaleY: 1 };
+    /** @type {number} 怒りマークの脈打ちの倍率 */
+    this.markScale = 1;
     /** @type {{scaleX: number, scaleY: number}} 1体ぶんを求める作業用の入れ物 */
     this._scale = { scaleX: 1, scaleY: 1 };
   }
@@ -94,6 +98,7 @@ export class EnemyIdle {
     const s = figureBreath(this.clock);
     this.figure.scaleX = 1 - s / 2;
     this.figure.scaleY = 1 + s;
+    this.markScale = rageMarkScale(this.clock);
   }
 
   /**
