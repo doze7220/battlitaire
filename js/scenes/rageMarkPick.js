@@ -1,6 +1,6 @@
 /**
  * 責務: 怒りマークを出すか・色（激昂は赤・猪の親子の怒りの局面はオレンジ）・付ける体を、ルール層の激昂の状態と親と子の局面から選ぶシーンの補助。
- * 状態を持たず、乱数を呼ばず、状態を変えない。
+ * 状態を持たず、乱数を呼ばず、状態を変えない。import するのは enemyParts.js の enemySituationOf と rageMarkView.js の rageMarkBodyOf だけ。
  */
 
 import { enemySituationOf } from '../rules/enemyParts.js';

@@ -26,7 +26,7 @@ export class BoardFlow {
      */
     this.stageWaitMs = BGM_TIMING.startToStageMs;
     /**
-     * ステージの始まりを出したステージの番号。まだ出していなければ null。
+     * ステージの始まりを出したステージの番号。まだ出していなければ null。番号が変わるたびに出すので、同じ種類の敵が続いても毎回出る。
      * @type {number|null}
      */
     this.introStageNumber = null;
@@ -71,7 +71,7 @@ export class BoardFlow {
    * 4. フェーズの始まりをまだ出していない → スタートの待ちが残っていれば待ち（ふつうの流れでは 3 で 0 になっているので待たない。再開の盤面だけここで待つ）、0 なら（再開の曲の約束があれば曲を鳴らし、なければ激昂の状態に合う曲へ合わせて）フェーズの始まりを出し、'turn' を返す（呼ぶ側が自動兵士を陣地に現す）。
    * 5. 段取りが止まっていて、ひとりでに放つ印が残っている → 'mark' を返す（呼ぶ側が印の列の束を放つ。準備終了の前。ルールの操作は呼ばない）。
    * 6. 段取りが止まっていて攻防を計算できる → 準備終了を出し、音を鳴らす。
-   * @param {number} dt 経過時間（ミリ秒）
+   * @param {number} dt 経過時間（ミリ秒）。スタートの後の待ち時間と合図の時計は、この dt で数える
    * @param {{stageNumber: number, phase: number, enemyRage: function(): {enraged: boolean}, canResolveBattle: function(): boolean, canReleaseMarked: function(): boolean}} game ルール層の状態（読むだけ）
    * @param {boolean} boardIdle 札・玉・兵の動きが全部止まっているか
    * @returns {'battle'|'turn'|'mark'|null} BATTLE! が終わって攻防に入る時なら 'battle'、フェーズの始まり（TURN）を出した update なら 'turn'、ひとりでに放つ時なら 'mark'、ほかは null

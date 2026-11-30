@@ -1,7 +1,7 @@
 /**
  * 責務: 段取り・連鎖・ひとりでに放つ・準備終了・BATTLE!・スタート・敵の攻撃の始まり・攻防・決着・敵を倒したときの効果音を決め Sound.playSe で鳴らすこと、効果音の音量を Sound に渡すこと。
- * 音量の確かめの音も鳴らす。
- * シーンから呼ばれる音の補助モジュール（Scene を継承しない）。ルールの判定はしない。
+ * 音量の確かめの音も鳴らす。Sound.playSe・Sound.seVolume を触るのはここだけ。
+ * シーンから呼ばれる音の補助モジュール（Scene を継承しない）。ルールの判定はしない。連鎖・攻防のきっかけの音は draw では鳴らさない（鳴らす時は BoardScene.js・BattleShowScene.js の update のコメントを参照）。
  */
 import { Sound } from 'oz';
 import { CHAIN_PITCH, ENEMY_HIT_RATE } from '../audio/soundConfig.js';

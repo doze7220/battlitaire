@@ -782,7 +782,7 @@
     *   **作業内容** :
         *   振り分けの表で `T13` の行（C30c の `scoreText.js`・C41c の `upgradeText.js`・D4d の `resultText.js`・D5c・D5g の `debugLayout.js`・D5i の `debugText.js`・D11b の `scoreText.js`・D11c の `upgradeChoiceView.js`・D11f・E-L405〜E-L419・E-L421・E-L436〜E-L438）を突き合わせ、書いてないものだけを書き足す。
         *   構文チェックを行い、タスク13の欄に記載する。
-*   [ ] タスク14: コメントを移す（シーンの盤面・攻防・3択・結果と、音・乱数・日付の補助）
+*   [x] タスク14: コメントを移す（シーンの盤面・攻防・3択・結果と、音・乱数・日付の補助）
     *   **対象ファイル** :
         *   `./js/scenes/BoardScene.js`・`BattleShowScene.js`・`UpgradeChoiceScene.js`・`ResultScene.js`・`rageMarkPick.js`・`boardSelection.js`・`boardFlow.js`・`soundCues.js`・`bgmCues.js`・`playRng.js`・`dateSeed.js` : 更新（コメントだけ）
     *   **作業内容** :
@@ -1594,7 +1594,68 @@
 
 ### タスク14: コメントを移す（シーンの盤面・攻防・3択・結果と、音・乱数・日付の補助）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   振り分けの表の `T14` の行を、対象11ファイルの先頭の責務定義・ドキュメントコメントと突き合わせた。`.js` の差分は10ファイルのコメント行の追加・書き換えのみ（`git diff --stat -- js/`: 10 files, 24 insertions(+), 10 deletions(-)。書き換えの10行は、既存の1行の末尾への付け足し。空行は足していない）。`UpgradeChoiceScene.js` は変えていない（もとから）。
+    *   書き足した所: `BoardScene.js`（`init`・`update`・`showPlanningResult`・`onPointer`・`draw`）・`BattleShowScene.js`（`init`・`onPointer`・`draw`）・`boardFlow.js`（`introStageNumber`・`update` の `dt`）・`soundCues.js`（先頭）・`bgmCues.js`（先頭・`stopTitleBgm`・`playBattleBgm`）・`boardSelection.js`（先頭）・`rageMarkPick.js`（先頭）・`playRng.js`（先頭）・`dateSeed.js`（先頭）・`ResultScene.js`（先頭・`onPointer`）。
+
+    | 振り分けの表の行 | 結果 |
+    | --- | --- |
+    | B30k | もとから: `BattleShowScene.js` の `draw`（揺らさない・戦闘の段より手前）、`BoardScene.js` の `draw`（`drawBoard` の後に合図を描く）、`ResultScene.js`（盤面・攻防の演出のシーンの上に積む） |
+    | B31a | もとから: `rageMarkPick.js` の `rageMarkPickOf`（激昂は赤・重なれば赤の1つだけ・親と子を持つ敵の怒りの局面はオレンジ・体が決まらなければ null）。色の値は T12 |
+    | B31g | もとから: `BattleShowScene.js` の `init`（攻防の前の写しから1回だけ選ぶ・最後のうり坊が倒れてもオレンジは出ない）・`BoardScene.js` の `draw`（毎回選ぶ）。出す・消す動きは `rageMarkView.js`（T12） |
+    | C8c | もとから: `Game.js` の `phase`（L125。通しの番号・フェーズの始まりを出したかの印は `boardFlow.js` の `introPhase`）、`boardFlow.js` の `introPhase`（フェーズの始まりを出したフェーズの番号）。「最上部と始まりの演出に出す番号は `battleTurn`」は `Game.js`（T2） |
+    | C35g | もとから: `soundCues.js` の `ENEMY_ATTACK_SE`（表にない敵は攻撃の始まりの音を持たない。亡者を出す敵（`necromancer`）が表にないことをコードで確かめた） |
+    | C39e | もとから: `boardFlow.js` の `update`（5. 段取りが止まっていて印が残っていれば `'mark'`・準備終了の前）、`BoardScene.js` の `update`・`releaseMarked` |
+    | C42 | 書き足した: `boardSelection.js` の先頭（画面の操作の途中の状態はルール層の状態に入れず、シーンが持つ）。`BoardScene.js` の `selection` はもとから |
+    | C44b | 書き足した: `playRng.js` の先頭（`createBoard` だけが呼ぶ・シーンの補助）・`dateSeed.js` の先頭（同じ）。もとから: `playRng.js` の先頭・`newPlayRng`（`Math.random` から1回だけ・新しいゲームの）、`dateSeed.js` の先頭・`seedOfDate`・`todaySeed`、`Game.js` の constructor（L86・89。種は乱数ではなく並びの決定には乱数を呼ばない）、`main.js` の `createBoard`（種と乱数を1回だけ作る） |
+    | C47c | もとから: `BattleShowScene.js` の `update`（負けの結果が出たとき中断データを消してベストを記録し結果の画面へ渡す）・先頭 |
+    | C53b | もとから: `BattleShowScene.js` の `update`（負けの結果で消す）、`BoardScene.js` の `init`（新しいゲームの直後に保存する）、`suspendStore.js` の `saveSuspend`（上書きで保存。L28）。`loadSuspend`・「はじめる」は T15 |
+    | D3 | もとから: `boardFlow.js` の `canOpenMenu`（真になる間・偽になる間）、`BoardScene.js` の `onPointer`（`canOpenMenu` が真で TURN の区画のとき窓を積む） |
+    | D5l | もとから: `boardFlow.js` の `enterSwitchedEnemy`（ステージの始まりを出したことにして出さず・戦闘の曲を流す） |
+    | D6b | 書き足した: `bgmCues.js` の `stopTitleBgm`（「再開」でも止める。`TitleScene.js` の `enterBoard` が両方で `stopTitleBgm` を呼ぶことをコードで確かめた）、`ResultScene.js` の `onPointer`（「タイトルへ」で頭から・「もう一度」は盤面が自分で流す・BGM は負けた時点で止まっている）。もとから: `bgmCues.js` の `playTitleBgm`（同じ曲なら何もしない）、`ResultScene.js` の `onPointer`（「もう一度」はスタートの音）。ほかは T15 |
+    | D6c | 書き足した: `bgmCues.js` の `playBattleBgm`（ステージの間はループで流れ続ける（ループはエンジンの決まり。`oz/ENGINE_API.md` 21章）・フェーズ・演出で途切れない・次の敵のステージの始まりでふだんの曲に戻る）。もとから: `bgmCues.js` の `battleBgmName`・`matchBattleBgm`・先頭、`boardFlow.js` の先頭・`resumeFrom`（曲の約束）・`update`（3・4）・`stageWaitMs`。`BATTLE_BGM`・`BGM_TIMING` は T15 |
+    | D6d | もとから: `BattleShowScene.js` の `stopBgmOnKnockout`・`update`（HP が 0 で BGM を止める・演出が終わったとき1回だけ負けの音・敵を倒した音）、`soundCues.js` の `outcomeSeName` |
+    | D7d | もとから: `boardFlow.js` の `update`（3・4）・`tap`・`entranceLook`（ステージの始まりを出す前の敵は描かない）。見た目は T11、長さ・入りは T8 |
+    | D7e | もとから: `BoardScene.js` の `update`（`'turn'` で自動兵士を陣地に現す）・`draw`（フェーズの始まりを出すまで自動兵士の量を引く） |
+    | D7g | もとから: `boardFlow.js` の `resumeFrom`・`isPending`・`tap`・`canOpenMenu`・`update`（4）、`BoardScene.js` の `update`（3択の段階なら3択の画面を積む）・`init`。書き足した: `BoardScene.js` の `init`（戻すときは中断データの消去もしない。`init` が `clearSuspend` を呼ばないこと・`clearSuspend` の呼び元が `BattleShowScene.js` の `update` と `suspendStore.js` だけであることを `grep` で確かめた） |
+    | D9a | もとから: `boardFlow.js` の `update`（6）・`tap`、`BoardScene.js` の `update`・`startBattle`・`onPointer`（行動を使い切っていれば選択を外す） |
+    | D9c | もとから: `boardFlow.js` の `update`（5）、`BoardScene.js` の `update`（全部止まってから `flow.update`・「混乱！」が消えるまで準備終了を待つ）・`releaseMarked`（空振りは何も見せない・「混乱！」の時計） |
+    | D10a | もとから: `BattleShowScene.js` の `BattleShowOptions.waiting`・`waitingAuto`・`waitingElites`・`init`（時間割へ渡す）、`BoardScene.js` の `startBattle`。家の番号・`form` の段は T9 |
+    | D10e | もとから: `BattleShowScene.js` の `update`（きっかけの効果音を鳴らす）、`soundCues.js` の `battleCueSeName`・`battleCueSeRate`・`HIT_CUE_TYPES`。ずれ・間隔は T9 |
+    | D10m | もとから: `soundCues.js` の `ENEMY_ATTACK_SE`（鳴らさないもの）・`battleCueSeName`（`'enemyAttackStart'`）。鳴らす時は `battleCues.js` の `buildBattleCues`（T9）にもとから |
+    | D10n | もとから: `BattleShowScene.js` の `boardLook`、`BoardScene.js` の `draw`（`boardLook()` を `drawBoard` に渡す）。`boardView.js` は T11 |
+    | D10q | 書き足した: なし（`BattleShowScene.js` の `draw` に足した「最上部の HP の表示値」の文は、行っているのが `battleShowView.js` の `drawBattleShow` で守る側が別のファイルのため消した。下の「発注者に確かめる箇所」）。もとから: `onPointer`（早送り・スキップはない）・`goToNextPhase`（`Engine.popScene`） |
+    | D11a | もとから: `BattleShowScene.js` の `update`・`goToNextPhase` |
+    | D11b | もとから: `BattleShowScene.js` の `update`（内訳の動きを演出が終わった後に `dt` × 倍率で進める）・`onPointer`（出そろう前は何もしない）・`tally`。ほかは T8・T12・T13 |
+    | D11c | もとから: `UpgradeChoiceScene.js` の先頭・`update`（演出の速さの設定には合わせない）・`finish`・`onPointer`、`BattleShowScene.js` の `goToUpgradeChoice`（BGM は止まったまま）。ほかは T8・T13 |
+    | D11e | もとから: `BattleShowScene.js` の `update`（負けの結果が出ていれば中断データを消し・ベストを記録（デバッグでは記録しない）・結果の画面を積む。敵を倒したときは消さない） |
+    | D11f | もとから: `ResultScene.js` の先頭・`init`・`onPointer`（押して同じボタンの上で離したときだけ・「もう一度」と「タイトルへ」の行き先・中身のスクロール）・`draw`（背面の盤面が描く）。ほかは T13・T15 |
+    | D13c | もとから: `ResultScene.js` の `onPointer`（ボタンは `'up'`・中身は `'down'`・`'move'`・`'up'` でスクロール）、`BoardScene.js` の `onPointer`（`'down'` だけ処理する） |
+    | D13e | もとから: `BoardScene.js` の `onPointer`（`'down'` → TURN の区画 → 札が動いている間の無視 → `flow.tap` → 行動を使い切っていれば選択を外す → 盤面の操作） |
+    | D13f | 書き足した: `BoardScene.js` の `onPointer`（行動が残っていれば、玉と兵の動きの間は無視しない。無視するのが `animator.isBusy()`・`releaseShow.isHoldingCards()` だけであることをコードで確かめた）。もとから: `boardFlow.js` の `tap`・`isPending`（準備終了が出ているときのタップは BATTLE! を始める・合図の間・始まりの待ちの間・3択の間） |
+    | D13h | もとから: `BoardScene.js` の `update`（`dt` をそのまま足し倍率は掛けない）、`BattleShowScene.js` の `init`・`update`（倍率を1回読み `dt` に掛ける・攻防の結果は変わらない） |
+    | D13j | 書き足した: `soundCues.js` の先頭（連鎖・攻防のきっかけの音は `draw` では鳴らさず、鳴らす時は `BoardScene.js`・`BattleShowScene.js` の `update` のコメントを参照。「時計を進めた直後に…鳴らす」は `update` のコメントにもとから。呼び元が `BoardScene.js` の `update`・`BattleShowScene.js` の `update` で、`draw` に `playSe` が無いことを確かめた）、`bgmCues.js` の先頭（BGM は `update`・入力・`init`（タイトル）で流し・止め、`draw` では行わない。呼び元が `TitleScene.js` の `init`・`enterBoard`、`boardFlow.js` の `update`、`BattleShowScene.js` の `update` であることを `grep` で確かめた） |
+    | D13k | 書き足した: `boardFlow.js` の `update` の `@param dt`（スタートの後の待ち時間と合図の時計は `dt` で数える）。もとから: `stageWaitMs`・`update` の本文（`banner.update(dt)`） |
+    | E-L441 | 書き足した: `BoardScene.js` の `init`（配置へ渡す基本の行動回数と `per`・戻すときは消去もしない。「行動のゲージのブロックの数として」は資料にないので書かない）・`update`（`EnemyIdle` へ渡す体の数・攻城兵器の現れる動きの時計（`SiegeArrival`）も進める）・`showPlanningResult`（放つ演出の配置へ渡すゲージの識別子）・`onPointer`・`draw`（攻城兵器の現れる見た目）。もとから: 先頭・`BoardOptions`（`rules`・`rng`・`seed`・`suspend`・`createResult`・`createMenu`）・`destroy`・`releaseMarked`・`createUpgradeChoice`・`startBattle`・`draw`（`boardLook`・自動兵士の量・怒りマーク）。`createMenu` の中身（設定・強化・クレジット・DEBUG）は T15、`releaseShow.view` の `elites`（`game.eliteBoost()`）は `releaseShow.js`（T8）にもとから |
+    | E-L442 | 書き足した: `BattleShowScene.js` の `init`（群れの敵の配置は `troopsFor` で引く）・`onPointer`（決着のタップでタイトルへ行く道はない）・`draw`（ラベルは戦闘の段がラベルの範囲を描き直すため演出の間はこちらが見える）。もとから: 先頭・`BattleShowOptions`・`boardLook`・`stopBgmOnKnockout`・`goToNextPhase`・`goToUpgradeChoice`・`update`・`init`（怒りマーク・倍率）。きっかけの音に渡す敵の種類・行動の中の種類は `soundCues.js` の `playBattleCueSe` の `@param` にもとから |
+    | E-L443 | 書き足した: `rageMarkPick.js` の先頭（`enemyParts.js` の `enemySituationOf` と `rageMarkView.js` の `rageMarkBodyOf` だけを import。import 文で確かめた）。もとから: 先頭（状態を持たず乱数を呼ばず状態を変えない）・`rageMarkPickOf` |
+    | E-L447 | もとから: `UpgradeChoiceScene.js` の先頭・`update`・`finish`・`onPointer`（`'down'` のみ・入りきった後）・`draw`（ゲームの状態は選ぶ操作でだけ変わる） |
+    | E-L455 | 書き足した: `soundCues.js` の先頭（`Sound.playSe`・`Sound.seVolume` を触るのはここだけ。`grep` で確かめた）。もとから: 先頭・`PLANNING_SE`・`BATTLE_CUE_SE`（`strikeBlock`・`strikeCastle`・`siegeHit`・`siegeFire` は表そのもの）・`HIT_CUE_TYPES`（`siegeHit` を含む）・`chainSeRate`・`playMarkReleaseSe`・`ENEMY_ATTACK_SE`（猪の行は突進・大突進だけ・ゴーレムは `default` を持たず `tackle` だけ・引き方は `enemyShows.js` と同じ）・`DEFEAT_SE`・`setSeVolume`・`playSeVolumeCheckSe`・`battleCueSeRate`（`ENEMY_HIT_RATE`・なければ 1） |
+    | E-L456 | もとから: `boardSelection.js` の先頭（選択の状態・タップに応じた遷移・ルール層の操作の呼び出し・表示用の値）。C42 の分は書き足した |
+    | E-L457 | 書き足した: `boardFlow.js` の `introStageNumber`（番号が変わるたびに出すので同じ種類の敵が続いても毎回出る）・`update` の `dt`。もとから: 先頭・`resumeFrom`・`update`・`isTurnStartPending`・`enterSwitchedEnemy`・`matchRageBgm`・`tap`・`canOpenMenu`・`entranceLook`・`bannerLook` |
+    | E-L458 | 書き足した: `playRng.js` の先頭（シーンの補助・`createBoard` だけが呼ぶ）。もとから: 先頭・`newPlayRng`（`Math.random` を呼ぶ唯一の所） |
+    | E-L461 | 書き足した: `ResultScene.js` の先頭（ルールの判定・計算はしない）。もとから: 先頭・`ResultOptions`・`init`・`onPointer`・`draw`（描くのは `resultView.js` の `drawResultScreen`） |
+    | E-L463 | 書き足した: `dateSeed.js` の先頭（シーンの補助・`createBoard` だけが呼ぶ）。もとから: 先頭（日付を読むのはこのファイルだけ・時間の経過には使わない）・`seedOfDate`・`todaySeed` |
+    | E-L466 | 書き足した: `bgmCues.js` の先頭（どの曲が流れているかはエンジンが持つ）・`stopTitleBgm`（「再開」でも止める）・`playBattleBgm`。もとから: 先頭（`Sound` の BGM を触るのはここだけ・状態は持たない）・`battleBgmName`・`playTitleBgm`・`matchBattleBgm`・`stopBgmOnKnockout`・`setBgmVolume` |
+
+    **発注者に確かめる箇所**
+
+    | 振り分けの表の行 | 資料の今の文 | 移し先と書く文の案（または消す案） | 確かめる理由 |
+    | --- | --- | --- | --- |
+    | D10q（L227） | 「最上部の HP ゲージと数字は演出の HP の表示値で縮み・減る（敵の回復では増える）」（d5dd8cc L227） | `battleShowView.js` の `drawBattleShow` に「最上部の HP ゲージと数字は演出の HP の表示値（`look.enemyHp`・`look.castleHp`）で縮み・減る（敵の回復では増える）」と書く案。`battleShowView.js` の `drawBattleShow` のコメント（L105）にすでに敵の HP の分がある。足りないのは城の HP と「縮み・減る（回復では増える）」 | 描いているのは `battleShowView.js` の `drawBattleShow` で、`BattleShowScene.js` の `draw` はそれを呼ぶだけ（守る側が別のファイル）。`battleShowView.js` は T12 の受け持ちで、T12 の D10p の行（最上部のゲージ・人数の表示は揺れでは揺らさない）と並べて書くかどうかを決めたい |
+
+    **修正**: diff 監査の指摘を直した。(1) `BoardScene.js` の `draw` の攻城兵器の文を「攻城兵器の現れる見た目（`siegeArrival.look`）も drawBoard へ渡す。」に直した。(2) `BattleShowScene.js` の `draw` の「最上部の HP ゲージと数字は…」の1文を消し、D10q を上の表へ移した。(3) `BoardScene.js` の `init` の行から「行動のゲージのブロックの数として」を外した。(4) `soundCues.js` の先頭の文を「連鎖・攻防のきっかけの音は draw では鳴らさない（鳴らす時は BoardScene.js・BattleShowScene.js の update のコメントを参照）。」に縮めた。(5) `BoardScene.update` のコメントに「攻城兵器の現れる動きの時計（SiegeArrival）も進める。」を1行足した。`git diff --stat -- js/` は 10 files, 24 insertions(+), 10 deletions(-)。構文チェック（`BoardScene.js`・`BattleShowScene.js`・`soundCues.js`）は成功した。
+
+    構文チェック: 変更した10ファイル（`BoardScene.js`・`BattleShowScene.js`・`ResultScene.js`・`rageMarkPick.js`・`boardSelection.js`・`boardFlow.js`・`soundCues.js`・`bgmCues.js`・`playRng.js`・`dateSeed.js`）と変えていない `UpgradeChoiceScene.js` のすべてで `node --input-type=module --check < <ファイル>` が成功した。
 
 ### タスク15: コメントを移す（起動・タイトル・遊び方・メニュー・デバッグの部品・保存・音の設定・バーチャルパッド）
 *   **作業内容** :
@@ -1680,3 +1741,4 @@
 * **測定の事実の置き場（C35j・C37h）**: 描く体の数の実測と「発注者の判断待ち」は、ソースに置き場がない見込み。要件3として発注者に扱い（ソースのどこかに残す・消す）を確かめる。
 * **タスク4の目視確認**: `js/rules/enemyActions.js` の先頭に「新しい行動の形が要るときはここに関数を1つ足す」を書いた。タスク5の `enemyBehaviors.js` の手順のブロックに `enemyActions.js` への書き足しの行を入れるときは、同じ文を重ねず「`enemyActions.js` の先頭を参照」の形にするか、どちらを正にするか決める。
 * **縮めた資料の章番号と、ほかの資料**: `_doc/COWORK_STATUS.md`・DIR などが今の資料の章（1〜4章）を名指ししている場合、その直しは本作業の後に現場設計が行う（本作業では変えない）。
+* **タスク14の目視確認**: ほとんどの行は、シーンの各ファイルにもとからあった（`BoardScene.js`・`BattleShowScene.js`・`boardFlow.js` の `update`・`tap`・`canOpenMenu`・`resumeFrom` など）。書き足したのは、資料にあってコメントに無かった呼び方・渡す値（`BoardScene.js` の `init` の配置への基本の行動回数と `per`、`update` の `EnemyIdle` へ渡す体の数と `SiegeArrival` の時計を進めること、`showPlanningResult` の放つ演出の配置へ渡すゲージの識別子、`draw` の攻城兵器の現れる見た目）と、持ち主の決まり（`playRng.js`・`dateSeed.js` の「`createBoard` だけが呼ぶ」、`soundCues.js` の「`Sound.playSe`・`Sound.seVolume` を触るのはここだけ」）。E-L441 の資料は体の数を2つの言い方（`bodyCount(hp, enemyUnitPoints())`・`hordeHpOf` から求める）で書いていたので、コードの `bodyCount(hordeHpOf(敵), game.enemyUnitPoints())` に合わせて1文にした。`BattleShowScene.js` の `draw` に足した「戦闘の段がラベルの範囲を描き直すため、演出の間はこちらが見える」は、`layout.js` の行動のゲージのラベルが戦闘の段に少しはみ出す（L202）ことと、`BoardScene.js` が `drawBoard` でラベルを先に描くことから書いた（`layout.js` は変えていない）。D6b の `bgmCues.js` `stopTitleBgm` に足した「再開」は資料の「「はじめる」・「再開」でタイトルの曲を…止めて」による（`TitleScene.js` の `enterBoard` が両方から呼ばれることで確かめた）。D7g の「再開の `init` では消去もしない」は `clearSuspend` の呼び元（`BattleShowScene.js`・`suspendStore.js`）で確かめた。

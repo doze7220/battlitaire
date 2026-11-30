@@ -95,8 +95,10 @@ export class BoardScene extends Scene {
 
   /**
    * ゲームと画面の配置を作る。中断データ（this.suspend）があれば restoreGame で戻し（保存はしない）、段階の管理を作った後に resumeFrom を呼ぶ。
+   * 戻すときは中断データの消去もしない。
    * なければ新しいゲームを作り（this.rules を設定として渡す。undefined なら Game の既定の RULES）、直後に最初のターンの始まりを中断データとして保存する（saveSuspend。デバッグでは何もしない）。
    * 配置は手札の枠の数を渡さずに作り（枠の数は描く・当たり・動きのたびにゲームの手札の長さから引く）、最後に兵の焼き付けを作る（destroy で手放す）。
+   * 配置には、ルール層の基本の行動回数（config.baseActions）と、金貨のゲージのブロックの数として力こぶの換算の per（config.muscleConversion.per）を渡す。
    * @returns {void}
    */
   init() {
@@ -141,7 +143,9 @@ export class BoardScene extends Scene {
   /**
    * 動きの時計に dt（ミリ秒）を足して進める（dt はエンジンが渡した値をそのまま足し、倍率は掛けない。ルール層の状態は変えない）。
    * 放つ演出の時計・「混乱！」の時計も進め（「混乱！」が消えるまで準備終了を待つ）、進めた直後に、その間に玉に変わった札の序数ごとに連鎖の効果音を鳴らす。
+   * 攻城兵器の現れる動きの時計（SiegeArrival）も進める。
    * 最後に、札の移動・山札のめくれ・玉に変わる前の札・玉・兵が全部止まっているかを段階の管理（BoardFlow.update）に渡して進め、'battle'（BATTLE! が終わった）と返されたら攻防に入り（startBattle）、'turn'（TURN の表示を出した）と返されたら自動兵士を陣地に現し（ReleaseShow.landAuto。量はルール層の autoTroopGains）、'mark'（ひとりでに放つ）と返されたら releaseMarked を呼ぶ。
+   * 敵の待機の動き（EnemyIdle）には、群れの体の数を bodyCount(hordeHpOf(敵), game.enemyUnitPoints())（bodyHp.js・bodyPoints.js）で求めて渡す。
    * 頭で `this.battleShow` を外し（update は最前面のときだけ呼ばれるので、攻防の演出のシーンが外れた後になる）、ゲームが3択の段階（再開・DEBUG の「3択を出す」）なら3択の画面を積んで戻る。
    * @param {number} dt 1ティックの長さ（ミリ秒）
    * @returns {void}
@@ -183,6 +187,7 @@ export class BoardScene extends Scene {
 
   /**
    * 段取りの操作の結果を、盤面の動き（札の移動・めくれ・詰め直し）と、放つ結果なら放つ演出へ渡す（タップと、ひとりでに放つの共通）。
+   * 放つ結果なら、放つ演出の配置（releaseGeometry）へ、金貨のゲージの識別子（config.muscleConversion.gauge）と4スートそろいの玉のゲージの識別子（allSuits の各 gauge）を渡す。
    * @param {import('../rules/planningResults.js').PlanningResult} result 操作の結果
    * @param {import('../anim/planningMotion.js').BoardSnapshot} before 操作の前の盤面の写し
    * @returns {void}
@@ -245,6 +250,7 @@ export class BoardScene extends Scene {
   /**
    * 押したとき（'down'）だけ処理する。最初に、TURN の区画（段階の管理の canOpenMenu が真で layout.turnHitTest に当たる）なら盤面の部品（game・releaseShow・flow）を渡してメニューの窓を積んで戻る（選択・盤面の操作・ルール層の操作には触れない。札が動いている間でも開ける）。
    * 次に、札の動き・山札のめくれ・玉に変わる前の札が残っている間は無視する。
+   * 行動が残っていれば、玉と兵の動きの間は無視しない。
    * 続けて段階の管理（BoardFlow.tap）に渡し、準備終了ならそのタップで BATTLE! を始める。合図が出ている間・始まりの待ちの間（false が返る）は選択を外して戻る。
    * 行動を使い切っていれば選択を外して戻る。
    * それ以外は、当たった場所に応じてルール層の操作を呼ぶ（選択の扱いは boardSelection.js）。操作が成り立ったときに効果音を鳴らす（soundCues.js）。
@@ -282,6 +288,7 @@ export class BoardScene extends Scene {
    * 攻防の演出のシーンを積んでいれば、その `boardLook()`（燃える段の盤面の見た目。なければ null）を読んで `drawBoard` に渡す。
    * 人数の表示には、フェーズの始まりを出すまで（自動兵士がまだ現れていない間）だけ、自動兵士の量を引く値（autoTroopGains）を放つ演出の見た目へ渡す。
    * 盤面の最後に、段階の管理の敵の入りの見た目と「混乱！」の見た目を渡し、その上に合図（準備終了・BATTLE!・フェーズ・ステージの始まり）を描く。
+   * 攻城兵器の現れる見た目（`siegeArrival.look`）も drawBoard へ渡す。
    * 敵の左上の怒りマーク（激昂は赤・猪の親子の怒りの局面はオレンジ）は毎回 rageMarkPickOf で選んで drawBoard の末尾へ渡す（DEBUG でターン・激昂の値・HP を変えると次の描画からすぐ出る・消える）。
    * 頭で「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
    * @param {CanvasRenderingContext2D} ctx 描画先
