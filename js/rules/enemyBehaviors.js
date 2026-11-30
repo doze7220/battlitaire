@@ -1,199 +1,29 @@
 /**
  * 責務: 敵の行動の決まり（毎ターン攻撃だけ・混乱の周期を含む。種類ごとの状態の初期値・状態の形の確かめ・次の行動の決め方・数え下ろし・隙かの問い合わせ）の表と呼び分け、
- * 行動を作る小さな関数、攻撃の直後の回復の抽選、親子の敵の局面ごとの行動、防御を溜めて体当たりの並び。渡された乱数だけを使う純粋な関数（ルール層）。
+ * 攻撃の直後の回復の抽選、親子の敵の局面ごとの行動、防御を溜めて体当たりの並び。渡された乱数だけを使う純粋な関数（ルール層）。
  */
 
-import { CONFUSE_MARK } from './columnMarks.js';
+import {
+  windupAction,
+  cycleAttackAction,
+  clawAction,
+  breathAction,
+  inhaleAction,
+  steadyAttackAction,
+  chargeAction,
+  heavyAction,
+  guardAction,
+  bigGuardAction,
+  protectAction,
+  rushAction,
+  rageAction,
+  bigRushAction,
+  confusedAction,
+  fortifyAction,
+  crouchAction,
+  tackleAction,
+} from './enemyActions.js';
 import { rollAmount } from './amountRoll.js';
-
-/**
- * 振りかぶりの行動を作る（乱数は呼ばない）。
- * @returns {import('./combatants.js').EnemyAction} 新しい行動
- */
-export function windupAction() {
-  return { kind: 'windup', amount: 0 };
-}
-
-/**
- * 周期の決まり（巨人）の攻撃の行動を作る。量の抽選で `random()` を1回呼ぶ。
- * @param {{ attackRange: { min: number, max: number } }} behavior 行動の決まりの設定
- * @param {() => number} random 0以上1未満を返す乱数の関数
- * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1。1 では今と同じ値）
- * @returns {import('./combatants.js').EnemyAction} 新しい行動
- */
-export function cycleAttackAction(behavior, random, unit = 1) {
-  return { kind: 'attack', amount: rollAmount(behavior.attackRange, random, unit) };
-}
-
-/**
- * 爪の攻撃の行動を作る。量の抽選で `random()` を1回呼ぶ。
- * @param {{ claw: { range: { min: number, max: number } } }} behavior 行動の決まりの設定
- * @param {() => number} random 0以上1未満を返す乱数の関数
- * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1。1 では今と同じ値）
- * @returns {import('./combatants.js').EnemyAction} 新しい行動
- */
-export function clawAction(behavior, random, unit = 1) {
-  return { kind: 'attack', amount: rollAmount(behavior.claw.range, random, unit), variant: 'claw' };
-}
-
-/**
- * ブレスの攻撃の行動を作る。量の抽選で `random()` を1回呼ぶ。
- * 燃やす札の枚数の範囲は設定の写し（後から設定が変わっても予告は変わらない）。
- * @param {{ breath: { range: { min: number, max: number }, burn: { min: number, max: number } } }} behavior 行動の決まりの設定
- * @param {() => number} random 0以上1未満を返す乱数の関数
- * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1。1 では今と同じ値）
- * @returns {import('./combatants.js').EnemyAction} 新しい行動
- */
-export function breathAction(behavior, random, unit = 1) {
-  return {
-    kind: 'attack',
-    amount: rollAmount(behavior.breath.range, random, unit),
-    variant: 'breath',
-    burn: { min: behavior.breath.burn.min, max: behavior.breath.burn.max },
-  };
-}
-
-/**
- * 吸い込む（振りかぶりの一種）の行動を作る（乱数は呼ばない）。
- * @returns {import('./combatants.js').EnemyAction} 新しい行動
- */
-export function inhaleAction() {
-  return { kind: 'windup', amount: 0, variant: 'inhale' };
-}
-
-/**
- * ふつうの攻撃の行動を作る（毎ターン攻撃の決まり・溜めて大攻撃・攻撃か防御の決まりで共通）。量の抽選で `random()` を1回呼ぶ。
- * @param {{ attackRange: { min: number, max: number } }} behavior 行動の決まりの設定
- * @param {() => number} random 0以上1未満を返す乱数の関数
- * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1。1 では今と同じ値）
- * @returns {import('./combatants.js').EnemyAction} 新しい行動
- */
-export function steadyAttackAction(behavior, random, unit = 1) {
-  return { kind: 'attack', amount: rollAmount(behavior.attackRange, random, unit) };
-}
-
-/**
- * 溜める（振りかぶりの一種）の行動を作る（乱数は呼ばない）。
- * @returns {import('./combatants.js').EnemyAction} 新しい行動
- */
-export function chargeAction() {
-  return { kind: 'windup', amount: 0, variant: 'charge' };
-}
-
-/**
- * 大攻撃の行動を作る。量の抽選で `random()` を1回呼ぶ。
- * @param {{ heavyRange: { min: number, max: number } }} behavior 行動の決まりの設定
- * @param {() => number} random 0以上1未満を返す乱数の関数
- * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1。1 では今と同じ値）
- * @returns {import('./combatants.js').EnemyAction} 新しい行動
- */
-export function heavyAction(behavior, random, unit = 1) {
-  return { kind: 'attack', amount: rollAmount(behavior.heavyRange, random, unit), variant: 'heavy' };
-}
-
-/**
- * 防御だけの行動を作る。防御の量（加算の前）の抽選で `random()` を1回呼ぶ。
- * @param {{ guardRange: { min: number, max: number } }} behavior 行動の決まりの設定
- * @param {() => number} random 0以上1未満を返す乱数の関数
- * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1。1 では今と同じ値）
- * @returns {import('./combatants.js').EnemyAction} 新しい行動
- */
-export function guardAction(behavior, random, unit = 1) {
-  return { kind: 'guard', amount: 0, guard: rollAmount(behavior.guardRange, random, unit) };
-}
-
-/**
- * 大防御（防御だけの行動の一種）を作る。防御の量（加算の前）の抽選で `random()` を1回呼ぶ。
- * @param {{ bigGuardRange: { min: number, max: number } }} behavior 行動の決まりの設定
- * @param {() => number} random 0以上1未満を返す乱数の関数
- * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1。1 では今と同じ値）
- * @returns {import('./combatants.js').EnemyAction} 新しい行動
- */
-export function bigGuardAction(behavior, random, unit = 1) {
-  return { kind: 'guard', amount: 0, guard: rollAmount(behavior.bigGuardRange, random, unit), variant: 'bigGuard' };
-}
-
-/**
- * 「子どもたちを守る」（親子の敵の防御だけの行動）を作る。防御の量（加算の前）の抽選で `random()` を1回呼ぶ。
- * @param {{ protectRange: { min: number, max: number } }} behavior 行動の決まりの設定
- * @param {() => number} random 0以上1未満を返す乱数の関数
- * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1）
- * @returns {import('./combatants.js').EnemyAction} 新しい行動
- */
-export function protectAction(behavior, random, unit = 1) {
-  return { kind: 'guard', amount: 0, guard: rollAmount(behavior.protectRange, random, unit), variant: 'protect' };
-}
-
-/**
- * 怒った親の突進の行動を作る。量の抽選で `random()` を1回呼ぶ。
- * @param {{ rushRange: { min: number, max: number } }} behavior 行動の決まりの設定
- * @param {() => number} random 0以上1未満を返す乱数の関数
- * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1）
- * @returns {import('./combatants.js').EnemyAction} 新しい行動
- */
-export function rushAction(behavior, random, unit = 1) {
-  return { kind: 'attack', amount: rollAmount(behavior.rushRange, random, unit), variant: 'rush' };
-}
-
-/**
- * 怒りを溜める（振りかぶりの一種）の行動を作る（乱数は呼ばない）。
- * @returns {import('./combatants.js').EnemyAction} 新しい行動
- */
-export function rageAction() {
-  return { kind: 'windup', amount: 0, variant: 'rage' };
-}
-
-/**
- * 大突進の行動を作る。量の抽選で `random()` を1回呼ぶ。
- * @param {{ bigRushRange: { min: number, max: number } }} behavior 行動の決まりの設定
- * @param {() => number} random 0以上1未満を返す乱数の関数
- * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1）
- * @returns {import('./combatants.js').EnemyAction} 新しい行動
- */
-export function bigRushAction(behavior, random, unit = 1) {
-  return { kind: 'attack', amount: rollAmount(behavior.bigRushRange, random, unit), variant: 'bigRush' };
-}
-
-/**
- * 行動に混乱の印の求め（種類だけで列はまだない）を付けた新しい行動を返す（乱数は呼ばない）。
- * 列は `Game.intentOf` が `withMarkColumn` で選ぶ。
- * @param {import('./combatants.js').EnemyAction} action 元の行動（書き換えない）
- * @returns {import('./combatants.js').EnemyAction} `mark: { kind: 'confuse' }` を足した新しい行動
- */
-export function confusedAction(action) {
-  return { ...action, mark: { kind: CONFUSE_MARK } };
-}
-
-/**
- * 「防御を取る」（溜めに足す防御だけの行動。ゴーレム）を作る。足す量（加算の前）の抽選で `random()` を1回呼ぶ。
- * @param {{ fortifyRange: { min: number, max: number } }} behavior 行動の決まりの設定
- * @param {() => number} random 0以上1未満を返す乱数の関数
- * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1）
- * @returns {import('./combatants.js').EnemyAction} 新しい行動
- */
-export function fortifyAction(behavior, random, unit = 1) {
-  return { kind: 'guard', amount: 0, guard: rollAmount(behavior.fortifyRange, random, unit), variant: 'fortify' };
-}
-
-/**
- * 「身をかがめる」（体当たりの前の振りかぶり。ゴーレム）を作る（乱数は呼ばない）。
- * @returns {import('./combatants.js').EnemyAction} 新しい行動
- */
-export function crouchAction() {
-  return { kind: 'windup', amount: 0, variant: 'crouch' };
-}
-
-/**
- * 「体当たり」（溜めの全部を攻撃に移す攻撃。ゴーレム）を作る。量（攻撃の分。加算の前）の抽選で `random()` を1回呼ぶ。
- * `spendStock` は「この行動の予告で、溜めの全部を攻撃に移す」印。
- * @param {{ attackRange: { min: number, max: number } }} behavior 行動の決まりの設定
- * @param {() => number} random 0以上1未満を返す乱数の関数
- * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1）
- * @returns {import('./combatants.js').EnemyAction} 新しい行動
- */
-export function tackleAction(behavior, random, unit = 1) {
-  return { kind: 'attack', amount: rollAmount(behavior.attackRange, random, unit), variant: 'tackle', spendStock: true };
-}
 
 /**
  * 値がプレーンなオブジェクト（`null`・配列・関数でない）か。

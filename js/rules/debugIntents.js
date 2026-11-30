@@ -22,7 +22,7 @@ import {
   fortifyAction,
   crouchAction,
   tackleAction,
-} from './enemyBehaviors.js';
+} from './enemyActions.js';
 import { rollAmount } from './amountRoll.js';
 
 /**
