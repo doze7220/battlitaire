@@ -4,26 +4,25 @@
  */
 
 import {
-  windupAction,
-  cycleAttackAction,
-  clawAction,
-  breathAction,
-  inhaleAction,
-  steadyAttackAction,
-  chargeAction,
-  heavyAction,
-  guardAction,
-  bigGuardAction,
   protectAction,
   rushAction,
   rageAction,
   bigRushAction,
+  steadyAttackAction,
+  heavyAction,
+  bigGuardAction,
   confusedAction,
   fortifyAction,
   crouchAction,
   tackleAction,
 } from './enemyActions.js';
 import { rollAmount } from './amountRoll.js';
+import { steadyBehavior } from './behaviors/steady.js';
+import { assaultBehavior } from './behaviors/assault.js';
+import { cycleBehavior } from './behaviors/cycle.js';
+import { inhaleBehavior } from './behaviors/inhale.js';
+import { buildupBehavior } from './behaviors/buildup.js';
+import { eitherBehavior } from './behaviors/either.js';
 
 /**
  * 値がプレーンなオブジェクト（`null`・配列・関数でない）か。
@@ -57,128 +56,28 @@ const BROOD_PLANS = Object.freeze({
 });
 
 /**
- * 行動の決まりの種類ごとの、状態の初期値・状態の形の確かめ（isState）・次の行動の決め方・数え下ろしの問い合わせ・隙かの問い合わせ（isOpening）の表。
+ * 行動の決まり1種類の実装の形。
+ * 状態の初期値・状態の形の確かめ（isState）・次の行動の決め方・数え下ろしの問い合わせ・隙かの問い合わせ（isOpening）。
  * 次の行動の決め方の最後の引数 `situation`（親子の敵の局面。親子でない敵は `null`）は `brood` だけが読む。
- * @type {Readonly<Object<string, {
- *   initialState: (behavior: any) => object,
- *   isState: (state: unknown) => boolean,
- *   planNext: (behavior: any, state: object, random: () => number, unit: number, situation?: string|null) => { action: import('./combatants.js').EnemyAction, state: object },
- *   countdown: (behavior: any, state: object) => number|null,
- *   isOpening: (action: import('./combatants.js').EnemyAction) => boolean
- * }>>}
+ * @typedef {object} BehaviorImpl
+ * @property {(behavior: any) => object} initialState 状態の初期値
+ * @property {(state: unknown) => boolean} isState 状態の形の確かめ
+ * @property {(behavior: any, state: object, random: () => number, unit: number, situation?: string|null) => { action: import('./combatants.js').EnemyAction, state: object }} planNext 次の行動の決め方
+ * @property {(behavior: any, state: object) => number|null} countdown 数え下ろしの問い合わせ
+ * @property {(action: import('./combatants.js').EnemyAction) => boolean} isOpening 隙かの問い合わせ
+ */
+
+/**
+ * 行動の決まりの種類 → 実装の一覧。
+ * @type {Readonly<Object<string, BehaviorImpl>>}
  */
 const BEHAVIORS = Object.freeze({
-  steady: Object.freeze({
-    initialState: () => ({}),
-    isState: (state) => isPlainObject(state),
-    planNext: (behavior, state, random, unit) => ({
-      action: steadyAttackAction(behavior, random, unit),
-      state,
-    }),
-    countdown: () => null,
-    isOpening: () => false,
-  }),
-  /**
-   * 毎ターン攻撃だけの決まり（防御しない）。乱数は量の抽選の1回だけ。状態は持たない・数え下ろしは持たない。
-   * 隙はすべてのターン（防御は常に 0）。
-   */
-  assault: Object.freeze({
-    initialState: () => ({}),
-    isState: (state) => isPlainObject(state),
-    planNext: (behavior, state, random, unit) => ({
-      action: steadyAttackAction(behavior, random, unit),
-      state,
-    }),
-    countdown: () => null,
-    isOpening: () => true,
-  }),
-  cycle: Object.freeze({
-    initialState: () => ({ countdown: null }),
-    isState: (state) => isPlainObject(state) && Number.isInteger(state.countdown) && state.countdown >= 0,
-    planNext: (behavior, state, random, unit) => {
-      const countdown =
-        state.countdown === null || state.countdown <= 0 ? behavior.cycleLength - 1 : state.countdown - 1;
-      const action =
-        countdown === 0
-          ? cycleAttackAction(behavior, random, unit)
-          : windupAction();
-      return { action, state: { countdown } };
-    },
-    countdown: (behavior, state) => state.countdown,
-    isOpening: (action) => action.kind === 'attack',
-  }),
-  inhale: Object.freeze({
-    initialState: () => ({ lastVariant: null }),
-    isState: (state) => isPlainObject(state) && ['claw', 'inhale', 'breath'].includes(state.lastVariant),
-    planNext: (behavior, state, random, unit) => {
-      let action;
-      if (state.lastVariant === 'inhale') {
-        action = breathAction(behavior, random, unit);
-      } else if (state.lastVariant === 'breath') {
-        action = clawAction(behavior, random, unit);
-      } else if (random() < behavior.inhaleChance) {
-        action = inhaleAction();
-      } else {
-        action = clawAction(behavior, random, unit);
-      }
-      return { action, state: { lastVariant: action.variant } };
-    },
-    countdown: () => null,
-    isOpening: (action) => action.variant === 'inhale',
-  }),
-  buildup: Object.freeze({
-    initialState: () => ({ turnsToHeavy: null, chargeTurns: 0 }),
-    isState: (state) =>
-      isPlainObject(state) &&
-      (state.turnsToHeavy === null || (Number.isInteger(state.turnsToHeavy) && state.turnsToHeavy >= 0)) &&
-      Number.isInteger(state.chargeTurns) &&
-      state.chargeTurns >= 0,
-    planNext: (behavior, state, random, unit) => {
-      const idle = { turnsToHeavy: null, chargeTurns: 0 };
-      if (state.turnsToHeavy !== null && state.turnsToHeavy >= 2) {
-        return {
-          action: chargeAction(),
-          state: { turnsToHeavy: state.turnsToHeavy - 1, chargeTurns: state.chargeTurns },
-        };
-      }
-      if (state.turnsToHeavy === 1) {
-        return {
-          action: heavyAction(behavior, random, unit),
-          state: { turnsToHeavy: 0, chargeTurns: state.chargeTurns },
-        };
-      }
-      if (state.turnsToHeavy === 0) {
-        return { action: steadyAttackAction(behavior, random, unit), state: idle };
-      }
-      if (random() < behavior.chargeChance) {
-        return {
-          action: chargeAction(),
-          state: { turnsToHeavy: behavior.chargeTurns, chargeTurns: behavior.chargeTurns },
-        };
-      }
-      return { action: steadyAttackAction(behavior, random, unit), state: idle };
-    },
-    countdown: (behavior, state) =>
-      state.chargeTurns >= 2 && state.turnsToHeavy !== null && state.turnsToHeavy >= 1 ? state.turnsToHeavy : null,
-    isOpening: () => true,
-  }),
-  either: Object.freeze({
-    initialState: () => ({}),
-    isState: (state) => isPlainObject(state),
-    planNext: (behavior, state, random, unit) => {
-      let action;
-      if (random() < behavior.attackChance) {
-        action = steadyAttackAction(behavior, random, unit);
-      } else if (random() < behavior.bigGuardChance) {
-        action = bigGuardAction(behavior, random, unit);
-      } else {
-        action = guardAction(behavior, random, unit);
-      }
-      return { action, state };
-    },
-    countdown: () => null,
-    isOpening: (action) => action.kind === 'attack',
-  }),
+  steady: steadyBehavior,
+  assault: assaultBehavior,
+  cycle: cycleBehavior,
+  inhale: inhaleBehavior,
+  buildup: buildupBehavior,
+  either: eitherBehavior,
   brood: Object.freeze({
     initialState: () => ({ lastVariant: null }),
     isState: (state) =>

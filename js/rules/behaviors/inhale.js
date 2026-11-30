@@ -1,0 +1,40 @@
+/**
+ * 責務: 行動の決まり `inhale`（吸い込んでからブレス。ドラゴン）の実装（状態の初期値・状態の形の確かめ・次の行動・数え下ろし・隙か）。
+ * 渡された乱数だけを使う純粋な関数（ルール層）。
+ */
+
+import { breathAction, clawAction, inhaleAction } from '../enemyActions.js';
+
+/**
+ * 値がプレーンなオブジェクト（`null`・配列・関数でない）か。
+ * @param {unknown} value 調べる値
+ * @returns {boolean} プレーンなオブジェクトなら true
+ */
+function isPlainObject(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * 吸い込んでからブレスの決まり。状態 `lastVariant` は 'claw'・'inhale'・'breath' のどれか（初期値 null は形の確かめを通らない＝戦闘の始まりの値）。
+ * 乱数は、ブレス・爪は量の抽選、それ以外は吸い込むの抽選→外れなら爪の量。数え下ろしは持たない。隙は吸い込むターン。
+ * @type {import('../enemyBehaviors.js').BehaviorImpl}
+ */
+export const inhaleBehavior = Object.freeze({
+  initialState: () => ({ lastVariant: null }),
+  isState: (state) => isPlainObject(state) && ['claw', 'inhale', 'breath'].includes(state.lastVariant),
+  planNext: (behavior, state, random, unit) => {
+    let action;
+    if (state.lastVariant === 'inhale') {
+      action = breathAction(behavior, random, unit);
+    } else if (state.lastVariant === 'breath') {
+      action = clawAction(behavior, random, unit);
+    } else if (random() < behavior.inhaleChance) {
+      action = inhaleAction();
+    } else {
+      action = clawAction(behavior, random, unit);
+    }
+    return { action, state: { lastVariant: action.variant } };
+  },
+  countdown: () => null,
+  isOpening: (action) => action.variant === 'inhale',
+});
