@@ -1,0 +1,86 @@
+/**
+ * 責務: 1回の攻防の計算の組み立て（攻防の前の敵の抽選（攻撃の直後の回復・札の燃やし）、計算の入力（ゲージ・城・敵と、仕組みごとの入力の表）、`computeBattle` の呼び出し、攻防の後の敵の状態（仕組みごとの表））。
+ * ゲームの状態は読むだけで書き換えず、計算の結果と敵の状態に入れる値を返す。渡された乱数（`game.random`）だけを使う（ルール層）。
+ */
+
+import { enemySpecOf } from './enemyTypes.js';
+import { rollAttackHeal } from './enemyBehaviors.js';
+import { planActionBurns } from './cardBurn.js';
+import { computeBattle } from './battle.js';
+import { battlePartsOf } from './enemyParts.js';
+import { raiseTroopsOf } from './enemyRaise.js';
+import { stockAfterBattle } from './enemyStock.js';
+import { siegeBattleInput, siegeAfterBattle } from './enemySiege.js';
+
+/**
+ * 1回の攻防の計算の結果と、攻防の後に `game.enemy` へ入れる値。
+ * @typedef {Object} EnemyBattleOutcome
+ * @property {import('./battle.js').BattleCalc} calc `computeBattle` の結果
+ * @property {{ hp: number, parts: *, minions: number, defenseStock: number, siege: import('./enemySiege.js').SiegeState|null }} enemy 攻防の後の敵の状態（`game.enemy` に入れる値）
+ */
+
+/**
+ * 攻防の計算の入力のうち、仕組みごとの分の表。各行 `{ key, input }` の `key` は `BattleInput` の項目名、`input` は `(game, spec, intent) => 値`。
+ * どの行も乱数を呼ばない。
+ * 行: 1. `enemyParts`（親子の HP と当たる順。`battlePartsOf`）／2. `minions`（予告の子の数）／3. `split`（設定の `split`）／4. `raise`（亡者の自軍の兵。`raiseTroopsOf`）／5. `siege`（攻城兵器。`siegeBattleInput`）。
+ * @type {ReadonlyArray<Readonly<{ key: string, input: (game: import('./Game.js').Game, spec: object, intent: import('./combatants.js').EnemyIntent) => unknown }>>}
+ */
+const BATTLE_INPUTS = Object.freeze([
+  Object.freeze({ key: 'enemyParts', input: (game, spec, intent) => battlePartsOf(spec, game.enemy.parts, intent.kind) }),
+  Object.freeze({ key: 'minions', input: (game, spec, intent) => intent.minions ?? 0 }),
+  Object.freeze({ key: 'split', input: (game, spec) => spec.split ?? null }),
+  Object.freeze({ key: 'raise', input: (game, spec) => raiseTroopsOf(spec, game.gauges, game.elites) }),
+  Object.freeze({
+    key: 'siege',
+    input: (game, spec) => siegeBattleInput(spec, game.enemy.siege ?? null, game.battleTurn, game.config.rage),
+  }),
+]);
+
+/**
+ * 攻防の後の敵の状態のうち、仕組みごとの分の表。各行 `{ key, after }` の `key` は `game.enemy` の項目名、`after` は `(game, spec, intent, calc) => 値`。
+ * 書いた順に通し、どの行も攻防の前の `game.enemy` を読む（`game` は書き換えない）。攻防の後の HP（`hp`）は表の行ではなく必ず入れる。
+ * 行: 1. `parts`（親子の HP）／2. `minions`（死んだ兵が次の子の数）／3. `defenseStock`（残った防御の溜め。`stockAfterBattle`）／4. `siege`（攻城兵器の状態。`siegeAfterBattle`。乱数を呼びうるのはこの行だけ）。
+ * @type {ReadonlyArray<Readonly<{ key: string, after: (game: import('./Game.js').Game, spec: object, intent: import('./combatants.js').EnemyIntent, calc: import('./battle.js').BattleCalc) => unknown }>>}
+ */
+const AFTER_BATTLE = Object.freeze([
+  Object.freeze({ key: 'parts', after: (game, spec, intent, calc) => calc.enemyParts }),
+  Object.freeze({ key: 'minions', after: (game, spec, intent, calc) => calc.minions }),
+  Object.freeze({
+    key: 'defenseStock',
+    after: (game, spec, intent, calc) => stockAfterBattle(spec, intent, calc.events, calc.enemyDefeated),
+  }),
+  Object.freeze({
+    key: 'siege',
+    after: (game, spec, intent, calc) => siegeAfterBattle(spec, game.enemy.siege ?? null, calc, game.random),
+  }),
+]);
+
+/**
+ * 1回の攻防を計算する（条件 `canResolveBattle` は呼ぶ側が確かめる）。`game` は書き換えない。
+ * 乱数は 攻撃の直後の回復の抽選 → 燃やす枚数 → 燃やす列 → （計算の後）兵器の次の抽選 の順に呼ぶ。
+ * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
+ * @returns {EnemyBattleOutcome} 計算の結果と、攻防の後に `game.enemy` へ入れる値（城の HP と札の燃やしの反映は呼ぶ側）
+ */
+export function resolveEnemyBattle(game) {
+  const intent = game.enemy.intent;
+  const spec = enemySpecOf(game.config, game.enemy.typeId);
+  const enemyHeal = rollAttackHeal(spec.behavior, intent, game.random);
+  const burns = planActionBurns(intent, game.columns, game.random);
+  const input = {
+    attack: game.gauges.attack ?? 0,
+    defense: game.gauges.defense ?? 0,
+    heal: game.gauges.heal ?? 0,
+    enemyAction: { kind: intent.kind, amount: intent.amount, defense: intent.defense },
+    castleHp: game.castle.hp,
+    castleMaxHp: game.castle.maxHp,
+    enemyHp: game.enemy.hp,
+    enemyMaxHp: game.enemy.maxHp,
+    enemyHeal,
+    burns,
+  };
+  for (const row of BATTLE_INPUTS) input[row.key] = row.input(game, spec, intent);
+  const calc = computeBattle(input);
+  const enemy = { hp: calc.enemyHp };
+  for (const row of AFTER_BATTLE) enemy[row.key] = row.after(game, spec, intent, calc);
+  return { calc, enemy };
+}

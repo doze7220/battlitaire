@@ -1,7 +1,6 @@
 /**
- * 責務: ゲーム全体の状態（山札・捨て札・列・手札・ゲージ・行動回数・フェーズと段階・城・敵）の保持と、
- * 問い合わせ・操作（置く・捨てる・放つ・手札に入れる・手札から置く・束を移す・攻防・次のフェーズ）の提供。印の列の束をひとりでに放つ。
- * ステージの番号・今の敵・今の戦闘の記録とスコア（結果の記録）・取った強化と3択の段階・この戦闘の間の行動の足し分・ゲージごとの精鋭の数と上振れを持ち（親子の敵は親と子の HP を攻防に渡し、子を持つ敵は子の数を攻防に渡し、亡者の敵は自軍の兵の人数と精鋭を攻防に渡す）、放つ計算とターンの始まりの行動に強化の足し分を渡す。敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js` に任せ、返った値を状態に入れる。攻防では札の燃やしを反映し、攻城兵器を持つ敵は攻防に兵器を渡して結果を兵器の状態に入れる。ターンをまたいで防御を持ち越す敵は、攻防の後に残った溜めを次の予告に渡す。操作は「何が起きたか」を返す。
+ * 責務: ゲーム全体の状態（山札・捨て札・列・手札・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭）の保持と、問い合わせ・操作（置く・捨てる・放つ・手札に入れる・手札から置く・束を移す・印の列をひとりでに放つ・攻防・次のフェーズ）の提供。
+ * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。
  */
 
 import { RULES } from './config.js';
@@ -13,19 +12,13 @@ import { activeMark, settleMark, marksRelease } from './columnMarks.js';
 import { cardBonusOf, releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
 import { createCastle, createEnemy } from './combatants.js';
-import {
-  behaviorCountdown,
-  rollAttackHeal,
-} from './enemyBehaviors.js';
+import { behaviorCountdown } from './enemyBehaviors.js';
 import { planEnemyTurn, enemyIntentOf } from './enemyTurn.js';
-import { planActionBurns, applyBurns } from './cardBurn.js';
+import { resolveEnemyBattle } from './enemyBattle.js';
+import { applyBurns } from './cardBurn.js';
 import { enemySpecOf } from './enemyTypes.js';
-import { battlePartsOf } from './enemyParts.js';
 import { enemyTypeIdOfStage } from './stageOrder.js';
-import { computeBattle } from './battle.js';
-import { stockAfterBattle } from './enemyStock.js';
-import { raiseTroopsOf } from './enemyRaise.js';
-import { siegeBattleInput, siegeAfterBattle, siegeEngineView } from './enemySiege.js';
+import { siegeEngineView } from './enemySiege.js';
 import { rageStatusOf } from './enemyRage.js';
 import { stageBonusOf } from './stageBonus.js';
 import { unitPointsOf } from './unitPoints.js';
@@ -647,41 +640,17 @@ export class Game {
    * 攻防を計算し、城・敵の HP と段階を更新する。条件を満たさなければ何もしない。
    * 決着しなければ段階は 'result'、決着したら 'over' になる（敵を倒しただけなら 'result'）。
    * 敵は入れ替えない（入れ替わりは次のフェーズの頭）。行動の `burn` があれば列の札を燃やして捨て札へ移す。
-   * 設定に `raise` がある敵（亡者）には、盾・剣の兵の人数と精鋭（`raiseTroopsOf`）を攻防に渡し、死んだ兵の人数を次のターンの子の数にする。
-   * 防御を持ち越す敵（`carryDefense`）は、攻防の後に残った防御（`stockAfterBattle`）を `enemy.defenseStock` に入れる（持ち越さない敵は 0）。
-   * 攻城兵器があれば攻防に渡し（`siegeBattleInput`）、攻防の後の兵器の状態を `enemy.siege` に入れる（`siegeAfterBattle`。壊れた・撃った兵器が消えたときだけ次の兵器までのターンの抽選で乱数 1 回）。
+   * 攻防の計算と攻防の後の敵の状態（亡者の兵・持ち越す防御の溜め・攻城兵器・親子の HP など）は `enemyBattle.js` の `resolveEnemyBattle` に任せ、返った値を城・敵の状態に入れる。
    * @returns {BattleResult|null} 結果。攻防に入れなければ `null`
    */
   resolveBattle() {
     if (!this.canResolveBattle()) return null;
     const enemyAction = this.enemy.intent;
     const spec = enemySpecOf(this.config, this.enemy.typeId);
-    const enemyHeal = rollAttackHeal(spec.behavior, enemyAction, this.random);
-    const burns = planActionBurns(enemyAction, this.columns, this.random);
     const attack = this.gauges.attack ?? 0;
-    const calc = computeBattle({
-      attack,
-      defense: this.gauges.defense ?? 0,
-      heal: this.gauges.heal ?? 0,
-      enemyAction: { kind: enemyAction.kind, amount: enemyAction.amount, defense: enemyAction.defense },
-      castleHp: this.castle.hp,
-      castleMaxHp: this.castle.maxHp,
-      enemyHp: this.enemy.hp,
-      enemyMaxHp: this.enemy.maxHp,
-      enemyHeal,
-      burns,
-      enemyParts: battlePartsOf(spec, this.enemy.parts, enemyAction.kind),
-      minions: enemyAction.minions ?? 0,
-      split: spec.split ?? null,
-      raise: raiseTroopsOf(spec, this.gauges, this.elites),
-      siege: siegeBattleInput(spec, this.enemy.siege ?? null, this.battleTurn, this.config.rage),
-    });
+    const { calc, enemy } = resolveEnemyBattle(this);
     this.castle.hp = calc.castleHp;
-    this.enemy.hp = calc.enemyHp;
-    this.enemy.parts = calc.enemyParts;
-    this.enemy.minions = calc.minions;
-    this.enemy.defenseStock = stockAfterBattle(spec, enemyAction, calc.events, calc.enemyDefeated);
-    this.enemy.siege = siegeAfterBattle(spec, this.enemy.siege ?? null, calc, this.random);
+    Object.assign(this.enemy, enemy);
     this.stats = tallyBattle(this.stats, calc.events, attack);
     this.battleRecord = recordBattle(this.battleRecord, calc.events);
     let defeat = null;
