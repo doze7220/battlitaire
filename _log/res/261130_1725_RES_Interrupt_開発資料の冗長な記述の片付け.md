@@ -756,7 +756,7 @@
     *   **作業内容** :
         *   振り分けの表で `T9` の行（B30e・B31c の `battleDirector.js`・C35d の `troopJitter.js`・C35h・C36f の `battleDirector.js`・C40q の `troopRoster.js`・D10a の `battleTimeline.js`・D10b〜D10d・D10e（音を除く）・D10h のうち T9 の分・D10m の `battleCues.js`・D10o・D12b〜D12f のうち T9 の分・D13i・E-L340・E-L341・E-L355〜E-L359・E-L361〜E-L365）を突き合わせ、書いてないものだけを書き足す。`enemyShows.js`・`battleAnimConfig.js` は変えない。`battleTimeline.js` の先頭の「きっかけの時刻の式はここだけ」の文言は変えない（C37g はタスク10が要件3として挙げる）。
         *   構文チェックを行い、タスク9の欄に記載する。
-*   [ ] タスク10: コメントを移す（演出の攻防のうち、敵の体・攻撃・子・亡者・兵器・エフェクト）
+*   [x] タスク10: コメントを移す（演出の攻防のうち、敵の体・攻撃・子・亡者・兵器・エフェクト）
     *   **対象ファイル** :
         *   `./js/anim/enemyBody.js`・`enemyAttacks.js`・`dashSteps.js`・`figureDash.js`・`figureDent.js`・`minionShow.js`・`raiseShow.js`・`siegeShow.js`・`burnTrack.js`・`hitMarks.js`・`hitStop.js`・`impactFx.js`・`chargeShow.js`・`stageFx.js`・`battleFx.js`・`battleSteps.js` : 更新（コメントだけ）
     *   **作業内容** :
@@ -1371,7 +1371,52 @@
 
 ### タスク10: コメントを移す（演出の攻防のうち、敵の体・攻撃・子・亡者・兵器・エフェクト）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   変更したファイルは `js/anim/battleSteps.js`・`dashSteps.js`・`raiseShow.js` の3つ（コメントの行の追加と、既存の行の末尾への付け足しだけ。空行は足していない。実行される行は変えていない）。`minionShow.js`・`impactFx.js`・`enemyBody.js`・`enemyAttacks.js`・`figureDash.js`・`figureDent.js`・`siegeShow.js`・`burnTrack.js`・`hitMarks.js`・`hitStop.js`・`chargeShow.js`・`stageFx.js`・`battleFx.js` は、書き足すものがなく変えていない（`enemyShows.js`・`battleAnimConfig.js` も変えていない）。
+    *   構文チェック: `node --input-type=module --check < <ファイル>` を変更した3ファイル（と、修正で戻した `minionShow.js`・`impactFx.js`）で実行し、すべてエラーなし。`git diff --stat -- js/` は 3 ファイル・追加 6 行・削除 2 行（削除2行は既存の行の末尾へ付け足した行の書き換え。`battleSteps.js` の `enemyGuards`・`parallel`）。
+
+    | 振り分けの表の行 | 結果 |
+    | --- | --- |
+    | C35d（`minionShow.js`） | もとから: `minionShow.js` の `minionAttackSteps`（盾の兵との相打ち・城への当たり・子が 0 なら段を作らない）・`marchMinions`・`hatchMinions`（敵の足元から待つ場所へ跳ぶ・`minionHatchMs`）。書き足した: `battleSteps.js` の `buildBattleSteps`（子の段は敵自身の打撃の段より先）。もとから: `battle.js` の `BattleEvent`（`minionSpawn` は `enemyDamage` の直後）。`troopJitter.js` は T9 |
+    | C35g（`raiseShow.js`） | もとから: `raiseShow.js` の先頭（その場で消えて同じ位置から歩く）・`RAISE_VICTIMS`・`watchRaise`・`raiseFallen`（時刻の順・同じ時刻は写しの並びの順・`raiseWalkMs`）。もとから: `battleTimeline.js` の `BuildState.riseEnd`（演出の終わりに含める）・`minionShow.js` の `minionAttackSteps`（10・12 行）・`raiseShow.js` の先頭（亡者（子））。攻撃の始まりの音は鳴らさないのは `soundCues.js` の `ENEMY_ATTACK_SE`（T14） |
+    | C35i | 書き足した: `raiseShow.js` の `raiseFallen`（DEBUG でターンの途中に精鋭の能力を変えたときだけ、演出の亡者の数とルール層の数がずれうる・次のターンの待つ亡者の数はルール層の数）。もとから: 同ファイルの先頭（人数は出来事の項目の写し・ルールの数え直しはしない）・`raiseFallen`（Error にしない） |
+    | C35j | 要件3へ（下の表） |
+    | C36f（`enemyBody.js`） | もとから: `enemyBody.js` の `EnemyBody`（`shieldMax`・`shieldDrops`）・`hitEnemyShield`（印の上限・当たった時刻の記録）・`shieldCountAt`（数字の残りの数）。`BattleLook.shieldCount` は T9（`battleDirector.js`）。`shieldMax`・体当たりの `dashStraight`・`heavy`・`charge` は要件4（消すだけ） |
+    | C37f（`siegeShow.js`・`battleSteps.js`） | もとから: `siegeShow.js` の先頭・`SiegeBody`・`siegeStepsOf`・`addSiegeHit`（当たるたびに HP の表示値が減る・`breaks` で崩れる）・`addSiegeFire`（着いた時刻にヒットマーク）・`sampleSiege`（傾いて沈み薄くなる）、`battleSteps.js` の `BattleSnapshot.siege`（`game.siegeEngine()`）・`buildBattleSteps`（兵器の出来事は `siegeStepsOf`）、`battleTimeline.js` の `addEnemyHit`（倒すと兵器も崩れる）・`addSiegeFireStep`（着いた時刻から城の HP が減る）、`battle.js` の出来事の順序（修理の後に撃つ）、`soundCues.js` の表（`siegeFire` は `giantAttack`）。`siegeArrival.js` は T8。式のずれ（C37g）は要件3へ（下の表） |
+    | C37g | 要件3へ（下の表。`battleTimeline.js`・`siegeShow.js` の両方の分をまとめて挙げる） |
+    | C37h | 要件3へ（下の表） |
+    | D10h（T10 の分。`enemyBody.js`・`enemyAttacks.js`・`battleSteps.js`・`dashSteps.js`） | 書き足した: `battleSteps.js` の `BattleStep`（`form` は守りを出す敵だけ・敵の攻撃があれば攻撃の側と同時で攻撃の量が 0 なら守りだけ）・`dashSteps.js` の `insertDashSteps`（打撃・自軍の突撃・修理は駆け寄り・戻りが終わった後に始まる）。もとから: `enemyBody.js` の `BODY_SETUPS`・`BODY_HITS`・`hitEnemyBody`（群れは1体のポイントで消し合い・体は傷つき使い切ると落ちる・当たる先 `part` ごと・`isEnemyFigureDown`・`partHp`）・`createEnemyBody`（シールドは防御の量の数）・`BattleStep.part`、`enemyAttacks.js` の `enterEnemyTroops`・`ENTRANCES`（守りの群れは攻撃の後ろから跳ねて現れる）・`strikeTroops`（ヒットマークと防御の兵が弾かれる）、`dashSteps.js` の `insertDashSteps`（`dash`・`dashBack`・城が落ちるときは戻らない）、`battle.js` の出来事の順序（剥がれた後の当たりがダメージ）。ポイントで消し合う・「-N」・守りの余りは T9 |
+    | D10k | 書き足した: `battleSteps.js` の `buildBattleSteps`（敵の攻撃の段がなければ札が燃える段は城の被害の後）。もとから: `battleSteps.js` の先頭・`BattleStep.parallel`（敵の攻撃の段と同時）、`burnTrack.js` の先頭・`burnCardOffsets`・`BurnBoardLook`（1枚ずつ・赤く明滅・札の上の炎の大きさ・捨て札へ飛ぶ） |
+    | D10l（`enemyBody.js`・`figureDent.js`） | もとから: `enemyBody.js` の `defeatEnemyBody`・`EnemyBody`（`hitX`・`shieldHitX`・`dents`・`maxHp`）・`createEnemyBody`（シールドの並べ先は攻防の前の HP の倍率）・`hitEnemyBody`（シールドに当たった兵は `dents` に記録しない）、`figureDent.js` の先頭・`dentAmount`（倒れ始めの手前で戻る）・`applyDent`、`troopRoster.js` の `finishTroops`（使われなかった兵は城へ帰る）。縮みは `figureScale.js`（T12）。「落ちるもの・現れるもの・ヒットマークは戦闘の段の中だけに描く」はもとから: `battleShowView.js` の先頭・`battleStageView.js` の `drawTroopLayer` |
+    | D10p（`js/anim/` の分） | もとから: `impactFx.js` の `ImpactPopLook`（`enemyDamage`・`castleDamage` の当たり。HP が減らない当たりでは「-N」は出ない）、`hitStop.js` の先頭・`createHitStops`（同じ時刻は1回・段ごとの上限・大きな一撃は長い・`stopScale`・修理の当たりでは止まらない）・`showTimeAt`、`impactFx.js` の先頭・`ImpactFx`（白い光・粒・修理の粒）・`ImpactSparkLook`、`stageFx.js` の先頭・`StageFx`（揺れ・暗さ・撃つ瞬間の光）、`chargeShow.js` の先頭・`sampleChargePose`（後ろへ反る・膨らむ）、`troopSwarm.js` の `applyChargePose`（狼の群れ）、`battleFx.js` の先頭・`battleFxEnd`、`battleTimeline.js` の `BattleTimeline.endTime`（演出の終わりはエフェクトが消える時刻を含む）。ための段が音なしなのはもとから: `battleTimeline.js` の `addCharge`（きっかけの時刻はない）・`soundCues.js` の `playBattleCueSe`（対応表にない種類は鳴らさない）。揺れない範囲は `battleShowView.js`（T12）、呼吸は T8、踏み込みの加速は T9 |
+    | D12b（`battleSteps.js`） | もとから: `battleSteps.js` の `BattleSnapshot.elites`（`game.eliteBoost()` の写し）。並びと引き継ぎは T9 |
+    | D12d（`enemyBody.js`） | もとから: `enemyBody.js` の `hitEnemyShield`・`hitEnemyBody`（`TroopHit[]`・精鋭は1回で自分のポイントを使う・`strikes` に足す）・`BODY_HITS`、`troopRoster.js` の `EnemyStrike`・`TroopRoster.strikes`・`chargePoints`。「-N」は T9（`impactLog.js`） |
+    | D12e（`enemyAttacks.js`） | もとから: `enemyAttacks.js` の先頭・`strikeTroops`（`spendFront`・精鋭は一部だけ使われて傷ついて残りうる・ヒットマークは打たれた兵のいまの位置の体の中心）。盾の精鋭・ハンマーの精鋭・`addHeal` は T9 |
+    | E-L343 | もとから: `battleSteps.js` の先頭・`BattleSnapshot`・`BattleStep`（`kind`・`from`・`to`・`style`・`heavy`・`raised`・`pairs`）・`buildBattleSteps`・`enemyShows.js` の `AttackShow`・`DefenseShow`（`blockStep`・`unit`）・`battle.js` の `BattleEvent`（`minionSpawn` は `enemyDamage` の直後）。書き足した: `BattleStep`（`enemyGuards`・`parallel`）・`buildBattleSteps`（`charge` の段・燃える段・子の段の順） |
+    | E-L345 | もとから: `enemyAttacks.js` の先頭・`ENTRANCES`・`enterEnemyTroops`（`bodyPoints.js` の `splitPoints`）・`strikeTimes`（式は1か所）・`strikeTroops`・`strikeCastle` |
+    | E-L346 | もとから: `enemyBody.js` の先頭・`EnemyBody`・`EnemyFigureLook`・`BODY_SETUPS`・`BODY_HITS`・`createEnemyBody`・`hitEnemyShield`・`shieldCountAt`・`hitEnemyBody`・`isEnemyFigureDown`・`defeatEnemyBody`・`enemyFigureFalling`・`enemyFigureFallAt`・`sampleEnemyFigure`、`figureScale.js` の先頭（縮んだ体の当たる位置・シールドの範囲） |
+    | E-L347 | もとから: `dashSteps.js` の先頭・`insertDashSteps` |
+    | E-L348 | もとから: `minionShow.js` の先頭・`minionAttackSteps`・`placeWaitingMinions`・`checkWaitingMinions`・`marchMinions`・`hatchMinions`（配置は引数で受け `campBands.minion` で確かめる・`raised` の写し） |
+    | E-L349 | もとから: `raiseShow.js` の先頭・`RAISE_VICTIMS`・`watchRaise`・`raiseFallen` |
+    | E-L351 | もとから: `siegeShow.js` の先頭・`SiegeBody`・`createSiegeBody`・`sampleSiege`・`siegeBodyEnd`・`siegeStepsOf`・`addSiegeHit`・`addSiegeFire`。末尾の式のずれは C37g（要件3へ） |
+    | E-L352 | もとから: `figureDash.js` の先頭（行き先の式と進み方・跳ねの式はここだけ）・`DASH_TARGETS`・`dashForward`・`dashBack`・`sampleFigureDash`・`DASH_STYLES`（`battleAnimConfig.js`） |
+    | E-L353 | もとから: `figureDent.js` の先頭・`dentAmount`・`applyDent` |
+    | E-L354 | もとから: `hitMarks.js` の先頭・`HitMarkList`・`HitMarkSwarm` |
+    | E-L360 | もとから: `burnTrack.js` の先頭・`burnCardOffsets`（時刻の式は1か所）・`BurnBoardLook`・`sampleBurnBoard` |
+    | E-L366 | もとから: `hitStop.js` の先頭・`createHitStops`（`stopScale`）・`showTimeAt` |
+    | E-L367 | もとから: `impactFx.js` の先頭（粒の散り方の式はここだけ）・`ImpactFx`・`ImpactPopLook`（`enemyDamage`・`castleDamage`）。もとから: `ImpactPopLook`（HP が減らない当たりでは出ない） |
+    | E-L368 | もとから: `chargeShow.js` の先頭・`chargeWindows`・`chargeLevel`・`sampleChargePose`、`troopSwarm.js` の `applyChargePose` |
+    | E-L369 | もとから: `stageFx.js` の先頭・`createStageFx`・`sampleStageFx` |
+    | E-L370 | もとから: `battleFx.js` の先頭・`BattleFx`・`battleFxEnd` |
+
+    **発注者に確かめる箇所**
+
+    | 振り分けの表の行 | 資料の今の文 | 移し先と書く文の案（または消す案） | 確かめる理由 |
+    | --- | --- | --- | --- |
+    | C35j | L113「ステージ 100 のネクロマンサーに盾を毎ターン 200 人出し続けると、同時に見える体は最大 521（名簿は 753）で、目安の 500 を超えるのはこの場合だけ（盾 80 人では 284、ステージ 30 の盾 200 人では 457）。」「盾を出し続けると亡者は「前のターンの盾の人数＋敵の防御」まで増え、その後は釣り合う（盾 200・ステージ 100 で最大 232。城で受けると 0 に戻る）。」「重さは試遊で見る。」 | 案: 書かずに消す（測定の事実で、守る側の関数・型がない。「重さは試遊で見る」は予定）。「亡者は前のターンの盾の人数＋敵の防御まで増える」は `raiseShow.js` の `raiseFallen` に書く案もある | 測定値（521・753・500・284・457・232）の移し先がなく、亡者の増え方（今の仕組みの事実）が混ざっている。書く・消すの判断が分かれる |
+    | C37h | L126「同時に見える体（群れ・敵の攻撃と守りの兵・自軍の兵・兵器 1）の最大は、ステージ 100 で、自軍が兵器を壊す量（剣 92・盾 122・修理 20）の攻防で 551、多めの量（×1.5）で 668、ステージ 30 で 242・296、ステージ 1 で 130・163。ゴブリンの軍勢（…ステージ 100）の 421・514 より多く、目安の 500 を約 1 割（見積もり量）〜約 3 割（多めの量）超える（発注者の判断待ち。群れの HP 166 と兵器を壊す剣の分が効く）。実機の重さは未測定で、試遊で見る。」 | 案: 書かずに消す（測定の事実・判断待ち・予定で、守る側の関数・型がない） | 「発注者の判断待ち」とある事実で、消すと判断待ちの事実が抜ける。発注者の判断が要る |
+    | C37g（`battleTimeline.js`・`siegeShow.js`） | L125「兵器に当たる段の長さときっかけの時刻を求める式は、`battleTimeline.js` の `dropEnemyHpByHits` と同じ形で `siegeShow.js` の `addSiegeHit` にもある。`battleTimeline.js` の先頭の責務の「きっかけの時刻の式はここだけ」の文言とはずれている」（E-L351・E-L362 の末尾も同じ） | 案: `siegeShow.js` の `addSiegeHit` のコメントに「兵器に当たる段の長さときっかけの時刻を求める式は、`battleTimeline.js` の `dropEnemyHpByHits` と同じ形でここにもある」と書き、`battleTimeline.js` の先頭の「きっかけの時刻の式はここだけ」を、兵器に当たる段を除く言い方に直す案。または式を1か所に寄せる（コメントだけの作業の外）。`siegeShow.js` の先頭の責務定義は変えない | 資料の記述と移し先の先頭の文言が食い違う（要件3の1つ目）。どちらの文を正とするか（先頭を直す・ずれを残す）を決める必要がある |
+
+    **修正**: 監査の指摘を直した。D10p（ための段の音なし）・D10l（描く場所）は、もとからある（`battleTimeline.js` の `addCharge`・`soundCues.js` の `playBattleCueSe`・`battleShowView.js` の先頭・`battleStageView.js` の `drawTroopLayer`）ため「発注者に確かめる箇所」から消した。`raiseShow.js` の「亡者の歩きは次の段と重なり…」、`battleSteps.js` の「生まれる子の段 `minionSpawn` は…」、`impactFx.js` の「HP が減らない当たりでは出ない」の付け足し、`minionShow.js` の「前のターンの亡者は…」を消して、`minionShow.js`・`impactFx.js` は元に戻した（`git diff` に出ない）。
 
 ### タスク11: コメントを移す（描画のスプライト・盤面の部品・ゲージ）
 *   **作業内容** :
@@ -1454,6 +1499,7 @@
     *   （タスク実行時に記入）
 
 ## 5. 懸念事項・要確認ポイント
+* **タスク10の目視確認**: `battleSteps.js` の `buildBattleSteps` の足した文は、`battle.js` の出来事の順序（子・城の被害・燃える・敵へのダメージ）に合わせて書いた（子が生まれる段の順は `battle.js` の `BattleEvent` にもとからある）。C35j・C37h は測定値のため書かず、C37g は 4章の「発注者に確かめる箇所」に挙げた。
 * **タスク9の目視確認**: `battleDirector.js` の `BattleDirector` の1行目に足した「見た目・HP・音のきっかけは演出の時計で答える（時間割の時刻は変えない）」は、`clock` フィールドの説明と一部重なる（決まりの言い方としてクラスの説明に置いた）。`troopRoster.js` の `rosterEndTimes` の「上振れ…下がらないため。」は直前の文を受ける理由として次の行に足した。`chargePoints` の精鋭の使い方の文は、`chargePairs`（守り）にも係るが、1か所（`chargePoints`）にだけ書いた。オーガの例（D10h）は4章の「発注者に確かめる箇所」に挙げた。
 * **タスク8の目視確認**: `troopBreath.js` の先頭に足した「群れの兵は名簿の `goblin`・`enemyGuard`・`enemy`」は、既存の文の「ゴブリン」の言い方と並ぶ（既存の文は変えていない）。`planningMotion.js` の `buildPlanningMotion` に足した「攻防の演出中の燃える札では詰め直しは起きない」は、`buildPlanningMotion` が段取りの操作の結果（`BoardScene.js` の呼び出し）だけを扱う点から書いた。D8d の「全部着くまで準備終了は出ない」と D11b の `BattleShowScene` の時計の渡し方は、呼ぶ側（T14）の受け持ちとして書かなかった。
 * **タスク7の目視確認**: `suspendData.js` の手順のブロック（C54）は、`FIELDS` の既存の説明（「状態が増えたらここへ1行足し、`SUSPEND_VERSION` を上げる」）と一部重なる（既存の文は変えない方針）。重なりを減らすなら、タスク17以降で `FIELDS` の説明を短くするか、ブロックの2行目を外す。`suspendData.js` の先頭の責務定義は説明の行を1行足して3行になった（長ければ分け方を見直す）。`debugRuleItems.js` の `RuleItem` に足した「効く時期の意味」は、識別子と呼び名の組を書かず、括弧の中身のある5つだけにした（`nextSiege` は既存の `@property timing` の括弧の説明と近い）。C36e（タスク6の確かめる箇所。中断データ）と同じ事実を、C51 として `suspendData.js` の `SuspendData` に書いた（タスク7）。

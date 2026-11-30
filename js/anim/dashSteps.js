@@ -13,6 +13,7 @@ const STRIKE_TARGETS = Object.freeze({
  * 打撃の段（`strikeBlock`・`strikeCastle`）の前に駆け寄りの段、最後の打撃の後に戻りの段を差し込んだ新しい並びを返す。
  * 防御の兵を倒しきって城も打つときは、城の打撃の前にもう一度駆け寄る（城の前まで詰める）。
  * 城が落ちたとき（`lost`）は戻りの段を入れない。打撃がなければ並びをそのまま返す。
+ * 打撃・自軍の突撃・修理は、駆け寄り・戻りが終わった後に始まる。
  * @param {import('./battleSteps.js').BattleStep[]} steps 段の並び（書き換えない）
  * @param {string} style 駆け寄りの見せ方の名前（`DASH_STYLES` の項目名）
  * @param {boolean} lost 城が落ちるか

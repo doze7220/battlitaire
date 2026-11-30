@@ -44,6 +44,7 @@ export function watchRaise(roster, step) {
  * 段の組み立ての後に呼び、写しの兵のうち終わり方が 'fall' に決まった兵を、終わり方の時刻の順（同じなら写しの並びの順）に count 人まで選び、
  * その場で消える終わり方に替え（`vanishTroopEnd`。時刻・位置・ポイントは同じ）、同じ時刻・同じ足元の位置から亡者（`minionBorn`）を1体ずつ出して
  * 待つ場所（陣地 `minion`）へ `raiseWalkMs` かけて歩かせる。倒れた兵が count より少なくても Error にしない（あるだけ変える）。
+ * DEBUG でターンの途中に精鋭の能力を変えたときだけ、演出の亡者の数とルール層の数がそのターンの攻防の演出の中でずれうる（次のターンの待つ亡者の数はルール層の数）。
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿
  * @param {RaiseWatch} watched `watchRaise` の戻り値
  * @param {number} count 亡者に変える人数（段の `raised`）
