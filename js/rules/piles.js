@@ -49,7 +49,7 @@ export function takeTop(deck) {
  * 空の山札ごとに、捨て札からその山札のスートのカードをすべて取り出して混ぜ、山札に入れる。
  * 捨て札に該当スートのカードがなければ補充は起きない。
  * @param {Deck[]} decks 山札（空のものに補充され、書き換わる）。
- * @param {import('./card.js').Card[]} discard 捨て札（取り出した分が取り除かれる）。
+ * @param {import('./card.js').Card[]} discard 捨て札（`Game.js` が作る1つの山。取り出した分が取り除かれる）。
  * @param {() => number} random `[0, 1)` の値を返す乱数の関数。
  * @returns {Refill[]} 補充が起きた山札ごとの記録。
  */

@@ -1,6 +1,6 @@
 /**
  * 責務: 列のカードから「放ったときのゲージの加算量」を求める純粋な計算（状態は変えない。強化の足し分を受ける）。
- * 同じスートが続く区切りごとに足す量と加算量を出し、4スートそろい（全スート）の足す量も求める。束の補正の式もここに置く。
+ * 同じスートが続く区切りごとに足す量と加算量を出し、4スートそろい（全スート）の足す量も求める。束の補正の式もここに置く（式は `scaledReleaseBonus`・`bundleBonus` の1か所）。
  */
 
 /**
@@ -26,7 +26,7 @@
 /**
  * 4スートそろい（放った列に全スートが1枚以上ある）の加算。
  * @typedef {Object} AllSuitsBonus
- * @property {number} amount 各ゲージに足す量
+ * @property {number} amount 各ゲージに足す量（設定の `allSuitsBonus` + 足し分。1回の放つで1度だけ足す）
  * @property {Array<{ suit: string, gauge: string }>} parts 足すスートと加算先のゲージ（`config.suits` の順）
  */
 

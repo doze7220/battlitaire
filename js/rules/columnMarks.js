@@ -2,6 +2,16 @@
  * 責務: 列の印（敵が予告で列に付ける印。予告の任意の項目 `mark`）の種類の表・印を付ける列の選び方・今出ている印・印を済みにすること・
  * ひとりでに放つ印かの判定・中断データの印の形の確かめ（純粋関数。ルール層）。乱数は呼ばない。放つ計算は release.js の computeRelease をそのまま使う。
  */
+/**
+ * 足すときに書き足す所（列の印の種類）:
+ * - 列に印を付ける敵を足すときは、行動の決まりで、行動に印の求め（`mark: { kind }`）を付ける（`js/rules/enemyActions.js` の `confusedAction` の要領）。
+ * - 印の列を付けるのは `js/rules/enemyTurn.js` の `INTENT_ADDITIONS` の3行目（印の列。`withMarkColumn`）。
+ * - 新しい印の種類は、`js/rules/columnMarks.js` の `MARK_KINDS` に1行（ルール上の効き目。今は `releases` だけ）。
+ *   - ひとりでに放つ操作の本体は `js/rules/Game.js` の `releaseMarked`・`canReleaseMarked`（`marksRelease` で表から引く）、盤面の流れ `js/scenes/boardFlow.js` の `'mark'`、`js/scenes/BoardScene.js` の `releaseMarked`。ひとりでに放つ印の種類を足すだけなら、これらへの書き足しは要らない。
+ *   - 別の効き目の操作を足すなら、`Game` に問い合わせ・操作を足し、`canResolveBattle` の条件を見直すほか、`js/scenes/boardFlow.js` と `js/scenes/BoardScene.js` も見直す。
+ * - `js/view/markLooks.js` の `MARK_LOOKS` に1行（色・印の絵）。
+ * - 印の列の選び方を変えるときは `pickMarkColumn`。
+ */
 
 import { computeRelease } from './release.js';
 
@@ -10,7 +20,7 @@ export const CONFUSE_MARK = 'confuse';
 
 /**
  * 印の種類 → ルール上の効き目の表。`releases` は、行動を使い切った後・攻防の前に、印の列の束をひとりでに放つか。
- * 別の印はここへ1行足す。
+ * 別の印はここへ1行足す。表にない種類は、ルール層は印として扱わない（`isColumnMarkShape` が偽）。見た目は `js/view/markLooks.js` の `MARK_LOOKS`。
  * @type {Readonly<Object<string, Readonly<{ releases: boolean }>>>}
  */
 export const MARK_KINDS = Object.freeze({
@@ -24,7 +34,7 @@ export const MARK_KINDS = Object.freeze({
  */
 
 /**
- * 予告の列の印。
+ * 予告の列の印。予告はターンの始めに1回決まり、ターンの間は印の列も変わらない（置く・捨てる・束を移す・別の列を放つ・印の列を自分で放つ、のどれをしても同じ）。
  * @typedef {Object} ColumnMark
  * @property {string} kind 印の種類（`MARK_KINDS` のキー）
  * @property {number} column 印の列の番号（0 から）
@@ -32,7 +42,7 @@ export const MARK_KINDS = Object.freeze({
  */
 
 /**
- * 印を付ける列を選ぶ（乱数は呼ばない）。束の枚数が多い列 → 束の数値の合計（放つ計算の区切りの `sum` の合計。札の数字 + 札の +◯）が高い列 → 左の列 の順。全部空なら 0。
+ * 印を付ける列を選ぶ（乱数は呼ばない）。束の枚数が多い列 → 束の数値の合計（放つ計算の区切りの `sum` の合計。札の数字 + 札の +◯。束の補正は入らない）が高い列 → 左の列 の順。全部空なら 0。
  * @param {import('./card.js').Card[][]} columns 列（`[0]` が一番下）
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定
  * @param {import('./release.js').ReleaseBoost} boost 放つ計算の足し分（`releaseBoostOf` の値）
@@ -55,7 +65,7 @@ export function pickMarkColumn(columns, config, boost) {
 }
 
 /**
- * 予告が印の求めを持てば、列を選んで列の印（`ColumnMark`）にした新しい予告を返す。持たなければ同じ予告を返す（元の予告は書き換えない）。
+ * 予告が印の求めを持てば、列を選んで列の印（`ColumnMark`）にした新しい予告を返す。持たなければ同じ予告を返す（元の予告は書き換えない。印の求めがなければ `mark` のキー自体を持たない）。
  * @param {Object} intent 印の求め `MarkRequest` を持ちうる途中の予告（`createIntent` の戻り値。`mark` は求めのまま）
  * @param {import('./card.js').Card[][]} columns 列
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定

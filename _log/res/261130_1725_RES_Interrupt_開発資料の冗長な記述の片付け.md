@@ -704,7 +704,7 @@
         *   先頭の責務定義（今の1行）の直後に（空行を挟まずに）、手順のブロック「足すときに書き足す所（敵の種類）」「足すときに書き足す所（強化の種類）」「足すときに書き足す所（点の項目）」を置く（形は要件2）。敵の種類のブロックは、ルール層・★の種類・音・遊び方・親と子・子・亡者・溜め・兵器の段に分け、要件4のファイルへの書き足し（C38c2・C38e・C38f・C38i2・C38j2・C38k2・C38l2・C38m2）は書かない。行動の決まりと印の種類は `enemyBehaviors.js`・`columnMarks.js` の手順のブロックを、効き方は `upgradeEffects.js` の手順のブロックを参照する形にする。
         *   設定の意味は `Rules`・各型（`EnemySpec` など）と `enemies`・`upgrades` の各行の JSDoc／行のコメントに書き足す（JSDoc スタイル）。
         *   構文チェックを行い、「4. 詳細作業内容」のタスク1の欄に行ごとの結果と「発注者に確かめる箇所」を記載する。
-*   [ ] タスク2: コメントを移す（ルール層の盤面・ゲーム全体・列の印）
+*   [x] タスク2: コメントを移す（ルール層の盤面・ゲーム全体・列の印）
     *   **対象ファイル** :
         *   `./js/rules/card.js`・`rng.js`・`shuffle.js`・`piles.js`・`columns.js`・`release.js`・`columnMarks.js`・`Game.js`・`phase.js`・`hand.js`・`planningResults.js` : 更新（コメントだけ）
     *   **作業内容** :
@@ -955,7 +955,65 @@
 
 ### タスク2: コメントを移す（ルール層の盤面・ゲーム全体・列の印）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   変更したファイルは `js/rules/` の `card.js`・`piles.js`・`columns.js`・`hand.js`・`release.js`・`columnMarks.js`・`planningResults.js`・`Game.js`（コメントの行の追加と、既存のコメントの行の文末・文中への書き足しのみ。実行される行・空行・字下げ・import は変えていない。`rng.js`・`shuffle.js`・`phase.js` は突き合わせの結果、書き足しなし）。
+    *   `columnMarks.js` の先頭の責務定義の直後（空行なし）に、手順のブロック「足すときに書き足す所（列の印の種類）」を置いた（`battleText.js` の `MARK_LABELS`・`MARK_CALL_LABELS` への書き足しは要件4なので書いていない。版の行は書いていない）。
+    *   修正（diff 監査の指摘）: 発注者に確かめる箇所の4件（C4・C38n・C40m・C9/C40h）のコメントを外し、追加の前の文に戻した（タスク17で採ったものを書き足す）。`advancePhase` の既存コメントの「。率 0 では乱数を呼ばない」を元の文言に戻し、足した行の「（率 0 では呼ばない）」を外した。C9 の「力こぶだけ持ち越す」の所を `config.js` の `keptGauges`（値）に直した。表（振り分け・確かめる箇所）を合わせて直した。変えた `piles.js`・`columnMarks.js`・`Game.js` の構文チェックは再度成功。
+    *   構文チェック: `card.js`・`piles.js`・`columns.js`・`hand.js`・`release.js`・`columnMarks.js`・`planningResults.js`・`Game.js` のすべてで `node --input-type=module --check < <ファイル>` は成功。
+
+    | 振り分けの表の行 | 結果 |
+    | --- | --- |
+    | C3 | 書き足した: `card.js` の `Card`（「特殊な効果は今は持たない」「配列やタプルではなくオブジェクト」）。ID・スート・数字はもとから |
+    | C4 | 要件3へ（書いていない。「見えるのは一番上のカードだけ（見える枚数は設定値）」は下の発注者に確かめる箇所）。`cards[0]` が一番上は `piles.js` の `Deck` にもとから |
+    | C5 | 書き足した: `Game.js` の `discard`（1つの山・入るもの）、`piles.js` の `refillEmptyDecks`（捨て札を作るのは `Game.js`）。尽きたらそのスートを混ぜて戻すのは `refillEmptyDecks` にもとから |
+    | C6 | 書き足した: `columns.js` の `createColumns`（長さに上限はない）。下から順・何でも置ける・ちょうど1つ下か一周・スートを問わないは `createColumns`・`canStack`・`canPlaceOn`・`StackConfig` にもとから。本数・一周の切り替えは設定の値 |
+    | C7 | 書き足した: `hand.js` の `Hand`（枠の数の決まり・行動1つで入れて置く・束には入らない）。後ろへ足す `growHand`・外した枠の札を返す `shrinkHand` は `hand.js` にもとから、外した枠の札を捨て札の後ろへ移すのは `upgradeEffects.js` の `handSlot`（T3）にもとから。フェーズをまたいで残るは `Game.js` の `hand` にもとから |
+    | C8c | 書き足した: `Game.js` の `phase`（総ターン数・`introPhase` は通しの `phase`）・`battleTurn`（画面の TURN の番号） |
+    | C9 | 書き足した: `release.js` の `AllSuitsBonus`（`allSuitsBonus` + 足し分・1回の放つで1度だけ）、（`releaseColumn` のゲージは兵のポイントの合計・金貨・自動兵士は精鋭にならない、は要件3へ（書いていない）。下の発注者に確かめる箇所）。ゲージの戻しは `phase.js`（「残すゲージ以外は0」）に、力こぶだけ持ち越すは `config.js` の `keptGauges`（値）に、自動兵士は `Game.js` の `advancePhase`・`autoTroopGains` に、`elites` の 0 戻しは `Game.js` の `elites` にもとから |
+    | C11d | 書き足した: `Game.js` の `stageNumber`（負けるまで続く・番号から決まる・Lv・最初は 1・倒した後の次のフェーズで 1 進める）。`seed` はもとから |
+    | C24b | 書き足した: `Game.js` の `enemyRage`（画面・BGM はこれを読むだけ） |
+    | C27 | 書き足した: `Game.js` の `battleTurn`（更新の仕方）。`phase`・行動回数と残り・段階・倒した後は3択を経ないと進めないは `Game.js` の各フィールドと `canStartNextPhase` にもとから |
+    | C30b | 書き足した: `Game.js` の `resolveBattle`（倒したときの点・保存より前・負けた敵の分は入らない・`defeat.score`）。`BattleResult` の `defeat` はもとから |
+    | C31b | 書き足した: `Game.js` の `battleRecord` |
+    | C37d | もとから: `Game.js` の `siegeEngine`（乱数を呼ばず状態も変えない・画面・演出・写しはこれだけを読む・兵器の値の中身）。威力の式・予告に入れない理由は `enemySiege.js` の `siegePowerOf`（T6） |
+    | C38n | 書き足した: `columnMarks.js` の先頭の手順のブロック「足すときに書き足す所（列の印の種類）」のうち版の行以外。「印の種類を足すだけでは版を上げない」の行は要件3へ（書いていない。「版 10 で `mark` を足したので」は経緯として書かない） |
+    | C39a | もとから: `columnMarks.js` の先頭の責務定義 |
+    | C39b | 書き足した: `columnMarks.js` の `ColumnMark`（ターンの始めに1回決まり、ターンの間は変わらない）・`withMarkColumn`（印の求めがなければ `mark` のキーを持たない）。`mark` の形・`MarkRequest`・`createIntent` の後はもとから。`INTENT_ADDITIONS` の3行目は `enemyTurn.js`（T6）にもとから |
+    | C39c | 書き足した: `columnMarks.js` の `pickMarkColumn`（束の補正は入らない）。枚数 → 数値の合計 → 左・全部空なら 0・乱数なしはもとから |
+    | C39d | 書き足した: `columnMarks.js` の `MARK_KINDS`（表にない種類はルール層は印として扱わない）。画面の `MARK_LOOKS` は T11 |
+    | C39e | 書き足した: `Game.js` の `releaseMarked`（自分で放っても済みにならない）・`columnMark`（`settled` は含まない・済みなら `null`）。同じ本体・行動を使わない・空振り・済むまで `canResolveBattle` が偽・`canReleaseMarked` の条件はもとから。呼ぶ時は `boardFlow.js`（T14） |
+    | C40c | 書き足した: `Game.js` の `upgradeOffer`（選ぶと `null` に戻る）。形・`next` は `offerUpgrades` の `next` と `upgradeOffer.js`（T3）にもとから |
+    | C40h | 書き足した: `Game.js` の `eliteStatus`（山札の角・「強化」タブが読む）・`eliteBoost`（演出が読む）。`releaseColumn` の中の順は要件3へ（書いていない）。`drawElites` の乱数の順・`clearEliteOf` は T3・T7、確率 0 では呼ばない・0 に戻る時・結果の `elites` は `Game.js`・`planningResults.js` にもとから |
+    | C40j | もとから: `Game.js` の `cardBonus`（書き換えず・どこにあっても）。置けるかと束の補正の枚数は変えないは `upgradeBoosts.js` の `cardBonusOf`（T3）の受け持ち |
+    | C40k | もとから: `release.js` の `ReleaseBoost`・`ReleaseSegment`・`NO_RELEASE_BOOST`・`scaledReleaseBonus`・`bundleBonus`。式は1か所は先頭の責務定義に書き足した |
+    | C40l | 書き足した: `Game.js` の `advancePhase`（行動の数の式・発動の抽選・保存より前に決まる）。`NextPhaseResult` の `battleActions`・`chanceActions` はもとから。`turnUpgradeActions` は T3 |
+    | C40m | 要件3へ（書いていない。`Game.js` の `battleActionBonus` の「取ると入る・重ねて取っても増えない・中断データの項目」）。`beginUpgradeChoice` で 0・新しい `Game` で 0 はもとから |
+    | C40n | もとから: `Game.js` の `actionUpgradeStatus` |
+    | C40r | 書き足した: `Game.js` の `upgradePreview`（文字の側で足し算しない）・`repairPreview`（参照）。`beginUpgradeChoice`・`chooseUpgrade` はもとから |
+    | C43 | もとから: `piles.js` の `Deck`・`columns.js` の `createColumns` |
+    | C44a | 書き足した: `Game.js` の constructor（ルール層は `rng` と `seed` だけを使い `Math.random`・日付を読まない・プレイ用の乱数の用途・再開のときの作り直し）。`Rng`・sfc32・`next()`・`state()`・`setState` は `rng.js`、`this.rng`・`this.random = rng.next` は `Game.js` のフィールドにもとから。`newPlayRng` は T14 |
+    | C45 | 書き足した: `planningResults.js` の `PlanningResult`（何が起きたかを返す・演出はこの結果を見て動く）。内訳・`allSuits`・`elites`・`gains` は人数・`MarkReleaseResult` の形・空振りは `null` は `ReleaseResult`・`MarkReleaseResult` に、放つ印がなければ `null` は `Game.js` の `releaseMarked` にもとから |
+    | D7b | 書き足した: `Game.js` の `advancePhase`（倒した後は3択で選んだ後に次のステージへの入れ替えを予告の前に行う）・`stageNumber`（最初はステージ 1）。`battleTurn` を予告の前に更新するは C27 の `battleTurn` |
+    | E-L267 | もとから: `card.js` の先頭の責務定義 |
+    | E-L268 | もとから: `rng.js` の先頭の責務定義と各関数・型（`rngStateOfSeed`・`isRngState`・`createRng`・`Rng`・`RngState`） |
+    | E-L270 | もとから: `shuffle.js` の先頭の責務定義 |
+    | E-L271 | 書き足した: `piles.js` の `refillEmptyDecks`（捨て札を作るのは `Game.js`）。ほかはもとから |
+    | E-L272 | もとから: `columns.js` の先頭の責務定義 |
+    | E-L273 | 書き足した: `release.js` の先頭の責務定義（式は `scaledReleaseBonus`・`bundleBonus` の1か所）。ほかはもとから |
+    | E-L274 | 書き足した: `columnMarks.js`（C38n〜C39d のとおり）。名前の一覧・`import` は `release.js` だけはもとから |
+    | E-L275 | 書き足した: `Game.js` のクラス（敵の仕組みの呼び合わせは `Game.js` に書かない・敵の仕組みの表の置き場）・`enterStage`・`spawnEnemy`（呼ばれ方）・`intentOf`（組み立ては `enemyIntent.js`）・`outcome`（決着は負けだけ）・`upgrades`（強化で変わる値は `config` を書き換えず状態で持つ・負けると消える）・C8c〜C40r で書き足した所。状態・操作・問い合わせの一覧・`planIntent`・`resolveBattle` の任せ方・強化の操作・精鋭・`siegeEngine` は先頭の責務定義と各メソッドにもとから。「抽選を呼ぶ順・回数は乱数の替え前と同じ」は要件3へ |
+    | E-L321 | もとから: `phase.js` の先頭の責務定義 |
+    | E-L322 | もとから: `hand.js` の先頭の責務定義と `growHand`・`shrinkHand` |
+    | E-L323 | もとから: `planningResults.js` の先頭の責務定義・`ReleaseResult`・`MarkReleaseResult` |
+
+    **発注者に確かめる箇所**
+
+    | 振り分けの表の行 | 資料の今の文 | 移し先と書く文の案（または消す案） | 確かめる理由 |
+    | --- | --- | --- | --- |
+    | C4（L68） | 山札は「見えるのは一番上のカードだけ（見える枚数は設定値）」 | `piles.js` の `Deck` に、そのまま「見えるのは一番上のカードだけ（見える枚数は設定値）」と書く案 | 「一番上のカードだけ」と「見える枚数は設定値」が、読み方によって食い違って見える。元のままにしたので、どちらかに直すか |
+    | E-L275（L267〜L275 の表） | 「抽選を呼ぶ順・回数は乱数の替え前と同じ」 | 移さず消す案 | 乱数の替えの経緯の言い回しだが、「今の事実」が混ざるかを確かめたい（混ざるなら `Game.js` のコメントへ書く文の案: 「抽選を呼ぶ順・回数は…」の中身が分かれば決める） |
+    | C38n（L163） | 「中断データは版 10 で `mark` を足したので、印の種類を足すだけでは版を上げない」 | 列の印の手順のブロックに「印の種類を足すだけでは `SUSPEND_VERSION` は上げない（形の確かめは `isColumnMarkShape`。種類は表から引く）。」と書く案（「版 10 で足した」は消す） | 「版」を `SUSPEND_VERSION` と書いた（タスク1の C38j 系と同じ読み方）。経緯の言い回しを落としたことと、語の読み替えの確認 |
+    | C40m（L182） | 「次の戦闘の間 行動 +1」を取ると入り、重ねて取っても増えない | `Game.js` の `battleActionBonus` に「「次の戦闘の間 行動 +1」を取ると入り（重ねて取っても増えない）」「中断データの項目」と書く案 | 「重ねて取っても増えない」は強化の効き方（`upgradeEffects.js`。T3）の動きでもあり、置き場が `Game.js` でよいか |
+    | C9・C40h（`releaseColumn`） | 精鋭を含むゲージの足し方（L73）・`Game.release` の中の順（L177） | `Game.js` の `releaseColumn` に、中の順（`computeRelease` → `drawElites` → ゲージに `gains`（人数）+ 上振れを足す → `elites` に足す（`addElites`）→ 捨て札・行動 → 山札の補充）と、ゲージは兵のポイントの合計（放った兵の人数に精鋭の上振れを足した値。金貨・自動兵士は精鋭にならない）を書く案 | `release` のコメントにある「放つ量が決まった後・山札の補充の前に精鋭を抽選し…」と一部重なる。`release` と `releaseColumn` のどちらを正にするか（今は書いていない） |
 
 ### タスク3: コメントを移す（ルール層の強化と精鋭）
 *   **作業内容** :
@@ -1070,6 +1128,7 @@
     *   （タスク実行時に記入）
 
 ## 5. 懸念事項・要確認ポイント
+* **タスク2の目視確認**: `js/rules/columnMarks.js` の手順のブロックは `battleText.js` の `MARK_LABELS`・`MARK_CALL_LABELS` への書き足しの行が入らない（要件4。タスク29の表で挙げる）。`Game.js` の `phase`・`battleTurn`・`stageNumber` などのフィールドのコメントが長くなったので、読みにくければ分け方を見直す。
 * **2章の持ち主の確かめ（計画の時点の grep）**: `Math.random` を呼ぶのは `js/scenes/playRng.js` だけ（`js/rules/rng.js` はコメントの中の語だけ）。`Storage.open/get/set` は `js/main.js`・`settingsStore.js`・`suspendStore.js`・`bestStore.js` だけ。`Sound.` の呼び出しは `soundCues.js`・`bgmCues.js` だけ（`js/audio/soundConfig.js` はコメントの中の語だけ）。`CanvasCache.` は `js/view/troopBakes.js` だけ。日付（`new Date`・`Date.now`）は `js/scenes/dateSeed.js` だけ。`location.` は `js/main.js` だけ。`performance.now` はなし。`computeBattle(` の呼び出しは `js/rules/enemyBattle.js` だけ。`ragedAmount(` を呼ぶのは `enemyIntent.js`・`enemySiege.js`（資料のとおり）。`assets/sprites/` の import は `js/view/spriteView.js` だけ。`Engine.debug` を読むのは資料の一覧のファイル（`BoardScene.js` はコメントの中の語だけ）。いずれも持ち主の外での使用は見つかっていない。タスク18が書く時点で確かめ直す。
 * **import の向き（計画の時点の確かめ）**: `js/rules/` は `js/rules/` の中だけ、`js/anim/` の外への実行時の import は `js/view/campSlots.js`・`bodyPoints.js`・`figureScale.js` だけ、`js/view/` の外は `assets/sprites/`（`spriteView.js`）と `oz`（`troopBakes.js`）だけ、`js/ui/virtualPadView.js` は `oz` を import する。1章の向きの元にする。
 * **きっかけの時刻の式の置き場（C37g）**: 資料は「兵器に当たる段の式が `siegeShow.js` の `addSiegeHit` にもあり、`battleTimeline.js` の先頭の『きっかけの時刻の式はここだけ』とずれている」と書いている。2章の「演出のきっかけの時刻」の行の書き方と、両ファイルの先頭の文言は、タスク16の発注者の確認の結果に従う（コードは直さない）。

@@ -79,11 +79,13 @@ import { drawUpgradeChoices } from './upgradeOffer.js';
 
 /**
  * ゲーム全体の状態と操作。列は `[0]` が一番下、山札は `cards[0]` が一番上。
+ * 親と子の局面・子の数・溜め・亡者・兵器の呼び合わせは書かず、返った値を状態に入れるだけにする（敵の仕組みの表は `enemyTurn.js` の `INTENT_ADDITIONS`・`TURN_ADVANCES`、`enemyBattle.js` の `BATTLE_INPUTS`・`AFTER_BATTLE`。計算は `enemySplit.js` など）。
  */
 export class Game {
   /**
+   * ルール層は `rng` と `seed` の2つだけを使い、`Math.random`・日付を直接読まない。
    * @param {Object} options 生成オプション
-   * @param {import('./rng.js').Rng} options.rng 乱数（必須。`rng.next` は `[0, 1)` の値を返す。敵の並び以外の抽選（山札・敵の行動・燃える札など）に使う）
+   * @param {import('./rng.js').Rng} options.rng 乱数（必須。`rng.next` は `[0, 1)` の値を返す。敵の並び以外の抽選（山札・敵の行動・防御・燃える札など）に使う。再開のときは、中断データの `rng` の状態から作り直したものを渡す）
    * @param {number} options.seed 敵の並びを決める種（整数・必須。始めた日付から作られる。`rng` とは別で、並びの決定には乱数を呼ばない）
    * @param {Readonly<import('./config.js').Rules>} [options.config] ルールの設定（既定は `RULES`）
    * @throws {Error} `rng.next` が関数でないとき、`seed` が整数でないとき
@@ -105,7 +107,7 @@ export class Game {
     this.seed = seed;
     /** @type {import('./piles.js').Deck[]} 山札（スートごと） */
     this.decks = createDecks(config, this.random);
-    /** @type {import('./card.js').Card[]} 捨て札 */
+    /** @type {import('./card.js').Card[]} 捨て札（1つの山。放った束のカードと、置けずに捨てたカードが入る） */
     this.discard = [];
     /** @type {import('./card.js').Card[][]} 列 */
     this.columns = createColumns(config.columnCount);
@@ -120,28 +122,28 @@ export class Game {
     this.actionsMax = config.baseActions;
     /** @type {number} 残りの行動回数 */
     this.actionsLeft = config.baseActions;
-    /** @type {number} 今のフェーズの番号（1から） */
+    /** @type {number} 今のフェーズの番号（1から。通しの番号。結果の画面の「総ターン数」（結果の記録の `phases`）と、フェーズの始まりを出したかの印（`boardFlow.js` の `introPhase`）はこちら） */
     this.phase = 1;
-    /** @type {number} いまの敵との戦闘で何ターン目か（1 から。敵が替わると 1 に戻る） */
+    /** @type {number} いまの敵との戦闘で何ターン目か（1 から。敵が替わると 1 に戻る。画面の TURN の番号（最上部・始まりの演出）はこちら。次のフェーズへ進むとき、敵が替われば 1、そうでなければ +1 し、予告を決める前に更新する） */
     this.battleTurn = 1;
     /** @type {'planning'|'result'|'choosing'|'over'} 段階（段取り中・攻防の結果を見ている・3択を選んでいる・決着） */
     this.stage = 'planning';
-    /** @type {'lose'|null} 決着（決着前は null） */
+    /** @type {'lose'|null} 決着（決着前は null。決着は城が落ちたときの負けだけ） */
     this.outcome = null;
     /** @type {import('./combatants.js').Castle} 城 */
     this.castle = createCastle(config);
-    /** @type {number} ステージの番号（1 から。何体目の敵か。段階 `stage` とは別） */
+    /** @type {number} ステージの番号（1 から。何体目の敵か。段階 `stage` とは別。敵は負けるまで続き、いまの敵はこの番号から決まる。敵の名前に付くレベル（Lv）はこの番号。ゲームの最初は 1 で、ルール層を作るときに入る。敵を倒した後の次のフェーズで 1 進める） */
     this.stageNumber = 1;
     /** @type {import('./combatants.js').Enemy} 敵 */
     this.enemy = undefined;
-    /** @type {import('./battleRecord.js').BattleRecord} 今の敵との戦闘の記録（敵が替わると新しくなる） */
+    /** @type {import('./battleRecord.js').BattleRecord} 今の敵との戦闘の記録（`spawnEnemy` で新しくなり（敵が替わる・デバッグの敵の切り替え）、`release`（`recordRelease`）と `resolveBattle`（`recordBattle`）で足す） */
     this.battleRecord = createBattleRecord();
     this.enterStage(1);
     /** @type {import('./gameStats.js').GameStats} 結果の記録（放つ・攻防・敵を倒すごとに足す。新しいゲームで 0 から） */
     this.stats = createGameStats(config);
-    /** @type {import('./upgrades.js').UpgradeState} 取った強化の状態（新しいゲームで空） */
+    /** @type {import('./upgrades.js').UpgradeState} 取った強化の状態（新しいゲームで空）。強化で変わる値（最大 HP の足し分・自動兵士の量・札の +◯ など）は `config` を書き換えずゲームの状態（`upgrades`・`battleActionBonus`・`hand`・`elites`）で持つ。負けて新しく始めると強化は消える */
     this.upgrades = createUpgradeState();
-    /** @type {import('./upgradeOffer.js').UpgradeOffer|null} 3択の候補（3択を選んでいる間だけ。そうでなければ null） */
+    /** @type {import('./upgradeOffer.js').UpgradeOffer|null} 3択の候補（3択を選んでいる間だけ。選ぶと `null` に戻る。そうでなければ null） */
     this.upgradeOffer = null;
     /** @type {number} この戦闘の間、毎ターン足す行動の数（新しいゲームで 0。敵を倒して3択が始まると 0 に戻る） */
     this.battleActionBonus = 0;
@@ -149,7 +151,7 @@ export class Game {
   }
 
   /**
-   * ステージの番号を入れ、そのステージの敵（種と番号から決まる種類）に入れ替える（乱数は呼ばない。予告は呼ぶ側が `planIntent` で決める）。
+   * ステージの番号を入れ、そのステージの敵（種と番号から決まる種類）に入れ替える（乱数は呼ばない。予告は呼ぶ側が `planIntent` で決める）。呼ぶのはコンストラクタ・`advancePhase`・デバッグの `moveStage`。
    * @param {number} stageNumber 新しいステージの番号（1 以上の整数）
    */
   enterStage(stageNumber) {
@@ -158,7 +160,7 @@ export class Game {
   }
 
   /**
-   * 指定した種類の敵（今のステージの加算後の HP 満タン・決まりの状態は初期値・予告は null）に入れ替え、戦闘のターンを 1 に戻し、戦闘の記録を新しくする（乱数は呼ばない。予告は呼ぶ側が `planIntent` で決める）。
+   * 指定した種類の敵（今のステージの加算後の HP 満タン・決まりの状態は初期値・予告は null）に入れ替え、戦闘のターンを 1 に戻し、戦闘の記録を新しくする（乱数は呼ばない。予告は呼ぶ側が `planIntent` で決める）。呼ぶのは `enterStage` とデバッグの `switchEnemy`。
    * @param {string} typeId 敵の種類の識別子
    */
   spawnEnemy(typeId) {
@@ -215,7 +217,7 @@ export class Game {
 
   /**
    * 行動から、今の敵の予告（ステージの加算・防御の量・激昂の倍率をかけたもの）を作る（行動が防御の量を持たず、敵が防御の設定を持ち、隙でないときだけ、防御の抽選で乱数を2回呼ぶ）。
-   * 組み立て（溜め・子の数・列の印の付け足し）は `enemyTurn.js` の `enemyIntentOf` を呼んで任せる（付け足しは乱数を呼ばない）。
+   * 組み立て（溜め・子の数・列の印の付け足し）は `enemyTurn.js` の `enemyIntentOf` を呼んで任せる（付け足しは乱数を呼ばない。予告そのものの組み立ては `enemyIntent.js`）。
    * @param {import('./combatants.js').EnemyAction} action 行動の決まりが決めた行動
    * @returns {import('./combatants.js').EnemyIntent} 新しい予告
    */
@@ -224,7 +226,7 @@ export class Game {
   }
 
   /**
-   * いまの敵の激昂の状態（戦闘のターンと設定から決まる。乱数は呼ばず状態も変えない）。
+   * いまの敵の激昂の状態（戦闘のターンと設定から決まる。乱数は呼ばず状態も変えない）。画面（最上部の文字・怒りマーク）・BGM（激昂の曲）はこれを読むだけ。
    * @returns {import('./enemyRage.js').RageStatus} 激昂しているか・倍率（百分率の整数）。毎回新しいオブジェクト
    */
   enemyRage() {
@@ -377,7 +379,7 @@ export class Game {
 
   /**
    * 今出ている列の印（まだ済んでいない印）。画面はこれだけを読む。
-   * @returns {{ kind: string, column: number }|null} 印の種類と列。なければ `null`
+   * @returns {{ kind: string, column: number }|null} 印の種類と列（`settled` は含まない）。印なし・済みなら `null`
    */
   columnMark() {
     return activeMark(this.enemy.intent);
@@ -442,7 +444,7 @@ export class Game {
   }
 
   /**
-   * 強化を値 `value` で取る前と後の値（状態は変えない）。
+   * 強化を値 `value` で取る前と後の値（選択肢に出す値。状態は変えず、文字の側で足し算しない）。
    * @param {string} id 強化の識別子
    * @param {number} value 取るときの値
    * @returns {import('./upgradeEffects.js').UpgradePreview} 取る前と後の値
@@ -472,7 +474,7 @@ export class Game {
   }
 
   /**
-   * ゲージごとの精鋭の確率・能力・1体のポイント（取った強化から。状態は変えない）。
+   * ゲージごとの精鋭の確率・能力・1体のポイント（取った強化から。状態は変えない）。山札の角・「強化」タブが読む。
    * @returns {Object<string, import('./upgradeBoosts.js').EliteStatus>} ゲージ → 精鋭の状態
    */
   eliteStatus() {
@@ -480,7 +482,7 @@ export class Game {
   }
 
   /**
-   * ゲージごとの精鋭の数と上振れ（写し。書き換えてもゲームの状態に影響しない）。
+   * ゲージごとの精鋭の数と上振れ（写し。書き換えてもゲームの状態に影響しない）。演出が読む。
    * @returns {import('./elites.js').EliteState} ゲージ → `{ count, extra }`
    */
   eliteBoost() {
@@ -497,7 +499,7 @@ export class Game {
   }
 
   /**
-   * 城を修理した前と後の値（状態は変えない）。
+   * 城を修理した前と後の値（状態は変えない。選択肢に出す値の決まりは `upgradePreview` のコメントを参照）。
    * @returns {import('./upgrades.js').RepairPreview} 回復量と前後の HP
    */
   repairPreview() {
@@ -602,6 +604,7 @@ export class Game {
   /**
    * 印の列の束を、行動を使わずにひとりでに放つ（行動を使い切った後・攻防の前。印は済みになり、1ターンに1回）。
    * 列が空なら何も放たない（空振り。印は済みになる）。放つ計算・精鋭の抽選・補充は自分で放つ `release` と同じ道。
+   * 自分で印の列を放っても印は済みにならず、行動を使い切ったあとのこの操作が（束が空なら）空振りで印を済みにする。
    * @returns {import('./planningResults.js').MarkReleaseResult|null} 結果。ひとりでに放てなければ `null`
    */
   releaseMarked() {
@@ -641,6 +644,7 @@ export class Game {
    * 決着しなければ段階は 'result'、決着したら 'over' になる（敵を倒しただけなら 'result'）。
    * 敵は入れ替えない（入れ替わりは次のフェーズの頭）。行動の `burn` があれば列の札を燃やして捨て札へ移す。
    * 攻防の計算と攻防の後の敵の状態（亡者の兵・持ち越す防御の溜め・攻城兵器・親子の HP など）は `enemyBattle.js` の `resolveEnemyBattle` に任せ、返った値を城・敵の状態に入れる。
+   * 敵を倒したときは、戦闘の記録からその敵の点を求めて結果の記録に足し（3択の段階の保存より前。乱数は呼ばない）、結果の `defeat.score` に載せる。負けた敵の分は入らない（城が落ちた攻防では足さない）。
    * @returns {BattleResult|null} 結果。攻防に入れなければ `null`
    */
   resolveBattle() {
@@ -753,6 +757,8 @@ export class Game {
 
   /**
    * 次のフェーズを始める本体（条件は呼ぶ側が確かめる。`startNextPhase`・`chooseUpgrade` から呼ぶ）。ゲージの戻しの後に自動兵士の量を足し、予告を決めた後に強化の行動（この戦闘の間の足し分・発動の抽選。率 0 では乱数を呼ばない）を行動回数へ足す。
+   * 行動の数は `start.actions` + 「この戦闘の間」の足し分 + アクションポイントの発動分（金貨の換算の分とは別に数える）。発動の抽選は発動率が 0 より大きいときだけプレイ用の乱数を1回呼ぶ。発動は保存より前に決まるので、再開しても同じ行動の数になる。
+   * 敵を倒した後のフェーズでは、3択で強化を選んだ後（`chooseUpgrade` の道だけ）に、次のステージへの入れ替えもここで（予告の前に）行う。
    * @returns {NextPhaseResult} 結果
    */
   advancePhase() {

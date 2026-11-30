@@ -80,7 +80,7 @@
  */
 
 /**
- * 段取りの操作の結果の和（「ひとりでに放つ」はタップの操作ではないので入れない）。
+ * 段取りの操作の結果の和（「ひとりでに放つ」はタップの操作ではないので入れない）。操作は状態を変えるとともに「何が起きたか」を返し、演出はこの結果を見て動く。
  * @typedef {PlaceResult|DiscardResult|ReleaseResult|HoldResult|HandPlaceResult|MoveResult} PlanningResult
  */
 
