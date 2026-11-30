@@ -1,4 +1,87 @@
 /** ルールの調整値（スート・数字の範囲・数字の一周・列の数・手札の枠の数・行動回数・束の補正（足す量）の係数、城の数値、敵の種類ごとの数値（名前・最大 HP・1体のポイント（任意）・防御（張る確率と量の幅）・行動の決まり（毎ターン攻撃と防御・毎ターン攻撃だけ（防御しない）・周期の攻撃と攻撃の直後の回復・吸い込んでからのブレス（爪・ブレス・燃やす札の枚数・吸い込む確率）・溜めてからの大攻撃・攻撃か防御のどちらか・混乱の周期（強い攻撃か厚い守り・列の印）・親と子（猪の親子。子の攻撃・守る・突進・怒りを溜める・大突進）・防御を溜めて体当たり（ゴーレム。防御を取る量・間隔・回数）。ターンをまたいで防御を持ち越す敵は `carryDefense: true`。親と子の HP の分け方と当たる順 `brood`・分裂（子が生まれる割合）`split`・並びの組の鍵 `motion`・死んだ自軍の兵を亡者（子）にする `raise`・攻城兵器（侵略軍。兵器の HP・威力・最初の兵器のターン・次の兵器までのターン・撃つまでのターン）`siege` も敵の設定に持つ）と攻撃・防御の量の幅）、敵の★とステージの★の抽選の決まり（上がる量・戻る★・最初の1体）、ステージごとの敵の加算量（章ごと）、力こぶの換算、激昂（長引いた戦闘で敵の攻撃が上がる倍率）、4スートそろいの加算量、3択の強化の枠・候補の数・城の修理の割合・強化の種類ごとの設定（城・カード・特別の強化）、点の項目の設定）を1か所に集める設定ファイル。 */
+/**
+ * 足すときに書き足す所（敵の種類）:
+ * 敵の種類は識別子で引く表に1行ずつ足す（敵の種類の識別子で分岐する if は書かない）。
+ * - ルール層:
+ *   - `js/rules/config.js` の `enemies` に1行（識別子・名前・★・最大 HP・行動の決まり `behavior`）。書いた順の意味は `Rules` の `enemies` を参照。
+ *   - 防御を持つ敵のときは、その行に `defense` を書く（どの敵が持つかは `EnemySpec` の `defense` を参照）。
+ *   - 1体が複数のポイントを受け持つ群れの敵のときは、その行に `unitPoints` を書く（値と HP・攻撃・防御の幅の書き方は `EnemySpec` の `unitPoints` を参照）。
+ *   - 行動の決まりが新しいとき・行動の形が新しいときは、`js/rules/enemyBehaviors.js` の先頭の「足すときに書き足す所（行動の決まりの種類）」を参照。
+ *   - 行動の決まりが新しいときは、さらに次の表に書き足す（既にある行動の決まりで敵を足すときは書き足さない）:
+ *     - `js/rules/debugIntents.js` の `INTENT_TABLE` に1行（`behavior.type` で引く）。
+ *     - `js/rules/debugRuleItems.js` の組み立てに項目（`BEHAVIOR_ITEMS` は `behavior.type` で引く）。必要なときは `js/rules/debugRules.js` の `VALIDATORS`・`js/scenes/debugRuleSliders.js` の `RULE_SLIDERS`・`js/view/debugText.js` の項目名・時期。
+ *     - `js/view/debugText.js` の `INTENT_CHOICE_TEXT` に新しい行動の識別子ごとに1行（キーは行動の識別子）。
+ *   - 行動の `kind` が新しいときは、`js/rules/battle.js`（`kind` ごとの出来事・攻撃の量の分岐）と、`js/rules/suspendData.js` の `INTENT_KINDS` と `SUSPEND_VERSION`。
+ *   - ターンをまたいで持つ新しい敵の状態・予告への付け足し・攻防への新しい入力・攻防の後の敵の状態のときは、`js/rules/combatants.js` の `createEnemy`（初期値）・`js/rules/enemyTurn.js` の `TURN_ADVANCES`（ターンの始まりに進める状態。行は `{ key, advance }`）・`INTENT_ADDITIONS`（予告への付け足し。行は `{ add }`）・`js/rules/enemyBattle.js` の `BATTLE_INPUTS`（攻防の計算への入力。行は `{ key, input }`）・`AFTER_BATTLE`（攻防の後の敵の状態。行は `{ key, after }`）に1行ずつ（と仕組みのモジュール・`battle.js`・`suspendData.js` の確かめ）。`Game.js` は `Object.assign` で返った項目をそのまま `enemy` に入れるので、書き足さない。
+ * - ★の種類:
+ *   - ★2・★3の敵を足すときは、`enemies` に1行（★ `star: 2` / `3`）足すだけでその★の袋に入る（袋の大きさが増え、同じ日付でも★2・★3の並びが変わる）。
+ *   - 最初に出る敵を変えるときは、`stageStars.draws` のその★の行の `first` を変える（`enemies` にあり、★が同じ敵であること。違えば Error）。
+ *   - ★の種類（★4 など）を足すときは、`stageStars.draws` に1行（項目は `StarDrawSpec` を参照）と、`js/view/debugText.js` の `RULE_ITEM_TEXT` に項目名 `riseStar{★}` の1行（DEBUG の上がる量の項目は設定から組み立てる）と、`scoreItems.strong.byStar` にその★の1行（表にない★の点は `ScoreItemsSpec` の `strong` を参照）。どの★の敵もいない設定は、その★が当たったステージで Error。
+ * - 絵:
+ *   - 絵の敵・群れの敵とも、`js/view/spriteView.js` の `SPRITE_IDS` と絵の範囲の表（`SPRITE_TABLE`）と `assets/sprites/` のスプライトが要る（`js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
+ * - 音:
+ *   - `js/scenes/soundCues.js` の `ENEMY_ATTACK_SE` に1行（任意。戦闘の曲は敵によらない `js/audio/soundConfig.js` の `BATTLE_BGM` なので敵ごとには足さない）。
+ *   - `js/audio/soundConfig.js` の `ENEMY_HIT_RATE` に1行（任意。当たりの音の高さ。表になければ 1）。
+ * - 遊び方:
+ *   - 遊び方の4ページ目の敵ごとの段（`js/view/howToText.js` の `rows`・`js/view/howToArt.js` の絵）は任意。
+ * - 親と子を持つ敵（猪の親子のように、1体の敵が親の絵と子の群れを持つ敵）を足すとき（上の各行に加えて。親子かどうかは設定の `brood` があるか、状態では `enemy.parts` が `null` かで決まる）:
+ *   - `enemies` の行に `brood`（`childPercent`・`hitOrder`。意味は `EnemyBroodSpec` を参照）を書く。並びの組を既存の敵と同じにするなら `motion`（意味は `EnemySpec` の `motion` を参照）を書く。
+ *   - 親と子の HP から `enemySituationOf(parts)`（`js/rules/enemyParts.js`）が決める局面（`together`＝子がいる間・`enraged`＝怒り（親だけ）・`young`＝子だけ）を局面ごとの行動の決め方に使うときは、`js/rules/behaviors/brood.js` の `planNext(behavior, state, random, unit, situation)` で同じファイルの局面ごとの表（`BROOD_PLANS`）を引く（局面は `enemyTurn.js` の `planEnemyTurn` が渡す）。`js/rules/debugIntents.js` の `ids(behavior, situation)` で局面ごとの選択肢を返す（枠の数は `debugControls.js` が局面ごとの最大で数える）。局面の数・識別子を変えるときは `ENEMY_SITUATIONS`。
+ *   - 体の準備・当たりは `js/anim/enemyBody.js` の `BODY_SETUPS`・`BODY_HITS` の `brood` の行（子の当たりは群れ、親の当たりは絵）で、攻防の出来事 `enemyDamage.parts` の順に当たる先（`part`）ごとの段 `enemyHit` にする（`js/anim/battleSteps.js`）。演出は量を計算し直さない。
+ *   - 画面が敵の HP を読むときは `js/view/bodyHp.js` の `hordeHpOf`（子）・`figureHpOf`（親）を使う（親子でない敵は `hp`）。3択の「次の敵」・結果の画面の敵の絵（`js/view/enemyPortrait.js`）は、親の絵の表と子の群れの絵の表の両方に行があれば、親の絵の前に子を数体描く。
+ *   - 中断データ: 親と子を持つ敵は `parts` を保存する（`js/rules/suspendData.js`。形の確かめは `isEnemyPartsShape`）。`brood` を足す・外すだけでは `SUSPEND_VERSION` は上げない。
+ * - 次のターンに持ち越す攻撃のユニット（子。スライムの子スライムのように）を持つ敵を足すとき（上の各行に加えて。子を持つかは設定の `split` があるか（`js/rules/enemySplit.js` の `hasMinions`。亡者の敵は `raise`）で決まる）:
+ *   - `enemies` の行に `split`（`percent`。意味は `EnemySplitSpec` を参照）を書く。子を足す行動の決まりは要らない（ふつうの攻撃の行動に上乗せされる。例は `enemies` の `slime` の行）。
+ *   - DEBUG の項目（分裂の割合。`js/rules/debugRuleItems.js` の `splitItems`）・子の数のボタン・攻防・中断データは設定から組み立てるので書き足さない。
+ *   - 子のスプライトは `js/view/spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE` と `assets/sprites/`（手順は `js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
+ *   - 中断データ: 子の数 `minions` の形の確かめは `enemySplit.js` の `isEnemyMinionsShape`。子を持つ敵を足すだけでは `SUSPEND_VERSION` は上げない。
+ * - 死んだ兵を次のターンの攻撃に足す敵（ネクロマンサーの亡者）を足すとき（子を持つ敵の手順と同じく、持つかは設定の `raise: true` があるか（`hasMinions`）で決まる。子を持つ敵との違いは次のとおり）:
+ *   - `enemies` の行に、`split` ではなく `raise: true` を書く（子の割合の `percent` は要らない。亡者の意味は `EnemySpec` の `raise`、数え方は `js/rules/enemyRaise.js` を参照）。子を足す行動の決まりは要らない（例は `enemies` の `necromancer` の行。`defense` は上のルール層の行のとおり）。
+ *   - DEBUG の子の数のボタン（「子・亡者 +5」「子・亡者を 0 にする」）・攻防・中断データは設定から決まる（`hasMinions`）ので書き足さない。DEBUG の項目（分裂の割合）は `split` を持つ敵だけで、亡者の敵にはない。
+ *   - 亡者のスプライトは `js/view/spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE` と `assets/sprites/`（手順は `js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
+ *   - 死んだ兵が亡者に変わる見せ方（`js/anim/raiseShow.js`）は、段の出来事の `raised`・`raisedByMinions` があれば自動で働くので、敵ごとの行は要らない。子スライムの「敵の足元から生まれる」見せ方（生まれ出る位置 `hatch`）は使わない。
+ *   - 中断データ: 亡者の数も子の数 `minions` に入るので、亡者の敵を足すだけでは `SUSPEND_VERSION` は上げない（形の確かめは `isEnemyMinionsShape` が `hasMinions` で行う）。
+ * - ターンをまたいで防御を溜める敵（ゴーレムのように）を足すとき（上の各行に加えて。ふつうの敵（防御は予告の `defense` だけで、攻防の後に余りは消える）との違いは、攻防の後に余った防御を溜めとして次のターンへ持ち越すことだけ。持ち越すかは設定の `carryDefense: true`（`js/rules/enemyStock.js` の `carriesDefense`）で決まる）:
+ *   - `enemies` の行に `carryDefense: true` を書く（意味は `EnemySpec` の `carryDefense` を参照）。溜めを攻撃に移す行動（体当たり）は、行動を作る関数（`js/rules/enemyActions.js`）が `spendStock: true` を付ける（`tackleAction` の要領）。
+ *   - 溜めを予告に付ける所は `js/rules/enemyTurn.js` の `INTENT_ADDITIONS` の1行目（`stockedIntent`）、攻防の後の溜めを `enemy.defenseStock` に入れる所は `js/rules/enemyBattle.js` の `AFTER_BATTLE` の `defenseStock` の行（`stockAfterBattle`）で、どちらも `Game.js` には書き足さない。攻防・中断データ・DEBUG の溜めのボタンは設定から決まる（`carriesDefense`）ので書き足さない。
+ *   - 行動の決まりが新しいときは、`js/rules/enemyBehaviors.js` の先頭の「足すときに書き足す所（行動の決まりの種類）」に従う（防御は行動が持つ量と溜めから決まるので、`defense` は書かない）。
+ *   - 音は体当たりだけ鳴らす例がある（`js/scenes/soundCues.js` の `ENEMY_ATTACK_SE.golem`）。
+ *   - 中断データ: 敵の `defenseStock`・予告の `stock`・`spendStock` の形の確かめは `enemyStock.js` の `isEnemyStockShape`。持ち越す敵を足すだけでは `SUSPEND_VERSION` は上げない。
+ * - 攻城兵器（敵の HP と別の HP を持つもの）を持つ敵を足すとき（上の各行に加えて。ふつうの敵との違いは、剣の当たる順が「敵の防御 → 兵器 → 本体」になることと、兵器が攻防の最後（修理の後）に撃つ（ふつうの「敵の攻撃が先」の例外）ことだけ。持つかは設定の `siege`（`js/rules/enemySiege.js` の `hasSiege`）で決まる）:
+ *   - `enemies` の行に `siege`（`hp`・`power`・`firstTurn`・`interval`・`fuse`）を書く。行動の決まりは要らない（どの行動の決まりの敵にも付けられる。例は `enemies` の `invaders` の行）。
+ *   - 攻防・中断データ・DEBUG の項目とボタンは設定から決まる（`hasSiege`）ので、`battle.js`・`Game.js`・`suspendData.js` は書き足さない（兵器の行は `enemyTurn.js` の `TURN_ADVANCES`・`enemyBattle.js` の `BATTLE_INPUTS`／`AFTER_BATTLE` の `siege` の行にあり、設定から決まる）。DEBUG のルールの値の項目（兵器の項目）は `debugRuleItems.js` の `siegeItems` が設定から組み立てる。
+ *   - 兵器の絵が新しいときは、`js/view/spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE` と `assets/sprites/`（手順は `js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
+ *   - 音: `js/scenes/soundCues.js` の `BATTLE_CUE_SE`（`siegeHit`・`siegeFire`）は全敵共通で、敵ごとの行は要らない。
+ *   - 中断データ: 兵器の状態 `siege` の形の確かめは `enemySiege.js` の `isSiegeShape`。兵器を持つ敵を足すだけでは `SUSPEND_VERSION` は上げない。
+ * - 列に印を付ける敵を足すときは、`js/rules/columnMarks.js` の先頭の「足すときに書き足す所（列の印の種類）」を参照。
+ */
+/**
+ * 足すときに書き足す所（強化の種類）:
+ * 強化の種類は識別子で引く表に1行ずつ足す（強化の識別子で分岐する if は書かない）。DEBUG タブの「{名前} を取る（今 N 回）」のボタン・メニューの「強化」タブ（行は `status` から）・3択の抽選・中断データの強化の回数の確かめは、設定の一覧（`upgrades`）から組み立てるので書き足さない。
+ * - ルール層の設定:
+ *   - `js/rules/config.js` の `upgrades` に1行（`slot`・`weight`・`effect` と、効き方が使う値。項目の意味と、どの効き方がどの値を使うかは `UpgradeSpec` を参照）。
+ *   - 出す条件をほかの強化に結びつけるときは、`after` か `requires` にその識別子を書く（意味は `UpgradeSpec` の `after`・`requires`、例は `upgrades` の精鋭の能力の行を参照）。
+ *   - 新しい枠に入れるときは、`upgradeSlots` に枠と重みを足し、`js/view/upgradeText.js` の `UPGRADE_SLOT_TEXT` に枠の名前を足す。
+ *   - 兵士の枠（`slot: 'troop'`）は `upgradeSlots`（重み 1）と `UPGRADE_SLOT_TEXT`（「兵士」）にすでにあるので枠の足しは要らない。精鋭の確率・能力の行（効き方 `eliteChance`・`elitePower`）は、同じ兵のゲージ（`attack`・`defense`・`heal`）の確率の行・能力の行を1つずつにする前提（`preview`・`status` が自分の行の取った記録とゲームの合計を読む）で、3つのゲージはすでに使われているので、同じゲージに行を足してはならない。足せるのは新しい兵のゲージ（新しい種類の自軍の兵）を足すときだけで、そのときは `upgrades` に確率の行と能力の行の2行（`gauge` は新しいゲージ。能力の行は `requires` に確率の行）と、`js/view/upgradeText.js` の `UPGRADE_TEXTS` に2行（`eliteChanceText(名前)`・`elitePowerText(名前)`）に加え、`OWN_KINDS`・`TROOP_LOOKS`・`waitingElites` の形などの手直しと、見直し先（下の「新しい効き方が見た目や攻防に関わるときは」の行）が要る。
+ * - 文字:
+ *   - `js/view/upgradeText.js` の `UPGRADE_TEXTS` に1行（`name`・`choice(value, preview)`＝選択肢の見出しと説明・`taken(row)`＝「強化」タブの行。引数 `row` は `{ count, amount, value, limit }`（ルール層の `UpgradeRow` と同じ形。`value`・`limit` は効き方の `status` の値）。取っていない行・出さない行は `takenUpgradeLines` が作る）。キーは `upgrades` と一致させる。前後の値は `preview` が返した値（任意の `left`・`cards`・`actions` も）を並べるだけにする。
+ * - 効き方:
+ *   - 効き方が既存の種類（`js/rules/upgradeEffects.js` の `UPGRADE_EFFECTS` にある種類）ならここは要らない。新しい効き方のときは、`js/rules/upgradeEffects.js` の先頭の「足すときに書き足す所（強化の効き方の種類）」を参照。
+ * - ゲームの状態:
+ *   - 効き方の `take` が `game.upgrades` 以外のゲームの状態を持つとき（例: `battleActions` が `game.battleActionBonus` を持つ）は、その状態を `Game` に足し、`js/rules/suspendData.js` の `FIELDS` にその1行（`save`・`check`・`load`）と `SUSPEND_VERSION` の更新も足す。消す時点（`battleActionBonus` は `beginUpgradeChoice` で 0）と、`untake` での戻しも書く。
+ * - 新しい効き方が見た目や攻防に関わるときは（自動兵士のように陣地・兵に出す、札の +◯・行動のゲージの右の表示・手札の枠の配置のように盤面に出すなど）:
+ *   - その見せ方を別に足す（強化の一覧だけでは足りない）。兵士の枠の強化（精鋭）は、陣地の青い兵（`troopView.js`・`campTroops.js`・`releaseShow.js`）・人数の表示の「+◯」（`troopCountView.js`・`boardView.js`）・山札の角（`deckView.js`）・攻防のポイントでの消し合い（`troopRoster.js`・`enemyBody.js`・`enemyAttacks.js`・`impactLog.js`・`battleTimeline.js`・`troopCounter.js`）・中断データの `elites` まで関わるので、精鋭と同じ見せ方で新しい種類の兵を足すときは、これらも見直す。
+ */
+/**
+ * 足すときに書き足す所（点の項目）:
+ * 点の項目は識別子で引く表に1行ずつ足す（項目の識別子で分岐する if は書かない）。
+ * - `js/rules/config.js` の `scoreItems` に1行（書いた順の意味は `Rules` の `scoreItems` を参照）。
+ * - `js/rules/score.js` の `SCORE_RULES` に同じ識別子で1行（`points(spec, { stageNumber, star, record })`）。
+ * - `js/view/scoreText.js` の `SCORE_ITEM_TEXTS` に1行（`name`・`signed`＝符号を付けるか・`counted`＝結果の画面の行に取った回数を出すか）。
+ * - 戦闘の記録にない事実が要るときは、`js/rules/battleRecord.js`（生成・足し・`isBattleRecord`）と `Game` の足す所（`release`・`resolveBattle`）を直す。
+ * - 結果の記録の `items`・内訳・結果の画面の行は設定の一覧から組み立てるので書き足さない。
+ * - 結果の記録の形（`items` のキー）か戦闘の記録の形が変わるので、`js/rules/suspendData.js` の `SUSPEND_VERSION` は上げる（`isGameStats`・`isBattleRecord` が形を確かめるため）。
+ */
 
 /**
  * 行動の量の幅（予告を決めるたびに、この中から整数を1つ抽選する）。
@@ -198,7 +281,7 @@
  * @property {Readonly<{perCard: number, max: number}>} releaseBonus 放ったときの束の補正の係数。足す量 = min(max, perCard × (同じスートの区切りの枚数 − 1))、加算量 = 合計 + 足す量。
  * @property {number} allSuitsBonus 放った列に suits のすべてのスートが1枚以上あるとき、それぞれのゲージに足す量（0 で効果なし）。
  * @property {number} castleMaxHp 城の最大 HP（ゲーム開始時の HP でもある）。
- * @property {Readonly<Object<string, Readonly<EnemySpec>>>} enemies 敵の種類の識別子から、敵の種類の設定への対応。
+ * @property {Readonly<Object<string, Readonly<EnemySpec>>>} enemies 敵の種類の識別子から、敵の種類の設定への対応（書いた順が DEBUG タブの並びと、同じ動きの中の敵の番号になる。ゲーム全体の並びの設定は持たない。足す手順は先頭の「足すときに書き足す所（敵の種類）」を参照）。
  * @property {Readonly<StageStarsSpec>} stageStars ステージの★の抽選の決まり。
  * @property {Readonly<StageGrowthSpec>} stageGrowth ステージが進むごとの敵の HP・攻撃・防御の加算量（章ごと）。
  * @property {readonly string[]} keptGauges フェーズをまたいで値を残すゲージの識別子。
@@ -208,8 +291,8 @@
  * @property {number} upgradeChoiceCount 3択の候補の数。
  * @property {number} castleRepairPercent 城の修理で戻す、最大 HP に対する百分率（整数。量は切り捨て）。
  * @property {number} eliteBasePower 精鋭の能力の初めの値（精鋭1体のポイント = 1 + 能力）。
- * @property {Readonly<ScoreItemsSpec>} scoreItems 点の項目の設定の表（キーは点の項目の識別子。書いた順が内訳の並び。計算は `score.js` の `SCORE_RULES`、文字は `scoreText.js` に同じ識別子で1行ずつ持つ）。
- * @property {Readonly<Object<string, Readonly<UpgradeSpec>>>} upgrades 強化の種類の識別子から設定への対応（書いた順が一覧の並び）。
+ * @property {Readonly<ScoreItemsSpec>} scoreItems 点の項目の設定の表（キーは点の項目の識別子。書いた順が内訳の並び。足す手順は先頭の「足すときに書き足す所（点の項目）」を参照）。
+ * @property {Readonly<Object<string, Readonly<UpgradeSpec>>>} upgrades 強化の種類の識別子から設定への対応（書いた順が一覧の並び。足す手順は先頭の「足すときに書き足す所（強化の種類）」を参照）。
  */
 
 /**
@@ -269,6 +352,7 @@ export const RULES = Object.freeze({
         chargeTurns: 1,
       }),
     }),
+    /** 猪の親子: 行動の決まりは `brood` だが、`motion: 'buildup'` で並びの組を狼の群れと同じにする。 */
     boar: Object.freeze({
       name: '猪の親子',
       star: 1,
@@ -304,6 +388,7 @@ export const RULES = Object.freeze({
         bigGuardRange: Object.freeze({ min: 7, max: 9 }),
       }),
     }),
+    /** スライム: 行動の決まりは `assault`（毎ターン攻撃だけ）だが、`motion: 'either'` で並びの組を骸骨と同じにする。`split` で子（子スライム）を持つ。 */
     slime: Object.freeze({
       name: 'スライム',
       star: 1,
@@ -342,6 +427,7 @@ export const RULES = Object.freeze({
         confuseInterval: Object.freeze({ min: 2, max: 3 }),
       }),
     }),
+    /** ネクロマンサー: `raise: true` で、死んだ自軍の兵が次のターンの攻撃に足される亡者になる。行動の決まりは `steady`＋`defense`。 */
     necromancer: Object.freeze({
       name: 'ネクロマンサー',
       star: 2,
@@ -353,6 +439,7 @@ export const RULES = Object.freeze({
         attackRange: Object.freeze({ min: 3, max: 6 }),
       }),
     }),
+    /** ゴーレム: `carryDefense` で攻防の後に残った防御を次のターンへ持ち越す。`defense` は持たない（理由は先頭の「足すときに書き足す所（敵の種類）」の溜めの段を参照）。 */
     golem: Object.freeze({
       name: 'ゴーレム',
       star: 2,
@@ -367,6 +454,7 @@ export const RULES = Object.freeze({
         fortifyCount: Object.freeze({ min: 2, max: 3 }),
       }),
     }),
+    /** 侵略軍: `siege` で攻城兵器を持つ。行動の決まりは `steady`＋`defense`。 */
     invaders: Object.freeze({
       name: '侵略軍',
       star: 2,
@@ -432,15 +520,21 @@ export const RULES = Object.freeze({
     noDamage: Object.freeze({ points: 25 }),
   }),
   upgrades: Object.freeze({
+    /** 城の枠: 城の最大 HP が増える（range の幅から抽選した量。取ると最大・今の HP とも増える）。 */
     castleMaxHp: Object.freeze({
       slot: 'castle',
       weight: 3,
       effect: 'castleMaxHp',
       range: Object.freeze({ min: 5, max: 10 }),
     }),
+    /** 城の枠の自動兵士（autoSword・autoShield・autoHammer）: 次のターンの頭から毎ターン、gauge（攻撃・防御・修理）のゲージに amount を足す（取った回数ぶん）。 */
     autoSword: Object.freeze({ slot: 'castle', weight: 2, effect: 'autoTroop', gauge: 'attack', amount: 1 }),
     autoShield: Object.freeze({ slot: 'castle', weight: 2, effect: 'autoTroop', gauge: 'defense', amount: 1 }),
     autoHammer: Object.freeze({ slot: 'castle', weight: 2, effect: 'autoTroop', gauge: 'heal', amount: 1 }),
+    /**
+     * 兵士の枠の精鋭の確率（eliteSword・eliteShield・eliteHammer。効き方 eliteChance）: gauge（攻撃・防御・修理）のゲージの兵が放たれたとき、確率で精鋭になる。1回に range の百分率ぶん上がり、合計は maxPercent まで。上限に着くと3択に出ない。
+     * 兵士の枠の精鋭の能力（eliteSwordPower・eliteShieldPower・eliteHammerPower。効き方 elitePower）: 精鋭1体のポイントに amount を足す（上限なし）。requires の確率を1回以上取った後だけ3択に出る。
+     */
     eliteSword: Object.freeze({
       slot: 'troop',
       weight: 2,
@@ -489,10 +583,12 @@ export const RULES = Object.freeze({
       amount: 1,
       requires: 'eliteHammer',
     }),
+    /** カードの枠のスートの札（swordCards・shieldCards・hammerCards（スート識別子 potion）・goldCards（muscle）。効き方 cardSuit）: そのスートの札すべての +◯ が amount 増える。 */
     swordCards: Object.freeze({ slot: 'card', weight: 0.5, effect: 'cardSuit', suit: 'sword', amount: 1 }),
     shieldCards: Object.freeze({ slot: 'card', weight: 0.5, effect: 'cardSuit', suit: 'shield', amount: 1 }),
     hammerCards: Object.freeze({ slot: 'card', weight: 0.5, effect: 'cardSuit', suit: 'potion', amount: 1 }),
     goldCards: Object.freeze({ slot: 'card', weight: 0.5, effect: 'cardSuit', suit: 'muscle', amount: 1 }),
+    /** カードの枠の数字の札（rank1Cards〜rank7Cards。効き方 cardRank）: その数字の札すべての +◯ が amount 増える。 */
     rank1Cards: Object.freeze({ slot: 'card', weight: 1, effect: 'cardRank', rank: 1, amount: 1 }),
     rank2Cards: Object.freeze({ slot: 'card', weight: 1, effect: 'cardRank', rank: 2, amount: 1 }),
     rank3Cards: Object.freeze({ slot: 'card', weight: 1, effect: 'cardRank', rank: 3, amount: 1 }),
@@ -500,7 +596,9 @@ export const RULES = Object.freeze({
     rank5Cards: Object.freeze({ slot: 'card', weight: 1, effect: 'cardRank', rank: 5, amount: 1 }),
     rank6Cards: Object.freeze({ slot: 'card', weight: 1, effect: 'cardRank', rank: 6, amount: 1 }),
     rank7Cards: Object.freeze({ slot: 'card', weight: 1, effect: 'cardRank', rank: 7, amount: 1 }),
+    /** カードの枠の allSuits: 4スートそろいの足し分が amount 増える（maxCount 回まで）。 */
     allSuits: Object.freeze({ slot: 'card', weight: 0.5, effect: 'allSuitsBoost', amount: 1, maxCount: 3 }),
+    /** カードの枠の combo: 束の補正の1枚ごとの量と上限が伸びる（maxCount 回まで）。選択肢の説明は previewCards 枚の束の補正の前後を出す。 */
     combo: Object.freeze({
       slot: 'card',
       weight: 1,
@@ -509,6 +607,7 @@ export const RULES = Object.freeze({
       maxCount: 3,
       previewCards: 5,
     }),
+    /** 特別の枠の actionChance（アクションポイント）: ターンの始まりに発動率で行動が actions 増える。1回に range の百分率ぶん上がり、合計は maxPercent まで。 */
     actionChance: Object.freeze({
       slot: 'special',
       weight: 2,
@@ -517,6 +616,7 @@ export const RULES = Object.freeze({
       maxPercent: 50,
       actions: 1,
     }),
+    /** 特別の枠の battleAction: 次の戦闘の間、行動が amount 増える。after のアクションポイントが上限に着いた後だけ出る。 */
     battleAction: Object.freeze({
       slot: 'special',
       weight: 2,
@@ -524,6 +624,7 @@ export const RULES = Object.freeze({
       amount: 1,
       after: 'actionChance',
     }),
+    /** 特別の枠の handSlot: 手札の枠が amount 増える（maxCount 回まで）。 */
     handSlot: Object.freeze({ slot: 'special', weight: 1, effect: 'handSlot', amount: 1, maxCount: 1 }),
   }),
 });
