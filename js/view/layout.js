@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面の画面配置（戦闘の段の兵の陣地・敵の頭の上の予告の札・敵ごとの当たる位置・炎の出る位置・画面の外の x・城の打撃の範囲・人数の表示・城と敵の絵の矩形・群れの敵の群れの並び（種類ごとの大きさと範囲は hordePlaces.js の表）・敵を倒したときの案内（配置は defeatLayout.js に任せる）・最上部のゲージ・行動のゲージの帯とラベルを含む）を一手に持ち、座標から「何に当たるか」を求める。
+ * 責務: 盤面の画面配置（戦闘の段の兵の陣地・敵の頭の上の予告の札・敵ごとの当たる位置・炎の出る位置・画面の外の x・城の打撃の範囲・人数の表示・城と敵の絵の矩形・群れの敵の群れの並び（種類ごとの大きさと範囲は hordePlaces.js の表。親の絵の上下の帯に並ぶ群れもある）・敵を倒したときの案内（配置は defeatLayout.js に任せる）・最上部のゲージ・行動のゲージの帯とラベルを含む）を一手に持ち、座標から「何に当たるか」を求める。
  * 子を持つ敵の子の待つ場所（親の絵の上下の帯。種類ごとの大きさは minionPlaces.js の表）も持つ。兵器を持つ敵の兵器の絵の配置（siegePlaces.js の表）・最上部の兵器の HP ゲージの行も持つ。タイトル画面・遊び方の画面の配置と当たりも持つ。ルール層は import せず、数の情報は引数で受け取る。状態は変えない。絵の縦横比は spriteView.js から得る。絵の敵の配置の組み立ては enemyFigures.js に任せる。
  */
 
@@ -8,7 +8,7 @@ import { bandSlot, campSlot } from './campSlots.js';
 import { createEnemyFigures } from './enemyFigures.js';
 import { createHordePlaces } from './hordePlaces.js';
 import { createSiegePlaces } from './siegePlaces.js';
-import { MINION_PLACES, createMinionPlaces, isMinionInFront } from './minionPlaces.js';
+import { MINION_PLACES, createFigureBands, createMinionPlaces, isMinionInFront } from './minionPlaces.js';
 import { handSlotRects } from './handLayout.js';
 import { createDefeatLayout } from './defeatLayout.js';
 
@@ -131,8 +131,8 @@ import { createDefeatLayout } from './defeatLayout.js';
  * @property {import('./defeatLayout.js').DefeatLayout} defeat 敵を倒したときの案内の配置（「〜を倒した！」・内訳の格子・合計・「タップで次へ」の位置。`defeatLayout.js` の `createDefeatLayout`）
  * @property {function(number, Rect): Rect[]} shieldRects シールドマーク count 個の矩形（body の矩形の中の格子。最後の行は中央にそろえる）
  * @property {Readonly<Record<string, import('./siegePlaces.js').SiegePlace>>} siegePlaces 兵器を持つ敵の種類の識別子 → 兵器の絵の配置（凍結。兵器を持たない敵は含まれない）
- * @property {Object<string, import('./hordePlaces.js').HordePlace>} hordePlaces 群れの敵の種類の識別子 → 体の大きさと並ぶ場所（凍結。焼き付けの大きさに troopView.js が読む）
- * @property {function(string, number): Array<{ x: number, footY: number, size: number }>} hordeSlots 群れの敵（識別子）の兵 count 体の並び（番号の順。x は中心、footY は足元の y、size はその敵の体の大きさ。その敵の群れの足元の範囲の中の R2 列。表にない識別子は Error）
+ * @property {Object<string, import('./hordePlaces.js').HordePlace>} hordePlaces 群れの敵の種類の識別子 → 体の大きさと並ぶ場所（凍結。帯で並べる敵は `bands`・`front` を持ち `area` は null。焼き付けの大きさに troopView.js が読む）
+ * @property {function(string, number): Array<{ x: number, footY: number, size: number, front: boolean }>} hordeSlots 群れの敵（識別子）の兵 count 体の並び（番号の順。x は中心、footY は足元の y、size はその敵の体の大きさ、front は絵の手前に描くか（帯で並べる敵の下の帯だけ真）。その敵の群れの足元の範囲の中の R2 列、帯で並べる敵は親の絵の上下の帯の家。表にない識別子は Error）
  * @property {Object<string, import('./minionPlaces.js').MinionPlace>} minionPlaces 子を持つ敵の種類の識別子 → 子の大きさと待つ場所の帯・絵の手前の範囲・生まれ出る位置（凍結。焼き付けの大きさに troopView.js が読む）
  * @property {function(string, number): Array<{ x: number, footY: number, size: number, front: boolean }>} minionSlots 子を持つ敵（識別子）の子 count 匹の並び（番号の順。x は中心、footY は足元の y、size は子の大きさ、front は絵の手前に描くか。上下の帯の家（偶数番が上・奇数番が下）で、番号だけで決まり数によらない。count が 0 以下なら空。表にない識別子は Error）
  * @property {function(string): TroopLayout} troopsFor その敵（識別子）との攻防で使う兵の配置（群れの配置も子の陣地も持たない敵・標準の敵は `troops` そのもの。子を持つ敵は子の陣地 `campBands.minion` と大きさを足した写し）
@@ -525,7 +525,7 @@ function createTopGaugeLayout(width, coinBlockCount) {
  * 最上段（戦闘）の配置を作る。地面の下端（groundY）は段の下端から GROUND_OFFSET 上、敵の絵はその上に足元をそろえて立つ。
  * 兵の足元の範囲は groundY から FIELD_H 上まで。
  * 城の絵は背景と同じ倍率で、中心の x を CASTLE_CX、下端を段の下端から CASTLE_BOTTOM_MARGIN×倍率 上に置く。
- * 絵の敵の絵の中心は ENEMY_CX、群れの敵の群れは種類ごとの範囲（標準は HORDE_AREA_X。大きさの違う敵は hordePlaces.js の表）。絵の敵の絵の配置は enemyFigures.js の表で決める。
+ * 絵の敵の絵の中心は ENEMY_CX、群れの敵の群れは種類ごとの範囲（標準は HORDE_AREA_X。大きさの違う敵は hordePlaces.js の表。猪の親子のうり坊は親の絵の上下の帯）。絵の敵の絵の配置は enemyFigures.js の表で決める。
  * @param {number} width 画面の幅
  * @param {number} coinBlockCount 金貨のゲージのブロックの数
  * @returns {BattleLayout} 戦闘の段の配置
@@ -633,9 +633,29 @@ function createBattleLayout(width, coinBlockCount) {
   const standardPlace = Object.freeze({
     size: TROOP_SIZE,
     area: hordeArea,
+    bands: null,
+    front: null,
     camps: Object.freeze({ enemy: troops.camps.enemy, enemyGuard: troops.camps.enemyGuard }),
   });
-  const hordePlaces = createHordePlaces({ groundY, fieldH: FIELD_H, standard: standardPlace });
+  /**
+   * 帯で並べる群れの敵の、親の絵の上下の帯と絵の手前の範囲を返す。
+   * @param {string} typeId 敵の種類の識別子（`enemyFigures` に行があるもの）
+   * @returns {import('./minionPlaces.js').FigureBands} 帯と絵の手前の範囲
+   * @throws {Error} 絵の行がないとき
+   */
+  const figureBands = (typeId) => {
+    if (!Object.prototype.hasOwnProperty.call(enemyFigures, typeId)) {
+      throw new Error(`帯で並べる群れの敵の絵の行がありません: ${typeId}`);
+    }
+    return createFigureBands(typeId, {
+      groundY,
+      fieldH: FIELD_H,
+      contactTop: troops.contactTop,
+      contactBottom: troops.contactBottom,
+      rect: enemyFigures[typeId].rect,
+    });
+  };
+  const hordePlaces = createHordePlaces({ groundY, fieldH: FIELD_H, standard: standardPlace, figureBands });
   /** 敵の種類の識別子 → その敵との攻防で使う兵の配置（標準の行は `troops` そのもの。作るときに1回だけ作る） */
   const troopsByType = {};
   for (const typeId of Object.keys(hordePlaces)) {
@@ -680,10 +700,10 @@ function createBattleLayout(width, coinBlockCount) {
   /**
    * 群れの敵の兵の群れの並びを求める。i 番目の位置は i だけで決まり、数 count によらない
    * （番号の大きい方から減らせば、残りの位置は動かない）。その敵の群れの足元の範囲の中を、
-   * 味方の兵と同じ R2 列（campSlot。乱数なし）でばらけさせる。
+   * 味方の兵と同じ R2 列（campSlot。乱数なし）でばらけさせる。帯で並べる敵は、親の絵の上下の帯の家（bandSlot。偶数番が上・奇数番が下）。
    * @param {string} typeId 敵の種類の識別子（`HORDE_PLACES` にあるもの）
    * @param {number} count 兵の数
-   * @returns {Array<{ x: number, footY: number, size: number }>} 番号の順の各兵（x は中心、footY は足元の y、size はその敵の体の大きさ。count が 0 以下なら空）
+   * @returns {Array<{ x: number, footY: number, size: number, front: boolean }>} 番号の順の各兵（x は中心、footY は足元の y、size はその敵の体の大きさ、front は絵の手前に描くか（帯で並べる敵の下の帯の家だけ真）。count が 0 以下なら空）
    * @throws {Error} 表にない識別子のとき
    */
   function hordeSlots(typeId, count) {
@@ -694,8 +714,13 @@ function createBattleLayout(width, coinBlockCount) {
     if (count <= 0) return [];
     const slots = [];
     for (let i = 0; i < count; i++) {
-      const p = campSlot(place.area, i);
-      slots.push({ x: p.x, footY: p.y, size: place.size });
+      const p = place.bands !== null ? bandSlot(place.bands, i) : campSlot(place.area, i);
+      slots.push({
+        x: p.x,
+        footY: p.y,
+        size: place.size,
+        front: place.front !== null && isMinionInFront(place.front, p.y, p.x),
+      });
     }
     return slots;
   }

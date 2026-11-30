@@ -46,7 +46,7 @@ const ENEMY_FIGURES = Object.freeze({
   boar: Object.freeze({
     sprite: SPRITE_IDS.boar,
     height: 100,
-    lift: 0,
+    lift: 45,
     shield: Object.freeze({ cx: 0.35, cy: 0.55, w: 0.55, h: 0.6 }),
     hit: 0.12,
     mouth: null,

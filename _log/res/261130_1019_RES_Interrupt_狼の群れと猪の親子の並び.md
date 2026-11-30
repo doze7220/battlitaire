@@ -192,7 +192,7 @@
         *   `troopSwarm.js`: `applyChargePose(kind, charge, chargeK)` を足す（2章 要件1「群れの体の姿勢」。JSDoc・先頭の責務）。
         *   `battleDirector.js`: `HORDE_BODY_KIND`・`this.hordeCharge` を足し、`sampleLooks` で `chargeK` を1回求めて `applyChargePose` と `sampleFigurePose` に使う（2章 要件1「呼ぶ所」。JSDoc）。
         *   確かめ: 2章 要件3の「狼の群れ」のうち溜めのターン（窓の中で群れの体が反り膨らむ・窓の外は呼ばないときと同じ・攻撃の兵と自軍の兵は反らない）。ほかの敵（猪の親子の怒りのターン・巨人・ゴーレム・ドラゴンのための段を含む）の攻防の演出中の見た目の値（兵の `tilt`・`scaleX`・`scaleY`・絵の `pose`）と描画の呼び出しが変更前と同じ。
-*   [ ] タスク3: 猪の親子の親を縦の中央に置き、うり坊を上下の帯に並べる（位置だけ。描く順はタスク4）
+*   [x] タスク3: 猪の親子の親を縦の中央に置き、うり坊を上下の帯に並べる（位置だけ。描く順はタスク4）
     *   **対象ファイル** :
         *   `./js/view/enemyFigures.js` :（更新）
         *   `./js/view/minionPlaces.js` :（更新）
@@ -258,7 +258,16 @@
 
 ### タスク3: 猪の親子の親を縦の中央に置き、うり坊を上下の帯に並べる（位置だけ。描く順はタスク4）
 *   **作業内容** :
-    *   （未記入）
+    *   `enemyFigures.js`: `ENEMY_FIGURES.boar.lift` を 0 → 45。
+    *   `minionPlaces.js`: 型 `FigureBands` と `createFigureBands(typeId, { groundY, fieldH, contactTop, contactBottom, rect })` を足して export（帯の式を `createMinionPlaces` から移した。帯の幅・高さが 0 以下なら `typeId` を含む Error。Error の文言は「帯の大きさが 0 以下です: <typeId>」に変わった）。`createMinionPlaces` はそれを呼ぶ形に。`isMinionInFront` の JSDoc の第2引数を広げ、先頭の責務に `createFigureBands` を足した（3行以内）。
+    *   `hordePlaces.js`: `HordePlaceDef` に必須の列 `bands`、`area` を `|null` に。全行に `bands` を書き、`boar` は `bands: true, area: null`、ほかは `false`（`size`・`enemy`・`enemyGuard` は変えない）。`HordePlace` に `bands`・`front`、`area` を `|null` に。`createHordePlaces` に引数 `figureBands` を足し、帯の行は `figureBands(typeId)` から `bands`・`front` を受け取る（`area: null`）、帯でない行は `bands: null`・`front: null`、`def.area` が null なら Error。表の説明・先頭の責務を直した。
+    *   `layout.js`: `createFigureBands` を import、`standardPlace` に `bands: null`・`front: null`、`createBattleLayout` の中に `figureBands(typeId)`（`enemyFigures` に行がなければ Error）を作って `createHordePlaces` へ渡す、`hordeSlots` の i 番目を `place.bands !== null ? bandSlot : campSlot` にし、要素に `front` を足した。型 `BattleLayout` の `hordePlaces`・`hordeSlots` の説明と、先頭の責務・`createBattleLayout` の説明を直した。
+    *   構文チェック: 4ファイルとも通過。`js/view/` の3ファイルに敵の種類の識別子での分岐はない。
+    *   確かめ（スクラッチの一時スクリプト＝oz の代用＋`oz`・`assets/` だけを解く `module.register` のローダー。リポジトリの外。確かめの後に消した。変更前は `git archive 9f50d3c js` の展開、`assets/` は両方とも作業ツリー）:
+        *   全12種 × 種 11・23 を、`BoardScene` の `init` → 敵を指定の種類へ差し替え → 自動の操作（放つ・置く・捨てる）→ 攻防の演出 → 次のターンの段取り（最大5回の攻防。敵を倒したら終わり）で、毎フレーム `draw`（呼び出しと設定の代入を順に記録する ctx。レイヤー `main`・`debugMode`）を回した。全24通りで Error なし、`save`・`restore` の深さは全フレームで0に戻った。
+        *   ほかの敵（ゴブリン・オーガ・骸骨・侵略軍・スライム・巨人・毒キノコ・ゴーレム・ネクロマンサー・ドラゴン。各2通り＝20通り）: 段取りの間の描画の呼び出しの記録・攻防の演出中の描画の呼び出しの記録・時間割（段・名簿・人数の表示・HP の変化・当たり・きっかけ・終わりの時刻）が変更前と一致（`createLayout` の `minionPlaces`・`minionSlots`（スライム・ネクロマンサー、n = 30）・`troopsFor`・`troops`・絵の配置も一致。ゴブリン・オーガ・骸骨・侵略軍の `hordeSlots` の x・footY・size は一致し、`front` はすべて偽）。狼の群れは 9f50d3c と違いが出る（タスク1・2で変えたため。正しい）。
+        *   猪の親子の位置: 親の絵の矩形は x 552・y 190・w 136・h 100（変更前は y 235）。帯は上 `{ x 552, y 145, w 136, h 55 }`・下 `{ x 552, y 280, w 136, h 55 }`、`front` は `{ x 552, y 280 }`。`hordeSlots('boar', 30)` は偶数番が y 148.2〜195.5（上の帯）・奇数番が y 283.2〜330.5（下の帯）、x 553.3〜661.3（親の絵の矩形の中）。n = 1〜30 のすべてで先頭 m 個が数によらず同じ。下の帯の番号（奇数番）の `front` が真（n = 30 で15個）、上の帯は偽。攻防の名簿の群れの体（`goblin`）の家の位置（`homeX`・`homeY`）は、全攻防（9回）で `hordeSlots('boar', n)` の先頭 n 個の位置の集合と一致した（段取りの間と同じ関数を引くため）。親の HP が 0 でも、`hordeSlots` は番号と数だけで決まる純粋な関数なので位置は同じ（親の HP が 0 の状態の描画の確かめはタスク4）。
+        *   猪の親子の時間割の違い（変更前との比較。種 11・23 の全攻防）: 段（種類と開始・終了の時刻）・きっかけ・`knockoutAt`・終わりの時刻（`endTime`）・当たりの時刻・城と敵の HP の変化・回復の表示・当たりのマーク・人数の表示・兵ごとの出現・自由・傷つく時刻・点数・脚の `start`／`end`・終わり方の種類と `time` は変更前と同じ。違うのは位置と、位置から決まる値だけ: うり坊の家の位置と脚の行き先（`toX`・`toY`）・当たりの記録の位置（`impacts` の x・y）、親の絵の位置から決まる絵の矩形・シールドの置き場所・回復の文字・倒れる動き（`fall`）の y、シールドマークと下へ落ちる兵の終わり方（`end`）の `y`（持ち上げた足元からの落ち）と、その完了時刻 `end.doneAt`（落ちる・帰る距離で決まるため、例: シールドの落ちは 2026→2078 ms、攻撃の兵の帰りは 4334→4223 ms）。見込み（「時刻は変わらない見込み」）のうち、段・当たり・きっかけ・終わりの時刻は変わらなかったが、`end.doneAt`（兵が画面外や城へ着き終わる時刻）は距離が変わるため変わった。コードで合わせ込んではいない。
 
 ### タスク4: 下の帯のうり坊を親の絵の手前に描く（段取りの間・攻防の演出の間）
 *   **作業内容** :
@@ -283,4 +292,5 @@
 * **時間割の違いの見込み（猪の親子）**: 群れの体（うり坊）は `placeTroops` の渡した順が前からの並びなので、家の位置が変わっても当たる順・組・遅れの番号は変わらず、脚の長さは時間で決まる（距離によらない）ので、時刻は変わらない見込み。違う時刻が出たら、どこがどう違うかをタスク3の詳細作業内容とここに書く（コードで合わせ込まない）。
 * **『参照する責務』と実コードの相違**: 資料（4章 `layout.js`）は「背の低い絵の敵（狼・スライム）は `intent.gap` を持ち」とあるが、今のコードではスライムは `gap: null`（持ち上げた絵）、`gap` を持つのは狼と毒キノコ（`ENEMY_FIGURES`）。狼の行を外すと `gap` を持つのは毒キノコだけになる（タスク6で資料を直す）。資料の `hordePlaces.js` の行は「ルール層・anim を import しない」とあるが、コードの先頭の責務は「何も import しない」（今回も何も import しない形を保つ）。
 * **タスク2の確かめの範囲**: 確かめの通しは種 11・23（ため姿勢の値は 11・23・37・41）の各5〜6回の攻防。猪の親子で「下の帯」「親の HP 0」の確かめは今のタスクの範囲外（タスク3・4）。ため姿勢は、待機の伸び縮み（`breathScale`）の値に依らず式どおりに重なることを `Object.is` で確かめた。群れの体の見た目（反り・膨らみの大きさ）は小さな体（大きさ 24）なので、目視はテストプレイで。
+* **タスク3で判断に迷った点・目視**: (1) `createFigureBands` の Error の文言を「帯の大きさが 0 以下です: <typeId>」に変えた（子の待つ場所も共用のため。条件・投げる時機は同じ）。(2) 猪の親子の時間割で、段・当たり・きっかけ・終わりの時刻は変わらなかったが、兵の終わり方の完了時刻 `end.doneAt`（距離で決まる）は変わった（詳細はタスク3の詳細作業内容）。「見込み」の記述は「`end.doneAt` を除く」に読み替えること。(3) この時点では下の帯のうり坊も親の絵の奥に描かれる（タスク4で手前になる）ので、タスク3だけの画面ではうり坊が親の絵に隠れて見える。目視はタスク4の後に。(4) 確かめの自動の操作は、敵を倒した時点で終わらせているため、猪の親子の「親が倒れた後」の攻防は通していない（タスク4・5）。
 * **開発資料の更新予定（タスク2で判明した追加）**: `enemyShows.js` に引く関数 `hasHordeChargeShow`・列 `hordeCharge` が入った（既に『開発資料の更新予定』の4章の表の項目に書いてあるとおり。追加の影響なし）。
