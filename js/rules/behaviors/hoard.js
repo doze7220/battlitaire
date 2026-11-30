@@ -21,6 +21,7 @@ function isPlainObject(value) {
  * 状態の形は `untilFortify`・`fortifiesLeft` が null か 0 以上の整数、`tackleNext` が真偽値。
  * 乱数は、並びの始まりのターン（戦闘の1ターン目・体当たりの次のターン）は最初の防御を取るのターン1回・防御を取る回数1回を先に引き、続けて 攻撃は量1回・防御を取るは量1回→次の間隔1回・身をかがめるは0回・体当たりは量1回。
  * 体当たりの次のターンから、戦闘の始まりと同じ数え方で始め直す。数え下ろしは持たない。隙は体当たりのターン（溜めを攻撃に移す行動）。
+ * 並びは「（攻撃）→ 防御を取る →（攻撃）→ 防御を取る →…→ 身をかがめる → 体当たり」の繰り返し。
  * @type {import('../enemyBehaviors.js').BehaviorImpl}
  */
 export const hoardBehavior = Object.freeze({

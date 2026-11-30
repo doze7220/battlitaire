@@ -18,6 +18,8 @@ function isPlainObject(value) {
  * 溜めて大攻撃の決まり。状態 `turnsToHeavy` は null か 0 以上の整数、`chargeTurns` は 0 以上の整数。
  * 乱数は、溜めていないターンは溜める抽選1回（外れれば量1回が続く）・溜めの続きは0回・大攻撃は量1回・大攻撃の次は量1回。
  * 数え下ろしは、溜めが2ターン以上の敵の溜めのターン中だけ（溜めていないターン・大攻撃のターン・溜めが1ターンの敵では null）。隙は常に真。
+ * `turnsToHeavy` はその予告のターンから大攻撃まであと何ターンか（null＝溜めていない、0＝大攻撃のターン）、`chargeTurns` はその溜めの長さ（溜めていなければ 0）。
+ * 溜めていないターンは溜める確率で抽選し、当たれば溜める（振りかぶり・中の種類 `charge`・量 0）を設定のターン数続け、その次のターンに大攻撃（攻撃・中の種類 `heavy`）、外れればふつうの攻撃。大攻撃の次のターンはふつうの攻撃。
  * @type {import('../enemyBehaviors.js').BehaviorImpl}
  */
 export const buildupBehavior = Object.freeze({

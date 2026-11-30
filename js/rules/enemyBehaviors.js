@@ -2,6 +2,13 @@
  * 責務: 敵の行動の決まりの種類の一覧（種類 → 実装。実装は `behaviors/` の種類ごとのファイル）と、一覧から引いて呼び分ける口
  * （状態の初期値・状態の形の確かめ・次の行動・数え下ろし・隙か）、決まりの設定の攻撃の直後の回復の抽選。渡された乱数だけを使う純粋な関数（ルール層）。
  */
+/**
+ * 足すときに書き足す所（行動の決まりの種類）:
+ * - 行動の決まりが新しいときは `js/rules/behaviors/` にその種類のファイルを1つ（実装の形は `BehaviorImpl`）。
+ * - 行動の決まりが新しいときは `js/rules/enemyBehaviors.js` の `BEHAVIORS` に1行。
+ * - 行動の形が新しいときは、`js/rules/enemyActions.js` の先頭を参照。
+ * - 行動の決まりが新しいときは、`js/rules/debugIntents.js` の `INTENT_TABLE` の1行（ほかの DEBUG の表も）を `js/rules/config.js` の先頭の「足すときに書き足す所（敵の種類）」のルール層を参照。
+ */
 
 import { steadyBehavior } from './behaviors/steady.js';
 import { assaultBehavior } from './behaviors/assault.js';

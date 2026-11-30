@@ -724,7 +724,7 @@
     *   **作業内容** :
         *   振り分けの表で `T4` の行（C10・C11a・C11b・C11e〜C11j・C12・C23・C24a・C25・C26a・C36c の `stockedIntent`・`refreshIntent`・E-L285〜E-L287・E-L305〜E-L308・E-L310〜E-L316・E-L319）を突き合わせ、書いてないものだけを書き足す。
         *   構文チェックを行い、タスク4の欄に記載する。
-*   [ ] タスク5: コメントを移す（ルール層の行動の決まり）
+*   [x] タスク5: コメントを移す（ルール層の行動の決まり）
     *   **対象ファイル** :
         *   `./js/rules/enemyBehaviors.js`・`./js/rules/behaviors/steady.js`・`assault.js`・`cycle.js`・`inhale.js`・`buildup.js`・`either.js`・`brood.js`・`confuse.js`・`hoard.js` : 更新（コメントだけ）
     *   **作業内容** :
@@ -1118,7 +1118,44 @@
 
 ### タスク5: コメントを移す（ルール層の行動の決まり）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   変更したファイル（コメントの行の追加だけ。実行される行・空行・既存のコメントは変えていない）: `js/rules/enemyBehaviors.js`（手順のブロック「足すときに書き足す所（行動の決まりの種類）」を先頭の責務定義の直後に空行なしで置いた）・`behaviors/inhale.js`・`behaviors/buildup.js`・`behaviors/hoard.js`。変えなかったファイル（もとから足りていた）: `behaviors/steady.js`・`assault.js`・`cycle.js`・`either.js`・`confuse.js`・`brood.js`（局面を求めて渡す所は `config.js` の先頭の手順のブロックにあるため書き足していない）。
+    *   `git diff --numstat`（`js/rules/`）: enemyBehaviors 7/0・inhale 2/0・buildup 2/0・hoard 1/0（追加/削除。brood は差分なし）。合計は追加 12 行・削除 0 行。
+    *   構文チェック: 変更した4ファイルと `brood.js` に `node --input-type=module --check < <ファイル>` を実行し成功。
+    *   **監査の指摘による修正**: (1) `enemyBehaviors.js` の手順のブロックの `enemyActions.js`・`INTENT_TABLE` の行を要件2の形（「<条件>ときは」）にそろえ、`enemyActions.js` の行は同ファイルの先頭を参照するだけにした（タスク4の文と重ねない）。C38o は `INTENT_TABLE` などを C38c（`config.js` のブロック）を正とする参照で妥当としたので、確かめる箇所の表と5章から C38o を消した。(2) `inhale.js` の追加行から「（どちらも種類の抽選はせず、量の抽選だけ）」と「吸い込むの予告では量の抽選はしない。」を消した（もとからある文と重なるため）。`buildup.js` の「大攻撃の次のターンは溜める抽選をせず」を「大攻撃の次のターンはふつうの攻撃。」にした。(3) `brood.js` に足した「局面は `planEnemyTurn` が…」を消した（`config.js` の先頭にタスク1が書いてある）。(4) C16 の「今の狼の群れは溜めの長さが 1」を C13 と同じく確かめる箇所へ移した（ソースには書かない）。
+    *   書く前に、設定の意味（確率・幅・回数の項目）が `config.js` の `EnemyBehaviorSpec` にもとからあることを確かめた。決まりごとの抽選の流れ・状態の意味だけを、決まりの側（`behaviors/` の各ファイル）に書き足した。
+
+    | 振り分けの表の行 | 結果 |
+    | --- | --- |
+    | C11k | もとから: `enemyBehaviors.js` の先頭・`BehaviorImpl`（`{ initialState, isState, planNext, countdown, isOpening }`）・`BEHAVIORS`（9種類）、各 `behaviors/*.js` の先頭（種類ごとのファイル）、`amountRoll.js` の先頭（`rollAmount`）、`enemyActions.js` の先頭（行動の形を作る） |
+    | C13 | もとから: `behaviors/steady.js` の `steadyBehavior`（乱数は攻撃の量の抽選・数え下ろしは持たない・隙のターンはない・防御は `createIntent` が抽選）・先頭（ネクロマンサー）、`config.js` の `EnemyBehaviorSpec`・`EnemySpec` の `defense`・`raise`。「ゴブリン・オーガ・ネクロマンサーは 100%」は要件3へ（下の表） |
+    | C14 | もとから: `behaviors/cycle.js` の `cycleBehavior`（`countdown`・乱数は攻撃のフェーズだけ・数え下ろし・隙は攻撃のターン）、`config.js` の `EnemyBehaviorSpec` の `cycleLength`（最後のフェーズで攻撃、ほかは振りかぶり）、`enemyBehaviors.js` の `behaviorCountdown`（数え下ろしを持たない決まりは null） |
+    | C15 | 書き足した: `behaviors/inhale.js` の `inhaleBehavior`（直前の予告ごとの次の予告・直前に予告した行動を状態に持つ（予告の時点で進める））。ほかはもとから: 同ファイルの `inhaleBehavior`（`lastVariant`・乱数・数え下ろしは持たない・隙は吸い込むターン）、`enemyActions.js` の `inhaleAction`（振りかぶりの一種）、`config.js` の `inhaleChance` |
+    | C16 | 書き足した: `behaviors/buildup.js` の `buildupBehavior`（`turnsToHeavy`・`chargeTurns` の意味・溜める → 大攻撃 → ふつうの攻撃の流れ・大攻撃の次はふつうの攻撃）。ほかはもとから: 同ファイルの乱数・数え下ろし（溜めが2ターン以上の間だけ）・隙は常に真、`config.js` の `chargeChance`・`chargeTurns`・`heavyRange`。「今の狼の群れは溜めの長さが 1」は要件3へ（下の表）。「敵は防御の設定を持たない」は設定の現況なので消すだけ |
+    | C17 | もとから: `behaviors/either.js` の `eitherBehavior`（乱数の流れ・数え下ろしは持たない・隙は攻撃のターン）、`config.js` の `attackChance`（外れたら防御だけ）・`guardRange`・`bigGuardChance`、`enemyActions.js` の `bigGuardAction`・`guardAction`、`enemyIntent.js` の `createIntent`（設定のない敵は 0） |
+    | C18 | もとから: `behaviors/assault.js` の `assaultBehavior`（乱数は量の抽選の1回だけ・防御しない・状態は持たない・隙はすべてのターン）、`enemyTurn.js` の `INTENT_ADDITIONS`（子の数を付ける・子を持つ敵だけ）、`battle.js` の `computeBattle`（襲う子はふつうの攻撃に上乗せ） |
+    | C19 | もとから: `config.js` の先頭の手順のブロック（親と子の段。局面は `planEnemyTurn` が `enemySituationOf(enemy.parts)` で求めて渡す）、`behaviors/brood.js` の `BROOD_PLANS`（局面ごとの決め方）・`broodBehavior`（`lastVariant`・乱数・数え下ろしは持たない・隙は守る以外のターン）、`enemyBehaviors.js` の `BehaviorImpl`・`planBehaviorAction`（`situation` は `brood` だけが読む） |
+    | C20 | もとから: `behaviors/confuse.js` の `confuseBehavior`（`untilConfuse`・乱数の回数・強い攻撃か厚い守りに混乱の印の求め・隙は強い攻撃のターンだけ・数え下ろしは持たない）、`enemyActions.js` の `confusedAction`、`config.js` の `heavyChance`・`firstConfuseTurn`・`confuseInterval`・`heavyRange` |
+    | C21 | 書き足した: `behaviors/hoard.js` の `hoardBehavior`（並びの繰り返し）。ほかはもとから: 同ファイルの状態（`untilFortify`・`fortifiesLeft`・`tackleNext`）・乱数・体当たりの次のターンから始め直す・数え下ろしは持たない・隙は体当たりのターン、`config.js` の `firstFortifyTurn`・`fortifyInterval`・`fortifyCount`・`fortifyRange`・`golem` の行（`defense` は書かない）・手順のブロックの溜めの段、`enemyActions.js` の `fortifyAction`・`crouchAction`・`tackleAction`（`spendStock`） |
+    | C22 | もとから: `enemyBehaviors.js` の `rollAttackHeal`（`attackHeal` の抽選・最大 HP での頭打ちは `battle.js`・`sureHeal` は必ず回復・乱数は1回）、`battle.js` の `computeBattle`（城の被害 → 札が燃える → 敵の回復の順）、`combatants.js` の `EnemyAction` の `sureHeal`。「識別子で分岐しない」は要件3へ（下の表） |
+    | C38o | 書き足した: `enemyBehaviors.js` の先頭の手順のブロック「足すときに書き足す所（行動の決まりの種類）」（`behaviors/` のファイル・`BEHAVIORS`・行動の形が新しいときは `enemyActions.js` の先頭を参照・`INTENT_TABLE` などは `config.js` の先頭の敵の種類のブロック（C38c）を参照） |
+    | E-L288 | もとから: `behaviors/steady.js` の先頭・`steadyBehavior` |
+    | E-L289 | もとから: `behaviors/assault.js` の先頭・`assaultBehavior` |
+    | E-L290 | もとから: `behaviors/cycle.js` の先頭・`cycleBehavior` |
+    | E-L291 | もとから: `behaviors/inhale.js` の先頭・`inhaleBehavior` |
+    | E-L292 | もとから: `behaviors/buildup.js` の先頭・`buildupBehavior` |
+    | E-L293 | もとから: `behaviors/either.js` の先頭・`eitherBehavior` |
+    | E-L294 | もとから: `behaviors/brood.js` の先頭・`BROOD_PLANS`・`broodBehavior`（`situation` を読むのは `brood` だけは `BehaviorImpl` にもとから） |
+    | E-L295 | もとから: `behaviors/confuse.js` の先頭・`confuseBehavior` |
+    | E-L296 | もとから: `behaviors/hoard.js` の先頭・`hoardBehavior` |
+    | E-L297 | もとから: `enemyBehaviors.js` の先頭（一覧・口・攻撃の直後の回復の抽選）・各口の JSDoc（`isBehaviorState` は保存したデータの確かめ用）・`rollAttackHeal`。末尾「新しい決まりを足すときは…」は C38o で書き足した |
+
+    **発注者に確かめる箇所**
+
+    | 振り分けの表の行 | 資料の今の文 | 移し先と書く文の案（または消す案） | 確かめる理由 |
+    | --- | --- | --- | --- |
+    | C13（L77） | 「ゴブリン・オーガ・ネクロマンサーは 100%（毎ターン張る）」 | 移さず消す案（設定の `defense.chance` の値・敵の名前の列挙）。書くなら `steadyBehavior` に「防御を張るかは行動の決まりでなく敵の種類の設定の `defense` で決まる」（名前・100% は書かない）の案 | 設定の値と敵の名前の現況の列挙で、設定を変えると古くなる。「防御は `createIntent` が抽選」は `steadyBehavior` にもとからある |
+    | C22（L86） | 「ゲーム・攻防の計算は設定を渡すだけで、特定の敵の名前や識別子では分岐しない」 | `enemyBehaviors.js` の `rollAttackHeal` に「設定を渡すだけで、特定の敵の名前や識別子では分岐しない」を書く案。移さず消す案もある | 守る側は攻防の計算（`battle.js`・`enemyBattle.js`）で、`rollAttackHeal` に書くと「ゲーム・攻防の計算は」の主語がずれる（タスク4の C26a と同じ型の文） |
+    | C16（L80） | 「今の狼の群れは溜めの長さが 1」 | 移さず消す案（設定の `chargeTurns` の現況の値）。ソースには書かない | 設定の値の現況で、設定を変えると古くなる |
 
 ### タスク6: コメントを移す（ルール層の攻防の計算と敵の仕組み）
 *   **作業内容** :
@@ -1221,6 +1258,7 @@
     *   （タスク実行時に記入）
 
 ## 5. 懸念事項・要確認ポイント
+* **タスク5の目視確認**: `enemyBehaviors.js` の手順のブロックの `INTENT_TABLE` の行は `config.js` の先頭の敵の種類のブロックを指す参照にした。`enemyActions.js` の行は「先頭を参照」だけにして、タスク4の文と重ねていない。`behaviors/` の各ファイルの先頭の責務定義は変えていない。
 * **タスク3の目視確認**: `js/rules/upgradeEffects.js` の手順のブロック（C41e の「合計は表から引く」）は、`upgrades.js`・`upgradeBoosts.js` の合計する側に同じ決まりを書かず、ブロックを正にした。`upgrades.js` の先頭の責務定義は説明文が2行になった（長ければ分け方を見直す）。
 * **タスク2の目視確認**: `js/rules/columnMarks.js` の手順のブロックは `battleText.js` の `MARK_LABELS`・`MARK_CALL_LABELS` への書き足しの行が入らない（要件4。タスク29の表で挙げる）。`Game.js` の `phase`・`battleTurn`・`stageNumber` などのフィールドのコメントが長くなったので、読みにくければ分け方を見直す。
 * **2章の持ち主の確かめ（計画の時点の grep）**: `Math.random` を呼ぶのは `js/scenes/playRng.js` だけ（`js/rules/rng.js` はコメントの中の語だけ）。`Storage.open/get/set` は `js/main.js`・`settingsStore.js`・`suspendStore.js`・`bestStore.js` だけ。`Sound.` の呼び出しは `soundCues.js`・`bgmCues.js` だけ（`js/audio/soundConfig.js` はコメントの中の語だけ）。`CanvasCache.` は `js/view/troopBakes.js` だけ。日付（`new Date`・`Date.now`）は `js/scenes/dateSeed.js` だけ。`location.` は `js/main.js` だけ。`performance.now` はなし。`computeBattle(` の呼び出しは `js/rules/enemyBattle.js` だけ。`ragedAmount(` を呼ぶのは `enemyIntent.js`・`enemySiege.js`（資料のとおり）。`assets/sprites/` の import は `js/view/spriteView.js` だけ。`Engine.debug` を読むのは資料の一覧のファイル（`BoardScene.js` はコメントの中の語だけ）。いずれも持ち主の外での使用は見つかっていない。タスク18が書く時点で確かめ直す。

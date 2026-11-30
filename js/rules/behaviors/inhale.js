@@ -17,6 +17,8 @@ function isPlainObject(value) {
 /**
  * 吸い込んでからブレスの決まり。状態 `lastVariant` は 'claw'・'inhale'・'breath' のどれか（初期値 null は形の確かめを通らない＝戦闘の始まりの値）。
  * 乱数は、ブレス・爪は量の抽選、それ以外は吸い込むの抽選→外れなら爪の量。数え下ろしは持たない。隙は吸い込むターン。
+ * 直前の予告が吸い込むなら必ずブレス、ブレスなら必ず爪、それ以外（ドラゴンが出た最初のフェーズを含む）は毎フェーズ確率で吸い込むを予告し、外れれば爪。
+ * 直前に予告した行動を決まりの状態に持つ（予告の時点で進める）。
  * @type {import('../enemyBehaviors.js').BehaviorImpl}
  */
 export const inhaleBehavior = Object.freeze({
