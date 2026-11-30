@@ -1,6 +1,7 @@
 /**
  * 責務: 効果音と BGM の名前とパスの一覧・SE と BGM の音量の初期値・BGM のフェードと待ち時間・激昂していないとき・しているときの戦闘の曲の表・連鎖の音程の調整値を1か所に凍結して持つ。
  * 値だけを持ち、oz も js/ のほかのファイルも import しない。音を鳴らさない。
+ * 敵の種類の識別子ごとの当たりの音の高さ（ENEMY_HIT_RATE）も持つ。
  */
 
 /**
@@ -45,12 +46,14 @@ export const BGM_FILES = Object.freeze({
 
 /**
  * `Sound.seVolume` の初期値（0〜1）。試遊で決め直す。
+ * 保存の初期値として `settingsStore.js` が使う。
  * @type {number}
  */
 export const SE_VOLUME = 0.7;
 
 /**
  * `Sound.bgmVolume` の初期値（0〜1）。試遊で決め直す。
+ * 保存の初期値として `settingsStore.js` が使う。
  * @type {number}
  */
 export const BGM_VOLUME = 0.5;

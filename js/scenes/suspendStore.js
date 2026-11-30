@@ -1,6 +1,7 @@
 /**
  * 責務: 中断データを Storage に読み書き・消去する唯一の所。デバッグ（Engine.debug）のときは保存も消去も読み込みもしない。
  * 設定の値は扱わない（settingsStore.js の持ち分）。Engine.debug は Engine.start の後だけ読めるので、シーンからだけ呼ぶ。
+ * シーンの補助（Scene を継承しない）。
  */
 import { Engine, Storage } from 'oz';
 import { toSuspendData, readSuspendData } from '../rules/suspendData.js';
@@ -26,6 +27,7 @@ function writeSuspend(value) {
 
 /**
  * ゲームの今の状態（ターンの始まり、または3択の段階）を中断データとして上書きで保存する。デバッグなら何もしない。ゲームは変えない。
+ * 呼ぶのは次の4か所だけ: 新しいゲームの BoardScene.init（再開の盤面では呼ばない）・BattleShowScene.goToNextPhase()・BattleShowScene.goToUpgradeChoice()・UpgradeChoiceScene（選んで次のステージへ進んだとき）。
  * @param {import('../rules/Game.js').Game} game 保存するゲーム
  * @returns {void}
  */

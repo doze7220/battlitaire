@@ -61,7 +61,7 @@ function unitRange(range, unit) {
 }
 
 /**
- * ルールの値のスライダーを1本足す。
+ * ルールの値のスライダーを1本足す。項目名の横に効く時期の文字を出す。
  * @param {object} area スクロールする領域のオブジェクト
  * @param {object} debug 盤面のデバッグの口（BoardDebug）
  * @param {string} id 項目の識別子
@@ -89,6 +89,7 @@ function addRuleSlider(area, debug, id, rect) {
 
 /**
  * ルールの値の並び（元に戻すボタン、組ごとの見出しとスライダー）を領域に足す。
+ * 組の見出しは、敵の組は敵の名前、城・★の抽選・激昂は `ruleGroupText` の文字。
  * @param {object} area スクロールする領域のオブジェクト
  * @param {object} debug 盤面のデバッグの口（BoardDebug）
  * @param {number} ruleTop 並びの始まりの y（`createDebugLayout` の `ruleTop`）

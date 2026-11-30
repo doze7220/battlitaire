@@ -50,6 +50,7 @@ import { stageLineupRow } from '../rules/debugLineup.js';
 /**
  * 盤面のデバッグの口。持つのは盤面の部品の参照だけで、ほかの状態は持たない。
  * 読む口は状態を変えない。操作の口はルール層の操作でだけ状態を変え、見た目は anim・段階の管理の口で合わせる。
+ * Sound は呼ばない。
  */
 export class BoardDebug {
   /**

@@ -1,6 +1,7 @@
 /**
  * 責務: ベスト（自己ベストと今日のベスト）を Storage に読み書きする唯一の所。デバッグ（Engine.debug）のときは保存も読み込みもしない。
  * 値の形・書き換えの計算は rules/bestScores.js の持ち分。Engine.debug は Engine.start の後だけ読めるので、シーンからだけ呼ぶ。
+ * シーンの補助（Scene を継承しない）。
  */
 import { Engine, Storage } from 'oz';
 import { readBestScores, updateBestScores } from '../rules/bestScores.js';

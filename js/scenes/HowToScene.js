@@ -16,7 +16,7 @@ import { HOW_TO_PAGES } from '../view/howToText.js';
  * @property {() => Scene} back 新しいタイトル画面のシーンを作る関数（戻るときに呼ぶ）
  */
 
-/** 遊び方の画面。ページをめくって読み、タイトル画面へ戻る */
+/** 遊び方の画面。ページをめくって読み、タイトル画面へ戻る。効果音は鳴らさない。 */
 export class HowToScene extends Scene {
   /**
    * @param {HowToOptions} options オプション

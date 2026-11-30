@@ -1,6 +1,7 @@
 /**
  * 責務: 設定（BGM・効果音の音量と攻防の演出の速さ）の値の表と保存の設定を持ち、今の値を答え・新しい値を保存し・起動時に音量を反映する口。
  * デバッグ（Engine.debug）のときは保存せず、変えた値をページを閉じるまで持つ。Sound は import せず、音量は bgmCues.js・soundCues.js の口で渡す。
+ * 設定の値の持ち主はここだけで、中断データは混ぜない（suspendStore.js の持ち分）。
  */
 import { Engine, Storage } from 'oz';
 import { BGM_VOLUME, SE_VOLUME } from '../audio/soundConfig.js';
@@ -27,6 +28,7 @@ export const DEFAULT_BATTLE_SPEED = 'normal';
 
 /**
  * Storage.open に渡す保存の設定。
+ * 中断データやベストの名前を足しても version は上げない（足した名前は Storage.open の defaults に足し、既定値で始まる。中断データの形の版は suspendData.js の SUSPEND_VERSION）。
  * @type {Readonly<{key: string, version: number, defaults: Readonly<{bgmVolume: number, seVolume: number, battleSpeed: string}>}>}
  */
 export const SETTINGS_STORAGE = Object.freeze({
@@ -57,7 +59,7 @@ function readValue(name) {
 
 /**
  * 設定の値を書く。Engine.debug が真なら Storage には書かず unsavedValues に持ち、偽なら Storage.set で保存する。
- * Engine.start の後（メニューの部品の write）だけ呼ぶ。
+ * Engine.start の後（メニューの部品の write）だけ呼ぶ。設定で Storage.set を呼ぶのはこの関数だけ。
  * @param {string} name 保存の名前
  * @param {*} value 値
  * @returns {void}

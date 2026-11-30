@@ -64,7 +64,7 @@ export class MenuScene extends Scene {
   }
 
   /**
-   * ポインタを窓へ渡す。
+   * ポインタを窓へ渡す。種類によらず（'down' に限らず）そのまま渡す。
    * @param {object} pointer エンジンから受けたポインタ
    * @returns {void}
    */

@@ -1,6 +1,7 @@
 /**
  * 責務: 最初の入力を受ける画面（黒い背景と「TAP SCREEN」の表示）と、入力で次の画面へ進むこと。
  * 「DEBUG MODE」のレイヤーを描くこと（debugModeLayer.js）。
+ * 最初の入力を受けて、音を鳴らせるようにする。BOOT では音を鳴らさない。
  */
 import { Engine, Scene } from 'oz';
 import { drawDebugModeLayer } from './debugModeLayer.js';

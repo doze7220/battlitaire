@@ -1,6 +1,7 @@
 /**
  * 責務: Engine.start の呼び出しと、レイヤーと画面の流れ（BOOT → TITLE ⇄ 遊び方、TITLE → 盤面（新規か再開）→ 負け → 結果の画面 → 盤面（もう一度）かTITLE）を作る関数の定義を行う利用側のエントリポイント。
  * 起動の前の設定・中断データ・ベストの保存先の用意（Storage.open）と保存された設定の反映、効果音・BGM の読み込み、URL の ?debug を読んで起動設定に渡すこと、起動の直後の FPS の表示の消去、デバッグのゲームのルールの値の写し（debugRules）の保持も行う。
+ * ルール・描画・シーンの中身は書かない。Sound は直接書かず（settingsStore.js の口を呼ぶ）、日付も Math.random も読まない（dateSeed.js・playRng.js の口を呼ぶだけ）。
  */
 import { Engine, Scene, Assets, Storage } from 'oz';
 import { SOUND_FILES, BGM_FILES } from './audio/soundConfig.js';

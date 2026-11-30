@@ -22,6 +22,7 @@ export const TROOP_SLIDER = Object.freeze({ min: 0, max: 99, step: 1 });
 /**
  * 戦闘のターンの番号のスライダーの範囲。DEBUG タブのスライダーの範囲で、ルールの値ではない。
  * 激昂（始まるターンのスライダーの上限 30 まで動かしても、10 ターン先まで試せる範囲）。41 ターン目以降へ進んだときは、つまみが端に描かれ数字は値のまま出る。
+ * `config.js` の `rage` を変えたら見直す。
  * @type {Readonly<{ min: number, max: number, step: number }>}
  */
 export const TURN_SLIDER = Object.freeze({ min: 1, max: 40, step: 1 });
@@ -86,6 +87,9 @@ function addHpControls(area, { value, buttons, label, target, setHp }) {
 /**
  * DEBUG タブの中身を足す。FPS の下に「焼き付けで描く」のチェックボックス（troopBakes.js の設定につなぐ）、
  * 最後にルールの値の並び（debugRuleSliders.js）を足す。
+ * 兵の数の見出しは、兵が動いている間は変えられないと知らせる文字になる。先の並びの一覧の1行は `lineupRowText(debug.stageLineupRow(i))` の文字で、描くたびに読むだけ。
+ * 敵の選択肢の列は、敵の数に応じた段ごとに足す。強化の「{名前} を取る（今 N 回）」は強化の一覧から組み立てる（種類を足しても書き足さない）。
+ * `Engine.fpsVisible`・`Engine.fpsPosition` への代入は FPS のチェックボックスの `write` の中だけ（ほかに `js/main.js` が起動の直後に `fpsVisible` を消す）。
  * @param {object} debug 盤面のデバッグの口（BoardDebug）
  * @param {object} tab addTabs が返したタブのオブジェクト
  * @param {() => void} close メニューの窓を閉じる関数（「3択を出す」が成り立ったときに呼ぶ）
