@@ -50,6 +50,7 @@ export function stockSpentOf(intent) {
  * それ以外は `intent.defense − 出来事 enemyBlock の量（なければ 0）`。
  * 剣が溜めより少ない → 防御 − 剣、同じ → 0、多い → 0（`enemyBlock` = min(剣, 防御)。多い分は本体に当たる）。
  * 城が落ちた攻防は `enemyBlock` がない（剣が当たる前に終わる）のでそのまま。体当たりのターンは防御 0 なので 0。
+ * 体当たりの予告は、身をかがめるのターンの攻防の後の溜め（剣で削られた後）で決まるので、身をかがめるのターンに削るほど体当たりが弱くなる。溜めに上限はない。
  * @param {{ carryDefense?: boolean }} spec 敵の種類の設定
  * @param {{ defense: number }} intent その攻防の予告
  * @param {ReadonlyArray<{ type: string, amount: number }>} events 攻防の出来事の並び

@@ -1,6 +1,7 @@
 /**
  * 責務: 次のターンに持ち越す攻撃のユニット（子。スライムの子スライム・亡者）を持つ敵の純粋な計算（子を持つか・生まれる数・相殺と城の被害のうち子の分・予告への子の数の付け方・中断データの形の確かめ）。
  * 何も import しない（ルール層）。
+ * コードの呼び名は `minion`。
  */
 
 /**
@@ -42,6 +43,7 @@ export function hasMinions(spec) {
 
 /**
  * 予告に、襲う子の数を付ける。子を持つ敵（設定に `split` か `raise` がある。`hasMinions`）だけ付け、持たない敵の予告はそのまま返す。
+ * 子の数が 0 でも付ける。
  * @param {{ split?: object, raise?: boolean }} spec 敵の種類の設定
  * @param {import('./combatants.js').EnemyIntent} intent 予告
  * @param {number|undefined} minions 敵の待っている子の数（`undefined` は 0 とみなす）

@@ -731,7 +731,7 @@
         *   振り分けの表で `T5` の行（C11k・C13〜C22・C38o・E-L288〜E-L297）を突き合わせ、書いてないものだけを書き足す。
         *   `enemyBehaviors.js` の先頭の責務定義の直後に（空行を挟まずに）手順のブロック「足すときに書き足す所（行動の決まりの種類）」を置く（C38o。`behaviors/` のファイル・`BEHAVIORS`・`enemyActions.js`・`debugIntents.js` の `INTENT_TABLE`）。
         *   構文チェックを行い、タスク5の欄に記載する。
-*   [ ] タスク6: コメントを移す（ルール層の攻防の計算と敵の仕組み）
+*   [x] タスク6: コメントを移す（ルール層の攻防の計算と敵の仕組み）
     *   **対象ファイル** :
         *   `./js/rules/battle.js`・`enemyBattle.js`・`enemyTurn.js`・`enemyParts.js`・`enemySplit.js`・`enemyRaise.js`・`enemyStock.js`・`enemySiege.js` : 更新（コメントだけ）
     *   **作業内容** :
@@ -1159,7 +1159,63 @@
 
 ### タスク6: コメントを移す（ルール層の攻防の計算と敵の仕組み）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   変更したファイル（コメントの行の追加だけ。実行される行・空行・既存のコメントの言い回しは変えていない。既存の行の削除・置き換えはない）: `js/rules/battle.js`・`enemyParts.js`・`enemySplit.js`・`enemyRaise.js`・`enemyStock.js`・`enemySiege.js`。変えなかったファイル（もとから足りていた）: `enemyBattle.js`・`enemyTurn.js`。
+    *   diff 監査の指摘（9点）で修正した内容: (1) `enemyParts.js` の `enemySituationOf` の追加行を消した（C34c は要件3へ）。(2) `enemySplit.js` の `minionShares` の追加行を消し、「子は自軍の剣では消せない（剣は敵にだけ当たる）」を `battle.js` の `computeBattle` へ移した。(3) `enemyRaise.js` の `raiseTroopsOf` の追加行を消し、「本体に当たった剣・使われなかった兵・修理・金貨は亡者にならない」だけを `battle.js` の `computeBattle` の `raise` の段へ移した。(4) `siegeFireOf` の1行目に付け足した文を消し、元の文に戻した。(5) `siegeHitOf` の例を `battle.js` の `BattleInput` の `siege` へ移した。(6) `EnemyParts` の `hp` を `Enemy` の `hp`（`enemy.hp`）と書いた。(7) `enemySplit.js` の先頭は「コードの呼び名は `minion`。」だけ、`enemyRaise.js` の先頭は「襲い方・予告・状態・中断データは…違いは数の決まり方だけ」だけにし、`enemyParts.js` の先頭の追加行は消した。(8) `splitPartDamage` の追加行を消した。(9) `BattleEvent` の `heal` の行を消した。
+    *   2回目の修正: `battle.js` の `computeBattle` で、足した「子は自軍の剣では消せない（剣は敵にだけ当たる）。」を「余った防御は消える。」の行と「敵の防御の余りも消える（…）」の行の間から、後者の後ろへ移した（文言・既存の行は変えていない）。下の表の C37e の「もとから」の場所を、実際のコメント（`siegeFireOf`・`enemySiege.js` の先頭・`BattleCalc` の `siege`）に合わせて直した。`git diff --numstat` と構文チェックの結果は下のとおり変わらない。
+    *   `git diff --numstat`（`js/`）: battle 5/0・enemyParts 1/0・enemySplit 2/0・enemyRaise 1/0・enemyStock 1/0・enemySiege 2/0（追加/削除）。合計は追加 12 行・削除 0 行。
+    *   構文チェック: 変更した6ファイルに `node --input-type=module --check < <ファイル>` を実行し成功。
+    *   先頭の責務定義は3行以内のまま（`enemySplit.js`・`enemyRaise.js` は説明の行を1行足して3行。`enemyParts.js` は足していない）。
+
+    | 振り分けの表の行 | 結果 |
+    | --- | --- |
+    | C8b | もとから: `upgrades.js` の「結果の記録は修理の合計を持たない」。画面の名前の対応（`heal` は「修理」・`enemyHeal` は「回復」）は3章に残す予定で、`battle.js` には書いていない |
+    | C26b | もとから: `enemyBattle.js` の `resolveEnemyBattle`（回復の抽選 → 燃やす枚数 → 燃やす列 → 兵器の次の抽選の順）、`cardBurn.js` の `planActionBurns`（枚数に1回・1枚ごとに列の選択に1回） |
+    | C28 | 書き足した: `battle.js` の `BattleEvent`（`enemyBlock` の量は自軍の攻撃の量と敵の防御の量の小さい方）、`computeBattle`（倒したのは親と子の合計が 0 のときの1回だけ）。ほかはもとから: `battle.js` の `BattleInput`・`BattleEvent`・`BattleCalc`・`computeBattle`（量 0 の出来事は入らない・敵の攻撃の側は必ず入る・`enemyDefend` は 0 なら入らない・`cardBurn`/`burns`・`enemyHeal`・余った防御は消える・`enemyDefeat`・決着は `'lose'` だけ・`parts`・入力と結果の `enemyParts`・Error になる場合・`minionAttack`・`minions`・`minionSpawn`・`raised`・`raisedByMinions`・`siegeHit`・`siegeBreak`・`siegeFire`・入力の `siege`・結果の `siege`）、`enemyBattle.js` の `BATTLE_INPUTS`・`AFTER_BATTLE`・`resolveEnemyBattle`（入力の作り方・`Game.resolveBattle` が入れること）、`Game.js` の `resolveBattle`。「演出の段は出来事を写す」は要件3へ（下の表） |
+    | C34a | 書き足していない（「1体で親と子の2つの体を持つ」は `config.js` と重なるので削った）。もとから: 先頭（何も import しない・ルール層）。「親（中くらいの絵）」「子（うり坊の群れ。1体1ポイント）」は要件3へ（下の表） |
+    | C34b | 書き足した: `enemyParts.js` の `EnemyParts`（HP のゲージ・数・倒したかの判定・結果の記録・点は `Enemy` の `hp`（`enemy.hp`）を読む）。ほかはもとから: `partMaxHps`（式）・`createEnemyParts`、`combatants.js` の `Enemy` の `parts`（`hp === parts.parent + parts.child` を保つ）・`createEnemy`。「奇数なら親が1多い」は要件3へ（下の表） |
+    | C34c | 要件3へ（書いていない。下の表） |
+    | C34d | 書き足していない（倒したかを親と子に分けないのは守る側が `computeBattle` で、C34e に書いた）。もとから: `battlePartsOf`（`kind` から当たる順・なければ `default`）・`BattleParts`・`splitPartDamage`（相殺は防御で止まった後・当たる順に分ける）、`config.js` の `EnemyBroodSpec` の `hitOrder`。`default`・`guard` の中身は要件3へ（下の表） |
+    | C34e | 書き足した: `battle.js` の `computeBattle`（倒したのは合計 0 のときの1回だけ・親だけ・子だけが 0 になっても `enemyDefeat`・倒した数・点は数えない）。ほかはもとから: 同関数（敵の回復があるときは Error） |
+    | C35a | 書き足した: `enemySplit.js` の先頭（コードの呼び名は `minion`）。ほかはもとから: `minionBirths`（式・上限・ステージの加算・激昂の倍率はない）、`battle.js` の `BattleEvent`・`BattleCalc` の `minions`・`computeBattle`（倒した攻防では生まれない）、先頭（何も import しない・関数の一覧）、`config.js` の `EnemySplitSpec` |
+    | C35b | 書き足した: `enemySplit.js` の `intentWithMinions`（子の数が 0 でも付ける）。ほかはもとから: 同関数（子を持つ敵だけ付ける・持たない敵はそのまま）・`hasMinions`（`split` か `raise` の有無）、`combatants.js` の `Enemy` の `minions`・`createEnemy`（敵が替わると 0）、`battle.js` の `BattleCalc` の `minions`（倒した・城が落ちた攻防では 0）、`enemyTurn.js` の `INTENT_ADDITIONS`（2行目）・`enemyIntentOf`、`config.js` の先頭の子の段（識別子で分岐しない・`hasMinions`） |
+    | C35c | 書き足した: `battle.js` の `computeBattle`（子は自軍の剣では消せない・剣は敵にだけ当たる）。ほかはもとから: `enemySplit.js` の `minionShares`（子が先・合計は今の式・盾の兵と相打ちになり越えた分が城に当たる）、`battle.js` の `computeBattle`（子が先）・`BattleEvent`（`minions`） |
+    | C35e | 書き足した: `enemyRaise.js` の先頭（襲い方・予告・状態・中断データは `enemySplit.js` の子と同じ仕組みで違いは数の決まり方だけ）。ほかはもとから: `enemySplit.js` の `hasMinions`（`split` か `raise`）・`battle.js` の `BattleCalc` の `minions`（生まれた子と亡者の合計）。「今の設定ではどちらか一方だけ」は設定の現況なので要件3へ（下の表） |
+    | C35f | 書き足した: `battle.js` の `computeBattle`（`raise` の段。本体に当たった剣・使われなかった兵・修理・金貨は亡者にならない）。ほかはもとから: `battle.js` の `computeBattle`・`config.js`（敵自身の攻撃で死んだ盾・防御で死んだ剣・亡者との相打ちの盾・人数で数える）、 `troopDeaths`（並び・精鋭は使い切られたら1体・割り切れない上振れ）、`battle.js` の `BattleEvent`（`raised`・`raisedByMinions`。倒した・城が落ちた攻防では 0） |
+    | C36a | もとから: `enemyStock.js` の先頭・`carriesDefense`（設定の `carryDefense: true`・何も import しない）、`battle.js` の `computeBattle`（余った防御は消える・持ち越す敵の余りは `enemyStock.js` で求める・この計算は変えない）、`config.js` の先頭の溜める敵の段（識別子で分岐しない・`carriesDefense`） |
+    | C36b | もとから: `combatants.js` の `Enemy` の `defenseStock`（持ち越さない敵は 0）・`createEnemy`、`enemyStock.js` の `intentWithStock`（防御を取る・攻撃・身をかがめるは溜め ＋ 素の防御・体当たりは素の防御）・`isEnemyStockShape` |
+    | C36c | もとから: `enemyStock.js` の `intentWithStock`（`stock { gain, spent }`・何度通しても同じ・`amount` は触らない・`stockedIntent` を通すこと）、`enemyIntent.js` の `stockedIntent`・`refreshIntent`（タスク4）、`enemyTurn.js` の `INTENT_ADDITIONS`（1行目）・`enemyIntentOf`、`debugControls.js` の溜めを付け直す共通の処理（`stockedIntent`） |
+    | C36d | もとから: `enemyStock.js` の `stockAfterBattle`（`defense − enemyBlock`・倒した攻防は 0・城が落ちた攻防はそのまま・体当たりは 0）、`enemyBattle.js` の `AFTER_BATTLE`（3行目 `defenseStock`）・`resolveEnemyBattle`、`Game.js` の `resolveBattle`（返った値を `enemy` に入れる） |
+    | C36e | 書き足した: `enemyStock.js` の `stockAfterBattle`（体当たりの予告は身をかがめるのターンの攻防の後の溜めで決まる・削るほど弱い・上限なし）。例の数字・「中断データは形・版を変えず、読み戻した予告の量はそのまま使う」は要件3へ（下の表） |
+    | C37a | もとから: `enemySiege.js` の先頭（攻城兵器・盾で防げない大ダメージ・設定の `siege` の有無・識別子で分岐しない）・`hasSiege`・import 行（`amountRoll.js`・`enemyRage.js`・`stageBonus.js`・`unitPoints.js`）、`config.js` の `EnemySiegeSpec`。侵略軍の行動・狙いは要件3へ（下の表） |
+    | C37b | もとから: `config.js` の `EnemySiegeSpec`（タスク1）、`enemySiege.js` の `SiegeEngine`・`SiegeState`（`{ engine, untilNext }`・`engine` の各項目・持たない敵は `null`）。書き足した: `SiegeState`（行動の決まりの状態には入れない理由） |
+    | C37c | もとから: `enemySiege.js` の `advanceSiege`（呼ぶ順・撃つまでを 1 減らす・最初のターンの抽選・乱数の数・例）・`spawnSiegeEngine`（HP と威力の丸め・乱数 1 回）、`enemyTurn.js` の `TURN_ADVANCES`（`siege` の行）・`planEnemyTurn`（乱数の順）。兵器のない敵は乱数なし・状態そのままは `advanceSiege` にもとから |
+    | C37d | 書き足した: `enemySiege.js` の `siegePowerOf`（予告に入れない理由）。ほかはもとから: 同関数（式はここだけ・撃つターンの激昂の倍率・数字は変わらない）、`Game.js` の `siegeEngine`（画面・演出・写しはこれだけを読む） |
+    | C37e | 書き足した: `battle.js` の `BattleInput` の `siege`（例の数字）。ほかはもとから: `siegeFireOf`（撃たない条件のうち兵器なし・撃つターンでない・壊れた・本体を倒した、`min(威力, 城の HP)`）、`enemySiege.js` の先頭（盾で防げない）、`battle.js` の `BattleCalc` の `siege`（城が落ちた攻防は撃っていない）、`siegeAfterBattle`（傷は残る・撃った・壊れた兵器は消えて次の兵器までを抽選・倒した攻防では残らない・城が落ちた攻防はそのまま）・`siegeBattleInput`、`battle.js` の `BattleInput` の `siege`・`BattleEvent`・`computeBattle`（敵の防御 → 兵器 → 本体・修理の後に撃つ・城が落ちれば `lose`・兵器のない敵は `null`） |
+    | C37i | 要件3へ（下の表） |
+    | D5f の `zeroPart` | もとから: `enemyParts.js` の `zeroPart`（もう片方が 0 のときは 0 にせず 1 を残す）。ボタンの条件・予告の決め直しは `debugControls.js`（タスク7） |
+    | E-L298 | もとから: `enemyTurn.js` の先頭・`INTENT_ADDITIONS`・`TURN_ADVANCES`・`enemyIntentOf`・`planEnemyTurn`（読むだけ・乱数の順・付け足しは乱数を呼ばない）。「新しい敵の状態・予告への付け足しは表に1行足す」は `config.js` の先頭の敵の種類の手順のブロック（タスク1。表の行の形 `{ key, advance }`・`{ add }` も）にもとから |
+    | E-L299 | もとから: `enemyBattle.js` の先頭・`BATTLE_INPUTS`・`AFTER_BATTLE`・`resolveEnemyBattle`（読むだけ・乱数の順）。「新しい攻防への入力・攻防の後の敵の状態は表に1行足す」は `config.js` の先頭の敵の種類の手順のブロック（表の行の形 `{ key, input }`・`{ after }` も）にもとから |
+    | E-L300 | もとから: `enemyParts.js` の先頭（純粋な計算の一覧・何も import しない）・各関数 |
+    | E-L301 | もとから: `enemySplit.js` の先頭・各関数（`minionBirths`・`minionShares`・`intentWithMinions`・`isEnemyMinionsShape`・`hasMinions`） |
+    | E-L302 | もとから: `enemyRaise.js` の先頭・各関数（`TroopPoints`・`troopPointsOf`・`troopDeaths`・`raiseTroopsOf`） |
+    | E-L303 | もとから: `enemyStock.js` の先頭・各関数（`carriesDefense`・`intentWithStock`・`stockSpentOf`・`stockAfterBattle`・`isEnemyStockShape`）。識別子で分岐しないことは `config.js` の先頭の溜める敵の段にもとから |
+    | E-L304 | もとから: `enemySiege.js` の先頭・各関数（`hasSiege`・`createSiegeState`・`spawnSiegeEngine`・`advanceSiege`・`siegePowerOf`・`siegeEngineView`・`siegeBattleInput`・`siegeHitOf`・`siegeFireOf`・`siegeAfterBattle`・`isSiegeShape`） |
+    | E-L320 | もとから: `battle.js` の先頭・`BattleInput`・`BattleEvent`・`BattleCalc`・`computeBattle`（親と子への分け方・子・亡者・兵器の入力と出来事・余った防御・持ち越す敵の溜めは `enemyBattle.js` の `AFTER_BATTLE`）。`battle.js` の先頭の責務定義は3行のまま変えていない |
+
+    **発注者に確かめる箇所**
+
+    | 振り分けの表の行 | 資料の今の文 | 移し先と書く文の案（または消す案） | 確かめる理由 |
+    | --- | --- | --- | --- |
+    | C28 | 「演出の段はどれも出来事の1つの項目をそのまま写す」 | `anim/battleSteps.js`（段を作る側）の先頭に書く案。移さず消す案もある | 守る側が演出（`js/anim/`。タスク9・10 の受け持ち）で、本タスクのファイルでない。`battleSteps.js` の先頭に「ルールの判定や計算はせず」はもとからある |
+    | C34a（L98） | 「親（中くらいの絵の敵が1体）と子（うり坊の群れ。1体1ポイント）」 | 移さず消す案（絵の大きさ・群れの数え方は設定・描画側の値）。書くなら `enemyParts.js` の先頭へ | 絵の大きさ（要件4の範囲）と設定の値（`unitPoints`）が混ざる |
+    | C34b（L99） | 「猪の親子は `childPercent` 50 なので、奇数なら親が1多い」 | 移さず消す案（設定の値から出る結果）。書くなら `partMaxHps` に「`childPercent` が 50 のとき奇数なら親が1多い」 | 設定を変えると古くなる。式 `子 = floor(最大 HP × childPercent / 100)`・親 = 残りは `partMaxHps` にもとからある |
+    | C34c（L100） | 「局面は予告を決めるとき（…）だけ読むので、攻防で局面が変わると次のターンの予告から新しい局面の行動になる」 | 案A: 「だけ」を外した文（予告を決めるときの局面で行動が決まり、攻防で局面が変わると次のターンの予告から新しい局面の行動になる）を `enemySituationOf` か `planEnemyTurn` に書く。案B: 「だけ」を書く。案C: 消す | `enemySituationOf` を読むのは `planEnemyTurn` のほか `debugControls.js`（DEBUG の選択肢）と `scenes/rageMarkPick.js`（怒りマークの選び）にもあり、「予告を決めるときだけ」はコードと食い違う。「だけ」を除いてよいか。今は書いていない |
+    | C34d（L101） | 「ふだんのターン・突進・大突進などは `default`（子 → 余りが親）、守るターン（`guard`）は防御で止まった後、親 → 余りが子」 | 移さず消す案（設定の `hitOrder` の値。`config.js` の行を読めば分かる） | 設定の値・行動名の列挙で、設定を変えると古くなる |
+    | C35e（L108） | 「今の設定ではどちらか一方だけを持つ。両方持つと子の数は足し合わせになる」 | 「今の設定では〜」は移さず消す案。「両方持つと子の数は足し合わせになる」は `battle.js` の `BattleCalc` の `minions`（生まれた数と亡者の人数の合計）にもとからある | 設定の現況を含む |
+    | C36e（L118） | 「剣を出さず、防御を取る 3 回・量の最大・間隔 3 のとき、ステージ 1 で溜め 18・体当たり 23、ステージ 30 で 39・73、ステージ 100 で 90・212」 | 移さず消す案（設定の値と数え方に依る例）。書くなら `stockAfterBattle` の例として | 設定を変えると古くなる数 |
+    | C36e（L118。中断データ） | 「中断データは形・版を変えず、読み戻した予告の量はそのまま使う」 | `suspendData.js` の `SUSPEND_VERSION` か `FIELDS` の溜めの行に書く案（タスク7）。移さず消す案もある | 守る側が `suspendData.js`（タスク7）で本タスクのファイルでない。「版を変えない」は `config.js` の先頭の溜める敵の段（`SUSPEND_VERSION` は上げない）にもとから。読み戻した予告の量を数え直さないことは、コードの読み込みで `refreshIntent`・`stockedIntent` を呼ばない（grep）ことと合う |
+    | C37a（L120） | 「侵略軍の行動は新しい行動の決まりではなく今の `steady`（毎ターン攻撃 3〜5）と敵の設定の `defense`（防御 2〜4。毎ターン）で、狙いは「守りながら、剣で壊せ」」 | 移さず消す案（敵の名前・数・設計の狙い。設定の `invaders` の行を読めば分かる）。`config.js` の `siege` の手順に「行動の決まりは要らない（どの行動の決まりの敵にも付けられる）」はもとからある | 設定の値・敵の名前の現況と、設計の狙いの文 |
+    | C37i（L127） | 「兵器の HP は ステージ 1・30・100 で 15・23・44、威力の元は 20・49・137（激昂のかかる 16 ターン目以降に撃つ兵器はさらに ×1.2 以上）」 | 移さず消す案（設定の値から出る数。式は `spawnSiegeEngine` にもとからある）。書くなら `spawnSiegeEngine` の例として | 設定を変えると古くなる数。「×1.2」と「16 ターン目」は設定の `rage` の値 |
 
 ### タスク7: コメントを移す（ルール層の記録・中断データ・デバッグ）
 *   **作業内容** :
@@ -1258,6 +1314,7 @@
     *   （タスク実行時に記入）
 
 ## 5. 懸念事項・要確認ポイント
+* **タスク6の目視確認**: `enemySplit.js`・`enemyRaise.js` の先頭の責務定義は説明の行を1行足して3行になった（長ければ分け方を見直す）。`enemyBattle.js`・`enemyTurn.js` は、足す手順が `config.js` の先頭の敵の種類のブロックにもとからあるため変えていない。既存の行の削除・置き換えはなく、追加のみ（`enemySiege.js` の `siegeFireOf` の1行目も元のまま）。
 * **タスク5の目視確認**: `enemyBehaviors.js` の手順のブロックの `INTENT_TABLE` の行は `config.js` の先頭の敵の種類のブロックを指す参照にした。`enemyActions.js` の行は「先頭を参照」だけにして、タスク4の文と重ねていない。`behaviors/` の各ファイルの先頭の責務定義は変えていない。
 * **タスク3の目視確認**: `js/rules/upgradeEffects.js` の手順のブロック（C41e の「合計は表から引く」）は、`upgrades.js`・`upgradeBoosts.js` の合計する側に同じ決まりを書かず、ブロックを正にした。`upgrades.js` の先頭の責務定義は説明文が2行になった（長ければ分け方を見直す）。
 * **タスク2の目視確認**: `js/rules/columnMarks.js` の手順のブロックは `battleText.js` の `MARK_LABELS`・`MARK_CALL_LABELS` への書き足しの行が入らない（要件4。タスク29の表で挙げる）。`Game.js` の `phase`・`battleTurn`・`stageNumber` などのフィールドのコメントが長くなったので、読みにくければ分け方を見直す。

@@ -5,6 +5,7 @@
 
 /**
  * 親と子の HP。
+ * HP のゲージ・数・倒したかの判定・結果の記録・点は `Enemy` の `hp`（`enemy.hp`）を読む。
  * @typedef {Object} EnemyParts
  * @property {number} parent 親の HP
  * @property {number} child 子の HP

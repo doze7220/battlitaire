@@ -20,6 +20,7 @@ import { unitPointsOf, floorToUnit } from './unitPoints.js';
 
 /**
  * 攻城兵器を持つ敵の状態（`Enemy.siege`）。持たない敵は `null`。
+ * 行動の決まりの状態には入れない（兵器の HP は攻防の結果で減るので、予告の時点で進む決まりの状態とは別に持つ。溜め `defenseStock`・子 `minions` と同じ置き方）。
  * @typedef {Object} SiegeState
  * @property {SiegeEngine|null} engine 今の兵器（なければ null）
  * @property {number|null} untilNext 兵器がないとき、次の兵器が出るまでのターン（null はまだ引いていない＝戦闘の始まり。兵器があるとき・倒した後も null）
@@ -122,6 +123,7 @@ export function advanceSiege(spec, siege, battleTurn, bonus, random) {
 /**
  * 兵器の威力を求める（式はここだけ）。撃つターン（今のターン + 撃つまでのターン）の激昂の倍率を威力の元にかける。
  * 出たときから撃つまで「今のターン + 撃つまでのターン」は同じなので、数字は変わらない。DEBUG でターンの番号・激昂の値を変えるとその場で数え直る。
+ * 予告（`EnemyIntent`）には入れない: 予告に兵器の写しを持たせると、兵器の状態と予告の2か所に威力・撃つまでのターンを持ち、DEBUG の操作・ターンの番号の変更のたびに両方を直すことになるので、状態は `enemy.siege` の1か所だけにする。
  * @param {import('./config.js').EnemySpec} spec 敵の種類の設定
  * @param {SiegeEngine} engine 兵器
  * @param {number} battleTurn 戦闘のターン数（1 から）

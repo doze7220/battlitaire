@@ -26,6 +26,7 @@ import { siegeHitOf, siegeFireOf } from './enemySiege.js';
  * @property {number} [minions] この攻防でふつうの攻撃に上乗せして襲う子の数（省くと 0）
  * @property {{ percent: number }|null} [split] 分裂の設定（省く・null は子が生まれない）
  * @property {import('./enemySiege.js').SiegeBattleInput|null} [siege] 攻城兵器の入力（省く・null は兵器がない。あれば剣は敵の防御 → 兵器 → 本体の順に当たり、`fires` なら修理の後に威力の全部が城の被害になる）
+ * 例（敵の防御 3・兵器の HP 15）: 剣 10 → 防御 3・兵器 7（残り 8）、剣 25 → 防御 3・兵器 15（壊れる `siegeBreak`）・本体 7。
  * @property {{ shield: import('./enemyRaise.js').TroopPoints, sword: import('./enemyRaise.js').TroopPoints }|null} [raise] 盾・剣の兵のポイントの形（省く・null は亡者を作らない敵。あれば死んだ盾の兵・剣の兵の人数を数えて出来事に出す）
  */
 
@@ -36,6 +37,7 @@ import { siegeHitOf, siegeFireOf } from './enemySiege.js';
  * `siegeHit`（兵器に当たった剣の量）は `enemyBlock` の後に、`siegeBreak`（兵器が壊れた。量 0）は兵器の HP が当たりで 0 になったときだけ `siegeHit` の直後に入る。
  * `siegeFire`（兵器が城に与えた被害の量）は修理の後に撃つとき必ず入り、城の HP が 0 になれば続けて `lose` が入る（本体を倒した・兵器を壊した攻防では撃たない）。
  * `enemyWindup`（敵の振りかぶり）・`enemyGuard`（敵の防御だけの行動）は量 0 で必ず入る（防御の量は続く `enemyDefend`）。`enemyDefeat` は敵の HP が 0 になったとき（量 0）に入る。
+ * `enemyBlock` の量は自軍の攻撃の量と敵の防御の量の小さい方。
  * @typedef {Object} BattleEvent
  * @property {'enemyAttack'|'enemyDefend'|'enemyWindup'|'enemyGuard'|'block'|'castleDamage'|'cardBurn'|'enemyHeal'|'enemyBlock'|'enemyDamage'|'enemyDefeat'|'heal'|'lose'|'minionAttack'|'minionSpawn'|'siegeHit'|'siegeBreak'|'siegeFire'} type 出来事の種類
  * @property {number} amount 量（`enemyWindup`・`enemyGuard`・`lose`・`enemyDefeat` は 0。`cardBurn` は燃えた枚数）
@@ -63,8 +65,11 @@ import { siegeHitOf, siegeFireOf } from './enemySiege.js';
 /**
  * 攻防を計算する。引数は書き換えない。余った防御は消える。
  * 敵の防御の余りも消える（防御を持ち越す敵の余りは、出来事から `Game` が `enemyStock.js` で求める。この計算は変えない）。未知の敵の行動の種類は Error を投げる。親子の敵（入力の `enemyParts`）の親と子の合計が敵の HP と違うとき、敵の回復があるときも Error を投げる。
+ * 子は自軍の剣では消せない（剣は敵にだけ当たる）。
  * 入力の `raise` があるときは、前から使ったポイントで使い切られた兵の人数を数え（`troopDeaths`）、出来事 `block`（`raisedByMinions`・`raised`）と `enemyBlock`（`raised`）に付ける。
  * 倒した・城が落ちた攻防では 0 にする。量 0 で並びに入らない出来事には付かない。合計の量の式は変えない。
+ * 本体に当たった剣・使われなかった兵・修理・金貨は亡者にならない。
+ * 倒したのは親と子の合計が 0 のときの1回だけで、親だけ・子だけが 0 になっても `enemyDefeat`・倒した数・点は数えない。
  * 順序: 敵の行動（攻撃か振りかぶりか防御だけ）→ 敵の防御（量があれば）→ 襲う子（あれば。ふつうの攻撃に上乗せし、盾の兵・城には子が先）→ 相殺 → 城の被害（0なら負け）→ 札が燃える → 敵の回復（最大 HP で頭打ち）→ 敵の防御での相殺 → 兵器への攻撃（あれば。壊れたら壊れた出来事）→ 敵への攻撃（防御と兵器に当たった残り）
  * （0になったら撃破の出来事を入れて続ける。倒さず子を持つ敵なら生まれた子の出来事が続く）→ 回復 → 兵器が撃つ（撃つときだけ。城の HP が 0 になれば負け）。
  * @param {BattleInput} input 攻防の入力
