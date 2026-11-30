@@ -1,5 +1,5 @@
 /**
- * 責務: ターンをまたいで持ち越す敵の防御（溜め）の純粋な計算（持ち越すか・予告への溜めの付け方・攻撃に移した溜め・攻防の後の溜め・中断データの形の確かめ）。
+ * 責務: ターンをまたいで持ち越す敵の防御（溜め）の純粋な計算（持ち越すか・予告への溜めの付け方（防御と stock だけ。攻撃の量は触らない）・攻撃に移した溜め・攻防の後の溜め・中断データの形の確かめ）。
  * 何も import しない（ルール層）。
  */
 
@@ -14,11 +14,13 @@ export function carriesDefense(spec) {
 
 /**
  * 予告に、持ち越した溜めを付ける。持ち越さない敵は予告をそのまま返す（同じオブジェクト。キーも増えない）。
- * 持ち越す敵は、まず予告から前の溜めの分を外した「素の量」を求め（`intent.stock` があれば 素の防御 = `stock.gain`・素の攻撃 = `amount − stock.spent`、
- * なければ予告の `defense`・`amount`）、そこから付け直すので、同じ予告に何度通しても同じ結果になる（DEBUG の溜めの操作が付け直しに使える）。
- * - `spendStock` の予告（体当たり）: `amount` = 素の攻撃 + 溜め、`defense` = 素の防御、`stock: { gain: 素の防御, spent: 溜め }`。
- * - それ以外: `amount` = 素の攻撃、`defense` = 溜め + 素の防御、`stock: { gain: 素の防御, spent: 0 }`。
- * 例（溜め 5）: 防御を取る（素の防御 4）→ defense 9・stock { gain: 4, spent: 0 }。体当たり（素の攻撃 4）→ amount 9・defense 0・stock { gain: 0, spent: 5 }。
+ * 持ち越す敵は、まず予告から前の溜めの分を外した「素の防御」を求め（`intent.stock` があれば `stock.gain`、なければ予告の `defense`）、
+ * そこから `defense`・`stock` だけを付け直すので、同じ予告に何度通しても同じ結果になる（DEBUG の溜めの操作が付け直しに使える）。
+ * 攻撃の量 `amount` は付け直さない（そのまま）。威力は `enemyIntent.js` の `stockedIntent`／`refreshIntent` が `baseAmount + stock.spent` から求める。
+ * 予告に溜めを付けるときは `stockedIntent` を通すこと。
+ * - `spendStock` の予告（体当たり）: `defense` = 素の防御、`stock: { gain: 素の防御, spent: 溜め }`。
+ * - それ以外: `defense` = 溜め + 素の防御、`stock: { gain: 素の防御, spent: 0 }`。
+ * 例（溜め 5）: 防御を取る（素の防御 4）→ defense 9・stock { gain: 4, spent: 0 }。体当たり（素の防御 0）→ defense 0・stock { gain: 0, spent: 5 }（amount は `stockedIntent` が数え直す）。
  * @param {{ carryDefense?: boolean }} spec 敵の種類の設定
  * @param {import('./combatants.js').EnemyIntent} intent 予告
  * @param {number} stock 持ち越した溜め（0 以上の整数）
@@ -27,11 +29,10 @@ export function carriesDefense(spec) {
 export function intentWithStock(spec, intent, stock) {
   if (!carriesDefense(spec)) return intent;
   const baseDefense = intent.stock ? intent.stock.gain : intent.defense;
-  const baseAmount = intent.stock ? intent.amount - intent.stock.spent : intent.amount;
   if (intent.spendStock === true) {
-    return { ...intent, amount: baseAmount + stock, defense: baseDefense, stock: { gain: baseDefense, spent: stock } };
+    return { ...intent, defense: baseDefense, stock: { gain: baseDefense, spent: stock } };
   }
-  return { ...intent, amount: baseAmount, defense: stock + baseDefense, stock: { gain: baseDefense, spent: 0 } };
+  return { ...intent, defense: stock + baseDefense, stock: { gain: baseDefense, spent: 0 } };
 }
 
 /**

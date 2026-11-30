@@ -162,7 +162,7 @@
 ## 3. タスクリスト
 ※ 共通の作業（どのタスクでも行う）: 追加・変更した関数・型・定数・表の行の JSDoc と、ファイル先頭の責務（3行以内）の記載漏れ・古い説明の残りがないことを確かめる。変更した .js の構文チェック（`node --input-type=module --check < <ファイル>`）。本 RES の「4. 詳細作業内容」にそのタスクの作業内容（確かめの結果を含む）を記入し、タスクを [x] にする。開発資料に影響が出ることが分かったら、資料本体は直さず『開発資料の更新予定』欄に追記する。確かめは2章「要件3」の要領（一時スクリプトはスクラッチに置き、終わったら消す。`git archive 3eab3c1` を変更前として比べる）。敵の種類の識別子で分岐する if を書かない。数値は表・名前のある定数に置く。`draw` の中で状態を変えない。描画は時計を持たない。`ctx` の状態を変える描画は `save`・`restore` で囲む。`js/rules/config.js`・`js/anim/battleAnimConfig.js`・`assets/sprites/`・`oz/`・`js/rules/enemyRage.js`・`js/rules/suspendData.js`・`js/rules/debugRules.js` は変えない。
 
-*   [ ] タスク1: ゴーレムの体当たりの威力全体に激昂の倍率を掛ける（ルール）
+*   [x] タスク1: ゴーレムの体当たりの威力全体に激昂の倍率を掛ける（ルール）
     *   **対象ファイル** :
         *   `./js/rules/enemyIntent.js` :（更新）
         *   `./js/rules/enemyStock.js` :（更新）
@@ -240,7 +240,18 @@
 
 ### タスク1: ゴーレムの体当たりの威力全体に激昂の倍率を掛ける（ルール）
 *   **作業内容** :
-    *   (未記入)
+    *   `enemyIntent.js`: `refreshIntent` の `amount` を `ragedAmount(baseAmount + stockSpentOf(intent), 倍率, 1体のポイント)` に変更。新規 `stockedIntent(spec, intent, stock, battleTurn, rage)` を追加（持ち越さない敵は `intent` そのもの、持ち越す敵は `intentWithStock` → `refreshIntent`）。`carriesDefense`・`intentWithStock` を import に追加。先頭の責務・JSDoc を更新。
+    *   `enemyStock.js`: `intentWithStock` から `amount` の付け直しを外した（`defense`・`stock` のみ）。先頭の責務・JSDoc（例の数字）を更新。
+    *   `Game.js`: `intentOf` を `stockedIntent(spec, intent, defenseStock ?? 0, battleTurn, config.rage)` に付け替え、import を付け替え、JSDoc を更新。
+    *   `debugControls.js`: `setEnemyStock` を `stockedIntent` に付け替え、import 付け替え（`carriesDefense` は残す）、JSDoc を更新。
+    *   `combatants.js`: `EnemyIntent`（`baseAmount` の説明を `stockedIntent` でも使う形に、体当たりの `amount` の説明）と `spendStock` の JSDoc を更新。
+    *   確かめ: 全 .js の構文チェック OK。一時スクリプト（削除済み）で、攻撃 4・溜め 5 の体当たりをターン 15→16→17→15 と `refreshIntent` して `amount` 9・10・12・9、`stockedIntent` を通し直しても同じ予告（JSON 一致）、持ち越さない敵は同じオブジェクトを返すことを確認。
+    *   確かめ（要件3「ルール」の5項目。一時スクリプトはスクラッチに置いて実行し、終わって削除済み。変更前は `git archive 3eab3c1 js | tar -x -C <スクラッチ>/old` で取り出した）:
+        *   変更前との予告の比べ: 全 12 敵種 × 種 5 × ステージ（加算）3 通り（1・4・9）× 持ち越した溜め 0・5・18 × 戦闘のターン 1〜20 の 10800 通りで、変更前と作業ツリーの `Game`（同じ乱数の種・`battleTurn` と `defenseStock` を入れて `planIntent` を続けて呼ぶ）の予告を比べた。乱数の呼び出しの回数・乱数の状態・`behaviorState`・`siege` は全件で同じ。体当たり以外の予告は JSON が全件一致。体当たり 81 件（うち溜めあり 54 件）は `amount` 以外のキー（`defense`・`stock`・`baseAmount` ほか）が変更前と一致し、`amount` が `ragedAmount(baseAmount + stock.spent, 倍率, 1)` に等しく、`stock.spent` は溜め・`defense`／`stock.gain` は 0。食い違い 0 件。
+        *   例の数字: 攻撃 4（加算 0）・溜め 5 の体当たりで `setBattleTurn` を 15・16・17・15 と行うと `amount` は 9・10・12・9。
+        *   行き来してずれない: ゴーレムで、体当たり・防御を取る・攻撃・身をかがめるそれぞれ（溜め 0・7 から開始、種 3 × ステージ 2 通り）に、`setBattleTurn`・`setRuleValue`（`rage.fromTurn`・`rage.stepPercent`）・`addEnemyStock`・`clearEnemyStock` を乱数で 400 回ずつ混ぜ、毎回 `amount` が「そのときのターンと激昂の値の `ragedAmount(baseAmount + 溜め)`」に等しいこと（体当たりは `stock.spent` ＝溜め、それ以外は `defense` ＝溜め＋`stock.gain`・`spent` 0）を確かめた（計 20592 回で食い違い 0）。最後に溜め・激昂の値・ターンを開始時に戻すと、予告の JSON が開始時と一致。15→16→17→20→15 でも 15 に戻すと一致。4 種それぞれで `chooseEnemyIntent`（体当たりを含む 4 種の指定）を `addEnemyStock`・`setBattleTurn` と混ぜた場合も毎回上の式に一致。防御を取るの `defense`・`stock.gain` はターン 15 と 20 で同じ（激昂の倍率で増えない）。
+        *   攻防: 激昂前後（ターン 10・15・16・17・20）× 溜め 0・5・18 × 剣 0・4・30 × 種 5 の 225 件で、体当たりの `resolveBattle` の `enemyAttack` と `castleDamage` の量・城の HP の減りが予告の `amount` に等しい。`stockAfterBattle` の結果（攻防の後の溜め）・敵の HP・ほかの出来事は変更前と同じ（予告の `amount` が変更前と違うのは 90 件で、それはルールの変更どおり）。
+        *   中断データ: 体当たりの予告（溜め 6・ターン 17・激昂中）を持つ段取りと、敵を倒した後の 3択の段階（`choosing`）で `toSuspendData` → `JSON` → `readSuspendData` → `restoreGame` が通り、読み戻した予告の JSON（`amount` 15・`stock` `{gain:0, spent:6}`）が書き出す前と同じ。版は 12 のまま。
 
 ### タスク2: 怒りマークの配置・形・脈打ちの部品を足す（まだ呼ばない）
 *   **作業内容** :

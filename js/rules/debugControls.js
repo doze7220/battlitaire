@@ -4,11 +4,11 @@
  */
 
 import { enemyTypeIds, enemySpecOf } from './enemyTypes.js';
-import { refreshIntent } from './enemyIntent.js';
+import { refreshIntent, stockedIntent } from './enemyIntent.js';
 import { intentChoiceIds, planChosenIntent, chosenIntentOf } from './debugIntents.js';
 import { ENEMY_SITUATIONS, enemySituationOf, partsWithTotal, zeroPart } from './enemyParts.js';
 import { intentWithMinions, hasMinions } from './enemySplit.js';
-import { carriesDefense, intentWithStock } from './enemyStock.js';
+import { carriesDefense } from './enemyStock.js';
 import { hasSiege, spawnSiegeEngine } from './enemySiege.js';
 import { clearEliteOf } from './elites.js';
 import { upgradeIds, takeUpgrade, clearUpgrades, fixedUpgradeValue, isUpgradeCapped, takenUpgradeList } from './upgrades.js';
@@ -300,7 +300,7 @@ export function clearEnemyMinions(game) {
 }
 
 /**
- * 持ち越した溜めを書き換え、今の予告も溜めを付け直す共通の処理（段取り中で、溜めを持ち越す敵のときだけ呼ぶ）。
+ * 持ち越した溜めを書き換え、今の予告も溜めを付け直す共通の処理（`stockedIntent`。体当たりは溜めを足した威力全体にそのときの激昂の倍率をかけて数え直す。段取り中で、溜めを持ち越す敵のときだけ呼ぶ）。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {any} spec 今の敵の設定
  * @param {number} stock 新しい溜め（0 以上の整数）
@@ -309,11 +309,11 @@ export function clearEnemyMinions(game) {
 function setEnemyStock(game, spec, stock) {
   const { enemy } = game;
   enemy.defenseStock = stock;
-  if (enemy.intent) enemy.intent = intentWithStock(spec, enemy.intent, stock);
+  if (enemy.intent) enemy.intent = stockedIntent(spec, enemy.intent, stock, game.battleTurn, game.config.rage);
 }
 
 /**
- * 持ち越した溜めを count だけ足す。予告も付け直す（防御を取る・攻撃・身をかがめるは防御、体当たりは威力が変わる）。
+ * 持ち越した溜めを count だけ足す。予告も付け直す（防御を取る・攻撃・身をかがめるは防御、体当たりは溜めを足した威力全体にそのときの激昂の倍率がかかって威力が変わる）。
  * 段取り中で、count が 1 以上の整数で、溜めを持ち越す敵（`carriesDefense(spec)`）で、敵の HP が 0 より大きいときだけ。
  * 行動の回数・乱数・HP は触らない。
  * @param {import('./Game.js').Game} game ゲーム

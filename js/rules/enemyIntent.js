@@ -1,12 +1,12 @@
 /**
- * 責務: 敵の行動に、ステージの加算（攻撃・防御）と防御の量と激昂の倍率を付けて予告を作り、戦闘のターンを変えたときに倍率を数え直す（純粋関数。ルール層）。
- * 予告にステージの加算を足すのはこのファイルだけ。渡された乱数だけを使う。
+ * 責務: 敵の行動に、ステージの加算（攻撃・防御）と防御の量と激昂の倍率を付けて予告を作り、戦闘のターンを変えたときや溜めを付けたときに威力を数え直す（純粋関数。ルール層）。
+ * 予告にステージの加算を足し、倍率（体当たりは溜めを含む威力全体）をかけるのはこのファイルだけ。渡された乱数だけを使う。
  */
 
 import { isOpeningAction } from './enemyBehaviors.js';
 import { rollDefense } from './enemyDefense.js';
 import { rageStatusOf, ragedAmount } from './enemyRage.js';
-import { stockSpentOf } from './enemyStock.js';
+import { carriesDefense, intentWithStock, stockSpentOf } from './enemyStock.js';
 import { unitPointsOf, floorToUnit } from './unitPoints.js';
 
 /**
@@ -46,7 +46,9 @@ export function createIntent(spec, action, bonus, battleTurn, rage, random) {
 
 /**
  * 倍率の前の攻撃の量（baseAmount）から、いまのターン数の激昂の倍率で amount を数え直した新しい予告を返す（乱数は呼ばない。防御などはそのまま）。
- * 攻撃に移した溜め（`stockSpentOf`。体当たり）は倍率をかけず、倍率の後の量に足し直す（持たない敵は 0 で今と同じ値）。
+ * 攻撃に移した溜め（`stockSpentOf`。体当たり）は baseAmount に足してから倍率をかける（威力全体に倍率。持たない敵は 0 で baseAmount だけ）。
+ * baseAmount・stock.spent・ターン・rage だけから amount を決めるので、何度通しても同じ結果になる。
+ * 例（攻撃 4・溜め 5・1体のポイント 1）: 15 ターン目まで 9、16 ターン目 10、17 ターン目 12。
  * @param {{ unitPoints?: number }} spec 敵の種類の設定
  * @param {import('./combatants.js').EnemyIntent} intent 今の予告
  * @param {number} battleTurn 戦闘のターン数（1 から）
@@ -56,7 +58,26 @@ export function createIntent(spec, action, bonus, battleTurn, rage, random) {
 export function refreshIntent(spec, intent, battleTurn, rage) {
   return {
     ...intent,
-    amount:
-      ragedAmount(intent.baseAmount, rageStatusOf(rage, battleTurn).percent, unitPointsOf(spec)) + stockSpentOf(intent),
+    amount: ragedAmount(
+      intent.baseAmount + stockSpentOf(intent),
+      rageStatusOf(rage, battleTurn).percent,
+      unitPointsOf(spec),
+    ),
   };
+}
+
+/**
+ * 予告に持ち越した溜めを付け、威力（amount）を数え直した予告を返す（乱数は呼ばない）。
+ * 持ち越さない敵は `intent` そのもの（同じオブジェクト。キーも増えない）。
+ * 持ち越す敵は `intentWithStock` で defense・stock を付け直してから `refreshIntent` で amount を求める（何度通しても同じ結果）。
+ * @param {{ unitPoints?: number, carryDefense?: boolean }} spec 敵の種類の設定
+ * @param {import('./combatants.js').EnemyIntent} intent 予告
+ * @param {number} stock 持ち越した溜め（0 以上の整数）
+ * @param {number} battleTurn 戦闘のターン数（1 から）
+ * @param {{ fromTurn: number, stepPercent: number }} rage 激昂の設定
+ * @returns {import('./combatants.js').EnemyIntent} 溜めを付けて数え直した予告（持ち越さない敵は `intent` そのもの）
+ */
+export function stockedIntent(spec, intent, stock, battleTurn, rage) {
+  if (!carriesDefense(spec)) return intent;
+  return refreshIntent(spec, intentWithStock(spec, intent, stock), battleTurn, rage);
 }

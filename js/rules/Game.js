@@ -24,10 +24,10 @@ import { enemySituationOf, battlePartsOf } from './enemyParts.js';
 import { enemyTypeIdOfStage } from './stageOrder.js';
 import { computeBattle } from './battle.js';
 import { intentWithMinions } from './enemySplit.js';
-import { intentWithStock, stockAfterBattle } from './enemyStock.js';
+import { stockAfterBattle } from './enemyStock.js';
 import { raiseTroopsOf } from './enemyRaise.js';
 import { advanceSiege, siegeBattleInput, siegeAfterBattle, siegeEngineView } from './enemySiege.js';
-import { createIntent } from './enemyIntent.js';
+import { createIntent, stockedIntent } from './enemyIntent.js';
 import { rageStatusOf } from './enemyRage.js';
 import { stageBonusOf } from './stageBonus.js';
 import { unitPointsOf } from './unitPoints.js';
@@ -238,7 +238,7 @@ export class Game {
 
   /**
    * 行動から、今の敵の予告（ステージの加算・防御の量・激昂の倍率をかけたもの）を作る（行動が防御の量を持たず、敵が防御の設定を持ち、隙でないときだけ、防御の抽選で乱数を2回呼ぶ）。
-   * 防御を持ち越す敵（`carryDefense`）は、`createIntent` の直後に持ち越した溜め `enemy.defenseStock` を付ける（`intentWithStock`。乱数は呼ばない）。
+   * 防御を持ち越す敵（`carryDefense`）は、`createIntent` の直後に持ち越した溜め `enemy.defenseStock` を付ける（`stockedIntent`。体当たりは溜めを足した威力全体に激昂の倍率がかかる。乱数は呼ばない）。
    * 行動が印の求めを持てば、その時点の列から印の列を選んで予告の `mark`（列の印）にする（乱数は呼ばない）。
    * @param {import('./combatants.js').EnemyAction} action 行動の決まりが決めた行動
    * @returns {import('./combatants.js').EnemyIntent} 新しい予告
@@ -247,7 +247,11 @@ export class Game {
     const spec = enemySpecOf(this.config, this.enemy.typeId);
     const intent = createIntent(spec, action, this.stageBonus(), this.battleTurn, this.config.rage, this.random);
     return withMarkColumn(
-      intentWithMinions(spec, intentWithStock(spec, intent, this.enemy.defenseStock ?? 0), this.enemy.minions ?? 0),
+      intentWithMinions(
+        spec,
+        stockedIntent(spec, intent, this.enemy.defenseStock ?? 0, this.battleTurn, this.config.rage),
+        this.enemy.minions ?? 0,
+      ),
       this.columns,
       this.config,
       releaseBoostOf(this.config, this.upgrades),
