@@ -182,7 +182,7 @@
         *   `hordePlaces.js`: 狼の群れの行（今の行の形。`bands` はタスク3で足す）を足し、表の説明（試遊で決め直す値・初期値は標準と同じ）を直す（JSDoc）。
         *   `enemyFigures.js`: 狼の行を外す。表・先頭の責務の説明に狼が残っていれば直す。
         *   確かめ: 2章 要件3の「狼の群れ」のうち位置・時間割の段（`enemyMarch`・`heavy`・`charge` の段がある）・きっかけと音の名前・名前。ほかの敵（猪の親子を含む11種）の段取りの間の描画の呼び出しと時間割が変更前と同じ。`BoardScene` の `init` → `update` → `draw` が狼の群れで Error なく回る。
-*   [ ] タスク2: 狼の群れの溜めのターン（群れの全員が1匹ずつ反って膨らむ）
+*   [x] タスク2: 狼の群れの溜めのターン（群れの全員が1匹ずつ反って膨らむ）
     *   **対象ファイル** :
         *   `./js/anim/enemyShows.js` :（更新）
         *   `./js/anim/troopSwarm.js` :（更新）
@@ -240,11 +240,21 @@
     *   `hordeSkins.js`: `wolf` 行（`SPRITE_IDS.wolf`・item null・bake 'wolf'）を足し、先頭の責務に狼の群れを足した。
     *   `hordePlaces.js`: `wolf` 行（size 24・area x580 w110・enemy x455 w45・enemyGuard x525 w35）を足し、表の説明に狼の群れを足した。
     *   `enemyFigures.js`: `wolf` 行を削除（説明に狼の記述は残っていない）。
-    *   確かめ: 変更した5ファイルの構文チェックは全て通過。`enemyFigures[...]` を引く箇所は `hasFigure` 等で絵を持つ敵に限られることをコード検索で確認。変更前との比較・`BoardScene` を通す実行確認（スクラッチの一時スクリプト）は実施していない。タスク5の通しで行うこと。
+    *   確かめ: 変更した5ファイルの構文チェックは全て通過。`enemyFigures[...]` を引く箇所は `hasFigure` 等で絵を持つ敵に限られることをコード検索で確認。変更前との比較・`BoardScene` を通す実行確認は、タスク2の中で行った（位置・時間割の段・きっかけと音の名前・名前・`init` → `update` → `draw`。結果はタスク2の詳細作業内容）。
 
 ### タスク2: 狼の群れの溜めのターン（群れの全員が1匹ずつ反って膨らむ）
 *   **作業内容** :
-    *   （未記入）
+    *   `enemyShows.js`: `ENEMY_SHOWS` の全12行に列 `hordeCharge` を足した（`wolf` だけ `true`、ほか11行 `false`）。型の JSDoc（表の説明・`showOf` の戻り値）に足し、`hasHordeChargeShow(typeId)` を末尾に足した。先頭の責務（3行以内）に「群れの体のための動き」を足した。
+    *   `troopSwarm.js`: `applyChargePose(kind, charge, chargeK)` を足した（`chargeK` が 0 より大きくなければ何もしない。種類が `kind`・`visible` 1・`idle` 1 の兵に `tilt += charge.tilt`、`scaleX/Y = charge.scaleX/Y × (1 + (待機の値 − 1) × (1 − chargeK))`）。先頭の責務に「群れの体へのための姿勢の重ね」を足した。
+    *   `battleDirector.js`: 定数 `HORDE_BODY_KIND = 'goblin'`（JSDoc）、`this.hordeCharge = hasHordeChargeShow(before.enemyTypeId)`（JSDoc）、`sampleLooks` で `chargeK` を1回求め、`hordeCharge` のとき `swarm.applyChargePose` を呼び、`sampleFigurePose` の第2引数へ同じ `chargeK` を渡す。
+    *   確かめ（スクラッチの一時スクリプト。`oz` の代用＋`oz`・`assets/` だけを解く `module.register` のローダー。リポジトリの外。確かめの後に中身を消した。`assets/` は変更前・後とも作業ツリーのものを読ませた。変更前は `git archive 9f50d3c js` の展開）:
+        *   変更した3つの .js の構文チェックは通過。
+        *   ほかの敵・全12種（goblins・ogres・wolf・boar・skeletons・slime・giant・mushroom・golem・necromancer・invaders・dragon）× 種 11・23 を、`BoardScene` の `init` → `switchEnemy`（指定の種類へ差し替え）→ 自動の操作（置く・放つ・捨てる）で行動を使い切る → `startBattle` → `update` を回して攻防の演出（`BattleShowScene`）→ 次のターンの段取り、を5回の攻防ずつ、毎フレーム `draw`（呼び出しと設定の代入を順に記録する ctx。全シーン×レイヤー `main`・`debugMode`）で回した。全24通りで Error なし、`save`・`restore` の数は全フレームでそろった。
+        *   狼の群れ以外の11種（goblins・ogres・boar・skeletons・slime・giant・mushroom・golem・necromancer・invaders・dragon）は、変更前と作業ツリーで、全フレームの描画の呼び出しの記録（ハッシュ）が22通りすべて一致し、時間割（段の種類と時刻・`impacts`・城と敵の HP の変化）・きっかけの時刻・`knockoutAt` も一致した（猪の親子の怒りのターン・巨人・ゴーレム・ドラゴンのための段を含む）。
+        *   ため姿勢の値（狼 × 種 11・23・37・41、各6回の攻防の `update` ごと）: 名簿を共有しない別の `TroopSwarm` を同じ時計で `sample` した値を「重ねないとき」とし、実際の入れ物と全兵・全フレームで `Object.is` 比較した。ための強さが 0 より大きい224フレームで、種類 `goblin`（見えていて待機）の兵だけが `tilt = 重ねないとき + pose.tilt`・`scaleX/Y = pose.scaleX/Y × (1 + (待機 − 1) × (1 − k))` に一致し、窓の外（6041フレーム）と、攻撃の兵（`enemy`）・自軍の兵（`attack`・`defense`・`heal`）は重ねないときとビット単位で一致した。不一致 0。頂点（k = 0.99998）は `tilt` 0.11999708（`chargeLean` 0.12）・`scaleX` 1.0799974・`scaleY` 1.0799993。
+        *   猪の親子は、同じ方法で怒りのターン（`rage`）の窓の56フレームを含め、群れの体（`goblin`）・シールドマークの値が重ねないときと一致した（`hordeCharge` が偽なので反らない）。
+        *   狼の群れ（タスク1の確かめの分。作業ツリー）: 名前 `RULES.enemies.wolf.name` が「狼の群れ」。`hordeSlots('wolf', 30)` は x 581.07〜676.99・footY 149.8〜319.6（標準の群れの範囲 x 580〜690・y 145〜335 の中）・大きさ 24 で、n = 1〜30 のすべてで先頭 m 個が数によらず同じ。`hordePlaces.wolf` は size 24・area x 580 w 110・enemy x 455 w 45・enemyGuard x 525 w 35。攻防の時間割: ふだんの攻撃は `enemyMarch`（`kind: 'enemy'`・`from: 'offscreen'`）→ `castleHit`／`block`（変更前は `dash` → `strikeCastle`／`strikeBlock` → `dashBack`）、大攻撃のターンは `enemyMarch`・`castleHit` の両方に `heavy: true`。溜めのターンは `charge` の段1つ（900 ms）で、変更前と同じ。`'enemyAttackStart'` のきっかけは `enemyMarch` の始め（時刻 0。変更前は 430）。`playBattleCueSe('enemyAttackStart', 'wolf', …)` は `heavy`・既定・`charge` のどれでも `Sound.playSe('dragonClaw')`。`BoardScene` の `init` → `update` → `draw` は狼の群れで5回の攻防（`charge`・`heavy`・既定の攻撃を含む）を Error なく回った。
+        *   狼の群れの変更前との違い（想定どおり）: 名前・段の種類と時刻・きっかけの時刻・描画の呼び出しが変わる（狼は絵から群れの描き方に変わるため）。
 
 ### タスク3: 猪の親子の親を縦の中央に置き、うり坊を上下の帯に並べる（位置だけ。描く順はタスク4）
 *   **作業内容** :
@@ -272,3 +282,5 @@
 * **攻撃の始まりの音の時刻**: `dragonClaw` は敵の攻撃の最初の段の始めで鳴るので、狼の群れでは `enemyMarch` の始め（狼が湧き出る時刻）に鳴る（REQ の「鳴る時刻は見せ方に合わせて変わってよい」の範囲）。
 * **時間割の違いの見込み（猪の親子）**: 群れの体（うり坊）は `placeTroops` の渡した順が前からの並びなので、家の位置が変わっても当たる順・組・遅れの番号は変わらず、脚の長さは時間で決まる（距離によらない）ので、時刻は変わらない見込み。違う時刻が出たら、どこがどう違うかをタスク3の詳細作業内容とここに書く（コードで合わせ込まない）。
 * **『参照する責務』と実コードの相違**: 資料（4章 `layout.js`）は「背の低い絵の敵（狼・スライム）は `intent.gap` を持ち」とあるが、今のコードではスライムは `gap: null`（持ち上げた絵）、`gap` を持つのは狼と毒キノコ（`ENEMY_FIGURES`）。狼の行を外すと `gap` を持つのは毒キノコだけになる（タスク6で資料を直す）。資料の `hordePlaces.js` の行は「ルール層・anim を import しない」とあるが、コードの先頭の責務は「何も import しない」（今回も何も import しない形を保つ）。
+* **タスク2の確かめの範囲**: 確かめの通しは種 11・23（ため姿勢の値は 11・23・37・41）の各5〜6回の攻防。猪の親子で「下の帯」「親の HP 0」の確かめは今のタスクの範囲外（タスク3・4）。ため姿勢は、待機の伸び縮み（`breathScale`）の値に依らず式どおりに重なることを `Object.is` で確かめた。群れの体の見た目（反り・膨らみの大きさ）は小さな体（大きさ 24）なので、目視はテストプレイで。
+* **開発資料の更新予定（タスク2で判明した追加）**: `enemyShows.js` に引く関数 `hasHordeChargeShow`・列 `hordeCharge` が入った（既に『開発資料の更新予定』の4章の表の項目に書いてあるとおり。追加の影響なし）。

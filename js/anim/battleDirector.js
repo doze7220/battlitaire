@@ -5,7 +5,7 @@
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
 import { createHitStops, showTimeAt } from './hitStop.js';
-import { enemyPace } from './enemyShows.js';
+import { enemyPace, hasHordeChargeShow } from './enemyShows.js';
 import { sampleHp } from './hpTrack.js';
 import { samplePopTrack } from './popTrack.js';
 import { TroopSwarm } from './troopSwarm.js';
@@ -19,6 +19,12 @@ import { BattleFx } from './battleFx.js';
 import { chargeLevel } from './chargeShow.js';
 import { sampleFigurePose } from './enemyIdle.js';
 import { sampleSiege } from './siegeShow.js';
+
+/**
+ * 敵の群れの体を名簿へ置くときの兵の種類（`enemyBody.js` の置き方と同じ。ための姿勢を重ねる相手）。
+ * @type {string}
+ */
+const HORDE_BODY_KIND = 'goblin';
 
 /**
  * 描画用の見た目の値。
@@ -82,6 +88,8 @@ export class BattleDirector {
     this.fx = new BattleFx(timeline);
     /** @type {import('./chargeShow.js').ChargePoseLook} 絵の姿勢の入れ物（ための姿勢に待機の伸び縮みと、へこむ敵のへこみを重ねる） */
     this.pose = { tilt: 0, scaleX: 1, scaleY: 1 };
+    /** @type {boolean} 群れの体がための段の間にための姿勢を見せる敵か（敵の種類の見せ方の表から1回だけ引く） */
+    this.hordeCharge = hasHordeChargeShow(before.enemyTypeId);
     /** @type {import('./siegeShow.js').SiegeBodyLook|null} 攻城兵器の見た目の入れ物（兵器がない攻防は null） */
     this.siege = timeline.siege.present
       ? {
@@ -104,10 +112,12 @@ export class BattleDirector {
     this.swarm.sample(this.clock);
     this.marks.sample(this.clock);
     this.fx.sample(this.clock, this.wall);
+    const chargeK = chargeLevel(this.fx.charges, this.clock);
+    if (this.hordeCharge) this.swarm.applyChargePose(HORDE_BODY_KIND, this.fx.pose, chargeK);
     sampleEnemyFigure(this.timeline.body, this.clock, this.figure, this.figureScratch);
     sampleFigurePose(
       this.fx.pose,
-      chargeLevel(this.fx.charges, this.clock),
+      chargeK,
       enemyFigureFalling(this.timeline.body, this.clock),
       this.clock,
       this.pose,

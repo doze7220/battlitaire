@@ -1,6 +1,6 @@
 /**
  * 兵全員の見た目（位置・大きさ・傾き・伸び縮み・濃さ・見えるか・描く順）を、時計から型付き配列の入れ物へ書き込んで持つ。
- * 名簿は読むだけで、書き換えない。描画はこの入れ物を読むだけ。
+ * 群れの体へのための姿勢の重ねも書く。名簿は読むだけで、書き換えない。描画はこの入れ物を読むだけ。
  */
 
 import { sampleTroop } from './troopMotion.js';
@@ -128,6 +128,27 @@ export class TroopSwarm {
         j--;
       }
       order[j + 1] = cur;
+    }
+  }
+
+  /**
+   * 種類が `kind` で、見えていて家で待っている兵に、ための姿勢（足元を軸に後ろへ傾く・膨らむ）を重ねる。
+   * `sample` が書いた待機の伸び縮みを、ための強さ（`chargeK`）で弱めてからための膨らみをかける。
+   * `chargeK` が 0 より大きくないときは何も書かない。名簿は読まない（入れ物だけを書く）。`sample` の後に呼ぶ。
+   * @param {string} kind 重ねる兵の種類
+   * @param {import('./chargeShow.js').ChargePoseLook} charge ための姿勢（`tilt`・`scaleX`・`scaleY`）
+   * @param {number} chargeK ための強さ（0〜1）
+   * @returns {void}
+   */
+  applyChargePose(kind, charge, chargeK) {
+    if (!(chargeK > 0)) return;
+    const keep = 1 - chargeK;
+    const n = this.count;
+    for (let i = 0; i < n; i++) {
+      if (this.kinds[i] !== kind || this.visible[i] !== 1 || this.idle[i] !== 1) continue;
+      this.tilt[i] += charge.tilt;
+      this.scaleX[i] = charge.scaleX * (1 + (this.scaleX[i] - 1) * keep);
+      this.scaleY[i] = charge.scaleY * (1 + (this.scaleY[i] - 1) * keep);
     }
   }
 

@@ -1,6 +1,6 @@
 /**
  * 敵の種類ごとの攻防の見せ方の表（体の見せ方・行動の中の種類ごとの攻撃の見せ方・防御の見せ方）と、攻撃の見せ方ごとの段の作り方の表を持ち、引くだけ。
- * 大きな一撃（兵器の撃つ段を含む）・ための動きの表も持つ。敵の種類の識別子と行動の中の種類はルール層の値を読む。描画も状態の変更もしない。
+ * 大きな一撃（兵器の撃つ段を含む）・ための動き（群れの体のための動きを含む）の表も持つ。敵の種類の識別子と行動の中の種類はルール層の値を読む。描画も状態の変更もしない。
  */
 
 import { ENEMY_PACES } from './battleAnimConfig.js';
@@ -56,10 +56,10 @@ export const HORDE_BODIES = Object.freeze({
 });
 
 /**
- * 敵の種類の識別子ごとの見せ方の表。`dents` は体に当たるとへこむか（スライムだけ真）。`pace` は動きの速さと止めの長さの名前（`ENEMY_PACES` の項目名）。`swordsReturn` は絵の体に当たった攻撃の兵が、落ちずに城へ帰るか（群れの体の当たりには効かない）。`attacks` は行動の中の種類（`variant`）→ 攻撃の見せ方の名前（`default` は既定）。
+ * 敵の種類の識別子ごとの見せ方の表。`dents` は体に当たるとへこむか（スライムだけ真）。`pace` は動きの速さと止めの長さの名前（`ENEMY_PACES` の項目名）。`swordsReturn` は絵の体に当たった攻撃の兵が、落ちずに城へ帰るか（群れの体の当たりには効かない）。`hordeCharge` は群れの体が、ための段の間にための姿勢（反って膨らむ）を見せるか（狼の群れだけ真）。`attacks` は行動の中の種類（`variant`）→ 攻撃の見せ方の名前（`default` は既定）。
  * `heavy` は大きな一撃とみなす攻撃の中の種類の並び、`charge` はための動きを見せる振りかぶりの中の種類の並び
  * （中の種類のない行動は `default`）。
- * @type {Readonly<Record<string, Readonly<{body: 'horde'|'figure'|'brood', attacks: Readonly<Record<string, string>>, heavy: readonly string[], charge: readonly string[], dents: boolean, pace: 'normal'|'slow', swordsReturn: boolean}>>>}
+ * @type {Readonly<Record<string, Readonly<{body: 'horde'|'figure'|'brood', attacks: Readonly<Record<string, string>>, heavy: readonly string[], charge: readonly string[], dents: boolean, pace: 'normal'|'slow', swordsReturn: boolean, hordeCharge: boolean}>>>}
  */
 export const ENEMY_SHOWS = Object.freeze({
   goblins: Object.freeze({
@@ -70,6 +70,7 @@ export const ENEMY_SHOWS = Object.freeze({
     dents: false,
     pace: 'normal',
     swordsReturn: false,
+    hordeCharge: false,
   }),
   ogres: Object.freeze({
     body: 'horde',
@@ -79,6 +80,7 @@ export const ENEMY_SHOWS = Object.freeze({
     dents: false,
     pace: 'slow',
     swordsReturn: false,
+    hordeCharge: false,
   }),
   wolf: Object.freeze({
     body: 'horde',
@@ -88,6 +90,7 @@ export const ENEMY_SHOWS = Object.freeze({
     dents: false,
     pace: 'normal',
     swordsReturn: false,
+    hordeCharge: true,
   }),
   boar: Object.freeze({
     body: 'brood',
@@ -97,6 +100,7 @@ export const ENEMY_SHOWS = Object.freeze({
     dents: false,
     pace: 'normal',
     swordsReturn: false,
+    hordeCharge: false,
   }),
   slime: Object.freeze({
     body: 'figure',
@@ -106,6 +110,7 @@ export const ENEMY_SHOWS = Object.freeze({
     dents: true,
     pace: 'normal',
     swordsReturn: false,
+    hordeCharge: false,
   }),
   skeletons: Object.freeze({
     body: 'horde',
@@ -115,6 +120,7 @@ export const ENEMY_SHOWS = Object.freeze({
     dents: false,
     pace: 'normal',
     swordsReturn: false,
+    hordeCharge: false,
   }),
   invaders: Object.freeze({
     body: 'horde',
@@ -124,6 +130,7 @@ export const ENEMY_SHOWS = Object.freeze({
     dents: false,
     pace: 'normal',
     swordsReturn: false,
+    hordeCharge: false,
   }),
   mushroom: Object.freeze({
     body: 'figure',
@@ -133,6 +140,7 @@ export const ENEMY_SHOWS = Object.freeze({
     dents: false,
     pace: 'normal',
     swordsReturn: false,
+    hordeCharge: false,
   }),
   giant: Object.freeze({
     body: 'figure',
@@ -142,6 +150,7 @@ export const ENEMY_SHOWS = Object.freeze({
     dents: false,
     pace: 'normal',
     swordsReturn: false,
+    hordeCharge: false,
   }),
   golem: Object.freeze({
     body: 'figure',
@@ -151,6 +160,7 @@ export const ENEMY_SHOWS = Object.freeze({
     dents: false,
     pace: 'slow',
     swordsReturn: false,
+    hordeCharge: false,
   }),
   necromancer: Object.freeze({
     body: 'figure',
@@ -160,6 +170,7 @@ export const ENEMY_SHOWS = Object.freeze({
     dents: false,
     pace: 'normal',
     swordsReturn: true,
+    hordeCharge: false,
   }),
   dragon: Object.freeze({
     body: 'figure',
@@ -169,6 +180,7 @@ export const ENEMY_SHOWS = Object.freeze({
     dents: false,
     pace: 'normal',
     swordsReturn: false,
+    hordeCharge: false,
   }),
 });
 
@@ -182,7 +194,7 @@ export const SIEGE_SHOW = Object.freeze({ heavy: true });
  * 敵の種類の見せ方の項目を引く。
  * @param {string} typeId 敵の種類の識別子
  * @param {string} name 呼び出し元の関数名（Error の文の頭）
- * @returns {Readonly<{body: 'horde'|'figure'|'brood', attacks: Readonly<Record<string, string>>, heavy: readonly string[], charge: readonly string[], dents: boolean, pace: 'normal'|'slow', swordsReturn: boolean}>}
+ * @returns {Readonly<{body: 'horde'|'figure'|'brood', attacks: Readonly<Record<string, string>>, heavy: readonly string[], charge: readonly string[], dents: boolean, pace: 'normal'|'slow', swordsReturn: boolean, hordeCharge: boolean}>}
  */
 function showOf(typeId, name) {
   if (!Object.prototype.hasOwnProperty.call(ENEMY_SHOWS, typeId)) {
@@ -301,4 +313,13 @@ export function enemyPace(typeId) {
  */
 export function enemySwordsReturn(typeId) {
   return showOf(typeId, 'enemySwordsReturn').swordsReturn;
+}
+
+/**
+ * 群れの体が、ための段の間にための姿勢（後ろへ反る・膨らむ）を見せるかを返す（狼の群れだけ true）。
+ * @param {string} typeId 敵の種類の識別子
+ * @returns {boolean} 群れの体がための姿勢を見せるなら true
+ */
+export function hasHordeChargeShow(typeId) {
+  return showOf(typeId, 'hasHordeChargeShow').hordeCharge;
 }
