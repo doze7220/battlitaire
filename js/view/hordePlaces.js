@@ -23,7 +23,7 @@
 /**
  * 敵の種類の識別子 → 大きさと並ぶ場所の行（群れで描く敵だけが持つ。`HORDE_SKINS` と同じ識別子をそろえる）。
  * null は標準（`layout.js` の `TROOP_SIZE`・`HORDE_AREA_X`・`TROOP_CAMPS_X` の `enemy`・`enemyGuard` のまま）。試遊で決め直す値。
- * 今の表: ゴブリン（goblins）・骸骨（skeletons）は標準（null）、猪の親子の子（うり坊。boar）・オーガ（ogres）・侵略軍（invaders。兵器の場所を空けて群れを右へ寄せる）は個別の行。
+ * 今の表: ゴブリン（goblins）・骸骨（skeletons）は標準（null）、猪の親子の子（うり坊。boar）・狼の群れ（wolf。初期値は標準と同じ値。試遊で決め直す）・オーガ（ogres）・侵略軍（invaders。兵器の場所を空けて群れを右へ寄せる）は個別の行。
  * @type {Readonly<Record<string, Readonly<HordePlaceDef>|null>>}
  */
 export const HORDE_PLACES = Object.freeze({
@@ -40,6 +40,12 @@ export const HORDE_PLACES = Object.freeze({
     area: Object.freeze({ x: 605, w: 75 }),
     enemy: Object.freeze({ x: 435, w: 30 }),
     enemyGuard: Object.freeze({ x: 525, w: 25 }),
+  }),
+  wolf: Object.freeze({
+    size: 24,
+    area: Object.freeze({ x: 580, w: 110 }),
+    enemy: Object.freeze({ x: 455, w: 45 }),
+    enemyGuard: Object.freeze({ x: 525, w: 35 }),
   }),
   invaders: Object.freeze({
     size: 24,

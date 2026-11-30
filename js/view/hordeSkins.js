@@ -1,5 +1,5 @@
 /**
- * 責務: 群れ（HP の数の兵。猪の親子は子のうり坊）で描く敵の種類ごとの、群れの兵の絵（体の絵・持ち物・焼き付けの識別子）の表を持ち、引くだけ。
+ * 責務: 群れ（HP の数の兵。狼の群れ・猪の親子の子のうり坊を含む）で描く敵の種類ごとの、群れの兵の絵（体の絵・持ち物・焼き付けの識別子）の表を持ち、引くだけ。
  * 状態は変えず、import するのは spriteView.js だけ（ルール層・anim は import しない）。
  */
 
@@ -20,6 +20,7 @@ import { SPRITE_IDS } from './spriteView.js';
 export const HORDE_SKINS = Object.freeze({
   goblins: Object.freeze({ body: SPRITE_IDS.goblin, item: null, bake: 'goblin' }),
   boar: Object.freeze({ body: SPRITE_IDS.uribo, item: null, bake: 'uribo' }),
+  wolf: Object.freeze({ body: SPRITE_IDS.wolf, item: null, bake: 'wolf' }),
   ogres: Object.freeze({ body: SPRITE_IDS.ogre, item: null, bake: 'ogre' }),
   skeletons: Object.freeze({ body: SPRITE_IDS.skeleton, item: null, bake: 'skeleton' }),
   invaders: Object.freeze({ body: SPRITE_IDS.invader, item: SPRITE_IDS.sword, bake: 'invader' }),

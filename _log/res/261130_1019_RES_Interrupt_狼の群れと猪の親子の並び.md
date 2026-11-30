@@ -168,7 +168,7 @@
 ## 3. タスクリスト
 ※ 共通の作業（どのタスクでも行う）: 追加・変更した関数・型・定数・表の行・列の JSDoc と、ファイル先頭の責務（3行以内）の記載漏れ・古い説明の残りがないことを確かめる。変更した .js の構文チェック（`node --input-type=module --check < <ファイル>`）。本 RES の「4. 詳細作業内容」にそのタスクの作業内容（確かめの結果を含む）を記入する。開発資料に影響が出ることが分かったら、資料本体は直さず『開発資料の更新予定』欄に追記する。確かめは2章「要件3」の要領（一時スクリプトはスクラッチに置き、終わったら消す。`git archive 9f50d3c` を変更前として比べる）。敵の種類の識別子で分岐する if を書かない。数値は表・名前のある定数に置く。`draw` の中で状態を変えない。`ctx` の状態を変える描画は `save`・`restore` で囲む。`js/rules/`（狼の名前のほか）・`battleAnimConfig.js`・`assets/sprites/`・`spriteView.js`・`oz/` は変えない。
 
-*   [ ] タスク1: 狼の群れの体・攻撃・名前（群れで並べ、`march` で攻める）
+*   [x] タスク1: 狼の群れの体・攻撃・名前（群れで並べ、`march` で攻める）
     *   **対象ファイル** :
         *   `./js/rules/config.js` :（更新。`RULES.enemies.wolf.name` だけ）
         *   `./js/anim/enemyShows.js` :（更新）
@@ -235,7 +235,12 @@
 
 ### タスク1: 狼の群れの体・攻撃・名前（群れで並べ、`march` で攻める）
 *   **作業内容** :
-    *   （未記入）
+    *   `config.js`: `RULES.enemies.wolf.name` を「狼の群れ」に（1か所のみ）。
+    *   `enemyShows.js`: `ENEMY_SHOWS.wolf` を `body: 'horde'`・`attacks: { default: 'march' }` に。`dashSwift` は残した。
+    *   `hordeSkins.js`: `wolf` 行（`SPRITE_IDS.wolf`・item null・bake 'wolf'）を足し、先頭の責務に狼の群れを足した。
+    *   `hordePlaces.js`: `wolf` 行（size 24・area x580 w110・enemy x455 w45・enemyGuard x525 w35）を足し、表の説明に狼の群れを足した。
+    *   `enemyFigures.js`: `wolf` 行を削除（説明に狼の記述は残っていない）。
+    *   確かめ: 変更した5ファイルの構文チェックは全て通過。`enemyFigures[...]` を引く箇所は `hasFigure` 等で絵を持つ敵に限られることをコード検索で確認。変更前との比較・`BoardScene` を通す実行確認（スクラッチの一時スクリプト）は実施していない。タスク5の通しで行うこと。
 
 ### タスク2: 狼の群れの溜めのターン（群れの全員が1匹ずつ反って膨らむ）
 *   **作業内容** :

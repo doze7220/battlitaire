@@ -258,7 +258,7 @@ export const RULES = Object.freeze({
       }),
     }),
     wolf: Object.freeze({
-      name: '狼',
+      name: '狼の群れ',
       star: 1,
       maxHp: 36,
       behavior: Object.freeze({

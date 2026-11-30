@@ -81,8 +81,8 @@ export const ENEMY_SHOWS = Object.freeze({
     swordsReturn: false,
   }),
   wolf: Object.freeze({
-    body: 'figure',
-    attacks: Object.freeze({ default: 'dashSwift' }),
+    body: 'horde',
+    attacks: Object.freeze({ default: 'march' }),
     heavy: Object.freeze(['heavy']),
     charge: Object.freeze(['charge']),
     dents: false,
