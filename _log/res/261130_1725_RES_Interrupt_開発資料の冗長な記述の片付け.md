@@ -762,7 +762,7 @@
     *   **作業内容** :
         *   振り分けの表で `T10` の行（C35d の `minionShow.js`・C35g の `raiseShow.js`・C35i・C35j・C36f の `enemyBody.js`・C37f の `siegeShow.js`・`battleSteps.js`・C37g・C37h・D10h のうち T10 の分・D10k・D10l の `enemyBody.js`・`figureDent.js`・D10p の `js/anim/` の分・D12b の `battleSteps.js`・D12d の `enemyBody.js`・D12e の `enemyAttacks.js`・E-L343・E-L345〜E-L349・E-L351〜E-L354・E-L360・E-L366〜E-L370）を突き合わせ、書いてないものだけを書き足す。`enemyShows.js`・`battleAnimConfig.js` は変えない。
         *   構文チェックを行い、タスク10の欄に記載する（C37g は `battleTimeline.js`・`siegeShow.js` の両方の分をまとめて要件3として挙げる。C35j・C37h も要件3として挙げる）。
-*   [ ] タスク11: コメントを移す（描画のスプライト・盤面の部品・ゲージ）
+*   [x] タスク11: コメントを移す（描画のスプライト・盤面の部品・ゲージ）
     *   **対象ファイル** :
         *   `./js/view/spriteView.js`・`suitStyle.js`・`cardView.js`・`deckView.js`・`columnView.js`・`markLooks.js`・`columnMarkView.js`・`handView.js`・`handLayout.js`・`releaseLayout.js`・`orbView.js`・`bannerLayout.js`・`bannerView.js`・`boardView.js`・`actionGaugeView.js`・`topGaugeView.js`・`eliteStyle.js`・`troopCountView.js` : 更新（コメントだけ）
     *   **作業内容** :
@@ -1420,7 +1420,79 @@
 
 ### タスク11: コメントを移す（描画のスプライト・盤面の部品・ゲージ）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `.js` の差分は 7 ファイル・コメントの行だけ（`git diff --stat` で 27 行追加・2 行削除。削除の2行は既存の行の末尾への付け足しで、`deckView.js` の `drawDiscard` の `count`・`topGaugeView.js` の `TopGaugeValues.siege`）。変えたのは `spriteView.js`（先頭の責務定義の直後に手順のブロック「足すときに書き足す所（スプライト）」を1つ・`SPRITE_IDS`・`SPRITE_TABLE`・`LOGO_IDS`・`LOGO_TABLE`・`INTENT_IDS`・`INTENT_CELL` の JSDoc に追記）・`deckView.js`・`columnView.js`・`actionGaugeView.js`・`boardView.js`・`topGaugeView.js`・`troopCountView.js`。`cardView.js`（監査の修正で書き足しを元に戻した）・`suitStyle.js`・`markLooks.js`・`columnMarkView.js`・`handView.js`・`handLayout.js`・`releaseLayout.js`・`orbView.js`・`bannerLayout.js`・`bannerView.js`・`eliteStyle.js` は変えていない。
+    *   手順のブロックは「書き足す所（`assets/sprites/` に置き・`spriteView.js` で import し・`SPRITE_IDS` と `SPRITE_TABLE`（絵の範囲）に1行）・向きを変えるために回さない・絵の敵は左向き、群れの敵は兵1体の絵を並べる・基準点・描き直したときは `SPRITE_TABLE` のコメントを参照・描くときの約束は各定数のコメントを参照・使っていない5つのスプライト」の7行（ブロック全体は 10 行）。
+
+    | 振り分けの表の行 | 結果 |
+    | --- | --- |
+    | B25a | もとから: `spriteView.js` の先頭（`assets/sprites/` を import するのはこのモジュールだけ。`effect_fire.js`・`effect_hit.js` も同ファイルで import） |
+    | B25b | 書き足した: `spriteView.js` の先頭の手順のブロック（書き足す所・回さない・左向き・群れの敵・基準点と `maxY`）。絵の敵・群れの敵の名前の列挙と猪の親子の2行は要件3へ |
+    | B25c | もとから: `spriteView.js` の `SpriteEntry`・`SPRITE_TABLE`（表を `bounds` に合わせ直す・兵らの範囲と `bounds` の差・7% 小さくなる・`TROOP_SIZE`）・`troopFigureBakeBounds`。書き足した: `SPRITE_TABLE`（侵略軍の兵 `invader` も兵と同じ値）・先頭の手順のブロック（描き直したときは `SPRITE_TABLE` のコメントを参照）。「今の表と `bounds` の差」の列挙は要件3へ |
+    | B25d | 要件3へ（各スプライトの由来・仮かどうか・「描き直したら◯の行を合わせる」の個別の行。`SPRITE_TABLE` のコメントにもとからある一般の手順は B25c） |
+    | B26a | もとから: `suitStyle.js` の `SuitLook.frame`・`SUIT_LOOKS`（4スートの枠）・`DEFAULT_SUIT_LOOK`（未知のスートは剣の枠） |
+    | B26b | 書き足した: `spriteView.js` の `SPRITE_IDS`（カードの表の枠・裏は手で書いた仮のスプライトで `source` を持ち「開く」で開ける）。「今の見た目を写したもの」は要件3へ。予定（後で差し替える）は消した（手順のブロックにも書いていない） |
+    | B26c | もとから: `spriteView.js` の `CARD_ART_RANGE`（原点が中心・100×140・縦横別の倍率・はみ出しも同じ倍率・`bounds` は読まない）・`drawSpriteStretched`・`SPRITE_IDS`（`cardFront*`）。書き足した: 先頭の手順のブロック（約束は各定数のコメントを参照）。「エディタの太さ 2px の線はゲームでも 2px」は要件3へ |
+    | B26d | もとから: `cardView.js` の先頭・`drawCardFace`（表の枠はスプライト、その上に数字と中央のスートの絵を重ねる）・`drawEmptySlot`・`drawCardTint`・`drawHighlight`・`deckView.js` の `drawDiscard`（捨て札の枠）。資料の「中央のスートの絵はスプライトにせずコードで描く」は要件3へ |
+    | B26e | もとから: `cardView.js` の `BONUS_*`（数字の右・数字の上端からの下げ幅・オレンジ・縁取り）・`drawCardFace`・`drawCardFlip` の `bonus`（1 以上のときだけ）。もとから: `boardView.js` の `drawBoard`（札には `game.cardBonus` の値を渡して描く）・`upgradeBoosts.js` の先頭。書き足しはない（監査の修正で元に戻した） |
+    | B27a | 書き足した: `spriteView.js` の `LOGO_IDS`（`ready`・`battle`・`phase`（TURN）・`stage` の対応）。もとから: `LOGO_TABLE` |
+    | B27b | 要件3へ（ロゴ・数字の「手で書いた仮のスプライト」の記述が `assets/sprites/` の今のファイルと合わない）。予定（後で差し替える）は消すだけ |
+    | B27c | もとから: `spriteView.js` の `LOGO_TABLE`（原点が中心・倍率 1・`bounds` は読まない）・`drawLogo`（倍率をかける）・`DIGIT_SPRITES`・`DIGIT_CELL`（56×76・並べる間隔は幅）・`drawDigits`・`LOGO_IDS`（`SPRITE_IDS` とは別）。書き足した: `LOGO_TABLE`（ロゴの大きさの目安）・先頭の手順のブロック（約束は各定数のコメントを参照）。ロゴの目安は `assets/sprites/` の4つの `bounds` に収まることを確かめた |
+    | B27d | もとから: `bannerView.js` の先頭（敵の名前の文字）・`BannerValues.enemyName`（ステージの始まりに文字で描く） |
+    | B28a | 書き足した: `spriteView.js` の `INTENT_IDS`（6つの対応・手で書いた仮のスプライトで `source` を持ち「開く」で開ける。6つのヘッダが「仮のスプライト」であることを確かめた）。予定は消すだけ |
+    | B28b | もとから: `spriteView.js` の `INTENT_CELL`（原点が中心・40×40・倍率 1・`bounds` は読まない）・`INTENT_IDS`・`drawIntentIcon`。書き足した: `INTENT_CELL`（味方の兵の剣・盾の絵と見分けやすい色と形にする）・先頭の手順のブロック |
+    | B29 | 書き足した: `spriteView.js` の先頭の手順のブロック（使っていない5つ。どの `js/` からも import されていないことを確かめた）・`SPRITE_IDS`（`background`・スート・`fire`・`hit`・`cardFront*`・`cardBack` の用途）。もとから: `SPRITE_IDS` の識別子の表・`LOGO_IDS`・`INTENT_IDS`・`DIGIT_SPRITES`。`soldier` の用途（「敵の側の兵の体」）と各スプライトの仮かどうかは要件3へ |
+    | B30h | もとから: `topGaugeView.js` の先頭・`TopGaugeValues`（`level`・`rage`・`coins`・`coinConversion`）・`drawHpBar`・`drawCoinGauge`（根元から・超えた分の重ね・赤い丸のバッジ）・`rageLabelText`（`battleText.js`。小数第1位）。書き足した: `drawTopGauges`（HP の数字は縁取り・名前は左詰め・激昂は右詰め・段取りも演出中も同じ場所）・`drawTurnBox`（押せるボタンの見た目）。もとから: `layout.js` の `turnHit`（押せる範囲）・`config.js`（満タン1本が次のターンの行動 +1）。C8c の `battleTurn` はタスク2の分 |
+    | B30j | もとから: `actionGaugeView.js` の `drawActionGauge`・`drawActionGaugeLabel`（ラベル・強化の表示の形・上限でオレンジ・強化がなければラベルだけ・値は文字にするだけ）・`chanceTextParts`・`battleActionText`。書き足した: `drawActionGaugeLabel`（ラベルの見た目は「GOLD」と同じ。フォント・縁取りの太さ・色が一致することを確かめた） |
+    | B30k | もとから: `boardView.js` の `drawBoard`（行動のゲージの帯とラベルは戦闘の段より後に描く順）。`BattleShowScene.js` の `draw`（揺らさない・戦闘の段より手前）はタスク14の受け持ち。「準備終了の暗幕・結果の画面より奥」は `BoardScene.js` の `draw` が `drawBoard` の後に `drawBanner` を呼ぶ順で決まる（タスク14の受け持ち） |
+    | B30l | もとから: `handLayout.js` の先頭・`HAND_COMPACT_SCALE`・`handSlotRects`（場所は手札1枠分・2枠以上は縮めて左上（奥）から右下（手前）へ斜め）。「山札・捨て札・手札の行は帯のすぐ下から」は移し先が `layout.js`（要件4のファイル）のため要件4（値は消すだけ。決まりなら次の作業で移す。タスク29が拾う） |
+    | B30q | もとから: `columnMarkView.js` の `drawColumnMarkTint`（札より奥・染め）・`drawColumnMarkIcon`（放つ矢印の上）・`markLooks.js` の `MarkLook.tint`・`boardView.js` の `drawBoard`（済んでいない印だけ描く） |
+    | B30w | もとから: `topGaugeView.js` の先頭・`TopGaugeValues.siege`（あるときだけ描く）・`drawHpBar`・`SIEGE_COLOR`・`siegeGaugeText`。書き足した: `TopGaugeValues.siege`（空の部分は敵の HP ゲージと同じ色・左端が根元・文字は右詰め） |
+    | B30y | もとから: `troopCountView.js` の先頭・`drawTroopCounter`・`layout.js` の `TROOP_COUNTER_W`（3桁と「+99」）・`turnHit`（押せる範囲。`layout.js:355` 付近）。書き足した: `troopCountView.js` の `drawTroopCounter`（枠の右側をタップすると TURN のメニューが開く。`BoardScene.js` の `turnHitTest` の呼びを確かめた） |
+    | B30z | もとから: `troopCountView.js` の `drawTroopCounter`（`counts`＝人数 + 精鋭の上振れ・`extras`＝数をオレンジにして右下に「+◯」）・`eliteStyle.js` の `ELITE_ACCENT_COLOR` |
+    | B30aa | もとから: `deckView.js` の `drawEliteCorner`・`DeckViewState.elite`（暗い板・青い丸・「20%」・能力の「 +2」）。書き足した: `drawEliteCorner`（札がめくれても動かない・札の左下の数字・マークに重なる）・`drawDeck`（札・空き枠・残り枚数の後、選択枠・「捨てる」帯の前に描く）。上限でオレンジ（`ELITE_ACCENT_COLOR`）は `eliteStyle.js` の先頭にもとから。上限の 50% の値は書かない |
+    | B30ac | 書き足した: `columnView.js` の `drawReleaseButton`（「文字は出さない」。上向きの矢印・角丸はもとから同じ関数のコメントとコードにある）。押せる範囲の値は要件4（`layout.js` の `hitTest`） |
+    | C39d（`markLooks.js`） | もとから: `markLooks.js` の `MARK_LOOKS`（印の種類 → 見た目）・`markLookOf`（表にない種類は null）。「表にない種類は画面は描かない」は要件3へ |
+    | C39f（`columnMarkView.js`） | もとから: `columnMarkView.js` の `drawColumnMarkTint`・`drawColumnMarkIcon`・`drawMarkCall`・`MarkCallLook`（`MarkCallShow.look()` の戻り値と同じ形） |
+    | D7d（`bannerView.js`） | もとから: `bannerView.js` の先頭・`drawPhaseIntro`・`drawStageIntro`（ロゴ・番号・予告の文字・数え下ろし・敵の名前）・`BannerValues` |
+    | D8e | 書き足した: `deckView.js` の `drawDiscard`（`count` は放った時点で増える。`Game.js` の `releaseColumn` が放った時点で `discard` へ足すことを確かめた） |
+    | D8f（`boardView.js`） | もとから: `boardView.js` の `troopCounts`・`troopExtras`（放つ演出の表示値を優先し、なければ `game.eliteBoost()`）・`drawBoard`（3択の間は人数の表示を描かない） |
+    | D10n（`boardView.js`） | もとから: `boardView.js` の先頭・`drawBoard` の `burn`（札が燃える段は渡された見た目の値で列・捨て札の枚数を差し替える）。`BattleShowScene.js` はタスク14 |
+    | E-L378 | 書き足した/もとから: `spriteView.js` の各関数（`spriteFitRect`・`spriteFitScale`・`spriteScaledRect`・`drawSpriteFit`・`drawSpriteCentered`・`drawSpriteStretched`・`drawTroopFigure`・`troopFigureBakeBounds`・`drawLogo`・`drawDigits`・`drawIntentIcon`）と `SPRITE_TABLE`・`SPRITE_IDS` にもとから。兵・ゴブリンの範囲が `bounds` と違う理由は B25c |
+    | E-L379 | もとから: `bannerLayout.js` の先頭・`BannerLayout` |
+    | E-L380 | もとから: `bannerView.js` の先頭・`BannerValues`（`enemyTypeId`・`siege`）・定数の文字の色・縁・最大の幅 |
+    | E-L381 | もとから: `suitStyle.js` の先頭・`SUIT_LOOKS`・`GAUGE_SPRITES`・`gaugeSprite`・`DEFAULT_SUIT_LOOK`（未知のスートは剣の枠） |
+    | E-L394 | もとから: `releaseLayout.js` の先頭・`ReleaseGeometry`・`releaseGeometry`・`flyTarget`（陣地・金貨のゲージ）・`ALL_SUITS_EDGE` |
+    | E-L395 | もとから: `orbView.js` の先頭・`drawReleaseCards`（`bonusOf`）・`drawReleaseOrbs` |
+    | E-L396 | もとから: `cardView.js` の先頭・各関数（`drawCardFace`・`drawCardBack`・`drawCardFlip`・`drawEmptySlot`・`drawCardTint`・`drawHighlight`・`roundRectPath`） |
+    | E-L397 | もとから: `deckView.js` の先頭・`DeckViewState`・`drawDeck`・`drawDiscard`（着いていない分を引く）・`drawEliteCorner`・`ELITE_FONT`。値を渡す側は `boardView.js` の `drawBoard`（`game.eliteStatus()`） |
+    | E-L398 | もとから: `columnView.js` の先頭・`drawColumn`（`bonusOf`・`hiddenIds`・`cardYs`・`runFrom`） |
+    | E-L399 | もとから: `markLooks.js` の先頭・`MARK_LOOKS`・`markLookOf`・`drawMarkIcon` |
+    | E-L400 | もとから: `columnMarkView.js` の先頭・各関数・定数 |
+    | E-L401 | もとから/書き足した: B30h・B30w と同じ |
+    | E-L402 | もとから/書き足した: B30j と同じ |
+    | E-L403 | もとから: `boardView.js` の先頭・`drawBoard`（取りまとめ・`columnYs`・`bonusOf`・`burn`・`idle`・`entrance`・`siegeArrival`・`rageMark`・`game.eliteStatus()`・`game.actionUpgradeStatus()`）・`troopExtras`・`siegeValues`。書き足した: `drawBoard`（`unitPoints: game.enemyUnitPoints()` を戦闘の段へ渡す）。「動いているカードを最後（手前）に描く」は要件3へ |
+    | E-L431 | もとから: `eliteStyle.js` の先頭・`ELITE_BODY_COLOR`・`ELITE_ACCENT_COLOR`（使う側は人数の表示・山札の角・兵の体） |
+    | E-L433 | もとから: `troopCountView.js` の先頭・`drawTroopCounter`。枠の幅の値は要件4 |
+    | E-L439 | もとから: `handView.js` の先頭・`HandViewState`・`drawHand`（`slotsFor`・奥の枠から順・`hiddenIds`・`bonusOf`） |
+    | E-L440 | もとから: `handLayout.js` の先頭・`HAND_COMPACT_SCALE`・`handSlotRects` |
+
+    **発注者に確かめる箇所**
+
+    | 振り分けの表の行 | 資料の今の文 | 移し先と書く文の案（または消す案） | 確かめる理由 |
+    | --- | --- | --- | --- |
+    | B25b | L54「絵の敵（猪の親・スライム・巨人・毒キノコ・ネクロマンサー・ゴーレム・ドラゴン）は左（城の方）を向いて描く（群れの敵のゴブリン・オーガ・狼の群れ・骸骨・侵略軍は兵1体の絵を群れで並べて描く。猪の親子は親を絵の敵として、子のうり坊を群れとして、両方描く）」 | 案: 手順のブロックの2行目に、敵の名前の列挙を足さず「猪の親子は親を絵の敵・子を群れとして両方描く」の1行だけ足す。または列挙ごと消す（敵の一覧は `enemyFigures.js`・`hordeSkins.js` にある） | 敵の名前の列挙は書かない決まり（扱いをそろえる）。手順のブロックには名前を書かずに「絵の敵」「群れの敵」とだけ書いた |
+    | B25c | L54「今の表の値は、炎（`effect_fire`）・ヒットマーク（`effect_hit`）・背景（`background`）では `bounds` と同じで、城（`unit_castle`）・巨人（`unit_giant`）・ネクロマンサー（`unit_necromancer`。巨人と同じ値）・ゴーレム（`unit_golem`。巨人と同じ値）・ドラゴン（`unit_dragon`）は各辺が約 1、剣・盾・ハンマー・金貨（…）は各辺が約 2〜3 だけ `bounds` より小さい。」 | 案: 書かずに消す（今の表の値と `bounds` の差の説明）。または食い違わない分だけ `SPRITE_TABLE` のコメントに足す（炎・ヒットマーク・背景は同じ、城・巨人・ドラゴンは各辺が約 1、剣・盾・ハンマー・金貨は約 2〜3） | `assets/sprites/` の今の `bounds` と比べると、ゴーレムは x −135〜158・y −196〜222、ネクロマンサーは x −167〜90・y −120〜143 で、表（巨人と同じ値）と大きく違う。資料の「ネクロマンサー・ゴーレムは約 1」と食い違う。猪の親・うり坊・スライム・子スライム・毒キノコ・狼・投石機の表の値も `bounds` と合っていない（資料は触れていない） |
+    | B25d・B29 | L54・L58 各スプライトの由来（`unit_wolf.js`・`unit_boar.js`・`unit_uribo.js`・`unit_mushroom.js`・`unit_slime.js`・`unit_slime_child.js`・`unit_necromancer.js`・`unit_golem.js`・`unit_undead.js`・`unit_invader.js`・`unit_catapult.js`・`unit_skeleton.js`・`unit_ogre.js` が「仮」「◯のコピーで先頭の説明の1行目だけ違う」「色の置き換え」「手で書いた」）と、L58「`unit_solder.js`（自軍の兵・敵の側の兵の体）」・「仮」の付いた各スプライトの一覧 | 案: 各スプライトの由来・仮かどうかは書かずに消す（`assets/sprites/` の各ファイルのヘッダにある）。`soldier` の用途は「自軍の兵の体」だけを `SPRITE_IDS` に書く案 | `assets/sprites/` の今のヘッダは、`unit_boar.js`・`unit_wolf.js`・`unit_uribo.js`・`unit_slime.js`・`unit_slime_child.js`・`unit_mushroom.js`・`unit_necromancer.js`・`unit_golem.js` が「OZ Vector Editor が出力したスプライト」で、「仮」「コピー」の記述と合わない。「仮」「手で書いた」のままなのは `unit_catapult.js`・`unit_ogre.js`・`unit_skeleton.js`・`unit_undead.js`・`unit_invader.js` だけ。`TROOP_LOOKS`（`troopView.js`）では敵の側の兵（`enemy`・`enemyGuard`・`goblin`）の体は `soldier` でなく `goblin`（`soldier` は自軍の兵）で、資料の「敵の側の兵の体」と食い違う |
+    | B26b | L55「手で書いた仮のスプライト（今の見た目を写したもの。…）」 | 案: 「今の見た目を写したもの」は書かずに消す（`SPRITE_IDS` には「手で書いた仮のスプライト（`source` を持ち…）」だけ書いた） | 「今の見た目を写したもの」はコード・`assets/sprites/` のどちらでも確かめられない |
+    | B26c | L55「（エディタの太さ 2px の線はゲームでも 2px）」 | 案: 書かずに消す | `drawSpriteStretched` はカードの矩形（`layout.js` で計算した `cardW`×`cardH`）に倍率をかけて描くので、カードが 100×140 でなければ 2px の線は 2px にならない。資料の言い方と中身が違って見える |
+    | B26d | L55「カードの数字・中央のスートの絵・色の重ね・強調の枠・空き枠・捨て札の枠はスプライトにせず、コードで描く」 | 案: 書かずに消す（`cardView.js` の `drawCardFace` に「表の枠はスプライト、その上に数字と中央のスートの絵を重ねる」ともとからある） | `drawCardFace` は中央のスートの絵をスートのスプライト（`drawSpriteCentered`）で描いており、「スプライトにせずコードで描く」と食い違って見える（カードの表の枠のスプライトには含めない、という意味なら資料の言い方を直す必要がある） |
+    | B27b | L56「手で書いた仮のスプライト（直線だけの太いブロック体の英字・数字。ロゴの後ろに色の板。`source` を持ち…）」 | 案: 書かずに消す（ロゴ・数字の仮かどうかは各ファイルのヘッダにある） | `assets/sprites/` の今のヘッダは、`logo_ready.js`・`logo_battle.js`・`logo_turn.js`・`logo_stage.js`・`digit_1.js`〜`digit_7.js`・`digit_9.js` が「OZ Vector Editor が出力したスプライト」で、「仮のスプライト」のままなのは `digit_0.js`・`digit_8.js` だけ。資料の「手で書いた仮」と合わない |
+    | C39d（`markLooks.js`） | L167「表にない種類はルール層は印として扱わず画面は描かない」 | 案: `MARK_LOOKS` のコメントには「表にない種類は null」（`markLookOf`）のまま、「画面は描かない」は書かない | `drawColumnMarkTint` は何も描かないが、`drawColumnMarkIcon`・`drawMarkIcon` は表にない種類でも丸と「？」を描くので「画面は描かない」と食い違う |
+    | E-L403 | L403「動いているカードを最後（手前）に描く」 | 案: 書かずに消す（`drawBoard` の1行目に描く順がもとからある） | `drawBoard` の順は「動いているカード → 玉と式 → 「混乱！」」で、動いているカードは最後ではない。資料の言い方と中身が違って見える |
+
+    構文チェック: `node --input-type=module --check < js/view/spriteView.js`・`cardView.js`・`deckView.js`・`columnView.js`・`actionGaugeView.js`・`boardView.js`・`topGaugeView.js`・`troopCountView.js` の8ファイルすべてエラーなし。
+
+    **修正**: diff 監査の指摘を直した。(1) `spriteView.js` の手順のブロックの先頭に書き足す所の1行（`assets/sprites/` に置き・`spriteView.js` で import し・`SPRITE_IDS` と `SPRITE_TABLE` に1行）を足した。(2) 手順のブロックの「カードの表の枠・裏と予告の絵は、描き直したら…差し替える」（予定の言い換え）を消した（B26b・B28a の予定は消した）。(3) もとからある事実の重ねを削った: `topGaugeView.js` の `drawTurnBox`（「押せるボタンの見た目。」だけ）・`drawCoinGauge`（「満タン1本が次のターンの行動 +1」を消した）、`troopCountView.js`（「枠の右側をタップすると TURN のメニューが開く。」だけ）、`cardView.js`（`bonus` の括弧を消して元に戻した。差分なし）、`deckView.js` の `drawEliteCorner`（「札がめくれても動かず、札の左下の数字・マークに重なる。」だけ）。(4) `columnView.js` の `drawReleaseButton` を「文字は出さない。」にした。(5) B30l を要件3の表から外し、要件4（値は消すだけ。決まりなら次の作業で移す）にした。(6) 差分は 7 ファイル・27 行追加・2 行削除。構文チェックは8ファイルすべてエラーなし（修正後に再実行）。
 
 ### タスク12: コメントを移す（描画の戦闘の段）
 *   **作業内容** :
@@ -1499,6 +1571,7 @@
     *   （タスク実行時に記入）
 
 ## 5. 懸念事項・要確認ポイント
+* **タスク11の目視確認**: `spriteView.js` の手順のブロックは、`SPRITE_TABLE`・`CARD_ART_RANGE`・`LOGO_TABLE`・`DIGIT_SPRITES`・`DIGIT_CELL`・`INTENT_CELL` にもとからある約束・手順を重ねず、それらのコメントを指す形にした（同じ事実を2か所に書かないため）。`SPRITE_IDS` に足した用途（`background`・スート・`fire`・`hit`）は、使っているファイル（`troopView.js`・`boardView.js`・`cardView.js`・`hitMarkView.js`）で確かめた。`topGaugeView.js` の `TopGaugeValues.siege` の説明は既存の括弧の中に付け足したので、読みにくければ分け方を見直す。`assets/sprites/` の今のヘッダと資料の各スプライトの記述（仮・コピー）が合わない所は、4章のタスク11の「発注者に確かめる箇所」に挙げた。 「仮のスプライト」の扱いがそろっていない: カードの枠・裏・予告の絵は `SPRITE_IDS`・`INTENT_IDS` のコメントに「手で書いた仮のスプライト」と書いた（`assets/sprites/card_front_sword.js:4`・`intent_attack.js:4` のヘッダにも「仮のスプライト」とある）一方、ユニット・ロゴは要件3の案が「ヘッダにあるので書かない」になっている。どちらにそろえるかをタスク16で発注者に確かめる。
 * **タスク10の目視確認**: `battleSteps.js` の `buildBattleSteps` の足した文は、`battle.js` の出来事の順序（子・城の被害・燃える・敵へのダメージ）に合わせて書いた（子が生まれる段の順は `battle.js` の `BattleEvent` にもとからある）。C35j・C37h は測定値のため書かず、C37g は 4章の「発注者に確かめる箇所」に挙げた。
 * **タスク9の目視確認**: `battleDirector.js` の `BattleDirector` の1行目に足した「見た目・HP・音のきっかけは演出の時計で答える（時間割の時刻は変えない）」は、`clock` フィールドの説明と一部重なる（決まりの言い方としてクラスの説明に置いた）。`troopRoster.js` の `rosterEndTimes` の「上振れ…下がらないため。」は直前の文を受ける理由として次の行に足した。`chargePoints` の精鋭の使い方の文は、`chargePairs`（守り）にも係るが、1か所（`chargePoints`）にだけ書いた。オーガの例（D10h）は4章の「発注者に確かめる箇所」に挙げた。
 * **タスク8の目視確認**: `troopBreath.js` の先頭に足した「群れの兵は名簿の `goblin`・`enemyGuard`・`enemy`」は、既存の文の「ゴブリン」の言い方と並ぶ（既存の文は変えていない）。`planningMotion.js` の `buildPlanningMotion` に足した「攻防の演出中の燃える札では詰め直しは起きない」は、`buildPlanningMotion` が段取りの操作の結果（`BoardScene.js` の呼び出し）だけを扱う点から書いた。D8d の「全部着くまで準備終了は出ない」と D11b の `BattleShowScene` の時計の渡し方は、呼ぶ側（T14）の受け持ちとして書かなかった。

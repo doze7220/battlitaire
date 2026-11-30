@@ -47,6 +47,7 @@ const BAND_COLOR = '#ffffff';
 
 /**
  * 山札を描く。見えるカードの先頭を表で、その下に残りの枚数を出す。空なら空き枠と「空」。左下には精鋭の角の表示（elite があり percent が 0 でないとき）を出す。
+ * 精鋭の角は、札・空き枠・残り枚数の後、選択枠・「捨てる」帯の前に描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{ x: number, y: number, w: number, h: number }} rect 山札の領域
  * @param {import('../rules/card.js').Card[]} visibleCards 見えるカード（先頭が一番上）
@@ -87,6 +88,7 @@ export function drawDeck(ctx, rect, visibleCards, hiddenCount, { selected, disca
 
 /**
  * 山札の矩形の左下に、青い丸・確率「20%」・能力「 +2」（能力を取っているとき）を暗い板の上に描く。
+ * 札がめくれても動かず、札の左下の数字・マークに重なる。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{ x: number, y: number, w: number, h: number }} rect 山札の領域
  * @param {{ percent: number, power: number, capped: boolean, raised: boolean }} elite 精鋭の状態
@@ -127,7 +129,7 @@ function drawEliteCorner(ctx, rect, elite) {
  * 捨て札（枠・「捨て札」・枚数）を描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{ x: number, y: number, w: number, h: number }} rect 捨て札の領域
- * @param {number} count 捨て札の枚数（ルール層の値）
+ * @param {number} count 捨て札の枚数（ルール層の値。放った時点で増える）
  * @param {number} [pending] まだ着いていない飛行中のカードの枚数（出す枚数は count から引く。既定 0）
  * @returns {void}
  */

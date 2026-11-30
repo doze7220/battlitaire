@@ -65,6 +65,7 @@ export function drawColumn(ctx, columnLayout, cards, highlighted, runFrom, hidde
 
 /**
  * 「放つ」ボタンを描く（領域の中央に上向きの矢印。背後に押せる範囲を示す薄い角丸）。押せないときは暗い灰色にする。
+ * 文字は出さない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{ x: number, y: number, w: number, h: number }} rect ボタンの領域
  * @param {boolean} enabled 押せるか

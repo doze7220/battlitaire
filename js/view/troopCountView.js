@@ -33,6 +33,7 @@ const NO_EXTRAS = Object.freeze({ attack: 0, defense: 0, heal: 0 });
 
 /**
  * 人数の表示（枠・役割ごとの絵と文字）を描く。
+ * 枠の右側をタップすると TURN のメニューが開く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout['troopCounter']} counterLayout 配置（枠・絵の大きさ・項目ごとの位置。項目は ROLE_ORDER の順）
  * @param {{ attack: number, defense: number, heal: number }} counts 役割ごとの数（人数 + 精鋭の上振れ）

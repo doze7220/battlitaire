@@ -82,6 +82,7 @@ export function battleActionText(n) {
 
 /**
  * 行動のゲージの帯の上に「ACTION POINT」のラベル（縁取りの文字。色は埋まったブロックの色）を描く。
+ * ラベルの見た目は金貨のゲージの「GOLD」のラベルと同じ。
  * `status` があれば、ラベルの右（`statusGap` あけて）に同じフォント・縁取りで、アクションポイントの「+1(10%)」
  * （率は上限に着いていれば `CAPPED_COLOR`）と、この戦闘の間の足し分の「・この戦闘 +1」を続けて描く。
  * `status` が `null`、または `chance` が `null` で `battleActions` が 0 ならラベルだけ。

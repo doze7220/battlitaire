@@ -14,7 +14,7 @@ import { enemyLabelText, rageLabelText, siegeGaugeText } from './battleText.js';
  * @property {{ name: string, hp: number, maxHp: number }} enemy 敵の名前と HP（表示値）と最大 HP
  * @property {number} level 敵のレベル（ステージの番号。名前に「Lv」を付けて描く）
  * @property {{ enraged: boolean, percent: number }} rage 敵の激昂（ルール層の RageStatus と同じ形。enraged のとき percent は倍率の百分率の整数）
- * @property {{ hp: number, maxHp: number }|null} [siege] 攻城兵器の HP（表示値）と最大 HP（兵器がなければ null か省く。あるときだけ敵の名前の行の下にゲージと文字を描く）
+ * @property {{ hp: number, maxHp: number }|null} [siege] 攻城兵器の HP（表示値）と最大 HP（兵器がなければ null か省く。あるときだけ敵の名前の行の下にゲージと文字を描く。ゲージの空の部分は敵の HP ゲージと同じ色で左端が根元、文字は右詰め）
  * @property {number} coins 金貨の表示値
  * @property {{ per: number, maxBonus: number }} coinConversion 金貨の換算（満タン = per。1 ブロック＝金貨 1 枚）
  */
@@ -233,6 +233,7 @@ function drawCoinGauge(ctx, topLayout, coins, conv) {
 
 /**
  * 「TURN」の区画（角丸の塗りと枠）を描く。文字より先に呼ぶ。
+ * 押せるボタンの見た目。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{ x: number, y: number, w: number, h: number }} box 区画の矩形
  * @returns {void}
@@ -248,6 +249,7 @@ function drawTurnBox(ctx, box) {
 
 /**
  * 画面の最上部のゲージ（城と敵の HP・HP の数字・敵の名前とレベルと「激昂」・「TURN」の区画と戦闘ごとのターン番号・金貨）を描く。状態は変えない。
+ * 左右の外側の端の HP の数字は縁取りの文字。敵の名前とレベルは左詰め、「激昂」は右詰め。段取りの間も攻防の演出中も同じ場所に描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').TopGaugeLayout} topLayout 最上部のゲージの配置
  * @param {TopGaugeValues} values 表示する値

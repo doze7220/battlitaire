@@ -2,6 +2,16 @@
  * 責務: スプライトJSの import と識別子・絵の範囲の表、ロゴ・数字の表（原点中心に倍率をかけて描く）、予告の絵の表（原点中心に倍率 1 で描く）を持ち、draw(ctx) を呼ぶ。兵1体の焼き付ける範囲も求める。
  * assets/sprites/ を import するのはこのモジュールだけ。状態は変えず、ルール層・anim は import しない。
  */
+/**
+ * 足すときに書き足す所（スプライト）:
+ * - `assets/sprites/` に置き、`js/view/spriteView.js` で import し、`js/view/spriteView.js` の `SPRITE_IDS` と `SPRITE_TABLE`（絵の範囲）に1行。
+ * - スプライトは、向きを変えるために回さず、描いた向きのまま描く（兵の揺れ（`drawTroopFigure` の `tilt`）と、絵の敵のための動き・待機の伸び縮み・スライムの体の大きさ（HP の割合）とへこみ（`enemyView.js` の `applyFootPose`）で、足元を軸に少し傾け・縮めるのはよい）。
+ * - 絵の敵の絵は左（城の方）を向いて描く。群れの敵は兵1体の絵を群れで並べて描く。
+ * - 基準点（原点）は絵の足元ではなく体の中ほどにあり、地面に立たせるときは絵の範囲の下端（`maxY`）を足元にそろえる。
+ * - 描き直して差し替えるときの表の値の合わせ方は、`SPRITE_TABLE` のコメントを参照。
+ * - カードの表の枠・裏、ロゴ・数字、予告の絵を描くときの約束は、`CARD_ART_RANGE`・`LOGO_TABLE`・`DIGIT_SPRITES`・`DIGIT_CELL`・`INTENT_CELL` のコメントを参照。
+ * - `assets/sprites/` にあるが、まだゲームで使っていない（ここで import していない）もの: `unit_goblin_attack.js`・`unit_goblin_defence.js`・`unit_solder_hammer.js`・`unit_solder_shield.js`・`unit_solder_sword.js`（構えの絵）。
+ */
 
 import background from 'assets/sprites/background.js';
 import unitCastle from 'assets/sprites/unit_castle.js';
@@ -65,6 +75,8 @@ import intentBreath from 'assets/sprites/intent_breath.js';
 
 /**
  * スプライトの識別子（呼ぶ側はこの定数で絵を指す）。
+ * `background` は戦闘の段の背景、`sword`・`shield`・`hammer`・`gold` はスートの絵（カードの真ん中・兵の持ち物・ゲージ）、`fire` はブレスの炎・燃える札の炎、`hit` はヒットマーク。
+ * `cardFront*` はスートごとのカードの表の枠（4つ）、`cardBack` はカードの裏。カードの表の枠・裏は手で書いた仮のスプライト（`source` を持ち、OZ Vector Editor の「開く」で開ける）。
  * @type {Readonly<{background: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, soldier: string, invader: string, catapult: string, goblin: string, ogre: string, skeleton: string, wolf: string, boar: string, uribo: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardBack: string}>}
  */
 export const SPRITE_IDS = Object.freeze({
@@ -125,6 +137,7 @@ const CARD_ART_RANGE = Object.freeze({ minX: -50, maxX: 50, minY: -70, maxY: 70 
  * 表は兵の描く大きさ（drawSpriteCentered の size）の基準で、bounds に合わせると約 7% 小さく描かれるため、見た目を変えないよう今の値を残す。
  * 描く位置・大きさには bounds を使わない。焼き付ける範囲を求めるときだけ、表の範囲と bounds を合わせて使う（troopFigureBakeBounds）。
  * スプライトを描き直して差し替えるときに、表を新しい bounds に合わせ直し、layout.js の TROOP_SIZE も一緒に見直す。
+ * 侵略軍の兵（invader）の範囲も兵と同じ値で、bounds と違う。
  * @type {Readonly<Record<string, Readonly<SpriteEntry>>>}
  */
 const SPRITE_TABLE = Object.freeze({
@@ -162,6 +175,7 @@ const SPRITE_TABLE = Object.freeze({
 
 /**
  * ロゴのスプライトの識別子（SPRITE_IDS とは別。呼ぶ側はこの定数でロゴを指す）。
+ * `ready` は準備終了、`battle` は BATTLE!、`phase` は TURN、`stage` は STAGE のロゴ。
  * @type {Readonly<{ready: string, battle: string, phase: string, stage: string}>}
  */
 export const LOGO_IDS = Object.freeze({
@@ -174,6 +188,7 @@ export const LOGO_IDS = Object.freeze({
 /**
  * ロゴの識別子 → スプライトの凍結した表。
  * エディタで描くときの約束: 原点 (0, 0) を絵の中心にして描き、ゲームは px をそのまま（倍率 1）描く。bounds は読まない。
+ * 大きさの目安（板を含む）は、準備終了・BATTLE! が幅 640 以内・高さ 120 以内、TURN・STAGE が幅 480 以内・高さ 80 以内。
  * @type {Readonly<Record<string, {draw: function(CanvasRenderingContext2D): void}>>}
  */
 const LOGO_TABLE = Object.freeze({
@@ -199,6 +214,7 @@ const DIGIT_CELL = Object.freeze({ w: 56, h: 76 });
 
 /**
  * 予告の絵の識別子（SPRITE_IDS・LOGO_IDS とは別。呼ぶ側はこの定数で予告の絵を指す）。
+ * `attack` は攻撃、`defend` は防御、`windup` は振りかぶり、`claw` は爪、`inhale` は吸い込む、`breath` はブレスの絵。手で書いた仮のスプライト（`source` を持ち、OZ Vector Editor の「開く」で開ける）。
  * @type {Readonly<{attack: string, defend: string, windup: string, claw: string, inhale: string, breath: string}>}
  */
 export const INTENT_IDS = Object.freeze({
@@ -227,6 +243,7 @@ const INTENT_TABLE = Object.freeze({
  * 予告の絵を描くときの約束の枠（エディタで予告の絵を描く大きさ）。
  * 原点 (0, 0) が枠の中心で、幅40×高さ40（x -20〜20、y -20〜20）の枠の中に描く。
  * ゲームはエディタの px をそのまま（倍率 1）描く。bounds は読まない。layout.js が札の大きさを求めるのに使う。
+ * 味方の兵の剣・盾の絵と見分けやすい色と形にする。
  * @type {Readonly<{w: number, h: number}>}
  */
 export const INTENT_CELL = Object.freeze({ w: 40, h: 40 });
