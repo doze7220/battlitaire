@@ -1,6 +1,6 @@
 /**
  * 責務: 盤面の画面配置（戦闘の段の兵の陣地・敵の頭の上の予告の札・敵ごとの当たる位置・炎の出る位置・画面の外の x・城の打撃の範囲・人数の表示・城と敵の絵の矩形・群れの敵の群れの並び（種類ごとの大きさと範囲は hordePlaces.js の表。親の絵の上下の帯に並ぶ群れもある）・敵を倒したときの案内（配置は defeatLayout.js に任せる）・最上部のゲージ・行動のゲージの帯とラベルを含む）を一手に持ち、座標から「何に当たるか」を求める。
- * 子を持つ敵の子の待つ場所（親の絵の上下の帯。種類ごとの大きさは minionPlaces.js の表）も持つ。兵器を持つ敵の兵器の絵の配置（siegePlaces.js の表）・最上部の兵器の HP ゲージの行も持つ。タイトル画面・遊び方の画面の配置と当たりも持つ。ルール層は import せず、数の情報は引数で受け取る。状態は変えない。絵の縦横比は spriteView.js から得る。絵の敵の配置の組み立ては enemyFigures.js に任せる。
+ * 子を持つ敵の子の待つ場所（親の絵の上下の帯。種類ごとの大きさは minionPlaces.js の表）も持つ。兵器を持つ敵の兵器の絵の配置（siegePlaces.js の表）・最上部の兵器の HP ゲージの行も持つ。怒りマークの大きさと中心の位置も持つ。タイトル画面・遊び方の画面の配置と当たりも持つ。ルール層は import せず、数の情報は引数で受け取る。状態は変えない。絵の縦横比は spriteView.js から得る。絵の敵の配置の組み立ては enemyFigures.js に任せる。
  */
 
 import { INTENT_CELL, SPRITE_IDS, spriteFitScale, spriteScaledRect } from './spriteView.js';
@@ -11,6 +11,7 @@ import { createSiegePlaces } from './siegePlaces.js';
 import { MINION_PLACES, createFigureBands, createMinionPlaces, isMinionInFront } from './minionPlaces.js';
 import { handSlotRects } from './handLayout.js';
 import { createDefeatLayout } from './defeatLayout.js';
+import { scaledTopLeft } from './figureScale.js';
 
 /**
  * 矩形。
@@ -136,6 +137,8 @@ import { createDefeatLayout } from './defeatLayout.js';
  * @property {Object<string, import('./minionPlaces.js').MinionPlace>} minionPlaces 子を持つ敵の種類の識別子 → 子の大きさと待つ場所の帯・絵の手前の範囲・生まれ出る位置（凍結。焼き付けの大きさに troopView.js が読む）
  * @property {function(string, number): Array<{ x: number, footY: number, size: number, front: boolean }>} minionSlots 子を持つ敵（識別子）の子 count 匹の並び（番号の順。x は中心、footY は足元の y、size は子の大きさ、front は絵の手前に描くか。上下の帯の家（偶数番が上・奇数番が下）で、番号だけで決まり数によらない。count が 0 以下なら空。表にない識別子は Error）
  * @property {function(string): TroopLayout} troopsFor その敵（識別子）との攻防で使う兵の配置（群れの配置も子の陣地も持たない敵・標準の敵は `troops` そのもの。子を持つ敵は子の陣地 `campBands.minion` と大きさを足した写し）
+ * @property {number} rageMarkSize 怒りマークの大きさ（四方 px。`RAGE_MARK_SIZE`）
+ * @property {function(string, ('figure'|'horde'), number): ({ x: number, y: number }|null)} rageMarkCenter 怒りマークの中心（敵の種類の識別子・付ける体・体の倍率から。`'figure'` は縮んだ絵の矩形の左上、`'horde'` は群れの体が入る範囲の左上（体の数によらない）に `RAGE_MARK_INSET` を足した点。その体の行がなければ null。毎回新しいオブジェクト）
  */
 
 /**
@@ -365,6 +368,10 @@ const SHIELD_COLS = 5;
 const SHIELD_FILL = 0.8;
 /** 群れの敵（標準の大きさ）の群れの足元の中心が入る範囲の x と幅（段の左端からの絶対値。縦は兵の足元の範囲いっぱい。試遊で決め直す） */
 const HORDE_AREA_X = Object.freeze({ x: 580, w: 110 });
+/** 怒りマークの大きさ（四方 px）。試遊で決め直す。 */
+const RAGE_MARK_SIZE = 32;
+/** 怒りマークの中心の、体の左上の角から内側（右・下）へのずらし量（px。絵の矩形にも群れの範囲にも同じ値）。試遊で決め直す。 */
+const RAGE_MARK_INSET = Object.freeze({ x: 12, y: 12 });
 
 /** タイトル画面のゲーム名の中心 y の、画面の高さに対する割合 */
 const TITLE_TEXT_RATIO = 0.36;
@@ -526,6 +533,7 @@ function createTopGaugeLayout(width, coinBlockCount) {
  * 兵の足元の範囲は groundY から FIELD_H 上まで。
  * 城の絵は背景と同じ倍率で、中心の x を CASTLE_CX、下端を段の下端から CASTLE_BOTTOM_MARGIN×倍率 上に置く。
  * 絵の敵の絵の中心は ENEMY_CX、群れの敵の群れは種類ごとの範囲（標準は HORDE_AREA_X。大きさの違う敵は hordePlaces.js の表。猪の親子のうり坊は親の絵の上下の帯）。絵の敵の絵の配置は enemyFigures.js の表で決める。
+ * 怒りマークの大きさ（RAGE_MARK_SIZE）と中心（rageMarkCenter。群れの敵は群れの体が入る範囲の左上を作るときに1回だけ求める）も持つ。
  * @param {number} width 画面の幅
  * @param {number} coinBlockCount 金貨のゲージのブロックの数
  * @returns {BattleLayout} 戦闘の段の配置
@@ -774,6 +782,36 @@ function createBattleLayout(width, coinBlockCount) {
     return Object.prototype.hasOwnProperty.call(troopsByType, typeId) ? troopsByType[typeId] : troops;
   }
 
+  /** 群れの敵の種類の識別子 → 群れの体が入る範囲の左上の角（足元の範囲を体の大きさで広げた矩形の左上。体の数によらない） */
+  const hordeCornerTable = {};
+  for (const typeId of Object.keys(hordePlaces)) {
+    const place = hordePlaces[typeId];
+    const feet = place.bands !== null ? place.bands : [place.area];
+    hordeCornerTable[typeId] = Object.freeze({
+      x: Math.min(...feet.map((r) => r.x)) - place.size / 2,
+      y: Math.min(...feet.map((r) => r.y)) - place.size,
+    });
+  }
+  const hordeCorners = Object.freeze(hordeCornerTable);
+
+  /**
+   * 怒りマークの中心を求める。絵の体は縮んだ絵の矩形の左上、群れの体は群れの体が入る範囲の左上に、RAGE_MARK_INSET を足す。
+   * @param {string} typeId 敵の種類の識別子
+   * @param {'figure'|'horde'} body 付ける体
+   * @param {number} scale 絵の体の倍率（'horde' では使わない）
+   * @returns {{ x: number, y: number }|null} 中心（その体の行がなければ null）
+   */
+  function rageMarkCenter(typeId, body, scale) {
+    if (body === 'figure') {
+      if (!Object.prototype.hasOwnProperty.call(enemyFigures, typeId)) return null;
+      const corner = scaledTopLeft(enemyFigures[typeId], scale);
+      return { x: corner.x + RAGE_MARK_INSET.x, y: corner.y + RAGE_MARK_INSET.y };
+    }
+    if (!Object.prototype.hasOwnProperty.call(hordeCorners, typeId)) return null;
+    const corner = hordeCorners[typeId];
+    return { x: corner.x + RAGE_MARK_INSET.x, y: corner.y + RAGE_MARK_INSET.y };
+  }
+
   return {
     area,
     groundY,
@@ -794,6 +832,8 @@ function createBattleLayout(width, coinBlockCount) {
     minionPlaces,
     minionSlots,
     troopsFor,
+    rageMarkSize: RAGE_MARK_SIZE,
+    rageMarkCenter,
   };
 }
 

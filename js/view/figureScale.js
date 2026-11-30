@@ -1,5 +1,5 @@
 /**
- * 絵の敵の体の大きさ（HP → 倍率）と、大きさに合わせた当たる位置・シールドの範囲・予告の札の高さを求める純粋関数を持つ。
+ * 絵の敵の体の大きさ（HP → 倍率）と、大きさに合わせた当たる位置・シールドの範囲・縮んだ体の左上・予告の札の高さを求める純粋関数を持つ。
  * 何も import せず、状態は変えない（足元＝絵の矩形の下端の中央を軸に縮む）。
  */
 
@@ -50,6 +50,17 @@ export function scaledShieldArea(figure, scale) {
   const cx = scaledX(figure, area.x + area.w / 2, scale);
   const cy = footY + (area.y + area.h / 2 - footY) * scale;
   return { x: cx - area.w / 2, y: cy - area.h / 2, w: area.w, h: area.h };
+}
+
+/**
+ * 足元（矩形の下端の中央）を軸に体の倍率で縮めた絵の矩形の、左上の角を返す（倍率 1 なら `rect.x`・`rect.y`。怒りマークの位置の基準）。
+ * @param {ScaleFigure} figure 絵の配置
+ * @param {number} scale 体の倍率
+ * @returns {{ x: number, y: number }} 縮めた矩形の左上
+ */
+export function scaledTopLeft(figure, scale) {
+  const footY = figure.rect.y + figure.rect.h;
+  return { x: scaledX(figure, figure.rect.x, scale), y: footY + (figure.rect.y - footY) * scale };
 }
 
 /**

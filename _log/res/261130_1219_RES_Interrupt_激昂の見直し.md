@@ -176,7 +176,7 @@
         *   `debugControls.js`: `setEnemyStock` を `stockedIntent` で付ける形にし、import を付け替える。`setEnemyStock`・`addEnemyStock` の JSDoc を直す（体当たりは溜めを足した威力にそのときの倍率がかかる）。
         *   `combatants.js`: `EnemyIntent` の「体当たりの `amount` は溜めを足した後の量（倍率はかけない）」を「溜めを足した後の量に激昂の倍率をかけた量（`enemyIntent.js` の `refreshIntent`）」に、`EnemyAction.spendStock` の「移し方は `intentWithStock`」を「移し方は `enemyStock.js` の `intentWithStock`、威力は `enemyIntent.js` の `stockedIntent`」に直す（JSDoc だけ）。
         *   確かめ: 2章 要件3の「ルール」すべて（変更前との予告の比べ・例の数字・行き来してずれない・攻防・中断データ）。
-*   [ ] タスク2: 怒りマークの配置・形・脈打ちの部品を足す（まだ呼ばない）
+*   [x] タスク2: 怒りマークの配置・形・脈打ちの部品を足す（まだ呼ばない）
     *   **対象ファイル** :
         *   `./js/view/figureScale.js` :（更新）
         *   `./js/view/layout.js` :（更新）
@@ -255,7 +255,17 @@
 
 ### タスク2: 怒りマークの配置・形・脈打ちの部品を足す（まだ呼ばない）
 *   **作業内容** :
-    *   (未記入)
+    *   `figureScale.js`: `scaledTopLeft(figure, scale)` を追加（足元を軸に縮めた矩形の左上）。先頭の責務に追記。
+    *   `layout.js`: `RAGE_MARK_SIZE`（32）・`RAGE_MARK_INSET`（12, 12）、`createBattleLayout` の `hordeCorners`（凍結。足元の範囲の並び `feet`（帯の行は `bands`、ほかは `[area]`）の最小の x・y から体の大きさ分広げた左上）、`BattleLayout.rageMarkSize`・`rageMarkCenter(typeId, body, scale)` を追加。型・`createBattleLayout` の JSDoc・先頭の責務に追記。`figureScale.js` を import。
+    *   `rageMarkView.js`（新規）: 型 4 つ、`RAGE_MARK_COLORS`・`RAGE_MARK_OUTLINE_COLOR`・`RAGE_MARK_OUTLINE_WIDTH`・`RAGE_MARK_LINE_WIDTH`・`RAGE_MARK_SHAPE`、`rageMarkBodyOf`・`drawRageMark`・`drawRageMarkShape`。import は `bodyHp.js`・`figureScale.js` だけ。
+    *   `rageMarkPulse.js`（新規）: `RAGE_MARK_PULSE`・`rageMarkScale(clock)`。
+    *   まだどこからも呼ばれない（既存の描画の呼び出しは変わらない）。変更した .js すべて構文チェック OK。
+    *   確かめ（一時スクリプトをスクラッチに置いて実行し、削除済み）:
+        *   `rageMarkCenter`（`scale` 1／0.5。絵の敵）: boar (564,202)／(598,252)、slime (556.75,157)／(594.375,217)、mushroom (556.75,227)／(594.375,287)、giant・golem (563.06,147)／(597.53,247)、necromancer (576.85,187)／(604.42,267)、dragon (551.70,147)／(591.85,247)。縮むと足元の中央へ寄って下がる。
+        *   群れの敵（体の数によらない中心。`scale` は使わない）: goblins・skeletons・wolf (580,133)、ogres (593,133)、invaders (618,133)、boar のうり坊 (552,133)。標準の群れの左上は (568,121) で `battle.enemy` の矩形の左上と同じ。行のない識別子は null。
+        *   `rageMarkScale`: 0・300・600・900・1200 ms で 1・1.12・1・0.88・1。
+        *   `drawRageMarkShape`（記録する ctx）: `save`／`restore` が 1／1、`stroke` 8 回（4 本の折れ線 × 縁取りと芯の 2 回。`moveTo` 8・`lineTo` 16）。
+        *   `drawRageMark`: `rageMark` が null で呼び出し 0、群れの体は演出の HP 0 で描かず、絵の体は `figure.visible` 偽・入りの `visible` 偽で描かない、見えるときは 8 回の `stroke`。`rageMarkBodyOf` は表の有無と HP で 'figure'／'horde'／null を返す（親が倒れた猪の親子は 'horde'）。
 
 ### タスク3: 段取りの間に怒りマークを出す
 *   **作業内容** :
