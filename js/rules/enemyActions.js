@@ -156,7 +156,7 @@ export function bigRushAction(behavior, random, unit = 1) {
 
 /**
  * 行動に混乱の印の求め（種類だけで列はまだない）を付けた新しい行動を返す（乱数は呼ばない）。
- * 列は `Game.intentOf` が `withMarkColumn` で選ぶ。
+ * 列は `enemyTurn.js` の `enemyIntentOf`（予告の組み立て）が `withMarkColumn` で選ぶ。
  * @param {import('./combatants.js').EnemyAction} action 元の行動（書き換えない）
  * @returns {import('./combatants.js').EnemyAction} `mark: { kind: 'confuse' }` を足した新しい行動
  */

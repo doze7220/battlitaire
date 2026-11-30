@@ -1,7 +1,7 @@
 /**
  * 責務: ゲーム全体の状態（山札・捨て札・列・手札・ゲージ・行動回数・フェーズと段階・城・敵）の保持と、
- * 問い合わせ・操作（置く・捨てる・放つ・手札に入れる・手札から置く・束を移す・攻防・次のフェーズ）の提供。予告に列の印を付け、印の列の束をひとりでに放つ。
- * ステージの番号・今の敵・今の戦闘の記録とスコア（結果の記録）・取った強化と3択の段階・この戦闘の間の行動の足し分・ゲージごとの精鋭の数と上振れを持ち（親子の敵は親と子の局面を予告に、親と子の HP を攻防に渡し、子を持つ敵は子の数を予告と攻防に渡し、亡者の敵は自軍の兵の人数と精鋭を攻防に渡す）、放つ計算とターンの始まりの行動に強化の足し分を渡す。攻防では札の燃やしを反映する。攻城兵器を持つ敵は、ターンの始まりに兵器を数えて出し、攻防に兵器を渡して結果を兵器の状態に入れる。ターンをまたいで防御を持ち越す敵は、攻防の後に残った溜めを次の予告に渡す。操作は「何が起きたか」を返す。
+ * 問い合わせ・操作（置く・捨てる・放つ・手札に入れる・手札から置く・束を移す・攻防・次のフェーズ）の提供。印の列の束をひとりでに放つ。
+ * ステージの番号・今の敵・今の戦闘の記録とスコア（結果の記録）・取った強化と3択の段階・この戦闘の間の行動の足し分・ゲージごとの精鋭の数と上振れを持ち（親子の敵は親と子の HP を攻防に渡し、子を持つ敵は子の数を攻防に渡し、亡者の敵は自軍の兵の人数と精鋭を攻防に渡す）、放つ計算とターンの始まりの行動に強化の足し分を渡す。敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js` に任せ、返った値を状態に入れる。攻防では札の燃やしを反映し、攻城兵器を持つ敵は攻防に兵器を渡して結果を兵器の状態に入れる。ターンをまたいで防御を持ち越す敵は、攻防の後に残った溜めを次の予告に渡す。操作は「何が起きたか」を返す。
  */
 
 import { RULES } from './config.js';
@@ -9,25 +9,23 @@ import { createDecks, takeTop, refillEmptyDecks } from './piles.js';
 import { createColumns, placeableColumnIndices, runStartIndex } from './columns.js';
 import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
 import { computeRelease } from './release.js';
-import { withMarkColumn, activeMark, settleMark, marksRelease } from './columnMarks.js';
+import { activeMark, settleMark, marksRelease } from './columnMarks.js';
 import { cardBonusOf, releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
 import { createCastle, createEnemy } from './combatants.js';
 import {
-  planBehaviorAction,
   behaviorCountdown,
   rollAttackHeal,
 } from './enemyBehaviors.js';
+import { planEnemyTurn, enemyIntentOf } from './enemyTurn.js';
 import { planActionBurns, applyBurns } from './cardBurn.js';
 import { enemySpecOf } from './enemyTypes.js';
-import { enemySituationOf, battlePartsOf } from './enemyParts.js';
+import { battlePartsOf } from './enemyParts.js';
 import { enemyTypeIdOfStage } from './stageOrder.js';
 import { computeBattle } from './battle.js';
-import { intentWithMinions } from './enemySplit.js';
 import { stockAfterBattle } from './enemyStock.js';
 import { raiseTroopsOf } from './enemyRaise.js';
-import { advanceSiege, siegeBattleInput, siegeAfterBattle, siegeEngineView } from './enemySiege.js';
-import { createIntent, stockedIntent } from './enemyIntent.js';
+import { siegeBattleInput, siegeAfterBattle, siegeEngineView } from './enemySiege.js';
 import { rageStatusOf } from './enemyRage.js';
 import { stageBonusOf } from './stageBonus.js';
 import { unitPointsOf } from './unitPoints.js';
@@ -186,25 +184,11 @@ export class Game {
 
   /**
    * いまの敵の次の行動を、行動の決まりで決めて予告と決まりの状態に入れる（乱数は決まりの抽選のあと、行動が防御の量を持たず、敵が防御の設定を持ち、隙でないときだけ防御の抽選（張るか・量の2回）。決まりの種類ごとの使い方は `enemyBehaviors.js`、防御は `enemyDefense.js` に従う）。
-   * その後、攻城兵器を持つ敵だけ兵器の数えを進め、出る番なら兵器を出す（`advanceSiege`。戦闘の 1 ターン目と兵器が出るターンだけ乱数 1 回）。
+   * その後、攻城兵器を持つ敵だけ兵器の数えを進め、出る番なら兵器を出す（戦闘の 1 ターン目と兵器が出るターンだけ乱数 1 回）。
+   * 決める組み立ては `enemyTurn.js` の `planEnemyTurn` を呼んで任せ、返った `intent`・`behaviorState`・`siege` を敵の状態に入れる。
    */
   planIntent() {
-    const { action, state } = planBehaviorAction(
-      enemySpecOf(this.config, this.enemy.typeId).behavior,
-      this.enemy.behaviorState,
-      this.random,
-      this.enemyUnitPoints(),
-      enemySituationOf(this.enemy.parts),
-    );
-    this.enemy.intent = this.intentOf(action);
-    this.enemy.behaviorState = state;
-    this.enemy.siege = advanceSiege(
-      enemySpecOf(this.config, this.enemy.typeId),
-      this.enemy.siege ?? null,
-      this.battleTurn,
-      this.stageBonus(),
-      this.random,
-    );
+    Object.assign(this.enemy, planEnemyTurn(this));
   }
 
   /**
@@ -238,24 +222,12 @@ export class Game {
 
   /**
    * 行動から、今の敵の予告（ステージの加算・防御の量・激昂の倍率をかけたもの）を作る（行動が防御の量を持たず、敵が防御の設定を持ち、隙でないときだけ、防御の抽選で乱数を2回呼ぶ）。
-   * 防御を持ち越す敵（`carryDefense`）は、`createIntent` の直後に持ち越した溜め `enemy.defenseStock` を付ける（`stockedIntent`。体当たりは溜めを足した威力全体に激昂の倍率がかかる。乱数は呼ばない）。
-   * 行動が印の求めを持てば、その時点の列から印の列を選んで予告の `mark`（列の印）にする（乱数は呼ばない）。
+   * 組み立て（溜め・子の数・列の印の付け足し）は `enemyTurn.js` の `enemyIntentOf` を呼んで任せる（付け足しは乱数を呼ばない）。
    * @param {import('./combatants.js').EnemyAction} action 行動の決まりが決めた行動
    * @returns {import('./combatants.js').EnemyIntent} 新しい予告
    */
   intentOf(action) {
-    const spec = enemySpecOf(this.config, this.enemy.typeId);
-    const intent = createIntent(spec, action, this.stageBonus(), this.battleTurn, this.config.rage, this.random);
-    return withMarkColumn(
-      intentWithMinions(
-        spec,
-        stockedIntent(spec, intent, this.enemy.defenseStock ?? 0, this.battleTurn, this.config.rage),
-        this.enemy.minions ?? 0,
-      ),
-      this.columns,
-      this.config,
-      releaseBoostOf(this.config, this.upgrades),
-    );
+    return enemyIntentOf(this, action);
   }
 
   /**
