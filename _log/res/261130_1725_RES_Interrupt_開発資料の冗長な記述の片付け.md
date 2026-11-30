@@ -769,7 +769,7 @@
         *   振り分けの表で `T11` の行（B25a の確かめ・B25b〜B25d・B26a〜B26e・B27a〜B27d・B28a・B28b・B29・B30h・B30j〜B30l・B30q・B30w・B30y〜B30aa・B30ac・C39d の `markLooks.js`・C39f の `columnMarkView.js`・D7d の `bannerView.js`・D8e・D8f・D10n の `boardView.js`・E-L378〜E-L381・E-L394〜E-L403・E-L431・E-L433・E-L439・E-L440）を突き合わせ、書いてないものだけを書き足す。
         *   `spriteView.js` の先頭の責務定義の直後に（空行を挟まずに）手順のブロック「足すときに書き足す所（スプライト）」を置く（B25b・B25c の差し替えの手順・B26c・B27c・B28b の約束・B29 の使っていないスプライト）。
         *   構文チェックを行い、タスク11の欄に記載する。
-*   [ ] タスク12: コメントを移す（描画の戦闘の段）
+*   [x] タスク12: コメントを移す（描画の戦闘の段）
     *   **対象ファイル** :
         *   `./js/view/campSlots.js`・`bodyPoints.js`・`figureScale.js`・`bodyHp.js`・`shieldCountView.js`・`siegeView.js`・`troopBakes.js`・`troopView.js`・`hitMarkView.js`・`battleStageView.js`・`battleShowView.js`・`battleFxView.js`・`enemyView.js`・`rageMarkView.js`・`enemyPortrait.js`・`defeatLayout.js` : 更新（コメントだけ）
     *   **作業内容** :
@@ -1496,7 +1496,59 @@
 
 ### タスク12: コメントを移す（描画の戦闘の段）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   振り分けの表の `T12` の行を、対象16ファイルの先頭の責務定義・ドキュメントコメントと突き合わせた。`.js` の差分は8ファイルのコメント行の追加のみ（`git diff --stat -- js/`: 8 files, 10 insertions(+), 1 deletion(-)。1 deletion は `siegeView.js` の `SiegeDrawValues.body` の既存の1行の末尾へ文を付け足した行）。空行は足していない。
+    *   書き足した所: `campSlots.js`（先頭）・`figureScale.js`（先頭）・`troopBakes.js`（先頭・`TroopBakeSet`）・`troopView.js`（`drawTroopSwarm`）・`enemyPortrait.js`（`drawEnemyPortrait`）・`siegeView.js`（`SiegeDrawValues.body`）・`shieldCountView.js`（`drawShieldCount`）・`battleShowView.js`（`drawBattleShow`）。ほかの8ファイル（`bodyPoints.js`・`bodyHp.js`・`hitMarkView.js`・`battleStageView.js`・`battleFxView.js`・`enemyView.js`・`rageMarkView.js`・`defeatLayout.js`）は変えていない（もとから）。
+    *   構文チェック: 変更した8ファイルすべてで `node --input-type=module --check < <ファイル>` が成功した。
+    *   監査後の修正: `campSlots.js:4` の書き出しを「何も import せず、時間で進まない。」に削った（2行目の「純粋関数」と重ねない）。結果の表の B30s・B31d・E-L430・E7・E-L434 を直し、要件3の表（発注者に確かめる箇所）から B31d・E-L430 の行を外し、B30s の偶数・奇数の件を外し、E-L434 の案を `battleShowView.js:118` の行内のコメントに足す形にした。修正後の `git diff --stat -- js/`: 8 files, 10 insertions(+), 1 deletion(-)（変わらず）。`campSlots.js` の構文チェックは成功した。
+
+    | 振り分けの表の行 | 結果 |
+    | --- | --- |
+    | A8 | もとから: `troopBakes.js` の `TroopBakeSet`（盤面のシーンが `init` で作り `destroy` で手放す）、`troopView.js` の `createTroopBakes`・`bakeSizes`（見た目の表ごと・シールドは並べ先の大きさごと・`:auto`・`:elite`・子と群れの絵）。値の列挙（敵の名前）は書かない |
+    | B25e | もとから: `siegeView.js` の `drawSiegeShot`（灰色の丸＋黒い縁を描く） |
+    | B30f | もとから: `campSlots.js` の先頭・`campSlot`（乱数なし・何番目かだけで決まり、ほかの兵が消えても変わらない）。味方の兵と同じ式は `layout.js`（要件4のファイル。L711 のコメント）にもある |
+    | B30g | もとから: `battleStageView.js` の先頭・`drawBattleStage`・`drawTroopLayer`（描く順・段の中で切り抜く・境目 `groundY`）、`troopView.js` の `drawTroopSwarm`・`OVER_FIGURE_KINDS`（奥の兵・手前の兵の決まり・シールド・炎は手前・`order` の順＝奥から手前）、`enemyView.js` の `drawEnemyFigure`（段取りの間は群れ・シールドマークも） |
+    | B30i | 書き足した: `battleShowView.js` の `drawBattleShow`（最上部のゲージは戦闘の段の中のほかの表示より手前で、揺れでは揺らさない） |
+    | B30o | 要件3へ（下の表） |
+    | B30s | 要件3へ（「同じ番号で必ず同じ位置」の列挙のみ。下の表）。偶数・奇数で上の帯・下の帯に分かれる件は要件4（消すだけ。`layout.js:138`・`:711`・`:756` にもとから）。「番号だけで決まり、数によらない」はもとから: `campSlots.js` の `bandSlot` |
+    | B30t | もとから: `enemyView.js` の `drawEnemyFigure`・`drawMinions`（群れ（奥）→ 奥の子 → 絵 → 手前の子 → 群れ（手前）→ シールドマーク・下の帯の子は絵の手前）、`troopView.js` の先頭・`drawTroopSwarm`（層 `'minionFront'`）、`battleStageView.js` の先頭・`drawBattleStage`（攻城兵器の後に描く） |
+    | B30v（描く順） | もとから: `battleStageView.js` の先頭・`drawBattleStage`（敵の絵の後・手前の兵の前）、`siegeView.js` の `drawSiegeEngine`（`siege` が null なら何もしない）。現れる動きは T8 |
+    | B30x | もとから: `shieldCountView.js` の先頭・`drawShieldCount`（縁取り・0 以下は描かない）、`enemyView.js` の `drawEnemyFigure`（`shieldCount` を持つ絵にはそのターンの防御の量の数字も）。「文字は `battleText.js` の `stockCountText`」は書き足した: `shieldCountView.js` の `drawShieldCount`。印の上限・数字の位置は要件4（消すだけ） |
+    | B31a（色） | もとから: `rageMarkView.js` の `RageMarkKind`・`RAGE_MARK_COLORS`（`rage` 激昂・赤、`enraged` 猪の親子の怒りの局面・オレンジ。値もコードにある） |
+    | B31b | もとから: `rageMarkView.js` の `RAGE_MARK_SHAPE`・`QUADRANTS`・`drawRageMarkShape`（4つの象限の「く」の字の折れ線・縁取り → 芯の順・暗い縁取りの色） |
+    | B31d | もとから: `rageMarkView.js` の `rageMarkBodyOf`（表の有無と体の HP・識別子で分岐しない）・`drawRageMark`（絵は縮んだ体の左上）、`figureScale.js` の `scaledTopLeft`、`layout.js` の `rageMarkCenter`（群れは群れの体が入る範囲の左上・体の数によらない。要件4のファイル）。「うり坊だけの猪の親子は帯の範囲の左上」は怒りマークの位置で、要件4（消すだけ。守る側 `layout.js` が要件4のファイル） |
+    | B31f | もとから: `battleStageView.js` の先頭・`drawBattleStage`（手前の兵の後・予告の前） |
+    | B31g（`drawRageMark`） | もとから: `rageMarkView.js` の `drawRageMark`（段取りの間は入りの見た目に従い、攻防の演出の間は絵の体は絵の見た目に合わせて見えなければ描かず、群れの体は演出の HP が 0 以下なら描かない）。`init` で1回だけ選ぶ側は T14 |
+    | C34f | もとから: `bodyHp.js` の先頭・`hordeHpOf`・`figureHpOf`、`enemyView.js` の `drawEnemyFigure`（群れ（奥）→ 絵（手前）・絵の体の HP が 0 より大きいときだけ絵）、`bodyPoints.js` の `splitPoints`（0 以下は空） |
+    | D5h（`troopBakes.js`） | 書き足した: `troopBakes.js` の `TroopBakeSet`（「焼き付けで描く」の設定は盤面ごとに「入れた」から・保存せず・攻防の演出中も同じ）。もとから: `troopBakesEnabled`・`setTroopBakesEnabled`（入れると焼き付けで描く）。`debugTab.js` は T15 |
+    | D8h | もとから: `bodyPoints.js` の先頭・`splitPoints`（切り上げ・端数の体が前）・`isWoundedBody`、`troopView.js` の `drawWoundedFigure`・`drawTroop` の `wounded`（傾いて暗い） |
+    | D10l（`figureScale.js`） | もとから: `figureScale.js` の先頭・`bodyScale`（HP の割合）・`scaledX`（当たる x）・`scaledShieldArea`（シールドの並び）・`scaledIntentY`（札の高さ） |
+    | D10p（`battleShowView.js`） | 書き足した: `drawBattleShow`（最上部のゲージ・人数の表示は揺れでは揺らさない）。もとから: 先頭（段の暗さと光を重ねる・揺らして段の中で切り抜く）、`battleFxView.js` の先頭・`drawStageOverlay`（暗さ・撃つ瞬間の光）・`drawSparks`（修理の粒の色） |
+    | D11b（`defeatLayout.js`・`drawDefeat`） | もとから: `defeatLayout.js` の先頭・`createDefeatLayout`・`DefeatLayout.itemSpot`（内訳の2列の格子）、`battleShowView.js` の `drawDefeat`（取れた項目の内訳・合計・出そろった後のタップの案内・`tally` の濃さに従う） |
+    | E7 | 書き足した: `campSlots.js` の先頭（何も import せず、時間で進まない・anim からも使う）、`figureScale.js` の先頭（時間で進まない・anim から使う）。もとから: `figureScale.js` の先頭（何も import しない。2行目）、 `bodyPoints.js` の先頭（何も import しない、時間で進まない純粋関数・anim・scenes からも使う） |
+    | E-L383 | 書き足した: `campSlots.js` の先頭（`layout.js`・anim の `troopRoster.js`・`enemyAttacks.js` が実行時に import して使う。「初めての」は書かない）。もとから: `bandSlot`（番号 i は帯 `bands[i % 帯の数]` の `floor(i / 帯の数)` 番目。帯が1つなら `campSlot` と同じ） |
+    | E-L387 | もとから: `bodyPoints.js` の先頭・各関数 |
+    | E-L388 | 書き足した: `figureScale.js` の先頭（時間で進まず、`enemyBody.js`（anim）・`intentView.js` などが使う）。もとから: 各関数（`scaledTopLeft` を含む）・`ScaleFigure.intentFollowsBody` |
+    | E-L390 | 書き足した: `shieldCountView.js` の `drawShieldCount`（文字は `battleText.js` の `stockCountText`）。もとから: 先頭・`drawShieldCount`（右揃え・縦は中央・0 以下は描かない・白の太字に濃い青の縁取り・状態は変えず、ルール層・anim は import しない）。呼ぶ側（段取りの間は `enemyView.js`、攻防の演出中は `battleShowView.js`）はそれぞれ先頭・`drawEnemyFigure` にもとからある |
+    | E-L393 | 書き足した: `siegeView.js` の `SiegeDrawValues.body`（落ちて現れる・崩れて消える見た目を含む）。もとから: 先頭・`drawSiegeEngine`（足元を軸に傾け・下げ・濃さ）・`drawSiegeShot` |
+    | E-L420 | 書き足した: `enemyPortrait.js` の `drawEnemyPortrait`（3択の画面の次の敵の絵と結果の画面が共有する）。もとから: 先頭・`BroodPortrait`・`BROOD_PORTRAIT`・`drawEnemyPortrait`（群れの敵は体の絵・絵の敵はその絵・両方を持つ敵は親の絵の手前に子を3体） |
+    | E-L422 | もとから: `defeatLayout.js` の先頭・`createDefeatLayout`・`itemSpot`（純粋な計算・何も import しない） |
+    | E-L423 | もとから: `battleStageView.js` の先頭・`drawTroopLayer`・`drawBattleStage` の `state`（`minionFront`・`hordeFront` を3つの層に渡す・敵の絵の見た目・ための姿勢・待機の見た目・入りの見た目・`unitPoints`・兵器の値・怒りマーク・兵は段の中で切り抜く） |
+    | E-L426 | もとから: `enemyView.js` の先頭・`drawHorde`・`drawMinions`・`applyFootPose`・`drawShieldMark`・`drawEnemyFigure`（段取りの間の描く順・入りの見た目・攻防の演出中は絵だけを切り抜く・シールドは `drawTroop` の `'shield'`・`shieldMax`・`shieldCount`）。シールドが焼き付けの対象であることは `troopView.js` の `createTroopBakes`・`bakeSizes` にもとから |
+    | E-L427 | もとから: `bodyHp.js` の先頭・`hordeHpOf`・`figureHpOf` |
+    | E-L428 | もとから: `rageMarkView.js` の先頭・各型・各定数・`rageMarkBodyOf`・`drawRageMarkShape`・`drawRageMark` |
+    | E-L429 | 書き足した: `troopBakes.js` の先頭（スプライト・兵の種類は知らない・`oz` は `CanvasCache` だけ import する）。もとから: 先頭（入れ物・`CanvasCache` を呼ぶのはここだけ）・`TroopBakeSet`・`current`（いま使っている入れ物を1つだけ持つ）・各関数。「`CanvasCache.create` を呼ぶのはここだけ」の2章側は T18 |
+    | E-L430 | 書き足した: `troopView.js` の `drawTroopSwarm`（名簿の `auto`・`elite` の印を `drawTroop` へ渡す）。もとから: 先頭・`TROOP_LOOKS`・`TroopLook`・`drawWoundedFigure`・`drawTintedFigure`・`createTroopBakes`・`drawTroop`・`drawTroopSwarm`（奥・手前の層・`minionFront`・`hordeFront`・シールド・炎はいつも手前・`enemyTypeId`・精鋭・自動兵士・傷ついた姿）。子の焼き付けの大きさ（子スライム 24px）は要件4（消すだけ。値は `minionPlaces.js:26`） |
+    | E-L432 | もとから: `hitMarkView.js` の先頭（ヒットマーク（仮のスプライト）を見た目の値の位置・大きさ・濃さで描く） |
+    | E-L434 | もとから: `battleShowView.js` の先頭・`drawBattleShow`・`drawEnemyHealPop`・`drawDefeat`（戦闘の段・最上部のゲージ・人数の表示・敵の回復の量の浮き出し・ヒットマーク・倒した敵の案内・怒りマークの受け渡し・段の暗さと光）、`troopCountView.js` の `drawTroopCounter`（上振れ。T13）。「ヒットマークは兵の上」「敵の HP に演出の HP の表示値と最大 HP を渡す」は書き足した（`drawBattleShow`）。石以外の3つ（兵器の絵・予告の札・最上部のゲージ）が兵器の体が見える間だけ出ることは `battleShowView.js:118` の行内のコメントにもとから。飛ぶ石の扱いは要件3へ（下の表） |
+    | E-L435 | もとから: `battleFxView.js` の先頭・`drawImpactFx`・`drawStageOverlay`（白い光・粒・「-N」・暗さ・撃つ瞬間の光・状態は変えず、ルール層・anim は実行時に import しない） |
+
+    **発注者に確かめる箇所**
+
+    | 振り分けの表の行 | 資料の今の文 | 移し先と書く文の案（または消す案） | 確かめる理由 |
+    | --- | --- | --- | --- |
+    | B30o（L59） | 「戦闘の段にフェーズ・城の HP・敵の名前と HP の枠・予告の枠・数え下ろしの枠はない」（続けて「（敵の名前とレベルと「激昂」は上の最上部のゲージの一部）」） | `battleStageView.js` の `drawBattleStage` に「戦闘の段にフェーズ・城の HP・敵の名前と HP の枠・予告の枠・数え下ろしの枠は描かない（最上部のゲージの一部は `battleShowView.js` が描く）」と書く案。または消す案 | 今の事実（コードにも枠を描く処理はない）だが、「ない」という否定の記述で、書く場所（段の描画か最上部のゲージか）が決まらない。資料の3つの章に残すか、ソースへ移すか、消すか判断が分かれる |
+    | B30s（L59） | 「段取りの間の待つ子・攻防の始めの待っていた子・生まれて跳ぶ子・亡者が歩く先は、同じ番号で必ず同じ位置」 | 「同じ番号で必ず同じ位置」の列挙は書かず、「番号だけで決まり数によらない」（もとから）で足りるとして消す案 | 「待つ子・待っていた子・生まれて跳ぶ子・亡者」の列挙は、呼ぶ側（`troopRoster.js` の `homeOf`（陣地 `minion` の帯）・`minionShow.js`・`raiseShow.js`）の話で、`bandSlot` の「番号だけで決まる」が守る決まりそのもの（列挙は呼ぶ側の言い方）。偶数・奇数で上の帯・下の帯に分かれる件は要件4（消すだけ。`layout.js:138`・`:711`・`:756` にもとから）で、ここには挙げない |
+    | E-L434（L434） | 「攻防の演出中の兵器の絵・飛ぶ石・兵器の HP ゲージ・兵器の札を、兵器の体が見える間だけ描く」 | `battleShowView.js:118` の行内のコメントに飛ぶ石の扱い（`look.siege.shot.visible` のときに描く）を足す案、または何もしない案 | 石以外の3つ（兵器の絵・予告の札・最上部のゲージ）は `battleShowView.js:118` の行内のコメントにもとからある。資料とコードが食い違う。`drawBattleShow` は兵器の体が見えない間は `siege` を null にして絵・予告の札・最上部のゲージから外すが、飛ぶ石（`drawSiegeShot`）は `look.siege` が null でなければ体が見えなくても描く（撃って消えた後に石が飛ぶ） |
 
 ### タスク13: コメントを移す（描画の画面と文字）
 *   **作業内容** :
@@ -1571,6 +1623,7 @@
     *   （タスク実行時に記入）
 
 ## 5. 懸念事項・要確認ポイント
+* **タスク12の目視確認**: `battleShowView.js` の `drawBattleShow` に足した2行（敵の HP に演出の HP の表示値を渡す・ヒットマークは兵の上／最上部のゲージは段の中のほかの表示より手前・暗幕の下・揺らさない）は、コードの呼ぶ順（`drawBattleStage` → シールドの数字 → 飛ぶ石 → ヒットマーク → エフェクト → `restore` → 暗さ・光 → 人数の表示 → 最上部のゲージ → 倒したときの案内）に合わせて書いた。`campSlots.js` の先頭に足した import 元の列挙（`layout.js`・`troopRoster.js`・`enemyAttacks.js`）は `grep` で確かめた。`figureScale.js` は資料どおり「`enemyBody.js`（anim）・`intentView.js` など」と書いた（ほかに `enemyView.js`・`layout.js`・`rageMarkView.js` も使う）。要件3に3件（B30o・B30s・E-L434）を挙げた。
 * **タスク11の目視確認**: `spriteView.js` の手順のブロックは、`SPRITE_TABLE`・`CARD_ART_RANGE`・`LOGO_TABLE`・`DIGIT_SPRITES`・`DIGIT_CELL`・`INTENT_CELL` にもとからある約束・手順を重ねず、それらのコメントを指す形にした（同じ事実を2か所に書かないため）。`SPRITE_IDS` に足した用途（`background`・スート・`fire`・`hit`）は、使っているファイル（`troopView.js`・`boardView.js`・`cardView.js`・`hitMarkView.js`）で確かめた。`topGaugeView.js` の `TopGaugeValues.siege` の説明は既存の括弧の中に付け足したので、読みにくければ分け方を見直す。`assets/sprites/` の今のヘッダと資料の各スプライトの記述（仮・コピー）が合わない所は、4章のタスク11の「発注者に確かめる箇所」に挙げた。 「仮のスプライト」の扱いがそろっていない: カードの枠・裏・予告の絵は `SPRITE_IDS`・`INTENT_IDS` のコメントに「手で書いた仮のスプライト」と書いた（`assets/sprites/card_front_sword.js:4`・`intent_attack.js:4` のヘッダにも「仮のスプライト」とある）一方、ユニット・ロゴは要件3の案が「ヘッダにあるので書かない」になっている。どちらにそろえるかをタスク16で発注者に確かめる。
 * **タスク10の目視確認**: `battleSteps.js` の `buildBattleSteps` の足した文は、`battle.js` の出来事の順序（子・城の被害・燃える・敵へのダメージ）に合わせて書いた（子が生まれる段の順は `battle.js` の `BattleEvent` にもとからある）。C35j・C37h は測定値のため書かず、C37g は 4章の「発注者に確かめる箇所」に挙げた。
 * **タスク9の目視確認**: `battleDirector.js` の `BattleDirector` の1行目に足した「見た目・HP・音のきっかけは演出の時計で答える（時間割の時刻は変えない）」は、`clock` フィールドの説明と一部重なる（決まりの言い方としてクラスの説明に置いた）。`troopRoster.js` の `rosterEndTimes` の「上振れ…下がらないため。」は直前の文を受ける理由として次の行に足した。`chargePoints` の精鋭の使い方の文は、`chargePairs`（守り）にも係るが、1か所（`chargePoints`）にだけ書いた。オーガの例（D10h）は4章の「発注者に確かめる箇所」に挙げた。

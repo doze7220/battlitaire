@@ -16,6 +16,7 @@ const SHIELD_COUNT_OUTLINE_WIDTH = 6;
 
 /**
  * シールドの残りの数の数字を描く（右揃え・縦は中央）。count が 0 以下なら何も描かない。
+ * 文字は `battleText.js` の `stockCountText`。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{ x: number, y: number }} spot 数字の位置（x は右端、y は中心。`EnemyFigure.shieldCount`）
  * @param {number} count シールドの残りの数

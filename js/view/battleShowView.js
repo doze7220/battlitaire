@@ -102,6 +102,8 @@ function drawEnemyHealPop(ctx, battleLayout, typeId, pop) {
 
 /**
  * 演出中の最上段を描く。引数は読むだけで書き換えない。
+ * 戦闘の段へは、敵の HP に演出の HP の表示値（`look.enemyHp`）と最大 HP を渡す。ヒットマークは戦闘の段の中の兵の上に描く。
+ * 最上部のゲージは戦闘の段の中のほかの表示より手前に、敵を倒したときの案内の暗幕の下に描き、人数の表示とともに揺れ（`look.stage.shakeX`・`shakeY`）では揺らさない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置
  * @param {import('../rules/Game.js').Game} game ルール層のゲーム（フェーズ・城と敵の最大 HP・攻防をした敵の種類・金貨の値と力こぶの換算の設定を読む）

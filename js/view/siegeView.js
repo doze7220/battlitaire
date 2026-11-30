@@ -21,7 +21,7 @@ const STONE_LINE_WIDTH = 3;
  * @property {number} maxHp 最大 HP
  * @property {number} power 撃つときの威力
  * @property {number} turnsLeft 撃つまでのターン
- * @property {{ visible: boolean, dy: number, tilt: number, alpha: number }|null} body 体の見た目（null は見えて・ずれなし）
+ * @property {{ visible: boolean, dy: number, tilt: number, alpha: number }|null} body 体の見た目（null は見えて・ずれなし）。落ちて現れる・崩れて消える見た目を含む
  */
 
 /**
