@@ -58,6 +58,7 @@ export class CampTroops {
   /**
    * 自動兵士を count 体、陣地の家にその場で濃くなって現す（印を付ける。家の番号はその種類のすでにいる兵の続き）。
    * 入れ物を作り直し、今の時計で見た目を書き込む。
+   * 濃くなる時間は `autoTroopAppearMs`。
    * @param {string} kind 兵の種類（'attack' | 'defense' | 'heal'）
    * @param {number} count 足す数（0 以下なら何もしない）
    * @param {number} clock 現れ始める時刻（ms。今の時計の値）

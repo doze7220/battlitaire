@@ -14,7 +14,7 @@ import { clamp01, easeOutCubic } from './easing.js';
  */
 
 /**
- * 敵の入りの横のずれを求める。
+ * 敵の入りの横のずれを求める。式はここだけ。
  * @param {number} clock ステージの始まりの頭からの経過時間（ミリ秒）
  * @param {number} distance 入りの始めの右へのずれ（px）
  * @returns {number} 右へのずれ（px。時計 0 で distance、入り終わりで 0）

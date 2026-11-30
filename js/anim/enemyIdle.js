@@ -72,6 +72,7 @@ export class EnemyIdle {
 
   /**
    * 時計を進め、いまの敵の伸び縮みを入れ物に書く。
+   * 群れの伸び縮みは `enemyHasHorde`（群れの体を持つ敵）で決める。
    * @param {number} ms 進める時間（ms）
    * @param {string} typeId 敵の種類の識別子
    * @param {number} count 群れの体の数（群れでない敵は見ない。1体のポイントが 2 以上の敵は HP でなく体の数）

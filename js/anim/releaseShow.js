@@ -52,6 +52,7 @@ export class ReleaseShow {
 
   /**
    * 放った結果を、玉の動きと兵として記録に足す。
+   * `start` が結果の `elites` を玉ごとに `addArrival(…, elites, points)` へ渡す（区切りの玉 `i` は `elites.segments[i]`、4スートそろいの玉 `j` は `elites.allSuits[j]`、ポイントはゲージごと）。
    * @param {{segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string}>}|null)}} result 放った結果（`ReleaseResult`）
    * @param {import('../view/releaseLayout.js').ReleaseGeometry} geometry 放つ演出の配置
    * @returns {void}

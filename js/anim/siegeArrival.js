@@ -15,7 +15,7 @@ import { clamp01, easeOutCubic } from './easing.js';
  * @property {number} alpha 濃さ（0〜1）
  */
 
-/** 段取りの間の兵器の現れる動きの時計（ターンの始まりに兵器が出たときだけ動く）。 */
+/** 段取りの間の兵器の現れる動きの時計（ターンの始まりに兵器が出たときだけ動く）。`BoardScene` が持つ。 */
 export class SiegeArrival {
   constructor() {
     /** @type {number|null} 現れる動きの時計（ms。null は動いていない） */
