@@ -750,7 +750,7 @@
     *   **作業内容** :
         *   振り分けの表で `T8` の行（B30v の現れる動き・B31c・C37f の `siegeArrival.js`・C39f の `markCallShow.js`・C40q の `campTroops.js`・D7d・D7e・D7f・D8b〜D8d・D8g・D8i・D11b の `defeatTally.js`・D11c・E-L324〜E-L339・E-L350・E-L371〜E-L377）を突き合わせ、書いてないものだけを書き足す。
         *   構文チェックを行い、タスク8の欄に記載する。
-*   [ ] タスク9: コメントを移す（演出の攻防のうち、兵の名簿・消し合い・時間割）
+*   [x] タスク9: コメントを移す（演出の攻防のうち、兵の名簿・消し合い・時間割）
     *   **対象ファイル** :
         *   `./js/anim/troopRoster.js`・`troopMotion.js`・`troopCounter.js`・`pointMatch.js`・`impactLog.js`・`troopJitter.js`・`troopSwarm.js`・`battleTimeline.js`・`battleDirector.js`・`hpTrack.js`・`popTrack.js`・`battleCues.js` : 更新（コメントだけ）
     *   **作業内容** :
@@ -1324,7 +1324,50 @@
 
 ### タスク9: コメントを移す（演出の攻防のうち、兵の名簿・消し合い・時間割）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   変更したファイルは `js/anim/troopRoster.js`・`battleCues.js`・`battleDirector.js`・`battleTimeline.js` の4つ（コメントの行の追加と、既存の文の末尾への付け足しだけ。空行は足していない。実行される行は変えていない）。`troopMotion.js`・`troopCounter.js`・`pointMatch.js`・`impactLog.js`・`troopJitter.js`・`troopSwarm.js`・`hpTrack.js`・`popTrack.js` は、突き合わせの結果すべてもとから書いてあったので変えていない。`enemyShows.js`・`battleAnimConfig.js` は変えていない。`battleTimeline.js` の先頭の「きっかけの時刻の式はここだけ」の文言は変えていない。
+    *   構文チェック: `node --input-type=module --check < <ファイル>` を変更した4ファイルで実行し、すべてエラーなし。`git diff`（`js/`）は 4 ファイル・追加 10 行・削除 4 行（削除4行は既存の文の末尾へ付け足した行の書き換え）。
+    *   修正: D10m・D10o の「発注者に確かめる箇所」の行を消し、D10m・D10o・D10b の結果と5章のタスク9の記載を直した（`.js` は変えていない）。
+
+    | 振り分けの表の行 | 結果 |
+    | --- | --- |
+    | B30e | もとから: `troopRoster.js` の `contactY`・`chargeTo`・`chargePoints`・`enterCastle`（陣地での高さの割合のまま `contactTop`〜`contactBottom` へ縮める）。`CONTACT_HALF_H` の値は `layout.js`（要件4）。相手と組になって当たるときの y は書き足した: `chargePairs`（「行き先の y は相手の y」） |
+    | B31c（`battleDirector.js`） | もとから: `battleDirector.js` の `BattleLook.markScale`（演出の時計から求める。ヒットストップの間は止まる） |
+    | C35d（`troopJitter.js`） | もとから: `troopJitter.js` の `KIND_PHASES`（`minion` の値・表にない種類にはずれを入れない） |
+    | C35h | もとから: `troopRoster.js` の `chargePoints`（`keep`）・`rosterEndTimes`、`troopMotion.js` の `touchTroopPoints`。精鋭の上振れ「+◯」が当たりの間も下がらない理由は書き足した: `rosterEndTimes`（D12f の行と同じ文）。`ENEMY_SHOWS` の列 `swordsReturn` は要件4 |
+    | C36f（`battleDirector.js`） | もとから: `battleDirector.js` の `BattleLook.shieldCount`（剣が当たった時刻ごとに 1 ずつ減る・シールドを張らない体は 0） |
+    | C40q（`troopRoster.js`） | もとから: `troopRoster.js` の `markAutoTroops`・`spawnTroops` の `auto`、`troopMotion.js` の `TroopUnit.auto`（見た目だけの印。動き・時刻・結果は変えない） |
+    | D10a（`battleTimeline.js`） | もとから: `battleTimeline.js` の `buildBattleTimeline`（`waiting`・`waitingAuto`・`waitingElites`・家の番号は 0 から・時刻 0 から置く）・`addForm`（`form` の段は敵の守りが現れる段） |
+    | D10b | もとから: `troopMotion.js` の先頭・`KNOCK_DIRS`・`TroopKind`・`sampleTroop`・`troopHitEnd`、`troopRoster.js` の `enterCastle`・`finishTroops`・`marchSquad`・`clashPairs`。段の中だけに描く: もとから `battleShowView.js` の先頭（T12 のファイル） |
+    | D10c | もとから: `troopCounter.js` の先頭・`TroopCounter`・`sampleTroopCounts`・`sampleTroopExtras` |
+    | D10d | もとから: `troopRoster.js` の `TroopRoster`（攻防の始めに1回作る）、`troopMotion.js` の `TroopUnit`・`sampleTroop`、`troopSwarm.js` の `sample` |
+    | D10e（音を除く） | もとから: `troopJitter.js`・`troopRoster.js` の `chargeDelay`・`CHARGE_PACES`（`hitStaggerMs`・`hitStaggerMaxMs`）、`battleTimeline.js` の `dropEnemyHpByHits` |
+    | D10h（T9 の分） | 書き足した: なし。もとから: `troopMotion.js` の `spendTroopPoints`（体は1体目の当たりで傷つき、ポイントを使い切ると落ちる）、`troopRoster.js` の `finishTroops`（守りの余りは右へ帰る）、`impactLog.js` の `ImpactLog.amount`・`recordEnemyHit`（「-N」は HP が減る量・1つの当たりで1回）。`pointMatch.js` のオーガの例は要件3へ（下の表） |
+    | D10m（`battleCues.js`） | 書き足した: `battleCues.js` の `buildBattleCues`（狼の群れ・駆け寄る敵・ブレスの撃つ瞬間）。ブレスの時刻はコードで確かめた（`enemyShows.js` の `breath: 'flames'`・`flames` は口から出る炎・`battleSteps.js` が最初に `enemyMarch` を積み・`ENEMY_ATTACK_STEP_TYPES` が `enemyMarch` を含む）。もとから: `ENEMY_ATTACK_STEP_TYPES`・`buildBattleCues`（敵の攻撃の最初の段の始め）。鳴らさないものは `soundCues.js`（T14） |
+    | D10o | もとから: `popTrack.js` の先頭、`battleTimeline.js` の `addEnemyHeal`（HP の表示が増えて量が浮き出る段）、`battleShowView.js` の `drawEnemyHealPop`（L81・緑の量）、`battle.js`（L23・L141-143 の出来事の順）。「城の被害の後」「緑」ともコードにもとからある |
+    | D12b（T9 の分） | 書き足した: `troopRoster.js` の `sortRanked`（使われるのは前からなので、精鋭はふつうの兵が全員使われた後になる）。もとから: `sortRanked`・`TroopRoster.ranked`・`markEliteTroops`・`battleTimeline.js` の `buildBattleTimeline`（`waitingElites`・合わなければ Error）。「`battle.js` はポイントを知らない」は C25 と重複（消すだけ）。`BattleSnapshot.elites` は T10 |
+    | D12c | 書き足した: `troopRoster.js` の `clashPairs`（組ごとに減らすと最初の組で終わり方が決まり、2つ目で Error になる）。もとから: `clashPairs`（最後の組の切り方・同じ兵の組は同じ時刻で合計を1回で減らす・敵の側は組ごと）、`pointMatch.js` の `matchPoints` |
+    | D12d（T9 の分） | 書き足した: `troopRoster.js` の `chargePoints`（精鋭はシールド・敵の守り → 敵の順に使う・境目の精鋭）。もとから: `chargePairs`・`chargePoints`（`spendFromFront`・`targetX` の関数は前の兵までに使ったポイントの合計を受ける）・`TroopHit`・`EnemyStrike`・`TroopRoster.strikes`、`impactLog.js` の `recordEnemyHit`（`strikes` から当たりごとに「-N」を1つにまとめる）、`battleTimeline.js` の `dropEnemyHpByHits`。`enemyBody.js` は T10 |
+    | D12e（T9 の分） | もとから: `troopRoster.js` の `spendFront`（打撃は前からポイントを使う・動かさない）・`enterCastle`（入る兵の残りのポイントと時刻を返す）、`battleTimeline.js` の `addHeal`（入る兵のポイントの累積が量に着いた時刻まで HP が増える）・`addStrikeBlock`。`strikeTroops`・ヒットマークの位置・盾の精鋭は `enemyAttacks.js`（T10） |
+    | D12f | もとから: `troopCounter.js`・`troopRoster.js` の `rosterPointDrops`・`rosterEndTimes`、`troopMotion.js` の `touchTroopPoints`（`woundHits` に入れ `woundAt` は変えない）。`rosterEndTimes` の理由は書き足した（C35h の行と同じ） |
+    | D13i | 書き足した: `battleDirector.js` の `BattleDirector`（見た目・HP・音のきっかけは演出の時計で答える・時間割の時刻は変えない）。もとから: `wall`・`clock`・`isKnockedOut`・`cuesInLastUpdate`・`update`。`BattleShowScene` の時計の渡し方は T14 |
+    | E-L340 | もとから: `popTrack.js` の先頭・`PopTrack`・`samplePopTrack` |
+    | E-L341 | もとから: `battleCues.js` の先頭・`BattleCue`・`buildBattleCues`・`knockoutTime`。撃つ瞬間のきっかけは D10m の行のとおり書き足した |
+    | E-L355 | もとから: `troopJitter.js` の先頭・`KIND_PHASES`・`startJitter`・`durationScale`（「試遊で決め直す値」は予定として書かない） |
+    | E-L356 | もとから: `troopMotion.js` の先頭・各型・`KNOCK_DIRS`・`sampleTroop`・`troopHitEnd`・`touchTroopPoints`・`vanishTroopEnd` |
+    | E-L357 | 書き足した: `troopRoster.js` の `sortRanked`（D12b）・`enterTroops`（動きの長さのばらつきは入れない）・`chargePairs`（行き先の y は相手の y）・`clashPairs`・`chargePoints`・`rosterEndTimes`。もとから: 先頭・`spawnTroops`・`markEliteTroops`・`markAutoTroops`・`removeTroops`・`landTroops`・`clearEliteTroops`・`placeTroops`・`popTroops`・`spendFront`・`marchSquad`・`chargeTo`・`enterCastle`・`exitTroops`・`finishTroops`・`rosterPointDrops`・`CAMP_OF`・`staggerDelay`・`launchDelays`・`fallOutOf`。`frontTroopX` の「絵の敵の駆け寄りの行き先に使う」は `figureDash.js` の `DASH_TARGETS` にもとから（T10 のファイル）なので `frontTroopX` には書いていない |
+    | E-L358 | もとから: `troopSwarm.js` の先頭・`TroopSwarmLook`・`sample`・`applyChargePose`・`breathe` |
+    | E-L359 | もとから: `troopCounter.js` の先頭・`TroopCounter`・`createTroopCounter`・`countUpTo`・`sampleTroopCounts`・`sampleTroopExtras` |
+    | E-L361 | もとから: `hpTrack.js` の先頭・`sampleHp` |
+    | E-L362 | 書き足した: `battleTimeline.js` の `addEnemyHit`（当たる先 `step.part` を敵の体へ渡す・親の絵が倒れる時刻は `isEnemyFigureDown`）・`buildBattleTimeline`（敵の体に親と子の HP を渡す）。もとから: 先頭・`BattleTimeline`・各 `add*`・`STEP_BUILDERS`・`buildBattleTimeline`（待っていた兵・子・亡者・攻城兵器の呼び出しと演出の終わり）。C37g（式のずれ）は T10 |
+    | E-L363 | もとから: `battleDirector.js` の先頭・`BattleLook`・`constructor`・`sampleLooks`・`cuesInLastUpdate`・`isKnockedOut`・`view`・`HORDE_BODY_KIND` |
+    | E-L364 | もとから: `pointMatch.js` の先頭・`matchPoints`・`spendFromFront` |
+    | E-L365 | もとから: `impactLog.js` の先頭・`IMPACT_KINDS`・`ImpactLog`・`IMPACT_RULES` の各記録の関数・`recordStepImpacts` |
+
+    **発注者に確かめる箇所**
+
+    | 振り分けの表の行 | 資料の今の文 | 移し先と書く文の案（または消す案） | 確かめる理由 |
+    | --- | --- | --- | --- |
+    | D10h（T9 の分。L227） | 「ポイントで消し合い（`pointMatch.js`。1体のポイントが 1 ならこれまでと同じ1対1。オーガ（2ポイント）なら、攻撃のオーガ1体と盾の兵2体・守りのオーガ1体と剣の兵2体・群れのオーガ1体に剣の兵2体）」 | `pointMatch.js` の先頭に例を書く案（「1体のポイントが 2 の体なら、体1体と相手2体が組になる」の形）。書かず消す案もある | 例の「オーガ（2ポイント）」は敵の名前と設定の値（`unitPoints`）なので、扱いをそろえて書いていない。「全部 1 ポイントなら1対1」は `pointMatch.js` にもとからある |
 
 ### タスク10: コメントを移す（演出の攻防のうち、敵の体・攻撃・子・亡者・兵器・エフェクト）
 *   **作業内容** :
@@ -1411,6 +1454,7 @@
     *   （タスク実行時に記入）
 
 ## 5. 懸念事項・要確認ポイント
+* **タスク9の目視確認**: `battleDirector.js` の `BattleDirector` の1行目に足した「見た目・HP・音のきっかけは演出の時計で答える（時間割の時刻は変えない）」は、`clock` フィールドの説明と一部重なる（決まりの言い方としてクラスの説明に置いた）。`troopRoster.js` の `rosterEndTimes` の「上振れ…下がらないため。」は直前の文を受ける理由として次の行に足した。`chargePoints` の精鋭の使い方の文は、`chargePairs`（守り）にも係るが、1か所（`chargePoints`）にだけ書いた。オーガの例（D10h）は4章の「発注者に確かめる箇所」に挙げた。
 * **タスク8の目視確認**: `troopBreath.js` の先頭に足した「群れの兵は名簿の `goblin`・`enemyGuard`・`enemy`」は、既存の文の「ゴブリン」の言い方と並ぶ（既存の文は変えていない）。`planningMotion.js` の `buildPlanningMotion` に足した「攻防の演出中の燃える札では詰め直しは起きない」は、`buildPlanningMotion` が段取りの操作の結果（`BoardScene.js` の呼び出し）だけを扱う点から書いた。D8d の「全部着くまで準備終了は出ない」と D11b の `BattleShowScene` の時計の渡し方は、呼ぶ側（T14）の受け持ちとして書かなかった。
 * **タスク7の目視確認**: `suspendData.js` の手順のブロック（C54）は、`FIELDS` の既存の説明（「状態が増えたらここへ1行足し、`SUSPEND_VERSION` を上げる」）と一部重なる（既存の文は変えない方針）。重なりを減らすなら、タスク17以降で `FIELDS` の説明を短くするか、ブロックの2行目を外す。`suspendData.js` の先頭の責務定義は説明の行を1行足して3行になった（長ければ分け方を見直す）。`debugRuleItems.js` の `RuleItem` に足した「効く時期の意味」は、識別子と呼び名の組を書かず、括弧の中身のある5つだけにした（`nextSiege` は既存の `@property timing` の括弧の説明と近い）。C36e（タスク6の確かめる箇所。中断データ）と同じ事実を、C51 として `suspendData.js` の `SuspendData` に書いた（タスク7）。
 * **タスク6の目視確認**: `enemySplit.js`・`enemyRaise.js` の先頭の責務定義は説明の行を1行足して3行になった（長ければ分け方を見直す）。`enemyBattle.js`・`enemyTurn.js` は、足す手順が `config.js` の先頭の敵の種類のブロックにもとからあるため変えていない。既存の行の削除・置き換えはなく、追加のみ（`enemySiege.js` の `siegeFireOf` の1行目も元のまま）。

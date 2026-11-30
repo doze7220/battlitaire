@@ -217,6 +217,7 @@ function addCastleHit(state, step, t) {
 /**
  * 攻撃の兵が敵に当たって（精鋭は自分のポイントを1回で使い）、敵の HP の表示が減る段。HP の表示は当たるたびにその当たりのポイントだけ減る。きっかけは当たりごと。
  * HP の表示が 0 になる時刻に、敵の体の倒れる動きを記録し、残っている攻城兵器も崩れ始める（撃たない）。
+ * 当たる先（`step.part`）は敵の体へ渡し、親の絵が倒れる時刻は `isEnemyFigureDown` で決める。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）
@@ -458,6 +459,7 @@ const STEP_BUILDERS = {
 /**
  * 段の並びから時間割を組み立てる。段取りの間に待っていた自軍の兵と、敵の体（群れ・シールド）を、時刻 0 から置く。
  * 段ごとに、その段で終わり方が決まった兵とヒットマークから当たりの記録（`impacts`）も作る（時刻は名簿・打撃の値を写す）。
+ * 敵の体には親と子の HP（`before.enemyParts`）を渡す。
  * `parallel` の段は直前の段と同じ時刻に始め、時計を進めない。使われなかった兵は最後の段（`parallel` の段を含む）の終わりから帰る。
  * @param {import('./battleSteps.js').BattleStep[]} steps 段の並び
  * @param {import('./battleSteps.js').BattleSnapshot} before 攻防の前の値

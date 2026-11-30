@@ -178,6 +178,7 @@ function spreadOf(n, staggerMs, maxMs) {
 
 /**
  * 種類の前からの並びを並べ替える（自軍は精鋭でない兵が前・精鋭が後ろで、それぞれ家の x の大きい順、敵の側は小さい順、同じなら番号順）。
+ * 使われるのは前からなので、精鋭はふつうの兵が全員使われた後になる。
  * @param {import('./troopMotion.js').TroopUnit[]} list 並べ替える並び（その場で並べ替える）
  * @param {string} kind 種類
  * @returns {void}
@@ -422,7 +423,7 @@ function jumpTroops(name, roster, kind, count, bodies, fromX, fromY, t, moveMs, 
 
 /**
  * 敵の側の兵を体の並び bodies の数だけ、画面の外・口（fromX, fromY）から陣地の家へ跳ねながら動かして足す。
- * 体ごとのポイントを持たせ、始めから傷ついた体は現れる時刻に傷ついた姿にする。
+ * 体ごとのポイントを持たせ、始めから傷ついた体は現れる時刻に傷ついた姿にする。動きの長さのばらつきは入れない。
  * @param {TroopRoster} roster 名簿
  * @param {string} kind 種類（enemy・enemyGuard・flame・minionBorn。陣地は CAMP_OF の表）
  * @param {Array<{points: number, wounded: boolean}>} bodies 体ごとのポイントと始めから傷ついているか（前から。空なら何もしない）
@@ -511,7 +512,7 @@ export function spendFront(roster, kind, amount, timesOf) {
  * kind の前から並んだ兵が、partnerKind の前から並んだ兵と count ポイントぶんだけ消し合う（`matchPoints` の組を当たる順に）。
  * 進む側の兵ごとに1回の当たりになり、その兵は最初の組の相手の手前へ1本の脚で進む（遅れの番号は進む側の兵ごと）。
  * 着いた時刻に、各相手をその組のポイントだけ減らし（0 になれば落ち、残れば傷つく）、自分は組の合計だけ減らす（0 になれば落ち、残れば傷つく）。
- * 1体1ポイントなら count 組の1対1で、2体とも着いた時刻に終わる。
+ * 1体1ポイントなら count 組の1対1で、2体とも着いた時刻に終わる。行き先の y は相手の y。
  * @param {TroopRoster} roster 名簿
  * @param {string} kind 進む側の種類
  * @param {string} partnerKind 相手の種類
@@ -636,7 +637,7 @@ export function marchSquad(roster, spec) {
  * 相打ちの段。名簿の `contacts` のうち進む側の種類が kind の組（両方とも終わっていないもの）を前から、ポイントの合計が amount になるまで選び、
  * 前から遅らせて両方のポイントを組のぶん減らす（0 になれば跳ねて落ち、残れば傷ついた姿で残る）。選んだ組は `contacts` から除く。
  * 最後の組は「amount − それまでの合計」だけ消し合う（消し合う合計は amount を超えない）。
- * 進む側が自軍の兵のとき、同じ兵の組は同じ時刻に消し合い（遅れの番号は兵ごと。精鋭が複数の体と1回でぶつかる）、その兵は組の合計を1回で減らす。
+ * 進む側が自軍の兵のとき、同じ兵の組は同じ時刻に消し合い（遅れの番号は兵ごと。精鋭が複数の体と1回でぶつかる）、その兵は組の合計を1回で減らす（組ごとに減らすと最初の組で終わり方が決まり、2つ目で Error になる）。
  * 進む側が敵の側のときは組ごとの時刻。1体1ポイントなら組ごとの時刻・量で、今と同じ。
  * @param {TroopRoster} roster 名簿
  * @param {string} kind 進む側の種類
@@ -716,6 +717,7 @@ export function chargeTo(roster, kind, count, targetX, t, moveMs, pace = 'move')
 /**
  * まだ終わっていない kind の兵を前から amount ポイントぶん選び（`spendFromFront`）、`chargeTo` と同じ遅れ・脚で行き先へ進め、
  * 着いた時刻にその兵の使う分だけポイントを減らす（0 になれば跳ねて落ち、残れば傷ついた姿で残る）。1体1ポイントなら `chargeTo` と同じ。
+ * 精鋭は1回の当たりで自分のポイントを、シールド・敵の守り → 敵の順に使う（境目の精鋭は守り・シールドの段で一部を使い、残りで次の段に敵へ当たる）。
  * @param {TroopRoster} roster 名簿
  * @param {string} kind 種類
  * @param {number} amount 使うポイントの量
@@ -828,6 +830,7 @@ export function rosterEndTime(roster) {
  * ある種類の兵の終わり方の始まる時刻（人数が1減る時刻）の昇順の並び。
  * 当たって残りのポイントを使い切り、後で城へ帰った兵（`end.points` が 0 以下。ほかの終わり方の兵は 1 以上）は、
  * 終わり方の時刻の代わりに、ポイントを使い切った当たり（最後の `woundHits`）の時刻を返す（人数がその当たりの時刻に減る）。
+ * 上振れ「ポイント − 人数」が当たりの間に下がらないため。
  * @param {TroopRoster} roster 名簿
  * @param {string} kind 種類
  * @returns {number[]} 時刻（ms）の昇順

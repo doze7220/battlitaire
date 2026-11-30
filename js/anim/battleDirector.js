@@ -48,7 +48,7 @@ const HORDE_BODY_KIND = 'goblin';
  */
 
 /**
- * 攻防の演出全体の管理。
+ * 攻防の演出全体の管理。見た目・HP・音のきっかけは演出の時計で答える（時間割の時刻は変えない）。
  */
 export class BattleDirector {
   /**

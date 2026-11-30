@@ -23,6 +23,7 @@ export const ENEMY_ATTACK_STEP_TYPES = Object.freeze(
 /**
  * 時間割の段が持つ cueTimes から、きっかけの並びを作る（cueTimes が空の段はきっかけを作らない）。
  * さらに、敵の攻撃の段（`ENEMY_ATTACK_STEP_TYPES`）のうち最初の段の start に、種類 'enemyAttackStart' のきっかけを1つ足す（なければ足さない）。
+ * 狼の群れは `enemyMarch` の始め、駆け寄る敵は駆け寄った後の打撃の始め、ブレスは炎が出始めるときになる。
  * @param {import('./battleTimeline.js').TimedStep[]} timedSteps 時刻つきの段
  * @returns {BattleCue[]} 時刻の昇順のきっかけ
  */
