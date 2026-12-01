@@ -810,7 +810,7 @@
     *   **作業内容** :
         *   タスク16の欄に記録された採否のうち、ソースのコメントに書くものを書き足す（JSDoc スタイル。空行は足さない。記録のないものは反映しない）。資料の側の扱いは、振り分けの表の該当行の「採否」列に書き込み、タスク18に引き継ぐ。
         *   変更した `.js` の構文チェックを行い、タスク17の欄に記載する。挙げた箇所が1つも無い・採ったものが1つも無い場合は、このタスクは不要とし、その旨を欄に書いて [x] にする。
-*   [ ] タスク18: 資料を縮める（新しい1〜3章を書き、今の章と記述をすべて消す）
+*   [x] タスク18: 資料を縮める（新しい1〜3章を書き、今の章と記述をすべて消す）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` : 更新（本REQ では開発資料そのものが成果物なので、このタスクが書き換えることを明示的な例外とする）
     *   **作業内容** :
@@ -1858,7 +1858,12 @@
 
 ### タスク18: 資料を縮める（新しい1〜3章を書き、今の章と記述をすべて消す）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `PROJECT_ARCHITECTURE.md` を、冒頭（今の L1〜L14 をそのまま。L15 は消した）・1. 層の地図（10項目）・2. 責務の持ち主（14項目）・3. ソースの引き方（4項目）に書き直した。今の L15・L17 以降（今の1〜4章。振り分けの表の A6〜A9・B1〜B31・C1〜C55・D1〜D13・E1〜E13・E-L の全行）は、ソースへ移したもの・重複・経緯・予定・要件4の消すだけのものとして消した。`.js` は変えていない。
+    *   書いた項目: 1章＝`index.html`・`oz/`・`js/main.js`・`js/rules/`（`behaviors/` を含む）・`js/scenes/`・`js/view/`・`js/anim/`・`js/audio/`＋`js/ui/`・`assets/`・`tools/`＋`_doc/`＋`_log/`＋`.claude/`。2章＝乱数・日付・URL とデバッグの入口・保存・音・スプライトと `CanvasCache`・当たり判定・調整値・攻防の結果・加算と激昂と束の補正と行動の形・敵の仕組みの呼び合わせ・デバッグの状態の書き換え・演出のきっかけの時刻・画面の配置の値。3章＝責務定義を並べて読むコマンド・手順を持つ6ファイル・シーンを足すときの決まり（`drawDebugModeLayer`）・識別子と画面の名前の対応。
+    *   大きさ: 全体 4,287 字（修正後。Python の `len`・改行を含む。上限 5,000 字）。箇条はすべて 300 字以下（最長の行は 240 字）。経緯・予定への記述なし。冒頭の記載方針の文言にある語（経緯・DIR・REQ・RES）と、2章の `_log/dir/` の注意は残している。
+    *   持ち主の確かめ（`grep`）: `Math.random` を呼ぶ行は `playRng.js` の1か所（ほかはコメント）。`new Date`・`Date.now`・`performance.now` は `dateSeed.js` だけ。`location`・`URLSearchParams` は `main.js` だけ。`Storage.` は `main.js`・`settingsStore.js`・`suspendStore.js`・`bestStore.js` だけ。`Sound.` は `bgmCues.js`・`soundCues.js`（`soundConfig.js` はコメントだけ）。`assets/sprites` の import は `spriteView.js` だけ（`config.js` はコメントだけ）。`CanvasCache` は `troopBakes.js` だけ。`Engine.addButton` は使われていない（`debugTab.js`・`debugRuleSliders.js` の `area.addButton` はメニューの部品の口）。持ち主の外の使用は見つからなかった。ただし、演出のきっかけの時刻の式は `siegeShow.js:141`（`addSiegeHit`）にも同じ形であり、持ち主の外にある（1か所に寄せるのは申し送り）。2章の行は `battleTimeline.js` に `addSiegeHit` を添えて書いた。
+    *   監査後の修正: 1章 `js/ui/` を「バーチャルパッド（使わない）。import: `oz`」（`virtualPadView.js:5`）に、`js/view/` の例外をファイル名だけ（`spriteView.js`・`troopBakes.js`）に直し、`troopBakes.js` が `oz` の `CanvasCache` を使うことは2章のスプライトの行だけに書いた。2章の日付・攻防の結果・乱数の付け足し（ソース・憲法にあるもの）を消した。2章に「画面の配置の値」の行を戻した（`layout.js` の定数と `createLayout`・`createTitleLayout`・`createHowToLayout`、`menuLayout.js`・`resultLayout.js`・`upgradeChoiceLayout.js`・`bannerLayout.js`・`releaseLayout.js`）。1章 `assets/` に「`sounds/`・`bgm/` の mp3 は発注者が用意」を足した。2章は14項目になった。
+    *   コマンドの確認（Git Bash）: `git ls-files 'js/*.js'` は 206 ファイル。コマンドで出た `== ` の見出しは 206、先頭の `*/` で閉じる責務定義も 206 で、空の出力はなかった。
 
 ### タスク19: 突き合わせ（ルール層の設定・盤面・ゲーム全体）
 *   **作業内容** :
@@ -1931,3 +1936,5 @@
 * **タスク4の目視確認**: `js/rules/enemyActions.js` の先頭に「新しい行動の形が要るときはここに関数を1つ足す」を書いた。タスク5の `enemyBehaviors.js` の手順のブロックに `enemyActions.js` への書き足しの行を入れるときは、同じ文を重ねず「`enemyActions.js` の先頭を参照」の形にするか、どちらを正にするか決める。
 * **縮めた資料の章番号と、ほかの資料**: `_doc/COWORK_STATUS.md`・DIR などが今の資料の章（1〜4章）を名指ししている場合、その直しは本作業の後に現場設計が行う（本作業では変えない）。
 * **タスク14の目視確認**: ほとんどの行は、シーンの各ファイルにもとからあった（`BoardScene.js`・`BattleShowScene.js`・`boardFlow.js` の `update`・`tap`・`canOpenMenu`・`resumeFrom` など）。書き足したのは、資料にあってコメントに無かった呼び方・渡す値（`BoardScene.js` の `init` の配置への基本の行動回数と `per`、`update` の `EnemyIdle` へ渡す体の数と `SiegeArrival` の時計を進めること、`showPlanningResult` の放つ演出の配置へ渡すゲージの識別子、`draw` の攻城兵器の現れる見た目）と、持ち主の決まり（`playRng.js`・`dateSeed.js` の「`createBoard` だけが呼ぶ」、`soundCues.js` の「`Sound.playSe`・`Sound.seVolume` を触るのはここだけ」）。E-L441 の資料は体の数を2つの言い方（`bodyCount(hp, enemyUnitPoints())`・`hordeHpOf` から求める）で書いていたので、コードの `bodyCount(hordeHpOf(敵), game.enemyUnitPoints())` に合わせて1文にした。`BattleShowScene.js` の `draw` に足した「戦闘の段がラベルの範囲を描き直すため、演出の間はこちらが見える」は、`layout.js` の行動のゲージのラベルが戦闘の段に少しはみ出す（L202）ことと、`BoardScene.js` が `drawBoard` でラベルを先に描くことから書いた（`layout.js` は変えていない）。D6b の `bgmCues.js` `stopTitleBgm` に足した「再開」は資料の「「はじめる」・「再開」でタイトルの曲を…止めて」による（`TitleScene.js` の `enterBoard` が両方から呼ばれることで確かめた）。D7g の「再開の `init` では消去もしない」は `clearSuspend` の呼び元（`BattleShowScene.js`・`suspendStore.js`）で確かめた。
+
+* **タスク18（資料の書き直し）**: 2章の「`Engine.debug` を読むのは `createBoard` などだけ」（D4b）は、たたき台どおり「ほかは `Engine.debug` を読む」だけにした（`BoardScene.js` などにも読む所はあり、列挙すると 300 字を超えるため。各ファイルの側の記述はタスク15の確認による）。3章のコマンドは Git Bash 用で、PowerShell では `sed` がないため動かない（Git Bash で確かめた）。
