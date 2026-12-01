@@ -1,0 +1,57 @@
+/**
+ * 責務: 戦闘の段の、敵ごとでない見え方の値（地面・城・自軍の兵と兵の動く範囲・敵の置き場の基準・子の帯・シールドマーク・怒りマーク）を凍結して持つ。
+ * 何も import しない値の表だけで、組み立てる関数は持たない（組み立ては js/view/ が行う）。
+ */
+
+/**
+ * 戦闘の段の共通の見え方の値。すべて試遊で決め直す値。
+ * @typedef {Object} BattleStageLooks
+ * @property {{ offset: number }} ground 地面。`offset` は地面の下端（敵の絵の足元・兵の足元の範囲の下端。groundY）から段の下端までの距離
+ * @property {{ cx: number, bottomMargin: number, hitArea: { x: number, y: number, w: number, h: number }, hitInset: number }} castle 城。`cx` は城の絵の中心の x（段の左端から約 1/3）、`bottomMargin` は城の絵の下端の戦闘の段の下端からの距離（倍率をかける前の原寸。背景の高さに合わせて描いた城の絵で、城の中央を地面の中央にそろえる値）、`hitArea` は城の打撃のヒットマークを出す範囲の城の絵の矩形に対する割合（x・y は左上、w・h は幅・高さ）、`hitInset` は城に当たる位置の城の右端からの内側への距離
+ * @property {{ size: number, campsX: Readonly<Record<'heal'|'attack'|'defense'|'enemy'|'enemyGuard'|'flame', { x: number, w: number }>>, fieldH: number, contactHalfH: number, blockStepX: number, contactGap: number, attackAdvanceX: number, enemyAdvanceX: number }} troops 自軍の兵と兵の動く範囲。`size` は兵の大きさ（直径）、`campsX` は役割ごとの陣地の x と幅（段の左端からの絶対値。兵の足元の中心が入る範囲。enemy は群れの敵の攻撃の兵、enemyGuard は群れの敵の守りの兵で並んだとき重ならないよう間を兵の大きさ以上空ける、flame はブレスの炎。ここは標準の値で、大きさの違う群れの敵は敵の区切りの `horde.place` の陣地を使う）、`fieldH` は兵の足元の範囲（陣地と攻防の演出で兵が動く範囲）の groundY から上への高さ（上端は背景の地面の上端（約 y 125）より約 20px 下）、`contactHalfH` は兵が城・敵に当たる・城に入るときの足元の y の範囲の兵の足元の範囲の中央から上下への幅、`blockStepX` は相打ちの相手が前へ踏み出す距離、`contactGap` は相打ちでぶつかる2体の間隔、`attackAdvanceX` は相打ちの相手のいない攻撃の兵が進む距離、`enemyAdvanceX` は相打ちにならない敵兵が左へ進む距離
+ * @property {{ cx: number, figureTopPad: number, figureTopBox: number, hordeAreaX: { x: number, w: number }, hordeIntentDx: number }} enemy 敵の置き場の基準。`cx` は絵の敵の絵の中心の x、`figureTopPad` と `figureTopBox` は敵の絵の高さの上限（groundY − (`figureTopPad` + `figureTopBox`)）を求める値（上の余白と枠の高さ）、`hordeAreaX` は標準の大きさの群れの敵の群れの足元の中心が入る範囲の x と幅（段の左端からの絶対値。縦は兵の足元の範囲いっぱい）、`hordeIntentDx` は群れの敵の予告の札の中心の群れの矩形の右端（足元の範囲の右端）から左への距離
+ * @property {{ bandMargin: number, hatchRise: number }} minion 子の帯。`bandMargin` は帯と当たる高さの間の余白（子を持つ敵・帯で並ぶ群れの敵で共通）、`hatchRise` は生まれ出る足元の y の絵の足元（絵の矩形の下端）から上への高さ（絵の奥から出るように、絵の足元より少しだけ上）
+ * @property {{ cols: number, fill: number }} shieldMark シールドマークの格子。`cols` は1行の最大の個数、`fill` は大きさの格子の1マスに対する割合
+ * @property {{ size: number, inset: { x: number, y: number } }} rageMark 怒りマーク。`size` は大きさ（四方 px）、`inset` は中心の体の左上の角から内側（右・下）へのずらし量（px。絵の矩形にも群れの範囲にも同じ値）
+ */
+
+/**
+ * 戦闘の段の共通の見え方の値（凍結）。
+ * @type {Readonly<BattleStageLooks>}
+ */
+export const BATTLE_STAGE_LOOKS = Object.freeze({
+  ground: Object.freeze({ offset: 25 }),
+  castle: Object.freeze({
+    cx: 240,
+    bottomMargin: 20,
+    hitArea: Object.freeze({ x: 0.15, y: 0.3, w: 0.7, h: 0.5 }),
+    hitInset: 10,
+  }),
+  troops: Object.freeze({
+    size: 24,
+    campsX: Object.freeze({
+      heal: Object.freeze({ x: 20, w: 80 }),
+      attack: Object.freeze({ x: 100, w: 90 }),
+      defense: Object.freeze({ x: 300, w: 100 }),
+      enemy: Object.freeze({ x: 455, w: 45 }),
+      enemyGuard: Object.freeze({ x: 525, w: 35 }),
+      flame: Object.freeze({ x: 470, w: 80 }),
+    }),
+    fieldH: 190,
+    contactHalfH: 30,
+    blockStepX: 30,
+    contactGap: 20,
+    attackAdvanceX: 250,
+    enemyAdvanceX: 60,
+  }),
+  enemy: Object.freeze({
+    cx: 620,
+    figureTopPad: 12,
+    figureTopBox: 40,
+    hordeAreaX: Object.freeze({ x: 580, w: 110 }),
+    hordeIntentDx: 40,
+  }),
+  minion: Object.freeze({ bandMargin: 10, hatchRise: 2 }),
+  shieldMark: Object.freeze({ cols: 5, fill: 0.8 }),
+  rageMark: Object.freeze({ size: 32, inset: Object.freeze({ x: 12, y: 12 }) }),
+});

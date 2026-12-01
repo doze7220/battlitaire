@@ -1,7 +1,9 @@
 /**
  * 責務: 子（次のターンに持ち越す攻撃のユニット）を持つ敵の種類ごとの子の大きさの表を持ち、そこから配置（親の絵の上下の帯・絵の手前に描く範囲・生まれ出る位置）を組み立てる。
- * 親の絵の上下の帯と絵の手前の範囲の作り（createFigureBands。帯で並べる群れの敵も使う）も持つ。状態は持たず、何も import しない純粋な表と関数。
+ * 親の絵の上下の帯と絵の手前の範囲の作り（createFigureBands。帯で並べる群れの敵も使う）も持つ。状態は持たず、js/looks/battleStageLooks.js だけを import する純粋な表と関数。
  */
+
+import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 
 /**
  * 子の大きさの表の行。
@@ -28,18 +30,6 @@ export const MINION_PLACES = Object.freeze({
 });
 
 /**
- * 帯と当たる高さの間の余白（2種で共通）。試遊で決め直す値。
- * @type {number}
- */
-export const MINION_BAND_MARGIN = 10;
-
-/**
- * 生まれ出る足元の y の、絵の足元（絵の矩形の下端）から上への高さ（絵の奥から出るように、絵の足元より少しだけ上）。試遊で決め直す値。
- * @type {number}
- */
-const HATCH_RISE = 2;
-
-/**
  * 親の絵の上下の帯と、絵の手前に描く範囲。
  * @typedef {Object} FigureBands
  * @property {ReadonlyArray<{ x: number, y: number, w: number, h: number }>} bands 帯 `[上の帯（奥）, 下の帯（手前）]`（足元の中心が入る範囲）
@@ -48,8 +38,8 @@ const HATCH_RISE = 2;
 
 /**
  * 親の絵の矩形の上下の帯と絵の手前の範囲を作る純粋関数（子の待つ場所と、帯で並べる群れの敵が使う）。
- * 上の帯（奥）は y = groundY − fieldH から contactTop − MINION_BAND_MARGIN まで、
- * 下の帯（手前）は y = contactBottom + MINION_BAND_MARGIN から groundY まで。横は親の絵の矩形の範囲。
+ * 上の帯（奥）は y = groundY − fieldH から contactTop − `BATTLE_STAGE_LOOKS.minion.bandMargin` まで、
+ * 下の帯（手前）は y = contactBottom + `bandMargin` から groundY まで。横は親の絵の矩形の範囲。
  * @param {string} typeId 敵の種類の識別子（Error の文に使う）
  * @param {Object} params 引数
  * @param {number} params.groundY 地面の下端の y（足元の範囲の下端）
@@ -61,9 +51,10 @@ const HATCH_RISE = 2;
  * @throws {Error} 帯の幅か高さが 0 以下になるとき
  */
 export function createFigureBands(typeId, { groundY, fieldH, contactTop, contactBottom, rect }) {
+  const { bandMargin } = BATTLE_STAGE_LOOKS.minion;
   const upperTop = groundY - fieldH;
-  const lowerTop = contactBottom + MINION_BAND_MARGIN;
-  const upper = { x: rect.x, y: upperTop, w: rect.w, h: contactTop - MINION_BAND_MARGIN - upperTop };
+  const lowerTop = contactBottom + bandMargin;
+  const upper = { x: rect.x, y: upperTop, w: rect.w, h: contactTop - bandMargin - upperTop };
   const lower = { x: rect.x, y: lowerTop, w: rect.w, h: groundY - lowerTop };
   for (const band of [upper, lower]) {
     if (band.w <= 0 || band.h <= 0) {
@@ -78,9 +69,9 @@ export function createFigureBands(typeId, { groundY, fieldH, contactTop, contact
 
 /**
  * 子を持つ敵の種類ごとの配置を作る。帯は親の絵の配置の矩形 `rect` の横の範囲で、
- * 上の帯（奥）は y = groundY − fieldH から contactTop − MINION_BAND_MARGIN まで、
- * 下の帯（手前）は y = contactBottom + MINION_BAND_MARGIN から groundY まで。`front` は下の帯の上端と `rect.x`。
- * 生まれ出る位置は、その敵の絵の矩形の下端の中央の x（体が縮んでも足元の中央は動かない）と、y = 絵の矩形の下端 − HATCH_RISE（足元を持ち上げない敵では groundY − HATCH_RISE）。
+ * 上の帯（奥）は y = groundY − fieldH から contactTop − `BATTLE_STAGE_LOOKS.minion.bandMargin` まで、
+ * 下の帯（手前）は y = contactBottom + `bandMargin` から groundY まで。`front` は下の帯の上端と `rect.x`。
+ * 生まれ出る位置は、その敵の絵の矩形の下端の中央の x（体が縮んでも足元の中央は動かない）と、y = 絵の矩形の下端 − `BATTLE_STAGE_LOOKS.minion.hatchRise`（足元を持ち上げない敵では groundY − `hatchRise`）。
  * @param {Object} params 引数
  * @param {number} params.groundY 地面の下端の y（足元の範囲の下端）
  * @param {number} params.fieldH 兵の足元の範囲の高さ
@@ -104,7 +95,7 @@ export function createMinionPlaces({ groundY, fieldH, contactTop, contactBottom,
       size: def.size,
       bands,
       front,
-      hatch: Object.freeze({ x: rect.x + rect.w / 2, y: rect.y + rect.h - HATCH_RISE }),
+      hatch: Object.freeze({ x: rect.x + rect.w / 2, y: rect.y + rect.h - BATTLE_STAGE_LOOKS.minion.hatchRise }),
     });
   }
   return Object.freeze(places);

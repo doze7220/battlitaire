@@ -12,6 +12,7 @@ import { MINION_PLACES, createFigureBands, createMinionPlaces, isMinionInFront }
 import { handSlotRects } from './handLayout.js';
 import { createDefeatLayout } from './defeatLayout.js';
 import { scaledTopLeft } from './figureScale.js';
+import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 
 /**
  * 矩形。
@@ -90,8 +91,8 @@ import { scaledTopLeft } from './figureScale.js';
  * @property {number} enemyAdvanceX 相打ちにならない敵兵が左へ進む距離
  * @property {number} fieldTop 兵の足元の範囲（陣地と攻防の演出で兵が動く範囲）の上端の y
  * @property {number} fieldBottom 兵の足元の範囲の下端の y（groundY）
- * @property {number} contactTop 兵が城・敵に当たる・城に入るときの足元の y の上端（兵の足元の範囲の中央から CONTACT_HALF_H 上。陣地での高さの割合のまま、この範囲へ縮めて当てる）
- * @property {number} contactBottom 兵が城・敵に当たる・城に入るときの足元の y の下端（兵の足元の範囲の中央から CONTACT_HALF_H 下。陣地での高さの割合のまま、この範囲へ縮めて当てる）
+ * @property {number} contactTop 兵が城・敵に当たる・城に入るときの足元の y の上端（兵の足元の範囲の中央から `BATTLE_STAGE_LOOKS.troops.contactHalfH` 上。陣地での高さの割合のまま、この範囲へ縮めて当てる）
+ * @property {number} contactBottom 兵が城・敵に当たる・城に入るときの足元の y の下端（兵の足元の範囲の中央から `BATTLE_STAGE_LOOKS.troops.contactHalfH` 下。陣地での高さの割合のまま、この範囲へ縮めて当てる）
  * @property {number} castleHitX 城に当たる位置の x（城の右端の少し内側）
  * @property {number} offscreenX 敵の側の兵が現れる・帰る画面の外の x（段の右端 + 兵の大きさ。大きな体の敵は、その大きさ）
  * @property {Rect} castleHitArea 城の打撃のヒットマークを出す範囲（城の絵の矩形の内側）
@@ -135,8 +136,8 @@ import { scaledTopLeft } from './figureScale.js';
  * @property {Object<string, import('./minionPlaces.js').MinionPlace>} minionPlaces 子を持つ敵の種類の識別子 → 子の大きさと待つ場所の帯・絵の手前の範囲・生まれ出る位置（凍結。焼き付けの大きさに troopView.js が読む）
  * @property {function(string, number): Array<{ x: number, footY: number, size: number, front: boolean }>} minionSlots 子を持つ敵（識別子）の子 count 匹の並び（番号の順。x は中心、footY は足元の y、size は子の大きさ、front は絵の手前に描くか。上下の帯の家（偶数番が上・奇数番が下）で、番号だけで決まり数によらない。count が 0 以下なら空。表にない識別子は Error）
  * @property {function(string): TroopLayout} troopsFor その敵（識別子）との攻防で使う兵の配置（群れの配置も子の陣地も持たない敵・標準の敵は `troops` そのもの。子を持つ敵は子の陣地 `campBands.minion` と大きさを足した写し）
- * @property {number} rageMarkSize 怒りマークの大きさ（四方 px。`RAGE_MARK_SIZE`）
- * @property {function(string, ('figure'|'horde'), number): ({ x: number, y: number }|null)} rageMarkCenter 怒りマークの中心（敵の種類の識別子・付ける体・体の倍率から。`'figure'` は縮んだ絵の矩形の左上、`'horde'` は群れの体が入る範囲の左上（体の数によらない）に `RAGE_MARK_INSET` を足した点。その体の行がなければ null。毎回新しいオブジェクト）
+ * @property {number} rageMarkSize 怒りマークの大きさ（四方 px。`BATTLE_STAGE_LOOKS.rageMark.size`）
+ * @property {function(string, ('figure'|'horde'), number): ({ x: number, y: number }|null)} rageMarkCenter 怒りマークの中心（敵の種類の識別子・付ける体・体の倍率から。`'figure'` は縮んだ絵の矩形の左上、`'horde'` は群れの体が入る範囲の左上（体の数によらない）に `BATTLE_STAGE_LOOKS.rageMark.inset` を足した点。その体の行がなければ null。毎回新しいオブジェクト）
  */
 
 /**
@@ -280,22 +281,8 @@ const COLUMN_BOTTOM_GAP = 16;
 /** 長い列で、重ね幅を保って残す上からの枚数 */
 const COLUMN_KEEP_TOP = 3;
 
-/** 敵の絵の大きさの上限を求める基準（今までの枠の行の高さ。絵の大きさを変えないために残す）。人数の表示の枠の高さにも使う。 */
+/** 人数の表示の枠の高さ。 */
 const BOX_H = 40;
-/** 敵の絵の大きさの上限を求める基準（今までの枠の行の上の余白。絵の大きさを変えないために残す） */
-const BATTLE_TOP_PAD = 12;
-/** 地面の下端（敵の絵の足元・兵の足元の範囲の下端。groundY）から段の下端までの距離。試遊で決め直す。 */
-const GROUND_OFFSET = 25;
-/** 城の絵の中心の x（段の左端から約 1/3。試遊で動かす1か所） */
-const CASTLE_CX = 240;
-/** 城の絵の下端の、戦闘の段の下端からの距離。倍率をかける前の原寸。背景の高さに合わせて描いた城の絵で、城の中央を地面の中央にそろえる値 */
-const CASTLE_BOTTOM_MARGIN = 20;
-/** 敵の中心の x（絵の敵の絵の中心） */
-const ENEMY_CX = 620;
-/** 城の打撃のヒットマークを出す範囲の、城の絵の矩形に対する割合（x・y は左上、w・h は幅・高さ。試遊で決め直す） */
-const CASTLE_HIT_AREA = Object.freeze({ x: 0.15, y: 0.3, w: 0.7, h: 0.5 });
-/** 群れの敵の予告の札の中心の、群れの矩形の右端（足元の範囲の右端）から左への距離。試遊で決め直す。 */
-const HORDE_INTENT_DX = 40;
 /** 予告の札（板）の左右の余白。試遊で決め直す。 */
 const INTENT_PAD_X = 6;
 /** 予告の札（板）の上下の余白。試遊で決め直す。 */
@@ -317,35 +304,6 @@ const INTENT_COUNTDOWN_GAP_Y = 2;
 const INTENT_COUNTDOWN_LINE_H = 20;
 /** 数え下ろしの文字の最大の幅。試遊で決め直す。 */
 const INTENT_COUNTDOWN_MAX_W = 200;
-/** 兵の大きさ（直径）。試遊で決め直す1か所 */
-const TROOP_SIZE = 24;
-/**
- * 役割ごとの陣地の x と幅（段の左端からの絶対値。兵の足元の中心が入る範囲。試遊で動かす）。
- * enemy は群れの敵の攻撃の兵、enemyGuard は群れの敵の守りの兵（並んだとき重ならないよう、間を兵の大きさ以上空ける）、flame はブレスの炎。
- * ここは標準（ゴブリン・骸骨）の値で、大きさの違う群れの敵（オーガ）は hordePlaces.js の表の陣地を使う。
- */
-const TROOP_CAMPS_X = Object.freeze({
-  heal: Object.freeze({ x: 20, w: 80 }),
-  attack: Object.freeze({ x: 100, w: 90 }),
-  defense: Object.freeze({ x: 300, w: 100 }),
-  enemy: Object.freeze({ x: 455, w: 45 }),
-  enemyGuard: Object.freeze({ x: 525, w: 35 }),
-  flame: Object.freeze({ x: 470, w: 80 }),
-});
-/** 兵の足元の範囲（陣地と攻防の演出で兵が動く範囲）の、groundY から上への高さ（上端は背景の地面の上端（約 y 125）より約 20px 下。試遊で決め直す） */
-const FIELD_H = 190;
-/** 兵が城・敵に当たる・城に入るときの足元の y の範囲の、兵の足元の範囲（フィールド）の中央から上下への幅。試遊で決め直す */
-const CONTACT_HALF_H = 30;
-/** 相打ちの相手が前へ踏み出す距離（試遊で決め直す） */
-const BLOCK_STEP_X = 30;
-/** 相打ちでぶつかる2体の間隔（試遊で決め直す） */
-const CONTACT_GAP = 20;
-/** 相打ちの相手のいない攻撃の兵が進む距離（試遊で決め直す） */
-const ATTACK_ADVANCE_X = 250;
-/** 相打ちにならない敵兵が左へ進む距離（試遊で決め直す） */
-const ENEMY_ADVANCE_X = 60;
-/** 城に当たる位置の、城の右端からの内側への距離（試遊で決め直す） */
-const CASTLE_HIT_INSET = 10;
 /** 最上部のゲージの下端と人数の表示の枠の上端の間。試遊で決め直す。 */
 const TROOP_COUNTER_GAP_Y = 6;
 /** 人数の表示の枠の幅（数 3桁 + 精鋭の上振れ「+99」が項目に収まる幅。右端は x 298。TURN の見た目の区画（turnBox）とは重ならない。押せる範囲 turnHit（x 210〜330・y 0〜88）とは一部重なるが、人数の表示は押せない部品）。試遊で決め直す。 */
@@ -358,16 +316,6 @@ const TROOP_COUNTER_PAD_X = 6;
 const TROOP_COUNTER_TEXT_GAP = 4;
 /** 人数の表示の項目の数（攻撃・防御・修理） */
 const TROOP_COUNTER_ITEMS = 3;
-/** シールドマークの格子の1行の最大の個数 */
-const SHIELD_COLS = 5;
-/** シールドマークの大きさの、格子の1マスに対する割合 */
-const SHIELD_FILL = 0.8;
-/** 群れの敵（標準の大きさ）の群れの足元の中心が入る範囲の x と幅（段の左端からの絶対値。縦は兵の足元の範囲いっぱい。試遊で決め直す） */
-const HORDE_AREA_X = Object.freeze({ x: 580, w: 110 });
-/** 怒りマークの大きさ（四方 px）。試遊で決め直す。 */
-const RAGE_MARK_SIZE = 32;
-/** 怒りマークの中心の、体の左上の角から内側（右・下）へのずらし量（px。絵の矩形にも群れの範囲にも同じ値）。試遊で決め直す。 */
-const RAGE_MARK_INSET = Object.freeze({ x: 12, y: 12 });
 
 /** タイトル画面のゲーム名の中心 y の、画面の高さに対する割合 */
 const TITLE_TEXT_RATIO = 0.36;
@@ -525,27 +473,31 @@ function createTopGaugeLayout(width, coinBlockCount) {
 }
 
 /**
- * 最上段（戦闘）の配置を作る。地面の下端（groundY）は段の下端から GROUND_OFFSET 上、敵の絵はその上に足元をそろえて立つ。
- * 兵の足元の範囲は groundY から FIELD_H 上まで。
- * 城の絵は背景と同じ倍率で、中心の x を CASTLE_CX、下端を段の下端から CASTLE_BOTTOM_MARGIN×倍率 上に置く。
- * 絵の敵の絵の中心は ENEMY_CX、群れの敵の群れは種類ごとの範囲（標準は HORDE_AREA_X。大きさの違う敵は hordePlaces.js の表。猪の親子のうり坊は親の絵の上下の帯）。絵の敵の絵の配置は enemyFigures.js の表で決める。
- * 怒りマークの大きさ（RAGE_MARK_SIZE）と中心（rageMarkCenter。群れの敵は群れの体が入る範囲の左上を作るときに1回だけ求める）も持つ。
+ * 最上段（戦闘）の配置を作る。地面の下端（groundY）は段の下端から `BATTLE_STAGE_LOOKS.ground.offset` 上、敵の絵はその上に足元をそろえて立つ。
+ * 兵の足元の範囲は groundY から `troops.fieldH` 上まで。
+ * 城の絵は背景と同じ倍率で、中心の x を `castle.cx`、下端を段の下端から `castle.bottomMargin`×倍率 上に置く。
+ * 絵の敵の絵の中心は `enemy.cx`、群れの敵の群れは種類ごとの範囲（標準は `enemy.hordeAreaX`。大きさの違う敵は hordePlaces.js の表。猪の親子のうり坊は親の絵の上下の帯）。絵の敵の絵の配置は enemyFigures.js の表で決める。
+ * 怒りマークの大きさ（`rageMark.size`）と中心（rageMarkCenter。群れの敵は群れの体が入る範囲の左上を作るときに1回だけ求める）も持つ。
+ * 共通の値は `BATTLE_STAGE_LOOKS`（js/looks/battleStageLooks.js）から読む。
  * @param {number} width 画面の幅
  * @param {number} coinBlockCount 金貨のゲージのブロックの数
  * @returns {BattleLayout} 戦闘の段の配置
  */
 function createBattleLayout(width, coinBlockCount) {
-  const groundY = BATTLE_H - GROUND_OFFSET;
+  const { ground: groundLook, castle: castleLook, troops: troopLook, enemy: enemyLook, shieldMark, rageMark } = BATTLE_STAGE_LOOKS;
+  const fieldH = troopLook.fieldH;
+  const troopSize = troopLook.size;
+  const groundY = BATTLE_H - groundLook.offset;
   const area = { x: 0, y: 0, w: width, h: BATTLE_H };
   const backgroundScale = spriteFitScale(SPRITE_IDS.background, area);
   const castle = spriteScaledRect(
     SPRITE_IDS.castle,
-    CASTLE_CX,
-    BATTLE_H - CASTLE_BOTTOM_MARGIN * backgroundScale,
+    castleLook.cx,
+    BATTLE_H - castleLook.bottomMargin * backgroundScale,
     backgroundScale,
   );
   /** 標準の群れの敵（ゴブリン・骸骨）の群れの足元の中心が入る範囲 */
-  const hordeArea = { x: HORDE_AREA_X.x, y: groundY - FIELD_H, w: HORDE_AREA_X.w, h: FIELD_H };
+  const hordeArea = { x: enemyLook.hordeAreaX.x, y: groundY - fieldH, w: enemyLook.hordeAreaX.w, h: fieldH };
   const counterBox = { x: SIDE_MARGIN, y: TOP_GAUGES_BOTTOM + TROOP_COUNTER_GAP_Y, w: TROOP_COUNTER_W, h: BOX_H };
   const counterItemW = (counterBox.w - TROOP_COUNTER_PAD_X * 2) / TROOP_COUNTER_ITEMS;
   const counterItems = [];
@@ -576,57 +528,57 @@ function createBattleLayout(width, coinBlockCount) {
   const intentTop = counterBox.y + counterBox.h - intentBadge.h;
   const enemyFigures = createEnemyFigures({
     groundY,
-    centerX: ENEMY_CX,
-    maxHeight: groundY - (BATTLE_TOP_PAD + BOX_H),
+    centerX: enemyLook.cx,
+    maxHeight: groundY - (enemyLook.figureTopPad + enemyLook.figureTopBox),
     intentTop,
     badgeH: intentBadge.h,
   });
-  const enemyIntent = { x: HORDE_AREA_X.x + HORDE_AREA_X.w - HORDE_INTENT_DX, y: intentTop };
+  const enemyIntent = { x: enemyLook.hordeAreaX.x + enemyLook.hordeAreaX.w - enemyLook.hordeIntentDx, y: intentTop };
 
-  const campTop = groundY - FIELD_H;
-  const campH = FIELD_H;
+  const campTop = groundY - fieldH;
+  const campH = fieldH;
   /**
    * 役割の陣地の矩形を作る。
-   * @param {{ x: number, w: number }} def TROOP_CAMPS_X の項目
+   * @param {{ x: number, w: number }} def `BATTLE_STAGE_LOOKS.troops.campsX` の項目
    * @returns {Rect} 陣地の矩形
    */
   const campRect = (def) => ({ x: def.x, y: campTop, w: def.w, h: campH });
   /** @type {TroopLayout} */
   const troops = {
-    size: TROOP_SIZE,
+    size: troopSize,
     camps: {
-      attack: campRect(TROOP_CAMPS_X.attack),
-      defense: campRect(TROOP_CAMPS_X.defense),
-      heal: campRect(TROOP_CAMPS_X.heal),
-      enemy: campRect(TROOP_CAMPS_X.enemy),
-      enemyGuard: campRect(TROOP_CAMPS_X.enemyGuard),
-      flame: campRect(TROOP_CAMPS_X.flame),
+      attack: campRect(troopLook.campsX.attack),
+      defense: campRect(troopLook.campsX.defense),
+      heal: campRect(troopLook.campsX.heal),
+      enemy: campRect(troopLook.campsX.enemy),
+      enemyGuard: campRect(troopLook.campsX.enemyGuard),
+      flame: campRect(troopLook.campsX.flame),
     },
-    blockStepX: BLOCK_STEP_X,
-    contactGap: CONTACT_GAP,
-    attackAdvanceX: ATTACK_ADVANCE_X,
-    enemyAdvanceX: ENEMY_ADVANCE_X,
-    fieldTop: groundY - FIELD_H,
+    blockStepX: troopLook.blockStepX,
+    contactGap: troopLook.contactGap,
+    attackAdvanceX: troopLook.attackAdvanceX,
+    enemyAdvanceX: troopLook.enemyAdvanceX,
+    fieldTop: groundY - fieldH,
     fieldBottom: groundY,
-    contactTop: groundY - FIELD_H / 2 - CONTACT_HALF_H,
-    contactBottom: groundY - FIELD_H / 2 + CONTACT_HALF_H,
-    castleHitX: castle.x + castle.w - CASTLE_HIT_INSET,
-    offscreenX: area.x + area.w + TROOP_SIZE,
+    contactTop: groundY - fieldH / 2 - troopLook.contactHalfH,
+    contactBottom: groundY - fieldH / 2 + troopLook.contactHalfH,
+    castleHitX: castle.x + castle.w - castleLook.hitInset,
+    offscreenX: area.x + area.w + troopSize,
     castleHitArea: {
-      x: castle.x + castle.w * CASTLE_HIT_AREA.x,
-      y: castle.y + castle.h * CASTLE_HIT_AREA.y,
-      w: castle.w * CASTLE_HIT_AREA.w,
-      h: castle.h * CASTLE_HIT_AREA.h,
+      x: castle.x + castle.w * castleLook.hitArea.x,
+      y: castle.y + castle.h * castleLook.hitArea.y,
+      w: castle.w * castleLook.hitArea.w,
+      h: castle.h * castleLook.hitArea.h,
     },
     castleEntryX: castle.x + castle.w / 2,
-    fallOutY: BATTLE_H + TROOP_SIZE,
+    fallOutY: BATTLE_H + troopSize,
     campBands: {},
     kindSizes: {},
   };
 
   /** 群れの敵の標準の大きさと3つの範囲（標準の行はこのオブジェクトをそのまま持つ） */
   const standardPlace = Object.freeze({
-    size: TROOP_SIZE,
+    size: troopSize,
     area: hordeArea,
     bands: null,
     front: null,
@@ -644,13 +596,13 @@ function createBattleLayout(width, coinBlockCount) {
     }
     return createFigureBands(typeId, {
       groundY,
-      fieldH: FIELD_H,
+      fieldH,
       contactTop: troops.contactTop,
       contactBottom: troops.contactBottom,
       rect: enemyFigures[typeId].rect,
     });
   };
-  const hordePlaces = createHordePlaces({ groundY, fieldH: FIELD_H, standard: standardPlace, figureBands });
+  const hordePlaces = createHordePlaces({ groundY, fieldH, standard: standardPlace, figureBands });
   /** 敵の種類の識別子 → その敵との攻防で使う兵の配置（標準の行は `troops` そのもの。作るときに1回だけ作る） */
   const troopsByType = {};
   for (const typeId of Object.keys(hordePlaces)) {
@@ -663,13 +615,13 @@ function createBattleLayout(width, coinBlockCount) {
       ...troops,
       camps: Object.freeze({ ...troops.camps, enemy: place.camps.enemy, enemyGuard: place.camps.enemyGuard }),
       kindSizes: Object.freeze({ enemy: place.size, enemyGuard: place.size }),
-      contactGap: CONTACT_GAP + (place.size - TROOP_SIZE) / 2,
-      offscreenX: area.x + area.w + Math.max(TROOP_SIZE, place.size),
+      contactGap: troopLook.contactGap + (place.size - troopSize) / 2,
+      offscreenX: area.x + area.w + Math.max(troopSize, place.size),
     });
   }
 
   /**
-   * シールドマーク count 個の矩形を求める。body の矩形の中に SHIELD_COLS 個ずつの格子で並べ、
+   * シールドマーク count 個の矩形を求める。body の矩形の中に `shieldMark.cols` 個ずつの格子で並べ、
    * 格子全体を body の矩形の中心にそろえる（最後の行が埋まらないときはその行を中央にそろえる）。
    * @param {number} count シールドマークの数（敵の防御の量）
    * @param {Rect} body 並べる先の矩形（絵を持つ敵の `shieldArea`）
@@ -677,13 +629,13 @@ function createBattleLayout(width, coinBlockCount) {
    */
   function shieldRects(count, body) {
     if (count <= 0) return [];
-    const rows = Math.ceil(count / SHIELD_COLS);
-    const cell = Math.min(body.w / SHIELD_COLS, body.h / rows);
-    const size = cell * SHIELD_FILL;
+    const rows = Math.ceil(count / shieldMark.cols);
+    const cell = Math.min(body.w / shieldMark.cols, body.h / rows);
+    const size = cell * shieldMark.fill;
     const top = body.y + (body.h - cell * rows) / 2;
     const rects = [];
     for (let r = 0; r < rows; r++) {
-      const n = Math.min(SHIELD_COLS, count - r * SHIELD_COLS);
+      const n = Math.min(shieldMark.cols, count - r * shieldMark.cols);
       const left = body.x + (body.w - cell * n) / 2;
       for (let i = 0; i < n; i++) {
         rects.push({ x: left + cell * i + (cell - size) / 2, y: top + cell * r + (cell - size) / 2, w: size, h: size });
@@ -723,7 +675,7 @@ function createBattleLayout(width, coinBlockCount) {
   /** 子を持つ敵の種類ごとの子の大きさと待つ場所の帯・絵の手前の範囲・生まれ出る位置 */
   const minionPlaces = createMinionPlaces({
     groundY,
-    fieldH: FIELD_H,
+    fieldH,
     contactTop: troops.contactTop,
     contactBottom: troops.contactBottom,
     figures: enemyFigures,
@@ -782,7 +734,7 @@ function createBattleLayout(width, coinBlockCount) {
   const hordeCorners = Object.freeze(hordeCornerTable);
 
   /**
-   * 怒りマークの中心を求める。絵の体は縮んだ絵の矩形の左上、群れの体は群れの体が入る範囲の左上に、RAGE_MARK_INSET を足す。
+   * 怒りマークの中心を求める。絵の体は縮んだ絵の矩形の左上、群れの体は群れの体が入る範囲の左上に、`rageMark.inset` を足す。
    * @param {string} typeId 敵の種類の識別子
    * @param {'figure'|'horde'} body 付ける体
    * @param {number} scale 絵の体の倍率（'horde' では使わない）
@@ -792,11 +744,11 @@ function createBattleLayout(width, coinBlockCount) {
     if (body === 'figure') {
       if (!Object.prototype.hasOwnProperty.call(enemyFigures, typeId)) return null;
       const corner = scaledTopLeft(enemyFigures[typeId], scale);
-      return { x: corner.x + RAGE_MARK_INSET.x, y: corner.y + RAGE_MARK_INSET.y };
+      return { x: corner.x + rageMark.inset.x, y: corner.y + rageMark.inset.y };
     }
     if (!Object.prototype.hasOwnProperty.call(hordeCorners, typeId)) return null;
     const corner = hordeCorners[typeId];
-    return { x: corner.x + RAGE_MARK_INSET.x, y: corner.y + RAGE_MARK_INSET.y };
+    return { x: corner.x + rageMark.inset.x, y: corner.y + rageMark.inset.y };
   }
 
   return {
@@ -817,7 +769,7 @@ function createBattleLayout(width, coinBlockCount) {
     minionPlaces,
     minionSlots,
     troopsFor,
-    rageMarkSize: RAGE_MARK_SIZE,
+    rageMarkSize: rageMark.size,
     rageMarkCenter,
   };
 }
