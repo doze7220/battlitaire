@@ -1,6 +1,7 @@
 /**
- * 責務: 盤面の画面配置（戦闘の段の兵の陣地・敵の頭の上の予告の札・敵ごとの当たる位置・炎の出る位置・画面の外の x・城の打撃の範囲・人数の表示・城と敵の絵の矩形・群れの敵の群れの並び（種類ごとの大きさと範囲は hordePlaces.js の表。親の絵の上下の帯に並ぶ群れもある）・敵を倒したときの案内（配置は defeatLayout.js に任せる）・最上部のゲージ・行動のゲージの帯とラベルを含む）を一手に持ち、座標から「何に当たるか」を求める。
- * 子を持つ敵の子の待つ場所（親の絵の上下の帯。種類ごとの大きさは minionPlaces.js の表）も持つ。兵器を持つ敵の兵器の絵の配置（siegePlaces.js の表）・最上部の兵器の HP ゲージの行も持つ。怒りマークの大きさと中心の位置も持つ。タイトル画面・遊び方の画面の配置と当たりも持つ。ルール層は import せず、数の情報は引数で受け取る。状態は変えない。絵の縦横比は spriteView.js から得る。絵の敵の配置の組み立ては enemyFigures.js に任せる。
+ * 責務: 盤面（戦闘の段・最上部のゲージ・行動のゲージの帯・ソリティアの段）とタイトル画面・遊び方の画面の画面配置を一手に持ち、座標から「何に当たるか」を求める。
+ * 敵・城・兵の見え方の値は js/looks/ から読み、敵ごとの配置の組み立ては enemyFigures.js・hordePlaces.js・minionPlaces.js・siegePlaces.js に任せる。
+ * ルール層は import せず、数の情報は引数で受け取る。状態は変えない。絵の縦横比は spriteView.js から得る。campSlots.js は R2 列の式を味方の兵と共有するため import する。
  */
 
 import { INTENT_CELL, SPRITE_IDS, spriteFitScale, spriteScaledRect } from './spriteView.js';
@@ -124,7 +125,7 @@ import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
  * @property {Rect} castle 城の絵の矩形
  * @property {Object<string, import('./enemyFigures.js').EnemyFigure>} enemyFigures 敵の種類の識別子 → 敵の絵の配置（凍結。絵を持たない敵は含まれない）
  * @property {TopGaugeLayout} topGauges 画面の最上部のゲージ（城と敵の HP・敵の名前とレベル・戦闘ごとの TURN の番号・金貨）の配置
- * @property {import('./enemyFigures.js').IntentSpot} enemyIntent 絵を持たない敵（群れの敵）の予告の札の上端の基準（中央。右端からはみ出すときは左へ寄る。札の下端は人数の表示の枠の下端にそろう）
+ * @property {import('./enemyFigures.js').IntentSpot} enemyIntent 絵を持たない敵（群れの敵）の予告の札の上端の基準（中央。右端からはみ出すときは intentView.js が左へ寄せる。札の下端は人数の表示の枠の下端にそろう）
  * @property {IntentBadgeLayout} intentBadge 予告の札の大きさと数え下ろしの文字の配置
  * @property {TroopLayout} troops 兵の配置
  * @property {{ box: Rect, iconSize: number, items: Array<{ iconX: number, iconY: number, textX: number, textY: number }> }} troopCounter 人数の表示の配置（枠・アイコンの大きさ・攻撃・防御・修理の順の各項目のアイコン中心と文字の左端・中心 y）
@@ -190,9 +191,9 @@ import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
  * @property {function(number, number): boolean} turnHitTest 座標が最上部の「TURN」の区画の押せる範囲（`topGauges.turnHit`。右端・下端は含まない）に入るか（`hitTest` には混ぜない）
  */
 
-/** 最上段（戦闘）の高さ。300〜480 の範囲で変えてよい。試遊で決め直す。 */
+/** 最上段（戦闘）の高さ。300〜480 の範囲で変えてよい。画面は上から戦闘・行動のゲージの帯・ソリティア（残り）で、戦闘の段の高さはこの定数だけで決まる。試遊で決め直す。 */
 const BATTLE_H = 360;
-/** 行動のゲージの帯（戦闘の段とソリティアの段の間）の高さ。試遊で決め直す。 */
+/** 行動のゲージの帯（戦闘の段とソリティアの段の間）の高さ。ほかの段の位置・大きさは `BATTLE_H` とこの高さ・画面の大きさから計算する。試遊で決め直す。 */
 const ACTION_BAR_H = 36;
 /** 行動のゲージの帯の中のブロックの上下の余白。試遊で決め直す。 */
 const ACTION_BLOCK_PAD_Y = 6;
@@ -476,9 +477,11 @@ function createTopGaugeLayout(width, coinBlockCount) {
  * 最上段（戦闘）の配置を作る。地面の下端（groundY）は段の下端から `BATTLE_STAGE_LOOKS.ground.offset` 上、敵の絵はその上に足元をそろえて立つ。
  * 兵の足元の範囲は groundY から `troops.fieldH` 上まで。
  * 城の絵は背景と同じ倍率で、中心の x を `castle.cx`、下端を段の下端から `castle.bottomMargin`×倍率 上に置く。
- * 絵の敵の絵の中心は `enemy.cx`、群れの敵の群れは種類ごとの範囲（標準は `enemy.hordeAreaX`。大きさの違う敵は hordePlaces.js の表。猪の親子のうり坊は親の絵の上下の帯）。絵の敵の絵の配置は enemyFigures.js の表で決める。
+ * 絵の敵の絵の中心は `enemy.cx`、群れの敵の群れは種類ごとの範囲（標準は `enemy.hordeAreaX`。大きさの違う敵は見え方の `horde.place`。帯で並ぶ敵は親の絵の上下の帯）。
  * 怒りマークの大きさ（`rageMark.size`）と中心（rageMarkCenter。群れの敵は群れの体が入る範囲の左上を作るときに1回だけ求める）も持つ。
- * 共通の値は `BATTLE_STAGE_LOOKS`（js/looks/battleStageLooks.js）から読む。
+ * この関数が読む見え方は城・兵の共通の値（`BATTLE_STAGE_LOOKS`。js/looks/battleStageLooks.js）だけ。敵ごとの見え方（`ENEMY_LOOKS`）は `createEnemyFigures` ほかが読んで組み立て、この関数は
+ * `createEnemyFigures`・`createDefeatLayout`（敵を倒したときの案内の配置）・`createSiegePlaces`・`createMinionPlaces`・`createFigureBands`・`createHordePlaces` を呼ぶだけ。
+ * 絵の敵の `intent` も `enemyIntent` と同じ基準（札の上端・中央）で置く。結果の画面の配置は resultLayout.js が持つ。
  * @param {number} width 画面の幅
  * @param {number} coinBlockCount 金貨のゲージのブロックの数
  * @returns {BattleLayout} 戦闘の段の配置
@@ -585,7 +588,8 @@ function createBattleLayout(width, coinBlockCount) {
     camps: Object.freeze({ enemy: troops.camps.enemy, enemyGuard: troops.camps.enemyGuard }),
   });
   /**
-   * 帯で並べる群れの敵の、親の絵の上下の帯と絵の手前の範囲を返す。
+   * 帯で並べる群れの敵の、親の絵の上下の帯と絵の手前の範囲を返す（`createFigureBands` が帯と `front` を親の絵の矩形・当たる高さから作り、`createHordePlaces` へ渡す）。
+   * 群れと親の絵は、その敵の見え方の別々の項目 `horde`・`figure` で描く。
    * @param {string} typeId 敵の種類の識別子（`enemyFigures` に行があるもの）
    * @returns {import('./minionPlaces.js').FigureBands} 帯と絵の手前の範囲
    * @throws {Error} 絵の行がないとき
@@ -775,7 +779,7 @@ function createBattleLayout(width, coinBlockCount) {
 }
 
 /**
- * 盤面の配置を作る。
+ * 盤面の配置を作る。画面は上から戦闘（`BATTLE_H`）・行動のゲージの帯（`ACTION_BAR_H`）・ソリティア（残り）で、ほかの段の位置・大きさはそこと画面の大きさから計算する。
  * @param {Object} params 引数
  * @param {{ width: number, height: number }} params.screen 画面の大きさ
  * @param {number} params.deckCount 山札の数
