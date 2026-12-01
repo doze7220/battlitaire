@@ -203,7 +203,7 @@
         *   2章 要件2のとおりに、定数 `VOLUME_NOTICE_TEXT`・`VOLUME_NOTICE_FONT`・`VOLUME_NOTICE_OFFSET_Y`（JSDoc 付き）を足し、`draw` の「TAP SCREEN」の後に同じ `save`／`restore` の中で音量注意を描く（色は `BOOT_TEXT_COLOR` のまま。別の値を書かない）。
         *   先頭の責務定義（3行以内のまま）と `draw` の JSDoc に音量注意の表示を足す。
         *   確かめ: 2章「確かめの要領」の「ブート画面」（位置・字の大きさ・色・文字のコード・`save`／`restore`・点滅しない・進み方が変更前と同じ）。
-*   [ ] タスク5: 通しの確かめ（コードは変えない。結果を本 RES に書く）
+*   [x] タスク5: 通しの確かめ（コードは変えない。結果を本 RES に書く）
     *   **対象ファイル** :
         *   （コードは変えない。確かめの結果を本 RES に書く）
     *   **作業内容** :
@@ -246,7 +246,28 @@
 
 ### タスク5: 通しの確かめ（コードは変えない。結果を本 RES に書く）
 *   **作業内容** :
-    *   (作業内容詳細レポートを記述)
+    *   コードは変えていない（作業ツリーは確かめの前後とも clean）。確かめはスクラッチの一時スクリプト（`oz` を記録するだけの代用・`assets/` を解く `module.register` のローダー・記録する ctx）で、変更前は `git archive c9ab97e js` で取り出したものと比べた。スクリプトと変更前の写しは終了後に削除した。
+    *   **ルール**:
+        *   計算: 乱数の攻防の入力 2000 件（親子 639・攻城兵器 626・亡者 592・子 607・燃やす札 993 件を含む）で、変更前の `computeBattle`（`enemyHeal: 0`・`enemyMaxHp` 付き）と変更後（その2つなし）の結果（JSON）が全件同じ（差 0・Error 0）。
+        *   巨人のほかの敵: 全11種 × 5 種 × 戦闘のターン最大 20（城を満タンに戻し、敵が倒れるか進めなくなったら両方そこで止める。合計 1033 攻防）で、予告・攻防の結果（`resolveBattle` の JSON）・攻防の後の敵の状態・乱数の呼び出しの回数と乱数の状態が全件同じ（差 0）。
+        *   巨人: 40 種 × 最大 20 ターン（攻撃のターン 200 回）で、変更前は回復の出来事が 38 回出たが変更後は 0 回、敵の HP が攻防で増えた回数 0。最初の攻撃の攻防までの予告（160 ターン分。周期 振りかぶり3回 → 攻撃、数え下ろし、攻撃の量 18・21・22、防御 0・5・6）は変更前と全件同じ。最初の攻撃の攻防の乱数の呼び出しは、40 種すべてで変更前より1回少ない。予告に `sureHeal: true` を付けて敵の HP を減らして攻防すると、変更前は `enemyHeal` が出たが、変更後は付けないときと出来事・乱数の呼び出し・敵の HP が 20 種で全件同じ。
+        *   中断データ: 書き出し → 読み戻し → 書き出しが巨人・ゴブリン・ドラゴン・猪で一致。`SUSPEND_VERSION` は変更前後とも 12。`sureHeal: true` を付けた巨人の攻撃の予告のデータも `readSuspendData` を通り、復元して攻防しても出来事は `enemyAttack`・`castleDamage` だけ。
+        *   DEBUG: 巨人の `intentChoiceIds` は `['windup','attack']`（変更前は `attackHeal` を含む3つ）。`attackHeal` を `planChosenIntent` に渡すと Error（`unknown intent id: attackHeal`）。`sureHeal` 付きの予告の `chosen` は `'attack'`（振りかぶりは `'windup'`）。巨人のルールの値の項目は `maxHp`・`cycleLength`・`attack.min/max`・`defense.chance/min/max` の7つだけ（変更前は `heal.chance`・`heal.amount` を含む9つ）。巨人のほかの敵の項目（id・名前・時期・刻みなど）は全件同じ、各敵の選択肢（親子の局面ごとを含む）・`intentChoiceIdsOf` も同じ、`intentChoiceSlotCount` は 4 のまま。
+    *   **配置**（タスク2の監査で未実施とされた分）: `createLayout`（画面 720×1280・720×1440・600×1000 の3つ）で、変更後の `battle` に `enemy`・`enemyHealText` がなく、`enemyFigures` の7行すべてに `healText` がないこと（変更前はどちらもあった）。変更前から `enemy`・`enemyHealText`・各行の `healText` を除いた配置の値（JSON。関数は除く）が、3つの画面とも変更後と完全に同じ。`battle` の鍵の違いは `enemy`・`enemyHealText` の消えただけ。関数の値の数は変更前後とも 11。
+    *   **演出**: `BattleShowScene` を `init` → `update(16)` 繰り返し → 毎フレーム `draw` で、全12敵種 × 2 種 × 9 ターン（216 攻防。修理のゲージありとなしを交互、巨人の攻撃のターンを含む）、変更前・変更後とも Error 0・`save`／`restore` の数が全攻防でそろう。緑の「+量」（`#6ee07a` の `fillText`）は変更後で 0 回。変更前に回復が起きない攻防のうち、乱数の状態と予告が変更前と同じで比べられた 206 攻防（全12敵種を含む）は、段の並び・時間割（`endTime`・JSON のハッシュ）・フレーム数・描画の呼び出しの列のハッシュ・きっかけ・鳴った音・シーンの積み降ろしが全件同じ。比べた 206 攻防の差は、巨人の最初の攻撃のターン（ターン4）2 攻防の「攻防の後の乱数の状態」だけ（変更前はこの攻防で回復の抽選に乱数を1回使うため。ルールの変更として想定どおり）。巨人の最初の攻撃より後の 10 攻防は乱数が離れるので比べず、Error・`save`／`restore` だけ確かめた。修理のある 96 攻防すべてで、修理の音 `heal` がきっかけに出て鳴った（`BATTLE_CUE_SE.heal` のまま）。
+        *   変更前に回復が起きる攻防の確かめ: 巨人の攻撃の予告に `sureHeal: true` を付け敵の HP を最大 − 40 にして 5 種 × 最大9ターン（45 攻防）を回した。変更前は回復の出来事が 10 攻防で出て緑の「+量」が 657 回描かれ、修理の音の `heal` に加えて回復の `heal` が鳴った（`heal` が2回）。変更後は同じ入力で回復の出来事 0・緑の描画 0・Error 0・`save`／`restore` がそろい、`heal` の音は1回だけ（修理の分）になった。
+    *   **ブート画面**: `BootScene` を 720×1280 で作り `draw(ctx, 'main')`（記録する ctx）。「TAP SCREEN」は `48px sans-serif`・`#ffffff`・(360, 640)、「＊＊ 音量注意 ＊＊」は `28px sans-serif`・`#ffffff`・(360, 736)、どちらも `center`／`middle`。`save`／`restore` は 1／1。文字のコードは ff0a ff0a 20 97f3 91cf 6ce8 610f 20 ff0a ff0a。`draw` を3回続けて呼んだ呼び出しの列が同じ（点滅しない・状態を変えない）。レイヤーが違うときは何も描かない。進み方は変更前と同じ（押していない up・Escape では進まず、down → up で進み、Escape 以外のキーで進む）。変更前は「TAP SCREEN」の `fillText` だけだった。
+    *   **検索**: `git grep` で `attackHeal`・`AttackHeal`・`enemyHeal`・`EnemyHeal`・`sureHeal`・`healChance`・`healAmount`・`rollAttackHeal`・`popTrack`・`PopTrack`・`formMs`・`ENEMY_HEAL`・`healText`・`healAmountText`・`drawEnemyHealPop` が `js/`・`index.html`・`tools/` に 0 件。`敵の回復`・`攻撃の直後`・`浮き出`・`回復の量`・`巨人の回復`・`攻撃して回復` も 0 件。`fadeMs` は `defeatTally*.js`・`bgmCues.js` の別のものだけで、`battleAnimConfig.js`・`battleTimeline.js` に 0 件。`enemyMaxHp` は `battleSteps.js`（絵の体の縮み）・`battleTimeline.js`・`debugRuleItems.js`・`debugRules.js`・`debugRuleSliders.js`（最大 HP の項目）だけで、`battle.js`・`enemyBattle.js` に 0 件。自軍の修理（`heal`）は、出来事・段・音・ゲージとも変更前のまま動くことを上の演出の確かめで確認した。
+    *   **変えないファイル**: `git diff c9ab97e` で `js/rules/suspendData.js`・`js/audio/soundConfig.js`・`js/view/howToText.js`・`assets/`・`oz/` に差分なし。`js/rules/config.js` の差分は、`AttackHealSpec` の型・`attackHeal` の型の行・巨人の `attackHeal` の行と責務定義の文言（「周期の攻撃と攻撃の直後の回復」→「周期の攻撃」）だけ。`js/anim/battleAnimConfig.js` の差分は `formMs`・`fadeMs` の型の行と値の行だけ。`git ls-files 'js/*.js'`（全 .js）の構文チェックは通った。
+    *   **JSDoc・責務定義**: 変更した 20 ファイルの先頭の責務定義は、変更前より行数が増えたものがない（`BootScene.js` は音量注意を足しても 3 行以内のまま）。消した仕組み（敵の回復・浮き出し・攻撃の直後の回復）に触れる文言は残っていない（上の検索）。変更・追加した定数・型の行・関数の JSDoc（`VOLUME_NOTICE_*`、`draw`、`resolveEnemyBattle`、`computeBattle`、`BattleInput`・`BattleEvent`、`createEnemyFigures`、`BattleLayout` ほか）に記載漏れなし。
+    *   **開発資料の更新予定**: `PROJECT_ARCHITECTURE.md` を `grep` で見て（`popTrack`・`enemyHeal`・`attackHeal`・`敵の回復`・`音量注意`・`BootScene` が 0 件）、影響がないままであることを確かめた。更新予定欄は「特になし」のまま。
+    *   **発注者に依頼するテストプレイの項目（REQ【テストプレイで確かめること】1〜5）**:
+        1. 巨人と戦い、攻撃のターンを何度迎えても、攻撃の直後に緑の「+20」が出ず、敵の HP が増えない（修理の音とは別に鳴っていた回復の音も鳴らない）。
+        2. 巨人の振りかぶり → 攻撃の周期、予告の札（数え下ろし・攻撃の量 18〜22）、防御は今と同じ。
+        3. 自軍の修理（修理の兵が城へ入って城の HP が増える段と音）は今と同じ。
+        4. DEBUG で巨人を出すと、次の行動の指定に「攻撃して回復」がなく、ルールの値の項目に「攻撃後に回復する確率」「回復の量」がない。ほかの敵の DEBUG の項目は今と同じ。
+        5. ブート画面で、「TAP SCREEN」の2行下に、小さい白い字で「＊＊ 音量注意 ＊＊」が出たまま（点滅しない）になる。タップ・キーで今と同じくタイトルへ進む。
+    *   行えなかった確かめ: なし（`BoardScene` を通した確かめは2章の要領に含まれないため行っていない。バトルの演出は `BattleShowScene` を直接回して確かめた。実機のブラウザでの目視は行えない（発注者の試遊に依頼））。
 
 ## 5. 懸念事項・要確認ポイント
 * 計画立案で、REQ【関係する範囲】の外を次のとおり読んだ（どれも中身の確認だけで、変更対象ではない）。
@@ -260,3 +281,4 @@
 * `battleShowView.js` の「（敵の回復では増える）」の言い換えは「（城の HP は修理で増える）」とした（演出の HP の表示値で増えるのは今は修理の城の HP だけのため）。
 * 巨人との戦闘では、最初の攻撃の攻防より後の乱数の並びが変わるので、同じ日付の種でも巨人の戦闘の展開（予告の量・防御・燃やす札など）は変更前と変わる（REQ のとおりルールの変更として受け入れる）。
 * 目視の確認をお願いしたい所: ブート画面の「＊＊ 音量注意 ＊＊」の大きさ・位置（初期値。P11 で磨く）。
+* タスク5（通しの確かめ）: 巨人は最初の攻撃の攻防の乱数の呼び出しが変更前より1回少ないため、同じ種でもその後の展開が変わる（想定どおり。上の比べで確認済み）。実機のブラウザでの演出・音の目視と、巨人の回復の音が鳴らないことの聴き取りは発注者のテストプレイに依頼する。
