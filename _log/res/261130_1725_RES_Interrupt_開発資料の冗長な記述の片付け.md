@@ -818,7 +818,7 @@
         *   2章の各行の持ち主が今のコードで持ち主の中だけにあるかを grep で確かめ直し（5章の確かめと同じ）、外にあれば直さずに5章に挙げる。
         *   書いた項目が要件1の形（3つの章・1項目3行または300字まで・識別子そのもの・経緯なし）に合っているか、全体が 5,000 字まで（2章の数え方）かを確かめる。3章の「責務定義を並べて読むコマンド」を実際に動かし、206 ファイル（`js/` の全ファイル）の先頭の責務定義が出ることを確かめる。
         *   タスク18の欄に、書いた項目と、消した今の章の記述（振り分けの表の行の範囲）を記載する。
-*   [ ] タスク19: 突き合わせ（固定タスク。ルール層の設定・盤面・ゲーム全体。対応するコメントを移すタスク: タスク1・タスク2）
+*   [x] タスク19: 突き合わせ（固定タスク。ルール層の設定・盤面・ゲーム全体。対応するコメントを移すタスク: タスク1・タスク2）
     *   **対象ファイル** :
         *   タスク1・タスク2の対象ファイルのうち、コメントにない行が見つかったファイル : 更新（コメントだけ）
         *   本RES : 更新（タスク19の欄）
@@ -1867,7 +1867,82 @@
 
 ### タスク19: 突き合わせ（ルール層の設定・盤面・ゲーム全体）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `git show d5dd8cc:PROJECT_ARCHITECTURE.md` の L67〜L97・L128〜L141 を読み直し、振り分けの表で `T1`・`T2` がある68行（C3〜E-L323）を、今の `js/rules/config.js`・`card.js`・`piles.js`・`columns.js`・`hand.js`・`release.js`・`phase.js`・`columnMarks.js`・`planningResults.js`・`rng.js`・`shuffle.js`・`Game.js`・`upgradeOffer.js`・`upgradeBoosts.js`・`upgradeEffects.js`・`elites.js` を開いて確かめた。コメントにない行は見つからなかったので、書き足しはない（`.js` は変えていない。構文チェックは変更なしのため行わない）。
+    *   「タスク16で消すと採った」もの（#1・#5〜#8・#10・#30 など）・要件4の範囲・経緯・設定の値は書いていないことを確かめた。タスク17で書いたもの（#4 `Deck`、#29 `columnMarks.js`、#34 `config.js` の精鋭の能力の行、#35 `drawElites`、#58 `Game.js` の `release`、#59 `StarDrawSpec` の `first`）も今のファイルにあることを確かめた。
+    *   複数のタスクの行は、T1・T2 の分だけを確かめた（T3・T6・T7・T11・T13・T14 の分は、それぞれの突き合わせのタスクの受け持ち）。
+
+    | 振り分けの表の行 | 資料の今の文の要約 | 今ある所 |
+    | --- | --- | --- |
+    | C3 | カード（スート・数字・ID・特殊な効果は持たない・オブジェクト） | `card.js` の先頭と `Card` |
+    | C4 | 山札（スートごとに1つ・`cards[0]` が一番上・見える枚数は設定値） | `piles.js` の `Deck`（「見える枚数は設定の `visibleCount`」。タスク16 #36） |
+    | C5 | 捨て札（1つの山・入るもの・尽きたらそのスートを混ぜて戻す） | `Game.js` の `discard`（フィールド）、`piles.js` の `refillEmptyDecks` |
+    | C6 | 列（本数は設定値・下から順・何でも置ける・ちょうど1つ下か一周・スートを問わない・長さに上限なし） | `columns.js` の `createColumns`・`canStack`・`canPlaceOn`・`StackConfig`、`config.js` の `Rules` の `columnCount`・`rankWrap` |
+    | C7 | 手札（枠の数・`growHand`・`shrinkHand` と外した札・行動1つで入れ置く・束には入らない・フェーズをまたいで残る） | `hand.js` の `Hand`・`growHand`・`shrinkHand`、`upgradeEffects.js` の `handSlot`（外した枠の札は捨て札の後ろへ）、`Game.js` の `hand` |
+    | C8c | 画面の TURN の番号は `battleTurn`、「総ターン数」（`phases`）と `introPhase` は通しの `phase` | `Game.js` の `phase`・`battleTurn` |
+    | C9 | ゲージ（戻し・力こぶだけ持ち越す・4スートそろいの加算・自動兵士・ゲージは兵のポイントの合計・金貨と自動兵士は精鋭にならない・`elites` も 0 に戻る） | `phase.js` の `computePhaseStart`、`config.js` の `keptGauges`、`release.js` の `AllSuitsBonus`、`Game.js` の `advancePhase`・`release`・`elites`、`elites.js` の `drawElites` |
+    | C11c | 敵の種類の項目（名前・★・最大 HP・防御・行動の決まり）。防御を持たない敵の列挙 | `config.js` の `EnemySpec`。列挙は消す（タスク16 #1） |
+    | C11d | `stageNumber`・敵はこの番号から決まる・Lv・種・次のフェーズで 1 進める | `Game.js` の `stageNumber`・`seed` |
+    | C24b | `enemyRage()` が答え、画面・BGM は読むだけ | `Game.js` の `enemyRage` |
+    | C27 | フェーズ（`phase`・`battleTurn`・行動回数と残り・段階・倒した後は3択を経ないと進めない） | `Game.js` の `phase`・`battleTurn`・`actionsMax`・`actionsLeft`・`stage`・`canStartNextPhase` |
+    | C30b | 点は `resolveBattle` の中で戦闘の記録から求める・保存より前・負けた敵の分は入らない・`defeat.score` | `Game.js` の `resolveBattle` |
+    | C31b | `battleRecord` は `spawnEnemy` で新しくなり、`release`・`resolveBattle` で足す | `Game.js` の `battleRecord` |
+    | C32 | 点の項目を足すときに書き足す所（`SUSPEND_VERSION` を含む） | `config.js` の先頭「足すときに書き足す所（点の項目）」 |
+    | C33a | 設定の項目と意味（敵の種類ごとの数値・`stageStars`・`stageGrowth`・`rage`・一周・手札の枠・`upgradeSlots`・`upgradeChoiceCount`・`castleRepairPercent`・`eliteBasePower`・`upgrades` の1行の項目） | `config.js` の `Rules` と各型（`EnemySpec`・`EnemyBehaviorSpec`・`EnemyBroodSpec`・`EnemySplitSpec`・`EnemySiegeSpec`・`StageStarsSpec`・`StarDrawSpec`・`StageGrowthSpec`・`RageSpec`・`UpgradeSpec`・`ScoreItemsSpec`） |
+    | C33b | 敵の種類は `enemies` に1行・書いた順が DEBUG タブの並びと番号・ゲーム全体の並びの設定は持たない | `config.js` の `Rules` の `enemies`、先頭「足すときに書き足す所（敵の種類）」のルール層 |
+    | C37b | `siege` の各項目の意味（設定側） | `config.js` の `EnemySiegeSpec`（状態 `enemy.siege` は T6） |
+    | C37d | `game.siegeEngine()` だけを読む（T2 の分） | `Game.js` の `siegeEngine` |
+    | C38a | 敵の種類は識別子で引く表に1行ずつ（if は書かない） | `config.js` の先頭「敵の種類」の1行目 |
+    | C38b | ★2・★3の敵・最初に出る敵・★の種類を足すとき（Error を含む） | 同「敵の種類」の「★の種類」 |
+    | C38c | ルール層（`enemies` の1行・`unitPoints`・行動の決まりが新しいとき・`kind` が新しいとき） | 同「敵の種類」のルール層（行動の決まり・行動の形は `enemyBehaviors.js` の先頭を参照）。「兵器の 8 本」の本数は書かない（タスク16 #7） |
+    | C38d | 敵の状態・予告・攻防への足し（`createEnemy`・`TURN_ADVANCES`・`INTENT_ADDITIONS`・`BATTLE_INPUTS`・`AFTER_BATTLE`・`Game.js` は書き足さない） | 同「敵の種類」のルール層の最後の行と `config.js` 15行目 |
+    | C38f | 絵（スプライトの手順の部分） | 同「敵の種類」の絵（`spriteView.js` の先頭を参照）。ほかは要件4（次の作業で移す） |
+    | C38g | 音（`ENEMY_ATTACK_SE`・`BATTLE_BGM`・`ENEMY_HIT_RATE`） | 同「敵の種類」の音 |
+    | C38h | 遊び方の4ページ目の敵ごとの段は任意 | 同「敵の種類」の遊び方（「今は〜だけ」は消す。タスク16 #5） |
+    | C38i | 親と子を持つ敵を足すとき | 同「敵の種類」の親と子 |
+    | C38j | 子を持つ敵を足すとき | 同「敵の種類」の子 |
+    | C38k | 亡者の敵を足すとき | 同「敵の種類」の亡者 |
+    | C38l | 溜める敵を足すとき | 同「敵の種類」の溜め |
+    | C38m | 攻城兵器を持つ敵を足すとき | 同「敵の種類」の兵器 |
+    | C38n | 列に印を付ける敵を足すとき・印の種類を足す手順 | `columnMarks.js` の先頭「足すときに書き足す所（列の印の種類）」（`config.js` の「敵の種類」の末尾の行から参照） |
+    | C39a | 列の印の概要 | `columnMarks.js` の先頭の責務定義 |
+    | C39b | `mark` の持ち方（`ColumnMark`・`MarkRequest`・`withMarkColumn`・ターンの間は変わらない） | `columnMarks.js` の `MarkRequest`・`ColumnMark`・`withMarkColumn`。`INTENT_ADDITIONS` の3行目は同ファイルの先頭の手順のブロック |
+    | C39c | 印の列の選び方 | `columnMarks.js` の `pickMarkColumn` |
+    | C39d | 印の種類の表（`MARK_KINDS`・`MARK_LOOKS`） | `columnMarks.js` の `MARK_KINDS`（`MARK_LOOKS` は T11）。「表にない種類は画面は描かない」は消す（タスク16 #44） |
+    | C39e | ひとりでに放つ操作（呼ぶ時・行動を使わない・空振り・済むまで `canResolveBattle` が偽・`columnMark`・`canReleaseMarked`・自分で放っても済みにならない） | `Game.js` の `releaseMarked`・`canReleaseMarked`・`columnMark`・`canResolveBattle`（呼ぶ時の `boardFlow.js` は T14） |
+    | C40c | 3択の候補（形・`next`・`'choosing'` の間だけ持つ） | `Game.js` の `upgradeOffer`（フィールド）・`beginUpgradeChoice`、`upgradeOffer.js` の `UpgradeOffer` |
+    | C40e | 城の枠の強化 | `config.js` の `upgrades` の `castleMaxHp`・自動兵士の行のコメント |
+    | C40f | カードの枠の強化 | `config.js` の `upgrades` の札・数字の札・`allSuits`・`combo` の行のコメント |
+    | C40g | 兵士の枠の精鋭の確率・能力（設定の側） | `config.js` の `upgrades` の `eliteSword` の行のコメント（「確率 0 のゲージの能力は出ない」はタスク17で書いた。「今の 5%」などは書かない） |
+    | C40h | 精鋭（`Game.release` の中の順・`game.elites`・`eliteStatus()`・`eliteBoost()`・結果の `elites`）（T2 の分） | `Game.js` の `release`・`elites`・`eliteStatus`・`eliteBoost`、`planningResults.js` の `ReleaseResult` |
+    | C40i | 特別の枠の強化 | `config.js` の `upgrades` の `actionChance`・`battleAction`・`handSlot` の行のコメント |
+    | C40j | 札の +◯（`game.cardBonus(card)`・書き換えない・どこにあっても） | `Game.js` の `cardBonus`（枚数は変えないは `upgradeBoosts.js` の `cardBonusOf`） |
+    | C40k | 放つ計算の足し分（`ReleaseBoost`・束の補正の式は1か所・4スートそろい） | `release.js` の先頭・`ReleaseBoost`・`NO_RELEASE_BOOST`・`scaledReleaseBonus`・`bundleBonus`・`computeRelease` |
+    | C40l | ターンの始まりの行動（`advancePhase` の順・行動の数・発動の抽選・保存より前） | `Game.js` の `advancePhase`・`NextPhaseResult` の `battleActions`・`chanceActions` |
+    | C40m | 「この戦闘の間」の足し分（重ねても増えない・`beginUpgradeChoice` で 0・中断データの項目） | `Game.js` の `battleActionBonus`・`beginUpgradeChoice`、`upgradeEffects.js` の `battleActions`（重ねない。タスク16 #57）、`suspendData.js` の `battleActionBonus` |
+    | C40n | 行動のゲージの表示の値 | `Game.js` の `actionUpgradeStatus` |
+    | C40r | 3択の操作（`beginUpgradeChoice`・`chooseUpgrade`・`upgradePreview`・`repairPreview`） | `Game.js` の各メソッド |
+    | C41a | 強化の種類を足すとき | `config.js` の先頭「足すときに書き足す所（強化の種類）」 |
+    | C41b | ルール層の設定・兵士の枠の決まり・新しい枠 | 同「強化の種類」のルール層の設定（「今の6行」は書かない。タスク16 #6） |
+    | C41c | 文字（`UPGRADE_TEXTS`・キーは一致・並べるだけ） | 同「強化の種類」の文字（`upgradeText.js` は T13） |
+    | C41f | 新しい効き方が見た目や攻防に関わるとき | 同「強化の種類」の最後の行 |
+    | C43 | 並びの向き | `piles.js` の `Deck`、`columns.js` の `createColumns` |
+    | C44a | 乱数（`Rng`・`Game` は `rng`・再開のときの作り直し・`Math.random`・日付を読まない） | `rng.js` の `Rng`、`Game.js` の `constructor` と `rng`・`random` のフィールド |
+    | C45 | 操作の結果（何が起きたかを返す・演出はこの結果を見て動く・`MarkReleaseResult`・空振りは `null`） | `planningResults.js` の `PlanningResult`・`ReleaseResult`・`MarkReleaseResult`、`Game.js` の `releaseMarked` |
+    | D7b | 予告の前に `battleTurn` を更新・倒した後は3択の後に次のステージへ（予告の前）・最初はステージ 1 | `Game.js` の `battleTurn`・`advancePhase`・`stageNumber` |
+    | E-L264 | `config.js` の中身 | `config.js` の先頭・`Rules` と各型・`enemies`・`upgrades` の各行のコメント。写しは `debugRules.js` の先頭（L2-3） |
+    | E-L267 | `card.js` | `card.js` の先頭 |
+    | E-L268 | `rng.js` | `rng.js` の先頭と各関数・型 |
+    | E-L270 | `shuffle.js` | `shuffle.js` の先頭 |
+    | E-L271 | `piles.js` | `piles.js` の先頭と `refillEmptyDecks` |
+    | E-L272 | `columns.js` | `columns.js` の先頭 |
+    | E-L273 | `release.js`（束の補正の式は1か所） | `release.js` の先頭 |
+    | E-L274 | `columnMarks.js` | `columnMarks.js` の先頭と手順のブロック |
+    | E-L275 | `Game.js`（状態・操作・問い合わせ・`enterStage`・`spawnEnemy`・敵の仕組みは任せる） | `Game.js` の先頭・各メソッド・各フィールド。「抽選を呼ぶ順・回数は乱数の替え前と同じ」は消す（タスク16 #30） |
+    | E-L321 | `phase.js` | `phase.js` の先頭 |
+    | E-L322 | `hand.js` | `hand.js` の先頭 |
+    | E-L323 | `planningResults.js` | `planningResults.js` の先頭 |
+
+    **発注者に確かめる箇所**: なし。
 
 ### タスク20: 突き合わせ（ルール層の強化・敵の生成と予告・行動の決まり）
 *   **作業内容** :
@@ -1914,6 +1989,7 @@
     *   （タスク実行時に記入）
 
 ## 5. 懸念事項・要確認ポイント
+* **タスク19の目視確認**: T1・T2 の68行は、資料から消した決まり・手順がすべて今のコメントにあった（書き足しなし。`.js` の差分なし）。T3・T6・T7・T11・T13・T14 と複数のタスクにまたがる行（C37b の状態・C37d の `siegePowerOf`・C39d の `MARK_LOOKS`・C39e の `boardFlow.js`・C40g の効き方・C40h の `drawElites` の乱数の順・C41c の `upgradeText.js`）は、それぞれ T1・T2 以外の分の突き合わせのタスクの受け持ち。
 * **タスク17の目視確認**: (1) D7f（#61）の「札」は書かなかった。資料の「それまでは兵器の絵・ゲージ・札は出さない」のうち、絵（`siegeView.js` の `drawSiegeEngine`）とゲージ（`boardView.js` の `topGaugeValues`）は `body.visible` で隠すことを確かめて書いたが、兵器の札は `intentView.js` の `drawEnemyIntent`（要件4のファイル）が `siege !== null` で描き、盤面の `drawBoard` は `siege`（`body` 付き）をそのまま渡すので、`body.visible` が偽の間も札が出る形に見える（攻防の演出 `drawBattleShow` は見えない間 `siege` を null にして出さない）。札の隠し方は要件4の次の作業で確かめる（タスク29へ）。(2) C40h・C9（#58）は承認どおり `release` に書いたが、中の順を実装しているのは `releaseColumn`（`release` と `releaseMarked` の両方が呼ぶ）。「ひとりでに放つ」道（`releaseMarked`）にも同じ順が当たる。(3) #42 は、発注者の了承を得て、既存の行の後ろに括弧で足す形にした（重なりなし）。(4) #38 は既存の「候補の枠…」の行の前に条件の1行だけを足した（文は次の行へ続く）。(5) #43 の `battleTimeline.js` の先頭は、「ここだけにある」の後ろ（句点の前）に括弧を足した。式を1か所に寄せるコードの直しはしていない（完了報告の申し送り）。(6) #57 は書き足しなし（`battleActions` のコメントにもとから）。
 * **タスク15の目視確認**: `TitleScene.js` の `init` に足した「曲はループで流れ、遊び方の画面との行き来では途切れず頭に戻らない」は、同じ `init` の「同じ曲が流れていれば何もしない」の結果に当たるので、言い直しではない（ループで流れる・遊び方の画面との行き来で途切れないは、ほかに無い事実）ので残す（結果の画面から戻るときの文は `ResultScene.js` にあり、重ねていない）。`drawDebugModeLayer` の「`Engine.changeScene` で切り替わるシーンを足すときは `draw` の頭で呼ぶ」は、もとからの「いちばん下に積まれるシーン（`Engine.changeScene` で切り替わるシーン）の `draw` の頭で…呼ぶ」と同じ決まりなので書き足さなかった。`main.js` の先頭に足した3行目は、E-L250 の「書いてはいけないこと」（ルール、描画、シーンの中身）と、E-L469 の「`Sound` は直接書かない」・「日付も `Math.random` も読まない」を1文にまとめた。`suspendStore.js`・`bestStore.js`・`dragScroll.js` の先頭に足した「シーンの補助（`Scene` を継承しない）」は資料の文のまま（3ファイルに `extends Scene` が無いことを確かめた）。要件3に2件（C53b・C47a）を挙げた（C46・D5i・E-L452・E-L464 は値なので書かず、結果の表に理由を書いた）。
 * **タスク13の目視確認**: C41c（`UPGRADE_TEXTS` のキーを `config.upgrades` に一致させる決まり）は `config.js` の手順のブロック（L67）にもとからあるので `upgradeText.js` には書き足さなかった（振り分けの表は `UPGRADE_TEXTS` を移し先に挙げている）。D4d は `ResultModel.bests` の説明に「欄には「デバッグでは記録しません」の1行が出る」を付け足した（出す処理はコードの `placeResultPieces`（`resultLayout.js` L266-268）で、コメントには無い。文字は `RESULT_TEXT.lines.debug`）。E-L413 の「何も import しない」は `howToText.js` のコメントに無かったので先頭に書き足した。`DebugLayout` の型に足した「強化の段は FPS のチェックボックスの上」は `createDebugLayout` の `fpsCheckY` の位置で確かめた。
