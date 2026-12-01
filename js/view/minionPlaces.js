@@ -1,15 +1,10 @@
 /**
- * 責務: 子（次のターンに持ち越す攻撃のユニット）を持つ敵の種類ごとの子の大きさの表を持ち、そこから配置（親の絵の上下の帯・絵の手前に描く範囲・生まれ出る位置）を組み立てる。
- * 親の絵の上下の帯と絵の手前の範囲の作り（createFigureBands。帯で並べる群れの敵も使う）も持つ。状態は持たず、js/looks/battleStageLooks.js だけを import する純粋な表と関数。
+ * 責務: 子（次のターンに持ち越す攻撃のユニット）を持つ敵の種類ごとの見え方（ENEMY_LOOKS の minion）から、配置（親の絵の上下の帯・絵の手前に描く範囲・生まれ出る位置）を組み立てる。
+ * 親の絵の上下の帯と絵の手前の範囲の作り（createFigureBands。帯で並べる群れの敵も使う）も持つ。状態は持たず、js/looks/ だけを import する純粋な関数。
  */
 
 import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
-
-/**
- * 子の大きさの表の行。
- * @typedef {Object} MinionPlaceDef
- * @property {number} size 子の体の大きさ（直径）
- */
+import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
 
 /**
  * 子を持つ敵の種類ごとの配置。
@@ -19,15 +14,6 @@ import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
  * @property {{ x: number, y: number }} front 絵の手前に描く子の範囲（家の足元の y が y 以上・いまの足元の x が x 以上。y は下の帯の上端、x は親の絵の左端）
  * @property {{ x: number, y: number }} hatch 生まれ出る足元の位置（その敵の絵の足元（矩形の下端。持ち上げた絵ではその下端）の中央から少しだけ上）
  */
-
-/**
- * 敵の種類の識別子 → 子の大きさの行（子を持つ敵だけが持つ。`MINION_SKINS` と同じ識別子をそろえる）。試遊で決め直す値。
- * @type {Readonly<Record<string, Readonly<MinionPlaceDef>>>}
- */
-export const MINION_PLACES = Object.freeze({
-  slime: Object.freeze({ size: 24 }),
-  necromancer: Object.freeze({ size: 24 }),
-});
 
 /**
  * 親の絵の上下の帯と、絵の手前に描く範囲。
@@ -68,9 +54,8 @@ export function createFigureBands(typeId, { groundY, fieldH, contactTop, contact
 }
 
 /**
- * 子を持つ敵の種類ごとの配置を作る。帯は親の絵の配置の矩形 `rect` の横の範囲で、
- * 上の帯（奥）は y = groundY − fieldH から contactTop − `BATTLE_STAGE_LOOKS.minion.bandMargin` まで、
- * 下の帯（手前）は y = contactBottom + `bandMargin` から groundY まで。`front` は下の帯の上端と `rect.x`。
+ * 子を持つ敵（見え方の `minion` が null でない敵）の種類ごとの配置を作る。子の大きさは `minion.size`。子の絵 `minion.skin` は `minionSkins.js` の `MINION_SKINS`（`horde` とは別）。
+ * 子は待つ間、親の絵と同じ横の範囲の、当たる高さの上と下の2つの帯に控え、剣の通り道に控えない。`layout.js` が呼ぶ。帯と `front`（親の絵の配置の矩形 `rect` の横の範囲）の作りは `createFigureBands` に任せる。
  * 生まれ出る位置は、その敵の絵の矩形の下端の中央の x（体が縮んでも足元の中央は動かない）と、y = 絵の矩形の下端 − `BATTLE_STAGE_LOOKS.minion.hatchRise`（足元を持ち上げない敵では groundY − `hatchRise`）。
  * @param {Object} params 引数
  * @param {number} params.groundY 地面の下端の y（足元の範囲の下端）
@@ -84,15 +69,15 @@ export function createFigureBands(typeId, { groundY, fieldH, contactTop, contact
 export function createMinionPlaces({ groundY, fieldH, contactTop, contactBottom, figures }) {
   /** @type {Record<string, MinionPlace>} */
   const places = {};
-  for (const typeId of Object.keys(MINION_PLACES)) {
-    const def = MINION_PLACES[typeId];
+  for (const [typeId, look] of Object.entries(ENEMY_LOOKS)) {
+    if (look.minion === null) continue;
     if (!Object.prototype.hasOwnProperty.call(figures, typeId)) {
       throw new Error(`子を持つ敵の絵の行がありません: ${typeId}`);
     }
     const rect = figures[typeId].rect;
     const { bands, front } = createFigureBands(typeId, { groundY, fieldH, contactTop, contactBottom, rect });
     places[typeId] = Object.freeze({
-      size: def.size,
+      size: look.minion.size,
       bands,
       front,
       hatch: Object.freeze({ x: rect.x + rect.w / 2, y: rect.y + rect.h - BATTLE_STAGE_LOOKS.minion.hatchRise }),

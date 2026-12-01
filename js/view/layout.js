@@ -8,7 +8,7 @@ import { bandSlot, campSlot } from './campSlots.js';
 import { createEnemyFigures } from './enemyFigures.js';
 import { createHordePlaces } from './hordePlaces.js';
 import { createSiegePlaces } from './siegePlaces.js';
-import { MINION_PLACES, createFigureBands, createMinionPlaces, isMinionInFront } from './minionPlaces.js';
+import { createFigureBands, createMinionPlaces, isMinionInFront } from './minionPlaces.js';
 import { handSlotRects } from './handLayout.js';
 import { createDefeatLayout } from './defeatLayout.js';
 import { scaledTopLeft } from './figureScale.js';
@@ -648,7 +648,7 @@ function createBattleLayout(width, coinBlockCount) {
    * 群れの敵の兵の群れの並びを求める。i 番目の位置は i だけで決まり、数 count によらない
    * （番号の大きい方から減らせば、残りの位置は動かない）。その敵の群れの足元の範囲の中を、
    * 味方の兵と同じ R2 列（campSlot。乱数なし）でばらけさせる。帯で並べる敵は、親の絵の上下の帯の家（bandSlot。偶数番が上・奇数番が下）。
-   * @param {string} typeId 敵の種類の識別子（`HORDE_PLACES` にあるもの）
+   * @param {string} typeId 敵の種類の識別子（見え方の `horde` を持つもの）
    * @param {number} count 兵の数
    * @returns {Array<{ x: number, footY: number, size: number, front: boolean }>} 番号の順の各兵（x は中心、footY は足元の y、size はその敵の体の大きさ、front は絵の手前に描くか（帯で並べる敵の下の帯の家だけ真）。count が 0 以下なら空）
    * @throws {Error} 表にない識別子のとき
@@ -680,7 +680,7 @@ function createBattleLayout(width, coinBlockCount) {
     contactBottom: troops.contactBottom,
     figures: enemyFigures,
   });
-  for (const typeId of Object.keys(MINION_PLACES)) {
+  for (const typeId of Object.keys(minionPlaces)) {
     const place = minionPlaces[typeId];
     const base = Object.prototype.hasOwnProperty.call(troopsByType, typeId) ? troopsByType[typeId] : troops;
     troopsByType[typeId] = Object.freeze({
@@ -693,7 +693,7 @@ function createBattleLayout(width, coinBlockCount) {
   /**
    * 子を持つ敵の子の並びを求める。i 番目の位置は i だけで決まり、数 count によらない
    * （偶数番は上の帯・奇数番は下の帯の家で、帯の中は味方の兵と同じ R2 列（bandSlot。乱数なし）でばらけさせる）。
-   * @param {string} typeId 敵の種類の識別子（`MINION_PLACES` にあるもの）
+   * @param {string} typeId 敵の種類の識別子（見え方の `minion` を持つもの）
    * @param {number} count 子の数
    * @returns {Array<{ x: number, footY: number, size: number, front: boolean }>} 番号の順の各子（front は絵の手前に描くか。count が 0 以下なら空）
    * @throws {Error} 表にない識別子のとき
