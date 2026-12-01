@@ -37,7 +37,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {import('./stageFx.js').StageFxLook} stage 戦闘の段の揺れ・暗さ・撃つ瞬間の光（読むだけ。毎回同じ入れ物）
  * @property {import('./chargeShow.js').ChargePoseLook} pose 絵の姿勢（ための姿勢に待機の伸び縮みと、へこむ敵（スライム）のへこみを重ねたもの。読むだけ。毎回同じ入れ物）
  * @property {{attack: number, defense: number, heal: number}} troopCounts 攻撃・防御・修理の人数の表示値（人数 + 上振れ）
- * @property {{attack: number, defense: number, heal: number}} troopExtras 攻撃・防御・修理の上振れ（人数の表示値のうち精鋭の上振れの分。表示は後のタスク）
+ * @property {{attack: number, defense: number, heal: number}} troopExtras 攻撃・防御・修理の上振れ（人数の表示値のうち精鋭の上振れの分。表示は人数の右下の「+◯」）
  * @property {number} shieldCount シールドの残りの数（剣が当たった時刻ごとに 1 ずつ減る。シールドを張らない体は 0。数字を出す絵だけが読む）
  * @property {import('./siegeShow.js').SiegeBodyLook|null} siege 攻城兵器の見た目（兵器の HP の表示値・体の見た目・飛ぶ石。兵器がある攻防だけ。ない攻防は null。読むだけ。毎回同じ入れ物）
  * @property {number} castleHp 表示する城の HP

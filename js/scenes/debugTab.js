@@ -40,7 +40,7 @@ export const HP_LOW = 1;
 const STAGE_STEPS = Object.freeze([-5, -1, 1, 5]);
 
 /**
- * 「子スライム +5」ボタン1回で足す子の数。DEBUG タブのボタンで、ルールの値ではない。試遊で決め直す値。
+ * 「子・亡者 +5」ボタン1回で足す子の数。DEBUG タブのボタンで、ルールの値ではない。試遊で決め直す値。
  * @type {number}
  */
 const MINION_STEP = 5;

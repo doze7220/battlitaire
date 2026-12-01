@@ -47,7 +47,7 @@
 * **範囲外の記述でも、移し先が上の12ファイルのどれかになるもの**は、同じ扱いにする（値・大きさは「消すだけ」、決まり・意味・手順は「次の作業で移す」）。ただし、範囲外のファイルに守る側があればそこへ移す（例: 敵の種類を足す手順は `config.js` に書き、そのうち上の12ファイルへの書き足しの行だけを「次の作業で移す」にする）。
 
 ### 要件5: 変えてよいファイルと所
-* 変えてよいのは、`PROJECT_ARCHITECTURE.md`（タスク18・タスク30だけ）と、`js/` の各ファイルの先頭の責務定義・ドキュメントコメント（要件4のファイルを除く）と、本RESだけ。
+* 変えてよいのは、`PROJECT_ARCHITECTURE.md`（タスク18・タスク30・タスク29b（発注者が採った反映）だけ）と、`js/` の各ファイルの先頭の責務定義・ドキュメントコメント（要件4のファイルを除く）と、本RESだけ。
 * `.js` の差分は、コメントの行の追加・書き換えだけ。実行される行・行の並び・空行・字下げ・import の並び・識別子は変えない（コメントのブロックを足すための新しい行の追加はよい）。**`.js` に足すのはコメントの行だけで、空行は足さない**（手順のブロックも、先頭の責務定義のコメントの直後に空行を挟まずに続ける）。既存のコメントの言い回し・並びは、書き足す所の外は変えない。
 * `_doc/`・`_log/` のほかのファイル・`oz/`・`assets/`・`index.html`・`tools/`・`PROJECT_CONSTITUTION.md` は変えない（`tools/makeSounds.mjs` は読むだけ）。
 * 新しい事実・説明を足さない（今の資料にある記述を移す・縮めるだけ）。
@@ -233,7 +233,7 @@
 | C6 | L70 列（本数は設定値・下から順・空いた列には何でも・ちょうど1つ下か一周・スートを問わない・長さに上限なし） | ソースへ移す（`js/rules/columns.js`） | T2 | |
 | C7 | L71 手札（枠の数 = `handSize` + 取った手札の枠・`growHand`・`shrinkHand`（外した枠の札は捨て札の後ろへ）・行動1つで入れ・置く・束には入らない・フェーズをまたいで残る） | ソースへ移す（`js/rules/hand.js`・`Game.js` の `hand`） | T2 | |
 | C8a | L72 スート・ゲージの識別子と画面の名前の対応（`sword`＝剣・`shield`＝盾・`potion`＝ハンマー・`muscle`＝金貨、ゲージ `attack`・`defense`・`heal`＝修理・`muscle`＝金貨、`phase` は画面では「ターン」「TURN」） | 3章（ソースに置き場のないプロジェクト全体の約束）。「旧・薬」「旧・力こぶ」は経緯として消す | T18 | |
-| C8b | L72「出来事の `heal` は画面では『修理』（結果の記録には修理の合計を持たない）。敵の回復（`enemyHeal`）は画面でも『回復』」 | ソースへ移す（`js/rules/battle.js` の出来事の型） | T6 | |
+| C8b | L72「出来事の `heal` は画面では『修理』（結果の記録には修理の合計を持たない）。敵の回復（`enemyHeal`）は画面でも『回復』」 | ソースへ移す（`js/rules/battle.js` の出来事の型） | T6 | タスク29b #1: 書く（`PROJECT_ARCHITECTURE.md` 3章の対応の行） |
 | C8c | L72「最上部と始まりの演出に出す TURN の番号は通しの `phase` ではなく `battleTurn`（結果の画面の『総ターン数』（`phases`）と、フェーズの始まりを出したかの印（`boardFlow.js` の `introPhase`）は通しの `phase`）」 | ソースへ移す（`js/rules/Game.js` の `phase`・`battleTurn`。`introPhase` は `js/scenes/boardFlow.js`） | T2・T14 | |
 | C8d | L72「以下のルール層の説明は識別子の側の呼び名で書く」 | 3章（C8a の行に含める） | T18 | |
 | C9 | L73 ゲージ（4つ・攻撃・防御・回復はフェーズの終わりに0・力こぶだけ持ち越す・4スートそろいの加算（`allSuitsBonus` + 足し分・1回の放つで1度）・ターンの頭の自動兵士（`turnGainsOf`・`Game.advancePhase`）・ゲージは兵のポイントの合計（人数 + 上振れ。`Game.release`。金貨・自動兵士は精鋭にならない）・`game.elites` もフェーズの終わりに0） | ソースへ移す（`js/rules/phase.js`・`release.js`・`Game.js` の `advancePhase`・`release`） | T2 | タスク16 #58: 書いた（C40h と同じ。`Game.js` の `release`） |
@@ -421,7 +421,7 @@
 | D7c | L224 兵器を数えるのは予告と決まりの状態の後・中断データの保存の4か所・自動兵士の量・行動回数の足し | 重複（C37c・C49b・C9・C40l）。消す | T18 | |
 | D7d | L224 ステージの始まり（新しい敵が右の画面の外から入る・STAGE のロゴと番号（数字の絵）・敵の名前（文字）・約 1500ms・戦闘の曲も同時・終わるまでタップを無視・入る前の敵は描かない）→ フェーズの始まり（TURN のロゴ・戦闘のターンの番号・予告の文字・数え下ろし・約 1000ms・タップを無視） | ソースへ移す（段階は `js/scenes/boardFlow.js`（T14）、見た目は `js/view/bannerView.js`（T11）、長さは `js/anim/bannerConfig.js`・入りは `js/anim/enemyEntrance.js`（T8））。予告の文字の例（「攻撃 3 ／ 防御 2」など）は要件4（消すだけ） | T14・T11・T8 | |
 | D7e | L224 フェーズの始まり（TURN の表示と同時）に自動兵士が陣地の家へ現れる（`autoTroopAppearMs` かけて濃くなる）・現れるまで人数の表示は「ルール層の値 − 自動兵士の量」 | ソースへ移す（`js/anim/campTroops.js` の `appear`・`releaseShow.js` の `landAuto`（T8）・`BoardScene.js`（T14）） | T8・T14 | |
-| D7f | L224 兵器が出たターンの兵器もフェーズの始まりと同時に上から落ちて現れる（`siegeArrival.js`。それまでは兵器の絵・ゲージ・札は出さない） | ソースへ移す（`js/anim/siegeArrival.js`） | T8 | タスク16 #61: 書いた（`boardView.js` の `topGaugeValues`・`siegeView.js` の `drawSiegeEngine`。札は書かず（RES 5章）） |
+| D7f | L224 兵器が出たターンの兵器もフェーズの始まりと同時に上から落ちて現れる（`siegeArrival.js`。それまでは兵器の絵・ゲージ・札は出さない） | ソースへ移す（`js/anim/siegeArrival.js`） | T8 | タスク16 #61: 書いた（`boardView.js` の `topGaugeValues`・`siegeView.js` の `drawSiegeEngine`。札は書かず（RES 5章））；タスク29b #8: 申し送り |
 | D7g | L224 再開した盤面（戦闘のターンが 2 以上：ステージの始まりを出さず・敵は初めから立つ・待ちの間は合図も曲もなく盤面もメニューも触れない・待ちの後に曲と TURN を同時に。1 ならふつう）・再開の `init` では保存も消去もしない・3択の段階なら `update` の頭ですぐ同じ候補の3択を積む（合図を出さない・メニューを開けない・タップを受けない） | ソースへ移す（`boardFlow.js` の `resumeFrom`・`BoardScene.js`） | T14 | |
 | D7h | L224 敵の次の行動の予告はいつも札で出す・巨人は数え下ろし | 要件4（消すだけ） | T18 | |
 | D8a | L225「段取り中: 入力をシーンが受け、当たりを `view` の配置で調べ、ルール層の操作を呼び、結果を `anim` に渡す」 | 重複（`PROJECT_CONSTITUTION.md` 3章・D13b）。消す | T18 | |
@@ -500,7 +500,7 @@
 | E-L266 | `js/rules/debugRules.js` | ソースへ移す（同上） | T7 | |
 | E-L267 | `js/rules/card.js` | ソースへ移す（同上） | T2 | |
 | E-L268 | `js/rules/rng.js` | ソースへ移す（同上） | T2 | |
-| E-L269 | `js/rules/suspendData.js`（「版 11 のデータは捨てられる」「このとき版を 10 に上げた」「版 11 で足した」「版 12 で足した」は経緯として消す） | ソースへ移す（同上） | T7 | |
+| E-L269 | `js/rules/suspendData.js`（「版 11 のデータは捨てられる」「このとき版を 10 に上げた」「版 11 で足した」「版 12 で足した」は経緯として消す） | ソースへ移す（同上） | T7 | タスク29b #2: 書く（`Game.js` の先頭） |
 | E-L270 | `js/rules/shuffle.js` | ソースへ移す（同上） | T2 | |
 | E-L271 | `js/rules/piles.js` | ソースへ移す（同上） | T2 | |
 | E-L272 | `js/rules/columns.js` | ソースへ移す（同上） | T2 | |
@@ -541,7 +541,7 @@
 | E-L315 | `js/rules/enemyIntent.js`（「新規の `stockedIntent`」の「新規の」は経緯として除く） | ソースへ移す（同上） | T4 | |
 | E-L316 | `js/rules/enemyRage.js` | ソースへ移す（同上） | T4 | |
 | E-L317 | `js/rules/debugIntents.js`（末尾「新しい決まりを足すときの DEBUG の指定はこの表の1行」は C38o） | ソースへ移す（同上） | T7 | |
-| E-L318 | `js/rules/debugControls.js`（「DEBUG タブから `boardDebug.js` 経由でだけ呼ばれる」を含む） | ソースへ移す（同上） | T7 | |
+| E-L318 | `js/rules/debugControls.js`（「DEBUG タブから `boardDebug.js` 経由でだけ呼ばれる」を含む） | ソースへ移す（同上） | T7 | タスク29b #3: 消す |
 | E-L319 | `js/rules/cardBurn.js` | ソースへ移す（同上） | T4 | |
 | E-L320 | `js/rules/battle.js` | ソースへ移す（同上） | T6 | |
 | E-L321 | `js/rules/phase.js` | ソースへ移す（同上） | T2 | |
@@ -586,7 +586,7 @@
 | E-L360 | `js/anim/burnTrack.js` | ソースへ移す（同上） | T10 | |
 | E-L361 | `js/anim/hpTrack.js` | ソースへ移す（同上） | T9 | |
 | E-L362 | `js/anim/battleTimeline.js`（末尾の式のずれは C37g。T10 が要件3として挙げるので T9 は扱わない） | ソースへ移す（同上） | T9 | |
-| E-L363 | `js/anim/battleDirector.js` | ソースへ移す（同上） | T9 | |
+| E-L363 | `js/anim/battleDirector.js` | ソースへ移す（同上） | T9 | タスク29b #4: 直す（`BattleLook.troopExtras` のコメント） |
 | E-L364 | `js/anim/pointMatch.js` | ソースへ移す（同上） | T9 | |
 | E-L365 | `js/anim/impactLog.js` | ソースへ移す（同上） | T9 | |
 | E-L366 | `js/anim/hitStop.js` | ソースへ移す（同上） | T10 | |
@@ -665,7 +665,7 @@
 | E-L439 | `js/view/handView.js` | ソースへ移す（同上） | T11 | |
 | E-L440 | `js/view/handLayout.js` | ソースへ移す（同上） | T11 | |
 | E-L441 | `js/scenes/BoardScene.js` | ソースへ移す（同上） | T14 | |
-| E-L442 | `js/scenes/BattleShowScene.js` | ソースへ移す（同上） | T14 | |
+| E-L442 | `js/scenes/BattleShowScene.js` | ソースへ移す（同上） | T14 | タスク29b #5: 変えない |
 | E-L443 | `js/scenes/rageMarkPick.js` | ソースへ移す（同上） | T14 | |
 | E-L444 | `js/scenes/TitleScene.js` | ソースへ移す（同上） | T15 | |
 | E-L445 | `js/scenes/HowToScene.js` | ソースへ移す（同上） | T15 | |
@@ -674,7 +674,7 @@
 | E-L448 | `js/scenes/upgradeTab.js` | ソースへ移す（同上） | T15 | |
 | E-L449 | `js/scenes/menuTabs.js`（「DEBUG タブは呼ぶ側が一覧の後ろに足す（このファイルは変えない）」） | ソースへ移す（同上）。「DEBUG タブは呼ぶ側が一覧の後ろに足す」は手順のブロックにせず、`createMenuTabs` のドキュメントコメントに書く | T15 | |
 | E-L450 | `js/scenes/debugModeLayer.js` | ソースへ移す（同上） | T15 | |
-| E-L451 | `js/scenes/debugTab.js`（`TROOP_SLIDER`・`TURN_SLIDER` を見直す決まり・`Engine.fpsVisible`・`fpsPosition` への代入はチェックボックスの `write` の中だけ） | ソースへ移す（同上） | T15 | |
+| E-L451 | `js/scenes/debugTab.js`（`TROOP_SLIDER`・`TURN_SLIDER` を見直す決まり・`Engine.fpsVisible`・`fpsPosition` への代入はチェックボックスの `write` の中だけ） | ソースへ移す（同上） | T15 | タスク29b #6: 直す |
 | E-L452 | `js/scenes/debugRuleSliders.js` | ソースへ移す（同上） | T15 | |
 | E-L453 | `js/scenes/boardDebug.js` | ソースへ移す（同上） | T15 | |
 | E-L454 | `js/scenes/settingsStore.js` | ソースへ移す（同上）＋ 2章（保存の持ち主） | T15 | |
@@ -688,7 +688,7 @@
 | E-L462 | `js/scenes/dragScroll.js` | ソースへ移す（同上） | T15 | |
 | E-L463 | `js/scenes/dateSeed.js` | ソースへ移す（同上）＋ 2章（日付の持ち主） | T14 | |
 | E-L464 | `js/audio/soundConfig.js`（「`turnEnd` の名前はなくなった」は経緯。「`ready`・`battleStart` は今はどちらも仮に `turnEnd.wav`」は今の事実） | ソースへ移す（同上） | T15 | |
-| E-L465 | `tools/makeSounds.mjs` | `tools/makeSounds.mjs` の先頭に同じ中身があれば消すだけ（このファイルは変えない。違えば要件3） | T15 | |
+| E-L465 | `tools/makeSounds.mjs` | `tools/makeSounds.mjs` の先頭に同じ中身があれば消すだけ（このファイルは変えない。違えば要件3） | T15 | タスク29b #7: 消す |
 | E-L466 | `js/scenes/bgmCues.js` | ソースへ移す（同上）＋ 2章（音の持ち主） | T14 | |
 | E13 | L468 見出し「土台から残したファイル」 | 移さずに消す | T18 | |
 | E-L469 | `js/main.js`（起動の手順・シーンを作る関数と渡し合い・`createResult`・`createBoard`・`createResumedBoard`・`createDebugBoard`・`createDebugMenu`・写し `debugRules`・最初のシーン・レイヤー・`virtualPad`・`debug`・`fpsVisible`） | ソースへ移す（`js/main.js` の先頭・各関数・`config`） | T15 | |
@@ -885,6 +885,12 @@
         *   本RES : 更新（タスク29の欄。`.js` は変えない）
     *   **作業内容** :
         *   振り分けの表でタスク欄に `T29` がある行（「要件4（次の作業で移す）」）と、タスク1〜15の欄で要件4として挙がった箇所を、タスク29の欄に表 `| 振り分けの表の行 | 資料の今の文 | 次の作業で移す（移し先の見当） |` で挙げる（座標・大きさの値そのものは挙げない）。資料の今の文は `git show d5dd8cc:PROJECT_ARCHITECTURE.md` で読む。現場設計が次の作業の REQ に書き写す。
+*   [x] タスク29b（追加）: 突き合わせで挙がった確かめる箇所の反映
+    *   **対象ファイル** :
+        *   `./PROJECT_ARCHITECTURE.md`・`js/rules/Game.js`・`js/anim/battleDirector.js`・`js/scenes/debugTab.js` : 更新（1行の書き足し・書き換えだけ）
+        *   本RES : 更新（タスク29bの欄・振り分けの表の採否列・5章）
+    *   **作業内容** :
+        *   突き合わせ（タスク19〜29）で挙がった確かめる箇所8件の発注者の採否のとおりに反映する（「書く」「直す」の4件だけ。実行される行は変えない）。
 *   [ ] タスク30: 参照の整合と大きさの記録（固定タスク。最後）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` : 更新（参照先の名前を合わせる場合だけ）
@@ -2623,11 +2629,42 @@
     **修正（2回目）**: 表の「資料の今の文」を `git show d5dd8cc:PROJECT_ARCHITECTURE.md` の元の行と1つずつ照らして直した。(1) C38i2（L140）の引用から「猪の親子は `bands: true` で `area: null`、親の絵の上下の帯に並べる」を外して「…」にし、「高さ `area.h` は任意」の後の句も「…」にした。(2) 文の途中を省いた所に「…」を入れた: C38e（L132。`hordeCharge`・`swordsReturn` の「今は〜」の句、`ENEMY_PACES` の標準・オーガの名前）・C38f（L133。`lift` の「ふつうは 0」、「大きさ・並ぶ場所は」）・C38j2（L145。「子は絵の足元から生まれる」、子のスプライトの文）・C38k2（L150・L151。スプライトの文、ネクロマンサーの「亡者」・`true` の例。L150 の省いていたファイル名と `MINION_PLACES` の括弧は元の文のとおりに戻し、「亡者」は特定の敵の値なので外した）・C38m2（L161。`SIEGE_SHOW` の括弧）・B30d（L59。`front` の座標）・D10g（L227。`DASH_STYLES` の後の句）・E-L342（L342。`ENEMY_PACES` の括弧の中）・E-L382（L382。`enemyHealText` の括弧）。(3) 元の文と言い方が違っていた B30r（L59）と B30f（L382）の引用を元の文の形に直した。(4) 作業内容の2つめの箇条の括弧を「要件4のファイルは変えていない。D7f の確かめで `intentView.js:479` だけを開いた」にした。読み直して、表に座標・大きさ・敵ごとの値が残っていないことを確かめた。追って、(5) どの敵がどの見せ方・値を持つかを示す敵の名前も引用から外して「…」にした（D10g の「狼の群れ」（`hordeCharge` を持つ敵）、B30r・B30f・E-L386 の「猪の親子のうり坊」（帯で並ぶ群れ）、B30r の「子スライム・亡者」（帯に控える子）、E-L425 の「スライム」（体が縮む敵））。各行の頭の「猪の親子」「ゴーレム」などは元の資料の手順の項目の呼び名で引用ではなく、C38k2 の移し先の「亡者」は `config.js` のブロックの行の呼び名なので残した。(6) 文の始め・終わりを省いた引用にも、省いた側に「…」を付け、全部の行でそろえた（B30p・B30f・C38c2・C38i2・C38j2・C38k2・C38l2・D10g・E-L344・E-L382・E-L384・E-L386・E-L389・E-L392・E-L425。C38j2 の L144・C38k2 の L151 の頭の `enemyShows.js` の、E-L344 の L363 の文は元の文のとおりに戻した）。5章のタスク29の項目は変える所がなかった。`.js` は変えていない。
     **修正（3回目）**: E-L342 の2つめの引用に、省いていた「（行き・戻りの長さと跳ね・進み方）」を元の L342 のとおりに戻した（敵ごとの値ではない）。B30b の引用の『』を元の L59 と同じ「」に戻した。C38m2 の行の頭から「侵略軍。」を外した（元の見出し L158 に侵略軍の名前は無い）。C38j2 の「`ENEMY_SHOWS` の行の `swordsReturn`（必須の列）は `false`…」は、子を持つ敵を足すときの手順の値（その種類の敵に共通の決まり）で、特定の敵の値ではないので残した。C38k2 の『ネクロマンサーは `true`』は特定の敵の例なので外した。表の引用を「…」で区切った各片が元の文にそのままあることを、元の文と1つずつ照らして確かめた（違いは、元の L132・L133 の太字の印 `**` を引用に写していないことだけ）。`.js` は変えていない。
 
+### タスク29b（追加）: 突き合わせで挙がった確かめる箇所の反映
+*   **作業内容** :
+    *   発注者に確かめる箇所（タスク21・23・27・28・29の欄）の8件を、次の表にまとめて見せた。
+
+    | # | 箇所 | 中身 | 推奨 |
+    | --- | --- | --- | --- |
+    | 1 | C8b | 資料の「出来事の `heal` は画面では『修理』」の対応が、ソースにも新しい資料にも無い（新しい資料の3章は「ゲージ `heal`＝修理」だけ）。 | **書く**：新しい資料の3章の対応の行を「ゲージ・出来事の `heal`＝修理」にする |
+    | 2 | E-L269 | 資料の「`Game.js` は中断データのファイル（`suspendData.js`）を import しない」。事実は正しいが、ソースのどこにも書いていない（守る側は `Game.js`）。 | **書く**：`Game.js` の先頭のコメントに「`suspendData.js` は import しない」を足す（先頭の責務定義が3行を超えるならクラスのコメントへ） |
+    | 3 | E-L318 | 資料の「HP・攻撃・防御を決める DEBUG の操作は1体のポイントの倍数に合わせる」。実際は攻撃・防御だけで、HP の操作は倍数に合わせない（コードと食い違う）。攻撃・防御の分は `planChosenIntent` の側に書いてある。 | **消す** |
+    | 4 | `troopExtras`（タスク23） | 既存のコメント `battleDirector.js` の `BattleLook.troopExtras` が「表示は後のタスク」のまま。実際はもう「+◯」として表示している（予定の言い回しが古くなっている）。 | **直す**：「表示は後のタスク」を「表示は人数の右下の「+◯」」にする |
+    | 5 | E-L442 | 既存のコメント `BattleShowScene.init` の「群れの敵の配置は `troopsFor` で引く」。誤りではないが、子を持つ敵・ふつうの敵の場合に触れていない。 | **変えない** |
+    | 6 | E-L451 | 既存のコメント `debugTab.js` の `MINION_STEP` が「『子スライム +5』ボタン」のまま。実際のボタンの文字は「子・亡者 +5」。 | **直す**：「子スライム +5」を「子・亡者 +5」にする |
+    | 7 | E-L465 | 資料の「効果音の合成ツールは `win`・`lose` 以外を作る」。実際は `start`・巨人やドラゴンの攻撃音なども作らない（ツールの先頭のコメントは正しい）。 | **消す** |
+    | 8 | D7f | 資料の「兵器が落ちて現れるまでは、兵器の絵・ゲージ・**札**は出さない」。絵とゲージは隠しているが、**札（予告）は現れる前から出ている**ように見える（コードの食い違い）。 | **申し送り**：「札も隠す」が仕様なら、コードの直しが要るので次の作業へ回す（今回はコードを変えない） |
+
+    **発注者の採否: 全件 推奨どおり（2026-12-01）**
+
+    **反映**:
+    *   #1 C8b（書く）: `PROJECT_ARCHITECTURE.md` の3章の対応の行の「ゲージ `heal`＝修理」を「ゲージ・出来事の `heal`＝修理」にした（ほかの行は変えていない）。
+    *   #2 E-L269（書く）: `js/rules/Game.js` の先頭の責務定義は2行なので、その末尾に「`suspendData.js` は import しない。」を足した。
+    *   #3 E-L318・#7 E-L465（消す）・#5 E-L442（変えない）: 何もしない（資料に書かないだけ）。
+    *   #4 `troopExtras`（直す）: `js/anim/battleDirector.js` の `BattleLook.troopExtras` のコメントの「表示は後のタスク」を「表示は人数の右下の「+◯」」にした。振り分けの表では E-L363 の行に記した。
+    *   #6 E-L451（直す）: `js/scenes/debugTab.js` の `MINION_STEP` のコメントの「子スライム +5」を「子・亡者 +5」にした。
+    *   #8 D7f（申し送り）: 兵器の札を現れる前から出している件。「札も隠す」が仕様ならコードの直し（`intentView.js` ほか）が要るので次の作業へ回す。今回はコードを変えていない。
+
+    **修正**: 監査の指摘で、振り分けの表の採否列に書いた先を足し、2章の要件5にタスク29bを足し、5章に申し送り2件を足した（RES のみ）。
+    **構文チェック**: `node --input-type=module --check` で `Game.js`・`battleDirector.js`・`debugTab.js` とも通った。
+    **差分の行数**: `git diff --numstat` は `PROJECT_ARCHITECTURE.md` 1/1、`js/anim/battleDirector.js` 1/1、`js/rules/Game.js` 1/1、`js/scenes/debugTab.js` 1/1（追加/削除。本RESを除く）。
+    **資料の文字数**（Python の `len`）: 4,292 字（5,000字以内）。3章の対応の行は221字（300字以内）。
+
 ### タスク30: 参照の整合と大きさの記録
 *   **作業内容** :
     *   （タスク実行時に記入）
 
 ## 5. 懸念事項・要確認ポイント
+* **タスク29bの目視確認**: 発注者が全件推奨どおりと答えたので、「書く」「直す」の4件（C8b・E-L269・`troopExtras`・E-L451）だけを反映した。`Game.js` の先頭の責務定義は2行だったので、末尾に1文を足した（3行以内）。コメントと資料の1行の書き足し・書き換えで、実行される行は変えていない。D7f の兵器の札は申し送り（コードは変えていない）。申し送り（今回は変えない）: (a) `js/view/debugLayout.js:83` のコメントが「`enemyMinionButtons`（子スライム +5・子スライムを 0 にする…）」のままで、ボタンの文字「子・亡者 +5」「子・亡者を 0 にする」と食い違う。(b) `js/rules/battle.js:17` の `heal` の説明が「回復ゲージの値」で、3章の約束（`heal`＝修理）の呼び名とずれる。
 * **タスク29の目視確認**: 表は振り分けの表の `T29` の行と、タスク1〜28の欄で要件4として挙がった箇所を集め、タスク25の最終の扱い（B30h の小数第1位・B30l の「行は帯のすぐ下から」は消すだけ）・タスク24の E-L343（消すだけ）・タスク25の B30y（書き足した）に従って入れなかった（4章のタスク29の欄「含めなかったもの」）。敵の種類を足す手順（C38c2・C38e・C38f・C38i2・C38j2・C38k2・C38l2・C38m2）は、書き足す先が `config.js` のブロック、足す行が要件4のファイル（`enemyShows.js` ほか）への書き足しなので、次の作業でこれらのファイルがまとまった後に `config.js` の手順のブロックへ足す。C38n2 は `columnMarks.js` のブロックへ。E-L344 の `ENEMY_ATTACK_SE` の「引き方は同じ」は `soundCues.js`（L149）に、C35h の `keep` は `troopRoster.js` の `chargePoints` に、もとからある。D7f の兵器の札は要件3として発注者に確かめる箇所に1件挙げた（`boardView.js:92` の `topGaugeValues` は `body.visible` を見るが、札を描く `battleStageView.js:64` → `intentView.js:479` は `siege !== null` だけで描く。`boardView.js:70-73` の `siegeValues` は兵器がある限り null でない。札も隠すならコードの直しが要る＝今回はしない・申し送り／札は出してよいなら資料の文の「札」を外したと記録する）。`.js` の差分なし。開発資料の更新予定はなし。
 * **タスク28の目視確認**: T15 の51行は、E-L451 の `MINION_STEP` と E-L465 を除き、今のコメントにあった（書き足しなし。`.js` の差分なし）。食い違いは2件。`debugTab.js` の `MINION_STEP`（L43）の既存のコメントは「「子スライム +5」ボタン1回で足す子の数」で、ボタンの文字「子・亡者 +5」（`debugTab.js:200`・`debugText.js:264-269`）と元の資料 L451 と食い違う（直す案／変えない案）。元の資料 L465 の「`win`・`lose` を除いたものを合成」は、`tools/makeSounds.mjs` の `RECIPES`（L192-224。`start`・`giantAttack`・`dragonClaw`・`dragonBreath` なども作らない）と食い違う。先頭のコメント（L2「`win`・`lose`・`start` などの mp3 は作らない」）はコードと合う（消す案。コメントは変えない）。既存のコメントはどちらも変えず、要件3としてタスク28の欄の「発注者に確かめる箇所」に挙げた。前のタスク15の欄を写さず、各ファイルを開いて行を確かめ直した（行番号は今のファイルのもの）。C47a の「低い点も更新しない」は #60 で `bestScores.js` の `updateBestScores` に、C53b の「はじめる」の文は #53 で `TitleScene.js` の `startGame` に、D5l の戦闘の記録の句は #42 で `debugControls.js`（`:64`・`:82`）に書いてある（一部はタスク17 で書いたもの。行の頭は「もとから（一部はタスク17 #60／#53／#42 で書いた）」で、「もとから」に数えている）。D2d のページ数（`HOW_TO_PAGES` の長さ）、D3 の「設定」タブの部品（`buildSettingsTab`）・「クレジット」タブの中身（`CREDIT_LINES`）、D4b の「`Engine.debug` を読むのは…だけ」（`grep` で確かめたコードの事実）、E-L449 の「各タブの部品（スライダー・選択肢の列・文字の表示・スクロールする領域）」は、コードにだけあり、コードを読めば分かることとして書き足していない（判断）。値（`version` の 1・720×1280・「110 個」・「26 個」・音量の初期値・スライダーの範囲・文字の例・`SOUND_FILES` の mp3 と wav の別）・経緯（`turnEnd` の名前がなくなった）・予定（「試遊で決め直す値」）は書いていない。`debugTab.js` の `TROOP_SLIDER`・`TURN_SLIDER` の「`config.js` の値を変えたら見直す」は、開いて確かめた。`Engine.debug` を読む所・`Engine.fpsVisible`・`Engine.fpsPosition` への代入の場所・`Storage.set` の呼び出しは、`grep` でコードと合うことを確かめた。要件3に挙げる箇所は E-L451 の `MINION_STEP` のコメントと E-L465 の資料の記述の2件。要件4の「次の作業で移す」・開発資料の更新予定は、なし。
 * **タスク27の目視確認**: T14 の47行は、今のコメントにすべてあった（書き足しなし。`.js` の差分なし）。要件3に1件（E-L442 の「群れの敵の配置は `troopsFor` で引く」。`BattleShowScene.js` の `init` の既存のコメントで、タスク14（c131b5b）で資料の文を写して足したもの。`troopsFor` は群れの敵には専用の配置を返す（`layout.js:668-681`）ので誤りではなく、子を持つ敵（`layout.js:744-751`）・標準の敵（`troops`）の場合に触れていないだけ。「変えない」案を並べた。既存のコメントは変えていない）を挙げた。D11e の「（倒したときは消さない）」は、消す条件を「負けの結果が出ていれば」だけと書いてある `update` のコメントで足りると読み、否定の文は書き足していない（タスク21の C53a と同じ扱い）。D9c の「印のないターンは通らない」も、`update`（5）が印が残っているときだけ `'mark'` を返す書き方で足りると読んだ。E-L441 の「兵器の値」は `siegeArrival.look(engine, pending)` の `engine`（`game.siegeEngine()`）で渡る形で、`BoardScene.js` の `draw` には「`siegeArrival.look` を渡す」とだけある。ただし E-L455 の `BATTLE_CUE_SE` の `strikeBlock`・`strikeCastle`・`siegeHit`・`siegeFire`、`HIT_CUE_TYPES` に `siegeHit` を含むこと、D6d の「敵によらない」、D7d の `drawBanner` の引数は、コードにだけあり、コードを読めば分かることとして書き足していない（判断）。`bgmCues.js` の先頭は「はじめる」と HP が 0 になった瞬間に止めると書き、「再開」でも止めることは `stopTitleBgm` の文にある（食い違いではなく、先頭の列挙が短い）。
