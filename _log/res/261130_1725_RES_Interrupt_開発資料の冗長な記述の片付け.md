@@ -838,7 +838,7 @@
         *   本RES : 更新（タスク21の欄）
     *   **作業内容** :
         *   振り分けの表でタスク欄に `T6`・`T7` がある「ソースへ移す」の行について、タスク19と同じ表をタスク21の欄に書き、コメントにない行は書き足して構文チェックを行う。
-*   [ ] タスク22: 突き合わせ（固定タスク。演出の盤面・放つ・合図・待機・3択・内訳。対応するタスク: タスク8）
+*   [x] タスク22: 突き合わせ（固定タスク。演出の盤面・放つ・合図・待機・3択・内訳。対応するタスク: タスク8）
     *   **対象ファイル** :
         *   タスク8の対象ファイルのうち、コメントにない行が見つかったファイル : 更新（コメントだけ）
         *   本RES : 更新（タスク22の欄）
@@ -2110,7 +2110,57 @@
 
 ### タスク22: 突き合わせ（演出の盤面・放つ・合図・待機・3択・内訳）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `git show d5dd8cc:PROJECT_ARCHITECTURE.md` の L59・L60・L125・L169・L186・L224・L225・L228・L324〜L339・L350・L371〜L377 を読み直し、振り分けの表で `T8` がある行（B30v・B31c・C37f・C39f・C40q・D7d・D7e・D7f・D8b〜D8d・D8g・D8i・D11b・D11c・E-L324〜E-L339・E-L350・E-L371〜E-L377）の一つずつについて、今の `js/anim/` の `animConfig.js`・`easing.js`・`bannerConfig.js`・`bannerShow.js`・`enemyEntrance.js`・`cardTween.js`・`deckFlip.js`・`gaugeCount.js`・`columnSettle.js`・`planningMotion.js`・`boardAnimator.js`・`orbTrack.js`・`allSuitsTrack.js`・`campTroops.js`・`releaseShow.js`・`markCallShow.js`・`siegeArrival.js`・`upgradeChoiceConfig.js`・`upgradeChoiceShow.js`・`troopBreath.js`・`enemyIdle.js`・`rageMarkPulse.js`・`defeatTallyConfig.js`・`defeatTally.js` の24ファイルを開いて確かめた（前のタスクの欄の記載を写さず、元の文の事実ごとに今のコメントの行を見た）。呼び側・守る側として `BoardScene.js`・`BattleShowScene.js`・`UpgradeChoiceScene.js`・`boardDebug.js`・`troopRoster.js`・`troopSwarm.js`・`troopMotion.js`・`battleDirector.js`・`battleAnimConfig.js`・`enemyShows.js`・`js/view/boardView.js`・`siegeView.js`・`troopView.js`・`enemyView.js`・`troopCountView.js`・`js/rules/release.js` も開いて確かめた。
+    *   コメントにない行は1か所見つかり、元の文のとおり書き足した（コメントの行の追加だけ。空行の追加なし）: `campTroops.js` の `CampTroops.setCount` に「DEBUG タブ用。」（E-L337 の「（`setCount`。DEBUG タブ用）」。`campTroops.js` の `setCount`・`releaseShow.js` の `setCampCount` のコメントに無く、`boardDebug.js` の `setTroops` は呼ぶ側で「DEBUG タブ用」とは書いていない）。前のタスク8の欄には E-L337 の `setCount` が「もとから」とあったが、「DEBUG タブ用」は無かったので足した。
+    *   `git diff --numstat -- js/`: `campTroops.js` 1/0（追加/削除。合計は追加 1 行・削除 0 行）。実行される行・空行は変えていない。構文チェック: `node --input-type=module --check < js/anim/campTroops.js` は成功。
+    *   **修正（diff 監査）**: D8i の行の「待つ間は裏のまま」は `deckFlip.js` のコメントになく（コードだけ）、`planningMotion.js` L134 の行コメントにあるので、置き場をそちらに直した（RES だけ。`.js` は変えていない）。
+    *   「タスク16で消すと採った」もの（#48 の E-L331 `gaugeCount.js` の「`releaseShow.js` から使う」、#49 の D8c の金貨のゲージの表示値）は書いていない・「ある」とも数えていない（下の表では「消す」と書いた）。値（周期 1200ms・幅 ±12%・約 1500ms・約 1000ms・約 0.4 秒・約 0.9 秒・約 600ms・最大 +6 など）・要件4の範囲（予告の文字の例・式の文字・位置・大きさ）は書いていない・「ある」とも数えていない。複数のタスクの行は T8 の分と、元の文の事実の守る側のコメントを開いて確かめた（下の表）。
+
+    | 振り分けの表の行 | 資料の今の文の要約 | 今ある所（`ファイル` の `関数`／`型`／先頭） |
+    | --- | --- | --- |
+    | B30v（現れる動き） | 兵器は、ターンの始まりに上から落ちて現れる（`siegeArrival.js`） | `siegeArrival.js` の先頭（ターンの始まりに攻城兵器が上から落ちて現れる動きの時計・見た目）・`SiegeArrival`・`look`（出たターンでフェーズの始まりをまだ出していない間は見えない）。描く順（敵の絵の後・手前の兵の前・兵器がなければ出さない）は T12 の行で、`siegeView.js` の `drawSiegeEngine`（`siege` が null なら何もしない）にもある |
+    | B31c | 怒りマークの脈打ち（`rageMarkPulse.js` の式・段取りの間は `EnemyIdle` の時計・攻防の演出の間は演出の時計（ヒットストップで止まる）） | `rageMarkPulse.js` の先頭・`RAGE_MARK_PULSE`・`rageMarkScale`（式・周期 0 以下なら 1）、`enemyIdle.js` の先頭（怒りマークの脈打ちの倍率を自分の時計から書く）・`EnemyIdleLook.markScale`・`update`、`battleDirector.js` の `BattleLook.markScale`（演出の時計から求める・ヒットストップの間は時計と一緒に止まる。T9 のファイル） |
+    | C37f（`siegeArrival.js`） | `SiegeArrival`（時計は `BoardScene` が持つ）・ターンの始まりに上から落ちて現れる | `siegeArrival.js` の `SiegeArrival`（「`BoardScene` が持つ」）・先頭・`start`・`look`。`siegeShow.js` 側は T10 |
+    | C39f（`markCallShow.js`） | 「混乱！」（`MarkCallShow`。時間は `animConfig.js`） | `markCallShow.js` の先頭・`MarkCallShow`・`look`（時間は `ANIM_TIMING` を読む）、`animConfig.js` の先頭・`AnimTiming` の `markCall*`。渦巻きは T11 |
+    | C40q（`campTroops.js`） | 画面はターンの始まりに自動兵士を薄いオレンジの兵として陣地へ現し、人数の表示に含め、攻防ではふつうの兵と混じって動く（名簿の印 `auto`。動き・結果は印によらない） | `campTroops.js` の `appear`（印を付ける・濃くなる時間は `autoTroopAppearMs`）・`autoCounts`、`releaseShow.js` の `landAuto`（人数の表示を現れる時間で数え上げる）・`view` の `held`、`troopRoster.js` の先頭・`spawnTroops` の `auto`・L294 の関数（印は見た目だけ。動き・時刻・結果は変えない）、`troopMotion.js` の `TroopUnit.auto`（動き・時刻・結果には影響しない）、`troopSwarm.js` の `auto`、`troopView.js` の先頭（自動兵士は薄いオレンジの体） |
+    | D7d | ステージの始まり（敵が右の画面の外から入る・約 1500ms・入る前の敵は描かない）→ フェーズの始まり（約 1000ms） | `bannerConfig.js` の `BannerAnim`（`phaseMs`・`stageMs`・`enemyEnterMs`）、`bannerShow.js` の先頭・`enemyOffset`・`isWaitingTap`・`isBattleCallOver`、`enemyEntrance.js` の先頭・`EnemyEntranceLook`（`visible` が偽なら敵の絵を描かない）。タップの無視・曲は `boardFlow.js`・`BoardScene.js`、見た目は `bannerView.js`（T14・T11） |
+    | D7e | フェーズの始まりに自動兵士が陣地の家へ現れ（`autoTroopAppearMs` かけて濃くなる）、現れるまで人数の表示は「ルール層の値 − 自動兵士の量」 | `campTroops.js` の `appear`、`releaseShow.js` の `landAuto`・`view` の `held`（まだ現れていない自動兵士の量を表示値から引く）、`BoardScene.js` の `update`（`'turn'` で `landAuto`）・`draw`（フェーズの始まりを出すまで `autoTroopGains` を渡す） |
+    | D7f | 兵器が出たターンの兵器もフェーズの始まりと同時に上から落ちて現れる（それまでは兵器の絵・ゲージ・札は出さない） | `siegeArrival.js` の先頭・`SiegeArrival`・`look`、`siegeView.js` の `drawSiegeEngine`（兵器が落ちて現れるまで描かない）、`boardView.js` の `topGaugeValues`（兵器のゲージは出さない）。札は「タスク16 #61: 書いた」のとおり書かない（5章タスク17） |
+    | D8b | 放つ見せ方（玉に変わる・上る・合体して式・弧を描いて飛んで弾ける・兵が1体ずつずれて家へ跳ぶ・精鋭は後ろの体が青い兵・数え上げは人数 + 上振れまで） | `orbTrack.js` の先頭・各型・`flyPoint`、`animConfig.js` の `orb*`（`orbConvertStaggerMs`・`orbConvertMaxMs`・`orbRiseMs`・`orbMergeMs`・`orbFormulaMs`・`orbFlyMs`・`orbBurstMs`）、`releaseShow.js` の先頭・`start`・`addArrival`（後ろの `elites` 体は精鋭・数え上げは「人数 + 上振れ」まで）、`campTroops.js` の `land`（`elites`・`points`）、`troopRoster.js` の `landTroops`（1体ごとの遅れとずれ・後ろの体が精鋭）、`release.js` の `ReleaseSegment.bonus`・`bundleBonus`（足す量の式）。精鋭の青い体は `troopView.js`。式の文字・位置は要件4 |
+    | D8c | 金貨の玉は最上部の金貨のゲージへ飛び、着くとゲージが伸びる（表示値はルール層の値 − まだ着いていない分） | タスク16 #49: 消す（書かない・「ある」とも数えない） |
+    | D8d | 4スートそろい（最後の区切りの玉が飛び始めるのと同時・4つの小さな玉が少しずつずれて飛ぶ・+1 の兵・全部着くまで準備終了は出ない） | `allSuitsTrack.js` の先頭・`createAllSuitsTrack`（基準の時刻 `t` は最後の区切りの玉が飛び始める時刻）・各型、`animConfig.js` の `allSuits*`（`allSuitsFlyStaggerMs` など）、`releaseShow.js` の `start`（`flyStart` を基準に渡す）・`addArrival`（区切りの玉と共用）・`isBusy`、`BoardScene.js` の `update`（玉・兵が全部止まっているかを渡す） |
+    | D8g | 陣地の兵の呼吸・戦闘の段の敵の伸び縮み（群れは1体ずつずれた拍子・絵は足元を軸に） | `troopBreath.js` の先頭・`KIND_PHASE`・`breathScale`（兵ごとの位相は番号から。乱数なし）、`enemyIdle.js` の先頭・`EnemyIdle.update`（番号ごとの位相）・`sampleFigurePose`、`enemyView.js` の `drawEnemyFigure` の `idle`（絵は足元を軸に、群れは1体ずつ。L113） |
+    | D8i | カードの動き（長い列の詰め直し・山札のめくれ） | `planningMotion.js` の `buildPlanningMotion`（動くカードが着いてから（`cardMoveMs` の後）・移す元の列も同じ時刻から・燃える札では起きない・`deckFlipDelayMs` の後・補充のめくれも同じ）・`BoardSnapshot`・`release` の行のコメント（放つでは起きない）、`columnSettle.js` の先頭・`buildColumnSettle`・`sampleColumnSettle`、`deckFlip.js` の先頭・`sampleDeckFlip`、`planningMotion.js` の `buildPlanningMotion` の中のめくれの行のコメント（L134。待つ間は裏のまま）、`animConfig.js` の `columnSettleMs`・`deckFlipDelayMs` |
+    | D11b（`defeatTally.js`） | 内訳は `DEFEAT_TALLY_ANIM` の間隔で順に・出そろった後にタップの案内・出そろう前のタップは何もしない・`DefeatTally` の時計は `BattleShowScene` が演出の後に進める（速さの倍率に従う） | `defeatTally.js` の先頭・`DefeatTallyLook`・`isComplete`・`look`、`defeatTallyConfig.js` の先頭・`DefeatTallyAnim`、`BattleShowScene.js` の `update`（演出が終わった後だけ `dt` × 倍率で進める）・`onPointer`（内訳が出そろう前は何もしない）。画面の側は T12・T13 |
+    | D11c | 3択の画面の動き（札が右からずれて入る・入りきるまで押せない・1タップで決まる・選んだ札の反応・速さの設定に合わせない一定の長さ・BGM は止まったまま） | `upgradeChoiceShow.js` の先頭・`isSettled`・`choose`・`isDone`・`look`（候補の並び、最後が修理）、`upgradeChoiceConfig.js` の `UpgradeChoiceAnim`（演出の速さの設定には合わせない（誤タップを防ぐ一定の長さ））、`UpgradeChoiceScene.js` の先頭・`update`・`finish`、`BattleShowScene.js` の `goToUpgradeChoice`（BGM は止まったまま）。画面は T13 |
+    | E-L324 | `animConfig.js`（演出の時間を1か所に凍結して持つ） | `animConfig.js` の先頭（金貨の数字が増える時間・めくれ・詰め直し・4スートそろい・「混乱！」を含む）・`AnimTiming`・`ANIM_TIMING` |
+    | E-L325 | `easing.js`（`easeOutBack` を含む） | `easing.js` の先頭・各関数 |
+    | E-L326 | `bannerConfig.js` | `bannerConfig.js` の先頭・`BannerAnim`・`BANNER_ANIM` |
+    | E-L327 | `bannerShow.js`（描画・状態の変更・音はしない） | `bannerShow.js` の先頭・`BannerLook`・`sampleBannerLook`・`BannerShow` |
+    | E-L328 | `enemyEntrance.js`（式はここだけ・`EnemyEntranceLook`） | `enemyEntrance.js` の先頭・`EnemyEntranceLook`・`enemyEntranceOffset`（「式はここだけ」） |
+    | E-L329 | `cardTween.js` | `cardTween.js` の先頭・各型・各関数 |
+    | E-L330 | `deckFlip.js` | `deckFlip.js` の先頭・各型・各関数 |
+    | E-L331 | `gaugeCount.js`（「`releaseShow.js` から使う」） | タスク16 #48: 消す（書かない・「ある」とも数えない）。`gaugeCount.js` の先頭・各型・各関数は今のコメントにある |
+    | E-L332 | `columnSettle.js`（配置（`columnCardRects`）から組み立て・詰めが変わらなければ作らない） | `columnSettle.js` の先頭・`ColumnSettle`・`buildColumnSettle`（`layout` の `columnCardRects`・変わらなければ null）・`sampleColumnSettle` |
+    | E-L333 | `planningMotion.js`（`handSize`・手札の枠の矩形・詰め直しとめくれの時刻・放つは補充のめくれだけ） | `planningMotion.js` の先頭（放った札は `releaseShow.js` が見せる）・`BoardSnapshot` の `handSize`・`buildPlanningMotion`（枠の数・縮めた枠・`settles`・`deckFlipDelayMs`）・`release` の行のコメント |
+    | E-L334 | `boardAnimator.js`（すべて終わったか（列の詰め直しを含む）・`columnYs`） | `boardAnimator.js` の先頭・`BoardAnimView` の `columnYs`・`start`（終わりの時刻に列の詰め直しを含める）・`view` |
+    | E-L335 | `orbTrack.js`（時刻の式はここ1か所・`flyPoint` を export して4スートそろいの玉と共用） | `orbTrack.js` の先頭（「時刻の式はここだけ」）・`flyPoint`（「区切りの玉と4スートそろいの玉で共用」） |
+    | E-L336 | `allSuitsTrack.js`（時刻の式はここ1か所・基準は最後の区切りの玉が飛び始める時刻・弧の式は `orbTrack.js` の `flyPoint`） | `allSuitsTrack.js` の先頭（「4スートそろいの時刻の式はここだけ」）・`createAllSuitsTrack` の `t`・import（`flyPoint`） |
+    | E-L337 | `campTroops.js`（`setCount`。DEBUG タブ用・`appear`・`autoCounts`・`land` の `elites`・`eliteUnits`・精鋭を消してから数をそろえる） | **書き足した**: `CampTroops.setCount`（「DEBUG タブ用。」）。もとから: 先頭・`land`（`elites`・`points`）・`appear`（印つき・`autoTroopAppearMs`）・`autoCounts`・`eliteUnits`（攻防の時間割へ引き継ぐ）・`setCount`（精鋭を消してから数をそろえる・精鋭を消したときも入れ物を作り直す）・`sample`（全員が家に着いた後は呼吸の伸び縮みだけ） |
+    | E-L338 | `releaseShow.js`（4スートそろいの含み方・着いたとき兵・金貨を足す処理は区切りの玉と共通・`setCampCount`・`landAuto`・`waitingAutoCounts`・`view` の `held`・精鋭の `start`・`extraCounts`・`extraValues`・`waitingElites`・動いている間は呼ばない） | `releaseShow.js` の先頭・`ReleaseLook.extraValues`・`start`（結果の `elites` を玉ごとに `addArrival` へ渡す）・`addArrival`（共用・精鋭・数え上げは「人数 + 上振れ」まで）・`landAuto`・`waitingAutoCounts`・`waitingElites`・`setCampCount`（動いている間は呼ばない）・`view`（`held`・`elites`）・`extraCounts`。人数の表示の「+◯」の元は `boardView.js` の `troopExtras`・`troopCountView.js` にもある |
+    | E-L339 | `markCallShow.js`（ゲームの結果は決めない） | `markCallShow.js` の先頭（ゲームの状態は変えない）・`MarkCallShow`・`look` |
+    | E-L350 | `siegeArrival.js`（`start(engine)`・`update(dt)`・`look(engine, pending)`・`BoardScene` が持つ・フェーズの始まりをまだ出していない間は見えない） | `siegeArrival.js` の先頭・`SiegeArrival`（「`BoardScene` が持つ」）・`start`・`update`・`look` |
+    | E-L371 | `upgradeChoiceConfig.js`（試遊で決め直す値） | `upgradeChoiceConfig.js` の先頭（「値は試遊で決め直す」）・`UpgradeChoiceAnim`・`UPGRADE_CHOICE_ANIM`。「試遊で決め直す値」は予定として消す（振り分けの表）が、既存の文のまま変えていない |
+    | E-L372 | `upgradeChoiceShow.js` | `upgradeChoiceShow.js` の先頭・`UpgradeChoiceLook`・`isSettled`・`choose`・`chosenIndex`・`isDone`・`look`（時計と選んだ時刻だけから求める） |
+    | E-L373 | `troopBreath.js`（群れの兵は名簿の `goblin`・`enemyGuard`・`enemy`・位相は種類と番号から・乱数なし） | `troopBreath.js` の先頭（群れの兵は名簿の `goblin`・`enemyGuard`・`enemy`。乱数なし）・`KIND_PHASE`（種類ごとの位相のずれ）・`breathScale`（番号から位相を求める） |
+    | E-L374 | `enemyIdle.js`（`EnemyIdle`・`sampleFigurePose`・絵の式はここだけ・群れの敵は HP ÷ 1体のポイントの数の体・`enemyHasHorde`・`markScale`） | `enemyIdle.js` の先頭（絵の伸び縮みの式はここだけ・`markScale`）・`EnemyIdleLook`・`sampleFigurePose`・`update`（群れの伸び縮みは `enemyHasHorde` で決める・`count` は群れの体の数）。HP を1体のポイントで割った数の体は `enemyView.js` の `drawHorde` のコメントと `BoardScene.js` の `update`（`bodyCount(hordeHpOf(敵), game.enemyUnitPoints())`） |
+    | E-L375 | `rageMarkPulse.js`（式・何も import しない） | `rageMarkPulse.js` の先頭（何も import しない）・`RAGE_MARK_PULSE`・`rageMarkScale` |
+    | E-L376 | `defeatTallyConfig.js` | `defeatTallyConfig.js` の先頭・`DefeatTallyAnim`・`DEFEAT_TALLY_ANIM` |
+    | E-L377 | `defeatTally.js`（時計は `update(ms)`・`BattleShowScene` が倍率を掛けた時間を渡す・ゲームの結果は変えない） | `defeatTally.js` の先頭（ゲームの状態に触れない）・`DefeatTallyLook`・`update`・`isComplete`・`look`。時計の渡し方は D11b の行のとおり `BattleShowScene.js` の `update` |
+
+    **発注者に確かめる箇所**
+
+    なし（前のタスク8の3件は、タスク16 の #61・#49・#48 で採否が決まっている）。
 
 ### タスク23: 突き合わせ（演出の兵の名簿・消し合い・時間割）
 *   **作業内容** :
@@ -2145,6 +2195,7 @@
     *   （タスク実行時に記入）
 
 ## 5. 懸念事項・要確認ポイント
+* **タスク22の目視確認**: T8 の行は、書き足した1か所（`campTroops.js` の `CampTroops.setCount` の「DEBUG タブ用。」）以外は、今のコメントにあった。「DEBUG タブ用」は呼び手（`boardDebug.js` の `setTroops`）の事実を呼ばれる側（`setCount`）に書いたもので、`releaseShow.js` の `setCampCount` には書いていない（同じ事実を2か所に書かない）。読みにくければ `setCampCount` の側へ移す。E-L374 の「群れの敵は HP ÷ 1体のポイントの数の体」は `enemyIdle.js` の `update` の `count`（群れの体の数）と `enemyView.js` の `drawHorde` のコメント（HP を1体のポイントで割った数の体。切り上げ）にあり、`enemyIdle.js` に割り算の式は書き足していない。`troopBreath.js` の先頭は「兵ごとの位相は番号から」と書き、位相が種類にも依ること（`KIND_PHASE`）は表のコメントにある（既存の文は変えていない）。
 * **タスク21の目視確認**: T6・T7 の行は、書き足した3か所（`chooseEnemyIntent` の「加算と防御の量は `game.intentOf` で付ける。」・`applyNow` の「敵の識別子では分けない」・`isEnemyPartsShape` の「最大 HP とは比べない。」）以外は、今のコメントにあった。`debugRuleItems.js` の `siegeItems` の「…の 8 本」は、タスク7の前のコミットからある文（このタスクでもタスク7でも足していない）なので変えていない。要件3に3件（C8b の出来事の `heal`（＝修理）の画面の名前、E-L269 の「`Game.js` はこのファイルを import しない」、E-L318 の「HP・攻撃・防御を決める操作は1体のポイントの倍数に合わせる」）を挙げた（C34c の括弧は `planEnemyTurn` の文と同じ中身でもとからある）。C8b を採ると新しい `PROJECT_ARCHITECTURE.md` の3章の対応の行に足すことになる（開発資料の更新予定に当たる）。C53a の「敵を倒したときは消さない」は、消すのが「負けの結果が出ていれば」だけと書いてある `BattleShowScene.js` の `update` に当たると読んだ（否定の文は書き足していない）。`suspendData.js` の `readSuspendData` が「段階の整合・手札の長さ・全部の札の組」の順に見ることは、呼ぶ順の文としてではなく列挙の順で書いてある。
 * **タスク20の目視確認**: T3・T4・T5 の行は、`upgradeEffects.js` の `actionChance` の行に1文を足した以外はすべて今のコメントにあった（追加 1 行・削除 1 行は既存の行の文末への付け足し）。足した文は元の C40i（L178）の「上限の手前の3択の値は「上限 − 今の率」で頭打ち」そのままで、`eliteChance` の行（L204）の同じ種類の文と重なるが、別の行の別の効き方なので重ねてよいと判断した。`rollAttackHeal` の「種類によらず入口に残す」（E-L297）は、先頭の責務定義（「決まりの設定の攻撃の直後の回復の抽選」）と `behaviors/` の実装に持たない形で読めるので書き足さなかった。読みにくければ `rollAttackHeal` に「決まりの設定の任意の項目 `attackHeal` の抽選なので、種類によらず入口に残す」を足す。
 * **タスク19の目視確認**: T1・T2 の68行は、資料から消した決まり・手順がすべて今のコメントにあった（書き足しなし。`.js` の差分なし）。T3・T6・T7・T11・T13・T14 と複数のタスクにまたがる行（C37b の状態・C37d の `siegePowerOf`・C39d の `MARK_LOOKS`・C39e の `boardFlow.js`・C40g の効き方・C40h の `drawElites` の乱数の順・C41c の `upgradeText.js`）は、それぞれ T1・T2 以外の分の突き合わせのタスクの受け持ち。

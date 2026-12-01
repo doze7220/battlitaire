@@ -79,6 +79,7 @@ export class CampTroops {
    * 種類の兵の数を、玉を飛ばさずその場で count 体にそろえる（足りなければ家にすぐ現し、多ければ番号の大きい方から消す）。
    * まずその種類の精鋭の印を消し（すべてふつうの兵になる）、それから数をそろえる。
    * 変えたとき（精鋭を消したときを含む）は入れ物を作り直し、今の時計で見た目を書き込む。
+   * DEBUG タブ用。
    * @param {string} kind 兵の種類（'attack' | 'defense' | 'heal'）
    * @param {number} count そろえる数（0 以上の整数）
    * @param {number} clock 時計の値（ms）
