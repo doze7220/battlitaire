@@ -38,6 +38,7 @@ const BROOD_PORTRAIT = Object.freeze({
 
 /**
  * 敵の絵を描く（群れの絵と絵の両方を持つ敵は親の絵の手前に子を3体、群れの敵は体の絵を horde の数だけ、絵の敵は矩形に収めて1枚。どれでもなければ描かない）。
+ * 表にない種類（組み込みの名前を含む）は描かない。
  * 3択の画面の次の敵の絵と結果の画面が共有する。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 盤面の攻防の配置（enemyFigures を読む）
@@ -48,8 +49,10 @@ const BROOD_PORTRAIT = Object.freeze({
  */
 export function drawEnemyPortrait(ctx, battleLayout, typeId, rect, horde) {
   const skin = hordeSkinOf(typeId);
-  const figure = battleLayout.enemyFigures[typeId];
-  if (skin !== null && figure) {
+  const figure = Object.prototype.hasOwnProperty.call(battleLayout.enemyFigures, typeId)
+    ? battleLayout.enemyFigures[typeId]
+    : null;
+  if (skin !== null && figure !== null) {
     const pw = rect.w * BROOD_PORTRAIT.parentScale;
     const ph = rect.h * BROOD_PORTRAIT.parentScale;
     drawSpriteFit(ctx, figure.sprite, { x: rect.x + rect.w - pw, y: rect.y + rect.h - ph, w: pw, h: ph });
@@ -67,5 +70,5 @@ export function drawEnemyPortrait(ctx, battleLayout, typeId, rect, horde) {
     }
     return;
   }
-  if (figure) drawSpriteFit(ctx, figure.sprite, rect);
+  if (figure !== null) drawSpriteFit(ctx, figure.sprite, rect);
 }
