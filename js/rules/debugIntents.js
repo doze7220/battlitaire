@@ -54,11 +54,7 @@ const INTENT_TABLE = Object.freeze({
     chosen: () => 'attack',
   }),
   cycle: Object.freeze({
-    ids: (behavior) => {
-      const ids = ['windup', 'attack'];
-      if (behavior.attackHeal && behavior.attackHeal.amount > 0) ids.push('attackHeal');
-      return ids;
-    },
+    ids: () => ['windup', 'attack'],
     plan: (behavior, id, random, unit) => {
       if (id === 'windup') {
         return { action: windupAction(), state: { countdown: behavior.cycleLength - 1 } };
@@ -66,15 +62,9 @@ const INTENT_TABLE = Object.freeze({
       if (id === 'attack') {
         return { action: cycleAttackAction(behavior, random, unit), state: { countdown: 0 } };
       }
-      if (id === 'attackHeal') {
-        return { action: { ...cycleAttackAction(behavior, random, unit), sureHeal: true }, state: { countdown: 0 } };
-      }
       throw new Error(`unknown intent id: ${id}`);
     },
-    chosen: (behavior, intent) => {
-      if (intent.kind === 'windup') return 'windup';
-      return intent.sureHeal === true ? 'attackHeal' : 'attack';
-    },
+    chosen: (behavior, intent) => (intent.kind === 'windup' ? 'windup' : 'attack'),
   }),
   inhale: Object.freeze({
     ids: () => ['claw', 'inhale', 'breath'],

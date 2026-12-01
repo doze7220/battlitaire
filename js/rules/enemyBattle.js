@@ -1,10 +1,9 @@
 /**
- * 責務: 1回の攻防の計算の組み立て（攻防の前の敵の抽選（攻撃の直後の回復・札の燃やし）、計算の入力（ゲージ・城・敵と、仕組みごとの入力の表）、`computeBattle` の呼び出し、攻防の後の敵の状態（仕組みごとの表））。
+ * 責務: 1回の攻防の計算の組み立て（攻防の前の札の燃やしの抽選、計算の入力（ゲージ・城・敵と、仕組みごとの入力の表）、`computeBattle` の呼び出し、攻防の後の敵の状態（仕組みごとの表））。
  * ゲームの状態は読むだけで書き換えず、計算の結果と敵の状態に入れる値を返す。渡された乱数（`game.random`）だけを使う（ルール層）。
  */
 
 import { enemySpecOf } from './enemyTypes.js';
-import { rollAttackHeal } from './enemyBehaviors.js';
 import { planActionBurns } from './cardBurn.js';
 import { computeBattle } from './battle.js';
 import { battlePartsOf } from './enemyParts.js';
@@ -57,14 +56,13 @@ const AFTER_BATTLE = Object.freeze([
 
 /**
  * 1回の攻防を計算する（条件 `canResolveBattle` は呼ぶ側が確かめる）。`game` は書き換えない。
- * 乱数は 攻撃の直後の回復の抽選 → 燃やす枚数 → 燃やす列 → （計算の後）兵器の次の抽選 の順に呼ぶ。
+ * 乱数は 燃やす枚数 → 燃やす列 → （計算の後）兵器の次の抽選 の順に呼ぶ。
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
  * @returns {EnemyBattleOutcome} 計算の結果と、攻防の後に `game.enemy` へ入れる値（城の HP と札の燃やしの反映は呼ぶ側）
  */
 export function resolveEnemyBattle(game) {
   const intent = game.enemy.intent;
   const spec = enemySpecOf(game.config, game.enemy.typeId);
-  const enemyHeal = rollAttackHeal(spec.behavior, intent, game.random);
   const burns = planActionBurns(intent, game.columns, game.random);
   const input = {
     attack: game.gauges.attack ?? 0,
@@ -74,8 +72,6 @@ export function resolveEnemyBattle(game) {
     castleHp: game.castle.hp,
     castleMaxHp: game.castle.maxHp,
     enemyHp: game.enemy.hp,
-    enemyMaxHp: game.enemy.maxHp,
-    enemyHeal,
     burns,
   };
   for (const row of BATTLE_INPUTS) input[row.key] = row.input(game, spec, intent);

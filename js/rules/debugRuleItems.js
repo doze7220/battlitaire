@@ -21,7 +21,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {'min'|'max'|null} side 組の中で自分が最小か最大か（組でなければ null）。
  * @property {(config: any) => number} get 設定から値を読む。
  * @property {(config: any, value: number) => void} set 設定の値を書く（写しにだけ使う）。
- * @property {number|null} unit 1体のポイントの刻み（HP・攻撃・防御の量の項目だけ、その敵の `unitPointsOf(spec)`。ほか（城・確率・周期・溜めのターン数・燃やす札・巨人の回復の量）は null）。
+ * @property {number|null} unit 1体のポイントの刻み（HP・攻撃・防御の量の項目だけ、その敵の `unitPointsOf(spec)`。ほか（城・確率・周期・溜めのターン数・燃やす札）は null）。
  */
 
 /**
@@ -80,16 +80,6 @@ const BEHAVIOR_ITEMS = Object.freeze({
         (c, v) => { c.enemies[typeId].behavior.cycleLength = v; }),
       ...rangeItems(`${typeId}.attack`, typeId, 'attack', 'amount', (c) => c.enemies[typeId].behavior.attackRange, unit),
     ];
-    if (behavior.attackHeal) {
-      items.push(
-        item(`${typeId}.heal.chance`, typeId, 'chance', 'healChance', 'nextBattle', null, null,
-          (c) => c.enemies[typeId].behavior.attackHeal.chance,
-          (c, v) => { c.enemies[typeId].behavior.attackHeal.chance = v; }),
-        item(`${typeId}.heal.amount`, typeId, 'amount', 'healAmount', 'nextBattle', null, null,
-          (c) => c.enemies[typeId].behavior.attackHeal.amount,
-          (c, v) => { c.enemies[typeId].behavior.attackHeal.amount = v; }),
-      );
-    }
     return items;
   },
   inhale: (typeId, behavior, unit) => [

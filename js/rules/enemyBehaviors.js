@@ -1,6 +1,6 @@
 /**
  * 責務: 敵の行動の決まりの種類の一覧（種類 → 実装。実装は `behaviors/` の種類ごとのファイル）と、一覧から引いて呼び分ける口
- * （状態の初期値・状態の形の確かめ・次の行動・数え下ろし・隙か）、決まりの設定の攻撃の直後の回復の抽選。渡された乱数だけを使う純粋な関数（ルール層）。
+ * （状態の初期値・状態の形の確かめ・次の行動・数え下ろし・隙か）。渡された乱数だけを使う純粋な関数（ルール層）。
  */
 /**
  * 足すときに書き足す所（行動の決まりの種類）:
@@ -117,20 +117,4 @@ export function behaviorCountdown(behavior, state) {
  */
 export function isOpeningAction(behavior, action) {
   return lookupBehavior(behavior).isOpening(action);
-}
-
-/**
- * 攻撃の直後の回復の候補の量を抽選する。最大 HP での頭打ちは行わない（battle.js が行う）。
- * 攻撃以外の行動・回復の設定がない・量が 0 以下のときは乱数を呼ばず 0。
- * 予告に `sureHeal: true`（デバッグの指定）があれば乱数を呼ばず回復の量を返す。それ以外は `random()` を1回だけ呼ぶ。
- * @param {{ attackHeal?: { chance: number, amount: number } }} behavior 行動の決まりの設定
- * @param {import('./combatants.js').EnemyAction} action このフェーズの敵の行動
- * @param {() => number} random 0以上1未満を返す乱数の関数
- * @returns {number} 回復の候補の量（外れ・対象外は 0）
- */
-export function rollAttackHeal(behavior, action, random) {
-  const heal = behavior.attackHeal;
-  if (action.kind !== 'attack' || !heal || heal.amount <= 0) return 0;
-  if (action.sureHeal === true) return heal.amount;
-  return random() < heal.chance ? heal.amount : 0;
 }

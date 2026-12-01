@@ -158,7 +158,7 @@
 ## 3. タスクリスト
 ※ 共通の作業（どのタスクでも行う）: 変更した関数・型・定数・表の行の JSDoc と、ファイル先頭の責務定義（3行以内）の記載漏れ・消した仕組みに触れる古い説明の残りがないことを確かめる。変更した .js の構文チェック（`node --input-type=module --check < <ファイル>`）。本 RES の「4. 詳細作業内容」にそのタスクの作業内容（確かめの結果を含む）を記入し、タスクを [x] にする。開発資料に影響が出ることが分かったら、資料本体は直さず『開発資料の更新予定』欄に追記する。確かめは2章「確かめの要領」に従う（一時スクリプトはスクラッチに置き、終わったら消す。変更前は `git archive c9ab97e js`）。自軍の修理（`heal`）に関わる型・関数・段・音・表の行は消さない・変えない。敵の種類の識別子で分岐する if を書かない。数値は名前のある定数に置く。`draw` の中で状態を変えない。`js/rules/suspendData.js`・`js/audio/soundConfig.js`・`js/view/howToText.js`・`assets/`・`oz/`・`PROJECT_ARCHITECTURE.md` は変えない。
 
-*   [ ] タスク1: ルール層から敵の回復の設定・抽選・計算・予告の印・DEBUG の項目を消す
+*   [x] タスク1: ルール層から敵の回復の設定・抽選・計算・予告の印・DEBUG の項目を消す
     *   **対象ファイル** :
         *   `./js/rules/config.js` :（更新。`AttackHealSpec`・`EnemyBehaviorSpec.attackHeal`・巨人の `attackHeal` の行・責務定義の文言だけ）
         *   `./js/rules/enemyBehaviors.js` :（更新）
@@ -217,7 +217,10 @@
 
 ### タスク1: ルール層から敵の回復の設定・抽選・計算・予告の印・DEBUG の項目を消す
 *   **作業内容** :
-    *   (作業内容詳細レポートを記述)
+    *   2章のとおりに消した: `config.js`（`AttackHealSpec`・`EnemyBehaviorSpec.attackHeal`・巨人の `attackHeal`・責務定義の文言）、`enemyBehaviors.js`（`rollAttackHeal`・責務定義）、`enemyBattle.js`（import・抽選・入力の `enemyMaxHp`/`enemyHeal`・責務定義・乱数の順の説明）、`battle.js`（分割代入・親子の確かめの Error・`enemyHealed` の3行・各 JSDoc）、`combatants.js`（`sureHeal` の JSDoc）、`enemyRage.js`（コメント）、`debugIntents.js`（`INTENT_TABLE.cycle` の `ids`・`plan`・`chosen`）、`debugRuleItems.js`（`BEHAVIOR_ITEMS.cycle` の回復の2項目・`unit` の説明）。
+    *   確かめ（スクラッチの一時スクリプト。終了後に削除済み）: `computeBattle` 変更前（`enemyHeal: 0`・`enemyMaxHp` 付き）と変更後を乱数入力 2000 件で比べ差 0。巨人のほか全11種 × 3 種 × 20 ターンで、予告・攻防の結果・敵の状態・乱数の呼び出し回数・乱数の状態が変更前と同じ。巨人は 40 種 × 20 ターンで変更前は回復の出来事が 47 回出たが変更後は 0 回、乱数の呼び出しは変更前より攻撃の攻防ごとに1回少ない（合計 156 回少）。中断データ: 書き出し→読み戻しが巨人・ゴブリンで一致、`SUSPEND_VERSION` は 12 のまま、`sureHeal: true` 付きの予告を読み戻して攻防しても出来事は `enemyAttack`・`castleDamage` だけ。DEBUG: 巨人の `intentChoiceIds` が `['windup','attack']`、`attackHeal` を `plan` に渡すと Error、`sureHeal` 付きの予告の `chosen` は `'attack'`、巨人のルールの値の項目は maxHp・cycleLength・attack.min/max・defense.chance/min/max だけ。
+    *   `git grep` で `attackHeal`・`AttackHeal`・`rollAttackHeal`・`sureHeal`・`healChance`・`healAmount` が `js/rules/` に、`enemyHeal`・`enemyMaxHp` が `battle.js`・`enemyBattle.js` に残っていないこと。全対象 .js の構文チェックは通った。
+    *   BoardScene を回しての演出の確かめは行っていない（ルール層の出来事から `enemyHeal` が出なくなったことは上記で確認。演出側の確かめはタスク2〜5）。
 
 ### タスク2: view から敵の回復の量の描画・文字・位置と DEBUG の文字を消す
 *   **作業内容** :
