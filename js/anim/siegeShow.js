@@ -130,6 +130,7 @@ export function breakSiegeAt(body, time) {
  * 当たりごとに名簿の `strikes` に足し（当たりの「-N」と光は impactLog.js）、兵器の HP の表示値を当たりごとにそのポイントだけ減らす。
  * 当たりのポイントの合計が量と違うときは、最初の当たりから `hpMs` 以上かけた1つの変化にする。`breaks` なら段の終わりに崩れ始める。
  * 量は段の量だけで、数え直さない。
+ * 同じ形の式が `battleTimeline.js` の `dropEnemyHpByHits` にもある。
  * @param {SiegeBody} body 兵器の体
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿（`strikes` に足す）
  * @param {import('./battleSteps.js').BattleStep} step 段（`amount`・`breaks`）

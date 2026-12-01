@@ -209,7 +209,7 @@
  * @property {number} star 当たったときのステージの★。
  * @property {number} risePercent 1ステージごとに上がる確率の量（百分率の整数）。
  * @property {readonly number[]} resetBy この抽選の確率を 0% に戻す★の並び（その★が出たステージの次が 0%）。
- * @property {string} [first] その★で最初に出る敵の種類の識別子（任意。使うのは敵の並びを決める側。くじ袋では最初の袋の先頭）。
+ * @property {string} [first] その★で最初に出る敵の種類の識別子（任意。使うのは敵の並びを決める側。くじ袋では最初の袋の先頭）。種類が増えても最初に出る敵は守られる。
  * @property {string} order その★の敵の並びの決まりの名前（'motion'＝動きの組・'bag'＝くじ袋。stageOrder.js の表で引く）。
  */
 
@@ -533,7 +533,7 @@ export const RULES = Object.freeze({
     autoHammer: Object.freeze({ slot: 'castle', weight: 2, effect: 'autoTroop', gauge: 'heal', amount: 1 }),
     /**
      * 兵士の枠の精鋭の確率（eliteSword・eliteShield・eliteHammer。効き方 eliteChance）: gauge（攻撃・防御・修理）のゲージの兵が放たれたとき、確率で精鋭になる。1回に range の百分率ぶん上がり、合計は maxPercent まで。上限に着くと3択に出ない。
-     * 兵士の枠の精鋭の能力（eliteSwordPower・eliteShieldPower・eliteHammerPower。効き方 elitePower）: 精鋭1体のポイントに amount を足す（上限なし）。requires の確率を1回以上取った後だけ3択に出る。
+     * 兵士の枠の精鋭の能力（eliteSwordPower・eliteShieldPower・eliteHammerPower。効き方 elitePower）: 精鋭1体のポイントに amount を足す（上限なし）。requires の確率を1回以上取った後だけ3択に出る。確率 0 のゲージの能力は出ない。
      */
     eliteSword: Object.freeze({
       slot: 'troop',

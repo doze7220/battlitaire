@@ -26,6 +26,7 @@ const STONE_LINE_WIDTH = 3;
 
 /**
  * 兵器の絵を描く。`siege` が null なら何もしない。`entrance` が null でなく見えないなら描かず、横のずれ（dx）があれば一緒にずらす。
+ * 兵器が落ちて現れる（`siegeArrival.js`）まで、兵器の絵は描かない。
  * `body` が null は「見えて・ずれなし」。描くのは敵の種類の配置（`battleLayout.siegePlaces`）の絵で、足元を軸に tilt だけ傾け、dy だけ下げ、濃さ alpha で描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置（siegePlaces を読む）

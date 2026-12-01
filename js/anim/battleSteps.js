@@ -96,6 +96,7 @@ export function snapshotBattle(game) {
  * `lose` に来たらそこで読むのをやめる。量が 0 の段は作らない。兵器の出来事（`siegeHit`・`siegeFire`。`siegeBreak` は `siegeHit` の `breaks` に写す）は `siegeStepsOf` で段にする。攻撃の見せ方が駆け寄りを持つときは、最後に駆け寄り・戻りの段を差し込む。
  * ための動きを見せる振りかぶりの攻防の先頭に `charge` の段を足す。敵の攻撃の段がなければ、札が燃える段は城の被害の後に置く。
  * 子の段（`minionAttackSteps`）は敵自身の打撃の段より先に置く。
+ * 演出の段はどれも出来事の1つの項目をそのまま写す。
  * @param {import('../rules/Game.js').BattleResult} result 攻防の結果
  * @param {BattleSnapshot} before 攻防の前の値
  * @returns {BattleStep[]} 段の並び

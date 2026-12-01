@@ -593,6 +593,7 @@ export class Game {
   /**
    * 列のカードをすべて放ち、ゲージに加算して捨て札に移す。条件を満たさなければ何もしない。
    * 放つ量が決まった後・山札の補充の前に精鋭を抽選し（確率 0 のゲージは乱数を呼ばない）、ゲージには人数に精鋭の上振れを足し、`elites` の状態にも足す。
+   * 精鋭の抽選の後は、ゲージ → `elites`（`addElites`）→ 捨て札・行動 → 山札の補充の順。
    * @param {number} c 列の番号
    * @returns {import('./planningResults.js').ReleaseResult|null} 結果。放てなければ `null`
    */

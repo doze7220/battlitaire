@@ -76,6 +76,7 @@ import intentBreath from 'assets/sprites/intent_breath.js';
 /**
  * スプライトの識別子（呼ぶ側はこの定数で絵を指す）。
  * `background` は戦闘の段の背景、`sword`・`shield`・`hammer`・`gold` はスートの絵（カードの真ん中・兵の持ち物・ゲージ）、`fire` はブレスの炎・燃える札の炎、`hit` はヒットマーク。
+ * `soldier` は自軍の兵の体。
  * `cardFront*` はスートごとのカードの表の枠（4つ）、`cardBack` はカードの裏。カードの表の枠・裏は手で書いた仮のスプライト（`source` を持ち、OZ Vector Editor の「開く」で開ける）。
  * @type {Readonly<{background: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, soldier: string, invader: string, catapult: string, goblin: string, ogre: string, skeleton: string, wolf: string, boar: string, uribo: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardBack: string}>}
  */

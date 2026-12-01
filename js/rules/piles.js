@@ -4,7 +4,7 @@ import { createCard } from './card.js';
 import { shuffle } from './shuffle.js';
 
 /**
- * 山札。スートごとに1つ。`cards[0]` が一番上。
+ * 山札。スートごとに1つ。`cards[0]` が一番上。見える枚数は設定の `visibleCount`。
  * @typedef {Object} Deck
  * @property {string} suit この山札のスートの識別子。
  * @property {import('./card.js').Card[]} cards カードの並び（`[0]` が一番上）。

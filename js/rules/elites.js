@@ -55,6 +55,7 @@ function drawCount(people, percent, random) {
 
 /**
  * 放った兵の精鋭を抽選する。
+ * 確率を取ったゲージ（`attack`・`defense`・`heal`。`muscle`・自動兵士は対象外）の兵が、確率で精鋭になる。
  * 乱数の順: 区切りの順（列の下から）に、その区切りのゲージの確率が 0 より大きければ、区切りの加算量（`seg.amount`）の人数だけ1人1回
  * `random() < percent / 100` を呼ぶ（確率 0 の区切りは呼ばない）→ 4スートそろいがあれば `parts` の順（`config.suits` の順）に、
  * そのゲージの確率が 0 より大きければ `allSuits.amount`（各ゲージに足す量）の人数だけ同じく呼ぶ。

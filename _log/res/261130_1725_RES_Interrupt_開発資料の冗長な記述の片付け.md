@@ -164,24 +164,24 @@
 | B23 | L52 import map（`oz` → `./oz/index.js`、`assets/` → `./assets/`） | 1章（`index.html` の行に含める） | T18 | |
 | B24 | L53 WEB アイコンの `rel` とサイズ | 移さずに消す（`index.html` の `link` にある。`index.html` は変えない） | T18 | |
 | B25a | L54「`assets/sprites/` のスプライトは `js/view/spriteView.js` だけが import」（末尾の `effect_fire.js`・`effect_hit.js` も同じ） | ソースへ移す（`spriteView.js` の先頭にもとからあるかを T11 が確かめる）。2章（スプライトの持ち主） | T18・T11 | |
-| B25b | L54「向きを変えるために回さず、描いた向きのまま描く（`drawTroopFigure` の `tilt`・`enemyView.js` の `applyFootPose` で傾け・縮めるのはよい）」「絵の敵は左（城の方）を向いて描く」「群れの敵は兵1体の絵を群れで並べる・猪の親子は両方」「基準点は体の中ほど・地面に立たせるときは `maxY` を足元にそろえる」 | ソースへ移す（`js/view/spriteView.js` の先頭の手順のブロック「足すときに書き足す所（スプライト）」） | T11 | |
-| B25c | L54「絵の範囲は凍結した表に持ち、描く位置・大きさには `bounds` を使わない（焼き付けの範囲だけ `troopFigureBakeBounds`）」「差し替えたら表の値を新しい `bounds` に合わせる」「今の表と `bounds` の差（炎・ヒットマーク・背景は同じ、城・巨人・ネクロマンサー・ゴーレム・ドラゴンは約 1、剣・盾・ハンマー・金貨は約 2〜3、兵・侵略軍の兵・ゴブリン・骸骨・亡者・オーガは表が x ±99・y ±98、`bounds` が x ±106・y ±105）」「合わせると約 7% 小さくなるので今の値のまま残す」「兵らを描き直して差し替えるときは表を `bounds` に合わせ、`layout.js` の `TROOP_SIZE` も見直す」 | ソースへ移す（`spriteView.js` の `SPRITE_TABLE` の JSDoc。差し替えの手順の部分は先頭の手順のブロック）。「前の書き出しの値」は経緯として消す。`TROOP_SIZE` は要件4のファイルの定数だが、守る側は `spriteView.js` の差し替えの手順なので `spriteView.js` に書く | T11 | |
-| B25d | L54 各スプライトの由来（`unit_wolf.js`・`unit_boar.js`・`unit_uribo.js`・`unit_mushroom.js`・`unit_slime.js`・`unit_slime_child.js`・`unit_necromancer.js`・`unit_golem.js`・`unit_undead.js`・`unit_invader.js`・`unit_catapult.js`・`unit_skeleton.js`・`unit_ogre.js`・`effect_hit.js`：どれのコピーか・置き換えた色・手で書いた仮で `source` を持つ・線は黒・向き・表の範囲が何と同じか・オーガは顔を体の楕円の内側に収める）と「描き直したら `SPRITE_TABLE` の◯の行を新しい `bounds` に合わせる」「`SIEGE_PLACES` は高さと割合で持つ」 | ソースへ移す（`spriteView.js` の `SPRITE_TABLE` の該当行のコメントか `SPRITE_IDS` の JSDoc）。「後でエディタで描き直して差し替える」は予定、「発注者の決定」「コードで色を重ねる仕組みはない」のうち前者は経緯として消す（後者は今の事実として移す） | T11 | |
+| B25b | L54「向きを変えるために回さず、描いた向きのまま描く（`drawTroopFigure` の `tilt`・`enemyView.js` の `applyFootPose` で傾け・縮めるのはよい）」「絵の敵は左（城の方）を向いて描く」「群れの敵は兵1体の絵を群れで並べる・猪の親子は両方」「基準点は体の中ほど・地面に立たせるときは `maxY` を足元にそろえる」 | ソースへ移す（`js/view/spriteView.js` の先頭の手順のブロック「足すときに書き足す所（スプライト）」） | T11 | タスク16 #21: 消す |
+| B25c | L54「絵の範囲は凍結した表に持ち、描く位置・大きさには `bounds` を使わない（焼き付けの範囲だけ `troopFigureBakeBounds`）」「差し替えたら表の値を新しい `bounds` に合わせる」「今の表と `bounds` の差（炎・ヒットマーク・背景は同じ、城・巨人・ネクロマンサー・ゴーレム・ドラゴンは約 1、剣・盾・ハンマー・金貨は約 2〜3、兵・侵略軍の兵・ゴブリン・骸骨・亡者・オーガは表が x ±99・y ±98、`bounds` が x ±106・y ±105）」「合わせると約 7% 小さくなるので今の値のまま残す」「兵らを描き直して差し替えるときは表を `bounds` に合わせ、`layout.js` の `TROOP_SIZE` も見直す」 | ソースへ移す（`spriteView.js` の `SPRITE_TABLE` の JSDoc。差し替えの手順の部分は先頭の手順のブロック）。「前の書き出しの値」は経緯として消す。`TROOP_SIZE` は要件4のファイルの定数だが、守る側は `spriteView.js` の差し替えの手順なので `spriteView.js` に書く | T11 | タスク16 #22: 消す |
+| B25d | L54 各スプライトの由来（`unit_wolf.js`・`unit_boar.js`・`unit_uribo.js`・`unit_mushroom.js`・`unit_slime.js`・`unit_slime_child.js`・`unit_necromancer.js`・`unit_golem.js`・`unit_undead.js`・`unit_invader.js`・`unit_catapult.js`・`unit_skeleton.js`・`unit_ogre.js`・`effect_hit.js`：どれのコピーか・置き換えた色・手で書いた仮で `source` を持つ・線は黒・向き・表の範囲が何と同じか・オーガは顔を体の楕円の内側に収める）と「描き直したら `SPRITE_TABLE` の◯の行を新しい `bounds` に合わせる」「`SIEGE_PLACES` は高さと割合で持つ」 | ソースへ移す（`spriteView.js` の `SPRITE_TABLE` の該当行のコメントか `SPRITE_IDS` の JSDoc）。「後でエディタで描き直して差し替える」は予定、「発注者の決定」「コードで色を重ねる仕組みはない」のうち前者は経緯として消す（後者は今の事実として移す） | T11 | タスク16 #23: 消す（`soldier` は書いた: `spriteView.js` の `SPRITE_IDS`） |
 | B25e | L54「石は絵にせず、コードの灰色の丸で描く」 | ソースへ移す（`js/view/siegeView.js` の `drawSiegeShot`） | T12 | |
 | B25f | L54「群れの体は長い方の辺を `HORDE_PLACES` の `size` にして描くので、縦横比が変わっても大きさの決め方は同じ」 | 要件4（次の作業で移す） | T29 | |
 | B26a | L55 スートとカードの表の枠の対応（`sword`→sword・`shield`→shield・`potion`→hammer・`muscle`→gold。スートの絵と同じ。未知のスートは剣の枠） | ソースへ移す（`js/view/suitStyle.js` の `frame`） | T11 | |
-| B26b | L55「手で書いた仮のスプライト（今の見た目を写したもの。`source` を持ち…開ける）」「後で発注者がエディタで調整して…差し替える（ゲーム側のコードは変えない）」 | ソースへ移す（今の事実は `spriteView.js` の `SPRITE_IDS` のカードの行へ）。予定は消す | T11 | |
-| B26c | L55「エディタでカードを描くときの約束」（原点がカードの中心・100×140 の実寸・2px の線・`drawSpriteStretched` で縦横別の倍率・はみ出しも同じ倍率・100×140 は `CARD_ART_RANGE` の1か所・`bounds` は読まない） | ソースへ移す（`spriteView.js` の `CARD_ART_RANGE`・`drawSpriteStretched` の JSDoc。約束は先頭の手順のブロック） | T11 | |
-| B26d | L55「カードの数字・中央のスートの絵・色の重ね・強調の枠・空き枠・捨て札の枠はスプライトにせずコードで描く」 | ソースへ移す（`js/view/cardView.js` の先頭） | T11 | |
+| B26b | L55「手で書いた仮のスプライト（今の見た目を写したもの。`source` を持ち…開ける）」「後で発注者がエディタで調整して…差し替える（ゲーム側のコードは変えない）」 | ソースへ移す（今の事実は `spriteView.js` の `SPRITE_IDS` のカードの行へ）。予定は消す | T11 | タスク16 #24: 消す |
+| B26c | L55「エディタでカードを描くときの約束」（原点がカードの中心・100×140 の実寸・2px の線・`drawSpriteStretched` で縦横別の倍率・はみ出しも同じ倍率・100×140 は `CARD_ART_RANGE` の1か所・`bounds` は読まない） | ソースへ移す（`spriteView.js` の `CARD_ART_RANGE`・`drawSpriteStretched` の JSDoc。約束は先頭の手順のブロック） | T11 | タスク16 #45: 消す |
+| B26d | L55「カードの数字・中央のスートの絵・色の重ね・強調の枠・空き枠・捨て札の枠はスプライトにせずコードで描く」 | ソースへ移す（`js/view/cardView.js` の先頭） | T11 | タスク16 #46: 消す |
 | B26e | L55 札の「+◯」（左上の数字の右・少し下げてオレンジの縁取り・1 以上のときだけ・`drawCardFace`・`drawCardFlip` の引数 `bonus`・札は書き換えず `game.cardBonus(card)` を各描画部品が受けて渡す・`BONUS_*` の定数） | ソースへ移す（`cardView.js` の `drawCardFace`・`drawCardFlip`・`BONUS_*`） | T11 | |
 | B27a | L56 ロゴ・数字のスプライトの一覧（`logo_turn.js` の識別子は `LOGO_IDS.phase`） | ソースへ移す（`spriteView.js` の `LOGO_IDS`。「のまま」は今の事実「TURN の識別子は `phase`」として書く） | T11 | |
-| B27b | L56「手で書いた仮のスプライト（直線だけの太いブロック体・後ろに色の板…）」「漢字の『準備終了』は後で発注者が描いて差し替える」 | ソースへ移す（今の事実は `spriteView.js` の `LOGO_IDS`）。予定は消す | T11 | |
+| B27b | L56「手で書いた仮のスプライト（直線だけの太いブロック体・後ろに色の板…）」「漢字の『準備終了』は後で発注者が描いて差し替える」 | ソースへ移す（今の事実は `spriteView.js` の `LOGO_IDS`）。予定は消す | T11 | タスク16 #25: 消す |
 | B27c | L56「エディタでロゴ・数字を描くときの約束」（原点が中心・倍率 1・演出の倍率・数字は 56×76 の枠・`DIGIT_CELL`・大きさの目安・`LOGO_IDS`・数字の表で引き `bounds` は読まない） | ソースへ移す（`spriteView.js` の `DIGIT_CELL`・`drawLogo`・`drawDigits` と先頭の手順のブロック） | T11 | |
 | B27d | L56「ステージの始まりの敵の名前はロゴではなく、`bannerView.js` が文字で描く」 | ソースへ移す（`js/view/bannerView.js`） | T11 | |
 | B28a | L57 予告の絵のスプライトの一覧・手で書いた仮・後で差し替える | ソースへ移す（今の事実は `spriteView.js` の `INTENT_IDS`）。予定は消す | T11 | |
 | B28b | L57「エディタで予告の絵を描くときの約束」（原点が中心・40×40・倍率 1・`INTENT_CELL`・`INTENT_IDS` で引き `bounds` は読まない・味方の兵の剣・盾の絵と見分けやすい色と形） | ソースへ移す（`spriteView.js` の `INTENT_CELL`・`drawIntentIcon` と先頭の手順のブロック） | T11 | |
 | B28c | L57 攻撃の側の種類と絵の対応 `INTENT_ICONS`・表にない種類は「？」・防御の絵 `DEFENSE_ICON` | 要件4（消すだけ） | T18 | |
-| B29 | L58 スプライトの一覧（`assets/sprites/` の各ファイルと用途・仮かどうか・何のコピーか）・「まだゲームで使っていないもの（`unit_goblin_attack.js` など5つ）」・識別子の表の名前 | ソースへ移す（`spriteView.js` の `SPRITE_IDS` の JSDoc。使っていない5つは先頭の手順のブロックの近く） | T11 | |
+| B29 | L58 スプライトの一覧（`assets/sprites/` の各ファイルと用途・仮かどうか・何のコピーか）・「まだゲームで使っていないもの（`unit_goblin_attack.js` など5つ）」・識別子の表の名前 | ソースへ移す（`spriteView.js` の `SPRITE_IDS` の JSDoc。使っていない5つは先頭の手順のブロックの近く） | T11 | タスク16 #23: 消す（`soldier` は B25d のとおり書いた） |
 | B30a | L59「画面の論理解像度は縦長（720×1280）。`js/main.js` の `screen` で決める」 | ソースへ移す（`js/main.js` の `screen`） | T15 | |
 | B30b | L59「画面は上から『戦闘』（`BATTLE_H`）・『行動のゲージの帯』（`ACTION_BAR_H`）・『ソリティア』（残り）。高さは `BATTLE_H`（1つだけ）で決まり、ほかの段はそこと `ACTION_BAR_H`・画面の大きさから計算する」 | 要件4（次の作業で移す。`layout.js`） | T29 | |
 | B30c | L59 背景の空・草・地面の y の範囲、城の中心 x、陣地の並び（防御 → 城 → 攻撃 → 修理）・敵の側の陣地（`enemy`・`enemyGuard`・`flame`）、兵の足元の範囲（y 145〜335。`GROUND_OFFSET`・`FIELD_H`）、`groundY`・`lift`（スライム・猪の親）・城の足元（`CASTLE_BOTTOM_MARGIN`）・`CONTACT_HALF_H` の値、群れの矩形（`HORDE_AREA_X`）・`HORDE_PLACES` の各行の値・うり坊の帯の座標、侵略軍の群れの範囲、兵器の絵の位置、兵器の HP ゲージの座標 | 要件4（消すだけ。値はコードにある） | T18 | |
@@ -196,12 +196,12 @@
 | B30l | L59「山札・捨て札・手札の行は帯のすぐ下から（手札の場所は手札1枠分に固定。2以上は縮めた枠（`HAND_COMPACT_SCALE`）を左上（奥）から右下（手前）へ斜めに重ねる）」 | ソースへ移す（`js/view/handLayout.js`） | T11 | |
 | B30m | L59「当たりは手前の枠から調べる」（手札の枠） | 要件4（次の作業で移す。`layout.js` の `hitTest`） | T29 | |
 | B30n | L59 列の領域（高さ 576px）と放つボタン（画面の下端の近く）の位置 | 要件4（消すだけ。値） | T18 | |
-| B30o | L59「戦闘の段にフェーズ・城の HP・敵の名前と HP の枠・予告の枠・数え下ろしの枠はない」 | 要件3（判断が分かれるもの。今の事実だが、移し先（`js/view/battleStageView.js` の先頭など）に書くか消すかを発注者に確かめる。T12 が「発注者に確かめる箇所」に挙げる） | T12 | |
+| B30o | L59「戦闘の段にフェーズ・城の HP・敵の名前と HP の枠・予告の枠・数え下ろしの枠はない」 | 要件3（判断が分かれるもの。今の事実だが、移し先（`js/view/battleStageView.js` の先頭など）に書くか消すかを発注者に確かめる。T12 が「発注者に確かめる箇所」に挙げる） | T12 | タスク16 #51: 消す |
 | B30o2 | L59 同じ文の括弧の中「（敵の名前とレベルと「激昂」は上の最上部のゲージの一部）」 | 重複（B30h。`js/view/topGaugeView.js`）。消す | T18 | |
 | B30p | L59 敵の次の行動の予告の札（攻撃の側・防御の側の並び・防御だけの予告・赤い札・怒りを溜めるの札・右端で左へ寄せる・子を持つ敵の札の並び・印の札・兵器の札と「発動まで あとN」・ゴーレムの札・巨人の数え下ろし・札の位置と下端・`intentDy`・`gap`・敵の入りと一緒に動き HP 0 で消える） | 要件4（消すだけ）。ファイルをまたぐ決まり（`drawSplitIntent` の札の間は `layout.js` の `INTENT_MINION_GAP_X`・「+」は `battleText.js` の `intentMinionJoinText`／札の下端は人数の表示の枠の下端にそろえる／`gap: null` の札は体が縮んでも下がらない（`enemyFigures.js` の `intentFollowsBody`・`figureScale.js` の `scaledIntentY`））は要件4（次の作業で移す） | T18・T29 | |
 | B30q | L59「印の列（`game.columnMark()`）は列の領域を薄い紫に染め（札より奥）、放つ矢印の上に渦巻きの印を描く（`columnMarkView.js`。放たれると消える）」 | ソースへ移す（`js/view/columnMarkView.js`。C39f と重複） | T11 | |
 | B30r | L59 子スライム・亡者の待つ帯（親の絵と同じ横の範囲・当たる高さの上下・足元の y・`MINION_BAND_MARGIN`・`createMinionPlaces` が作る・帯と `front` は `createFigureBands`・剣の通り道に控えない） | 要件4（消すだけ。作り方の決まりは次の作業で移す） | T18・T29 | |
-| B30s | L59「番号が偶数なら上の帯・奇数なら下の帯（`campSlots.js` の `bandSlot`。番号だけで決まり、数によらない）」「段取りの間の待つ子・攻防の始めの待っていた子・生まれて跳ぶ子・亡者が歩く先は、同じ番号で必ず同じ位置」 | ソースへ移す（`campSlots.js` の `bandSlot`） | T12 | |
+| B30s | L59「番号が偶数なら上の帯・奇数なら下の帯（`campSlots.js` の `bandSlot`。番号だけで決まり、数によらない）」「段取りの間の待つ子・攻防の始めの待っていた子・生まれて跳ぶ子・亡者が歩く先は、同じ番号で必ず同じ位置」 | ソースへ移す（`campSlots.js` の `bandSlot`） | T12 | タスク16 #52: 消す |
 | B30t | L59「下の帯の子（`isMinionInFront`）は親の絵の手前、上の帯の子は奥」「段取りの間は `drawEnemyFigure` が（子は `drawMinions` で）群れ（奥）→ 奥の子 → 絵 → 手前の子 → 群れ（手前）→ シールドマーク の順に描き、攻防の演出中は `troopView.js` の層 `'minionFront'` を `battleStageView.js` が攻城兵器の後に描く」 | ソースへ移す（`js/view/enemyView.js` の `drawEnemyFigure`・`drawMinions`、`js/view/troopView.js` の層 `'minionFront'`、`battleStageView.js`）。`isMinionInFront` の決まりそのものは要件4 | T12 | |
 | B30u | L59 ネクロマンサーの亡者の札・ターンの始まりの文字（[攻撃 8 + 亡者 5][盾 4]） | 要件4（消すだけ） | T18 | |
 | B30v | L59「兵器の絵は敵の絵の後・手前の兵の前に描く（兵器がなければ出さない）」「ターンの始まりに上から落ちて現れる（`siegeArrival.js`）」 | ソースへ移す（描く順は `battleStageView.js`（B30g と同じ所）、現れる動きは `js/anim/siegeArrival.js`） | T12・T8 | |
@@ -228,7 +228,7 @@
 | C1 | L62 区切り線・L64 見出し | 移さずに消す | T18 | |
 | C2 | L65「ルール層が持つ状態である。画面の側は読むだけ…フィールドの正確な形はコード（JSDoc）を正とし…」 | 移さずに消す（`PROJECT_CONSTITUTION.md` 3章「ルールと画面の分離」と重複） | T18 | |
 | C3 | L67 カード（スートと数字・ID・特殊な効果は持たない・後からフィールドを足せるようオブジェクトにする） | ソースへ移す（`js/rules/card.js` の先頭・生成関数） | T2 | |
-| C4 | L68 山札（スートごとに1つ・上から順・見えるのは一番上・見える枚数は設定値） | ソースへ移す（`js/rules/piles.js`） | T2 | |
+| C4 | L68 山札（スートごとに1つ・上から順・見えるのは一番上・見える枚数は設定値） | ソースへ移す（`js/rules/piles.js`） | T2 | タスク16 #36: 書いた（`piles.js` の `Deck`） |
 | C5 | L69 捨て札（1つの山・入るもの・山札が尽きたらそのスートを混ぜて戻す） | ソースへ移す（`piles.js` の補充の関数。捨て札を作るのは `Game.js`） | T2 | |
 | C6 | L70 列（本数は設定値・下から順・空いた列には何でも・ちょうど1つ下か一周・スートを問わない・長さに上限なし） | ソースへ移す（`js/rules/columns.js`） | T2 | |
 | C7 | L71 手札（枠の数 = `handSize` + 取った手札の枠・`growHand`・`shrinkHand`（外した枠の札は捨て札の後ろへ）・行動1つで入れ・置く・束には入らない・フェーズをまたいで残る） | ソースへ移す（`js/rules/hand.js`・`Game.js` の `hand`） | T2 | |
@@ -236,38 +236,38 @@
 | C8b | L72「出来事の `heal` は画面では『修理』（結果の記録には修理の合計を持たない）。敵の回復（`enemyHeal`）は画面でも『回復』」 | ソースへ移す（`js/rules/battle.js` の出来事の型） | T6 | |
 | C8c | L72「最上部と始まりの演出に出す TURN の番号は通しの `phase` ではなく `battleTurn`（結果の画面の『総ターン数』（`phases`）と、フェーズの始まりを出したかの印（`boardFlow.js` の `introPhase`）は通しの `phase`）」 | ソースへ移す（`js/rules/Game.js` の `phase`・`battleTurn`。`introPhase` は `js/scenes/boardFlow.js`） | T2・T14 | |
 | C8d | L72「以下のルール層の説明は識別子の側の呼び名で書く」 | 3章（C8a の行に含める） | T18 | |
-| C9 | L73 ゲージ（4つ・攻撃・防御・回復はフェーズの終わりに0・力こぶだけ持ち越す・4スートそろいの加算（`allSuitsBonus` + 足し分・1回の放つで1度）・ターンの頭の自動兵士（`turnGainsOf`・`Game.advancePhase`）・ゲージは兵のポイントの合計（人数 + 上振れ。`Game.release`。金貨・自動兵士は精鋭にならない）・`game.elites` もフェーズの終わりに0） | ソースへ移す（`js/rules/phase.js`・`release.js`・`Game.js` の `advancePhase`・`release`） | T2 | |
+| C9 | L73 ゲージ（4つ・攻撃・防御・回復はフェーズの終わりに0・力こぶだけ持ち越す・4スートそろいの加算（`allSuitsBonus` + 足し分・1回の放つで1度）・ターンの頭の自動兵士（`turnGainsOf`・`Game.advancePhase`）・ゲージは兵のポイントの合計（人数 + 上振れ。`Game.release`。金貨・自動兵士は精鋭にならない）・`game.elites` もフェーズの終わりに0） | ソースへ移す（`js/rules/phase.js`・`release.js`・`Game.js` の `advancePhase`・`release`） | T2 | タスク16 #58: 書いた（C40h と同じ。`Game.js` の `release`） |
 | C10 | L74 城（HP の現在値と最大値） | ソースへ移す（`js/rules/combatants.js`） | T4 | |
 | C11a | L75 敵の状態の項目（`hp`・`parts`（親と子を持つ敵だけ値、`hp` は合計）・`minions`・`defenseStock`・`siege`・予告 `EnemyIntent`） | ソースへ移す（`combatants.js` の敵の型・`createEnemy`） | T4 | |
 | C11b | L75 予告と行動の項目（`minions`・`mark`・`stock`・攻撃の側と防御の側・`guard`（加算の前・予告に残らない）・`defense`（表示・シールドの数・攻防はこれだけを読む）・`amount` と `baseAmount`（DEBUG の数え直しの元だけ）・中の種類 `variant`（表示の違いだけ）・`burn`・`spendStock`・`sureHeal`（1回の攻防で消える）・防御は毎ターンの予告で決まる） | ソースへ移す（`combatants.js` の `EnemyAction`・`EnemyIntent`） | T4 | |
-| C11c | L75 敵の種類の項目（名前・★・最大 HP・防御（任意。狼の群れ・猪の親子・骸骨・スライムは持たない）・行動の決まり） | ソースへ移す（`js/rules/config.js` の `EnemySpec`） | T1 | |
+| C11c | L75 敵の種類の項目（名前・★・最大 HP・防御（任意。狼の群れ・猪の親子・骸骨・スライムは持たない）・行動の決まり） | ソースへ移す（`js/rules/config.js` の `EnemySpec`） | T1 | タスク16 #1: 消す |
 | C11d | L75「敵は負けるまで続き、いまの敵はステージの番号（`stageNumber`。1 から。何体目の敵か。内部の段階 `stage` とは別物）から決まる」「敵の名前に付くレベル（Lv）はステージの番号」「ゲームは `stageNumber` と種を持ち、敵を倒した後の次のフェーズでステージの番号を 1 進める」 | ソースへ移す（`Game.js` の `stageNumber`・`seed`） | T2 | |
-| C11e | L75「ステージの★の抽選」（ステージ 1 から順・`draws` を書いた順・確率 = `risePercent` × 戻ってからのステージ数・頭打ち・整数で比べる・`resetBy`・始まりは全部戻った直後・ステージ 1 は★1・強敵は 2〜4 ステージほどの間隔・乱数は `seededIndex(seed, STREAM.star, …)`・同じ日付なら同じ並び・`{ star, position }`・覚えた並びの鍵と求め直し・答えは引数だけで決まる）・★3は8%ずつ・★2は30%ずつ | ソースへ移す（`js/rules/starDraw.js` の `starDrawAt`。今の値の意味は `config.js` の `StageStarsSpec` にもあれば重複として扱う） | T4 | |
+| C11e | L75「ステージの★の抽選」（ステージ 1 から順・`draws` を書いた順・確率 = `risePercent` × 戻ってからのステージ数・頭打ち・整数で比べる・`resetBy`・始まりは全部戻った直後・ステージ 1 は★1・強敵は 2〜4 ステージほどの間隔・乱数は `seededIndex(seed, STREAM.star, …)`・同じ日付なら同じ並び・`{ star, position }`・覚えた並びの鍵と求め直し・答えは引数だけで決まる）・★3は8%ずつ・★2は30%ずつ | ソースへ移す（`js/rules/starDraw.js` の `starDrawAt`。今の値の意味は `config.js` の `StageStarsSpec` にもあれば重複として扱う） | T4 | タスク16 #11: 消す |
 | C11f | L75 どの★がどの並びの決まりで選ぶか（`stageStars.baseOrder`・`draws` の `order`・`'motion'`・`'bag'`・`STAGE_ORDERS`・知らない名前は Error・今は★1が `motion`、★2・★3が `bag`・★の数字・識別子で分岐しない） | ソースへ移す（`js/rules/stageOrder.js` の `enemyTypeIdOfStage`・`STAGE_ORDERS`） | T4 | |
-| C11g | L75「最初の1体」（動きの組・くじ袋それぞれの `first`・最初の袋の最後には置かない・今は★2 巨人・★3 ドラゴン・設定にない／★の違う敵はいつも Error） | ソースへ移す（`stageOrder.js`・`js/rules/bagOrder.js`） | T4 | |
-| C11h | L75「敵の並びの決まり（動きの組）」（`behavior.type`・`enemyMotionsOfStar`・`position` の数え方（別の★を挟んでも続けて・★1 は強敵を飛ばす）・`motionIndexAt`・`seededIndex(seed, STREAM.member, …)`・★1の3つの組と `motion`・`motionKeyOf`・同じ動き・同じ敵が隣り合わない・ステージ 1〜3 は3つの動きが1回ずつ・★2・★3では使わない） | ソースへ移す（`js/rules/motionOrder.js`・`js/rules/enemyTypes.js` の `enemyMotionsOfStar`・`motionKeyOf`・`stageOrder.js`）。「猪の親子の導入前と変わらない」は経緯として消す | T4 | |
+| C11g | L75「最初の1体」（動きの組・くじ袋それぞれの `first`・最初の袋の最後には置かない・今は★2 巨人・★3 ドラゴン・設定にない／★の違う敵はいつも Error） | ソースへ移す（`stageOrder.js`・`js/rules/bagOrder.js`） | T4 | タスク16 #59: 書いた（`config.js` の `StarDrawSpec` の `first`） |
+| C11h | L75「敵の並びの決まり（動きの組）」（`behavior.type`・`enemyMotionsOfStar`・`position` の数え方（別の★を挟んでも続けて・★1 は強敵を飛ばす）・`motionIndexAt`・`seededIndex(seed, STREAM.member, …)`・★1の3つの組と `motion`・`motionKeyOf`・同じ動き・同じ敵が隣り合わない・ステージ 1〜3 は3つの動きが1回ずつ・★2・★3では使わない） | ソースへ移す（`js/rules/motionOrder.js`・`js/rules/enemyTypes.js` の `enemyMotionsOfStar`・`motionKeyOf`・`stageOrder.js`）。「猪の親子の導入前と変わらない」は経緯として消す | T4 | タスク16 #12: 消す |
 | C11i | L75「敵の並びの決まり（くじ袋）」（袋の大きさ・袋の番号と何番目か・最後を先に決める・最初は「この袋の最後・前の袋の最後」を除く・真ん中は混ぜる・乱数の鍵と番号の式・前の袋を順に計算しない・今の★2 の5種と★3・敵が増えると並びが変わる） | ソースへ移す（`bagOrder.js`） | T4 | |
 | C11j | L75「ステージの加算」（`stageGrowth`・章（5ステージ）ごと・今の値・ステージ 1 を除く・最後の章の量を先でも使う・端数切り捨て・求めるのは `stageBonus.js` の1か所・HP は敵を作るとき（`combatants.js`。`grownMaxHp`）・攻撃・防御は予告を作るとき（`enemyIntent.js`。足すのはここ1か所）） | ソースへ移す（`js/rules/stageBonus.js` の `stageBonusOf`・`grownMaxHp`）＋ 2章に1行 | T4・T18 | |
 | C11k | L75 行動の決まりの9種類（`js/rules/behaviors/<種類>.js`・各ファイルが `{ initialState, isState, planNext, countdown, isOpening }` を1つ export・一覧と呼び分けは `BEHAVIORS`・行動を作る関数は `enemyActions.js`・`rollAmount` は `amountRoll.js`） | ソースへ移す（`js/rules/enemyBehaviors.js` の先頭・`BEHAVIORS`） | T5 | |
 | C12 | L76 予告の攻撃の量（幅から渡された乱数で1つ・最小と最大が同じなら一定・攻撃の行動ならステージの加算を足して `baseAmount`・振りかぶり・吸い込むは 0・激昂の倍率をかけて切り捨てて `amount`・攻防はその値） | ソースへ移す（`js/rules/enemyIntent.js` の `createIntent`） | T4 | |
-| C13 | L77 毎ターン攻撃と防御（`steady`。防御は敵の種類の `defense.chance`・ゴブリン・オーガ・ネクロマンサーは 100%・ネクロマンサーの行動も `steady`） | ソースへ移す（`js/rules/behaviors/steady.js`） | T5 | |
+| C13 | L77 毎ターン攻撃と防御（`steady`。防御は敵の種類の `defense.chance`・ゴブリン・オーガ・ネクロマンサーは 100%・ネクロマンサーの行動も `steady`） | ソースへ移す（`js/rules/behaviors/steady.js`） | T5 | タスク16 #3: 消す |
 | C14 | L78 周期の攻撃（`cycle`） | ソースへ移す（`behaviors/cycle.js`。数え下ろしの問い合わせが `null` になる決まりは `enemyBehaviors.js` の `behaviorCountdown`） | T5 | |
 | C15 | L79 吸い込んでからブレス（`inhale`） | ソースへ移す（`behaviors/inhale.js`） | T5 | |
-| C16 | L80 溜めて大攻撃（`buildup`） | ソースへ移す（`behaviors/buildup.js`） | T5 | |
+| C16 | L80 溜めて大攻撃（`buildup`） | ソースへ移す（`behaviors/buildup.js`） | T5 | タスク16 #4: 消す |
 | C17 | L81 攻撃か防御のどちらか（`either`） | ソースへ移す（`behaviors/either.js`） | T5 | |
 | C18 | L82 毎ターン攻撃だけ（`assault`） | ソースへ移す（`behaviors/assault.js`） | T5 | |
 | C19 | L83 親と子の局面ごとの行動（`brood`。`BROOD_PLANS`・`lastVariant`・局面ごとの決め方・局面は `planEnemyTurn` が `enemySituationOf(enemy.parts)` で求めて渡す・局面を持たない決まりは `situation` を読まない） | ソースへ移す（`behaviors/brood.js`。`situation` の決まりは `enemyBehaviors.js` の `planBehaviorAction`） | T5 | |
 | C20 | L84 混乱の周期（`confuse`） | ソースへ移す（`behaviors/confuse.js`） | T5 | |
 | C21 | L85 防御を溜めて体当たり（`hoard`） | ソースへ移す（`behaviors/hoard.js`） | T5 | |
-| C22 | L86 攻撃の直後の回復（決まりの設定の任意の項目・攻撃したフェーズの攻防ごとに1回・城への被害の後・最大 HP で頭打ち・識別子で分岐しない） | ソースへ移す（`enemyBehaviors.js` の `rollAttackHeal`。城への被害の後に増えることは `battle.js` にあれば重複） | T5 | |
-| C23 | L87 防御の量（`guard` を持つとき・設定のない敵は 0・抽選の順（張るか → 量。張らなくても2回）・ステージの加算・乱数の順・隙のターンは張らず乱数も呼ばない（隙の一覧）・持ち越す敵は溜めを足す） | ソースへ移す（`js/rules/enemyIntent.js` の `createIntent`・`js/rules/enemyDefense.js` の `rollDefense`）。隙の一覧は C13〜C21 と重複 | T4 | |
-| C24a | L88 激昂（`rage` の `fromTurn`・`stepPercent`・倍率の式・16 で 120・上限なし・切り捨てと1体のポイントの倍数・`rageStatusOf`・`ragedAmount`・予告にかけるのは `enemyIntent.js`（`createIntent`・`refreshIntent`）だけ・体当たりは溜めを足した威力全体（例の数字）・かけないもの・識別子で分岐しない・次の敵に持ち越さない） | ソースへ移す（`js/rules/enemyRage.js`・`enemyIntent.js` の `refreshIntent`）＋ 2章に1行。「21 ターン目以降も防御はふつうどおり」は今の事実として移す | T4・T18 | |
+| C22 | L86 攻撃の直後の回復（決まりの設定の任意の項目・攻撃したフェーズの攻防ごとに1回・城への被害の後・最大 HP で頭打ち・識別子で分岐しない） | ソースへ移す（`enemyBehaviors.js` の `rollAttackHeal`。城への被害の後に増えることは `battle.js` にあれば重複） | T5 | タスク16 #54: 書いた（`battle.js` の `computeBattle`） |
+| C23 | L87 防御の量（`guard` を持つとき・設定のない敵は 0・抽選の順（張るか → 量。張らなくても2回）・ステージの加算・乱数の順・隙のターンは張らず乱数も呼ばない（隙の一覧）・持ち越す敵は溜めを足す） | ソースへ移す（`js/rules/enemyIntent.js` の `createIntent`・`js/rules/enemyDefense.js` の `rollDefense`）。隙の一覧は C13〜C21 と重複 | T4 | タスク16 #2: 消す |
+| C24a | L88 激昂（`rage` の `fromTurn`・`stepPercent`・倍率の式・16 で 120・上限なし・切り捨てと1体のポイントの倍数・`rageStatusOf`・`ragedAmount`・予告にかけるのは `enemyIntent.js`（`createIntent`・`refreshIntent`）だけ・体当たりは溜めを足した威力全体（例の数字）・かけないもの・識別子で分岐しない・次の敵に持ち越さない） | ソースへ移す（`js/rules/enemyRage.js`・`enemyIntent.js` の `refreshIntent`）＋ 2章に1行。「21 ターン目以降も防御はふつうどおり」は今の事実として移す | T4・T18 | タスク16 #33: 消す／#40: 書いた（`enemyRage.js` の `ragedAmount`） |
 | C24b | L88「ゲームの問い合わせ `enemyRage()`（`{ enraged, percent }`）が答え、画面（最上部の文字・怒りマーク）・BGM（激昂の曲）はこれを読むだけ」 | ソースへ移す（`Game.js` の `enemyRage`） | T2 | |
-| C25 | L89 1体のポイント（`unitPoints`・書かなければ 1・`unitPoints.js` が読む・`Game.enemyUnitPoints()`・幅はポイントで書き倍数にする・抽選は倍数から等確率（乱数の順と回数は 1 の敵と同じ）・加算と激昂も倍数に切り捨て・`battle.js` はポイントを知らない） | ソースへ移す（`js/rules/unitPoints.js`・`js/rules/amountRoll.js` の `rollAmount`） | T4 | |
-| C26a | L90 札が燃える（ブレスの攻防・城の被害の後（城が落ちなければ）・設定の範囲から枚数・札のある列から1本を選んで一番上・すぐ捨て札へ・列がすべて空なら止まる・山札・手札・捨て札は燃えない・補充しない・`burn` から読み識別子で分岐しない・城が落ちる攻防でも燃やす札は先に決めるが燃えない） | ソースへ移す（`js/rules/cardBurn.js`） | T4 | |
+| C25 | L89 1体のポイント（`unitPoints`・書かなければ 1・`unitPoints.js` が読む・`Game.enemyUnitPoints()`・幅はポイントで書き倍数にする・抽選は倍数から等確率（乱数の順と回数は 1 の敵と同じ）・加算と激昂も倍数に切り捨て・`battle.js` はポイントを知らない） | ソースへ移す（`js/rules/unitPoints.js`・`js/rules/amountRoll.js` の `rollAmount`） | T4 | タスク16 #55: 書いた（`battle.js` の `computeBattle`） |
+| C26a | L90 札が燃える（ブレスの攻防・城の被害の後（城が落ちなければ）・設定の範囲から枚数・札のある列から1本を選んで一番上・すぐ捨て札へ・列がすべて空なら止まる・山札・手札・捨て札は燃えない・補充しない・`burn` から読み識別子で分岐しない・城が落ちる攻防でも燃やす札は先に決めるが燃えない） | ソースへ移す（`js/rules/cardBurn.js`） | T4 | タスク16 #54: 書いた（C22 と同じ1か所） |
 | C26b | L90「乱数は、回復の抽選 → 燃やす枚数（1回）→ 燃やす列（1枚ごとに1回）の順」 | ソースへ移す（`js/rules/enemyBattle.js` の `resolveEnemyBattle`） | T6 | |
 | C27 | L91 フェーズ（`phase`・`battleTurn`（1 から・敵が替われば 1・予告の前に更新・画面の TURN の番号）・行動回数と残り・段階 `'planning'`／`'result'`／`'choosing'`／`'over'`・敵を倒した `'result'` からは3択を経ないと進めない） | ソースへ移す（`Game.js`） | T2 | |
-| C28 | L92 攻防の出来事の並び（量が 0 の出来事は入れない・敵の攻撃の側は必ず入る・`enemyDefend`・`cardBurn`（`burns`）・`enemyHeal`・`enemyBlock`（余った防御は持ち越さない）・`enemyDefeat`・決着は `'lose'` だけ・`enemyDamage.parts`・入力と結果の `enemyParts`・Error になる場合・子の出来事（`minionAttack`・`minions`・`minionSpawn`）・亡者（`raised`・`raisedByMinions`）・兵器（`siegeHit`・`siegeBreak`・`siegeFire`）・演出の段は出来事を写す） | ソースへ移す（`js/rules/battle.js` の出来事の型・`computeBattle`。入力の作り方・`BATTLE_INPUTS`・`AFTER_BATTLE` の行は `js/rules/enemyBattle.js`） | T6 | |
+| C28 | L92 攻防の出来事の並び（量が 0 の出来事は入れない・敵の攻撃の側は必ず入る・`enemyDefend`・`cardBurn`（`burns`）・`enemyHeal`・`enemyBlock`（余った防御は持ち越さない）・`enemyDefeat`・決着は `'lose'` だけ・`enemyDamage.parts`・入力と結果の `enemyParts`・Error になる場合・子の出来事（`minionAttack`・`minions`・`minionSpawn`）・亡者（`raised`・`raisedByMinions`）・兵器（`siegeHit`・`siegeBreak`・`siegeFire`）・演出の段は出来事を写す） | ソースへ移す（`js/rules/battle.js` の出来事の型・`computeBattle`。入力の作り方・`BATTLE_INPUTS`・`AFTER_BATTLE` の行は `js/rules/enemyBattle.js`） | T6 | タスク16 #56: 書いた（`battleSteps.js` の `buildBattleSteps`） |
 | C29 | L93 結果の記録（`GameStats` の各項目・最大の一撃の数え方（兵器の攻撃で城が落ちた攻防は数える）・`gameStats()` は深い写し・新しいゲームで 0） | ソースへ移す（`js/rules/gameStats.js`。（`Game.js` の `gameStats` にもとからある）） | T7 | |
 | C30a | L94 スコア（敵を1体倒すたびに項目ごとに求めて足す・式と初期値は `config.scoreItems`・書いた順が内訳の並び・`SCORE_RULES`・`scoreDefeat`・`scoreItemIds`・`DefeatScore`・乱数は呼ばない） | ソースへ移す（`js/rules/score.js`） | T7 | |
 | C30b | L94「点は敵を倒した攻防（`resolveBattle`）の中で、戦闘の記録から求めて結果の記録に足す（3択の段階の保存より前）。負けた敵の分は入らない」「倒した攻防の結果は `defeat.score`」 | ソースへ移す（`Game.js` の `resolveBattle`） | T2 | |
@@ -279,86 +279,86 @@
 | C33b | L97「敵の種類は `enemies` に1行足せば増える」「書いた順（12種）が DEBUG タブの並びと、同じ動きの中の敵の番号になる」「ゲーム全体の並びの設定は持たない」 | ソースへ移す（`config.js` の `enemies` と手順のブロック「敵の種類」） | T1 | |
 | C33c | L97「ゲームが使うのは `RULES`（凍結）だが、デバッグのゲームだけは同じ形の写し（凍結しない・`js/main.js` が最初のゲームで `createDebugRules()` で1回だけ作りページを読み込み直すまで持つ・保存しない）を使い、DEBUG タブで城・★の抽選・激昂・敵の 110 個の値を変えられる。ふつうのゲームはいつも `RULES`」 | ソースへ移す（`js/rules/debugRules.js` の `createDebugRules`（T7）、作って持つ所は `js/main.js` の `createDebugBoard`（T15）） | T7・T15 | |
 | C33d | L97「ルール層の設定のファイル1か所にまとめる」 | 移さずに消す（`PROJECT_CONSTITUTION.md` 3章「調整値の一元化」と重複） | T18 | |
-| C34a | L98 親と子を持つ敵の概要（`brood`・親（中くらいの絵）と子（うり坊の群れ。1体1ポイント）・計算は `enemyParts.js`（何も import しない）・画面・演出は読むだけ） | ソースへ移す（`js/rules/enemyParts.js` の先頭） | T6 | |
-| C34b | L99 HP の分け方（`partMaxHps`・式・奇数なら親が1多い・`hp === parent + child` を保つ・ゲージ・倒したか・記録・点は `hp` を読む） | ソースへ移す（`enemyParts.js` の `partMaxHps`・`createEnemyParts`） | T6 | |
-| C34c | L100 局面（`together`・`enraged`・`young`・`null`・予告を決めるときだけ読む・攻防で変わると次のターンの予告から） | ソースへ移す（`enemyParts.js` の `enemySituationOf`） | T6 | |
-| C34d | L101 当たる順（`brood.hitOrder`・`default`・守るターンは親 → 子・`battlePartsOf`・`splitPartDamage`・相殺・合計・倒したかは分けない） | ソースへ移す（`enemyParts.js` の `battlePartsOf`・`splitPartDamage`） | T6 | |
+| C34a | L98 親と子を持つ敵の概要（`brood`・親（中くらいの絵）と子（うり坊の群れ。1体1ポイント）・計算は `enemyParts.js`（何も import しない）・画面・演出は読むだけ） | ソースへ移す（`js/rules/enemyParts.js` の先頭） | T6 | タスク16 #13: 消す |
+| C34b | L99 HP の分け方（`partMaxHps`・式・奇数なら親が1多い・`hp === parent + child` を保つ・ゲージ・倒したか・記録・点は `hp` を読む） | ソースへ移す（`enemyParts.js` の `partMaxHps`・`createEnemyParts`） | T6 | タスク16 #14: 消す |
+| C34c | L100 局面（`together`・`enraged`・`young`・`null`・予告を決めるときだけ読む・攻防で変わると次のターンの予告から） | ソースへ移す（`enemyParts.js` の `enemySituationOf`） | T6 | タスク16 #41: 書いた（`enemyTurn.js` の `planEnemyTurn`） |
+| C34d | L101 当たる順（`brood.hitOrder`・`default`・守るターンは親 → 子・`battlePartsOf`・`splitPartDamage`・相殺・合計・倒したかは分けない） | ソースへ移す（`enemyParts.js` の `battlePartsOf`・`splitPartDamage`） | T6 | タスク16 #15: 消す |
 | C34e | L102 倒したのは合計 0 のとき1回だけ・敵の回復は扱わない（`enemyHeal` で Error） | ソースへ移す（`battle.js` の `computeBattle` の `enemyParts`） | T6 | |
 | C34f | L103 体の見せ方 `brood` と画面（群れの体と絵の体を両方持つ・`hordeHpOf`・`figureHpOf`（`bodyHp.js`）・`enemyView.js` は段取りの間群れを奥・親の絵を手前・子が 0 なら群れなし・親が 0 なら絵なし） | ソースへ移す（`js/view/bodyHp.js`・`js/view/enemyView.js`）。行動の説明は C19、怒りマークは B31、札は要件4（消すだけ） | T12 | |
 | C35a | L104 子を持つ敵の概要（`split`・与えたダメージ × percent ÷ 100 の切り上げ・`minion` の呼び名・次のターンのふつうの攻撃に上乗せ・上限・加算・激昂なし・倒した攻防では生まれない・`enemySplit.js` の関数） | ソースへ移す（`js/rules/enemySplit.js` の先頭・`minionBirths`） | T6 | |
 | C35b | L105 状態と予告（`enemy.minions` は攻防の後は生まれた数・予告の `minions` は `enemyIntentOf` が `INTENT_ADDITIONS` の2行目で写す・0 でも付く・ほかの敵は持たない・敵が替わると 0・識別子で分岐せず `hasMinions`） | ソースへ移す（`enemySplit.js` の `intentWithMinions`・`hasMinions`、`js/rules/enemyTurn.js` の `INTENT_ADDITIONS`） | T6 | |
 | C35c | L106 攻防（上乗せ・合計の式はそのまま・子が先・剣では消せない・盾の兵と相打ち・越えた分が城） | ソースへ移す（`enemySplit.js` の `minionShares`・`battle.js`） | T6 | |
 | C35d | L107 見せ方（待つ場所から行進 → 盾の兵と1対1で相打ち → 越えた分が城 → 敵自身の打撃 → 自軍の突撃 → ダメージの後に足元から生まれて跳ぶ・`minionShow.js`・`minionHatchMs`・`KIND_PHASES.minion`） | ソースへ移す（`js/anim/minionShow.js`（T10）・`troopJitter.js`（T9））。待つ場所の位置・札・文字は要件4（消すだけ） | T10・T9 | |
-| C35e | L108 亡者の敵の概要（`raise: true`・兵が倒されると亡者・呼び名は `minion`・同じ仕組み・違いは数の決まり方・両方持つと足し合わせ） | ソースへ移す（`js/rules/enemyRaise.js` の先頭・`enemySplit.js` の `hasMinions`） | T6 | |
+| C35e | L108 亡者の敵の概要（`raise: true`・兵が倒されると亡者・呼び名は `minion`・同じ仕組み・違いは数の決まり方・両方持つと足し合わせ） | ソースへ移す（`js/rules/enemyRaise.js` の先頭・`enemySplit.js` の `hasMinions`） | T6 | タスク16 #16: 消す |
 | C35f | L109 亡者になる兵（敵自身の攻撃で死んだ盾・シールドで死んだ剣・前のターンの亡者と相打ちの盾・ならないもの・倒した／城が落ちた攻防では 0・人数で数える・並び・精鋭は使い切られたら1体・割り切れない上振れ） | ソースへ移す（`enemyRaise.js` の `raiseTroopsOf`・`troopDeaths`） | T6 | |
 | C35g | L110 見せ方（亡者に変わる。その場で消える・同じ所から歩く・`raiseShow.js` の `watchRaise`・`raiseFallen`・時刻の順・`raiseWalkMs`・歩きは次の段と重なり演出の終わりだけが延びうる・前のターンの亡者は行進・攻撃の始まりの音は鳴らさない） | ソースへ移す（`js/anim/raiseShow.js`（T10）。音を鳴らさないのは `js/scenes/soundCues.js` の `ENEMY_ATTACK_SE`（T14））。待つ場所・絵・札・文字は要件4（消すだけ） | T10・T14 | |
 | C35h | L111 本体に当たった剣は城へ帰る（当たる位置の手前で止まる・`touchTroopPoints`・`chargePoints` の `keep`・すべての段の後に城へ帰る・人数の表示は当たりの時刻に減る（`rosterEndTimes`）・上振れは当たりの間も下がらない） | ソースへ移す（`js/anim/troopRoster.js` の `chargePoints`・`rosterEndTimes`、`js/anim/troopMotion.js` の `touchTroopPoints`）。`ENEMY_SHOWS` の列 `swordsReturn` であることは要件4（次の作業で移す） | T9・T29 | |
 | C35i | L112 どちらが何を持つか（人数はルール層・演出はどの体を亡者にするかを選ぶだけ・DEBUG で精鋭の能力を変えたときだけずれうる（Error にしない）） | ソースへ移す（`raiseShow.js` の `raiseFallen`） | T10 | |
-| C35j | L113 描く体の数（ステージ 100 のネクロマンサーで最大 521 など・目安 500・釣り合う数）・「重さは試遊で見る」 | 要件3の候補（測定の事実で、ふさわしい移し先が見つからない）。予定は消す | T10 | |
+| C35j | L113 描く体の数（ステージ 100 のネクロマンサーで最大 521 など・目安 500・釣り合う数）・「重さは試遊で見る」 | 要件3の候補（測定の事実で、ふさわしい移し先が見つからない）。予定は消す | T10 | タスク16 #26: 消す |
 | C36a | L114 溜める敵の概要（`carryDefense: true` だけが持ち越す・ほかは消える・`enemyStock.js`（何も import しない）・`carriesDefense`・`computeBattle` は変えない） | ソースへ移す（`js/rules/enemyStock.js` の先頭） | T6 | |
 | C36b | L115 溜めの持ち方（`enemy.defenseStock`・予告の `defense` の中身（防御を取る・攻撃・身をかがめる・体当たり）） | ソースへ移す（`enemyStock.js` の `intentWithStock`。状態の項目は C11a と同じ所） | T6 | |
 | C36c | L116 予告への付け方（`intentWithStock`・`stock`・何度通しても同じ・`amount` は触らない・`stockedIntent`（`refreshIntent` で数え直す・乱数なし）・呼ぶのは `enemyIntentOf`（`INTENT_ADDITIONS` の1行目）と `setEnemyStock`・体当たりの威力の式） | ソースへ移す（`enemyStock.js` の `intentWithStock`（T6）、`js/rules/enemyIntent.js` の `stockedIntent`・`refreshIntent`（T4）） | T6・T4 | |
 | C36d | L117 攻防の後の溜め（`stockAfterBattle`・`defense − enemyBlock`・倒した攻防は 0・城が落ちた攻防はそのまま・体当たりは 0・`AFTER_BATTLE` の `defenseStock` の行・`Game.resolveBattle` が入れる） | ソースへ移す（`enemyStock.js` の `stockAfterBattle`・`enemyBattle.js` の `AFTER_BATTLE`） | T6 | |
-| C36e | L118 体当たりの威力の決まる時（身をかがめるのターンの攻防の後の溜めで決まる・削るほど弱い・上限なし）・例の数字・「中断データは形・版を変えず、読み戻した予告の量はそのまま使う」 | ソースへ移す（`js/rules/enemyStock.js` の `stockAfterBattle`。例の数字の移し先が見つからなければ要件3） | T6 | |
+| C36e | L118 体当たりの威力の決まる時（身をかがめるのターンの攻防の後の溜めで決まる・削るほど弱い・上限なし）・例の数字・「中断データは形・版を変えず、読み戻した予告の量はそのまま使う」 | ソースへ移す（`js/rules/enemyStock.js` の `stockAfterBattle`。例の数字の移し先が見つからなければ要件3） | T6 | タスク16 #17: 消す |
 | C36f | L119 見せ方（印は溜めの量・数字・剣が当たるたびに剥がれ 1 ずつ減る・`shieldCountAt`・`BattleLook.shieldCount`・体当たりは `dashStraight` で `heavy`・身をかがめるは `charge`） | ソースへ移す（`js/anim/enemyBody.js` の `shieldCountAt`（T10）・`js/anim/battleDirector.js`（T9））。`shieldMax`・`ENEMY_SHOWS` の行は要件4（消すだけ） | T10・T9 | |
-| C37a | L120 攻城兵器の概要（`siege`（`EnemySiegeSpec`）・`hasSiege`・侵略軍は `steady` と `defense`・狙い・盾で防げない大ダメージ・`enemySiege.js`（`amountRoll.js`・`enemyRage.js`・`stageBonus.js`・`unitPoints.js` だけを import）） | ソースへ移す（`js/rules/enemySiege.js` の先頭） | T6 | |
+| C37a | L120 攻城兵器の概要（`siege`（`EnemySiegeSpec`）・`hasSiege`・侵略軍は `steady` と `defense`・狙い・盾で防げない大ダメージ・`enemySiege.js`（`amountRoll.js`・`enemyRage.js`・`stageBonus.js`・`unitPoints.js` だけを import）） | ソースへ移す（`js/rules/enemySiege.js` の先頭） | T6 | タスク16 #18: 消す |
 | C37b | L121 設定と状態（`siege` の各項目の意味・`enemy.siege` の `{ engine, untilNext }`・`engine` の各項目・行動の決まりの状態に入れない理由） | ソースへ移す（設定は `config.js` の `EnemySiegeSpec`（T1）、状態は `enemySiege.js` の `SiegeState`（T6）） | T1・T6 | |
 | C37c | L122 ターンの始まりの数えと出し方（`advanceSiege`・`planEnemyTurn` が予告と決まりの状態の後に呼ぶ・`TURN_ADVANCES` の `siege` の行・撃つまでを 1 減らす・最初のターンの抽選・`spawnSiegeEngine`・HP と威力の丸め・乱数の順・兵器のない敵は乱数なし・例） | ソースへ移す（`enemySiege.js` の `advanceSiege`・`spawnSiegeEngine`、`enemyTurn.js` の `TURN_ADVANCES`） | T6 | |
 | C37d | L123 威力の求め方（`siegePowerOf`・撃つターンの激昂の倍率・数字は変わらない・式はここ1か所・予告に入れない理由・画面・演出は `game.siegeEngine()` だけを読む） | ソースへ移す（`enemySiege.js` の `siegePowerOf`（T6）、`Game.js` の `siegeEngine`（T2）） | T6・T2 | |
 | C37e | L124 攻防（敵の防御 → 兵器 → 本体・例・傷は残る・最後（修理の後）に撃つ・盾は使われない・撃たない条件・城が落ちれば負け・攻防の後の次の兵器の抽選・倒した攻防では残らない・`siegeBattleInput`・`siegeHitOf`・`siegeFireOf`・兵器のない敵は今と同じ） | ソースへ移す（`enemySiege.js` の各関数・`battle.js`） | T6 | |
 | C37f | L125 見せ方（仮の投石機・群れの前・`SiegeArrival`（時計は `BoardScene`）・剣が当たるたびに HP の表示値が減る・0 で崩れる・撃つ段は修理の後に石が弧を描き着いた時刻にヒットマークと城の HP の減り・巨人の攻撃の音・倒すと崩れる・`siegeShow.js` の受け持ち・`BattleSnapshot.siege`） | ソースへ移す（`js/anim/siegeShow.js`・`battleSteps.js` の `BattleSnapshot`（T10）、`js/anim/siegeArrival.js`（T8））。位置・`SIEGE_SHOW`・札・最上部の表示・文字は要件4（消すだけ）または B30w | T10・T8 | |
-| C37g | L125 の中「兵器に当たる段の長さときっかけの時刻を求める式は、`battleTimeline.js` の `dropEnemyHpByHits` と同じ形で `siegeShow.js` の `addSiegeHit` にもある。`battleTimeline.js` の先頭の責務の『きっかけの時刻の式はここだけ』の文言とはずれている」（E-L351・E-L362 の末尾も同じ） | 要件3（資料と移し先のコメントが食い違う。`battleTimeline.js`・`siegeShow.js` の先頭をどう書くか）。T10 が両ファイルの分をまとめて挙げる（T9 は `battleTimeline.js` の先頭の『きっかけの時刻の式はここだけ』の文言を変えない） | T10 | |
-| C37h | L126 描く体の数（実測）・「発注者の判断待ち」・「実機の重さは未測定で、試遊で見る」 | 要件3の候補（測定の事実と判断待ちの事実の移し先が見つからない） | T10 | |
-| C37i | L127 兵器の数字（ステージ 1・30・100 で HP 15・23・44、威力の元 20・49・137） | 要件3の候補（例の数字の移し先。`enemySiege.js` の `spawnSiegeEngine` の例として書くか消すか） | T6 | |
+| C37g | L125 の中「兵器に当たる段の長さときっかけの時刻を求める式は、`battleTimeline.js` の `dropEnemyHpByHits` と同じ形で `siegeShow.js` の `addSiegeHit` にもある。`battleTimeline.js` の先頭の責務の『きっかけの時刻の式はここだけ』の文言とはずれている」（E-L351・E-L362 の末尾も同じ） | 要件3（資料と移し先のコメントが食い違う。`battleTimeline.js`・`siegeShow.js` の先頭をどう書くか）。T10 が両ファイルの分をまとめて挙げる（T9 は `battleTimeline.js` の先頭の『きっかけの時刻の式はここだけ』の文言を変えない） | T10 | タスク16 #43: 書いた（`siegeShow.js` の `addSiegeHit`・`battleTimeline.js` の先頭） |
+| C37h | L126 描く体の数（実測）・「発注者の判断待ち」・「実機の重さは未測定で、試遊で見る」 | 要件3の候補（測定の事実と判断待ちの事実の移し先が見つからない） | T10 | タスク16 #27: 消す（判断待ちの件は完了報告の「設計への申し送り」へ） |
+| C37i | L127 兵器の数字（ステージ 1・30・100 で HP 15・23・44、威力の元 20・49・137） | 要件3の候補（例の数字の移し先。`enemySiege.js` の `spawnSiegeEngine` の例として書くか消すか） | T6 | タスク16 #19: 消す |
 | C38a | L128「敵の種類は識別子で引く表に1行ずつ足す（敵の種類の識別子で分岐する if は書かない）」 | ソースへ移す（`config.js` の手順のブロック「敵の種類」） | T1 | |
 | C38b | L129 ★2・★3の敵を足すとき・最初に出る敵を変えるとき・★の種類（★4 など）を足すとき（`draws` の1行・`debugText.js` の `RULE_ITEM_TEXT` の `riseStar{★}`・`scoreItems.strong.byStar`・どの★の敵もいない設定は Error） | ソースへ移す（`config.js` の手順のブロック「敵の種類」） | T1 | |
-| C38c | L130 ルール層（`enemies` に1行の項目・`unitPoints` の書き方・`debugIntents.js` の `INTENT_TABLE`・`debugRuleItems.js`（`VALIDATORS`・`RULE_SLIDERS`・`debugText.js` の項目名・時期）・`debugText.js` の `INTENT_CHOICE_TEXT`・`kind` が新しいときの `battle.js`・`suspendData.js` の `INTENT_KINDS` と `SUSPEND_VERSION`） | ソースへ移す（`config.js` の手順のブロック「敵の種類」）。「行動の決まりが新しいとき（`behaviors/`・`BEHAVIORS`）・行動の形が新しいとき（`enemyActions.js`）」は `enemyBehaviors.js` の手順のブロック（C38o）を正とし、`config.js` からは参照する | T1 | |
+| C38c | L130 ルール層（`enemies` に1行の項目・`unitPoints` の書き方・`debugIntents.js` の `INTENT_TABLE`・`debugRuleItems.js`（`VALIDATORS`・`RULE_SLIDERS`・`debugText.js` の項目名・時期）・`debugText.js` の `INTENT_CHOICE_TEXT`・`kind` が新しいときの `battle.js`・`suspendData.js` の `INTENT_KINDS` と `SUSPEND_VERSION`） | ソースへ移す（`config.js` の手順のブロック「敵の種類」）。「行動の決まりが新しいとき（`behaviors/`・`BEHAVIORS`）・行動の形が新しいとき（`enemyActions.js`）」は `enemyBehaviors.js` の手順のブロック（C38o）を正とし、`config.js` からは参照する | T1 | タスク16 #7: 消す |
 | C38c2 | L130 の中の `battleText.js` の `VARIANT_LABELS`・`ACTION_LABELS`・`AMOUNTLESS_KINDS`、`intentView.js` の `INTENT_ICONS`・`EMPHASIZED_VARIANTS`、`intentParts.js` への書き足し | 要件4（次の作業で移す） | T29 | |
 | C38d | L131 ルール層（敵の状態・予告・攻防への足し。`createEnemy`・`TURN_ADVANCES`（`{ key, advance }`）・`INTENT_ADDITIONS`（`{ add }`）・`BATTLE_INPUTS`（`{ key, input }`）・`AFTER_BATTLE`（`{ key, after }`）に1行ずつ・`Game.js` は `Object.assign` で入れるので書き足さない） | ソースへ移す（`config.js` の手順のブロック「敵の種類」。表の行の形は `enemyTurn.js`・`enemyBattle.js` の表の JSDoc にもあれば重複（T6）） | T1 | |
 | C38e | L132 演出（`ENEMY_SHOWS` に1行・`ATTACK_SHOWS`・`DASH_STYLES`・`heavy`・`charge`・`hordeCharge`・`dents`・`pace`・`swordsReturn`・`ENEMY_PACES`） | 要件4（次の作業で移す） | T29 | |
 | C38f | L133 絵（`ENEMY_FIGURES`・`HORDE_SKINS`・`HORDE_PLACES`・`bands`・`createFigureBands`） | ソースへ移す（末尾の「どちらもスプライトの `spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE` と `assets/sprites/` が要る」は `config.js` の手順のブロック）。ほかは要件4（次の作業で移す） | T29・T1 | |
 | C38g | L134 音（`soundCues.js` の `ENEMY_ATTACK_SE`（任意）・戦闘の曲は敵によらない `BATTLE_BGM` なので足さない・`soundConfig.js` の `ENEMY_HIT_RATE`（任意。なければ 1）） | ソースへ移す（`config.js` の手順のブロック「敵の種類」） | T1 | |
-| C38h | L135 遊び方の4ページ目の敵ごとの段（`howToText.js` の `rows`・`howToArt.js` の絵。任意。今はゴブリン・巨人・ドラゴンだけ） | ソースへ移す（`config.js` の手順のブロック「敵の種類」） | T1 | |
-| C38i | L136〜L141 親と子を持つ敵を足すとき: L136 見出し（`brood` の有無・`enemy.parts`）・L137（`brood` の `childPercent`・`hitOrder`・`motion`）・L138（局面・`brood.js` の `planNext`・`BROOD_PLANS`・`debugIntents.js` の `ids`・`debugControls.js`・`ENEMY_SITUATIONS`）・L139 のうち `enemyBody.js` の `BODY_SETUPS`・`BODY_HITS` の `brood` の行・`battleSteps.js` の `enemyHit`・演出は量を計算し直さない・L140 のうち `bodyHp.js` の `hordeHpOf`・`figureHpOf`・`enemyPortrait.js`・L141 中断データ（`parts`・`isEnemyPartsShape`・`brood` を足す・外すだけでは版は上げない） | ソースへ移す（`config.js` の手順のブロック「敵の種類」の親と子の段）。「版 7 は項目 `parts` を足したときに上げた」は経緯として消す | T1 | |
+| C38h | L135 遊び方の4ページ目の敵ごとの段（`howToText.js` の `rows`・`howToArt.js` の絵。任意。今はゴブリン・巨人・ドラゴンだけ） | ソースへ移す（`config.js` の手順のブロック「敵の種類」） | T1 | タスク16 #5: 消す |
+| C38i | L136〜L141 親と子を持つ敵を足すとき: L136 見出し（`brood` の有無・`enemy.parts`）・L137（`brood` の `childPercent`・`hitOrder`・`motion`）・L138（局面・`brood.js` の `planNext`・`BROOD_PLANS`・`debugIntents.js` の `ids`・`debugControls.js`・`ENEMY_SITUATIONS`）・L139 のうち `enemyBody.js` の `BODY_SETUPS`・`BODY_HITS` の `brood` の行・`battleSteps.js` の `enemyHit`・演出は量を計算し直さない・L140 のうち `bodyHp.js` の `hordeHpOf`・`figureHpOf`・`enemyPortrait.js`・L141 中断データ（`parts`・`isEnemyPartsShape`・`brood` を足す・外すだけでは版は上げない） | ソースへ移す（`config.js` の手順のブロック「敵の種類」の親と子の段）。「版 7 は項目 `parts` を足したときに上げた」は経緯として消す | T1 | タスク16 #28: このままでよい |
 | C38i2 | L139 の `ENEMY_SHOWS` で `body: 'brood'`、L140 の `ENEMY_FIGURES`・`HORDE_SKINS`・`HORDE_PLACES`（`area`・`bands`・`area.h`） | 要件4（次の作業で移す） | T29 | |
-| C38j | L142〜L147 子を持つ敵を足すとき: L142 見出し（`split`・`hasMinions`）・L143（`split` の `percent`・行動の決まりは要らない・DEBUG の `splitItems`・ボタン・攻防・中断データは書き足さない）・L145 のうち「子のスプライトは `spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE` と `assets/sprites/`」・L147（子を持つ敵を足すだけでは版は上げない・`isEnemyMinionsShape`） | ソースへ移す（`config.js` の手順のブロック「敵の種類」の子の段）。「版 8 で足したので」は経緯として消す | T1 | |
+| C38j | L142〜L147 子を持つ敵を足すとき: L142 見出し（`split`・`hasMinions`）・L143（`split` の `percent`・行動の決まりは要らない・DEBUG の `splitItems`・ボタン・攻防・中断データは書き足さない）・L145 のうち「子のスプライトは `spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE` と `assets/sprites/`」・L147（子を持つ敵を足すだけでは版は上げない・`isEnemyMinionsShape`） | ソースへ移す（`config.js` の手順のブロック「敵の種類」の子の段）。「版 8 で足したので」は経緯として消す | T1 | タスク16 #28: このままでよい |
 | C38j2 | L144 `swordsReturn` は `false`・L145 `ENEMY_FIGURES` に絵の行・`MINION_SKINS`・`MINION_PLACES`・`MINION_BAND_MARGIN`・`HORDE_SKINS` には足さない・L146 `battleText.js` の `MINION_LABELS` | 要件4（次の作業で移す） | T29 | |
-| C38k | L148〜L152 亡者の敵を足すとき: L148 見出し・L149（`raise: true`・`percent` は要らない・`enemyRaise.js`・行動の決まりは要らない・`defense`・DEBUG のボタン・攻防・中断データは書き足さない・分裂の割合の項目は `split` の敵だけ）・L150 のうちスプライト（`SPRITE_IDS`・`SPRITE_TABLE`・`assets/sprites/`）・L151 のうち `raiseShow.js` は敵ごとの行が要らない・`hatch` は使わない・L152（版は上げない・`isEnemyMinionsShape` が `hasMinions` で確かめる） | ソースへ移す（`config.js` の手順のブロック「敵の種類」の亡者の段） | T1 | |
+| C38k | L148〜L152 亡者の敵を足すとき: L148 見出し・L149（`raise: true`・`percent` は要らない・`enemyRaise.js`・行動の決まりは要らない・`defense`・DEBUG のボタン・攻防・中断データは書き足さない・分裂の割合の項目は `split` の敵だけ）・L150 のうちスプライト（`SPRITE_IDS`・`SPRITE_TABLE`・`assets/sprites/`）・L151 のうち `raiseShow.js` は敵ごとの行が要らない・`hatch` は使わない・L152（版は上げない・`isEnemyMinionsShape` が `hasMinions` で確かめる） | ソースへ移す（`config.js` の手順のブロック「敵の種類」の亡者の段） | T1 | タスク16 #28: このままでよい |
 | C38k2 | L150 `ENEMY_FIGURES`・`MINION_SKINS`・`MINION_PLACES`・`HORDE_SKINS` に足さない・`MINION_LABELS`（「亡者」）・L151 `ENEMY_SHOWS` の `swordsReturn`（`true`） | 要件4（次の作業で移す） | T29 | |
-| C38l | L153〜L157 溜める敵を足すとき: L153 見出し（違いは持ち越すことだけ・`carryDefense`・`carriesDefense`）・L154（`carryDefense: true`・`spendStock: true` は `enemyActions.js`（`tackleAction` の要領）・`INTENT_ADDITIONS` の1行目・`AFTER_BATTLE` の `defenseStock` の行・`Game.js` は書き足さない・攻防・中断データ・DEBUG のボタンは書き足さない・`defense` は書かない）・L156 のうち音（`ENEMY_ATTACK_SE.golem` の例）・L157（版は上げない・`isEnemyStockShape`） | ソースへ移す（`config.js` の手順のブロック「敵の種類」の溜めの段）。「版 11 で足したので」は経緯として消す | T1 | |
+| C38l | L153〜L157 溜める敵を足すとき: L153 見出し（違いは持ち越すことだけ・`carryDefense`・`carriesDefense`）・L154（`carryDefense: true`・`spendStock: true` は `enemyActions.js`（`tackleAction` の要領）・`INTENT_ADDITIONS` の1行目・`AFTER_BATTLE` の `defenseStock` の行・`Game.js` は書き足さない・攻防・中断データ・DEBUG のボタンは書き足さない・`defense` は書かない）・L156 のうち音（`ENEMY_ATTACK_SE.golem` の例）・L157（版は上げない・`isEnemyStockShape`） | ソースへ移す（`config.js` の手順のブロック「敵の種類」の溜めの段）。「版 11 で足したので」は経緯として消す | T1 | タスク16 #28: このままでよい |
 | C38l2 | L155 `ENEMY_FIGURES` の `shieldMax`・`shieldCount`・L156 `ENEMY_SHOWS` の `dash`・`heavy`・`charge` | 要件4（次の作業で移す） | T29 | |
-| C38m | L158〜L162 攻城兵器を持つ敵を足すとき: L158 見出し（剣の当たる順と最後に撃つことだけが違う・`hasSiege`）・L159（`siege` の項目・行動の決まりは要らない・`battle.js`・`Game.js`・`suspendData.js` は書き足さない・`TURN_ADVANCES`・`BATTLE_INPUTS`／`AFTER_BATTLE` の `siege` の行・`debugRuleItems.js` の `siegeItems`）・L160 のうちスプライト・L161 のうち音（`soundCues.js` の `BATTLE_CUE_SE`（`siegeHit`・`siegeFire`）は全敵共通）・L162（版は上げない・`isSiegeShape`） | ソースへ移す（`config.js` の手順のブロック「敵の種類」の兵器の段）。「版 12 で足したので」は経緯として消す | T1 | |
+| C38m | L158〜L162 攻城兵器を持つ敵を足すとき: L158 見出し（剣の当たる順と最後に撃つことだけが違う・`hasSiege`）・L159（`siege` の項目・行動の決まりは要らない・`battle.js`・`Game.js`・`suspendData.js` は書き足さない・`TURN_ADVANCES`・`BATTLE_INPUTS`／`AFTER_BATTLE` の `siege` の行・`debugRuleItems.js` の `siegeItems`）・L160 のうちスプライト・L161 のうち音（`soundCues.js` の `BATTLE_CUE_SE`（`siegeHit`・`siegeFire`）は全敵共通）・L162（版は上げない・`isSiegeShape`） | ソースへ移す（`config.js` の手順のブロック「敵の種類」の兵器の段）。「版 12 で足したので」は経緯として消す | T1 | タスク16 #7: 消す／#28: このままでよい |
 | C38m2 | L160 `SIEGE_PLACES` に1行（項目・行がないのに兵器を持つ敵を描くと Error）・`HORDE_PLACES` で兵器の場所を空ける・L161 `ENEMY_SHOWS` の行はふつう・`SIEGE_SHOW` は全敵共通 | 要件4（次の作業で移す） | T29 | |
-| C38n | L163 列に印を付ける敵を足すとき（行動に `mark: { kind }`（`confusedAction` の要領）・`INTENT_ADDITIONS` の3行目 `withMarkColumn`・`MARK_KINDS` に1行・ひとりでに放つ操作の本体と書き足しの要不要・別の効き目なら `Game`・`canResolveBattle`・`boardFlow.js`・`BoardScene.js` を見直す・`markLooks.js` の `MARK_LOOKS` に1行・選び方を変えるときは `pickMarkColumn`・印の種類を足すだけでは版を上げない・`isColumnMarkShape`） | ソースへ移す（`js/rules/columnMarks.js` の手順のブロック「列の印の種類」）。`config.js` の「敵の種類」のブロックからは参照する。「版 10 で `mark` を足したので」は経緯として消す | T2 | |
+| C38n | L163 列に印を付ける敵を足すとき（行動に `mark: { kind }`（`confusedAction` の要領）・`INTENT_ADDITIONS` の3行目 `withMarkColumn`・`MARK_KINDS` に1行・ひとりでに放つ操作の本体と書き足しの要不要・別の効き目なら `Game`・`canResolveBattle`・`boardFlow.js`・`BoardScene.js` を見直す・`markLooks.js` の `MARK_LOOKS` に1行・選び方を変えるときは `pickMarkColumn`・印の種類を足すだけでは版を上げない・`isColumnMarkShape`） | ソースへ移す（`js/rules/columnMarks.js` の手順のブロック「列の印の種類」）。`config.js` の「敵の種類」のブロックからは参照する。「版 10 で `mark` を足したので」は経緯として消す | T2 | タスク16 #29: 書いた（`columnMarks.js` の先頭の手順のブロック） |
 | C38n2 | L163 の `battleText.js` の `MARK_LABELS`・`MARK_CALL_LABELS` に1行 | 要件4（次の作業で移す） | T29 | |
 | C38o | L130 の「行動の決まりが新しいときは `behaviors/` にその種類のファイルを1つ（`{ initialState, isState, planNext, countdown, isOpening }` を1つ export）と `BEHAVIORS` に1行、行動の形が新しければ `enemyActions.js` に行動を作る関数、`debugIntents.js` の `INTENT_TABLE` に1行」（E-L297 末尾・E-L287・E-L317 末尾と同じ） | ソースへ移す（`js/rules/enemyBehaviors.js` の手順のブロック「行動の決まりの種類」） | T5 | |
 | C39a | L164 列の印の概要（敵が列を指し、その列の束を攻防の前にひとりでに放たせる・`columnMarks.js`） | ソースへ移す（`columnMarks.js` の先頭） | T2 | |
 | C39b | L165 持ち方（`mark` の `{ kind, column, settled }`・`MarkRequest`・`enemyIntentOf` が `INTENT_ADDITIONS` の3行目で `withMarkColumn`・`createIntent` の後・求めがなければキーを持たない・ターンの始めに1回決まり、ターンの間は変わらない） | ソースへ移す（`columnMarks.js` の `ColumnMark`・`withMarkColumn`。`INTENT_ADDITIONS` の行は `enemyTurn.js`（T6）にもあれば重複） | T2 | |
 | C39c | L166 印の列の選び方（`pickMarkColumn`。枚数 → 数値の合計（`computeRelease` の `sum`。札の +◯ を含み束の補正は入らない）→ 左・全部空なら 0・乱数なし） | ソースへ移す（`columnMarks.js` の `pickMarkColumn`） | T2 | |
-| C39d | L167 印の種類の表（`MARK_KINDS`（ルール）と `markLooks.js` の `MARK_LOOKS`（見た目）・表にない種類はルール層は印として扱わず画面は描かない） | ソースへ移す（`columnMarks.js` の `MARK_KINDS`（T2）・`js/view/markLooks.js` の `MARK_LOOKS`（T11）） | T2・T11 | |
+| C39d | L167 印の種類の表（`MARK_KINDS`（ルール）と `markLooks.js` の `MARK_LOOKS`（見た目）・表にない種類はルール層は印として扱わず画面は描かない） | ソースへ移す（`columnMarks.js` の `MARK_KINDS`（T2）・`js/view/markLooks.js` の `MARK_LOOKS`（T11）） | T2・T11 | タスク16 #44: 消す |
 | C39e | L168 ひとりでに放つ操作（呼ぶ時（行動を使い切って動きが止まった後・準備終了の前・`boardFlow.js` の `'mark'`）・`releaseColumn(c, spendAction)` で同じ本体・行動を使わない・空振り・`settled: true`・済むまで `canResolveBattle` が偽・`columnMark()`・`canReleaseMarked()` の条件・自分で放っても済みにならない） | ソースへ移す（`Game.js` の `releaseMarked`・`canReleaseMarked`・`columnMark`・`canResolveBattle`（T2）、呼ぶ時は `js/scenes/boardFlow.js`（T14）） | T2・T14 | |
 | C39f | L169 見せ方（印の列の染め・渦巻き（`columnMarkView.js`）・「混乱！」（`MarkCallShow`。時間は `animConfig.js`）） | ソースへ移す（`js/view/columnMarkView.js`（T11）・`js/anim/markCallShow.js`（T8））。札・始まりの文字の「混乱 ＋ 」は要件4（消すだけ） | T11・T8 | |
 | C40a | L170 強化の概要（敵を1体倒すたびに3択と「城を修理」・ルール層（`upgradeEffects.js`・`upgrades.js`・`upgradeOffer.js`・`Game.js`）が持ち画面は読むだけ） | ソースへ移す（`js/rules/upgrades.js` の先頭など。もとからあれば消すだけ） | T3 | |
-| C40b | L171 取った強化（`game.upgrades`・回数と効いた量・新しい `Game` で空・強化で変わる値は `config.js` を書き換えずこの状態から求める（関数の一覧）・上限のある強化と `canOffer`・`isCapped`・DEBUG の「取る」も止まる） | ソースへ移す（`upgrades.js` の `UpgradeState`・`js/rules/upgradeBoosts.js` の先頭） | T3 | |
+| C40b | L171 取った強化（`game.upgrades`・回数と効いた量・新しい `Game` で空・強化で変わる値は `config.js` を書き換えずこの状態から求める（関数の一覧）・上限のある強化と `canOffer`・`isCapped`・DEBUG の「取る」も止まる） | ソースへ移す（`upgrades.js` の `UpgradeState`・`js/rules/upgradeBoosts.js` の先頭） | T3 | タスク16 #39: 消す |
 | C40c | L172 3択の候補（`game.upgradeOffer` の形・`next`（`'stage'`・`'planning'`）・`'choosing'` の間だけ持ち選ぶと `null`） | ソースへ移す（`js/rules/upgradeOffer.js` の `UpgradeOffer`（T3）・`Game.js` の `upgradeOffer`（T2）） | T3・T2 | |
-| C40d | L173 枠と抽選（`slot`・`upgradeSlots`・出せる強化の条件・枠を重ならないように選ぶ・足りないときの埋め方・候補が少なくなる場合・乱数の順・今の設定の確率（特別の枠 ≈54.3%・ほか ≈81.9%）・兵士の枠の中の重み） | ソースへ移す（`upgradeOffer.js` の `drawUpgradeChoices`） | T3 | |
-| C40d2 | L173 末尾「3択の抽選を除けば、強化を取らないゲームの攻防・予告・乱数の呼び出しは強化の導入前と同じ」 | 要件3の候補（経緯の言い回しに今の事実（強化を取らなければ乱数の呼び出しが増えない）が混ざる） | T3 | |
+| C40d | L173 枠と抽選（`slot`・`upgradeSlots`・出せる強化の条件・枠を重ならないように選ぶ・足りないときの埋め方・候補が少なくなる場合・乱数の順・今の設定の確率（特別の枠 ≈54.3%・ほか ≈81.9%）・兵士の枠の中の重み） | ソースへ移す（`upgradeOffer.js` の `drawUpgradeChoices`） | T3 | タスク16 #9・#37: 消す／#38: 書いた（`upgradeOffer.js` の `drawUpgradeChoices`） |
+| C40d2 | L173 末尾「3択の抽選を除けば、強化を取らないゲームの攻防・予告・乱数の呼び出しは強化の導入前と同じ」 | 要件3の候補（経緯の言い回しに今の事実（強化を取らなければ乱数の呼び出しが増えない）が混ざる） | T3 | タスク16 #31: 消す |
 | C40e | L174 城の枠の強化（`castleMaxHp`（+5〜10。最大・今の HP とも増える）・`autoSword`・`autoShield`・`autoHammer`（次のターンの頭から毎ターン +1・取った回数ぶん）） | ソースへ移す（`config.js` の `upgrades` の各行のコメント） | T1 | |
 | C40f | L175 カードの枠（`swordCards` など（効き方 `cardSuit`・重み 0.5）・`rank1Cards`〜`rank7Cards`（`cardRank`・重み 1）・`allSuits`（3回まで）・`combo`（3回まで・`previewCards`）） | ソースへ移す（`config.js` の `upgrades` の各行） | T1 | |
-| C40g | L176 兵士の枠（精鋭の確率3種（`eliteChance`・重み 2・1回 5〜10%・上限 50%・上限の手前の値・DEBUG の「取る」は 5%）・精鋭の能力3種（`elitePower`・重み 1・+1・上限なし・乱数なし・`requires`・DEBUG の「取る」は確率なしでも取れる）） | ソースへ移す（設定の行は `config.js`（T1）、効き方は `js/rules/upgradeEffects.js` の `eliteChance`・`elitePower` の行（T3）） | T1・T3 | |
-| C40h | L177 精鋭（対象のスート・確率・ポイント = 1 + 能力・上振れ・抽選の乱数の順（`drawElites`）・確率 0 では呼ばない・`Game.release` の中の順・`game.elites`・0 に戻る時・`clearEliteOf`・`eliteStatus()`・`eliteBoost()`・結果の `elites`） | ソースへ移す（`js/rules/elites.js` の `drawElites`（T3）、`Game.js` の `release`・`eliteStatus`・`eliteBoost`（T2）、結果の型は `planningResults.js`（T2）） | T3・T2 | |
+| C40g | L176 兵士の枠（精鋭の確率3種（`eliteChance`・重み 2・1回 5〜10%・上限 50%・上限の手前の値・DEBUG の「取る」は 5%）・精鋭の能力3種（`elitePower`・重み 1・+1・上限なし・乱数なし・`requires`・DEBUG の「取る」は確率なしでも取れる）） | ソースへ移す（設定の行は `config.js`（T1）、効き方は `js/rules/upgradeEffects.js` の `eliteChance`・`elitePower` の行（T3）） | T1・T3 | タスク16 #10: 消す／#34: 書いた（`config.js` の精鋭の能力の行） |
+| C40h | L177 精鋭（対象のスート・確率・ポイント = 1 + 能力・上振れ・抽選の乱数の順（`drawElites`）・確率 0 では呼ばない・`Game.release` の中の順・`game.elites`・0 に戻る時・`clearEliteOf`・`eliteStatus()`・`eliteBoost()`・結果の `elites`） | ソースへ移す（`js/rules/elites.js` の `drawElites`（T3）、`Game.js` の `release`・`eliteStatus`・`eliteBoost`（T2）、結果の型は `planningResults.js`（T2）） | T3・T2 | タスク16 #32: 消す／#35: 書いた（`elites.js` の `drawElites`）／#58: 書いた（`Game.js` の `release`） |
 | C40i | L178 特別の枠（`actionChance`（1回 5〜10%・上限 50%・重み 2）・`battleAction`（`after`・重み 2）・`handSlot`（1回だけ・重み 1）） | ソースへ移す（`config.js` の `upgrades` の各行） | T1 | |
 | C40j | L179 札の +◯（そのスートの量 + その数字の量・`cardBonusOf`・札は書き換えずどこにあっても求まる・`game.cardBonus(card)`・置けるかと束の補正の枚数は変えない） | ソースへ移す（`upgradeBoosts.js` の `cardBonusOf`（T3）・`Game.js` の `cardBonus`（T2）） | T3・T2 | |
 | C40k | L180 放つ計算の足し分（`computeRelease(cards, config, boost)`・`releaseBoostOf`・区切りの合計・束の補正は `× (1 + コンボの段)`（式は `scaledReleaseBonus`・`bundleBonus` の1か所）・4スートそろいの量・強化を取らなければ同じ値） | ソースへ移す（`js/rules/release.js` の `computeRelease`） | T2 | |
 | C40l | L181 ターンの始まりの行動（`advancePhase` の順・行動の数 = `start.actions` + 「この戦闘の間」 + 発動分・率 0 では乱数を呼ばない（`turnUpgradeActions`）・`NextPhaseResult` の `battleActions`・`chanceActions`・保存より前に決まる） | ソースへ移す（`Game.js` の `advancePhase`（T2）・`upgradeBoosts.js` の `turnUpgradeActions`（T3）） | T2・T3 | |
-| C40m | L182「この戦闘の間」の足し分（`game.battleActionBonus`・重ねて取っても増えない・`beginUpgradeChoice` で 0・新しい `Game` で 0・中断データの項目） | ソースへ移す（`Game.js` の `battleActionBonus`） | T2 | |
+| C40m | L182「この戦闘の間」の足し分（`game.battleActionBonus`・重ねて取っても増えない・`beginUpgradeChoice` で 0・新しい `Game` で 0・中断データの項目） | ソースへ移す（`Game.js` の `battleActionBonus`） | T2 | タスク16 #57: もとから（`upgradeEffects.js` の `battleActions`。書き足しなし） |
 | C40n | L183 行動のゲージの表示の値（`game.actionUpgradeStatus()` の形・率 0 なら `chance` は `null`） | ソースへ移す（`Game.js` の `actionUpgradeStatus`） | T2 | |
 | C40o | L184 手札の枠の数（`config.handSize` + 取った「手札の枠」・`handSizeOf`・取ったその場で `game.hand` が伸びる） | ソースへ移す（`upgradeBoosts.js` の `handSizeOf`） | T3 | |
 | C40p | L185 城を修理（いつも付く・`castleRepairPercent`%・切り捨て・頭打ち・`castleRepairAmount`・修理の量は結果の記録に入らない） | ソースへ移す（`upgrades.js` の `castleRepairAmount`） | T3 | |
 | C40q | L186 自動兵士（ルール層はゲージに足すだけ・画面はターンの始まりに薄いオレンジの兵として現し、人数の表示に含め、攻防ではふつうの兵と混じる・名簿の印 `auto`・動き・結果は印によらない） | ソースへ移す（ルール側は `upgrades.js` の `turnGainsOf`（T3）、画面側は `js/anim/campTroops.js` の `appear`（T8）・`js/anim/troopRoster.js` の `markAutoTroops`（T9）） | T3・T8・T9 | |
 | C40r | L187 操作（`beginUpgradeChoice`（`'result'` で敵が倒れているときだけ・候補の写しを返す）→ `chooseUpgrade`（`next: 'stage'` なら `advancePhase`）・`upgradePreview`・`repairPreview`（状態を変えず文字の側で足し算しない）） | ソースへ移す（`Game.js`） | T2 | |
 | C41a | L188 強化の種類を足すとき（識別子で引く表に1行・DEBUG のボタン・「強化」タブ・3択の抽選・中断データの確かめは設定の一覧から組み立てるので書き足さない・`take` が `game.upgrades` 以外の状態を持つときは `Game` と `FIELDS` の1行（`save`・`check`・`load`）と `SUSPEND_VERSION`・消す時点と `untake` の戻し） | ソースへ移す（`config.js` の手順のブロック「強化の種類」） | T1 | |
-| C41b | L189 ルール層の設定（`upgrades` に1行の項目・効き方ごとの値・`after`・`requires`・兵士の枠の決まり（同じゲージに行を足さない・新しい兵のゲージを足すときの2行と `UPGRADE_TEXTS` の2行と `OWN_KINDS`・`TROOP_LOOKS`・`waitingElites` の手直し）・新しい枠は `upgradeSlots` と `UPGRADE_SLOT_TEXT`） | ソースへ移す（`config.js` の手順のブロック「強化の種類」） | T1 | |
+| C41b | L189 ルール層の設定（`upgrades` に1行の項目・効き方ごとの値・`after`・`requires`・兵士の枠の決まり（同じゲージに行を足さない・新しい兵のゲージを足すときの2行と `UPGRADE_TEXTS` の2行と `OWN_KINDS`・`TROOP_LOOKS`・`waitingElites` の手直し）・新しい枠は `upgradeSlots` と `UPGRADE_SLOT_TEXT`） | ソースへ移す（`config.js` の手順のブロック「強化の種類」） | T1 | タスク16 #6: 消す |
 | C41c | L190 文字（`upgradeText.js` の `UPGRADE_TEXTS` に1行・`name`・`choice(value, preview)`・`taken(row)`・`row` の形・`takenUpgradeLines`・キーは `config.upgrades` と一致・前後の値は `preview` の値を並べるだけ） | ソースへ移す（手順は `config.js` の手順のブロック「強化の種類」（T1）。「キーは一致させる」「並べるだけ」の決まりは `js/view/upgradeText.js` の `UPGRADE_TEXTS`（T13）） | T1・T13 | |
 | C41d | L191 効き方（既存の11種・新しい効き方のときだけ `UPGRADE_EFFECTS` に1行 `Object.freeze({ ...EFFECT_DEFAULTS, … })`・口の一覧・`roll`・`fixedValue`・`preview` は必ず書く・ほかは既定でよい） | ソースへ移す（`js/rules/upgradeEffects.js` の手順のブロック「強化の効き方の種類」）。`config.js` の「強化の種類」のブロックからは参照する | T3 | |
 | C41e | L192 合計は種類ごとに書き足さず表から引く（`upgrades.js`・`upgradeBoosts.js` が合計・`Game`・`release.js` は書き足さない・`status`・`preview` はゲームの問い合わせを読んでよい・「強化」タブの行は `status` から・「まだ強化を取っていません」は回数で判定・4スートそろい・コンボは同じ効き方の行は1つの前提） | ソースへ移す（`upgradeEffects.js` の手順のブロック「強化の効き方の種類」） | T3 | |
@@ -369,7 +369,7 @@
 | C44b | L196「始めの状態は『はじめる』のたびに `playRng.js` の `newPlayRng()` が `Math.random` から1回だけ作る（`js/` で `Math.random` を呼ぶのはここだけ）」「敵の並びの種は `dateSeed.js` が端末の日付から作り、ゲームを作るときに外から渡す（乱数ではなく、プレイ用の乱数の呼ぶ順・回数には影響しない）」 | ソースへ移す（細部は `js/scenes/playRng.js`・`js/scenes/dateSeed.js`（T14））。2章（乱数・日付の持ち主） | T18・T14 | |
 | C45 | L197 操作の結果（何が起きたかを返す・放った束の内訳と `allSuits`・`elites`・ゲージの `gains` は人数・`MarkReleaseResult` の形・空振りは `null`・放つ印がなければ `null`・演出はこの結果を見て動く） | ソースへ移す（`js/rules/planningResults.js`） | T2 | |
 | C46 | L199 保存（設定・中断データ・ベストは同じ `Storage` に別の名前・各ファイル・デバッグのときの扱い・`SETTINGS_STORAGE` の `version`（1）は上げない・足した名前は `defaults` に足す） | ソースへ移す（`js/scenes/settingsStore.js` の `SETTINGS_STORAGE`・`suspendStore.js`・`bestStore.js`）＋ 2章（保存の持ち主） | T15・T18 | |
-| C47a | L200 ベストの保存（名前 `bestScores`・既定値 `null`・`BEST_DEFAULTS` を `js/main.js` が `defaults` に足す・読み書きは `recordBestScores` だけ・保存された日付が今日と違えば今日のベストは 0・同じ点・低い点は更新しない・戻り値の形・デバッグは `null`） | ソースへ移す（`js/scenes/bestStore.js` の `recordBestScores`） | T15 | |
+| C47a | L200 ベストの保存（名前 `bestScores`・既定値 `null`・`BEST_DEFAULTS` を `js/main.js` が `defaults` に足す・読み書きは `recordBestScores` だけ・保存された日付が今日と違えば今日のベストは 0・同じ点・低い点は更新しない・戻り値の形・デバッグは `null`） | ソースへ移す（`js/scenes/bestStore.js` の `recordBestScores`） | T15 | タスク16 #60: 書いた（`bestScores.js` の `updateBestScores`） |
 | C47b | L200「形・壊れた値を『ベストなし』にする読み方（`readBestScores`）・書き換えと NEW の判定（`updateBestScores`）はルール層の純粋な計算。『今日』は `game.seed`（年月日の整数）で表し、ルール層は日付を読まない」 | ソースへ移す（`js/rules/bestScores.js`） | T7 | |
 | C47c | L200「呼ぶのは負けの結果が出た1回（`BattleShowScene`。中断データを消すのと同じ所）で、戻り値を結果の画面へ渡す」 | ソースへ移す（`js/scenes/BattleShowScene.js`。E-L442 と重複） | T14 | |
 | C48 | L202 中断データの概要（ブラウザを閉じても「再開」から閉じたターンの始まり（または3択の段階）に戻る・1つだけ・上書き） | ソースへ移す（`js/rules/suspendData.js` の先頭） | T7 | |
@@ -381,7 +381,7 @@
 | C51 | L205 持たないもの（`outcome`・`config`・画面や演出の状態・再開した3択は入りから・激昂は戦闘のターンと設定から決まる・予告の量は保存した値のまま） | ソースへ移す（`suspendData.js`） | T7 | |
 | C52 | L206 口（`toSuspendData`・`readSuspendData`（例外を投げない）・`restoreGame`・決まりの状態は `enemyBehaviors.js` の `isBehaviorState` で、種類で分岐する if を `suspendData.js` に書かない） | ソースへ移す（`suspendData.js` の各関数） | T7 | |
 | C53a | L207 捨てる条件（`readSuspendData` が `null` を返すとき・数値だけ変わったときは捨てない（`check` は設定の数値と比べない）・敵を倒したときは消さない・手札の長さは `handSizeOf` と比べる・`isHandConsistent` を呼ぶ順） | ソースへ移す（`suspendData.js` の `readSuspendData`・`isHandConsistent`） | T7 | |
-| C53b | L207「`loadSuspend` がその中断データだけを保存から消す（`?debug` では消さずに `null`）」「負けの結果が画面に出たときも消す（`BattleShowScene.update`）」「『はじめる』は確かめずに新しい盤面を作り、`BoardScene.init` の保存が上書きする」 | ソースへ移す（`js/scenes/suspendStore.js` の `loadSuspend`（T15）・`BattleShowScene.js`（T14）・`BoardScene.js` の `init`（T14）） | T15・T14 | |
+| C53b | L207「`loadSuspend` がその中断データだけを保存から消す（`?debug` では消さずに `null`）」「負けの結果が画面に出たときも消す（`BattleShowScene.update`）」「『はじめる』は確かめずに新しい盤面を作り、`BoardScene.init` の保存が上書きする」 | ソースへ移す（`js/scenes/suspendStore.js` の `loadSuspend`（T15）・`BattleShowScene.js`（T14）・`BoardScene.js` の `init`（T14）） | T15・T14 | タスク16 #53: 書いた（`TitleScene.js` の `startGame`） |
 | C54 | L208 `FIELDS` に足す決まり（1行足す・`check` は形だけ・`load` は写して使う・`SUSPEND_VERSION` を上げる） | ソースへ移す（`suspendData.js` の手順のブロック「中断データの項目」）＋ 3章にファイル名 | T7・T18 | |
 | C55 | L210 アウトゲーム成長は扱う Phase で別のデータとして足す・保存は `Storage` | 移さずに消す（予定。`PROJECT_CONSTITUTION.md` 3章「先回り実装の禁止」） | T18 | |
 
@@ -410,7 +410,7 @@
 | D5i | L220 ルールの値（並び・元に戻すボタン・組の見出しの並び・スライダー 110 個・1体のポイントの刻み・項目名の横に効く時期・値の種類と範囲と文字（`slime.split.percent`・`stageStars.*.rise`・`rage.fromTurn`・`rage.stepPercent`・`RULE_SLIDERS`）・`config.js` の値を範囲の外にしたら見直す・写しの値は `debugRules.js` の操作でだけ変える・効く時期の一覧・すぐ効く値の扱い（最大 HP・親と子の `fitPartsToMax`・猪の項目名「最大 HP（合計）」）・最小 ≤ 最大・「元に戻す」で 110 個・保存しない） | ソースへ移す（`js/scenes/debugRuleSliders.js` の `RULE_SLIDERS`・`RULE_FORMATS`（T15）・`js/rules/debugRules.js`・`debugRuleItems.js`（T7）・`js/view/debugText.js` の時期の文字（T13）） | T15・T7・T13 | |
 | D5j | L220「部品は盤面のデバッグの口（`boardDebug.js` の `BoardDebug`）を呼ぶだけで、ルールの状態は、ルール層のデバッグ用の操作（`debugControls.js`）と、ルールの値の操作（`debugRules.js`）でだけ変わる」 | ソースへ移す（`js/scenes/boardDebug.js` の先頭）＋ 2章（デバッグの状態の書き換え） | T18・T15 | |
 | D5k | L220 戦闘のターンの番号の変更（段取りの間・今の予告の量を激昂の倍率で数え直す・抽選し直さない・乱数なし・元に戻すと元の量・敵を切り替えると 1・表示と曲も合う（`BoardDebug` が `flow.matchRageBgm`）） | ソースへ移す（`debugControls.js` の `setBattleTurn`（T7）・`boardDebug.js` の `setBattleTurn`（T15）） | T7・T15 | |
-| D5l | L220 ステージを移す（`moveStage`。そのステージの敵・HP 満タン・決まりの状態は初期値・予告を決め直す・戦闘のターンは 1）・敵の切り替え（`switchEnemy`。種類だけ・番号は変えない・加算は今のステージ・倒すと次のステージのふつうの敵）・段取りの間だけ効く・触らないもの・兵が動いている間（`releaseShow.isBusy()`）は兵の数を変えられない（見出しで知らせる）・ステージの始まりは出さず戦闘の曲だけ（`enterSwitchedEnemy`） | ソースへ移す（`debugControls.js`（T7）・`boardDebug.js`・`debugTab.js`（T15）・`js/scenes/boardFlow.js` の `enterSwitchedEnemy`（T14）） | T7・T15・T14 | |
+| D5l | L220 ステージを移す（`moveStage`。そのステージの敵・HP 満タン・決まりの状態は初期値・予告を決め直す・戦闘のターンは 1）・敵の切り替え（`switchEnemy`。種類だけ・番号は変えない・加算は今のステージ・倒すと次のステージのふつうの敵）・段取りの間だけ効く・触らないもの・兵が動いている間（`releaseShow.isBusy()`）は兵の数を変えられない（見出しで知らせる）・ステージの始まりは出さず戦闘の曲だけ（`enterSwitchedEnemy`） | ソースへ移す（`debugControls.js`（T7）・`boardDebug.js`・`debugTab.js`（T15）・`js/scenes/boardFlow.js` の `enterSwitchedEnemy`（T14）） | T7・T15・T14 | タスク16 #42: 書いた（`debugControls.js` の `moveStage`・`switchEnemy`） |
 | D6a | L221 起動の手順（`Storage.open`（`SETTINGS_STORAGE` の `defaults` に `SUSPEND_DEFAULTS`・`BEST_DEFAULTS`・`key`・`version` は設定のまま）・`applySoundSettings`（`SE_VOLUME`・`BGM_VOLUME` は保存の初期値）・`Assets.load`（効果音と BGM を同じ `sounds` で）・`Engine.start` の直後に `Engine.fpsVisible = false`（デバッグでは FPS を左上に出した状態で始まるため））・BOOT では音を鳴らさない | ソースへ移す（`js/main.js`・`js/scenes/BootScene.js`） | T15 | |
 | D6b | L221 タイトルの曲（TITLE に入るとループ・遊び方との行き来で途切れず頭に戻らない・遊び方は効果音を鳴らさない・「はじめる」「再開」で短いフェードアウトで止めてスタートの音・結果の画面から「タイトルへ」で頭から・「もう一度」はスタートの音（BGM は負けた時点で止まっていて新しい盤面が自分で流す）） | ソースへ移す（`TitleScene.js`・`HowToScene.js`（T15）・`js/scenes/bgmCues.js`・`ResultScene.js`（T14）） | T15・T14 | |
 | D6c | L221 戦闘の曲（最初の曲の時刻（待ち時間 `BGM_TIMING.startToStageMs` の後・ターンの始まりからの再開・TURN 2 以降の再開・3択の段階からの再開は待ち 0 で流さず約束も立てない（`BoardFlow.resumeFrom`）・3択の後は次のステージの始まりと同時）・どの敵でも同じ（`BATTLE_BGM` の `normal`＝`stage`・`battleBgmName(enraged)`・`game.enemyRage()` を読むだけ）・ステージの始まりと同じ時刻に頭から・ステージの間はループ・激昂の曲（`enraged`＝`rage`・`dragon.mp3`）へ激昂に入るターンの始まりでクロスフェード（`rageFadeMs`）・次の敵で戻る・`playBattleBgm` と `matchBattleBgm` の使い分け） | ソースへ移す（`bgmCues.js`・`boardFlow.js`（T14）・`js/audio/soundConfig.js` の `BATTLE_BGM`・`BGM_TIMING`（T15）） | T14・T15 | |
@@ -421,12 +421,12 @@
 | D7c | L224 兵器を数えるのは予告と決まりの状態の後・中断データの保存の4か所・自動兵士の量・行動回数の足し | 重複（C37c・C49b・C9・C40l）。消す | T18 | |
 | D7d | L224 ステージの始まり（新しい敵が右の画面の外から入る・STAGE のロゴと番号（数字の絵）・敵の名前（文字）・約 1500ms・戦闘の曲も同時・終わるまでタップを無視・入る前の敵は描かない）→ フェーズの始まり（TURN のロゴ・戦闘のターンの番号・予告の文字・数え下ろし・約 1000ms・タップを無視） | ソースへ移す（段階は `js/scenes/boardFlow.js`（T14）、見た目は `js/view/bannerView.js`（T11）、長さは `js/anim/bannerConfig.js`・入りは `js/anim/enemyEntrance.js`（T8））。予告の文字の例（「攻撃 3 ／ 防御 2」など）は要件4（消すだけ） | T14・T11・T8 | |
 | D7e | L224 フェーズの始まり（TURN の表示と同時）に自動兵士が陣地の家へ現れる（`autoTroopAppearMs` かけて濃くなる）・現れるまで人数の表示は「ルール層の値 − 自動兵士の量」 | ソースへ移す（`js/anim/campTroops.js` の `appear`・`releaseShow.js` の `landAuto`（T8）・`BoardScene.js`（T14）） | T8・T14 | |
-| D7f | L224 兵器が出たターンの兵器もフェーズの始まりと同時に上から落ちて現れる（`siegeArrival.js`。それまでは兵器の絵・ゲージ・札は出さない） | ソースへ移す（`js/anim/siegeArrival.js`） | T8 | |
+| D7f | L224 兵器が出たターンの兵器もフェーズの始まりと同時に上から落ちて現れる（`siegeArrival.js`。それまでは兵器の絵・ゲージ・札は出さない） | ソースへ移す（`js/anim/siegeArrival.js`） | T8 | タスク16 #61: 書いた（`boardView.js` の `topGaugeValues`・`siegeView.js` の `drawSiegeEngine`。札は書かず（RES 5章）） |
 | D7g | L224 再開した盤面（戦闘のターンが 2 以上：ステージの始まりを出さず・敵は初めから立つ・待ちの間は合図も曲もなく盤面もメニューも触れない・待ちの後に曲と TURN を同時に。1 ならふつう）・再開の `init` では保存も消去もしない・3択の段階なら `update` の頭ですぐ同じ候補の3択を積む（合図を出さない・メニューを開けない・タップを受けない） | ソースへ移す（`boardFlow.js` の `resumeFrom`・`BoardScene.js`） | T14 | |
 | D7h | L224 敵の次の行動の予告はいつも札で出す・巨人は数え下ろし | 要件4（消すだけ） | T18 | |
 | D8a | L225「段取り中: 入力をシーンが受け、当たりを `view` の配置で調べ、ルール層の操作を呼び、結果を `anim` に渡す」 | 重複（`PROJECT_CONSTITUTION.md` 3章・D13b）。消す | T18 | |
 | D8b | L225 放つ見せ方（下から玉に変わる（待ちは最大約 0.4 秒）・上る・区切りごとに合体して式（足す量 = 枚数 − 1・最大 +6・0 は加算量だけ）・攻撃・防御・修理の玉は陣地へ弧を描いて飛んで弾ける・兵が1体ずつずれて家へ跳ぶ・精鋭は後ろの体が青い兵（`landTroops` の `elites`・`elitePoints`）・数え上げは人数 + 上振れまで） | ソースへ移す（`js/anim/releaseShow.js`・`orbTrack.js`（T8））。式の文字は要件4（`battleText.js`） | T8 | |
-| D8c | L225 金貨の玉は最上部の金貨のゲージへ飛び、着くとゲージが伸びる（表示値はルール層の値 − まだ着いていない分） | ソースへ移す（`releaseShow.js`） | T8 | |
+| D8c | L225 金貨の玉は最上部の金貨のゲージへ飛び、着くとゲージが伸びる（表示値はルール層の値 − まだ着いていない分） | ソースへ移す（`releaseShow.js`） | T8 | タスク16 #49: 消す |
 | D8d | L225 4スートそろい（最後の区切りの玉が飛び始めるのと同時に「4スート +1」（約 0.9 秒）・4つの小さな玉が少しずつずれて飛ぶ・+1 の兵・全部着くまで準備終了は出ない） | ソースへ移す（`js/anim/allSuitsTrack.js`・`releaseShow.js`） | T8 | |
 | D8e | L225「捨て札の枚数は放った時点で増える」 | ソースへ移す（`js/view/deckView.js`） | T11 | |
 | D8f | L225 段取りの間の兵（陣地の家で待ち放つたびに増える）・人数の表示（段取りの間も出す・ルール層の値 − まだ着いていない分・上振れの表示値は `extraValues`、なければ `game.eliteBoost()` の `extra`（`boardView.js` の `troopExtras`）） | ソースへ移す（`js/view/boardView.js` の `troopExtras`） | T11 | |
@@ -444,7 +444,7 @@
 | D10e | L227 兵ごとのずれ（種類と番号から・乱数なし）・当たる間隔（`hitStaggerMs`・上限 `hitStaggerMaxMs`）・当たるたびに音・HP の表示値は当たりのポイントの分ずつ減る | ソースへ移す（`js/anim/troopJitter.js`・`troopRoster.js`・`battleTimeline.js`（T9）。音は `soundCues.js`（T14）） | T9・T14 | |
 | D10f | L227 当たる・城に入るときの足元（`CONTACT_HALF_H`） | 重複（B30e）。消す | T18 | |
 | D10g | L227 攻防の見せ方の敵ごとの部分（敵の種類ごとの表は `enemyShows.js`・猪の親子の並び（`lift` 45・足元 y 290・帯）・子の攻撃のうり坊・守るターンのシールド・突進・大突進は `dashStraight`・群れの敵の絵・大きさ・並ぶ場所の表・狼の群れの `march`・オーガの 1.5 倍・ヒットストップ 2 倍・音 0.7（`pace`・`ENEMY_PACES`・`ENEMY_HIT_RATE`）・シールドを張る敵の一覧・駆け寄る敵と `DASH_STYLES`（`dashSwift` を使う敵がいない）・ゴーレムの `slow`・ドラゴンのブレス・侵略軍の赤い兵） | 要件4（消すだけ）。ファイルをまたぐ決まり（`ENEMY_SHOWS` の `pace` は `ENEMY_PACES` の名前・`dash` は `DASH_STYLES` の項目名・音の高さは `soundConfig.js` の `ENEMY_HIT_RATE` を敵の種類で引く・`hordeCharge` の敵は `TroopSwarm.applyChargePose`）は要件4（次の作業で移す） | T18・T29 | |
-| D10h | L227 見せ方の仕組み（親子は出来事 `enemyDamage.parts` のとおり当たる先ごとの段 `enemyHit`（計算し直さない）・親の絵は親の HP 0 の段の終わりに落ちうり坊は残る（`isEnemyFigureDown`）・HP の表示は合計・群れは HP ÷ 1体のポイントの体・攻撃の群れと守りの群れは同時に右から跳ねて現れる・ポイントで消し合う（`pointMatch.js`。オーガの例）・体は1体目の当たりで傷つきポイントを使い切ると落ちる・守りの余りは帰る・攻撃の量 0 なら守りだけ・「-N」は HP が減る量（`impactLog.js`）・シールドは防御の量の数・剥がれた後の兵の数がダメージ・打撃はヒットマークと防御の兵が弾かれる・駆け寄り（`dash`）と戻り（`dashBack`。城が落ちるときは戻らない）・打撃・突撃・修理は駆け寄り・戻りの後） | ソースへ移す（`js/anim/enemyBody.js`・`enemyAttacks.js`・`battleSteps.js`・`dashSteps.js`（T10）・`troopRoster.js`・`impactLog.js`・`pointMatch.js`（T9））。ポイントで消し合う・「-N」・守りの余りは T9、体・打撃・駆け寄り・当たる先ごとの段は T10 | T10・T9 | |
+| D10h | L227 見せ方の仕組み（親子は出来事 `enemyDamage.parts` のとおり当たる先ごとの段 `enemyHit`（計算し直さない）・親の絵は親の HP 0 の段の終わりに落ちうり坊は残る（`isEnemyFigureDown`）・HP の表示は合計・群れは HP ÷ 1体のポイントの体・攻撃の群れと守りの群れは同時に右から跳ねて現れる・ポイントで消し合う（`pointMatch.js`。オーガの例）・体は1体目の当たりで傷つきポイントを使い切ると落ちる・守りの余りは帰る・攻撃の量 0 なら守りだけ・「-N」は HP が減る量（`impactLog.js`）・シールドは防御の量の数・剥がれた後の兵の数がダメージ・打撃はヒットマークと防御の兵が弾かれる・駆け寄り（`dash`）と戻り（`dashBack`。城が落ちるときは戻らない）・打撃・突撃・修理は駆け寄り・戻りの後） | ソースへ移す（`js/anim/enemyBody.js`・`enemyAttacks.js`・`battleSteps.js`・`dashSteps.js`（T10）・`troopRoster.js`・`impactLog.js`・`pointMatch.js`（T9））。ポイントで消し合う・「-N」・守りの余りは T9、体・打撃・駆け寄り・当たる先ごとの段は T10 | T10・T9 | タスク16 #20: 消す |
 | D10i | L227 子・亡者・ゴーレムの見せ方 | 重複（C35d・C35g・C35h・C36f）。消す | T18 | |
 | D10j | L227 侵略軍との攻防の見せ方（剣の当たる順・兵器の HP の表示値・崩れる・撃つ段・時間割の `siege`） | 重複（C37f）。消す | T18 | |
 | D10k | L227 札が燃える段（敵の攻撃の段と同時に始まる・1枚ずつ炎・赤く明滅・捨て札へ飛ぶ・敵の攻撃の段がなければ城の被害の後・燃える札の上の小さな炎） | ソースへ移す（`js/anim/burnTrack.js`・`battleSteps.js`） | T10 | |
@@ -453,7 +453,7 @@
 | D10n | L227 攻防の演出中も背面の盤面は、演出の写しから燃える前の列と捨て札の枚数で見える | ソースへ移す（`BattleShowScene.js`（燃える段の盤面の見た目）・`boardView.js`） | T14・T11 | |
 | D10o | L227 敵の回復は城の被害の後に HP が増え、緑の「+量」が浮き出る段 | ソースへ移す（`js/anim/popTrack.js`・`battleTimeline.js`） | T9 | |
 | D10p | L227 攻防のエフェクト（ヒットストップ（演出の時計だけ止まる・同じ時刻は1回・段ごとの上限）・白い光・「-N」と粒（HP が減らない当たりでは出ない）・修理の粒・大きな一撃（ヒットストップが長い・戦闘の段の中の絵が揺れ、ソリティアの段・最上部のゲージ・人数の表示は揺れない・撃つ瞬間に光る）・ための段（後ろに反って膨らみ段が暗くなる・音なし）・待機の呼吸（ための動き・倒れる動きを優先）・踏み込みの加速（当たる時刻は変わらない）・演出の終わりはエフェクトが消える時刻を含む） | ソースへ移す（`js/anim/hitStop.js`・`impactFx.js`・`stageFx.js`・`chargeShow.js`・`battleFx.js`（T10）・`js/view/battleShowView.js`（T12））。大きな一撃・ための動きの敵の一覧は要件4（消すだけ） | T10・T12 | |
-| D10q | L227 攻防の演出の途中のタップでは何も起きない（早送り・スキップはない）・最上部の HP ゲージと数字は演出の HP の表示値・終わったら `Engine.popScene` | ソースへ移す（`BattleShowScene.js`） | T14 | |
+| D10q | L227 攻防の演出の途中のタップでは何も起きない（早送り・スキップはない）・最上部の HP ゲージと数字は演出の HP の表示値・終わったら `Engine.popScene` | ソースへ移す（`BattleShowScene.js`） | T14 | タスク16 #62: 書いた（`battleShowView.js` の `drawBattleShow`） |
 | D11a | L228 決着も撃破もなければ演出の終わりから少し間を置いて自動で次のフェーズへ | ソースへ移す（`BattleShowScene.js` の `goToNextPhase`） | T14 | |
 | D11b | L228 倒した敵の案内（「○○を倒した！」・内訳（取れた項目だけ・2列の格子・`DEFEAT_TALLY_ANIM` の間隔で順に・速さの倍率に従う）・合計（「+975　SCORE 3,250」）・「タップで次へ」は出そろった後・出そろう前のタップは何もしない・`DefeatTally` の時計は `BattleShowScene` が演出の後に進める） | ソースへ移す（`BattleShowScene.js`（T14）・`js/anim/defeatTally.js`（T8）・`js/view/defeatLayout.js`・`battleShowView.js` の `drawDefeat`（T12）・`js/view/scoreText.js`（T13）） | T14・T8・T12・T13 | |
 | D11c | L228 3択の画面（暗幕・次の敵の絵・名前・Lv・右からずれてスライドして入る札（候補3つと「城を修理」）・約 600ms は押せない・1タップで決まる・選んだ札の反応（押し込み・光・ほかは薄く）・その後に `chooseUpgrade`・速さの設定に合わせない一定の長さ・BGM は止まったまま・選ぶと次のステージへ進み保存・ステージの始まり → フェーズの始まり） | ソースへ移す（`js/scenes/UpgradeChoiceScene.js`（T14）・`js/anim/upgradeChoiceShow.js`・`upgradeChoiceConfig.js`（T8）・`js/view/upgradeChoiceView.js`（T13）） | T14・T8・T13 | |
@@ -496,7 +496,7 @@
 | E11 | L258 `assets/`（書き出したスプライトJSの手編集は違反） | 1章。違反の列は `PROJECT_CONSTITUTION.md` 3章と重複 | T18 | |
 | E12 | L260〜L263 見出し「作成済みのファイル」・表の頭 | 移さずに消す | T18 | |
 | E-L264 | `js/rules/config.js`（`RULES` の中身・敵12種の各設定・`stageStars`・`stageGrowth`・`rage`・強化の設定・`scoreItems`・写し） | ソースへ移す（`config.js` の先頭・`Rules` と各型・`enemies`・`upgrades` の各行のコメント。値そのものはコードにある） | T1 | |
-| E-L265 | `js/rules/debugRuleItems.js` | ソースへ移す（同ファイルの先頭・主な関数・型） | T7 | |
+| E-L265 | `js/rules/debugRuleItems.js` | ソースへ移す（同ファイルの先頭・主な関数・型） | T7 | タスク16 #7: 消す |
 | E-L266 | `js/rules/debugRules.js` | ソースへ移す（同上） | T7 | |
 | E-L267 | `js/rules/card.js` | ソースへ移す（同上） | T2 | |
 | E-L268 | `js/rules/rng.js` | ソースへ移す（同上） | T2 | |
@@ -506,8 +506,8 @@
 | E-L272 | `js/rules/columns.js` | ソースへ移す（同上） | T2 | |
 | E-L273 | `js/rules/release.js` | ソースへ移す（同上）。「束の補正の式はここ1か所」は2章にも | T2 | |
 | E-L274 | `js/rules/columnMarks.js` | ソースへ移す（同上） | T2 | |
-| E-L275 | `js/rules/Game.js`（状態・操作・問い合わせ・`enterStage`・`spawnEnemy` の呼ばれ方・記録への足し・強化・精鋭・次のフェーズ・敵の仕組みは `enemyTurn.js`・`enemyBattle.js` を呼んで返った値を入れるだけ・列の印・兵器の問い合わせ） | ソースへ移す（同上）。「敵の仕組みの呼び合わせを `Game.js` に書かない」は2章にも。「抽選を呼ぶ順・回数は乱数の替え前と同じ」は経緯の言い回し（今の事実が混ざれば要件3） | T2 | |
-| E-L276 | `js/rules/upgradeEffects.js` | ソースへ移す（同上） | T3 | |
+| E-L275 | `js/rules/Game.js`（状態・操作・問い合わせ・`enterStage`・`spawnEnemy` の呼ばれ方・記録への足し・強化・精鋭・次のフェーズ・敵の仕組みは `enemyTurn.js`・`enemyBattle.js` を呼んで返った値を入れるだけ・列の印・兵器の問い合わせ） | ソースへ移す（同上）。「敵の仕組みの呼び合わせを `Game.js` に書かない」は2章にも。「抽選を呼ぶ順・回数は乱数の替え前と同じ」は経緯の言い回し（今の事実が混ざれば要件3） | T2 | タスク16 #30: 消す |
+| E-L276 | `js/rules/upgradeEffects.js` | ソースへ移す（同上） | T3 | タスク16 #8: 消す |
 | E-L277 | `js/rules/upgrades.js` | ソースへ移す（同上） | T3 | |
 | E-L278 | `js/rules/upgradeOffer.js` | ソースへ移す（同上） | T3 | |
 | E-L279 | `js/rules/upgradeBoosts.js` | ソースへ移す（同上） | T3 | |
@@ -554,7 +554,7 @@
 | E-L328 | `js/anim/enemyEntrance.js` | ソースへ移す（同上） | T8 | |
 | E-L329 | `js/anim/cardTween.js` | ソースへ移す（同上） | T8 | |
 | E-L330 | `js/anim/deckFlip.js` | ソースへ移す（同上） | T8 | |
-| E-L331 | `js/anim/gaugeCount.js` | ソースへ移す（同上） | T8 | |
+| E-L331 | `js/anim/gaugeCount.js` | ソースへ移す（同上） | T8 | タスク16 #48: 消す |
 | E-L332 | `js/anim/columnSettle.js` | ソースへ移す（同上） | T8 | |
 | E-L333 | `js/anim/planningMotion.js` | ソースへ移す（同上） | T8 | |
 | E-L334 | `js/anim/boardAnimator.js` | ソースへ移す（同上） | T8 | |
@@ -626,7 +626,7 @@
 | E-L400 | `js/view/columnMarkView.js` | ソースへ移す（同上） | T11 | |
 | E-L401 | `js/view/topGaugeView.js` | ソースへ移す（同上） | T11 | |
 | E-L402 | `js/view/actionGaugeView.js` | ソースへ移す（同上） | T11 | |
-| E-L403 | `js/view/boardView.js` | ソースへ移す（同上） | T11 | |
+| E-L403 | `js/view/boardView.js` | ソースへ移す（同上） | T11 | タスク16 #47: 消す |
 | E-L404 | `js/view/battleText.js` | 要件4（消すだけ）。「出す側の判定は `intentParts.js`」「内訳・合計の文字は `scoreText.js`」「結果の画面の文字は `resultText.js`」「溜めの数字の文字 `stockCountText` は `shieldCountView.js` が使う」は要件4（次の作業で移す） | T18・T29 | |
 | E-L405 | `js/view/titleText.js` | ソースへ移す（同上） | T13 | |
 | E-L406 | `js/view/titleView.js` | ソースへ移す（同上） | T13 | |
@@ -657,7 +657,7 @@
 | E-L431 | `js/view/eliteStyle.js` | ソースへ移す（同上） | T11 | |
 | E-L432 | `js/view/hitMarkView.js` | ソースへ移す（同上） | T12 | |
 | E-L433 | `js/view/troopCountView.js` | ソースへ移す（同上）。「枠の幅は `layout.js` の `TROOP_COUNTER_W`」の値は要件4 | T11 | |
-| E-L434 | `js/view/battleShowView.js` | ソースへ移す（同上） | T12 | |
+| E-L434 | `js/view/battleShowView.js` | ソースへ移す（同上） | T12 | タスク16 #50: 消す |
 | E-L435 | `js/view/battleFxView.js` | ソースへ移す（同上） | T12 | |
 | E-L436 | `js/view/upgradeChoiceLayout.js` | ソースへ移す（同上） | T13 | |
 | E-L437 | `js/view/upgradeText.js` | ソースへ移す（同上） | T13 | |
@@ -803,7 +803,7 @@
         *   本RES : 更新（タスク16の欄）
     *   **作業内容** :
         *   タスク1〜15の欄の「発注者に確かめる箇所」を集めて発注者に見せ、1件ずつ採否（採る／採らない／別案）を確かめる。採否を、タスク16の欄に表 `| 振り分けの表の行 | 確かめた箇所 | 採否 | 採ったときの書く文（ソース・資料のどちら） |` で記録する。コード・資料は変えない。
-*   [ ] タスク17: 発注者に確かめた箇所の反映（固定タスク）
+*   [x] タスク17: 発注者に確かめた箇所の反映（固定タスク）
     *   **対象ファイル** :
         *   タスク16の欄で「採る」とされ、ソースのコメントに書くとされた箇所の `.js`（要件4のファイルを除く） : 更新（コメントだけ）
         *   本RES : 更新（振り分けの表の「採否」列）
@@ -1824,7 +1824,37 @@
 
 ### タスク17: 発注者に確かめた箇所の反映
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   タスク16の採否（全件 推奨どおり）のうち、ソースのコメントに書くものを書き足した。コメントの行だけの追加（`git diff --numstat -- js/`: 19 ファイル、追加 21 行・削除 7 行。空行の追加なし。削除 7 行は、既存の行の末尾に文を足した行（`piles.js`・`bestScores.js`・`battleTimeline.js` の各1行と `config.js`・`debugControls.js` の各2行）が「変更」と数えられたもので、既存の文言は変えていない。新しい行は 14 行）。資料の側は、振り分けの表の「採否」列に書き込んだ（タスク18へ）。
+
+    | タスク16の # | 結果 |
+    | --- | --- |
+    | 23（B25d・B29） | 書いた: `spriteView.js` の `SPRITE_IDS` に「`soldier` は自軍の兵の体。」 |
+    | 29（C38n） | 書いた: `columnMarks.js` の先頭の手順のブロック「足すときに書き足す所（列の印の種類）」に「中断データ: 印の種類を足すだけでは `SUSPEND_VERSION` は上げない（形の確かめは `isColumnMarkShape`）。」（`isColumnMarkShape` が `Object.hasOwn(MARK_KINDS, …)` で種類を表から引くことを確かめた） |
+    | 34（C40g） | 書いた: `config.js` の精鋭の能力の行（`eliteSwordPower` ほかのまとめのコメント）の末尾に「確率 0 のゲージの能力は出ない。」 |
+    | 35（C40h） | 書いた: `elites.js` の `drawElites` に「確率を取ったゲージ（`attack`・`defense`・`heal`。`muscle`・自動兵士は対象外）の兵が、確率で精鋭になる。」（確率の行の `gauge` が `attack`・`defense`・`heal` の3つで、自動兵士は `drawElites` を通らない（`autoTroopGains`）ことを確かめた。資料の「金貨」は識別子の `muscle` と書いた） |
+    | 36（C4） | 書いた: `piles.js` の `Deck` に「見える枚数は設定の `visibleCount`。」（「一番上だけ」は外した） |
+    | 38（C40d・枠の数） | 書いた: `upgradeOffer.js` の `drawUpgradeChoices` に「枠が `upgradeChoiceCount` 個に満たないときは、」（既存の「候補の枠（…）に属する、…埋める」の行の前に新しい1行。文は次の行へ続く） |
+    | 40（C24a） | 書いた: `enemyRage.js` の `ragedAmount` に「倍率をかけるのは攻撃の量だけ（防御・行動の型・周期・確率・攻撃の直後の回復・燃やす札の枚数・子の数・溜めの溜まり方・攻防の後の溜めにはかけない）。」（呼び先が `createIntent`・`refreshIntent`・`siegePowerOf` だけなのを確かめた。`stock.spent` の語は入れていない） |
+    | 41（C34c） | 書いた: `enemyTurn.js` の `planEnemyTurn` に「予告を決めるときの局面で行動が決まり、攻防で局面が変わると次のターンの予告から新しい局面の行動になる。」 |
+    | 42（D5l） | 書いた: `debugControls.js` の `moveStage`・`switchEnemy` の既存の行「…結果の集計は触らない」の後ろに「（戦闘の記録は `spawnEnemy` で新しくなる）」だけを付け足した（発注者の了承を得て、既存の行の後ろに括弧で足す形にした（2026-12-01））。（`enterStage`・`switchEnemy` とも `spawnEnemy` を呼び、`spawnEnemy` が `battleRecord` を新しくすることを確かめた。） |
+    | 43（C37g） | 書いた: `siegeShow.js` の `addSiegeHit` に「同じ形の式が `battleTimeline.js` の `dropEnemyHpByHits` にもある。」、`battleTimeline.js` の先頭の「きっかけの時刻の式はここだけにある」の後ろに「（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）」。式を1か所に寄せるコードの直しはしていない（申し送り） |
+    | 53（C53b） | 書いた: `TitleScene.js` の `startGame` に「中断データがあっても使わずに新しい盤面を作り、`BoardScene.init` の保存が上書きする。」 |
+    | 54・55（C22・C26a・C25） | 書いた: `battle.js` の `computeBattle` に1行（「敵の種類や識別子では分岐しない（設定を渡すだけ）。1体のポイントを知らない（量はポイントのまま）。」） |
+    | 56（C28） | 書いた: `battleSteps.js` の `buildBattleSteps` に「演出の段はどれも出来事の1つの項目をそのまま写す。」 |
+    | 57（C40m） | もとから: `upgradeEffects.js` の `battleActions`（「次の戦闘の間の行動（敵を倒すまで毎ターン行動が増える。重ねて取っても足し分は増えない）」。重ねないことを決めているのは `take` の `Math.max` で、この行のコメントが守る側）。中断データの項目は `suspendData.js` の `battleActionBonus` の行・`SuspendData` の `battleActionBonus`、0 に戻す所は `Game.js` の `battleActionBonus`・`beginUpgradeChoice` にもとから。書き足しなし |
+    | 58（C9・C40h） | 書いた: `Game.js` の `release` に「精鋭の抽選の後は、ゲージ → `elites`（`addElites`）→ 捨て札・行動 → 山札の補充の順。」（既存の「放つ量が決まった後・山札の補充の前に精鋭を抽選し」と重ならないよう、足りない順だけにした）（`releaseColumn` の中の順で確かめた。`releaseColumn` には書いていない。ゲージの量は `release` の既存の文「ゲージには人数に精鋭の上振れを足し」がもとから） |
+    | 59（C11g） | 書いた: `config.js` の `StarDrawSpec` の `first` に「種類が増えても最初に出る敵は守られる。」 |
+    | 60（C47a） | 書いた: `bestScores.js` の `updateBestScores` に「低い点も更新しない。」（`score > ` で比べることを確かめた） |
+    | 61（D7f） | 書いた: `boardView.js` の `topGaugeValues` に「兵器が落ちて現れる（`siegeArrival.js`）まで、兵器のゲージは出さない。」、`siegeView.js` の `drawSiegeEngine` に「兵器が落ちて現れる（`siegeArrival.js`）まで、兵器の絵は描かない。」。「札」は書いていない（5章） |
+    | 62（D10q） | 書いた: `battleShowView.js` の `drawBattleShow` に「最上部の HP ゲージと数字は演出の HP の表示値（`look.enemyHp`・`look.castleHp`）で縮み・減る（敵の回復では増える）。」 |
+    | 1〜22・24〜33・37・39・44〜52 | 消す（書かない）。振り分けの表の「採否」列に書き込んだ |
+    | 28 | このままでよい（実施済み。採否列に書き込んだ） |
+
+    **構文チェック**: 変えた19ファイル（`js/anim/battleSteps.js`・`battleTimeline.js`・`siegeShow.js`、`js/rules/Game.js`・`battle.js`・`bestScores.js`・`columnMarks.js`・`config.js`・`debugControls.js`・`elites.js`・`enemyRage.js`・`enemyTurn.js`・`piles.js`・`upgradeOffer.js`、`js/scenes/TitleScene.js`、`js/view/battleShowView.js`・`boardView.js`・`siegeView.js`・`spriteView.js`）に `node --input-type=module --check < <ファイル>` を行い、すべて成功。
+
+    **修正（diff 監査の指摘）**: (1) #29: `columnMarks.js` の文から「。種類は表から引く」を消した。(2) #58: `Game.js` の `release` の足した行を、既存の文と重なる部分を外し「精鋭の抽選の後は、ゲージ → `elites`（`addElites`）→ 捨て札・行動 → 山札の補充の順。」にした。(3) #42: 足した行を消し、`moveStage`・`switchEnemy` の既存の「…結果の集計は触らない」の後ろに「（戦闘の記録は `spawnEnemy` で新しくなる）」だけを付け足した。発注者の了承を得て、既存の行の後ろに括弧で足す形にした（2026-12-01）。(4) 振り分けの表の #7 の採否: C38m を「タスク16 #7: 消す／#28: このままでよい」、E-L265 を「タスク16 #7: 消す」にした。行数は上のとおり（19 ファイル、追加 21・削除 7）に直した。変えた `columnMarks.js`・`Game.js`・`debugControls.js` の構文チェックは再度成功。
+
+    **修正（2回目）**: 結果の表の #42（D5l）の行の末尾に残っていた修正前の一文（「承認された文のまま書いたので、既存の行の…と重なる」）を消し、括弧の中は確かめた事実だけにした（`git diff js/rules/debugControls.js` で、`:64`・`:82` とも既存の行の後ろに括弧で足しただけで重なりがないことを確かめた）。`.js` は変えていない。
 
 ### タスク18: 資料を縮める（新しい1〜3章を書き、今の章と記述をすべて消す）
 *   **作業内容** :
@@ -1879,6 +1909,7 @@
     *   （タスク実行時に記入）
 
 ## 5. 懸念事項・要確認ポイント
+* **タスク17の目視確認**: (1) D7f（#61）の「札」は書かなかった。資料の「それまでは兵器の絵・ゲージ・札は出さない」のうち、絵（`siegeView.js` の `drawSiegeEngine`）とゲージ（`boardView.js` の `topGaugeValues`）は `body.visible` で隠すことを確かめて書いたが、兵器の札は `intentView.js` の `drawEnemyIntent`（要件4のファイル）が `siege !== null` で描き、盤面の `drawBoard` は `siege`（`body` 付き）をそのまま渡すので、`body.visible` が偽の間も札が出る形に見える（攻防の演出 `drawBattleShow` は見えない間 `siege` を null にして出さない）。札の隠し方は要件4の次の作業で確かめる（タスク29へ）。(2) C40h・C9（#58）は承認どおり `release` に書いたが、中の順を実装しているのは `releaseColumn`（`release` と `releaseMarked` の両方が呼ぶ）。「ひとりでに放つ」道（`releaseMarked`）にも同じ順が当たる。(3) #42 は、発注者の了承を得て、既存の行の後ろに括弧で足す形にした（重なりなし）。(4) #38 は既存の「候補の枠…」の行の前に条件の1行だけを足した（文は次の行へ続く）。(5) #43 の `battleTimeline.js` の先頭は、「ここだけにある」の後ろ（句点の前）に括弧を足した。式を1か所に寄せるコードの直しはしていない（完了報告の申し送り）。(6) #57 は書き足しなし（`battleActions` のコメントにもとから）。
 * **タスク15の目視確認**: `TitleScene.js` の `init` に足した「曲はループで流れ、遊び方の画面との行き来では途切れず頭に戻らない」は、同じ `init` の「同じ曲が流れていれば何もしない」の結果に当たるので、言い直しではない（ループで流れる・遊び方の画面との行き来で途切れないは、ほかに無い事実）ので残す（結果の画面から戻るときの文は `ResultScene.js` にあり、重ねていない）。`drawDebugModeLayer` の「`Engine.changeScene` で切り替わるシーンを足すときは `draw` の頭で呼ぶ」は、もとからの「いちばん下に積まれるシーン（`Engine.changeScene` で切り替わるシーン）の `draw` の頭で…呼ぶ」と同じ決まりなので書き足さなかった。`main.js` の先頭に足した3行目は、E-L250 の「書いてはいけないこと」（ルール、描画、シーンの中身）と、E-L469 の「`Sound` は直接書かない」・「日付も `Math.random` も読まない」を1文にまとめた。`suspendStore.js`・`bestStore.js`・`dragScroll.js` の先頭に足した「シーンの補助（`Scene` を継承しない）」は資料の文のまま（3ファイルに `extends Scene` が無いことを確かめた）。要件3に2件（C53b・C47a）を挙げた（C46・D5i・E-L452・E-L464 は値なので書かず、結果の表に理由を書いた）。
 * **タスク13の目視確認**: C41c（`UPGRADE_TEXTS` のキーを `config.upgrades` に一致させる決まり）は `config.js` の手順のブロック（L67）にもとからあるので `upgradeText.js` には書き足さなかった（振り分けの表は `UPGRADE_TEXTS` を移し先に挙げている）。D4d は `ResultModel.bests` の説明に「欄には「デバッグでは記録しません」の1行が出る」を付け足した（出す処理はコードの `placeResultPieces`（`resultLayout.js` L266-268）で、コメントには無い。文字は `RESULT_TEXT.lines.debug`）。E-L413 の「何も import しない」は `howToText.js` のコメントに無かったので先頭に書き足した。`DebugLayout` の型に足した「強化の段は FPS のチェックボックスの上」は `createDebugLayout` の `fpsCheckY` の位置で確かめた。
 * **タスク12の目視確認**: `battleShowView.js` の `drawBattleShow` に足した2行（敵の HP に演出の HP の表示値を渡す・ヒットマークは兵の上／最上部のゲージは段の中のほかの表示より手前・暗幕の下・揺らさない）は、コードの呼ぶ順（`drawBattleStage` → シールドの数字 → 飛ぶ石 → ヒットマーク → エフェクト → `restore` → 暗さ・光 → 人数の表示 → 最上部のゲージ → 倒したときの案内）に合わせて書いた。`campSlots.js` の先頭に足した import 元の列挙（`layout.js`・`troopRoster.js`・`enemyAttacks.js`）は `grep` で確かめた。`figureScale.js` は資料どおり「`enemyBody.js`（anim）・`intentView.js` など」と書いた（ほかに `enemyView.js`・`layout.js`・`rageMarkView.js` も使う）。要件3に3件（B30o・B30s・E-L434）を挙げた。

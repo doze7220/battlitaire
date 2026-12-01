@@ -75,6 +75,7 @@ function siegeValues(game, arrival) {
 
 /**
  * 最上部のゲージに渡す値を作る（金貨は放つ演出の表示値。玉が着くまで増えない）。
+ * 兵器が落ちて現れる（`siegeArrival.js`）まで、兵器のゲージは出さない。
  * @param {import('../rules/Game.js').Game} game ゲームの状態（読み取り専用）
  * @param {import('../anim/releaseShow.js').ReleaseLook} release 放つ演出の見た目の値
  * @param {import('./siegeView.js').SiegeDrawValues|null} siege 攻城兵器の描く値（なければ null）

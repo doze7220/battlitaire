@@ -73,6 +73,7 @@ export class TitleScene extends Scene {
 
   /**
    * ゲームスタート: 新しい盤面へ進む。
+   * 中断データがあっても使わずに新しい盤面を作り、`BoardScene.init` の保存が上書きする。
    * @returns {void}
    */
   startGame() {

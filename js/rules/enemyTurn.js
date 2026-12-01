@@ -70,6 +70,7 @@ export function enemyIntentOf(game, action) {
  * 敵のターンの始まりを決める（乱数は行動の決まりの抽選 → 防御の抽選（張るか・量） → 兵器の数え の順）。
  * いまの敵の次の行動を行動の決まりで決め（決まりの種類ごとの使い方は `enemyBehaviors.js`、防御は `enemyDefense.js`）、予告を作り、
  * 表 `TURN_ADVANCES` の仕組みの数えを進める。`game` は書き換えず、`game.enemy` に入れる値を返す。
+ * 予告を決めるときの局面で行動が決まり、攻防で局面が変わると次のターンの予告から新しい局面の行動になる。
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
  * @returns {EnemyTurnStart} `game.enemy` に入れる `intent`・`behaviorState`・`siege`
  */
