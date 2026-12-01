@@ -1,11 +1,10 @@
 /**
- * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・浮き出し・燃える札・音のきっかけの時刻を組み立てて時間割にする。
+ * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
  * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）。描画も状態の変更も行わない。待っていた自軍の兵・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）の段ごとの呼び出しも行う。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
 import { createHpChange } from './hpTrack.js';
-import { createPopTrack, popTrackEnd } from './popTrack.js';
 import { burnCardOffsets, burnStepDuration, createBurnTracks } from './burnTrack.js';
 import {
   chargeTo,
@@ -47,7 +46,6 @@ import { addSiegeFire, addSiegeHit, breakSiegeAt, createSiegeBody, siegeBodyEnd 
  * @property {import('./troopCounter.js').TroopCounter} troopCounter 攻撃・防御・修理の人数の表示値
  * @property {import('./hpTrack.js').HpChange[]} castleHpChanges 城の HP の表示値の変化
  * @property {import('./hpTrack.js').HpChange[]} enemyHpChanges 敵の HP の表示値の変化
- * @property {import('./popTrack.js').PopTrack[]} enemyHealPops 敵の回復の量の浮き出し
  * @property {import('./burnTrack.js').BurnTrack[]} burns 燃える札の記録（なければ空）
  * @property {import('./enemyBody.js').EnemyBody} body 敵の体（群れ・シールド・倒れる絵）の記録
  * @property {import('./siegeShow.js').SiegeBody} siege 攻城兵器の体の記録（兵器がなければ `present: false` の空の記録）
@@ -64,7 +62,6 @@ import { addSiegeFire, addSiegeHit, breakSiegeAt, createSiegeBody, siegeBodyEnd 
  * @property {import('./troopRoster.js').TroopRoster} roster 兵の名簿
  * @property {import('./hpTrack.js').HpChange[]} castleChanges 城の HP の変化
  * @property {import('./hpTrack.js').HpChange[]} enemyChanges 敵の HP の変化
- * @property {import('./popTrack.js').PopTrack[]} enemyHealPops 敵の回復の量の浮き出し
  * @property {number} castleShown 城の HP の今の表示値
  * @property {number} enemyShown 敵の HP の今の表示値
  * @property {import('./burnTrack.js').BurnTrack[]} burns 燃える札の記録
@@ -303,30 +300,6 @@ function addHeal(state, step, t) {
 }
 
 /**
- * 巨人が回復し、敵の HP の表示が増えて、量が浮き出る段。きっかけは回復の時刻（`t + formMs`）。
- * @param {BuildState} state 組み立て中の状態
- * @param {import('./battleSteps.js').BattleStep} step 段
- * @param {number} t 開始時刻（ms）
- * @returns {number} 段の長さ（ms）
- */
-function addEnemyHeal(state, step, t) {
-  const T = BATTLE_ANIM;
-  state.enemyHealPops.push(
-    createPopTrack(step.amount, [
-      { time: t, alpha: 0 },
-      { time: t + T.formMs, alpha: 1 },
-      { time: t + T.formMs + T.hpMs, alpha: 1 },
-      { time: t + T.formMs + T.hpMs + T.fadeMs, alpha: 0 },
-    ]),
-  );
-  const to = state.enemyShown + step.amount;
-  state.enemyChanges.push(createHpChange({ from: state.enemyShown, to, start: t + T.formMs, duration: T.hpMs }));
-  state.enemyShown = to;
-  state.cueTimes.push(t + T.formMs);
-  return T.formMs + T.hpMs + T.fadeMs;
-}
-
-/**
  * 飛ぶもののない打撃で、前からの防御の兵のポイントが打撃の量だけ使われ（精鋭は一部だけなら傷ついて残る）、打たれた兵にヒットマークが出る段。きっかけは最初の打撃の時刻。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
@@ -449,7 +422,6 @@ const STEP_BUILDERS = {
   siegeHit: addSiegeHitStep,
   siegeFire: addSiegeFireStep,
   heal: addHeal,
-  enemyHeal: addEnemyHeal,
   burn: addBurn,
   charge: addCharge,
   dash: addDash,
@@ -477,7 +449,6 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     roster: createTroopRoster(troopLayout),
     castleChanges: [],
     enemyChanges: [],
-    enemyHealPops: [],
     castleShown: before.castleHp,
     enemyShown: before.enemyHp,
     burns: [],
@@ -546,7 +517,6 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     })),
   ]);
   let endTime = Math.max(stepEnd, rosterEndTime(state.roster), state.riseEnd);
-  for (const track of state.enemyHealPops) endTime = Math.max(endTime, popTrackEnd(track));
   for (const burn of state.burns) endTime = Math.max(endTime, burn.tween.delay + burn.tween.duration);
   endTime = Math.max(endTime, enemyBodyEnd(state.body), siegeBodyEnd(state.siege), hitMarksEnd(state.hitMarks));
   endTime = Math.max(endTime, battleFxEnd(state.impacts, timed));
@@ -556,7 +526,6 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     troopCounter,
     castleHpChanges: state.castleChanges,
     enemyHpChanges: state.enemyChanges,
-    enemyHealPops: state.enemyHealPops,
     burns: state.burns,
     body: state.body,
     siege: state.siege,

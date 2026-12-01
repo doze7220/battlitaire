@@ -7,7 +7,6 @@ import { BATTLE_ANIM } from './battleAnimConfig.js';
 import { createHitStops, showTimeAt } from './hitStop.js';
 import { enemyPace, hasHordeChargeShow } from './enemyShows.js';
 import { sampleHp } from './hpTrack.js';
-import { samplePopTrack } from './popTrack.js';
 import { TroopSwarm } from './troopSwarm.js';
 import { sampleTroopCounts, sampleTroopExtras } from './troopCounter.js';
 import { buildBattleCues, knockoutTime } from './battleCues.js';
@@ -42,7 +41,6 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {import('./siegeShow.js').SiegeBodyLook|null} siege 攻城兵器の見た目（兵器の HP の表示値・体の見た目・飛ぶ石。兵器がある攻防だけ。ない攻防は null。読むだけ。毎回同じ入れ物）
  * @property {number} castleHp 表示する城の HP
  * @property {number} enemyHp 表示する敵の HP
- * @property {{amount: number, alpha: number}|null} enemyHealPop 敵の回復の量の浮き出し（なければ null）
  * @property {number} markScale 怒りマークの脈打ちの倍率（演出の時計から求める。ヒットストップの間は時計と一緒に止まる。1 で等倍）
  * @property {boolean} finished 演出が終わったか
  */
@@ -191,16 +189,6 @@ export class BattleDirector {
   view() {
     const finished = this.isFinished();
     const tl = this.timeline;
-    let enemyHealPop = null;
-    if (!finished) {
-      for (const track of tl.enemyHealPops) {
-        const pop = samplePopTrack(track, this.clock);
-        if (pop !== null) {
-          enemyHealPop = pop;
-          break;
-        }
-      }
-    }
     return {
       troops: this.swarm,
       hitMarks: this.marks,
@@ -214,7 +202,6 @@ export class BattleDirector {
       shieldCount: shieldCountAt(tl.body, this.clock),
       castleHp: finished ? this.result.castleHp : sampleHp(tl.castleHpStart, tl.castleHpChanges, this.clock),
       enemyHp: finished ? this.result.enemyHp : sampleHp(tl.enemyHpStart, tl.enemyHpChanges, this.clock),
-      enemyHealPop,
       markScale: rageMarkScale(this.clock),
       finished,
     };

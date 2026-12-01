@@ -31,7 +31,7 @@ import { siegeStepsOf } from './siegeShow.js';
 /**
  * 演出の1段。
  * @typedef {Object} BattleStep
- * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'minionSpawn'|'heal'|'enemyHeal'|'burn'|'charge'|'dash'|'dashBack'|'siegeHit'|'siegeFire'} type 段の種類
+ * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'siegeHit'|'siegeFire'} type 段の種類
  * @property {'parent'|'child'} [part] `enemyHit` のみ: 当たる先（出来事 `enemyDamage` に `parts` があるときだけ付く）
  * @property {number} amount 量（`form`・`charge` は 0、`burn` は燃える枚数、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数）
  * @property {boolean} [heavy] 敵の攻撃の段（`enemyMarch`・`block`・`castleHit`・`strikeBlock`・`strikeCastle`）と兵器の撃つ段（`siegeFire`）のみ: 大きな一撃なら true（そうでなければ付けない）
@@ -55,7 +55,6 @@ const EVENT_TO_STEP = {
   enemyDamage: 'enemyHit',
   minionSpawn: 'minionSpawn',
   heal: 'heal',
-  enemyHeal: 'enemyHeal',
 };
 
 /**

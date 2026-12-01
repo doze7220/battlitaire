@@ -30,7 +30,6 @@ export const BATTLE_CUE_SE = Object.freeze({
   castleHit: 'castleHit',
   enemyHit: 'enemyHit',
   heal: 'heal',
-  enemyHeal: 'heal',
   burn: 'discard',
   strikeBlock: 'block',
   strikeCastle: 'castleHit',
@@ -186,7 +185,7 @@ export function battleCueSeName(type, enemyTypeId, variant) {
 }
 
 /**
- * 当たりの音の高さを変える段の種類（きっかけの type）の集合（修理・回復・燃える札・敵の攻撃の始まりは含まない）。
+ * 当たりの音の高さを変える段の種類（きっかけの type）の集合（修理・燃える札・敵の攻撃の始まりは含まない）。
  * @type {ReadonlySet<string>}
  */
 export const HIT_CUE_TYPES = Object.freeze(

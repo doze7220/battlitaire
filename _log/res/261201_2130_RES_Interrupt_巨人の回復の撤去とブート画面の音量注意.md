@@ -183,7 +183,7 @@
         *   2章 要件1「view（タスク2）」のとおりに、`drawEnemyHealPop` とその定数・呼び出し、`healAmountText`、`EnemyFigure.healText` と `healTextRatio`、`ENEMY_HEAL_TEXT_RATIO`・`enemy` の矩形（型・戻り値の `enemy` を含む）・`enemyHealText`、DEBUG の文字（`healChance`・`healAmount`・`attackHeal`）を消す。`layout.js` の `hordeArea` とそのコメントは、群れの敵の標準の範囲 `standardPlace` が使うので残す。`layout.js` の `enemy`・`enemyHealText` は、消す前に layout.js の外から読む所がないことを `git grep` で確かめる。
         *   コメントの直し（`battleShowView.js`・`battleText.js`・`enemyFigures.js` の責務定義、`drawBattleShow` の「（城の HP は修理で増える）」、`createEnemyFigures` の JSDoc、`BattleLayout` の型）を2章のとおりに行う。
         *   確かめ: 2章「確かめの要領」の「配置」。`BattleShowScene` を巨人の攻撃のターン・修理のある攻防・ほかの敵の攻防で回し、Error がなく、緑の「+量」が描かれないこと（anim はまだ `enemyHealPop` を作るが、誰も読まない）。`git grep` で `healAmountText`・`drawEnemyHealPop`・`ENEMY_HEAL`・`healText`・`enemyHealText`・`healChance`・`healAmount`・`attackHeal` が `js/view/` に残っていないこと。
-*   [ ] タスク3: anim と音のきっかけから敵の回復の段・浮き出しを消す（`popTrack.js` を削除）
+*   [x] タスク3: anim と音のきっかけから敵の回復の段・浮き出しを消す（`popTrack.js` を削除）
     *   **対象ファイル** :
         *   `./js/anim/battleSteps.js` :（更新）
         *   `./js/anim/battleTimeline.js` :（更新）
@@ -231,7 +231,13 @@
 
 ### タスク3: anim と音のきっかけから敵の回復の段・浮き出しを消す（`popTrack.js` を削除）
 *   **作業内容** :
-    *   (作業内容詳細レポートを記述)
+    *   2章のとおりに消した: `battleSteps.js`（`EVENT_TO_STEP` の `enemyHeal` の行・型の並び）、`battleTimeline.js`（`popTrack.js` の import・`addEnemyHeal`・`STEP_BUILDERS` の行・`enemyHealPops` の型2か所・状態・終わりの時刻・戻り値・責務定義の「浮き出し・」）、`popTrack.js`（ファイルごと削除）、`battleDirector.js`（import・`BattleLook.enemyHealPop`・`view()` の求めと戻り値）、`battleAnimConfig.js`（`formMs`・`fadeMs` の型と値）、`battleCues.js`（段の種類の並びのコメント）、`soundCues.js`（`BATTLE_CUE_SE.enemyHeal` の行・`HIT_CUE_TYPES` の説明の「回復」）。
+    *   確かめ: `git grep` で `enemyHeal`・`EnemyHeal`・`popTrack`・`PopTrack`・`formMs`・`浮き出し` が `js/` に残っていないこと、`fadeMs` が `battleAnimConfig.js`・`battleTimeline.js` に残っていないこと（`defeatTally*`・`bgmCues.js` の `fadeMs` は別物で残した）。`git ls-files` の全 .js の構文チェックは通った。`battleTimeline.js`・`battleDirector.js`・`battleSteps.js`・`battleCues.js` は単体で import できた（`soundCues.js` は `oz` の import map が要るため単体では不可）。
+    *   監査（要修正）を受けた演出の回帰の確かめ（スクラッチの一時スクリプト。終了後に削除済み。`oz` を記録するだけの代用・`assets/` を解くローダー・記録する ctx。変更前は `git archive c9ab97e js`、変更後は作業ツリーの `js/` の写し）:
+        *   `BattleShowScene` を `init` → `update(16)` 繰り返し → 毎フレーム `draw` で演出が終わるまで回した。全12敵種 × 2 種 × 9 ターン（合計 216 攻防。修理のゲージあり・なしを交互。巨人の攻撃のターンを含む）。変更前・変更後とも Error 0、`save`／`restore` の数は全攻防でそろう。緑の「+量」（`#6ee07a` の `fillText`）は変更後で 0 回。修理のある攻防 58 回すべてで、修理のきっかけの音は `heal` のまま鳴った（`BATTLE_CUE_SE.heal` = `'heal'`、`enemyHeal` の行だけが消えた）。
+        *   変更前に回復が起きない攻防（乱数の状態が変更前と同じで比べられた 205 攻防。全12敵種を含む）は、時間割（`endTime`・段の並び・きっかけの時刻・時間割全体の JSON のハッシュ）・フレーム数・描画の呼び出しの列のハッシュ・鳴った音の列が、全件で変更前と同じ（差 0）。時間割の JSON から比べる前に除いたのは、消した `enemyHealPops` の空の配列と、タスク2で消した配置の `healText` だけ。巨人は変更前に回復が出た 1 攻防（ターン4）があり、変更後はそこでも `enemyHeal` が出ず、Error なし・緑の描画なし。巨人の最初の攻撃のターンまでの攻防は上の比べに入っている。巨人の最初の攻撃のターンより後（乱数の呼び出しが変更前より1回少なく、乱数の状態が離れる）の 10 攻防は、比べずに Error・`save`／`restore`・緑の描画だけを確かめた。
+        *   `BoardScene` を `init` し、バトルへ入る → `BattleShowScene` が積まれる → 次のフェーズへ戻る、を 3 種の乱数の種 × 3 攻防で回した。変更前・変更後とも Error 0、`save`／`restore` の数がそろい、描画の呼び出しの列のハッシュ・フレーム数・鳴った音が全種で同じ。
+        *   不具合は見つからず、コードは直していない。`git grep` で `enemyHeal`・`EnemyHeal`・`popTrack`・`PopTrack`・`formMs` が `js/` に、`fadeMs` が `battleAnimConfig.js`・`battleTimeline.js` に残っていないことを再確認した。
 
 ### タスク4: ブート画面に「＊＊ 音量注意 ＊＊」を出す
 *   **作業内容** :
