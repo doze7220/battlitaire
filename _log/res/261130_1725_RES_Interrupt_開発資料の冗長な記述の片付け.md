@@ -825,7 +825,7 @@
     *   **作業内容** :
         *   振り分けの表でタスク欄に `T1`・`T2` がある「ソースへ移す」の行（資料から消した決まり・手順・ゲームの決まり・設定の意味・ファイルの責務。複数のタスクの行は `T1`・`T2` の分だけ）の一つずつについて、今どのファイル・関数・型のコメントにあるかを確かめ、タスク19の欄に表 `| 振り分けの表の行 | 資料の今の文の要約 | 今ある所（`ファイル` の `関数`／`型`／先頭） |` で書く。タスク1・タスク2の欄の結果を出発点にしてよい。
         *   コメントにない行は移し先のコメントに書き足し（JSDoc スタイル。空行は足さない）、構文チェックを行う。
-*   [ ] タスク20: 突き合わせ（固定タスク。ルール層の強化・敵の生成と予告・行動の決まり。対応するタスク: タスク3〜5）
+*   [x] タスク20: 突き合わせ（固定タスク。ルール層の強化・敵の生成と予告・行動の決まり。対応するタスク: タスク3〜5）
     *   **対象ファイル** :
         *   タスク3〜5の対象ファイルのうち、コメントにない行が見つかったファイル : 更新（コメントだけ）
         *   本RES : 更新（タスク20の欄）
@@ -1946,7 +1946,81 @@
 
 ### タスク20: 突き合わせ（ルール層の強化・敵の生成と予告・行動の決まり）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `git show d5dd8cc:PROJECT_ARCHITECTURE.md` の L74〜L90・L130・L170〜L192・L276〜L297・L305〜L319 を読み直し、振り分けの表で `T3`・`T4`・`T5` がある行（T3: C40a〜C40d2・C40g・C40h・C40j・C40l・C40o〜C40q・C41d・C41e・D5g・E-L276〜E-L280、T4: C10・C11a・C11b・C11e〜C11j・C12・C23・C24a・C25・C26a・C36c・E-L285〜E-L287・E-L305〜E-L308・E-L310〜E-L316・E-L319、T5: C11k・C13〜C22・C38o・E-L288〜E-L297）の一つずつについて、今の `js/rules/` の `upgradeEffects.js`・`upgrades.js`・`upgradeOffer.js`・`upgradeBoosts.js`・`elites.js`・`combatants.js`・`amountRoll.js`・`enemyActions.js`・`stageOrder.js`・`starDraw.js`・`bagOrder.js`・`motionOrder.js`・`seededIndex.js`・`stageBonus.js`・`unitPoints.js`・`enemyTypes.js`・`enemyDefense.js`・`enemyIntent.js`・`enemyRage.js`・`cardBurn.js`・`enemyBehaviors.js`・`behaviors/` の9ファイルを開いて確かめた（前のタスクの欄の記載を写さず、元の文の事実ごとに今のコメントの行を見た）。関連する呼び側・守る側（`Game.js`・`config.js`・`battle.js`・`enemyBattle.js`・`enemyTurn.js`・`enemySiege.js`・`debugControls.js`・`upgradeText.js`）も開いて確かめた。
+    *   コメントにない行は1か所だけ見つかり、書き足した: `upgradeEffects.js` の `UPGRADE_EFFECTS.actionChance` の行のコメント（同ファイルの `actionChance` の `roll`・`fixedValue` はコードで `spec.maxPercent - taken.amount` を持つが、コメントには無かった）。元の C40i（L178）の「上限の手前の3択の値は「上限 − 今の率」で頭打ち」を、既存の文の後ろ（同じ行の文末）にそのまま付け足した。`config.js` の `actionChance` の行（L610）は「合計は maxPercent まで」だけで、頭打ちの値の決まりは書いていない。精鋭の確率側は `eliteChance` の行（L204）にもとからある。上限に着くと3択に出ない（`isCapped`）は元の L178 の `actionChance` には無い（L177 の精鋭の確率の文）ので書いていない。
+    *   `git diff --numstat -- js/` は追加 1 行・削除 1 行（`upgradeEffects.js`。既存のコメントの行の文末に付け足したため「変更」として数えられる）。`node --input-type=module --check < js/rules/upgradeEffects.js` は成功。
+    *   「タスク16で消すと採った」もの（#2・#3・#4・#8・#9・#10・#11・#12・#30・#31・#32・#33・#37・#39・#54・#55 の「消す」側など）・要件4の範囲・経緯・設定の値は書いていない。タスク17で書いたもの（#34・#35・#38・#40・#54・#55・#57・#58・#59）が今のファイルにあることを確かめた。
+    *   複数のタスクの行は、T3・T4・T5 の分だけを確かめた（C40c・C40g・C40h・C40j・C40l の `Game.js`・`config.js`・`planningResults.js` の側は T19、C36c の `enemyStock.js` の側・C28 などは T21、C40q の画面側は T22・T23、D5g の `debugControls.js` などは T21・T26・T28 の受け持ち）。
+    *   前の突き合わせの監査の指摘（C40i の actionChance の頭打ち）は、上のとおり `upgradeEffects.js` に書き足した（C40i は T19 の行で、守る側が T3 のファイルだったため）。
+
+    | 振り分けの表の行 | 資料の今の文の要約 | 今ある所 |
+    | --- | --- | --- |
+    | C40a | 強化の概要（敵を1体倒すたびに3択と「城を修理」・ルール層が持ち画面は読むだけ） | `upgrades.js` の先頭の責務定義の2行目 |
+    | C40b | 取った強化（種類 → 回数と量・新しい `Game` で空・負けると消える・`config.js` を書き換えず状態から求める（関数の一覧）・上限のある強化と `canOffer`・`isCapped`・DEBUG の「取る」も止まる） | `upgrades.js` の `UpgradeState`（関数の一覧）・`isUpgradeCapped`（上限・`canOffer`・DEBUG の「取る」）、`upgradeEffects.js` の `UpgradeTaken`、`Game.js` の `upgrades`（新しいゲームで空・負けると消える・`config` を書き換えない） |
+    | C40c | 3択の候補（形・`next`・`'choosing'` の間だけ持ち選ぶと `null`） | `upgradeOffer.js` の `UpgradeChoice`・`UpgradeOffer`（`next` の行き先）、`Game.js` の `upgradeOffer` |
+    | C40d | 枠と抽選（`slot`・`upgradeSlots`・出せる強化の条件（`canOffer`・`after`・`requires`）・枠を重ならないように選ぶ・足りないときの埋め方・候補が少なくなる場合・乱数の順・`roll` に取った記録も渡す） | `upgradeOffer.js` の先頭と `drawUpgradeChoices`。設定の確率・兵士の枠の中の重みは消す（#9・#37）。`upgradeChoiceCount` は `drawUpgradeChoices` に書いてある（#38） |
+    | C40d2 | 強化を取らないゲームの乱数の呼び出しは導入前と同じ | 消す（#31） |
+    | C40g（T3 の分） | 精鋭の確率の効き方（上限の手前は `min(抽選, 上限 − 今の率)`・上限に着くと3択に出ない）・能力の効き方（上限なし・乱数なし・`requires`・DEBUG の「取る」は確率なしでも取れる） | `upgradeEffects.js` の `eliteChance` の行のコメント（L203〜205）・`elitePower` の行のコメント（L222〜）、`upgradeOffer.js` の `drawUpgradeChoices`（`requires`） |
+    | C40h（T3 の分） | 精鋭（対象のゲージ・確率・ポイント = 1 + 能力・上振れ・抽選の乱数の順・確率 0 では呼ばない・`clearEliteOf`・`eliteStatus()` の形） | `elites.js` の `drawElites`（対象のゲージ・乱数の順・確率 0 では呼ばない）・`EliteDraw`（上振れ）・`clearEliteOf`、`upgradeBoosts.js` の `EliteStatus`（`points` = 1 + 能力） |
+    | C40j（T3 の分） | 札の +◯（そのスートの量 + その数字の量・書き換えない・並べるための数字と束の補正の枚数は変えない） | `upgradeBoosts.js` の `cardBonusOf` |
+    | C40l（T3 の分） | 発動の抽選は率が 0 より大きいときだけ乱数を1回呼ぶ | `upgradeBoosts.js` の `turnUpgradeActions` |
+    | C40o | 手札の枠の数（初めの枠の数 + 取った「手札の枠」・取ったその場で `game.hand` が伸びる） | `upgradeBoosts.js` の `handSizeOf`、`upgradeEffects.js` の `handSlot` の行のコメント |
+    | C40p | 城を修理（いつも付く・百分率は設定の `castleRepairPercent`・切り捨て・頭打ち・修理の量は結果の記録に入らない） | `upgrades.js` の先頭（いつも付く）・`castleRepairAmount`（切り捨て・頭打ち・設定・結果の記録） |
+    | C40q（T3 の分） | 自動兵士（ルール層はゲージに足すだけ） | `upgrades.js` の `turnGainsOf` |
+    | C41d | 効き方（新しい効き方のときだけ表に1行・口の一覧・`roll`・`fixedValue`・`preview` は必ず書く・ほかは既定でよい・既定の中身） | `upgradeEffects.js` の先頭の手順のブロック（1・2行目）・`UpgradeEffect`（口の一覧）・`EFFECT_DEFAULTS`。「今は11種」は書かない（#8） |
+    | C41e | 合計は表から引く・`Game`・`release.js` は書き足さない・`status`・`preview` はゲームの問い合わせを読んでよい・「強化」タブの行は `status` から・「まだ強化を取っていません」は回数で判定・4スートそろい・コンボは同じ効き方の行は1つの前提 | `upgradeEffects.js` の先頭の手順のブロック（3・4行目）・`allSuitsBoost`・`comboBoost` の行のコメント、`upgrades.js` の `takenUpgradeRows`、`js/view/upgradeText.js` の `takenUpgradeLines` |
+    | D5g（T3 の分） | DEBUG の「取る」で取る値 | `upgrades.js` の `fixedUpgradeValue`（値の列挙・「+5」は書かない） |
+    | E-L276 | 効き方の表（キーは設定の `effect`・各口・既定の口を広げる・`release.js` を import する・分岐しない・`effectOf` は表にないものは Error・渡された乱数だけ） | `upgradeEffects.js` の先頭・`UpgradeEffect`・`EFFECT_DEFAULTS`・`comboBoost` の行のコメント・`effectOf`。種類の列挙は書かない（#8） |
+    | E-L277 | 取った強化の状態と問い合わせ・取る・外す・DEBUG の値・取る前と後・修理の量と前後・形の確かめ・分岐は表に任せる | `upgrades.js` の先頭と各関数 |
+    | E-L278 | 3択の抽選の乱数の順・出せる強化の条件・候補の形の確かめ・渡された乱数だけ | `upgradeOffer.js` の先頭・`drawUpgradeChoices`・`UpgradeOffer`・`isUpgradeOffer` |
+    | E-L279 | 取った強化から求める値（札の +◯・放つ計算の足し分・ターンの始まりの行動・手札の枠・精鋭）・分岐は表に任せる・発動の抽選・中断データの確かめが使う | `upgradeBoosts.js` の先頭・各関数・`EliteStatus`・`handSizeOf` |
+    | E-L280 | 精鋭の抽選と状態の生成・足す・空にする・形の確かめ（プロトタイプまで）・何も import しない・渡された乱数だけ | `elites.js` の先頭・各関数・`isEliteState` |
+    | C10 | 城（現在値と最大値） | `combatants.js` の `Castle` |
+    | C11a | 敵の状態の項目（`hp`・`parts`（親と子を持つ敵だけ値・`hp` は合計）・`minions`・`defenseStock`・`siege`・予告） | `combatants.js` の `Enemy` |
+    | C11b | 予告と行動の項目（`minions`・`mark`・`stock`・攻撃の側と防御の側・`guard`・`defense`・`amount` と `baseAmount`・`variant` の13種・`burn`・`spendStock`・`sureHeal`・防御は毎ターンの予告で決まる） | `combatants.js` の `EnemyAction`（`guard`・`variant`・`burn`・`spendStock`・`sureHeal`・`mark`）・`EnemyIntent`（`amount`・`baseAmount`・`defense`・攻撃の側と防御の側・`minions`・`stock`・`mark`） |
+    | C11e | ステージの★の抽選（ステージ 1 から順・`draws` を書いた順・確率・頭打ち・整数で比べる・`resetBy`・始まりは全部戻った直後・乱数は `seededIndex(seed, STREAM.star, …)`・同じ日付なら同じ並び・`{ star, position }`・覚えた並びの鍵と求め直し・答えは引数だけ） | `starDraw.js` の先頭・`PERCENT`・`StarMemo`・`memoKey`・`extend`・`starDrawAt`。「ステージ 1 はかならず★1」「★3 8%・★2 30%」「強敵は 2〜4 ステージの間隔」は消す（#11） |
+    | C11f | どの★がどの並びの決まりで選ぶか（`baseOrder`・`order`・`STAGE_ORDERS`・知らない名前は Error・★の数字・識別子で分岐しない） | `stageOrder.js` の先頭・`starRuleOf`・`STAGE_ORDERS`・`pickOf`・`enemyTypeIdOfStage` |
+    | C11g | 最初の1体（動きの組・くじ袋それぞれの `first`・最初の袋の最後には置かない・設定にない／★の違う敵は Error） | `stageOrder.js` の `motionTypeIdAt`・`bagTypeIdAt`・`pickOf`、`bagOrder.js` の `lastOfBag`、`config.js` の `StarDrawSpec` の `first`（#59） |
+    | C11h | 動きの組（`behavior.type`・`enemyMotionsOfStar`・`position` の数え方・`motionIndexAt`・`seededIndex(seed, STREAM.member, …)`・`motionKeyOf`） | `enemyTypes.js` の `motionKeyOf`・`enemyMotionsOfStar`、`motionOrder.js` の先頭・`motionIndexAt`、`stageOrder.js` の `motionTypeIdAt`、`starDraw.js` の `starDrawAt`。「同じ敵が隣り合わない」「ステージ 1〜3」「猪の親子の導入前と変わらない」は消す（#12） |
+    | C11i | くじ袋（袋の大きさ・袋の番号と何番目か・最後を先に決める・最初は「この袋の最後・前の袋の最後」を除く・真ん中は混ぜる・乱数の鍵と番号の式・前の袋を順に計算しない・敵が増えると並びが変わる） | `bagOrder.js` の先頭・`BagLane`・`keyOf`・`lastOfBag`・`firstOfBag`・`bagSlotOf`・`bagMemberAt`、`stageOrder.js` の `bagTypeIdAt`・`StagePick` |
+    | C11j | ステージの加算（章ごと・ステージ 1 を除く・最後の章の量を先でも使う・端数切り捨て・求めるのは1か所・HP は敵を作るとき・攻撃・防御は予告を作るとき） | `stageBonus.js` の先頭・`stageBonusOf`・`grownMaxHp`、`combatants.js` の `createEnemy`、`enemyIntent.js` の先頭・`createIntent`、`config.js` の `StageGrowthSpec`。値は書かない |
+    | C11k | 行動の決まりの9種類（`behaviors/<種類>.js`・`{ initialState, isState, planNext, countdown, isOpening }`・一覧と呼び分けは `BEHAVIORS`・行動を作る関数は `enemyActions.js`・`rollAmount` は `amountRoll.js`） | `enemyBehaviors.js` の先頭・`BehaviorImpl`・`BEHAVIORS`、`behaviors/*.js` の各先頭、`enemyActions.js` の先頭、`amountRoll.js` の先頭 |
+    | C12 | 予告の攻撃の量（幅から乱数で1つ・最小と最大が同じなら一定・加算を足して `baseAmount`・振りかぶり・吸い込むは 0・倍率をかけて切り捨てて `amount`・攻防はその値） | `amountRoll.js` の `rollAmount`、`enemyIntent.js` の `createIntent`、`combatants.js` の `EnemyIntent`・`EnemyAction` の `amount` |
+    | C13 | 毎ターン攻撃と防御（`steady`・攻撃の量の抽選・防御は敵の種類の設定・ネクロマンサーの行動も `steady`・亡者は `raise`） | `behaviors/steady.js` の先頭・`steadyBehavior`、`config.js` の `EnemySpec` の `raise`（L203）・`necromancer` の行（L430）。「ゴブリン・オーガ・ネクロマンサーは 100%」は書かない（タスク5の確かめる箇所。#3 消す） |
+    | C14 | 周期の攻撃（`cycle`・数え下ろし・乱数・隙・数え下ろしを持たない決まりは `null`） | `behaviors/cycle.js` の `cycleBehavior`、`config.js` の `cycleLength`、`enemyBehaviors.js` の `behaviorCountdown`、`Game.js` の数え下ろしの問い合わせ（L237） |
+    | C15 | 吸い込んでからブレス（`inhale`・直前の予告ごとの次の予告・吸い込むは行動しない・直前に予告した行動を状態に持つ） | `behaviors/inhale.js` の `inhaleBehavior`、`enemyActions.js` の `inhaleAction`、`combatants.js` の `EnemyAction` の `kind` |
+    | C16 | 溜めて大攻撃（`buildup`・`turnsToHeavy`・`chargeTurns`・溜める → 大攻撃 → ふつうの攻撃・数え下ろし・隙） | `behaviors/buildup.js` の `buildupBehavior`、`config.js` の `chargeChance`・`chargeTurns`。「今の狼の群れは 1」は書かない（#4 消す） |
+    | C17 | 攻撃か防御のどちらか（`either`・攻撃 → 大防御 → 防御の抽選・隙は攻撃のターン・攻撃のターンの防御は 0） | `behaviors/either.js` の `eitherBehavior`、`enemyIntent.js` の `createIntent` |
+    | C18 | 毎ターン攻撃だけ（`assault`・乱数1回・防御しない・状態を持たない・隙はすべて・子が上乗せされる） | `behaviors/assault.js` の `assaultBehavior`、`enemyTurn.js` の `INTENT_ADDITIONS`、`battle.js` の `computeBattle` |
+    | C19 | 親と子の局面ごとの行動（`brood`・`BROOD_PLANS`・`lastVariant`・局面ごとの決め方・局面は `planEnemyTurn` が `enemySituationOf(enemy.parts)` で求めて渡す・局面を持たない決まりは `situation` を読まない） | `behaviors/brood.js` の `BROOD_PLANS`・`broodBehavior`、`config.js` の先頭の親と子を持つ敵の手順、`enemyBehaviors.js` の `BehaviorImpl`・`planBehaviorAction` |
+    | C20 | 混乱の周期（`confuse`・`untilConfuse`・最初の混乱・混乱のターン・印の求め・乱数の回数・隙・加算・激昂は `createIntent`） | `behaviors/confuse.js` の `confuseBehavior`、`enemyActions.js` の `confusedAction`、`config.js` の `firstConfuseTurn`・`heavyChance`・`confuseInterval`、`enemyIntent.js` の先頭 |
+    | C21 | 防御を溜めて体当たり（`hoard`・状態・並び・乱数・体当たりの次のターンから始め直す・隙・防御は行動が持つ） | `behaviors/hoard.js` の `hoardBehavior`、`enemyActions.js` の `fortifyAction`・`crouchAction`・`tackleAction`、`config.js` の `firstFortifyTurn` と手順のブロックの溜めの段 |
+    | C22 | 攻撃の直後の回復（決まりの設定の任意の項目・攻撃したフェーズの攻防ごとに1回・城への被害の後・最大 HP で頭打ち・識別子で分岐しない・`sureHeal`） | `enemyBehaviors.js` の `rollAttackHeal`・先頭の責務定義（決まりの設定の攻撃の直後の回復の抽選。種類ごとの実装に持たず入口が持つ形）、`config.js` の `attackHeal`、`battle.js` の `computeBattle`（順序・「敵の種類や識別子では分岐しない」）、`enemyBattle.js` の先頭・`resolveEnemyBattle`、`combatants.js` の `sureHeal` |
+    | C23 | 防御の量（`guard` を持つとき乱数を呼ばず加算を足す・設定のない敵は 0・隙は乱数を呼ばない・張るか → 量（張らなくても2回）・加算・持ち越す敵は溜めを足す） | `enemyIntent.js` の `createIntent`、`enemyDefense.js` の `rollDefense`、`enemyTurn.js` の `planEnemyTurn`（乱数の順）、`combatants.js` の `EnemyIntent`。隙の一覧・防御を持たない敵の列挙は書かない（#2 消す） |
+    | C24a | 激昂（`fromTurn`・`stepPercent`・倍率の式・上限なし・切り捨てと1体のポイントの倍数・予告にかけるのは `enemyIntent.js` だけ・体当たりは溜めを足した威力全体（例）・かけないもの・識別子で分岐しない） | `enemyRage.js` の先頭・`rageStatusOf`・`ragedAmount`（かけないもの・整数だけ・例）、`enemyIntent.js` の先頭・`refreshIntent`（体当たり・例）、`enemySiege.js` の `siegePowerOf`（攻城兵器の威力は別に倍率をかける）、`Game.js` の `battleTurn`（L127。敵が替わると 1 に戻る）。「21 ターン目以降も防御はふつうどおり」は書かない（#33 消す） |
+    | C25 | 1体のポイント（`unitPoints`・書かなければ 1・`unitPoints.js` が読む・`Game.enemyUnitPoints()`・幅はポイントで書き倍数にする・抽選は倍数から等確率・加算と激昂も倍数に切り捨て・`battle.js` はポイントを知らない） | `unitPoints.js` の先頭・`unitPointsOf`・`floorToUnit`、`amountRoll.js` の `rollAmount`、`createIntent`・`ragedAmount`・`grownMaxHp`、`Game.js` の `enemyUnitPoints`（L202）、`battle.js` の `computeBattle`（L72「1体のポイントを知らない」。#55） |
+    | C26a | 札が燃える（ブレスの攻防・城の被害の後・設定の範囲から枚数・1本を選んで一番上・すぐ捨て札へ・列がすべて空なら止まる・山札・手札・捨て札は燃えない・補充しない・`burn` から読み識別子で分岐しない・城が落ちる攻防では燃えない） | `cardBurn.js` の先頭・`planActionBurns`・`applyBurns`、`enemyActions.js` の `breathAction`、`battle.js` の `computeBattle`（順序・「敵の種類や識別子では分岐しない」・`burns`・`burned`）、`enemyBattle.js` の `resolveEnemyBattle`（乱数の順） |
+    | C36c（T4 の分） | `stockedIntent`・`refreshIntent`（何度通しても同じ・乱数なし・`amount` を数え直す・持ち越さない敵は予告そのもの） | `enemyIntent.js` の `refreshIntent`・`stockedIntent`。呼び側は `enemyTurn.js` の `INTENT_ADDITIONS`・`debugControls.js` の溜めの共通処理（L305）・`config.js`（L46） |
+    | C38o | 行動の決まりを足すときの書き足す所 | `enemyBehaviors.js` の先頭の手順のブロック「足すときに書き足す所（行動の決まりの種類）」 |
+    | E-L285 | `combatants.js`（敵の状態の生成・予告の型・`parts`・`minions`・`defenseStock`・`siege`・`mark`・`stock`・`spendStock`・`behaviorState`） | `combatants.js` の先頭・各型・`createEnemy`。作り方の参照先（行動の決め方・防御の量・予告のファイル名）は索引なので書かない（各ファイルの先頭にある） |
+    | E-L286 | `amountRoll.js`（`rollAmount`・乱数は必ず1回・何も import しない） | `amountRoll.js` の先頭・`rollAmount`。使う側の一覧は索引なので書かない |
+    | E-L287 | `enemyActions.js`（行動の形を作る関数・形を作るのはここだけ・新しい行動の形が要るときは関数を1つ足す・ブレスの燃やす札の範囲は設定の写し・`rollAmount` で抽選） | `enemyActions.js` の先頭・各関数 |
+    | E-L288〜L296 | `behaviors/` の9ファイル（各決まりの状態・乱数・数え下ろし・隙） | 各ファイルの先頭と実装の JSDoc（上の C13〜C21 のとおり） |
+    | E-L297 | `enemyBehaviors.js`（一覧・呼び分ける口・`isBehaviorState` は保存したデータの確かめ用・`situation`・`rollAttackHeal`・新しい決まりを足すとき） | `enemyBehaviors.js` の先頭・手順のブロック・各口・`rollAttackHeal` |
+    | E-L305 | `enemyDefense.js`（張るか → 量・張らなければ `null`・1体のポイントの倍数） | `enemyDefense.js` の先頭・`rollDefense` |
+    | E-L306 | `enemyTypes.js` | `enemyTypes.js` の先頭と各関数 |
+    | E-L307 | `stageOrder.js`（乱数は呼ばない・`first`・`stageBagSlotOf`） | `stageOrder.js` の先頭・各関数 |
+    | E-L308 | `starDraw.js`（乱数は呼ばず日付も読まない・写しはゲームの状態でない・答えは引数だけ・`seededIndex.js` だけを import） | `starDraw.js` の先頭・`extend`・`starDrawAt`・import 行 |
+    | E-L310 | `seededIndex.js`（前の番号を順に計算せず乱数も呼ばない・`STREAM`・`mix32`） | `seededIndex.js` の先頭・`STREAM`・`mix32`・`seededIndex` |
+    | E-L311 | `motionOrder.js` | `motionOrder.js` の先頭・`motionIndexAt`・`lastOfGroup`・`firstOfGroup` |
+    | E-L312 | `bagOrder.js`（大きさ 1 を除く・`firstIndex` で固定・乱数は `STREAM`・`seededIndex.js` だけを import） | `bagOrder.js` の先頭・`bagSlotOf`・`bagMemberAt`・import 行 |
+    | E-L313 | `stageBonus.js`（加算量を求めるのはこのファイルだけ・`grownMaxHp` は1か所・攻撃・防御の切り捨ては `enemyIntent.js`） | `stageBonus.js` の先頭・`grownMaxHp`、`enemyIntent.js` の `createIntent` |
+    | E-L314 | `unitPoints.js`（何も import しない） | `unitPoints.js` の先頭・各関数 |
+    | E-L315 | `enemyIntent.js`（ステージの加算・防御の量・倍率・`refreshIntent`・`stockedIntent`・予告にステージの加算を足し倍率をかけるのは1か所（攻城兵器の威力は `enemySiege.js`）） | `enemyIntent.js` の先頭・`createIntent`・`refreshIntent`・`stockedIntent`、`enemySiege.js` の `siegePowerOf`（「新規の」は書かない） |
+    | E-L316 | `enemyRage.js`（激昂の式はここ1か所・`unitPoints.js` だけを import・敵の識別子を読まない） | `enemyRage.js` の先頭・各関数・import 行 |
+    | E-L319 | `cardBurn.js`（燃やす札の決め方と列から捨て札への移し・乱数は渡されたものだけ） | `cardBurn.js` の先頭・`planActionBurns`・`applyBurns` |
+
+    **発注者に確かめる箇所**: なし。
 
 ### タスク21: 突き合わせ（ルール層の攻防・敵の仕組み・記録・中断データ・デバッグ）
 *   **作業内容** :
@@ -1989,6 +2063,7 @@
     *   （タスク実行時に記入）
 
 ## 5. 懸念事項・要確認ポイント
+* **タスク20の目視確認**: T3・T4・T5 の行は、`upgradeEffects.js` の `actionChance` の行に1文を足した以外はすべて今のコメントにあった（追加 1 行・削除 1 行は既存の行の文末への付け足し）。足した文は元の C40i（L178）の「上限の手前の3択の値は「上限 − 今の率」で頭打ち」そのままで、`eliteChance` の行（L204）の同じ種類の文と重なるが、別の行の別の効き方なので重ねてよいと判断した。`rollAttackHeal` の「種類によらず入口に残す」（E-L297）は、先頭の責務定義（「決まりの設定の攻撃の直後の回復の抽選」）と `behaviors/` の実装に持たない形で読めるので書き足さなかった。読みにくければ `rollAttackHeal` に「決まりの設定の任意の項目 `attackHeal` の抽選なので、種類によらず入口に残す」を足す。
 * **タスク19の目視確認**: T1・T2 の68行は、資料から消した決まり・手順がすべて今のコメントにあった（書き足しなし。`.js` の差分なし）。T3・T6・T7・T11・T13・T14 と複数のタスクにまたがる行（C37b の状態・C37d の `siegePowerOf`・C39d の `MARK_LOOKS`・C39e の `boardFlow.js`・C40g の効き方・C40h の `drawElites` の乱数の順・C41c の `upgradeText.js`）は、それぞれ T1・T2 以外の分の突き合わせのタスクの受け持ち。
 * **タスク17の目視確認**: (1) D7f（#61）の「札」は書かなかった。資料の「それまでは兵器の絵・ゲージ・札は出さない」のうち、絵（`siegeView.js` の `drawSiegeEngine`）とゲージ（`boardView.js` の `topGaugeValues`）は `body.visible` で隠すことを確かめて書いたが、兵器の札は `intentView.js` の `drawEnemyIntent`（要件4のファイル）が `siege !== null` で描き、盤面の `drawBoard` は `siege`（`body` 付き）をそのまま渡すので、`body.visible` が偽の間も札が出る形に見える（攻防の演出 `drawBattleShow` は見えない間 `siege` を null にして出さない）。札の隠し方は要件4の次の作業で確かめる（タスク29へ）。(2) C40h・C9（#58）は承認どおり `release` に書いたが、中の順を実装しているのは `releaseColumn`（`release` と `releaseMarked` の両方が呼ぶ）。「ひとりでに放つ」道（`releaseMarked`）にも同じ順が当たる。(3) #42 は、発注者の了承を得て、既存の行の後ろに括弧で足す形にした（重なりなし）。(4) #38 は既存の「候補の枠…」の行の前に条件の1行だけを足した（文は次の行へ続く）。(5) #43 の `battleTimeline.js` の先頭は、「ここだけにある」の後ろ（句点の前）に括弧を足した。式を1か所に寄せるコードの直しはしていない（完了報告の申し送り）。(6) #57 は書き足しなし（`battleActions` のコメントにもとから）。
 * **タスク15の目視確認**: `TitleScene.js` の `init` に足した「曲はループで流れ、遊び方の画面との行き来では途切れず頭に戻らない」は、同じ `init` の「同じ曲が流れていれば何もしない」の結果に当たるので、言い直しではない（ループで流れる・遊び方の画面との行き来で途切れないは、ほかに無い事実）ので残す（結果の画面から戻るときの文は `ResultScene.js` にあり、重ねていない）。`drawDebugModeLayer` の「`Engine.changeScene` で切り替わるシーンを足すときは `draw` の頭で呼ぶ」は、もとからの「いちばん下に積まれるシーン（`Engine.changeScene` で切り替わるシーン）の `draw` の頭で…呼ぶ」と同じ決まりなので書き足さなかった。`main.js` の先頭に足した3行目は、E-L250 の「書いてはいけないこと」（ルール、描画、シーンの中身）と、E-L469 の「`Sound` は直接書かない」・「日付も `Math.random` も読まない」を1文にまとめた。`suspendStore.js`・`bestStore.js`・`dragScroll.js` の先頭に足した「シーンの補助（`Scene` を継承しない）」は資料の文のまま（3ファイルに `extends Scene` が無いことを確かめた）。要件3に2件（C53b・C47a）を挙げた（C46・D5i・E-L452・E-L464 は値なので書かず、結果の表に理由を書いた）。

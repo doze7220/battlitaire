@@ -185,7 +185,7 @@ export const UPGRADE_EFFECTS = Object.freeze({
       return { shown: true, value: bonus.perCard, limit: bonus.max };
     },
   }),
-  /** アクションポイント（ターンの始まりに発動率で行動が増える）。取った記録の `amount` がそのまま発動率の百分率になる。 */
+  /** アクションポイント（ターンの始まりに発動率で行動が増える）。取った記録の `amount` がそのまま発動率の百分率になる。上限の手前の3択の値は「上限 − 今の率」で頭打ち。 */
   actionChance: Object.freeze({
     ...EFFECT_DEFAULTS,
     canOffer: (spec, taken) => taken.amount < spec.maxPercent,
