@@ -84,6 +84,7 @@ export function marchMinions(roster, step, t, moveScale) {
 
 /**
  * 生まれた子が、敵の絵の足元の中央（`hatch`）から、待つ場所の番号 0 から順の位置へ跳んで並ぶ段。
+ * 時間は `BATTLE_ANIM.minionHatchMs`。
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿
  * @param {import('../view/layout.js').BattleLayout} battleLayout 戦闘の段の配置（`minionPlaces` を読む）
  * @param {string} typeId 敵の種類の識別子
