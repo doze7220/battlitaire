@@ -250,6 +250,7 @@ function drawTurnBox(ctx, box) {
 /**
  * 画面の最上部のゲージ（城と敵の HP・HP の数字・敵の名前とレベルと「激昂」・「TURN」の区画と戦闘ごとのターン番号・金貨）を描く。状態は変えない。
  * 左右の外側の端の HP の数字は縁取りの文字。敵の名前とレベルは左詰め、「激昂」は右詰め。段取りの間も攻防の演出中も同じ場所に描く。
+ * 「激昂」は敵が激昂しているあいだだけ描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').TopGaugeLayout} topLayout 最上部のゲージの配置
  * @param {TopGaugeValues} values 表示する値
