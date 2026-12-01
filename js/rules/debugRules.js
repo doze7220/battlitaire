@@ -83,6 +83,7 @@ function isValidValue(kind, value) {
 
 /**
  * すぐ効く値を、城・今の敵の状態に効かせる（激昂の値は今の予告の攻撃の量を数え直す（乱数は呼ばない）。城の最大 HP は強化で増えた分を足す。敵の最大 HP は今のステージの加算後。今の HP は上げず、超えるときだけ下げる。親と子を持つ敵は、親と子の HP を新しい最大に合わせ、HP は合計にする）。
+ * 激昂の値は、敵の識別子では分けず、項目の種類（`rageTurn`・`rageStep`）で決める。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {import('./debugRuleItems.js').RuleItem} item 項目
  * @returns {void}

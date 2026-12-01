@@ -161,6 +161,7 @@ export function zeroPart(parts, part) {
 /**
  * 中断データの敵の親と子の HP の形が正しいか。親子の敵（設定が `brood` を持つ）は、`parent`・`child` だけを持つ
  * プレーンなオブジェクトで、どちらも 0 以上の整数、合計が `hp` と同じ。親子でない敵は `null` だけ。例外を投げない。
+ * 最大 HP とは比べない。
  * @param {{ brood?: unknown }} spec 敵の種類の設定
  * @param {unknown} parts 保存されていた親と子の HP
  * @param {unknown} hp 保存されていた敵の HP（親子の合計）

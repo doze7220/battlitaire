@@ -158,6 +158,7 @@ export function currentIntentChoice(game) {
 /**
  * 敵の次の行動を指定する。段取り中で、敵の HP が 0 より大きく、今の敵に指定できる識別子で、
  * 今の予告と違うときだけ、予告と決まりの状態を入れ替える（量の抽選は `game.random`。今の決まりの状態を `planChosenIntent` へ渡す）。
+ * 加算と防御の量は `game.intentOf` で付ける。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {string} id 行動の識別子
  * @returns {boolean} 入れ替えたら true
