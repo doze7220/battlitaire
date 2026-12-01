@@ -439,7 +439,7 @@ export const RULES = Object.freeze({
         attackRange: Object.freeze({ min: 3, max: 6 }),
       }),
     }),
-    /** ゴーレム: `carryDefense` で攻防の後に残った防御を次のターンへ持ち越す。`defense` は持たない（理由は先頭の「足すときに書き足す所（敵の種類）」の溜めの段を参照）。 */
+    /** ゴーレム: `carryDefense` で攻防の後に残った防御を次のターンへ持ち越す。`defense` は持たない（理由は先頭の「足すときに書き足す所（敵の種類）」の「ターンをまたいで防御を溜める敵」の段を参照）。 */
     golem: Object.freeze({
       name: 'ゴーレム',
       star: 2,
