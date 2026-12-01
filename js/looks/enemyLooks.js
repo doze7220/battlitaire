@@ -1,0 +1,143 @@
+/**
+ * 責務: 敵の種類ごとの見え方（絵・群れ・子・兵器・攻防の見せ方・速さ・駆け寄り）の一覧 `ENEMY_LOOKS`（識別子 → `enemies/` の1種分）と、その形の型を持つ。
+ * `js/looks/enemies/` のファイルだけを import する。1種を足すには `enemies/` に1ファイルを作り、ここに1行足す（ほかに書き足す所は `js/rules/config.js` の先頭の「足すときに書き足す所（敵の種類）」）。
+ */
+
+import { goblinsLook } from './enemies/goblins.js';
+import { ogresLook } from './enemies/ogres.js';
+import { wolfLook } from './enemies/wolf.js';
+import { boarLook } from './enemies/boar.js';
+import { slimeLook } from './enemies/slime.js';
+import { skeletonsLook } from './enemies/skeletons.js';
+import { invadersLook } from './enemies/invaders.js';
+import { mushroomLook } from './enemies/mushroom.js';
+import { giantLook } from './enemies/giant.js';
+import { golemLook } from './enemies/golem.js';
+import { necromancerLook } from './enemies/necromancer.js';
+import { dragonLook } from './enemies/dragon.js';
+
+/**
+ * 絵で描く敵の絵の設定（絵・高さ・持ち上げ・シールド・当たる位置・口・予告の札・シールドの印・縮み）。
+ * 高さ `height` は絵の高さ、`lift` は絵の足元を地面（groundY）から持ち上げる量（px。0 なら足元が地面。試遊で決め直す）。
+ * 全部の絵の敵で `lift`・`shieldMax`・`shieldCount` を必ず書く。
+ * @typedef {Object} FigureLook
+ * @property {string} sprite スプライトの識別子（`SPRITE_IDS` の値の文字）
+ * @property {number} height 絵の高さ
+ * @property {number} lift 絵の足元を地面から持ち上げる量（px。0 なら足元が地面。試遊で決め直す）
+ * @property {{ cx: number, cy: number, w: number, h: number }|null} shield シールドマークを並べる矩形（絵の矩形に対する割合。cx・cy は中心、w・h は幅・高さ。シールドを張らない敵は null）
+ * @property {number} hit 攻撃の兵が当たって止まる x の、絵の矩形の幅に対する割合（左端から。試遊で決め直す）
+ * @property {{ x: number, y: number }|null} mouth 炎が出る位置の、絵の矩形に対する割合（口のない敵は null。試遊で決め直す）
+ * @property {{ x: number, gap: number|null }} intent 予告の札の置き場所。`x` は札の中心の x の、絵の矩形に対する割合（試遊で決め直す）。
+ *   `gap` は絵の上端と札の下端の間（px）。`gap` が null の札の下端は左上の人数の表示の枠の下端にそろえ、体が縮んでも下がらない
+ * @property {number|null} shieldMax シールドの印の上限（null は上限なし。防御がこれを越えても印はこの数で止まる）
+ * @property {{ x: number, y: number }|null} shieldCount シールドの残りの数の数字の位置の、絵の矩形に対する割合（x は数字の右端、y は中心。null は数字を出さない。試遊で決め直す）
+ * @property {number} minScale HP が 0 に近いときの体の倍率（1 なら縮まない）
+ */
+
+/**
+ * 群れ・子の兵1体の絵。
+ * @typedef {Object} SkinLook
+ * @property {string} body 体の絵（`SPRITE_IDS` の値の文字）
+ * @property {string|null} item 持ち物の絵（なければ null）
+ * @property {string} bake 焼き付けの識別子（同じ絵の種類は1枚を共有する）
+ */
+
+/**
+ * 群れの敵の種類ごとの大きさと並ぶ場所（標準と違う敵だけが持つ）。x・w は段の左端からの絶対値（足元の中心が入る範囲）。試遊で決め直す。
+ * @typedef {Object} HordePlaceLook
+ * @property {number} size 体の大きさ（直径。群れの体は長い方の辺を `size` にして描くので、縦横比が変わっても大きさの決め方は同じ）
+ * @property {boolean} bands 真なら群れを親の絵の上下の帯に並べる（`area` は null）
+ * @property {{ x: number, w: number, h?: number }|null} area 群れの足元の中心が入る範囲の x と幅、高さ（任意。あれば足元の範囲の高さ − 削る量を上限に縮める。y は足元の範囲の上端のまま。`bands` が真の敵は null）
+ * @property {{ x: number, w: number }} enemy 攻撃の兵の陣地の x と幅
+ * @property {{ x: number, w: number }} enemyGuard 守りの兵の陣地の x と幅
+ */
+
+/**
+ * 群れで描く敵の見え方。絵 `skin` と大きさ・並ぶ場所 `place` は同じ区切りに持つ。
+ * @typedef {Object} HordeLook
+ * @property {SkinLook} skin 群れの兵の絵
+ * @property {HordePlaceLook|null} place 大きさと並ぶ場所（null は標準の大きさと範囲）
+ */
+
+/**
+ * 子（次のターンに持ち越す攻撃のユニット）を持つ敵の、子の見え方。子の絵は `horde` とは別に持つ（子を持つ敵の `horde` に書くと群れの敵として描かれる）。
+ * @typedef {Object} MinionLook
+ * @property {SkinLook} skin 子の絵
+ * @property {number} size 子の体の大きさ（直径。試遊で決め直す）
+ */
+
+/**
+ * 攻城兵器の絵の配置（兵器を持つ敵だけが持つ。null なのに兵器を持つ敵を描くと Error（`siegeView.js`））。試遊で決め直す。
+ * @typedef {Object} SiegeLook
+ * @property {string} sprite スプライトの識別子（`SPRITE_IDS` の値の文字）
+ * @property {number} cx 絵の中心の x
+ * @property {number} height 絵の高さ
+ * @property {number} hit 剣が当たって止まる x の、絵の矩形の幅に対する割合（左端から）
+ * @property {{ x: number, y: number }} shot 石が出る位置の、絵の矩形に対する割合（x は左端から、y は上端から）
+ * @property {number} intentDy 最上部の兵器の HP ゲージの行の分だけ、予告の札を下げる量（px）
+ */
+
+/**
+ * 敵の動きの速さと止めの長さ（敵の側の兵の動きの長さとヒットストップの長さの倍率。`enemyShows.js` の `enemyPace` で引く）。
+ * 音の高さは `js/audio/soundConfig.js` の `ENEMY_HIT_RATE` を敵の種類で引く。値は試遊で決め直す。
+ * @typedef {Object} PaceLook
+ * @property {number} moveScale 敵の側の兵が出る・進む・城に当たるまで進む動きの長さの倍率（1 で基準。大きいほど遅い）
+ * @property {number} stopScale ヒットストップの1回の長さと段の合計の上限の倍率（1 で基準）
+ */
+
+/**
+ * 絵の敵の駆け寄りの値（行き・戻りの長さ・跳ね・進み方。`enemyShows.js` の `enemyDash` で引き、`battleTimeline.js` が `figureDash.js` に渡す）。時間の単位はミリ秒。
+ * @typedef {Object} DashLook
+ * @property {number} goMs 最初の行き（絵が元の位置から行き先まで動く）の時間（ms）
+ * @property {number} backMs 戻り（絵が元の位置へ戻る）の時間（ms）
+ * @property {number} advanceMs 2本目の行き（防御の兵の前から城の前まで詰める）の時間（ms）
+ * @property {number} hops 最初の行きの跳ねの回数（0 なら跳ねない）
+ * @property {number} backHops 戻りの跳ねの回数
+ * @property {number} advanceHops 2本目の行きの跳ねの回数
+ * @property {number} hopHeight 跳ねの高さ（px）
+ * @property {number} power 行きの進み具合の累乗（1 で等速。大きいほど終わりに加速する。戻りは easeInOutQuad）
+ */
+
+/**
+ * 敵の攻防の見せ方。`attacks` の値は `js/anim/enemyShows.js` の `ATTACK_SHOWS` の名前（`march`・`flames`・`strike`・`dash`）。
+ * `dash` を使う敵は `dash` に駆け寄りの値を持つ。
+ * @typedef {Object} ShowLook
+ * @property {'horde'|'figure'|'brood'} body 体の見せ方（`horde`＝HP の群れ／`figure`＝絵／`brood`＝絵と群れの両方）
+ * @property {Readonly<Record<string, string>>} attacks 行動の中の種類（`variant`）→ 攻撃の見せ方の名前（`default` は既定）
+ * @property {readonly string[]} heavy 大きな一撃とみなす攻撃の中の種類の並び（中の種類のない行動は `default`）
+ * @property {readonly string[]} charge ための動きを見せる振りかぶりの中の種類の並び（中の種類のない行動は `default`）
+ * @property {boolean} dents 体に当たるとへこむか（スライムだけ真）
+ * @property {boolean} swordsReturn 真なら絵の本体に当たった剣は落ちず、当たる位置の手前で止まり、すべての段の後に使われなかった兵と一緒に城へ帰る（`troopRoster.js` の `chargePoints` の `keep` に渡る。群れの体の当たりには効かない）
+ * @property {boolean} hordeCharge 群れの体が、ための段の間にための姿勢（反って膨らむ）を見せるか（並んでいる群れの体の全員が見せる。`troopSwarm.js` の `applyChargePose` を参照。狼の群れだけ真）
+ * @property {PaceLook} pace 動きの速さと止めの長さ
+ * @property {DashLook|null} dash 駆け寄りの値（`attacks` に `dash` を使う敵だけ。ほかは null）
+ */
+
+/**
+ * 敵1種の見え方。5つの項目を必ず全部書き、持たない項目は null にそろえる。
+ * @typedef {Object} EnemyLook
+ * @property {FigureLook|null} figure 絵で描く敵の絵（絵で描かない敵は null）
+ * @property {HordeLook|null} horde 群れで描く敵の群れの絵と大きさ・並ぶ場所（群れで描かない敵は null）
+ * @property {MinionLook|null} minion 子を持つ敵の子の絵と大きさ（子を持たない敵は null。`horde` とは別）
+ * @property {SiegeLook|null} siege 攻城兵器の絵の配置（兵器を持たない敵は null）
+ * @property {ShowLook} show 攻防の見せ方・速さ・駆け寄り（必須）
+ */
+
+/**
+ * 敵の種類の識別子 → 見え方の一覧（凍結）。識別子はルール層の敵の識別子と同じ。
+ * @type {Readonly<Record<string, Readonly<EnemyLook>>>}
+ */
+export const ENEMY_LOOKS = Object.freeze({
+  goblins: goblinsLook,
+  ogres: ogresLook,
+  wolf: wolfLook,
+  boar: boarLook,
+  slime: slimeLook,
+  skeletons: skeletonsLook,
+  invaders: invadersLook,
+  mushroom: mushroomLook,
+  giant: giantLook,
+  golem: golemLook,
+  necromancer: necromancerLook,
+  dragon: dragonLook,
+});
