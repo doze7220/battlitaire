@@ -1,5 +1,5 @@
 /**
- * 責務: 絵で描く敵（巨人・ゴーレム・毒キノコ・ネクロマンサー・ドラゴンなど）ごとの配置の表 `ENEMY_FIGURES` を持ち、絵の矩形・シールドの並べ先・当たる位置・口・回復の文字・予告の札の置き場所を組み立てる。
+ * 責務: 絵で描く敵（巨人・ゴーレム・毒キノコ・ネクロマンサー・ドラゴンなど）ごとの配置の表 `ENEMY_FIGURES` を持ち、絵の矩形・シールドの並べ先・当たる位置・口・予告の札の置き場所を組み立てる。
  * 画面全体の配置は持たず、必要な基準の値は引数で受け取る。ルール層は import せず、状態は変えない。
  */
 
@@ -25,7 +25,6 @@ import { SPRITE_IDS, spriteFitRect } from './spriteView.js';
  * @property {Rect|null} shieldArea シールドマークを並べる矩形（シールドを張らない敵は null）
  * @property {number} hitX 攻撃の兵が当たって止まる足元の x（`rect.x + rect.w × hit`）
  * @property {{ x: number, y: number }|null} mouth 炎が出る口の位置（口のない敵は null）
- * @property {{ x: number, y: number }} healText 敵の回復の量の文字の中心
  * @property {IntentSpot} intent 予告の札の上端の基準（中央。右端からはみ出すときは左へ寄る。`gap` が null の敵は札の下端が人数の表示の枠の下端にそろい、持つ敵は札の下端が絵の上端の `gap` 上にくる）
  * @property {boolean} intentFollowsBody 予告の札が体の縮みについて下がるか（表の `intent.gap` を持つ敵は真。null の敵は偽で、体が縮んでも札は人数の表示の枠の高さのまま）
  * @property {number|null} shieldMax 体の前に並べるシールドの印の上限（null なら防御の量の数だけ並べる）
@@ -131,17 +130,16 @@ const ENEMY_FIGURES = Object.freeze({
 
 /**
  * 敵の絵の配置の表を組み立てる。表の敵ごとに、絵の矩形（中心 x が centerX、足元が groundY − `lift`、高さは `height` と maxHeight の小さい方）と、
- * シールドの並べ先・回復の文字・予告の札の置き場所（と札が体の縮みについて下がるか）・当たる位置・口を求める（どれも持ち上げた絵の矩形から求める）。
+ * シールドの並べ先・予告の札の置き場所（と札が体の縮みについて下がるか）・当たる位置・口を求める（どれも持ち上げた絵の矩形から求める）。
  * @param {Object} params 引数
  * @param {number} params.groundY 地面の下端の y（`lift` 0 の敵の絵の足元）
  * @param {number} params.centerX 絵の中心の x
  * @param {number} params.maxHeight 絵の高さの上限
  * @param {number} params.intentTop 予告の札の上端の y（`intent.gap` が null の敵が使う）
  * @param {number} params.badgeH 予告の札（板）の高さ（`intent.gap` を持つ敵の札の上端を求める）
- * @param {number} params.healTextRatio 回復の文字の中心 y の、絵の上端からの距離の高さに対する割合
  * @returns {Object<string, EnemyFigure>} 敵の種類の識別子 → 絵の配置（凍結）
  */
-export function createEnemyFigures({ groundY, centerX, maxHeight, intentTop, badgeH, healTextRatio }) {
+export function createEnemyFigures({ groundY, centerX, maxHeight, intentTop, badgeH }) {
   /** @type {Object<string, EnemyFigure>} */
   const figures = {};
   for (const [typeId, def] of Object.entries(ENEMY_FIGURES)) {
@@ -161,7 +159,6 @@ export function createEnemyFigures({ groundY, centerX, maxHeight, intentTop, bad
       sprite: def.sprite,
       rect,
       shieldArea,
-      healText: { x: rect.x + rect.w / 2, y: rect.y + rect.h * healTextRatio },
       intent: {
         x: rect.x + rect.w * def.intent.x,
         y: def.intent.gap === null ? intentTop : rect.y - def.intent.gap - badgeH,

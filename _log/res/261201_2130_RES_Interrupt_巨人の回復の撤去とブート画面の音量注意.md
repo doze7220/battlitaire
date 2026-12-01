@@ -172,7 +172,7 @@
         *   2章 要件1「ルール層（タスク1）」のとおりに、設定（`AttackHealSpec`・`attackHeal`）・抽選（`rollAttackHeal`）・計算の入力と出来事（`enemyHeal`・`enemyMaxHp`）・予告の `sureHeal`（JSDoc）・DEBUG の「攻撃して回復」と `healChance`・`healAmount` の項目を消す。
         *   コメントの直し（`config.js`・`enemyBehaviors.js`・`enemyBattle.js`・`battle.js` の責務定義、`enemyBattle.js` の乱数の順、`battle.js` の型・順序・Error の説明、`combatants.js` の `sureHeal`、`enemyRage.js` の並び、`debugRuleItems.js` の `unit` の説明）を2章のとおりに行う（今の形だけを書く）。
         *   確かめ: 2章「確かめの要領」の「ルール」すべて（計算の比べ・巨人のほかの敵の比べ・巨人・中断データ・DEBUG）。`git grep` で `attackHeal`・`AttackHeal`・`rollAttackHeal`・`sureHeal`・`healChance`・`healAmount` が `js/rules/` に、`enemyHeal`・`enemyMaxHp` が `battle.js`・`enemyBattle.js` に残っていないこと。BoardScene を回して、巨人の攻撃のターンの攻防の演出が Error なく回ること（演出の側はまだ消していない）。
-*   [ ] タスク2: view から敵の回復の量の描画・文字・位置と DEBUG の文字を消す
+*   [x] タスク2: view から敵の回復の量の描画・文字・位置と DEBUG の文字を消す
     *   **対象ファイル** :
         *   `./js/view/battleShowView.js` :（更新）
         *   `./js/view/battleText.js` :（更新）
@@ -224,7 +224,10 @@
 
 ### タスク2: view から敵の回復の量の描画・文字・位置と DEBUG の文字を消す
 *   **作業内容** :
-    *   (作業内容詳細レポートを記述)
+    *   2章のとおりに消した: `battleShowView.js`（`healAmountText` の import・`ENEMY_HEAL_FONT`/`ENEMY_HEAL_COLOR`・`drawEnemyHealPop` と呼び出し・責務定義・「（城の HP は修理で増える）」）、`battleText.js`（`healAmountText`・責務定義）、`enemyFigures.js`（`healText` の型と組み立て・`healTextRatio`・責務定義と JSDoc）、`layout.js`（`ENEMY_HEAL_TEXT_RATIO`・`enemy` の矩形と型・戻り値・`enemyHealText` と型・呼び出しの `healTextRatio`。`hordeArea` とコメント・`TROOP_SIZE` などは残した）、`debugText.js`（`healChance`・`healAmount`・`attackHeal` の行）。
+    *   消す前に `git grep` 等で `BattleLayout` の `enemy`・`enemyHealText` を layout.js の外から読む所がないことを確かめた（なし）。
+    *   確かめ（スクラッチの一時スクリプト。終了後に削除済み。`oz` を記録するだけの代用・`assets/` を解くローダー・記録する ctx、変更前は `git archive c9ab97e js`）: `BattleShowScene` を `init` → `update(16)` 繰り返し → 毎フレーム `draw` で演出が終わるまで、全12敵種 × 最大9ターン（修理のゲージあり・なしを交互。巨人の攻撃のターンを含む）で回し、Error 0・`save`／`restore` の数が全ターンでそろう。変更前に回復が起きない攻防（全12敵種の各ターン）は、段の並び・きっかけ・フレーム数・描画の呼び出しの列のハッシュが変更前と全件同じ。巨人は攻撃のターンまで生き残る条件で 25 種 × 最大9ターン（攻撃のターン 50 回）を回し、変更前は回復の出来事が出て緑の「+量」（`#6ee07a`）が 11 ターンで描かれたが、変更後は回復の出来事 0・緑の描画 0・Error 0。修理の段のきっかけに `heal` が出ること（音は `BATTLE_CUE_SE.heal` のまま）を確認。
+    *   `git grep` で `healAmountText`・`drawEnemyHealPop`・`ENEMY_HEAL`・`healText`・`enemyHealText`・`healChance`・`healAmount`・`attackHeal`・`HealTextRatio` が `js/`・`index.html`・`tools/` に残っていないこと。変更した5ファイルの構文チェックは通った。配置の値の全体の比べ（JSON）は行っていない（消した値以外は触っていない。上の演出の比べで描画の呼び出しの列が同じことで代える）。
 
 ### タスク3: anim と音のきっかけから敵の回復の段・浮き出しを消す（`popTrack.js` を削除）
 *   **作業内容** :

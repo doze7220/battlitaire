@@ -121,10 +121,8 @@ import { scaledTopLeft } from './figureScale.js';
  * @property {Rect} area 段全体
  * @property {number} groundY 敵の絵の足元の y（地面の下端。兵を奥と手前に分けて描く境目）
  * @property {Rect} castle 城の絵の矩形
- * @property {Rect} enemy 標準の群れの敵（ゴブリン・骸骨）の群れの矩形（群れの兵の体が入る範囲）。いまは layout.js の中で敵の回復の文字の位置（`enemyHealText`）の基準にだけ使い、layout.js の外から読む箇所はない
  * @property {Object<string, import('./enemyFigures.js').EnemyFigure>} enemyFigures 敵の種類の識別子 → 敵の絵の配置（凍結。絵を持たない敵は含まれない）
  * @property {TopGaugeLayout} topGauges 画面の最上部のゲージ（城と敵の HP・敵の名前とレベル・戦闘ごとの TURN の番号・金貨）の配置
- * @property {{ x: number, y: number }} enemyHealText 絵を持たない敵の回復の量の文字の中心（群れの矩形の上寄り）
  * @property {import('./enemyFigures.js').IntentSpot} enemyIntent 絵を持たない敵（群れの敵）の予告の札の上端の基準（中央。右端からはみ出すときは左へ寄る。札の下端は人数の表示の枠の下端にそろう）
  * @property {IntentBadgeLayout} intentBadge 予告の札の大きさと数え下ろしの文字の配置
  * @property {TroopLayout} troops 兵の配置
@@ -296,8 +294,6 @@ const CASTLE_BOTTOM_MARGIN = 20;
 const ENEMY_CX = 620;
 /** 城の打撃のヒットマークを出す範囲の、城の絵の矩形に対する割合（x・y は左上、w・h は幅・高さ。試遊で決め直す） */
 const CASTLE_HIT_AREA = Object.freeze({ x: 0.15, y: 0.3, w: 0.7, h: 0.5 });
-/** 敵の回復の量の文字の中心 y の、絵（群れの矩形）の上端からの距離の、高さに対する割合 */
-const ENEMY_HEAL_TEXT_RATIO = 0.15;
 /** 群れの敵の予告の札の中心の、群れの矩形の右端（足元の範囲の右端）から左への距離。試遊で決め直す。 */
 const HORDE_INTENT_DX = 40;
 /** 予告の札（板）の左右の余白。試遊で決め直す。 */
@@ -550,13 +546,6 @@ function createBattleLayout(width, coinBlockCount) {
   );
   /** 標準の群れの敵（ゴブリン・骸骨）の群れの足元の中心が入る範囲 */
   const hordeArea = { x: HORDE_AREA_X.x, y: groundY - FIELD_H, w: HORDE_AREA_X.w, h: FIELD_H };
-  /** 標準の群れの敵（ゴブリン・骸骨）の群れの兵の体が入る矩形 */
-  const enemy = {
-    x: hordeArea.x - TROOP_SIZE / 2,
-    y: hordeArea.y - TROOP_SIZE,
-    w: hordeArea.w + TROOP_SIZE,
-    h: hordeArea.h + TROOP_SIZE,
-  };
   const counterBox = { x: SIDE_MARGIN, y: TOP_GAUGES_BOTTOM + TROOP_COUNTER_GAP_Y, w: TROOP_COUNTER_W, h: BOX_H };
   const counterItemW = (counterBox.w - TROOP_COUNTER_PAD_X * 2) / TROOP_COUNTER_ITEMS;
   const counterItems = [];
@@ -591,9 +580,7 @@ function createBattleLayout(width, coinBlockCount) {
     maxHeight: groundY - (BATTLE_TOP_PAD + BOX_H),
     intentTop,
     badgeH: intentBadge.h,
-    healTextRatio: ENEMY_HEAL_TEXT_RATIO,
   });
-  const enemyHealText = { x: enemy.x + enemy.w / 2, y: enemy.y + enemy.h * ENEMY_HEAL_TEXT_RATIO };
   const enemyIntent = { x: HORDE_AREA_X.x + HORDE_AREA_X.w - HORDE_INTENT_DX, y: intentTop };
 
   const campTop = groundY - FIELD_H;
@@ -816,10 +803,8 @@ function createBattleLayout(width, coinBlockCount) {
     area,
     groundY,
     castle,
-    enemy,
     topGauges: createTopGaugeLayout(width, coinBlockCount),
     enemyFigures,
-    enemyHealText,
     enemyIntent,
     intentBadge,
     troops,
