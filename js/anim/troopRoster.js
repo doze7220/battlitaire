@@ -569,6 +569,7 @@ export function chargePairs(roster, kind, partnerKind, count, t, moveMs, pace = 
  * 進む側の k 体目に組があれば、最初の組の相手が（まだ踏み出していなければ）前へ踏み出し、自分はその手前まで進む。
  * 2つ目以降の組の相手は、最初の相手の踏み出した位置へ同じ開始と長さで進む（すでに踏み出した相手は動かさない）。
  * 組は名簿の `contacts` に足す（相打ちの段が読む）。組でない兵は家から advanceX だけ進む。1体1ポイントなら pairs 組の1対1。
+ * 動きの長さのばらつきを入れる。
  * @param {TroopRoster} roster 名簿
  * @param {{ kind: string, partnerKind: string, pairs: number, dir: number, advanceX: number, t: number, moveScale?: number, partnerScale?: number }} spec
  *   kind＝進む側、partnerKind＝相手、pairs＝消し合うポイントの量（1体1ポイントなら組の数）、dir＝進む向き（右 1・左 -1）、advanceX＝組でない兵が進む距離、t＝段の始め、

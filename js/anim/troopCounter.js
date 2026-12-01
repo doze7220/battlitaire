@@ -71,6 +71,7 @@ export function sampleTroopCounts(counter, clock) {
 
 /**
  * 時計の値での役割ごとの上振れ（ポイント − 人数。0 未満にならない）を求める。
+ * 表示の「+◯」になる。
  * @param {TroopCounter} counter 人数の表示値の元
  * @param {number} clock 時計の値（ms）
  * @returns {Object<string, number>} 役割 → 上振れ

@@ -1,6 +1,7 @@
 /**
  * 兵1体の動きの記録（脚・終わり方）の作成と追記、時計からの1体の見た目（位置・傾き・濃さ・待っているか）を求める。
  * 弾む・揺れる・進む向きと逆へ弾かれて落ちる・その場で消える・踏み込み（加速）・当たって残る（終わり方を決めずポイントだけ減らす）・落ちる終わり方をその場で消えるに替える（亡者に変わる兵）の式はここだけに置く。
+ * 弾かれて落ちる動きは放物線。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -8,6 +9,7 @@ import { BATTLE_ANIM } from './battleAnimConfig.js';
 /**
  * 兵の種類。自軍はゲージの識別子（attack・defense・heal）、敵の側は enemy・enemyGuard、goblin＝群れの敵の HP の群れ、
  * shield＝絵の敵のシールド、flame＝ブレスの炎、minion＝待っている・襲う子、minionBorn＝その攻防で生まれた子、figure＝絵の敵の絵（倒れる動きだけに使い、名簿には入れない）。
+ * enemy＝攻撃の群れの兵・enemyGuard＝守りの群れの兵。
  * @typedef {'attack'|'defense'|'heal'|'enemy'|'enemyGuard'|'goblin'|'shield'|'flame'|'figure'|'minion'|'minionBorn'} TroopKind
  */
 

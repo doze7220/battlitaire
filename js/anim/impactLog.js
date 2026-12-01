@@ -193,6 +193,7 @@ function recordSiegeFire(c) {
 
 /**
  * その段で足されたヒットマークの前から `step.amount` 個を、マークの位置・時刻で `castleDamage` にする。
+ * `castleDamage` の量は 1。
  * @param {RuleContext} c 引数
  * @returns {void}
  */
