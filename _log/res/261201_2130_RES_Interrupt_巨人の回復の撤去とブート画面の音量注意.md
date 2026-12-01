@@ -196,7 +196,7 @@
         *   2章 要件1「anim と音（タスク3）」のとおりに、段 `enemyHeal`（`EVENT_TO_STEP` の行・型の並び）、`addEnemyHeal` と `STEP_BUILDERS` の行、`enemyHealPops`（型・状態・終わりの時刻・戻り値）、`popTrack.js`（ファイルごと）、`BattleLook.enemyHealPop` と `view()` の求め方、`formMs`・`fadeMs`、`BATTLE_CUE_SE` の `enemyHeal` の行を消す。
         *   コメントの直し（`battleTimeline.js` の責務定義の「浮き出し・」、`battleCues.js` の段の種類の並び、`soundCues.js` の `HIT_CUE_TYPES` の説明）を2章のとおりに行う。
         *   確かめ: 2章「確かめの要領」の「演出」（変更前に回復が起きない攻防の時間割・段・きっかけ・描画の呼び出しが同じ・修理の音が `'heal'` のまま・Error がない）。`popTrack.js` を import する所が残っていないこと（全 .js の構文チェックと、`BoardScene`・`BattleShowScene` を import して回せること）。`git grep` で `enemyHeal`・`EnemyHeal`・`popTrack`・`PopTrack`・`formMs` が `js/` に、`fadeMs` が `battleAnimConfig.js`・`battleTimeline.js` に残っていないこと。
-*   [ ] タスク4: ブート画面に「＊＊ 音量注意 ＊＊」を出す
+*   [x] タスク4: ブート画面に「＊＊ 音量注意 ＊＊」を出す
     *   **対象ファイル** :
         *   `./js/scenes/BootScene.js` :（更新）
     *   **作業内容** :
@@ -241,7 +241,8 @@
 
 ### タスク4: ブート画面に「＊＊ 音量注意 ＊＊」を出す
 *   **作業内容** :
-    *   (作業内容詳細レポートを記述)
+    *   `BootScene.js` に `VOLUME_NOTICE_TEXT`・`VOLUME_NOTICE_FONT`（28px sans-serif）・`VOLUME_NOTICE_OFFSET_Y`（96）を JSDoc 付きで足し、`draw` の「TAP SCREEN」の後に同じ `save`／`restore` の中で `fillText` を足した（色・`textAlign`・`textBaseline` は直前のまま。点滅なし）。責務定義（3行のまま）と `draw` の JSDoc に音量注意を足した。
+    *   確かめ（スクラッチの一時スクリプト。`oz` と `debugModeLayer.js` を代用に差し替え、終了後に削除済み。720×1280）: 「TAP SCREEN」は `48px sans-serif`・`#ffffff`・(360, 640)、音量注意は `28px sans-serif`・`#ffffff`・(360, 736)、どちらも center／middle、`save`／`restore` は 1／1。文字のコードは ff0a ff0a 20 97f3 91cf 6ce8 610f 20 ff0a ff0a。`draw` を2回呼んだ描画の呼び出しの列は同じ（記録の ctx が最初の `save` 時の状態を覚えているため、1回目の `save` 行の font だけ初期状態と違って見えたが、fillText 等は同じ）。進み方: down なしの up・Escape では進まず、down → up で進み、Escape 以外のキーで進む（変更前と同じ）。構文チェックは通った。変更前との diff 比べは行っていない（コードの差が足した行だけであるため）。
 
 ### タスク5: 通しの確かめ（コードは変えない。結果を本 RES に書く）
 *   **作業内容** :

@@ -1,5 +1,5 @@
 /**
- * 責務: 最初の入力を受ける画面（黒い背景と「TAP SCREEN」の表示）と、入力で次の画面へ進むこと。
+ * 責務: 最初の入力を受ける画面（黒い背景と「TAP SCREEN」・その2行下の「＊＊ 音量注意 ＊＊」の表示）と、入力で次の画面へ進むこと。
  * 「DEBUG MODE」のレイヤーを描くこと（debugModeLayer.js）。
  * 最初の入力を受けて、音を鳴らせるようにする。BOOT では音を鳴らさない。
  */
@@ -21,6 +21,12 @@ const BOOT_TEXT = 'TAP SCREEN';
 const BOOT_TEXT_COLOR = '#ffffff';
 /** 文字のフォント */
 const BOOT_FONT = '48px sans-serif';
+/** 音量の注意として出す文字（全角の「＊」2つ、「音量注意」、前後に半角スペース） */
+const VOLUME_NOTICE_TEXT = '＊＊ 音量注意 ＊＊';
+/** 音量の注意のフォント（「TAP SCREEN」より小さくする） */
+const VOLUME_NOTICE_FONT = '28px sans-serif';
+/** 「TAP SCREEN」の中心から音量の注意の中心までの縦の距離（論理座標。「TAP SCREEN」の2行分） */
+const VOLUME_NOTICE_OFFSET_Y = 96;
 
 /** 最初の入力を受け、押す（離す）かキーを押すと次の画面へ進む画面 */
 export class BootScene extends Scene {
@@ -40,7 +46,7 @@ export class BootScene extends Scene {
   }
 
   /**
-   * 黒い背景と「TAP SCREEN」を画面の中央に描く。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
+   * 黒い背景と「TAP SCREEN」を画面の中央に、その2行下に小さい字の「＊＊ 音量注意 ＊＊」を出したまま描く。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
    * @param {CanvasRenderingContext2D} ctx 描画先
    * @param {string} layer レイヤー名
    * @returns {void}
@@ -56,6 +62,8 @@ export class BootScene extends Scene {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(BOOT_TEXT, this.screen.width / 2, this.screen.height / 2);
+    ctx.font = VOLUME_NOTICE_FONT;
+    ctx.fillText(VOLUME_NOTICE_TEXT, this.screen.width / 2, this.screen.height / 2 + VOLUME_NOTICE_OFFSET_Y);
     ctx.restore();
   }
 
