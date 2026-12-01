@@ -3,7 +3,6 @@
  * 行き先の x の式と、駆け寄りの進み方・跳ねの式はここだけに置く。描画も状態の変更もしない。
  */
 
-import { DASH_STYLES } from './battleAnimConfig.js';
 import { easeInOutQuad } from './easing.js';
 import { frontTroopX } from './troopRoster.js';
 
@@ -47,19 +46,6 @@ const DASH_TARGETS = Object.freeze({
 });
 
 /**
- * 見せ方の名前から値を引く。
- * @param {string} style 見せ方の名前
- * @returns {Readonly<import('./battleAnimConfig.js').DashStyle>}
- * @throws {Error} 未知の名前のとき
- */
-function styleOf(style) {
-  if (!Object.prototype.hasOwnProperty.call(DASH_STYLES, style)) {
-    throw new Error(`figureDash: 未知の駆け寄りの見せ方 ${style}`);
-  }
-  return DASH_STYLES[style];
-}
-
-/**
  * 駆け寄りの記録を作る（脚はまだない）。
  * @returns {FigureDash}
  */
@@ -91,35 +77,32 @@ function addDashLeg(dash, start, duration, toDx, hops, hopHeight, power) {
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿（行き先の防御の兵・城の位置を読む）
  * @param {number} contactX 絵の左の縁の x（駆け寄る前の位置。体の倍率をかけた値）
  * @param {string} to 行き先の名前（`castle`・`defense`）
- * @param {string} style 見せ方の名前（`DASH_STYLES` の項目名）
+ * @param {Readonly<import('../looks/enemyLooks.js').DashLook>} style 駆け寄りの値（`enemyShows.js` の `enemyDash` で引いた値）
  * @param {number} t 段の始め（ms）
  * @returns {number} 段の長さ（ms）
- * @throws {Error} 未知の行き先・見せ方のとき
+ * @throws {Error} 未知の行き先のとき
  */
 export function dashForward(dash, roster, contactX, to, style, t) {
   if (!Object.prototype.hasOwnProperty.call(DASH_TARGETS, to)) {
     throw new Error(`figureDash: 未知の駆け寄りの行き先 ${to}`);
   }
-  const s = styleOf(style);
   const toDx = DASH_TARGETS[to](roster) - contactX;
   const last = dash.legs.length > 0 ? dash.legs[dash.legs.length - 1] : null;
   const advancing = last !== null && last.power !== null;
   return advancing
-    ? addDashLeg(dash, t, s.advanceMs, toDx, s.advanceHops, s.hopHeight, s.power)
-    : addDashLeg(dash, t, s.goMs, toDx, s.hops, s.hopHeight, s.power);
+    ? addDashLeg(dash, t, style.advanceMs, toDx, style.advanceHops, style.hopHeight, style.power)
+    : addDashLeg(dash, t, style.goMs, toDx, style.hops, style.hopHeight, style.power);
 }
 
 /**
  * 絵を元の位置へ戻す脚を足す。
  * @param {FigureDash} dash 記録
- * @param {string} style 見せ方の名前（`DASH_STYLES` の項目名）
+ * @param {Readonly<import('../looks/enemyLooks.js').DashLook>} style 駆け寄りの値（`enemyShows.js` の `enemyDash` で引いた値）
  * @param {number} t 段の始め（ms）
  * @returns {number} 段の長さ（ms）
- * @throws {Error} 未知の見せ方のとき
  */
 export function dashBack(dash, style, t) {
-  const s = styleOf(style);
-  return addDashLeg(dash, t, s.backMs, 0, s.backHops, s.hopHeight, null);
+  return addDashLeg(dash, t, style.backMs, 0, style.backHops, style.hopHeight, null);
 }
 
 /**

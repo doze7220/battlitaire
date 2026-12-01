@@ -15,11 +15,10 @@ const STRIKE_TARGETS = Object.freeze({
  * 城が落ちたとき（`lost`）は戻りの段を入れない。打撃がなければ並びをそのまま返す。
  * 打撃・自軍の突撃・修理は、駆け寄り・戻りが終わった後に始まる。
  * @param {import('./battleSteps.js').BattleStep[]} steps 段の並び（書き換えない）
- * @param {string} style 駆け寄りの見せ方の名前（`DASH_STYLES` の項目名）
  * @param {boolean} lost 城が落ちるか
  * @returns {import('./battleSteps.js').BattleStep[]} 差し込んだ後の新しい並び（打撃がないときは渡された並びをそのまま返す）
  */
-export function insertDashSteps(steps, style, lost) {
+export function insertDashSteps(steps, lost) {
   let lastStrike = -1;
   steps.forEach((step, index) => {
     if (Object.prototype.hasOwnProperty.call(STRIKE_TARGETS, step.type)) lastStrike = index;
@@ -29,10 +28,10 @@ export function insertDashSteps(steps, style, lost) {
   const out = [];
   steps.forEach((step, index) => {
     if (Object.prototype.hasOwnProperty.call(STRIKE_TARGETS, step.type)) {
-      out.push({ type: 'dash', amount: 0, to: STRIKE_TARGETS[step.type], style });
+      out.push({ type: 'dash', amount: 0, to: STRIKE_TARGETS[step.type] });
     }
     out.push(step);
-    if (index === lastStrike && !lost) out.push({ type: 'dashBack', amount: 0, style });
+    if (index === lastStrike && !lost) out.push({ type: 'dashBack', amount: 0 });
   });
   return out;
 }

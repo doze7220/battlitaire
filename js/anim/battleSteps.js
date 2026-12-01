@@ -42,7 +42,6 @@ import { siegeStepsOf } from './siegeShow.js';
  * @property {'enemy'|'flame'|'minion'} [kind] `enemyMarch`・`block`・`castleHit` のみ: 敵の側の兵の種類（'minion' は子の相打ち・城への当たり）
  * @property {'offscreen'|'mouth'} [from] `enemyMarch` のみ: 敵の側の兵の出る場所
  * @property {'defense'|'castle'} [to] `dash` のみ: 絵が駆け寄る行き先（防御の兵の前・城の前）
- * @property {string} [style] `dash`・`dashBack` のみ: 駆け寄りの見せ方の名前（`DASH_STYLES` の項目名）
  * @property {boolean} [parallel] `burn`・`form` のみ: true なら次の段と同時に始める（`form` は敵の攻撃があれば攻撃の側と同時に現れる。攻撃の量が 0 なら守りだけが現れる）
  * @property {number} [raised] `block`・`strikeBlock`・`enemyBlock`・`shieldBlock` のみ: この段で倒れた兵のうち亡者に変わる人数（出来事の `raised`（子の相打ちの段は `raisedByMinions`）の写し。出来事が持つときだけ付く）
  */
@@ -189,5 +188,5 @@ export function buildBattleSteps(result, before) {
   if (!marchDone && !stoppedByLose) {
     steps.push({ type: 'march', amount: before.attack, pairs: enemyBlockPairs });
   }
-  return show.dash !== null ? insertDashSteps(steps, show.dash, stoppedByLose) : steps;
+  return show.dashes ? insertDashSteps(steps, stoppedByLose) : steps;
 }

@@ -1,6 +1,6 @@
 /**
- * 敵の種類ごとの攻防の見せ方の表（体の見せ方・行動の中の種類ごとの攻撃の見せ方・防御の見せ方）と、攻撃の見せ方ごとの段の作り方の表を持ち、引くだけ。
- * 大きな一撃（兵器の撃つ段を含む）・ための動き（群れの体のための動きを含む）の表も持つ。敵の種類の識別子と行動の中の種類はルール層の値を読む。描画も状態の変更もしない。
+ * 敵ごとの攻防の見せ方・速さ・駆け寄りの値は表示の設定（`js/looks/enemyLooks.js`）から引き、攻撃の見せ方ごとの段の作り方の表を持つ。引くだけで、描画も状態の変更もしない。
+ * 大きな一撃（兵器の撃つ段を含む）・ための動き（群れの体のための動きを含む）の表も持つ。
  */
 
 import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
@@ -12,7 +12,7 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * @property {'offscreen'|'mouth'|null} from 兵の出る場所（打撃は null）
  * @property {'block'|'strikeBlock'} blockStep 相殺の段の種類
  * @property {'castleHit'|'strikeCastle'} castleStep 城の被害の段の種類
- * @property {string|null} dash 絵の駆け寄りの見せ方の名前（`DASH_STYLES` の項目名。駆け寄らないものは null）
+ * @property {boolean} dashes 真なら絵が駆け寄る（駆け寄りの値は `enemyDash` で引く）
  */
 
 /**
@@ -20,12 +20,10 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * @type {Readonly<Record<string, Readonly<AttackShow>>>}
  */
 export const ATTACK_SHOWS = Object.freeze({
-  march: Object.freeze({ unit: 'enemy', from: 'offscreen', blockStep: 'block', castleStep: 'castleHit', dash: null }),
-  flames: Object.freeze({ unit: 'flame', from: 'mouth', blockStep: 'block', castleStep: 'castleHit', dash: null }),
-  strike: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dash: null }),
-  dashSwift: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dash: 'swift' }),
-  dashStraight: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dash: 'straight' }),
-  dashBounce: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dash: 'bounce' }),
+  march: Object.freeze({ unit: 'enemy', from: 'offscreen', blockStep: 'block', castleStep: 'castleHit', dashes: false }),
+  flames: Object.freeze({ unit: 'flame', from: 'mouth', blockStep: 'block', castleStep: 'castleHit', dashes: false }),
+  strike: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dashes: false }),
+  dash: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dashes: true }),
 });
 
 /**
@@ -56,139 +54,23 @@ export const HORDE_BODIES = Object.freeze({
 });
 
 /**
- * 敵の種類の識別子ごとの見せ方の表。`dents` は体に当たるとへこむか（スライムだけ真）。`swordsReturn` は絵の体に当たった攻撃の兵が、落ちずに城へ帰るか（群れの体の当たりには効かない）。`hordeCharge` は群れの体が、ための段の間にための姿勢（反って膨らむ）を見せるか（狼の群れだけ真）。`attacks` は行動の中の種類（`variant`）→ 攻撃の見せ方の名前（`default` は既定）。
- * `heavy` は大きな一撃とみなす攻撃の中の種類の並び、`charge` はための動きを見せる振りかぶりの中の種類の並び
- * （中の種類のない行動は `default`）。
- * @type {Readonly<Record<string, Readonly<{body: 'horde'|'figure'|'brood', attacks: Readonly<Record<string, string>>, heavy: readonly string[], charge: readonly string[], dents: boolean, swordsReturn: boolean, hordeCharge: boolean}>>>}
- */
-export const ENEMY_SHOWS = Object.freeze({
-  goblins: Object.freeze({
-    body: 'horde',
-    attacks: Object.freeze({ default: 'march' }),
-    heavy: Object.freeze([]),
-    charge: Object.freeze([]),
-    dents: false,
-    swordsReturn: false,
-    hordeCharge: false,
-  }),
-  ogres: Object.freeze({
-    body: 'horde',
-    attacks: Object.freeze({ default: 'march' }),
-    heavy: Object.freeze([]),
-    charge: Object.freeze([]),
-    dents: false,
-    swordsReturn: false,
-    hordeCharge: false,
-  }),
-  wolf: Object.freeze({
-    body: 'horde',
-    attacks: Object.freeze({ default: 'march' }),
-    heavy: Object.freeze(['heavy']),
-    charge: Object.freeze(['charge']),
-    dents: false,
-    swordsReturn: false,
-    hordeCharge: true,
-  }),
-  boar: Object.freeze({
-    body: 'brood',
-    attacks: Object.freeze({ default: 'march', rush: 'dashStraight', bigRush: 'dashStraight' }),
-    heavy: Object.freeze(['bigRush']),
-    charge: Object.freeze(['rage']),
-    dents: false,
-    swordsReturn: false,
-    hordeCharge: false,
-  }),
-  slime: Object.freeze({
-    body: 'figure',
-    attacks: Object.freeze({ default: 'dashBounce' }),
-    heavy: Object.freeze([]),
-    charge: Object.freeze([]),
-    dents: true,
-    swordsReturn: false,
-    hordeCharge: false,
-  }),
-  skeletons: Object.freeze({
-    body: 'horde',
-    attacks: Object.freeze({ default: 'march' }),
-    heavy: Object.freeze([]),
-    charge: Object.freeze([]),
-    dents: false,
-    swordsReturn: false,
-    hordeCharge: false,
-  }),
-  invaders: Object.freeze({
-    body: 'horde',
-    attacks: Object.freeze({ default: 'march' }),
-    heavy: Object.freeze([]),
-    charge: Object.freeze([]),
-    dents: false,
-    swordsReturn: false,
-    hordeCharge: false,
-  }),
-  mushroom: Object.freeze({
-    body: 'figure',
-    attacks: Object.freeze({ default: 'dashBounce' }),
-    heavy: Object.freeze(['heavy']),
-    charge: Object.freeze([]),
-    dents: false,
-    swordsReturn: false,
-    hordeCharge: false,
-  }),
-  giant: Object.freeze({
-    body: 'figure',
-    attacks: Object.freeze({ default: 'strike' }),
-    heavy: Object.freeze(['default']),
-    charge: Object.freeze(['default']),
-    dents: false,
-    swordsReturn: false,
-    hordeCharge: false,
-  }),
-  golem: Object.freeze({
-    body: 'figure',
-    attacks: Object.freeze({ default: 'strike', tackle: 'dashStraight' }),
-    heavy: Object.freeze(['tackle']),
-    charge: Object.freeze(['crouch']),
-    dents: false,
-    swordsReturn: false,
-    hordeCharge: false,
-  }),
-  necromancer: Object.freeze({
-    body: 'figure',
-    attacks: Object.freeze({ default: 'strike' }),
-    heavy: Object.freeze([]),
-    charge: Object.freeze([]),
-    dents: false,
-    swordsReturn: true,
-    hordeCharge: false,
-  }),
-  dragon: Object.freeze({
-    body: 'figure',
-    attacks: Object.freeze({ default: 'strike', breath: 'flames' }),
-    heavy: Object.freeze(['breath']),
-    charge: Object.freeze(['inhale']),
-    dents: false,
-    swordsReturn: false,
-    hordeCharge: false,
-  }),
-});
-
-/**
  * 攻城兵器の撃つ段の見せ方の表（敵の種類に依らない）。`heavy` は撃つ段を大きな一撃にするか。
  * @type {Readonly<{heavy: boolean}>}
  */
 export const SIEGE_SHOW = Object.freeze({ heavy: true });
 
 /**
- * 敵の種類の見せ方の項目を引く。
+ * 敵の種類の見せ方（その敵の見え方の `show`）を引く。
  * @param {string} typeId 敵の種類の識別子
  * @param {string} name 呼び出し元の関数名（Error の文の頭）
- * @returns {Readonly<{body: 'horde'|'figure'|'brood', attacks: Readonly<Record<string, string>>, heavy: readonly string[], charge: readonly string[], dents: boolean, swordsReturn: boolean, hordeCharge: boolean}>}
+ * @returns {Readonly<import('../looks/enemyLooks.js').ShowLook>}
+ * @throws {Error} 見せ方のない敵の種類のとき
  */
 function showOf(typeId, name) {
-  if (!Object.prototype.hasOwnProperty.call(ENEMY_SHOWS, typeId)) {
+  if (!Object.prototype.hasOwnProperty.call(ENEMY_LOOKS, typeId)) {
     throw new Error(`${name}: 見せ方のない敵の種類 ${typeId}`);
   }
-  return ENEMY_SHOWS[typeId];
+  return ENEMY_LOOKS[typeId].show;
 }
 
 /**
@@ -219,7 +101,7 @@ export function enemyDefenseShow(typeId) {
 }
 
 /**
- * 敵の攻撃の見せ方（段の作り方）を返す。
+ * 敵の攻撃の見せ方（段の作り方）を返す。行動の中の種類が表になければ `default` を引く。`js/scenes/soundCues.js` の `ENEMY_ATTACK_SE` も同じ引き方。
  * @param {string} typeId 敵の種類の識別子
  * @param {string|undefined} variant 予告の行動の中の種類（なければ既定）
  * @returns {Readonly<AttackShow>}
@@ -287,14 +169,23 @@ export function enemyDents(typeId) {
  * @throws {Error} 見せ方のない敵の種類のとき
  */
 export function enemyPace(typeId) {
-  if (!Object.prototype.hasOwnProperty.call(ENEMY_LOOKS, typeId)) {
-    throw new Error(`enemyPace: 見せ方のない敵の種類 ${typeId}`);
-  }
-  return ENEMY_LOOKS[typeId].show.pace;
+  return showOf(typeId, 'enemyPace').pace;
 }
 
 /**
- * 絵の体に当たった攻撃の兵が、落ちずに城へ帰るか（`swordsReturn`）を返す。
+ * 絵の敵の駆け寄りの値（その敵の `show.dash`）を返す。`battleTimeline.js` が引いて `figureDash.js` の `dashForward`・`dashBack` に渡す。
+ * @param {string} typeId 敵の種類の識別子
+ * @returns {Readonly<import('../looks/enemyLooks.js').DashLook>} 駆け寄りの値
+ * @throws {Error} 見せ方のない敵の種類、または駆け寄りの値のない敵のとき
+ */
+export function enemyDash(typeId) {
+  const dash = showOf(typeId, 'enemyDash').dash;
+  if (dash === null) throw new Error(`enemyDash: 駆け寄りの値のない敵 ${typeId}`);
+  return dash;
+}
+
+/**
+ * 絵の体に当たった攻撃の兵が、落ちずに城へ帰るか（`swordsReturn`）を返す。真なら当たる位置の手前で止まり、すべての段の後に使われなかった兵と一緒に城へ帰る（`troopRoster.js` の `chargePoints` の `keep` に渡る）。
  * @param {string} typeId 敵の種類の識別子
  * @returns {boolean} 城へ帰るなら true
  */

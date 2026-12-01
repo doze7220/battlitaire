@@ -24,7 +24,7 @@ import {
 import { createTroopCounter } from './troopCounter.js';
 import { enterEnemyTroops, strikeCastle, strikeTroops } from './enemyAttacks.js';
 import { dashBack, dashForward } from './figureDash.js';
-import { enemyPace } from './enemyShows.js';
+import { enemyDash, enemyPace } from './enemyShows.js';
 import { createEnemyBody, defeatEnemyBody, enemyBodyEnd, hitEnemyBody, hitEnemyShield, isEnemyFigureDown } from './enemyBody.js';
 import { createHitMarkList, hitMarksEnd } from './hitMarks.js';
 import { createImpactLog, recordStepImpacts, watchStep } from './impactLog.js';
@@ -355,12 +355,12 @@ function addCharge(state, step, t) {
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）
  * @returns {number} 段の長さ（ms）
- * @throws {Error} 駆け寄れない体（群れ）のとき
+ * @throws {Error} 駆け寄れない体（群れ）のとき／駆け寄りの値のない敵、または見せ方のない敵の種類のとき（`enemyDash`）
  */
 function addDash(state, step, t) {
   const body = state.body;
   if (body.dash === null) throw new Error(`buildBattleTimeline: 駆け寄れない敵の体です（${state.typeId}）`);
-  return dashForward(body.dash, state.roster, body.contactX, step.to ?? 'castle', step.style ?? '', t);
+  return dashForward(body.dash, state.roster, body.contactX, step.to ?? 'castle', enemyDash(state.typeId), t);
 }
 
 /**
@@ -369,12 +369,12 @@ function addDash(state, step, t) {
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）
  * @returns {number} 段の長さ（ms）
- * @throws {Error} 駆け寄れない体（群れ）のとき
+ * @throws {Error} 駆け寄れない体（群れ）のとき／駆け寄りの値のない敵、または見せ方のない敵の種類のとき（`enemyDash`）
  */
 function addDashBack(state, step, t) {
   const body = state.body;
   if (body.dash === null) throw new Error(`buildBattleTimeline: 駆け寄れない敵の体です（${state.typeId}）`);
-  return dashBack(body.dash, step.style ?? '', t);
+  return dashBack(body.dash, enemyDash(state.typeId), t);
 }
 
 /**
