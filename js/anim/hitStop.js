@@ -24,7 +24,7 @@ import { IMPACT_KINDS } from './impactLog.js';
  * 全部の段の分は時刻の昇順に並べ、同じ時刻は長い方の1つにまとめる。
  * 1回の長さと段の合計の上限（ふつう・大きな一撃とも）には stopScale を掛ける（1 で今と同じ）。
  * @param {import('./impactLog.js').ImpactLog} log 当たりの記録
- * @param {number} [stopScale] 止まりの長さと上限の倍率（`ENEMY_PACES` の `stopScale`。省くと 1）
+ * @param {number} [stopScale] 止まりの長さと上限の倍率（その敵の `show.pace.stopScale`。省くと 1）
  * @returns {HitStops} ヒットストップの並び
  */
 export function createHitStops(log, stopScale = 1) {
