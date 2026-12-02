@@ -67,11 +67,10 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  */
 
 /**
- * 手札の配置。
+ * 控えの配置。
  * @typedef {Object} HandLayout
- * @property {{ x: number, y: number }} title 見出し「手札」の文字の中心
- * @property {Rect} area 手札の場所（上の行の手札1枠分の矩形。1枠のときの枠の矩形）
- * @property {function(number): Rect[]} slotsFor 手札の枠の数から、各枠の矩形（枠の番号順＝奥 → 手前。1枠は `area` の写し、2枠以上は縮めて斜めに重ねる。`handLayout.js` の `handSlotRects`）
+ * @property {Rect} area 控えの場所（上の行の控え1枠分の矩形。1枠のときの枠の矩形）
+ * @property {function(number): Rect[]} slotsFor 控えの枠の数から、各枠の矩形（枠の番号順＝奥 → 手前。1枠は `area` の写し、2枠以上は縮めて斜めに重ねる。`handLayout.js` の `handSlotRects`）
  */
 
 /**
@@ -183,7 +182,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {Rect[]} decks 山札の領域
  * @property {Rect} discard 捨て札の領域
  * @property {ColumnLayout[]} columns 列の領域
- * @property {HandLayout} hand 手札の見出しと枠
+ * @property {HandLayout} hand 控えの枠
  * @property {Rect[]} releaseButtons 放つボタンの領域
  * @property {ActionGaugeLayout} actionGauge 行動のゲージの帯とブロックと帯の上のラベル
  * @property {BattleLayout} battle 最上段（戦闘）
@@ -816,7 +815,6 @@ export function createLayout({ screen, deckCount, columnCount, actionBlockCount,
   const handArea = { x: rowX(deckCount + 1), y: rowY, w: cardW, h: cardH };
   /** @type {HandLayout} */
   const hand = {
-    title: { x: handArea.x + cardW / 2, y: rowY + cardH + LABEL_LINE_H / 2 },
     area: handArea,
     slotsFor: (count) => handSlotRects(handArea, count),
   };
