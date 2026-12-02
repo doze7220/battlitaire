@@ -1,5 +1,5 @@
 /**
- * 責務: 狼の群れ（wolf）1種の見え方の値（群れの絵・大きさと並ぶ場所・攻防の見せ方・速さ）を凍結して持つ。
+ * 責務: 狼の群れ（wolf）1種の見え方の値（群れの絵・大きさと並ぶ場所・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
  * 何も import しない。
  */
 
@@ -31,5 +31,12 @@ export const wolfLook = Object.freeze({
     hordeCharge: true,
     pace: Object.freeze({ moveScale: 1, stopScale: 1 }),
     dash: null,
+  }),
+  intent: Object.freeze({
+    cards: Object.freeze([
+      Object.freeze(['attack', 'defense']),
+      Object.freeze(['mark']),
+      Object.freeze(['siege']),
+    ]),
   }),
 });

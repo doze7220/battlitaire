@@ -1,5 +1,5 @@
 /**
- * 責務: ゴーレム（golem）1種の見え方の値（絵・攻防の見せ方・速さ・駆け寄り）を凍結して持つ。
+ * 責務: ゴーレム（golem）1種の見え方の値（絵・攻防の見せ方・速さ・駆け寄り・予告の札の並び）を凍結して持つ。
  * 何も import しない。
  */
 
@@ -34,5 +34,12 @@ export const golemLook = Object.freeze({
     // この値は絵の敵のゴーレムではヒットストップが2倍になるだけ。`moveScale` は敵の側の兵が出る・進む動きの長さに効き、絵の敵には効かない。
     pace: Object.freeze({ moveScale: 1.5, stopScale: 2 }),
     dash: Object.freeze({ goMs: 450, backMs: 650, advanceMs: 220, hops: 0, backHops: 0, advanceHops: 0, hopHeight: 0, power: 2.4 }),
+  }),
+  intent: Object.freeze({
+    cards: Object.freeze([
+      Object.freeze(['attack', 'defense']),
+      Object.freeze(['mark']),
+      Object.freeze(['siege']),
+    ]),
   }),
 });

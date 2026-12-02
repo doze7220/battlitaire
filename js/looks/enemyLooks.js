@@ -1,5 +1,5 @@
 /**
- * 責務: 敵の種類ごとの見え方（絵・群れ・子・兵器・攻防の見せ方・速さ・駆け寄り）の一覧 `ENEMY_LOOKS`（識別子 → `enemies/` の1種分）と、その形の型を持つ。
+ * 責務: 敵の種類ごとの見え方（絵・群れ・子・兵器・攻防の見せ方・速さ・駆け寄り・予告の札の並び）の一覧 `ENEMY_LOOKS`（識別子 → `enemies/` の1種分）と、その形の型を持つ。
  * `js/looks/enemies/` のファイルだけを import する。1種を足すには `enemies/` に1ファイルを作り、ここに1行足す（ほかに書き足す所は `js/rules/config.js` の先頭の「足すときに書き足す所（敵の種類）」）。
  */
 
@@ -114,13 +114,26 @@ import { dragonLook } from './enemies/dragon.js';
  */
 
 /**
- * 敵1種の見え方。5つの項目を必ず全部書き、持たない項目は null にそろえる。
+ * 予告の札の部分の名前。`attack`＝攻撃の側（絵と量。量のない行動は量の代わりの文字）、`defense`＝防御の側（防御の絵と量。溜めの「+量」はここに添える）、
+ * `minions`＝子の数（子の絵と数）、`mark`＝列の印、`siege`＝攻城兵器（兵器の絵と威力。札の下の右端に「発動まで」の文字）。
+ * @typedef {'attack'|'defense'|'minions'|'mark'|'siege'} IntentPartName
+ */
+
+/**
+ * 敵の予告の札の並び。どの部分を、どの札に、どの並びで出すかの定義だけを持つ（読み方は `js/view/intentCards.js` の `intentCardsOf` を参照）。
+ * @typedef {Object} IntentLook
+ * @property {ReadonlyArray<ReadonlyArray<IntentPartName>>} cards 左から並べる札。各札は左からの部分の名前の並び
+ */
+
+/**
+ * 敵1種の見え方。6つの項目を必ず全部書き（`show`・`intent` は必須）、持たない項目は null にそろえる。
  * @typedef {Object} EnemyLook
  * @property {FigureLook|null} figure 絵で描く敵の絵（絵で描かない敵は null）
  * @property {HordeLook|null} horde 群れで描く敵の群れの絵と大きさ・並ぶ場所（群れで描かない敵は null）
  * @property {MinionLook|null} minion 子を持つ敵の子の絵と大きさ（子を持たない敵は null。`horde` とは別）
  * @property {SiegeLook|null} siege 攻城兵器の絵の配置（兵器を持たない敵は null）
  * @property {ShowLook} show 攻防の見せ方・速さ・駆け寄り（必須）
+ * @property {IntentLook} intent 予告の札の並び（必須）
  */
 
 /**

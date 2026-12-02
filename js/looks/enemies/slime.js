@@ -1,5 +1,5 @@
 /**
- * 責務: スライム（slime）1種の見え方の値（絵・子の絵と大きさ・攻防の見せ方・速さ・駆け寄り）を凍結して持つ。
+ * 責務: スライム（slime）1種の見え方の値（絵・子の絵と大きさ・攻防の見せ方・速さ・駆け寄り・予告の札の並び）を凍結して持つ。
  * 何も import しない。
  */
 
@@ -36,5 +36,14 @@ export const slimeLook = Object.freeze({
     hordeCharge: false,
     pace: Object.freeze({ moveScale: 1, stopScale: 1 }),
     dash: Object.freeze({ goMs: 750, backMs: 750, advanceMs: 300, hops: 3, backHops: 3, advanceHops: 1, hopHeight: 45, power: 1 }),
+  }),
+  // 子を持つ敵の並び: 1枚目に攻撃の側と「+子」（攻撃の側がなければ子だけの札）、2枚目に防御、右に印の札、兵器の札
+  intent: Object.freeze({
+    cards: Object.freeze([
+      Object.freeze(['attack', 'minions']),
+      Object.freeze(['defense']),
+      Object.freeze(['mark']),
+      Object.freeze(['siege']),
+    ]),
   }),
 });

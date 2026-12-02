@@ -1,5 +1,5 @@
 /**
- * 責務: 猪の親子（boar）1種の見え方の値（親の絵・子のうり坊の群れ・攻防の見せ方・速さ・駆け寄り）を凍結して持つ。
+ * 責務: 猪の親子（boar）1種の見え方の値（親の絵・子のうり坊の群れ・攻防の見せ方・速さ・駆け寄り・予告の札の並び）を凍結して持つ。
  * 何も import しない。
  */
 
@@ -42,5 +42,12 @@ export const boarLook = Object.freeze({
     hordeCharge: false,
     pace: Object.freeze({ moveScale: 1, stopScale: 1 }),
     dash: Object.freeze({ goMs: 450, backMs: 650, advanceMs: 220, hops: 0, backHops: 0, advanceHops: 0, hopHeight: 0, power: 2.4 }),
+  }),
+  intent: Object.freeze({
+    cards: Object.freeze([
+      Object.freeze(['attack', 'defense']),
+      Object.freeze(['mark']),
+      Object.freeze(['siege']),
+    ]),
   }),
 });

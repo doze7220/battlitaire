@@ -1,5 +1,5 @@
 /**
- * 責務: ネクロマンサー（necromancer）1種の見え方の値（絵・子の亡者の絵と大きさ・攻防の見せ方・速さ）を凍結して持つ。
+ * 責務: ネクロマンサー（necromancer）1種の見え方の値（絵・子の亡者の絵と大きさ・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
  * 何も import しない。
  */
 
@@ -36,5 +36,14 @@ export const necromancerLook = Object.freeze({
     hordeCharge: false,
     pace: Object.freeze({ moveScale: 1, stopScale: 1 }),
     dash: null,
+  }),
+  // 子を持つ敵の並び: 1枚目に攻撃の側と「+子」（攻撃の側がなければ子だけの札）、2枚目に防御、右に印の札、兵器の札
+  intent: Object.freeze({
+    cards: Object.freeze([
+      Object.freeze(['attack', 'minions']),
+      Object.freeze(['defense']),
+      Object.freeze(['mark']),
+      Object.freeze(['siege']),
+    ]),
   }),
 });
