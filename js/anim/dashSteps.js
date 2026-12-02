@@ -3,15 +3,19 @@
  * 段の並びを組み替えるだけで、時刻・見た目は求めない。描画も状態の変更もしない。
  */
 
-/** 打撃の段の種類 → 駆け寄りの行き先。 */
+/**
+ * 打撃の段の種類 → その段の駆け寄りの行き先を返す関数。`strikeIntercept` は打たれる兵の種類（段の `gauge`）。
+ * @type {Readonly<Record<string, function(import('./battleSteps.js').BattleStep): string>>}
+ */
 const STRIKE_TARGETS = Object.freeze({
-  strikeBlock: 'defense',
-  strikeCastle: 'castle',
+  strikeBlock: () => 'defense',
+  strikeCastle: () => 'castle',
+  strikeIntercept: (step) => step.gauge,
 });
 
 /**
- * 打撃の段（`strikeBlock`・`strikeCastle`）の前に駆け寄りの段、最後の打撃の後に戻りの段を差し込んだ新しい並びを返す。
- * 防御の兵を倒しきって城も打つときは、城の打撃の前にもう一度駆け寄る（城の前まで詰める）。
+ * 打撃の段（`strikeBlock`・`strikeCastle`・`strikeIntercept`）の前に駆け寄りの段、最後の打撃の後に戻りの段を差し込んだ新しい並びを返す。
+ * 打撃の段ごとに、その的の前へ駆け寄りを1つ入れる（`strikeIntercept` は打たれる兵の種類の前、`strikeBlock` は防御の兵の前、`strikeCastle` は城の前まで詰める。例: 強襲は 修理の兵 → 剣の兵 → 城 の順）。同じ的の打撃が続く敵を足すときは、詰める動きが重なるので見直す。
  * 城が落ちたとき（`lost`）は戻りの段を入れない。打撃がなければ並びをそのまま返す。
  * 打撃・自軍の突撃・修理は、駆け寄り・戻りが終わった後に始まる。
  * @param {import('./battleSteps.js').BattleStep[]} steps 段の並び（書き換えない）
@@ -28,7 +32,7 @@ export function insertDashSteps(steps, lost) {
   const out = [];
   steps.forEach((step, index) => {
     if (Object.prototype.hasOwnProperty.call(STRIKE_TARGETS, step.type)) {
-      out.push({ type: 'dash', amount: 0, to: STRIKE_TARGETS[step.type] });
+      out.push({ type: 'dash', amount: 0, to: STRIKE_TARGETS[step.type](step) });
     }
     out.push(step);
     if (index === lastStrike && !lost) out.push({ type: 'dashBack', amount: 0 });

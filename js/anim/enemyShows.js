@@ -1,5 +1,5 @@
 /**
- * 敵ごとの攻防の見せ方・速さ・駆け寄りの値は表示の設定（`js/looks/enemyLooks.js`）から引き、攻撃の見せ方ごとの段の作り方の表を持つ。引くだけで、描画も状態の変更もしない。
+ * 敵ごとの攻防の見せ方・速さ・駆け寄りの値・飛び方の値は表示の設定（`js/looks/enemyLooks.js`）から引き、攻撃の見せ方ごとの段の作り方の表を持つ。引くだけで、描画も状態の変更もしない。
  * 大きな一撃（兵器の撃つ段を含む）・ための動き（群れの体のための動きを含む）の表も持つ。
  */
 
@@ -13,6 +13,7 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * @property {'block'|'strikeBlock'} blockStep 相殺の段の種類
  * @property {'castleHit'|'strikeCastle'} castleStep 城の被害の段の種類
  * @property {boolean} dashes 真なら絵が駆け寄る（駆け寄りの値は `enemyDash` で引く）
+ * @property {boolean} soars 真なら最初の駆け寄りの前に飛び上がる段を入れる（飛び方の値は `enemyFlight` で引く。`flightShow.js` の `insertFlightSteps` が読む）
  */
 
 /**
@@ -20,10 +21,11 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * @type {Readonly<Record<string, Readonly<AttackShow>>>}
  */
 export const ATTACK_SHOWS = Object.freeze({
-  march: Object.freeze({ unit: 'enemy', from: 'offscreen', blockStep: 'block', castleStep: 'castleHit', dashes: false }),
-  flames: Object.freeze({ unit: 'flame', from: 'mouth', blockStep: 'block', castleStep: 'castleHit', dashes: false }),
-  strike: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dashes: false }),
-  dash: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dashes: true }),
+  march: Object.freeze({ unit: 'enemy', from: 'offscreen', blockStep: 'block', castleStep: 'castleHit', dashes: false, soars: false }),
+  flames: Object.freeze({ unit: 'flame', from: 'mouth', blockStep: 'block', castleStep: 'castleHit', dashes: false, soars: false }),
+  strike: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dashes: false, soars: false }),
+  dash: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dashes: true, soars: false }),
+  swoop: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dashes: true, soars: true }),
 });
 
 /**
@@ -182,6 +184,18 @@ export function enemyDash(typeId) {
   const dash = showOf(typeId, 'enemyDash').dash;
   if (dash === null) throw new Error(`enemyDash: 駆け寄りの値のない敵 ${typeId}`);
   return dash;
+}
+
+/**
+ * 飛ぶ敵の飛び方の値（その敵の `show.flight`）を返す。`flightShow.js` の `addFlightLeg` が引いて `figureDash.js` の `riseTo` に渡す。
+ * @param {string} typeId 敵の種類の識別子
+ * @returns {Readonly<import('../looks/enemyLooks.js').FlightLook>} 飛び方の値
+ * @throws {Error} 見せ方のない敵の種類、または飛び方の値のない敵のとき
+ */
+export function enemyFlight(typeId) {
+  const flight = showOf(typeId, 'enemyFlight').flight;
+  if (flight === null) throw new Error(`enemyFlight: 飛び方の値のない敵 ${typeId}`);
+  return flight;
 }
 
 /**
