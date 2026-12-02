@@ -15,6 +15,7 @@ import { createRng, isRngState } from './rng.js';
 import { createDecks } from './piles.js';
 import { enemyTypeIds, enemySpecOf } from './enemyTypes.js';
 import { isBehaviorState } from './enemyBehaviors.js';
+import { isStrikeOrderShape } from './enemyStrike.js';
 import { isColumnMarkShape } from './columnMarks.js';
 import { isEnemyPartsShape } from './enemyParts.js';
 import { isEnemyMinionsShape } from './enemySplit.js';
@@ -39,9 +40,10 @@ import { handSizeOf } from './upgradeBoosts.js';
  * 10: 予告に列の印 `mark`（毒キノコの混乱）を足したとき 9 から上げた。
  * 11: 敵の持ち越した溜め `defenseStock` と予告の `stock`・`spendStock` を足したとき 10 から上げた。
  * 12: 敵の攻城兵器の状態 `siege`（兵器の HP・最大 HP・威力の元・撃つまでのターン・このターンに出たか、次の兵器までのターン）を足したとき 11 から上げた。
+ * 13: 予告に当たる順 `strikeOrder` と空振り `evade` を足したとき 12 から上げた。
  * @type {number}
  */
-export const SUSPEND_VERSION = 12;
+export const SUSPEND_VERSION = 13;
 
 /**
  * 中断データ（ターンの始まり、または3択の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
@@ -127,7 +129,7 @@ const INTENT_KINDS = Object.freeze(['attack', 'windup', 'guard']);
  * 予告の形が正しいか。
  * @param {unknown} value 調べる値
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定（印の列の範囲の確かめに列の数を使う）
- * @returns {boolean} `kind` が 'attack'・'windup'・'guard'、`amount`・`baseAmount`・`defense` が 0 以上の整数、`variant` は無いか文字列、`burn` は無いか 0 ≤ min ≤ max の整数、`minions` は無いか 0 以上の整数、`mark` は無いか列の印の形（`isColumnMarkShape`）、`spendStock` は無いか `true` なら true
+ * @returns {boolean} `kind` が 'attack'・'windup'・'guard'、`amount`・`baseAmount`・`defense` が 0 以上の整数、`variant` は無いか文字列、`burn` は無いか 0 ≤ min ≤ max の整数、`minions` は無いか 0 以上の整数、`mark` は無いか列の印の形（`isColumnMarkShape`）、`spendStock` は無いか `true`、`strikeOrder` は無いか当たる順の形（`isStrikeOrderShape`。空でない・知っているゲージの文字・重なりなし）、`evade` は無いか `true` なら true
  */
 function isIntentShape(value, config) {
   if (!isPlain(value)) return false;
@@ -136,6 +138,8 @@ function isIntentShape(value, config) {
   if (value.variant !== undefined && typeof value.variant !== 'string') return false;
   if (value.minions !== undefined && !isIntFrom(value.minions, 0)) return false;
   if (value.spendStock !== undefined && value.spendStock !== true) return false;
+  if (value.strikeOrder !== undefined && !isStrikeOrderShape(value.strikeOrder)) return false;
+  if (value.evade !== undefined && value.evade !== true) return false;
   if (value.mark !== undefined && !isColumnMarkShape(value.mark, config.columnCount)) return false;
   if (value.burn !== undefined) {
     const burn = value.burn;
