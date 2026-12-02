@@ -93,5 +93,8 @@ export const INTENT_LOOKS = Object.freeze({
     bigRush: Object.freeze({ icon: 'attack', emphasis: true }),
     crouch: Object.freeze({ icon: 'windup', emphasis: false }),
     tackle: Object.freeze({ icon: 'attack', emphasis: true }),
+    takeoff: Object.freeze({ icon: 'windup', emphasis: false }),
+    swoop: Object.freeze({ icon: 'claw', emphasis: true }),
+    landed: Object.freeze({ icon: 'attack', emphasis: false }),
   }),
 });

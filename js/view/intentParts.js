@@ -1,5 +1,5 @@
 /**
- * 責務: 敵の予告の「攻撃の側」「防御の側」「子の側」「溜め（gain）の側」「列の印の札」を出すかどうかの判定（予告の札と始まりの文字が共用する）。
+ * 責務: 敵の予告の「攻撃の側」「防御の側」「子の側」「溜め（gain）の側」「列の印の札」「当たる順」「空振り」を出すかどうかの判定（予告の札と始まりの文字が共用する）。
  * 純粋な判定だけで、何も import しない。
  */
 
@@ -9,15 +9,19 @@
  * 防御だけの行動（kind が 'guard'）は攻撃の側を出さず、防御の側を必ず出す（量が 0 でも「防御 0」になる）。
  * 列の印の札（mark）は、予告の mark がプレーンなオブジェクトなら出す（済んだ印でも出す。ほかの側の判定とは独立）。
  * 溜め（gain）は、予告の stock がプレーンなオブジェクトで足した量 gain が 0 より大きいとき（防御の側に「+量」を添える。ほかの側の判定とは独立）。
- * @param {{ kind: string, amount: number, variant?: string, defense: number, minions?: number, mark?: object, stock?: { gain: number, spent: number } }} action 敵の予告
- * @returns {{ attack: boolean, defense: boolean, minions: boolean, mark: boolean, gain: boolean }} 各側を出すか
+ * 当たる順（strikeOrder）は予告の strikeOrder が空でない配列のとき、空振り（evade）は予告の evade が true のとき（どちらもほかの側の判定とは独立）。
+ * 当たる順・空振りは予告の項目（ルール層が決めた値）を読むだけで、決め直さない（既定の並びを補ったり、中の種類から空振りを判定したりしない）。
+ * @param {{ kind: string, amount: number, variant?: string, defense: number, minions?: number, mark?: object, stock?: { gain: number, spent: number }, strikeOrder?: readonly string[], evade?: true }} action 敵の予告
+ * @returns {{ attack: boolean, defense: boolean, minions: boolean, mark: boolean, gain: boolean, strikeOrder: boolean, evade: boolean }} 各側を出すか
  */
 export function intentParts(action) {
   const minions = typeof action.minions === 'number' && action.minions > 0;
   const mark = typeof action.mark === 'object' && action.mark !== null;
   const gain = typeof action.stock === 'object' && action.stock !== null && action.stock.gain > 0;
-  if (action.kind === 'guard') return { attack: false, defense: true, minions, mark, gain };
+  const strikeOrder = Array.isArray(action.strikeOrder) && action.strikeOrder.length > 0;
+  const evade = action.evade === true;
+  if (action.kind === 'guard') return { attack: false, defense: true, minions, mark, gain, strikeOrder, evade };
   const defense = action.defense > 0;
   const noAttackSide = action.kind === 'attack' && action.amount <= 0 && typeof action.variant !== 'string';
-  return { attack: !(noAttackSide && defense), defense, minions, mark, gain };
+  return { attack: !(noAttackSide && defense), defense, minions, mark, gain, strikeOrder, evade };
 }

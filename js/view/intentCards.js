@@ -9,6 +9,7 @@
 
 import { intentAmountText, intentBadgeLabel, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
 import { intentParts } from './intentParts.js';
+import { gaugeSprite } from './suitStyle.js';
 import { markLookOf } from './markLooks.js';
 import { isSiegeBodyShown } from './siegeView.js';
 import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
@@ -96,6 +97,11 @@ const PART_BUILDERS = Object.freeze({
     if (parts.gain) group.push(text(intentStockGainText(action), 'gain'));
     return { tone: INTENT_LOOKS.tones.plain, group, note: null, join: false };
   },
+  /** 当たる順。予告の strikeOrder のゲージごとの小さな絵（並びの順。表にないゲージは「？」）。札の色は先頭の部分が決める。 */
+  strikeOrder: ({ action, parts }) => {
+    if (!parts.strikeOrder) return null;
+    return { tone: INTENT_LOOKS.tones.plain, group: action.strikeOrder.map((gauge) => icon('sprite', gaugeSprite(gauge))), note: null, join: false };
+  },
   /** 子の数。敵の見え方の子の絵（なければ「？」）と数。前に出た部分があれば「+」でつなぐ。 */
   minions: ({ action, parts, look }) => {
     if (!parts.minions) return null;
@@ -130,7 +136,7 @@ const PART_BUILDERS = Object.freeze({
 /**
  * 予告と敵の札の定義から、左から並べる札の列を組み立てる。引数は書き換えず、毎回新しい配列を返す。描かず、文字の幅も測らない。
  * 定義（EnemyLook.intent.cards）の読み方:
- * - 部分を出すかどうかは intentParts の判定（attack・defense・minions・mark）と兵器の値があって体が見えるか（siege。isSiegeBodyShown）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
+ * - 部分を出すかどうかは intentParts の判定（attack・defense・minions・mark・strikeOrder）と兵器の値があって体が見えるか（siege。isSiegeBodyShown）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
  * - 同じ札で、前に出た部分に続く minions は「+」（intentMinionJoinText）でつなぐ（前の部分の群れに「+」・子の絵・子の数を続ける。子を持つ敵の札の並び）。
  *   札の先頭に出る minions は子の絵・子の数だけ。ほかの部分は新しい群れ（側）になる。
  * - 札の色は、札の先頭に出る部分が決める（attack は行動の種類の赤い札か、mark は印の種類の色（markLooks.js の markLookOf）、siege は撃つターンなら赤い札、ほかはふつうの札）。

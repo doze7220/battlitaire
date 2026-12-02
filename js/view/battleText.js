@@ -1,5 +1,5 @@
 /**
- * 責務: 敵の行動（爪・吸い込む・ブレス・溜める・大攻撃・突進・怒りを溜める・大突進・防御を取る・身をかがめる・体当たりの種類と防御と子の数を含む）・予告の量の数字・子の数の数字・量の代わりの文字（身をかがめる）・表にない予告の印・決着・敵を倒したときの案内・敵の名前とレベル・激昂の倍率・数え下ろし・当たりのダメージの数字・放った区切りの式・4スートそろいの文字・攻城兵器の文字（始まりの文字・札の威力・発動まで・ゲージ）を、画面に出す文字に直す。
+ * 責務: 敵の行動（爪・吸い込む・ブレス・溜める・大攻撃・突進・怒りを溜める・大突進・防御を取る・身をかがめる・体当たり・飛び立つ・強襲の種類と防御と子の数を含む）・予告の量の数字・子の数の数字・量の代わりの文字（身をかがめる・飛び立つ）・表にない予告の印・決着・敵を倒したときの案内・敵の名前とレベル・激昂の倍率・数え下ろし・当たりのダメージの数字・放った区切りの式・4スートそろいの文字・攻城兵器の文字（始まりの文字・札の威力・発動まで・ゲージ）・当たる順と空振りの文字（始まりの文字）を、画面に出す文字に直す。
  * 体の前のシールドの残りの数（溜めた防御の数字）と、溜めに足した量（「+5」）・予告の札で攻撃に子を足す「+」も文字にする。列の印の名前（「混乱」。予告の札と始まりの文字の頭）と、ひとりでに放つときの呼び（「混乱！」）も文字に直す。計算はせず、量をそのまま文字にする。ルール層は実行時に import しない。
  * 予告の出す側の判定は `intentParts.js`。内訳・合計の文字は `scoreText.js`、結果の画面の文字は `resultText.js` が持つ。
  */
@@ -49,6 +49,9 @@ const VARIANT_LABELS = Object.freeze({
   fortify: '防御を取る',
   crouch: '身をかがめる',
   tackle: '体当たり',
+  takeoff: '飛び立つ',
+  swoop: '強襲',
+  landed: '攻撃',
 });
 
 /**
@@ -57,7 +60,27 @@ const VARIANT_LABELS = Object.freeze({
  */
 const BADGE_LABELS = Object.freeze({
   crouch: '身をかがめる',
+  takeoff: '飛び立つ',
 });
+
+/**
+ * 当たる順に出てくるゲージの識別子 → 始まりの文字の名前の対応表（表にないゲージは「？」）。
+ * @type {Readonly<Record<string, string>>}
+ */
+const STRIKE_GAUGE_LABELS = Object.freeze({
+  attack: '剣',
+  defense: '盾',
+  heal: '修理',
+});
+
+/** 当たる順の文字の最後に付ける、攻撃が最後に当たる先の名前 */
+const STRIKE_CASTLE_LABEL = '城';
+
+/** 当たる順の文字で、名前どうしをつなぐ文字 */
+const STRIKE_ARROW = ' → ';
+
+/** 空振りの行動の始まりの文字に付ける文字 */
+const EVADE_TEXT = '（攻撃が当たらない）';
 
 /**
  * 量を出さない敵の行動の種類の集合（表示名だけを出す）。
@@ -184,6 +207,7 @@ export function defeatHintText() {
  * 敵の予告を「攻撃 3 ／ 防御 2」「攻撃 4 +子スライム 8」のような文字にする。出す側は intentParts で決め、片方だけならその文字だけ。
  * 子の側が出るときは、攻撃の側（出さないときは空）の後ろに半角の空白をはさんで「+子の名前 数」を続ける。
  * 溜めの側（gain）が出るときは、「{名前} +{gain}」を攻撃の側と防御の側の間に入れる（「防御を取る +5 ／ 防御 9」）。
+ * 当たる順（parts.strikeOrder）があるときは攻撃の側の文字の後ろに「（修理 → 剣 → 城）」、空振り（parts.evade）のときは「（攻撃が当たらない）」を続ける（予告の項目を読むだけで、並びや空振りを決め直さない）。
  * 列の印があるときは、全体の頭に「混乱 ＋ 」のように印の名前と「 ＋ 」を付ける（「混乱 ＋ 大攻撃 9」「混乱 ＋ 防御 9」）。
  * @param {import('../rules/combatants.js').EnemyIntent} action 敵の予告
  * @param {string|null} [typeId=null] 敵の種類の識別子（子の名前を MINION_LABELS で引く。null・表にない種類は「？」）
@@ -195,13 +219,24 @@ export function enemyActionText(action, typeId = null, siege = null) {
   const parts = intentParts(action);
   const texts = [];
   const minionText = parts.minions ? `+${minionLabelOf(typeId)} ${intentMinionText(action)}` : null;
-  if (parts.attack) texts.push(minionText === null ? attackSideText(action) : `${attackSideText(action)} ${minionText}`);
+  const attackText = `${attackSideText(action)}${parts.strikeOrder ? strikeOrderText(action.strikeOrder) : ''}${parts.evade ? EVADE_TEXT : ''}`;
+  if (parts.attack) texts.push(minionText === null ? attackText : `${attackText} ${minionText}`);
   else if (minionText !== null) texts.push(minionText);
   if (parts.gain) texts.push(`${stockGainNameOf(action)} ${intentStockGainText(action)}`);
   if (parts.defense) texts.push(`${ACTION_LABELS.defend} ${intentDefenseText(action)}`);
   const body = texts.join(SIDE_SEPARATOR);
   const text = parts.mark ? `${markLabelText(action.mark.kind)}${MARK_SEPARATOR}${body}` : body;
   return siege === null ? text : `${text}${SIDE_SEPARATOR}${siegeIntentText(siege)}`;
+}
+
+/**
+ * 当たる順を始まりの文字に付ける「（修理 → 剣 → 城）」にする。
+ * @param {readonly string[]} order 予告の当たる順（城より前に当たる自軍のゲージの識別子の並び）
+ * @returns {string} 並びの順のゲージの名前（表にないゲージは「？」）と最後の「城」を「 → 」でつないだ文字を全角の括弧で囲んだもの
+ */
+function strikeOrderText(order) {
+  const names = order.map((gauge) => (Object.prototype.hasOwnProperty.call(STRIKE_GAUGE_LABELS, gauge) ? STRIKE_GAUGE_LABELS[gauge] : UNKNOWN_ACTION_LABEL));
+  return `（${[...names, STRIKE_CASTLE_LABEL].join(STRIKE_ARROW)}）`;
 }
 
 /**
