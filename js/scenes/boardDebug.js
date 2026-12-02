@@ -380,7 +380,7 @@ export class BoardDebug {
   }
 
   /**
-   * 取った強化をすべて外す（手札の枠は1枠に戻り、外した枠の札は捨て札へ）。
+   * 取った強化をすべて外す（控えの枠は1枠に戻り、外した枠の札は捨て札へ）。
    */
   clearUpgrades() {
     clearAllUpgrades(this.game);

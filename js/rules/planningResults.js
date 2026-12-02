@@ -1,5 +1,5 @@
 /**
- * 責務: 段取りの操作（置く・捨てる・放つ・手札に入れる・手札から置く・束を移す・ひとりでに放つ）の結果の型定義だけを持つ。
+ * 責務: 段取りの操作（置く・捨てる・放つ・控えに入れる・控えから置く・束を移す・ひとりでに放つ）の結果の型定義だけを持つ。
  * 実行時の処理は持たない。
  */
 
@@ -39,21 +39,21 @@
  */
 
 /**
- * 「手札に入れる」操作の結果。
+ * 「控えに入れる」操作の結果。
  * @typedef {Object} HoldResult
  * @property {'hold'} type 操作の種類
  * @property {number} deckIndex 取った山札の番号
- * @property {number} slotIndex 入れた手札の枠の番号
- * @property {import('./card.js').Card} card 手札に入れたカード
+ * @property {number} slotIndex 入れた控えの枠の番号
+ * @property {import('./card.js').Card} card 控えに入れたカード
  * @property {number} actionsLeft 操作後の残り行動回数
  * @property {import('./piles.js').Refill[]} refills 操作後に起きた補充
  */
 
 /**
- * 「手札から置く」操作の結果。
+ * 「控えから置く」操作の結果。
  * @typedef {Object} HandPlaceResult
  * @property {'placeFromHand'} type 操作の種類
- * @property {number} slotIndex 取った手札の枠の番号
+ * @property {number} slotIndex 取った控えの枠の番号
  * @property {number} columnIndex 置いた列の番号
  * @property {import('./card.js').Card} card 置いたカード
  * @property {number} actionsLeft 操作後の残り行動回数

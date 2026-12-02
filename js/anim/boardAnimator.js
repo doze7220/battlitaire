@@ -28,7 +28,7 @@ import { columnSettleEnd, sampleColumnSettle } from './columnSettle.js';
  * 盤面の描画に渡す、動きの見た目の値。
  * @typedef {Object} BoardAnimView
  * @property {FlyingCard[]} flying 着いていない移動中のカード（手前に描く。並び順に重ねる）
- * @property {Set<number>} hiddenCardIds 列・手札の描画で隠すカードの ID（先が列・手札で着いていないもの）
+ * @property {Set<number>} hiddenCardIds 列・控えの描画で隠すカードの ID（先が列・控えで着いていないもの）
  * @property {number} discardPending 捨て札へ向かっていてまだ着いていない枚数
  * @property {Map<number, FlipLook>} deckFlips めくれ中の山札の番号 -> 見え方
  * @property {Map<number, number[]>} columnYs 詰め直し中の列の番号 -> 各カードの上端 y（下から順。動きがなければ空）

@@ -82,7 +82,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
 
 /**
  * 当たり判定の結果。
- * `index` は山札・手札の枠・列・放つボタンの番号。`cardIndex` は列のときだけ意味を持ち、
+ * `index` は山札・控えの枠・列・放つボタンの番号。`cardIndex` は列のときだけ意味を持ち、
  * 当たった列のカードの番号（下から数える。どのカードにも当たらなければ null）。
  * @typedef {{ kind: 'deck'|'hand'|'column'|'release', index: number, cardIndex?: (number|null) }} Hit
  */
@@ -195,7 +195,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {ActionGaugeLayout} actionGauge 行動のゲージの帯とブロックと帯の上のラベル
  * @property {BattleLayout} battle 最上段（戦闘）
  * @property {function(number, number): Rect[]} columnCardRects 列の番号と枚数から、下から順の各カードの矩形（長い列の詰めを含む）
- * @property {function(number, number, number[]=, number=): (Hit|null)} hitTest 座標（と列ごとのカードの枚数・手札の枠の数）から当たったものを返す（山札は表の札の矩形と重なりの場所を合わせた矩形で当たる）
+ * @property {function(number, number, number[]=, number=): (Hit|null)} hitTest 座標（と列ごとのカードの枚数・控えの枠の数）から当たったものを返す（山札は表の札の矩形と重なりの場所を合わせた矩形で当たる）
  * @property {function(number, number): boolean} turnHitTest 座標が最上部の「TURN」の区画の押せる範囲（`topGauges.turnHit`。右端・下端は含まない）に入るか（`hitTest` には混ぜない）
  */
 
@@ -269,7 +269,7 @@ const TOP_GAUGES_BOTTOM = TOP_GAUGE_Y + HP_GAUGE_H + COIN_GAUGE_GAP_Y + COIN_GAU
 const SIDE_MARGIN = 20;
 /** 上の行のカードの横の間隔 */
 const ROW_GAP_X = 16;
-/** 上の行（山札・捨て札・手札の場所）の手札の場所の数。手札の枠の数によらず1枠分で、2枠以上は場所の中に縮めて重ねる。 */
+/** 上の行（山札・捨て札・控えの場所）の控えの場所の数。控えの枠の数によらず1枠分で、2枠以上は場所の中に縮めて重ねる。 */
 const HAND_ROW_SLOTS = 1;
 /** カードの縦横比（高さ / 幅） */
 const CARD_ASPECT = 1.4;
@@ -806,7 +806,7 @@ export function createLayout({ screen, deckCount, columnCount, actionBlockCount,
     label: { x: SIDE_MARGIN, y: sections.actionBar.y - ACTION_LABEL_DY, size: ACTION_LABEL_SIZE, statusGap: ACTION_STATUS_GAP },
   };
 
-  // カードの大きさは、上の行（山札・捨て札・手札の場所）が横幅に並ぶことから決める（手札の枠の数によらない）
+  // カードの大きさは、上の行（山札・捨て札・控えの場所）が横幅に並ぶことから決める（控えの枠の数によらない）
   const n = deckCount + 1 + HAND_ROW_SLOTS;
   const cardW = Math.floor((W - SIDE_MARGIN * 2 - ROW_GAP_X * (n - 1)) / n);
   const cardH = Math.round(cardW * CARD_ASPECT);
@@ -817,7 +817,7 @@ export function createLayout({ screen, deckCount, columnCount, actionBlockCount,
   /** 上の行（山札の表の札・捨て札・控えの場所）の上端（重なりの場所の下） */
   const rowY = stackTop + stackH;
   /**
-   * 上の行（山札・捨て札・手札の場所）の i 番目のカードの左端 x を返す。
+   * 上の行（山札・捨て札・控えの場所）の i 番目のカードの左端 x を返す。
    * @param {number} i 上の行での左からの番号
    * @returns {number} 左端 x
    */
@@ -866,13 +866,13 @@ export function createLayout({ screen, deckCount, columnCount, actionBlockCount,
   }
 
   /**
-   * 座標から当たったものを返す（放つボタン → 山札 → 手札の枠 → 列 の順）。
+   * 座標から当たったものを返す（放つボタン → 山札 → 控えの枠 → 列 の順）。
    * 山札は、表の札の矩形とその上の重なりの場所（`DECK_STACK_MAX` 枚分。裏の札が描かれていない所を含む）を合わせた矩形で当たる（山札が空でも同じ）。
-   * 手札の枠は後ろの番号（手前）から調べる（2枠以上で重なる所は手前の枠、奥の枠は手前に隠れていない所で当たる）。
+   * 控えの枠は後ろの番号（手前）から調べる（2枠以上で重なる所は手前の枠、奥の枠は手前に隠れていない所で当たる）。
    * @param {number} x x 座標
    * @param {number} y y 座標
    * @param {number[]} [columnLengths] 列ごとのカードの枚数（列のカードの当たりに使う）
-   * @param {number} [handCount] 手札の枠の数（手札の枠の当たりに使う。既定 1）
+   * @param {number} [handCount] 控えの枠の数（控えの枠の当たりに使う。既定 1）
    * @returns {Hit|null} 当たったもの。なければ null
    */
   function hitTest(x, y, columnLengths = [], handCount = 1) {

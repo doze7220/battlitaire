@@ -1,6 +1,6 @@
 /**
- * 責務: 盤面の選択の状態（山札・手札・束）と、タップに応じた選択の遷移・ルール層の操作の呼び出し、
- * 選択から表示用の値（BoardUi）を作ること。ルールの判定は書かず、game の問い合わせと操作を呼ぶだけ。選択中の山札・手札の枠・束など、画面の操作の途中の状態はルール層の状態に入れず、シーンが持つ。
+ * 責務: 盤面の選択の状態（山札・控え・束）と、タップに応じた選択の遷移・ルール層の操作の呼び出し、
+ * 選択から表示用の値（BoardUi）を作ること。ルールの判定は書かず、game の問い合わせと操作を呼ぶだけ。選択中の山札・控えの枠・束など、画面の操作の途中の状態はルール層の状態に入れず、シーンが持つ。
  */
 
 /**
@@ -20,7 +20,7 @@
  */
 
 /**
- * 行動が残っているときのタップを処理する（山札・手札・列・放つボタンの当たりだけを扱う）。ルール層の操作を呼ぶことがある。
+ * 行動が残っているときのタップを処理する（山札・控え・列・放つボタンの当たりだけを扱う）。ルール層の操作を呼ぶことがある。
  * @param {import('../rules/Game.js').Game} game ゲーム
  * @param {BoardSelection} selection 今の選択
  * @param {import('../view/layout.js').Hit|null} hit 当たったもの（何もなければ null）
@@ -52,10 +52,10 @@ function tapDeck(game, selection, index) {
 }
 
 /**
- * 手札の枠のタップ（山札の選択中に空き枠なら入れる、カード入りなら手札の選択）。
+ * 控えの枠のタップ（山札の選択中に空き枠なら入れる、カード入りなら控えの選択）。
  * @param {import('../rules/Game.js').Game} game ゲーム
  * @param {BoardSelection} selection 今の選択
- * @param {number} slot 手札の枠の番号
+ * @param {number} slot 控えの枠の番号
  * @returns {TapStep} タップ後の選択と、操作の結果
  */
 function tapHand(game, selection, slot) {
@@ -70,7 +70,7 @@ function tapHand(game, selection, slot) {
 }
 
 /**
- * 列のタップ（山札・手札の選択中は置く、束の選択中は移す、選択なしならカードから束を選ぶ）。
+ * 列のタップ（山札・控えの選択中は置く、束の選択中は移す、選択なしならカードから束を選ぶ）。
  * @param {import('../rules/Game.js').Game} game ゲーム
  * @param {BoardSelection} selection 今の選択
  * @param {number} column 列の番号

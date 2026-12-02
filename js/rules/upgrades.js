@@ -7,7 +7,7 @@ import { effectOf } from './upgradeEffects.js';
 
 /**
  * 取った強化の状態。取った種類だけが入る。
- * 強化で変わる値（城の最大 HP の足し分・ターンの頭の自動兵士の量・札の +◯・束の補正の段・4スートそろいの足し分・アクションポイントの発動率・手札の枠の数）は、この状態から求める（`castleMaxHpBonus`・`turnGainsOf`（`upgrades.js`）と、`upgradeBoosts.js` の `cardBonusOf`・`comboStepsOf`・`allSuitsExtraOf`・`releaseBoostOf`・`actionChanceOf`・`turnUpgradeActions`・`handSizeOf`）。
+ * 強化で変わる値（城の最大 HP の足し分・ターンの頭の自動兵士の量・札の +◯・束の補正の段・4スートそろいの足し分・アクションポイントの発動率・控えの枠の数）は、この状態から求める（`castleMaxHpBonus`・`turnGainsOf`（`upgrades.js`）と、`upgradeBoosts.js` の `cardBonusOf`・`comboStepsOf`・`allSuitsExtraOf`・`releaseBoostOf`・`actionChanceOf`・`turnUpgradeActions`・`handSizeOf`）。
  * @typedef {Object<string, import('./upgradeEffects.js').UpgradeTaken>} UpgradeState
  */
 

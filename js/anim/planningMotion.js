@@ -13,7 +13,7 @@ import { createDeckFlip } from './deckFlip.js';
  * @typedef {Object} BoardSnapshot
  * @property {number[]} columnLengths 列ごとのカードの枚数
  * @property {number[]} deckVisibleCounts 山札ごとの見えるカードの枚数
- * @property {number} handSize 手札の枠の数（`game.hand.length`。手札へ・手札からの動きの枠の矩形を引く）
+ * @property {number} handSize 控えの枠の数（`game.hand.length`。控えへ・控えからの動きの枠の矩形を引く）
  */
 
 /**
@@ -39,9 +39,9 @@ export function snapshotBoard(game) {
 
 /**
  * 操作の結果と前後の写しから、動きを組み立てる。
- * 手札へ入れる動きの先は操作後の手札の枠の数、手札から置く動きの元は操作前の手札の枠の数で引いた枠の矩形（2枠以上は縮めた枠）。
+ * 控えへ入れる動きの先は操作後の控えの枠の数、控えから置く動きの元は操作前の控えの枠の数で引いた枠の矩形（2枠以上は縮めた枠）。
  * 山札のめくれは、カードが抜けてから `deckFlipDelayMs` の待ちの後に始まる（補充のめくれも同じ）。
- * 置く・手札から置く・束を移すで長い列の詰めが変わるときは、動くカードが着いた後（`cardMoveMs` の後）から
+ * 置く・控えから置く・束を移すで長い列の詰めが変わるときは、動くカードが着いた後（`cardMoveMs` の後）から
  * 列にもとからあったカードが新しい位置へ動く詰め直し（`settles`）を足す。
  * 束を移すときは移す元の列も同じ時刻から。攻防の演出中の燃える札では詰め直しは起きない。
  * @param {import('../rules/planningResults.js').PlanningResult} result 操作の結果

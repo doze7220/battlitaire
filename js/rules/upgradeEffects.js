@@ -1,12 +1,12 @@
 /**
- * 強化の「効き方の種類」ごとの表（出せるか・上限・値の抽選・DEBUG の値・取る・外す・足し分・札の +◯・発動率・手札の枠・精鋭の確率と能力・取る前と後の値・「強化」タブの値）。
+ * 強化の「効き方の種類」ごとの表（出せるか・上限・値の抽選・DEBUG の値・取る・外す・足し分・札の +◯・発動率・控えの枠・精鋭の確率と能力・取る前と後の値・「強化」タブの値）。
  * 強化の種類の識別子では分岐せず、設定の `effect` でこの表を引く（ルール層。渡された乱数だけを使う）。
  */
 /**
  * 足すときに書き足す所（強化の効き方の種類）:
  * - 効き方が既存の種類（`UPGRADE_EFFECTS` にある種類）ならここは要らない。新しい効き方のときだけ、`js/rules/upgradeEffects.js` の `UPGRADE_EFFECTS` に1行 `Object.freeze({ ...EFFECT_DEFAULTS, …その行の口 })`。
  * - 口は `UpgradeEffect` の各口。`roll`・`fixedValue`・`preview` は各行が必ず書き、ほかの口は既定（`EFFECT_DEFAULTS`）のままでよい。
- * - 合計は種類ごとに書き足さず、表から引く: 城の最大 HP（`castleMaxHpBonus`）・ターンの頭のゲージ（`turnGains`）の足し分は `upgrades.js`（`castleMaxHpBonus`・`turnGainsOf`）が合計し、札の +◯・束の補正の段・4スートそろいの足し分・発動率・手札の枠の数・精鋭の確率と能力（`eliteStatusOf`）は `upgradeBoosts.js` が合計する（`Game`・`release.js` は書き足さない）。
+ * - 合計は種類ごとに書き足さず、表から引く: 城の最大 HP（`castleMaxHpBonus`）・ターンの頭のゲージ（`turnGains`）の足し分は `upgrades.js`（`castleMaxHpBonus`・`turnGainsOf`）が合計し、札の +◯・束の補正の段・4スートそろいの足し分・発動率・控えの枠の数・精鋭の確率と能力（`eliteStatusOf`）は `upgradeBoosts.js` が合計する（`Game`・`release.js` は書き足さない）。
  * - `status`・`preview` はゲームの問い合わせ（`eliteStatus()`。型 `UpgradeTarget` の `eliteStatus`）を読んでよい。
  */
 
@@ -52,7 +52,7 @@ import { growHand, shrinkHand } from './hand.js';
  * @property {{ hp: number, maxHp: number }} castle 城。
  * @property {Object} config ルールの設定。
  * @property {Object} upgrades 取った強化の状態。
- * @property {Array} hand 手札（枠の並び）。
+ * @property {Array} hand 控え（枠の並び）。
  * @property {Array} discard 捨て札。
  * @property {number} battleActionBonus この戦闘の間の行動の足し分。
  * @property {() => Object<string, import('./upgradeBoosts.js').EliteStatus>} eliteStatus ゲージごとの精鋭の確率・能力・ポイントの問い合わせ（状態は変えない）。
@@ -73,7 +73,7 @@ import { growHand, shrinkHand } from './hand.js';
  * @property {(spec: Object, taken: UpgradeTaken) => number} comboSteps 束の補正の段。
  * @property {(spec: Object, taken: UpgradeTaken) => number} allSuitsExtra 4スートそろいの足し分。
  * @property {(spec: Object, taken: UpgradeTaken) => ChanceActions} actionChance ターンの始まりの行動の発動率と増える数。
- * @property {(spec: Object, taken: UpgradeTaken) => number} handSlots 手札の枠の足し分。
+ * @property {(spec: Object, taken: UpgradeTaken) => number} handSlots 控えの枠の足し分。
  * @property {(spec: Object, taken: UpgradeTaken) => Object<string, number>} eliteChance 精鋭になる確率の百分率（ゲージ → 百分率）。
  * @property {(spec: Object, taken: UpgradeTaken) => Object<string, number>} elitePower 精鋭の能力の足し分（ゲージ → 量）。
  * @property {(game: UpgradeTarget, spec: Object, taken: UpgradeTaken) => UpgradeStatus} status 「強化」タブの行に出すか・値。
@@ -251,7 +251,7 @@ export const UPGRADE_EFFECTS = Object.freeze({
     }),
     status: (game) => ({ shown: game.battleActionBonus > 0, value: game.battleActionBonus, limit: 0 }),
   }),
-  /** 手札の枠の強化（取るとその場で枠が増える。外すと元の枠の数に戻り、外した枠の札は捨て札の後ろへ移る）。 */
+  /** 控えの枠の強化（取るとその場で枠が増える。外すと元の枠の数に戻り、外した枠の札は捨て札の後ろへ移る）。 */
   handSlot: Object.freeze({
     ...EFFECT_DEFAULTS,
     canOffer: (spec, taken) => taken.count < spec.maxCount,

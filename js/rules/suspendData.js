@@ -30,7 +30,7 @@ import { handSizeOf } from './upgradeBoosts.js';
 /**
  * 中断データの版番号（形が変わったら上げる。版番号はここ1か所）。
  * 並びそのものは持たず、`seed`・ステージの番号・今の敵から続く。
- * 4: 強化のカード・特別の枠（この戦闘の間の足し分 `battleActionBonus`・強化から決まる手札の枠の数）を足したとき 3 から上げた。
+ * 4: 強化のカード・特別の枠（この戦闘の間の足し分 `battleActionBonus`・強化から決まる控えの枠の数）を足したとき 3 から上げた。
  * 5: 精鋭の状態 `elites` を足したとき 4 から上げた。
  * 6: スコア（結果の記録の形の変更）と戦闘の記録 `battleRecord` を足したとき 5 から上げた。
  * 7: 敵の親と子の HP `parts` を足したとき 6 から上げた。
@@ -60,7 +60,7 @@ export const SUSPEND_VERSION = 12;
  * @property {{ suit: string, cards: import('./card.js').Card[] }[]} decks 山札（並びの順）
  * @property {import('./card.js').Card[]} discard 捨て札
  * @property {import('./card.js').Card[][]} columns 列
- * @property {(import('./card.js').Card|null)[]} hand 手札（`null` は空き枠。長さは設定の初めの枠の数 + 取った手札の枠）
+ * @property {(import('./card.js').Card|null)[]} hand 控え（`null` は空き枠。長さは設定の初めの枠の数 + 取った控えの枠）
  * @property {number} battleActionBonus この戦闘の間、毎ターン足す行動の数（3択の段階では 0）
  * @property {Object<string, number>} gauges ゲージの識別子 → 値
  * @property {{ hp: number, maxHp: number }} castle 城
@@ -353,7 +353,7 @@ function isStageConsistent(data) {
 }
 
 /**
- * 手札の長さが、取った強化から決まる枠の数（設定の初めの枠の数 + 取った手札の枠）と一致するか。設定の `handSize` とは直接比べない。
+ * 控えの長さが、取った強化から決まる枠の数（設定の初めの枠の数 + 取った控えの枠）と一致するか。設定の `handSize` とは直接比べない。
  * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定
  * @returns {boolean} 一致すれば true
@@ -363,7 +363,7 @@ function isHandConsistent(data, config) {
 }
 
 /**
- * 全部の札（山札・捨て札・列・手札）が、今の設定で作る札とちょうど一致するか（欠け・重なり・知らない札を見つける）。
+ * 全部の札（山札・捨て札・列・控え）が、今の設定で作る札とちょうど一致するか（欠け・重なり・知らない札を見つける）。
  * 札の id の決め方は書き写さず、`createDecks` で作った札と比べる。
  * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定
@@ -404,7 +404,7 @@ export function toSuspendData(game) {
 
 /**
  * 保存されていた値を確かめ、今の設定と合えば中断データとして返す（どんな値でも例外を投げない）。
- * 版番号・各項目の形・`actionsLeft <= actionsMax`・段階の整合・手札の長さ（強化から決まる枠の数）・全部の札の組が今の設定と合うかを見る。敵の数値などは設定と比べない。
+ * 版番号・各項目の形・`actionsLeft <= actionsMax`・段階の整合・控えの長さ（強化から決まる枠の数）・全部の札の組が今の設定と合うかを見る。敵の数値などは設定と比べない。
  * @param {unknown} raw 保存されていた値（`null`・配列・数・文字列・入れ子の欠けを含む）
  * @param {Readonly<import('./config.js').Rules>} [config] ルールの設定（既定は `RULES`）
  * @returns {SuspendData|null} 合えば `raw` の写し（参照を共有しない）。合わなければ `null`

@@ -1,5 +1,5 @@
 /**
- * 責務: ゲーム全体の状態（山札・捨て札・列・手札・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭）の保持と、問い合わせ・操作（置く・捨てる・放つ・手札に入れる・手札から置く・束を移す・印の列をひとりでに放つ・攻防・次のフェーズ）の提供。
+ * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭）の保持と、問い合わせ・操作（置く・捨てる・放つ・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・攻防・次のフェーズ）の提供。
  * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。`suspendData.js` は import しない。
  */
 
@@ -111,7 +111,7 @@ export class Game {
     this.discard = [];
     /** @type {import('./card.js').Card[][]} 列 */
     this.columns = createColumns(config.columnCount);
-    /** @type {import('./hand.js').Hand} 手札（枠ごとにカードか `null`）。フェーズをまたいで残る */
+    /** @type {import('./hand.js').Hand} 控え（枠ごとにカードか `null`）。フェーズをまたいで残る */
     this.hand = createHand(config.handSize);
     /** @type {Object<string, number>} ゲージ（`config.gauges` の順） */
     this.gauges = {};
@@ -296,9 +296,9 @@ export class Game {
   }
 
   /**
-   * 山札の一番上のカードを手札の空き枠に入れられるか（山札を選べて、枠が空いている）。
+   * 山札の一番上のカードを控えの空き枠に入れられるか（山札を選べて、枠が空いている）。
    * @param {number} d 山札の番号
-   * @param {number} s 手札の枠の番号
+   * @param {number} s 控えの枠の番号
    * @returns {boolean} 入れられるなら `true`
    */
   canHold(d, s) {
@@ -306,8 +306,8 @@ export class Game {
   }
 
   /**
-   * 手札の枠のカードを選べるか（段取り中で、行動が残り、枠にカードがある）。
-   * @param {number} s 手札の枠の番号
+   * 控えの枠のカードを選べるか（段取り中で、行動が残り、枠にカードがある）。
+   * @param {number} s 控えの枠の番号
    * @returns {boolean} 選べるなら `true`
    */
   canSelectHandSlot(s) {
@@ -315,8 +315,8 @@ export class Game {
   }
 
   /**
-   * 手札の枠のカードを置ける列の番号を返す。
-   * @param {number} s 手札の枠の番号
+   * 控えの枠のカードを置ける列の番号を返す。
+   * @param {number} s 控えの枠の番号
    * @returns {number[]} 置ける列の番号。選べなければ空配列
    */
   handPlaceableColumns(s) {
@@ -490,7 +490,7 @@ export class Game {
   }
 
   /**
-   * 札の +◯（取った強化から求める。札そのものは書き換えない。山札・手札・列・捨て札のどこにある札でも同じ）。
+   * 札の +◯（取った強化から求める。札そのものは書き換えない。山札・控え・列・捨て札のどこにある札でも同じ）。
    * @param {{ suit: string, rank: number }} card 札
    * @returns {number} 札の +◯
    */
@@ -546,9 +546,9 @@ export class Game {
   }
 
   /**
-   * 山札の一番上のカードを手札の空き枠に入れる。条件を満たさなければ何もしない。
+   * 山札の一番上のカードを控えの空き枠に入れる。条件を満たさなければ何もしない。
    * @param {number} d 山札の番号
-   * @param {number} s 手札の枠の番号
+   * @param {number} s 控えの枠の番号
    * @returns {import('./planningResults.js').HoldResult|null} 結果。入れられなければ `null`
    */
   hold(d, s) {
@@ -561,8 +561,8 @@ export class Game {
   }
 
   /**
-   * 手札の枠のカードを列に置く。条件を満たさなければ何もしない。
-   * @param {number} s 手札の枠の番号
+   * 控えの枠のカードを列に置く。条件を満たさなければ何もしない。
+   * @param {number} s 控えの枠の番号
    * @param {number} c 列の番号
    * @returns {import('./planningResults.js').HandPlaceResult|null} 結果。置けなければ `null`
    */

@@ -42,7 +42,7 @@ import { rageMarkPickOf } from './rageMarkPick.js';
  * @property {import('../rules/config.js').Rules} [rules] ゲームに渡すルールの値（省略は config.js の RULES。デバッグ（`Engine.debug` が真）のゲームでは RULES と同じ形の写しが渡される）
  */
 
-/** 盤面を表示し、置く・捨てる・手札に入れる・手札から置く・束の移し替え・放つをタップ／クリックで行い、段階の管理（boardFlow.js）を進めて、BATTLE! が終わったら攻防に入り、合図を描くシーン */
+/** 盤面を表示し、置く・捨てる・控えに入れる・控えから置く・束の移し替え・放つをタップ／クリックで行い、段階の管理（boardFlow.js）を進めて、BATTLE! が終わったら攻防に入り、合図を描くシーン */
 export class BoardScene extends Scene {
   /**
    * @param {BoardOptions} options オプション
@@ -97,7 +97,7 @@ export class BoardScene extends Scene {
    * ゲームと画面の配置を作る。中断データ（this.suspend）があれば restoreGame で戻し（保存はしない）、段階の管理を作った後に resumeFrom を呼ぶ。
    * 戻すときは中断データの消去もしない。
    * なければ新しいゲームを作り（this.rules を設定として渡す。undefined なら Game の既定の RULES）、直後に最初のターンの始まりを中断データとして保存する（saveSuspend。デバッグでは何もしない）。
-   * 配置は手札の枠の数を渡さずに作り（枠の数は描く・当たり・動きのたびにゲームの手札の長さから引く）、最後に兵の焼き付けを作る（destroy で手放す）。
+   * 配置は控えの枠の数を渡さずに作り（枠の数は描く・当たり・動きのたびにゲームの控えの長さから引く）、最後に兵の焼き付けを作る（destroy で手放す）。
    * 配置には、ルール層の基本の行動回数（config.baseActions）と、金貨のゲージのブロックの数として力こぶの換算の per（config.muscleConversion.per）を渡す。
    * @returns {void}
    */

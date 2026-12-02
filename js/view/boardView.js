@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面全体の描画の取りまとめ（背景・戦闘の段（段取りの間の兵と怒りマークを渡す）・人数の表示・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡す）・行動のゲージの帯とラベル・山札・捨て札・列・手札・放つボタンの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
+ * 責務: 盤面全体の描画の取りまとめ（背景・戦闘の段（段取りの間の兵と怒りマークを渡す）・人数の表示・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡す）・行動のゲージの帯とラベル・山札・捨て札・列・控え・放つボタンの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
  * 札が燃える段は、渡された見た目の値で列・捨て札の枚数・明滅と札の上の炎・飛ぶ札を差し替える。印の列の染め・印・「混乱！」も描く。状態は読むだけで変えず、ルールの判定は行わない。
  */
 
@@ -27,8 +27,8 @@ const BURN_FLASH_COLOR = '#ff3b1f';
  * @property {number|null} selectedDeck 選択中の山札の番号（なければ null）
  * @property {boolean} discardMode 選択中の山札を「捨てる」状態で表示するか
  * @property {number[]} placeableColumns 目印を付ける列（置ける列・移せる列）の番号
- * @property {number[]} holdSlots 山札のカードを入れられる手札の枠の番号
- * @property {number|null} selectedHandSlot 選択中の手札の枠の番号（なければ null）
+ * @property {number[]} holdSlots 山札のカードを入れられる控えの枠の番号
+ * @property {number|null} selectedHandSlot 選択中の控えの枠の番号（なければ null）
  * @property {{ column: number, from: number }|null} selectedRun 選択中の束（なければ null）
  * @property {boolean[]} releasable 列ごとの「放つ」が押せるか
  */
@@ -97,7 +97,7 @@ function topGaugeValues(game, release, siege) {
 }
 
 /**
- * 盤面全体を描く（背景 → 戦闘の段（奥の兵・城・敵・手前の兵・予告の順） → 人数の表示（3択の間は描かない） → 最上部のゲージ → 行動のゲージの帯 → 行動のゲージのラベル → 山札・捨て札 → 列と放つボタン → 燃える札の明滅 → 玉に変わる前の札 → 手札 → 動いているカード（燃えて飛ぶ札を含む） → 玉と式 → 「混乱！」の順）。印の列（game.columnMark()。済んでいない印だけ）は、列の染めを札の奥に、印を放つボタンの手前に描く。札には game.cardBonus の値（札の +◯）を、行動のゲージのラベルには game.actionUpgradeStatus() の値（右の強化の表示）を、山札には game.eliteStatus() の値（左下の精鋭の角の表示。スートのゲージごとの状態）を渡して描く。game は読むだけで、何も書き換えない。
+ * 盤面全体を描く（背景 → 戦闘の段（奥の兵・城・敵・手前の兵・予告の順） → 人数の表示（3択の間は描かない） → 最上部のゲージ → 行動のゲージの帯 → 行動のゲージのラベル → 山札・捨て札 → 列と放つボタン → 燃える札の明滅 → 玉に変わる前の札 → 控え → 動いているカード（燃えて飛ぶ札を含む） → 玉と式 → 「混乱！」の順）。印の列（game.columnMark()。済んでいない印だけ）は、列の染めを札の奥に、印を放つボタンの手前に描く。札には game.cardBonus の値（札の +◯）を、行動のゲージのラベルには game.actionUpgradeStatus() の値（右の強化の表示）を、山札には game.eliteStatus() の値（左下の精鋭の角の表示。スートのゲージごとの状態）を渡して描く。game は読むだけで、何も書き換えない。
  * 戦闘の段へ、ルール層の敵の1体のポイント（`unitPoints: game.enemyUnitPoints()`）も渡す。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').Layout} layout 画面の配置

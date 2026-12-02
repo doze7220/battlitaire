@@ -1,5 +1,5 @@
 /**
- * 責務: 取った強化から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・手札の枠の数・精鋭の確率と能力を求める（ルール層）。
+ * 責務: 取った強化から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・控えの枠の数・精鋭の確率と能力を求める（ルール層）。
  * 種類ごとの分岐は効き方の表に任せ、ここは表の口を引いて足すだけ。乱数は渡されたものだけを使う。
  */
 
@@ -160,10 +160,10 @@ export function eliteStatusOf(config, state) {
 }
 
 /**
- * 手札の枠の数（設定の初めの枠の数 + 全種類の `handSlots` の合計）。中断データの手札の長さの確かめが使う。
+ * 控えの枠の数（設定の初めの枠の数 + 全種類の `handSlots` の合計）。中断データの控えの長さの確かめが使う。
  * @param {{ handSize: number, upgrades: Object }} config ルールの設定
  * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
- * @returns {number} 手札の枠の数
+ * @returns {number} 控えの枠の数
  */
 export function handSizeOf(config, state) {
   let total = config.handSize;
