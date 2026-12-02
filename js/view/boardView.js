@@ -9,6 +9,7 @@ import { drawColumn, drawReleaseButton } from './columnView.js';
 import { drawHand } from './handView.js';
 import { drawBattleStage } from './battleStageView.js';
 import { drawTopGauges } from './topGaugeView.js';
+import { isSiegeBodyShown } from './siegeView.js';
 import { drawActionGauge, drawActionGaugeLabel } from './actionGaugeView.js';
 import { drawTroopCounter, ROLE_ORDER } from './troopCountView.js';
 import { SPRITE_IDS, drawSpriteCentered } from './spriteView.js';
@@ -89,7 +90,7 @@ function topGaugeValues(game, release, siege) {
     enemy: game.enemy,
     level: game.stageNumber,
     rage: game.enemyRage(),
-    siege: siege !== null && (siege.body === null || siege.body.visible) ? { hp: siege.hp, maxHp: siege.maxHp } : null,
+    siege: siege !== null && isSiegeBodyShown(siege) ? { hp: siege.hp, maxHp: siege.maxHp } : null,
     coins: release.gaugeValues[conv.gauge] ?? game.gauges[conv.gauge] ?? 0,
     coinConversion: conv,
   };

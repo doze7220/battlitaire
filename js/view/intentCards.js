@@ -6,6 +6,7 @@
 import { intentAmountText, intentBadgeLabel, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
 import { intentParts } from './intentParts.js';
 import { markLookOf } from './markLooks.js';
+import { isSiegeBodyShown } from './siegeView.js';
 import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
 import { INTENT_LOOKS } from '../looks/intentLooks.js';
 
@@ -41,7 +42,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {ReturnType<typeof intentParts>} parts 出す側の判定
  * @property {import('../looks/enemyLooks.js').EnemyLook} look 敵の見え方
  * @property {Readonly<{ icon: string, emphasis: boolean }>|null} actionLook 行動の種類の見た目（表にないときは null）
- * @property {{ power: number, turnsLeft: number }|null} siege 攻城兵器の値
+ * @property {import('./siegeView.js').SiegeDrawValues|null} siege 攻城兵器の値
  */
 
 /**
@@ -110,7 +111,8 @@ const PART_BUILDERS = Object.freeze({
   },
   /** 攻城兵器。兵器の絵（敵の見え方の兵器の絵。なければ「？」）と威力。撃つターンは赤い札。札の下の右端に「発動まで」の文字。 */
   siege: ({ look, siege }) => {
-    if (siege === null) return null;
+    // 兵器が落ちて現れるまで、札も「発動まで」の文字も出さない。
+    if (siege === null || !isSiegeBodyShown(siege)) return null;
     const fires = siege.turnsLeft === 0;
     return {
       tone: fires ? INTENT_LOOKS.tones.emphasis : INTENT_LOOKS.tones.plain,
@@ -124,7 +126,7 @@ const PART_BUILDERS = Object.freeze({
 /**
  * 予告と敵の札の定義から、左から並べる札の列を組み立てる。引数は書き換えず、毎回新しい配列を返す。描かず、文字の幅も測らない。
  * 定義（EnemyLook.intent.cards）の読み方:
- * - 部分を出すかどうかは intentParts の判定（attack・defense・minions・mark）と兵器の値があるか（siege）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
+ * - 部分を出すかどうかは intentParts の判定（attack・defense・minions・mark）と兵器の値があって体が見えるか（siege。isSiegeBodyShown）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
  * - 同じ札で、前に出た部分に続く minions は「+」（intentMinionJoinText）でつなぐ（前の部分の群れに「+」・子の絵・子の数を続ける。子を持つ敵の札の並び）。
  *   札の先頭に出る minions は子の絵・子の数だけ。ほかの部分は新しい群れ（側）になる。
  * - 札の色は、札の先頭に出る部分が決める（attack は行動の種類の赤い札か、mark は印の種類の色（markLooks.js の markLookOf）、siege は撃つターンなら赤い札、ほかはふつうの札）。
@@ -135,7 +137,7 @@ const PART_BUILDERS = Object.freeze({
  * @param {string} typeId 敵の種類の識別子
  * @param {import('../rules/combatants.js').EnemyIntent} action 敵の予告
  * @param {number|null} countdown 攻撃までの残りフェーズ数（null なら数え下ろしを出さない）
- * @param {{ power: number, turnsLeft: number }|null} siege 攻城兵器の値（なければ null）
+ * @param {import('./siegeView.js').SiegeDrawValues|null} siege 攻城兵器の値（なければ null。体が見えないうちは札を出さない）
  * @returns {IntentCard[]} 左から並べる札
  */
 export function intentCardsOf(typeId, action, countdown, siege) {

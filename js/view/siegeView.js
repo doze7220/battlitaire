@@ -1,5 +1,5 @@
 /**
- * 責務: 攻城兵器の絵を戦闘の段に描く（足元を軸にした傾き・下へのずれ・濃さの見た目つき。敵の入りの横のずれも合わせる）と、城へ飛ぶ石を描く。
+ * 責務: 攻城兵器の絵を戦闘の段に描く（足元を軸にした傾き・下へのずれ・濃さの見た目つき。敵の入りの横のずれも合わせる）と、城へ飛ぶ石を描く。兵器の体が見えるかを判定する。
  * 状態は変えず、ルール層・anim は実行時に import しない。
  */
 
@@ -25,6 +25,17 @@ const STONE_LINE_WIDTH = 3;
  */
 
 /**
+ * 兵器の体が見えるか。`body` が null（見えて・ずれなし）か、`body.visible` が真なら真。
+ * 段取りの間（boardView.js の経路）は、兵器の絵・最上部のゲージ・予告の兵器の札がこの関数で出すかを決め、ほかで数え直さない。
+ * 攻防の演出中は、battleShowView.js が見えない兵器を null にして戦闘の段と最上部のゲージへ渡すので、そちらの見え方はこの関数では決まらない。
+ * @param {SiegeDrawValues} siege 描く兵器の値
+ * @returns {boolean} 体が見えるなら true
+ */
+export function isSiegeBodyShown(siege) {
+  return siege.body === null || siege.body.visible;
+}
+
+/**
  * 兵器の絵を描く。`siege` が null なら何もしない。`entrance` が null でなく見えないなら描かず、横のずれ（dx）があれば一緒にずらす。
  * 兵器が落ちて現れる（`siegeArrival.js`）まで、兵器の絵は描かない。
  * `body` が null は「見えて・ずれなし」。描くのは敵の種類の配置（`battleLayout.siegePlaces`）の絵で、足元を軸に tilt だけ傾け、dy だけ下げ、濃さ alpha で描く。
@@ -41,8 +52,8 @@ export function drawSiegeEngine(ctx, battleLayout, typeId, siege, entrance) {
   if (!Object.prototype.hasOwnProperty.call(battleLayout.siegePlaces, typeId)) {
     throw new Error(`siegeView: 兵器の配置の表に「${typeId}」の行がありません`);
   }
+  if (!isSiegeBodyShown(siege)) return;
   const body = siege.body;
-  if (body !== null && !body.visible) return;
   const rect = battleLayout.siegePlaces[typeId].rect;
   const dx = entrance !== null ? entrance.dx : 0;
   const dy = body !== null ? body.dy : 0;
