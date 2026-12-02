@@ -645,6 +645,7 @@ export class Game {
    * 決着しなければ段階は 'result'、決着したら 'over' になる（敵を倒しただけなら 'result'）。
    * 敵は入れ替えない（入れ替わりは次のフェーズの頭）。行動の `burn` があれば列の札を燃やして捨て札へ移す。
    * 攻防の計算と攻防の後の敵の状態（亡者の兵・持ち越す防御の溜め・攻城兵器・親子の HP など）は `enemyBattle.js` の `resolveEnemyBattle` に任せ、返った値を城・敵の状態に入れる。
+   * 最大の一撃の記録（`tallyBattle`）に渡す剣の量は、敵に当たりに行けた剣の量 `calc.strikingAttack`（受け止めで倒れた剣・空振りの剣を除く。ふつうの敵では放った剣の量と同じ）。
    * 敵を倒したときは、戦闘の記録からその敵の点を求めて結果の記録に足し（3択の段階の保存より前。乱数は呼ばない）、結果の `defeat.score` に載せる。負けた敵の分は入らない（城が落ちた攻防では足さない）。
    * @returns {BattleResult|null} 結果。攻防に入れなければ `null`
    */
@@ -652,11 +653,10 @@ export class Game {
     if (!this.canResolveBattle()) return null;
     const enemyAction = this.enemy.intent;
     const spec = enemySpecOf(this.config, this.enemy.typeId);
-    const attack = this.gauges.attack ?? 0;
     const { calc, enemy } = resolveEnemyBattle(this);
     this.castle.hp = calc.castleHp;
     Object.assign(this.enemy, enemy);
-    this.stats = tallyBattle(this.stats, calc.events, attack);
+    this.stats = tallyBattle(this.stats, calc.events, calc.strikingAttack);
     this.battleRecord = recordBattle(this.battleRecord, calc.events);
     let defeat = null;
     if (calc.enemyDefeated) {

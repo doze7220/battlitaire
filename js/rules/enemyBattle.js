@@ -10,6 +10,7 @@ import { battlePartsOf } from './enemyParts.js';
 import { raiseTroopsOf } from './enemyRaise.js';
 import { stockAfterBattle } from './enemyStock.js';
 import { siegeBattleInput, siegeAfterBattle } from './enemySiege.js';
+import { strikeOrderOf, isEvading } from './enemyStrike.js';
 
 /**
  * 1回の攻防の計算の結果と、攻防の後に `game.enemy` へ入れる値。
@@ -19,7 +20,8 @@ import { siegeBattleInput, siegeAfterBattle } from './enemySiege.js';
  */
 
 /**
- * 攻防の計算の入力のうち、仕組みごとの分の表。各行 `{ key, input }` の `key` は `BattleInput` の項目名、`input` は `(game, spec, intent) => 値`。
+ * 攻防の計算の入力のうち、仕組みごとの分の表（敵の状態・設定から作る入力）。各行 `{ key, input }` の `key` は `BattleInput` の項目名、`input` は `(game, spec, intent) => 値`。
+ * 予告の行動ごとに決まる行動の属性（`kind`・`amount`・`defense`・`strikeOrder`・`evade`）はこの表の行にせず、`resolveEnemyBattle` の `enemyAction` に入れる。
  * どの行も乱数を呼ばない。
  * 行: 1. `enemyParts`（親子の HP と当たる順。`battlePartsOf`）／2. `minions`（予告の子の数）／3. `split`（設定の `split`）／4. `raise`（亡者の自軍の兵。`raiseTroopsOf`）／5. `siege`（攻城兵器。`siegeBattleInput`）。
  * @type {ReadonlyArray<Readonly<{ key: string, input: (game: import('./Game.js').Game, spec: object, intent: import('./combatants.js').EnemyIntent) => unknown }>>}
@@ -56,7 +58,8 @@ const AFTER_BATTLE = Object.freeze([
 
 /**
  * 1回の攻防を計算する（条件 `canResolveBattle` は呼ぶ側が確かめる）。`game` は書き換えない。
- * 乱数は 燃やす枚数 → 燃やす列 → （計算の後）兵器の次の抽選 の順に呼ぶ。
+ * 乱数は 燃やす枚数 → 燃やす列 → （計算の後）兵器の次の抽選 の順に呼ぶ（当たる順・空振りは予告から引くだけで乱数を呼ばない）。
+ * 入力の `enemyAction` は予告の行動の属性（`kind`・`amount`・`defense`、当たる順 `strikeOrder`＝行動が持たなければ設定の既定、空振り `evade`）。敵の状態・設定から作る入力は `BATTLE_INPUTS` の表。
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
  * @returns {EnemyBattleOutcome} 計算の結果と、攻防の後に `game.enemy` へ入れる値（城の HP と札の燃やしの反映は呼ぶ側）
  */
@@ -68,7 +71,13 @@ export function resolveEnemyBattle(game) {
     attack: game.gauges.attack ?? 0,
     defense: game.gauges.defense ?? 0,
     heal: game.gauges.heal ?? 0,
-    enemyAction: { kind: intent.kind, amount: intent.amount, defense: intent.defense },
+    enemyAction: {
+      kind: intent.kind,
+      amount: intent.amount,
+      defense: intent.defense,
+      strikeOrder: strikeOrderOf(intent, game.config),
+      evade: isEvading(intent),
+    },
     castleHp: game.castle.hp,
     castleMaxHp: game.castle.maxHp,
     enemyHp: game.enemy.hp,
