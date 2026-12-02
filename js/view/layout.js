@@ -74,6 +74,13 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  */
 
 /**
+ * 山札の裏の札の重なりの形。
+ * @typedef {Object} DeckStackLayout
+ * @property {number} step 裏の札の重ねのずらし幅（表の札の上へ1枚ごとに上へずらす px）
+ * @property {number} maxCards 裏の札を重ねて描く最大の枚数（重なりの場所の高さ = step × maxCards）
+ */
+
+/**
  * 当たり判定の結果。
  * `index` は山札・手札の枠・列・放つボタンの番号。`cardIndex` は列のときだけ意味を持ち、
  * 当たった列のカードの番号（下から数える。どのカードにも当たらなければ null）。
@@ -179,7 +186,8 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {{ width: number, height: number }} screen 画面の大きさ
  * @property {{ battle: Rect, actionBar: Rect, solitaire: Rect }} sections 3つの領域（上から戦闘・行動のゲージの帯・ソリティア）
  * @property {{ w: number, h: number }} card カードの幅と高さ
- * @property {Rect[]} decks 山札の領域
+ * @property {Rect[]} decks 山札の表の札の矩形（選択枠・「捨てる」の帯・めくれ・飛ぶ札の始まり・精鋭の角・空き枠を出す。裏の札の重なりはこの上へ伸びる）
+ * @property {DeckStackLayout} deckStack 山札の裏の札の重なりの形（描く側はこの値だけを読む）
  * @property {Rect} discard 捨て札の領域
  * @property {ColumnLayout[]} columns 列の領域
  * @property {HandLayout} hand 控えの枠
@@ -187,7 +195,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {ActionGaugeLayout} actionGauge 行動のゲージの帯とブロックと帯の上のラベル
  * @property {BattleLayout} battle 最上段（戦闘）
  * @property {function(number, number): Rect[]} columnCardRects 列の番号と枚数から、下から順の各カードの矩形（長い列の詰めを含む）
- * @property {function(number, number, number[]=, number=): (Hit|null)} hitTest 座標（と列ごとのカードの枚数・手札の枠の数）から当たったものを返す
+ * @property {function(number, number, number[]=, number=): (Hit|null)} hitTest 座標（と列ごとのカードの枚数・手札の枠の数）から当たったものを返す（山札は表の札の矩形と重なりの場所を合わせた矩形で当たる）
  * @property {function(number, number): boolean} turnHitTest 座標が最上部の「TURN」の区画の押せる範囲（`topGauges.turnHit`。右端・下端は含まない）に入るか（`hitTest` には混ぜない）
  */
 
@@ -269,9 +277,11 @@ const CARD_ASPECT = 1.4;
 const SOLITAIRE_PAD_TOP = 16;
 /** ソリティアの段の下の余白 */
 const SOLITAIRE_PAD_BOTTOM = 12;
-/** カードの下の文字の行の高さ（「残り N」・手札の見出し） */
-const LABEL_LINE_H = 32;
-/** 上の行の文字の行と列の上端の間隔 */
+/** 山札の裏の札の重ねのずらし幅（表の札の上へ、1枚ごとに上へずらす量）。重なった札が表向きなら、左上の数字が少し見える程度の値。試遊で決め直す。 */
+const DECK_STACK_STEP = 16;
+/** 山札の裏の札を重ねて描く最大の枚数。重なりの場所の高さ（`DECK_STACK_STEP` × この枚数）を決める値。山札の札が増えても、重なりの場所はこの枚数分のままで、これより多く残っていてもこの枚数までしか描かない。試遊で決め直す。 */
+const DECK_STACK_MAX = 9;
+/** 上の行のカード（山札の表の札・捨て札・控え）の下端と列の上端の間隔 */
 const ROW_GAP_Y = 12;
 /** 放つボタンの高さ */
 const RELEASE_H = 80;
@@ -800,7 +810,12 @@ export function createLayout({ screen, deckCount, columnCount, actionBlockCount,
   const n = deckCount + 1 + HAND_ROW_SLOTS;
   const cardW = Math.floor((W - SIDE_MARGIN * 2 - ROW_GAP_X * (n - 1)) / n);
   const cardH = Math.round(cardW * CARD_ASPECT);
-  const rowY = sections.solitaire.y + SOLITAIRE_PAD_TOP;
+  /** 山札の裏の札の重なりの場所の上端（ソリティアの段の上の余白の下） */
+  const stackTop = sections.solitaire.y + SOLITAIRE_PAD_TOP;
+  /** 山札の裏の札の重なりの場所の高さ（`DECK_STACK_STEP` × `DECK_STACK_MAX`） */
+  const stackH = DECK_STACK_STEP * DECK_STACK_MAX;
+  /** 上の行（山札の表の札・捨て札・控えの場所）の上端（重なりの場所の下） */
+  const rowY = stackTop + stackH;
   /**
    * 上の行（山札・捨て札・手札の場所）の i 番目のカードの左端 x を返す。
    * @param {number} i 上の行での左からの番号
@@ -819,7 +834,11 @@ export function createLayout({ screen, deckCount, columnCount, actionBlockCount,
     slotsFor: (count) => handSlotRects(handArea, count),
   };
 
-  const columnTop = rowY + cardH + LABEL_LINE_H + ROW_GAP_Y;
+  /** 山札の当たりの矩形（表の札の矩形と、その上の重なりの場所を合わせたもの。山札が空でも同じ。`Layout` には返さない） */
+  const deckHits = decks.map((d) => ({ x: d.x, y: stackTop, w: cardW, h: stackH + cardH }));
+
+  /** 列の領域の上端（上の行のカードの下端から ROW_GAP_Y 下） */
+  const columnTop = rowY + cardH + ROW_GAP_Y;
   const releaseY = sections.solitaire.y + sections.solitaire.h - SOLITAIRE_PAD_BOTTOM - RELEASE_H;
   const areaH = releaseY - COLUMN_BOTTOM_GAP - columnTop;
   const step = COLUMN_STEP_DEFAULT;
@@ -848,6 +867,7 @@ export function createLayout({ screen, deckCount, columnCount, actionBlockCount,
 
   /**
    * 座標から当たったものを返す（放つボタン → 山札 → 手札の枠 → 列 の順）。
+   * 山札は、表の札の矩形とその上の重なりの場所（`DECK_STACK_MAX` 枚分。裏の札が描かれていない所を含む）を合わせた矩形で当たる（山札が空でも同じ）。
    * 手札の枠は後ろの番号（手前）から調べる（2枠以上で重なる所は手前の枠、奥の枠は手前に隠れていない所で当たる）。
    * @param {number} x x 座標
    * @param {number} y y 座標
@@ -859,8 +879,8 @@ export function createLayout({ screen, deckCount, columnCount, actionBlockCount,
     for (let i = 0; i < releaseButtons.length; i++) {
       if (inRect(releaseButtons[i], x, y)) return { kind: 'release', index: i };
     }
-    for (let i = 0; i < decks.length; i++) {
-      if (inRect(decks[i], x, y)) return { kind: 'deck', index: i };
+    for (let i = 0; i < deckHits.length; i++) {
+      if (inRect(deckHits[i], x, y)) return { kind: 'deck', index: i };
     }
     const handSlots = hand.slotsFor(handCount);
     for (let i = handSlots.length - 1; i >= 0; i--) {
@@ -891,7 +911,7 @@ export function createLayout({ screen, deckCount, columnCount, actionBlockCount,
     return inRect(battle.topGauges.turnHit, x, y);
   }
 
-  return { screen, sections, card: { w: cardW, h: cardH }, decks, discard, columns, hand, releaseButtons, actionGauge, battle, columnCardRects, hitTest, turnHitTest };
+  return { screen, sections, card: { w: cardW, h: cardH }, decks, deckStack: Object.freeze({ step: DECK_STACK_STEP, maxCards: DECK_STACK_MAX }), discard, columns, hand, releaseButtons, actionGauge, battle, columnCardRects, hitTest, turnHitTest };
 }
 
 /**

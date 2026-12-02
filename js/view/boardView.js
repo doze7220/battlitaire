@@ -132,7 +132,7 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
 
   const eliteStatus = game.eliteStatus();
   for (let d = 0; d < layout.decks.length; d++) {
-    drawDeck(ctx, layout.decks[d], game.visibleCards(d), game.hiddenCount(d), {
+    drawDeck(ctx, layout.decks[d], game.visibleCards(d), game.hiddenCount(d), layout.deckStack, {
       selected: ui.selectedDeck === d,
       discardMode: ui.discardMode && ui.selectedDeck === d,
       flip: anim.deckFlips.get(d) ?? null,
