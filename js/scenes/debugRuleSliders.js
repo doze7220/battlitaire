@@ -26,6 +26,7 @@ export const RULE_SLIDERS = Object.freeze({
   confuseTurns: Object.freeze({ min: 1, max: 6, step: 1 }),
   fortifyTurns: Object.freeze({ min: 1, max: 6, step: 1 }),
   fortifyCount: Object.freeze({ min: 1, max: 5, step: 1 }),
+  takeoffTurns: Object.freeze({ min: 1, max: 6, step: 1 }),
   burn: Object.freeze({ min: 0, max: 10, step: 1 }),
   siegeHp: Object.freeze({ min: 1, max: 60, step: 1 }),
   siegePower: Object.freeze({ min: 1, max: 60, step: 1 }),

@@ -22,6 +22,9 @@ import {
   fortifyAction,
   crouchAction,
   tackleAction,
+  takeoffAction,
+  swoopAction,
+  landedAction,
 } from './enemyActions.js';
 import { rollAmount } from './amountRoll.js';
 
@@ -192,6 +195,30 @@ const INTENT_TABLE = Object.freeze({
       return intent.kind === 'guard' ? 'fortify' : 'attack';
     },
   }),
+  // 飛び立ってから強襲（グリフォン）。「ふつう」は並びの数え方をそのまま残す（飛び立つ・強襲の続きの中なら戦闘の始まりと同じ数え方で始め直す）。
+  // 「飛び立つ」の次は強襲、「強襲」の次は隙。「隙」は次の飛び立つまでの間隔を引き直す（乱数の順は 量 → 間隔）
+  soar: Object.freeze({
+    ids: () => ['normal', 'takeoff', 'swoop', 'landed'],
+    plan: (behavior, id, random, unit, state) => {
+      if (id === 'normal') {
+        const inSequence = (state?.follow ?? null) !== null;
+        return {
+          action: steadyAttackAction(behavior, random, unit),
+          state: { untilTakeoff: inSequence ? null : (state?.untilTakeoff ?? null), follow: null },
+        };
+      }
+      if (id === 'takeoff') return { action: takeoffAction(), state: { untilTakeoff: 0, follow: 'swoop' } };
+      if (id === 'swoop') return { action: swoopAction(behavior, random, unit), state: { untilTakeoff: 0, follow: 'landed' } };
+      if (id === 'landed') {
+        const action = landedAction(behavior, random, unit);
+        const interval = rollAmount(behavior.takeoffInterval, random);
+        return { action, state: { untilTakeoff: interval, follow: null } };
+      }
+      throw new Error(`unknown intent id: ${id}`);
+    },
+    chosen: (behavior, intent) =>
+      intent.variant === 'takeoff' || intent.variant === 'swoop' || intent.variant === 'landed' ? intent.variant : 'normal',
+  }),
 });
 
 /**
@@ -224,7 +251,7 @@ export function intentChoiceIds(behavior, situation = null) {
  * @param {string} id 指定する行動の識別子
  * @param {() => number} random 0以上1未満を返す乱数の関数
  * @param {number} [unit] 1体のポイント（量の抽選の刻み。既定 1。1 では今と同じ値）
- * @param {object|null} [state] 今の決まりの状態（`confuse` の「攻撃と防御」と `hoard` の「防御を取る」「攻撃」だけが読む。ほかは無視する。既定 null）
+ * @param {object|null} [state] 今の決まりの状態（`confuse` の「攻撃と防御」・`hoard` の「防御を取る」「攻撃」・`soar` の「ふつう」だけが読む。ほかは無視する。既定 null）
  * @returns {{ action: import('./combatants.js').EnemyAction, state: object }} 行動と、決まりの状態
  * @throws {Error} 未知の種類、または表にない識別子のとき
  */
