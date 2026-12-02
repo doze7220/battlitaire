@@ -7,8 +7,8 @@
 const TITLE_BAR_H = 88;
 /** 窓の幅（内側の幅も同じ）。試遊で決め直す値。 @type {number} */
 const INNER_W = 640;
-/** 窓の内側の高さ。試遊で決め直す値。 @type {number} */
-const INNER_H = 608;
+/** 窓の内側（タイトルバーの下）の高さ。窓の全体（`TITLE_BAR_H` + この値）が画面の高さ（1280）の約 90% になる値。試遊で決め直す値。 @type {number} */
+const INNER_H = 1064;
 /** 左右の余白。試遊で決め直す値。 @type {number} */
 const MARGIN = 24;
 /** 部品の間。試遊で決め直す値。 @type {number} */
