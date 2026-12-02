@@ -5,7 +5,7 @@
 
 /**
  * 遊び方の絵の識別子の表。値は同じ名前の文字列。howToArt.js がこの表を import して絵の表のキーにする。
- * @type {Readonly<{ welcome: 'welcome', cards: 'cards', battle: 'battle', goblins: 'goblins', giant: 'giant', dragon: 'dragon' }>}
+ * @type {Readonly<{ welcome: 'welcome', cards: 'cards', battle: 'battle', goblins: 'goblins', giant: 'giant', firedrake: 'firedrake' }>}
  */
 export const HOW_TO_ART_IDS = Object.freeze({
   welcome: 'welcome',
@@ -13,7 +13,7 @@ export const HOW_TO_ART_IDS = Object.freeze({
   battle: 'battle',
   goblins: 'goblins',
   giant: 'giant',
-  dragon: 'dragon',
+  firedrake: 'firedrake',
 });
 
 /**
@@ -101,8 +101,8 @@ export const HOW_TO_PAGES = Object.freeze([
         ]),
       }),
       Object.freeze({
-        art: HOW_TO_ART_IDS.dragon,
-        name: 'ドラゴン',
+        art: HOW_TO_ART_IDS.firedrake,
+        name: 'ファイアドレイク',
         paragraphs: Object.freeze([
           '強敵！全力で|立ち向かえ！{key:ブレス}は|積んだ|カードを|燃やすぞ！',
         ]),

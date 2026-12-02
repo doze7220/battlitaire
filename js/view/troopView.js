@@ -41,7 +41,7 @@ const AUTO_FILL_RATIO = 0.84;
 /**
  * 兵の種類 → 見た目の表。自軍は白い丸に剣・盾・ハンマー、敵の側（enemy・enemyGuard・goblin＝HP の群れ）は群れの敵の絵（持ち物なし。既定はゴブリンの緑の丸。敵の種類ごとの絵は見え方の `horde.skin` から作る hordeSkins.js）、
  * minion・minionBorn は子を持つ敵の子（待っている・襲う子と、その攻防で生まれた子。敵の種類ごとの絵は見え方の `minion.skin` から作る minionSkins.js）、
- * shield はシールドを張る絵の敵（巨人・ドラゴン・スライム）のシールド（盾の絵）、flame はブレスの炎（炎の絵）。
+ * shield はシールドを張る絵の敵（巨人・ファイアドレイク・スライム）のシールド（盾の絵）、flame はブレスの炎（炎の絵）。
  * @type {Readonly<Object<string, TroopLook>>}
  */
 const TROOP_LOOKS = Object.freeze({

@@ -46,7 +46,7 @@
  * @property {number} siegeBreakSink 攻城兵器が崩れて消えるときの、沈む量（px）。試遊で決め直す。
  * @property {number} siegeShotMs 攻城兵器の石が城へ飛ぶ時間（ms）。試遊で決め直す。
  * @property {number} siegeShotArcH 攻城兵器の石の弧の高さ（px。真ん中で直線より上へ持ち上がる量）。試遊で決め直す。
- * @property {number} enterMs 敵の側の兵（群れの敵の兵・炎）が画面の外・ドラゴンの口から陣地の家まで動く時間（ms。前から出る遅れは別。その敵の `show.pace.moveScale`（`enemyShows.js` の `enemyPace`）を掛ける）。試遊で決め直す。
+ * @property {number} enterMs 敵の側の兵（群れの敵の兵・炎）が画面の外・ファイアドレイクの口から陣地の家まで動く時間（ms。前から出る遅れは別。その敵の `show.pace.moveScale`（`enemyShows.js` の `enemyPace`）を掛ける）。試遊で決め直す。
  * @property {number} strikeStaggerMs 飛ぶもののない打撃で、防御の兵・城に1つずつ当たる間隔の上限（ms）。試遊で決め直す。
  * @property {number} strikeStaggerMaxMs 打撃の間隔の広がり全体の上限（ms）。試遊で決め直す。
  * @property {number} hitStaggerMs 攻撃の兵が敵（群れ・絵・シールド）に1体ずつ当たる間隔の上限（ms）。試遊で決め直す。

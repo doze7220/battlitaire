@@ -126,13 +126,13 @@
  */
 
 /**
- * ドラゴンの爪の攻撃の設定。
+ * ファイアドレイクの爪の攻撃の設定。
  * @typedef {Object} ClawSpec
  * @property {Readonly<AmountRangeSpec>} range 爪の攻撃力の幅。
  */
 
 /**
- * ドラゴンのブレスの攻撃の設定。
+ * ファイアドレイクのブレスの攻撃の設定。
  * @typedef {Object} BreathSpec
  * @property {Readonly<AmountRangeSpec>} range ブレスの攻撃力の幅。
  * @property {Readonly<BurnSpec>} burn ブレスで燃やす札の枚数の範囲。
@@ -476,17 +476,17 @@ export const RULES = Object.freeze({
         fuse: Object.freeze({ min: 2, max: 3 }),
       }),
     }),
-    dragon: Object.freeze({
-      name: 'ドラゴン',
+    firedrake: Object.freeze({
+      name: 'ファイアドレイク',
       star: 3,
-      maxHp: 90,
-      defense: Object.freeze({ chance: 0.75, range: Object.freeze({ min: 3, max: 7 }) }),
+      maxHp: 60,
+      defense: Object.freeze({ chance: 0.75, range: Object.freeze({ min: 2, max: 5 }) }),
       behavior: Object.freeze({
         type: 'inhale',
-        claw: Object.freeze({ range: Object.freeze({ min: 4, max: 6 }) }),
+        claw: Object.freeze({ range: Object.freeze({ min: 3, max: 5 }) }),
         breath: Object.freeze({
-          range: Object.freeze({ min: 10, max: 13 }),
-          burn: Object.freeze({ min: 4, max: 6 }),
+          range: Object.freeze({ min: 8, max: 10 }),
+          burn: Object.freeze({ min: 3, max: 5 }),
         }),
         inhaleChance: 0.3,
       }),
@@ -496,7 +496,7 @@ export const RULES = Object.freeze({
     base: 1,
     baseOrder: 'motion',
     draws: Object.freeze([
-      Object.freeze({ star: 3, risePercent: 8, resetBy: Object.freeze([3]), first: 'dragon', order: 'bag' }),
+      Object.freeze({ star: 3, risePercent: 8, resetBy: Object.freeze([3]), first: 'firedrake', order: 'bag' }),
       Object.freeze({ star: 2, risePercent: 30, resetBy: Object.freeze([3, 2]), first: 'giant', order: 'bag' }),
     ]),
   }),

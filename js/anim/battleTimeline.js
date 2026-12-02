@@ -339,7 +339,7 @@ function addBurn(state, step, t) {
 }
 
 /**
- * ための段（巨人の振りかぶり・ドラゴンの吸い込み）。長さ `BATTLE_ANIM.chargeMs` を返すだけで、きっかけの時刻はない。
+ * ための段（巨人の振りかぶり・ファイアドレイクの吸い込み）。長さ `BATTLE_ANIM.chargeMs` を返すだけで、きっかけの時刻はない。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）

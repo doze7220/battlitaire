@@ -263,14 +263,14 @@ function drawGiant(ctx, rect) {
 }
 
 /**
- * 4ページ目: ドラゴン。
+ * 4ページ目: ファイアドレイク。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').Rect} rect 段の左の絵の区画
  * @returns {void}
  */
-function drawDragon(ctx, rect) {
+function drawFiredrake(ctx, rect) {
   ctx.save();
-  drawSpriteFit(ctx, SPRITE_IDS.dragon, rowBox(rect));
+  drawSpriteFit(ctx, SPRITE_IDS.firedrake, rowBox(rect));
   ctx.restore();
 }
 
@@ -284,7 +284,7 @@ const ART_DRAWERS = Object.freeze({
   [HOW_TO_ART_IDS.battle]: drawBattle,
   [HOW_TO_ART_IDS.goblins]: drawGoblins,
   [HOW_TO_ART_IDS.giant]: drawGiant,
-  [HOW_TO_ART_IDS.dragon]: drawDragon,
+  [HOW_TO_ART_IDS.firedrake]: drawFiredrake,
 });
 
 /**

@@ -126,7 +126,7 @@ function variantKey(variant) {
 }
 
 /**
- * 敵の攻撃が大きな一撃かを返す（ドラゴンの爪のように表にない中の種類は false）。
+ * 敵の攻撃が大きな一撃かを返す（ファイアドレイクの爪のように表にない中の種類は false）。
  * @param {string} typeId 敵の種類の識別子
  * @param {string|undefined} variant 予告の行動の中の種類（なければ既定）
  * @returns {boolean} 大きな一撃なら true

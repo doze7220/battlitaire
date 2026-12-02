@@ -518,7 +518,7 @@ function createBattleLayout(width, coinBlockCount) {
     countdownDy: intentBadgeH + intentCountdown.gapY + intentCountdown.lineH / 2,
     countdownMaxW: intentCountdown.maxW,
   };
-  /** 予告の札の上端の y（札の下端を人数の表示の枠の下端にそろえる。絵の敵のうち gap が null の敵（巨人・ドラゴン）と群れの敵では同じ高さ。gap を持つ背の低い絵の敵は絵の上端から決める） */
+  /** 予告の札の上端の y（札の下端を人数の表示の枠の下端にそろえる。絵の敵のうち gap が null の敵（巨人・ファイアドレイク）と群れの敵では同じ高さ。gap を持つ背の低い絵の敵は絵の上端から決める） */
   const intentTop = counterBox.y + counterBox.h - intentBadge.h;
   const enemyFigures = createEnemyFigures({
     groundY,

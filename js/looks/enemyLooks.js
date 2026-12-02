@@ -14,7 +14,7 @@ import { mushroomLook } from './enemies/mushroom.js';
 import { giantLook } from './enemies/giant.js';
 import { golemLook } from './enemies/golem.js';
 import { necromancerLook } from './enemies/necromancer.js';
-import { dragonLook } from './enemies/dragon.js';
+import { firedrakeLook } from './enemies/firedrake.js';
 
 /**
  * 絵で描く敵の絵の設定（絵・高さ・持ち上げ・シールド・当たる位置・口・予告の札・シールドの印・縮み）。
@@ -152,5 +152,5 @@ export const ENEMY_LOOKS = Object.freeze({
   giant: giantLook,
   golem: golemLook,
   necromancer: necromancerLook,
-  dragon: dragonLook,
+  firedrake: firedrakeLook,
 });

@@ -1,15 +1,15 @@
 /**
- * 責務: ドラゴン（dragon）1種の見え方の値（絵・口の位置・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
+ * 責務: ファイアドレイク（firedrake）1種の見え方の値（絵・口の位置・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
  * 何も import しない。
  */
 
 /**
- * ドラゴンの見え方（絵の敵。爪は打撃、ブレス `breath` は口から炎を出す）。
+ * ファイアドレイクの見え方（絵の敵。爪は打撃、ブレス `breath` は口から炎を出す）。
  * @type {import('../enemyLooks.js').EnemyLook}
  */
-export const dragonLook = Object.freeze({
+export const firedrakeLook = Object.freeze({
   figure: Object.freeze({
-    sprite: 'dragon',
+    sprite: 'firedrake',
     height: 200,
     lift: 0,
     shield: Object.freeze({ cx: 0.47, cy: 0.49, w: 0.6, h: 0.3 }),
