@@ -1,0 +1,176 @@
+/**
+ * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろしから、並べる札の列（札ごとの色・中身の並び・札の下の文字）を組み立てる。
+ * 描かず文字の幅も測らない。状態は変えず、ルール層・anim は import しない。
+ */
+
+import { intentAmountText, intentBadgeLabel, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
+import { intentParts } from './intentParts.js';
+import { markLookOf } from './markLooks.js';
+import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
+import { INTENT_LOOKS } from '../looks/intentLooks.js';
+
+/**
+ * 札の中身の1つ。絵か文字。
+ * 絵の draw は 'intent'（予告の絵。id は INTENT_IDS の値の文字）・'sprite'（スプライト。id は SPRITE_IDS の値の文字）・'mark'（列の印の絵。id は印の種類）。
+ * id が null なら「？」を出す。文字の style は 'amount'（量の数字）・'name'（印の名前）・'label'（量の代わりの文字）・'gain'（溜めの「+量」）。
+ * @typedef {{ type: 'icon', draw: 'intent'|'sprite'|'mark', id: string|null } | { type: 'text', text: string, style: 'amount'|'name'|'label'|'gain' }} IntentPiece
+ */
+
+/**
+ * 札の下の文字。align が 'center' は札の中央、'right' は札の右端に右詰め。now が真なら赤い札の数字の色で出す。
+ * @typedef {{ text: string, align: 'center'|'right', now: boolean }} IntentNote
+ */
+
+/**
+ * 並べる札1枚。
+ * @typedef {Object} IntentCard
+ * @property {import('../looks/intentLooks.js').IntentTone} tone 札の色
+ * @property {IntentPiece[][]} groups 中身の並び。群れ（側）どうしの間は sideGap、群れの中の物どうしの間は gap
+ * @property {IntentNote[]} notes 札の下の文字（数え下ろし・「発動まで」）
+ */
+
+/**
+ * 部分の組み立ての結果。tone は札の色、group は中身の群れ、note は札の下の文字（なければ null）、join は前に出た部分の群れに続けるか。
+ * @typedef {{ tone: import('../looks/intentLooks.js').IntentTone, group: IntentPiece[], note: IntentNote|null, join: boolean }} IntentPartResult
+ */
+
+/**
+ * 部分の組み立ての材料。
+ * @typedef {Object} IntentBuildContext
+ * @property {import('../rules/combatants.js').EnemyIntent} action 予告
+ * @property {ReturnType<typeof intentParts>} parts 出す側の判定
+ * @property {import('../looks/enemyLooks.js').EnemyLook} look 敵の見え方
+ * @property {Readonly<{ icon: string, emphasis: boolean }>|null} actionLook 行動の種類の見た目（表にないときは null）
+ * @property {{ power: number, turnsLeft: number }|null} siege 攻城兵器の値
+ */
+
+/**
+ * 絵の物を作る。
+ * @param {'intent'|'sprite'|'mark'} draw 絵の描き方
+ * @param {string|null} id 絵の識別子（null は「？」）
+ * @returns {IntentPiece} 絵
+ */
+function icon(draw, id) {
+  return { type: 'icon', draw, id };
+}
+
+/**
+ * 文字の物を作る。
+ * @param {string} str 出す文字
+ * @param {'amount'|'name'|'label'|'gain'} style 文字の見た目
+ * @returns {IntentPiece} 文字
+ */
+function text(str, style) {
+  return { type: 'text', text: str, style };
+}
+
+/**
+ * 部分の名前 → 組み立てる関数の表。出ないときは null を返す。
+ * 部分の名前を足すときは、ここに1行と js/looks/enemyLooks.js の IntentPartName に1つ。
+ * @type {Readonly<Record<string, function(IntentBuildContext): IntentPartResult|null>>}
+ */
+const PART_BUILDERS = Object.freeze({
+  /** 攻撃の側。絵と量、量のない行動は量の代わりの文字。行動の種類が赤い札の種類なら赤い札。 */
+  attack: ({ action, parts, actionLook }) => {
+    if (!parts.attack) return null;
+    const group = [icon('intent', actionLook !== null ? actionLook.icon : null)];
+    const amount = intentAmountText(action);
+    if (amount !== null) {
+      group.push(text(amount, 'amount'));
+    } else {
+      const label = intentBadgeLabel(action);
+      if (label !== null) group.push(text(label, 'label'));
+    }
+    const emphasized = actionLook !== null && actionLook.emphasis;
+    return { tone: emphasized ? INTENT_LOOKS.tones.emphasis : INTENT_LOOKS.tones.plain, group, note: null, join: false };
+  },
+  /** 防御の側。防御の絵と量、溜めの「+量」。 */
+  defense: ({ action, parts }) => {
+    if (!parts.defense) return null;
+    const group = [icon('intent', INTENT_LOOKS.defenseIcon), text(intentDefenseText(action), 'amount')];
+    if (parts.gain) group.push(text(intentStockGainText(action), 'gain'));
+    return { tone: INTENT_LOOKS.tones.plain, group, note: null, join: false };
+  },
+  /** 子の数。敵の見え方の子の絵（なければ「？」）と数。前に出た部分があれば「+」でつなぐ。 */
+  minions: ({ action, parts, look }) => {
+    if (!parts.minions) return null;
+    const group = [icon('sprite', look.minion !== null ? look.minion.skin.body : null), text(intentMinionText(action), 'amount')];
+    return { tone: INTENT_LOOKS.tones.plain, group, note: null, join: true };
+  },
+  /** 列の印。印の種類の色の札（表にない印はふつうの札）、印の絵と名前。 */
+  mark: ({ action, parts }) => {
+    if (!parts.mark) return null;
+    const kind = action.mark.kind;
+    const markLook = markLookOf(kind);
+    const base = INTENT_LOOKS.tones.plain;
+    const tone = markLook !== null
+      ? { fill: markLook.badgeFill, stroke: markLook.badgeStroke, strokeWidth: base.strokeWidth, textColor: base.textColor }
+      : base;
+    return { tone, group: [icon('mark', kind), text(markLabelText(kind), 'name')], note: null, join: false };
+  },
+  /** 攻城兵器。兵器の絵（敵の見え方の兵器の絵。なければ「？」）と威力。撃つターンは赤い札。札の下の右端に「発動まで」の文字。 */
+  siege: ({ look, siege }) => {
+    if (siege === null) return null;
+    const fires = siege.turnsLeft === 0;
+    return {
+      tone: fires ? INTENT_LOOKS.tones.emphasis : INTENT_LOOKS.tones.plain,
+      group: [icon('sprite', look.siege !== null ? look.siege.sprite : null), text(siegePowerText(siege.power), 'amount')],
+      note: { text: siegeFuseText(siege.turnsLeft), align: 'right', now: fires },
+      join: false,
+    };
+  },
+});
+
+/**
+ * 予告と敵の札の定義から、左から並べる札の列を組み立てる。引数は書き換えず、毎回新しい配列を返す。描かず、文字の幅も測らない。
+ * 定義（EnemyLook.intent.cards）の読み方:
+ * - 部分を出すかどうかは intentParts の判定（attack・defense・minions・mark）と兵器の値があるか（siege）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
+ * - 同じ札で、前に出た部分に続く minions は「+」（intentMinionJoinText）でつなぐ（前の部分の群れに「+」・子の絵・子の数を続ける。子を持つ敵の札の並び）。
+ *   札の先頭に出る minions は子の絵・子の数だけ。ほかの部分は新しい群れ（側）になる。
+ * - 札の色は、札の先頭に出る部分が決める（attack は行動の種類の赤い札か、mark は印の種類の色（markLooks.js の markLookOf）、siege は撃つターンなら赤い札、ほかはふつうの札）。
+ *   amount・name の文字の色は札の色に従う。
+ * - 数え下ろし（countdown が null でない）は、先頭の札の下の中央（先頭の札の notes の最後）。
+ * 敵の種類の識別子や子を持つ敵かでは分岐せず、敵ごとの違いは敵の見え方から、行動の種類ごとの違いは INTENT_LOOKS.actions から引く。
+ * ENEMY_LOOKS にない敵の種類と、未知の部分の名前は Error。
+ * @param {string} typeId 敵の種類の識別子
+ * @param {import('../rules/combatants.js').EnemyIntent} action 敵の予告
+ * @param {number|null} countdown 攻撃までの残りフェーズ数（null なら数え下ろしを出さない）
+ * @param {{ power: number, turnsLeft: number }|null} siege 攻城兵器の値（なければ null）
+ * @returns {IntentCard[]} 左から並べる札
+ */
+export function intentCardsOf(typeId, action, countdown, siege) {
+  if (!Object.prototype.hasOwnProperty.call(ENEMY_LOOKS, typeId)) {
+    throw new Error(`intentCards: 見え方のない敵の種類 ${typeId}`);
+  }
+  const look = ENEMY_LOOKS[typeId];
+  const iconKey = typeof action.variant === 'string' ? action.variant : action.kind;
+  const actionLook = Object.prototype.hasOwnProperty.call(INTENT_LOOKS.actions, iconKey) ? INTENT_LOOKS.actions[iconKey] : null;
+  const source = { action, parts: intentParts(action), look, actionLook, siege };
+  /** @type {IntentCard[]} */
+  const cards = [];
+  for (const names of look.intent.cards) {
+    /** @type {IntentCard|null} */
+    let card = null;
+    for (const name of names) {
+      if (!Object.prototype.hasOwnProperty.call(PART_BUILDERS, name)) {
+        throw new Error(`intentCards: 未知の予告の札の部分 ${name}`);
+      }
+      const built = PART_BUILDERS[name](source);
+      if (built === null) continue;
+      if (card === null) {
+        card = { tone: built.tone, groups: [built.group], notes: [] };
+      } else if (built.join && card.groups.length > 0) {
+        const last = card.groups[card.groups.length - 1];
+        last.push(text(intentMinionJoinText(), 'amount'), ...built.group);
+      } else {
+        card.groups.push(built.group);
+      }
+      if (built.note !== null) card.notes.push(built.note);
+    }
+    if (card !== null) cards.push(card);
+  }
+  if (countdown !== null && cards.length > 0) {
+    cards[0].notes.push({ text: countdownText(countdown), align: 'center', now: false });
+  }
+  return cards;
+}
