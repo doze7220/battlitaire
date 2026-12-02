@@ -31,6 +31,7 @@ export const ogresLook = Object.freeze({
     hordeCharge: false,
     pace: Object.freeze({ moveScale: 1.5, stopScale: 2 }),
     dash: null,
+    flight: null,
   }),
   intent: Object.freeze({
     cards: Object.freeze([

@@ -34,6 +34,7 @@ export const golemLook = Object.freeze({
     // この値は絵の敵のゴーレムではヒットストップが2倍になるだけ。`moveScale` は敵の側の兵が出る・進む動きの長さに効き、絵の敵には効かない。
     pace: Object.freeze({ moveScale: 1.5, stopScale: 2 }),
     dash: Object.freeze({ goMs: 450, backMs: 650, advanceMs: 220, hops: 0, backHops: 0, advanceHops: 0, hopHeight: 0, power: 2.4 }),
+    flight: null,
   }),
   intent: Object.freeze({
     cards: Object.freeze([

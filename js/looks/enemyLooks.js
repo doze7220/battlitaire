@@ -15,6 +15,7 @@ import { giantLook } from './enemies/giant.js';
 import { golemLook } from './enemies/golem.js';
 import { necromancerLook } from './enemies/necromancer.js';
 import { firedrakeLook } from './enemies/firedrake.js';
+import { griffonLook } from './enemies/griffon.js';
 
 /**
  * 絵で描く敵の絵の設定（絵・高さ・持ち上げ・シールド・当たる位置・口・予告の札・シールドの印・縮み）。
@@ -90,7 +91,7 @@ import { firedrakeLook } from './enemies/firedrake.js';
  * @typedef {Object} DashLook
  * @property {number} goMs 最初の行き（絵が元の位置から行き先まで動く）の時間（ms）
  * @property {number} backMs 戻り（絵が元の位置へ戻る）の時間（ms）
- * @property {number} advanceMs 2本目の行き（防御の兵の前から城の前まで詰める）の時間（ms）
+ * @property {number} advanceMs 2本目からの行き（次の的（修理の兵・剣の兵・盾の兵・城）の前へ詰める）の時間（ms）
  * @property {number} hops 最初の行きの跳ねの回数（0 なら跳ねない）
  * @property {number} backHops 戻りの跳ねの回数
  * @property {number} advanceHops 2本目の行きの跳ねの回数
@@ -99,8 +100,18 @@ import { firedrakeLook } from './enemies/firedrake.js';
  */
 
 /**
- * 敵の攻防の見せ方。`attacks` の値は `js/anim/enemyShows.js` の `ATTACK_SHOWS` の名前（`march`・`flames`・`strike`・`dash`）。
- * `dash` を使う敵は `dash` に駆け寄りの値を持つ。
+ * 飛ぶ敵の飛び方の値（`show.flight`。上がる高さ・時間。時間の単位はミリ秒。試遊で決め直す）。
+ * @typedef {Object} FlightLook
+ * @property {number} riseHeight 強襲の前に飛び上がる高さ（px）
+ * @property {number} riseMs 強襲の前に飛び上がる時間（ms）
+ * @property {number} leaveHeight 飛び立つで段の上へ消えるまで上がる高さ（px。地面から段の上端まで 335px より大きくする）
+ * @property {number} leaveMs 段の上へ消えるまでの時間（ms）
+ * @property {number} landMs 飛び立つの終わりに元の位置へ舞い戻る時間（ms）
+ */
+
+/**
+ * 敵の攻防の見せ方。`attacks` の値は `js/anim/enemyShows.js` の `ATTACK_SHOWS` の名前（`march`・`flames`・`strike`・`dash`・`swoop`）。
+ * 駆け寄る見せ方（`ATTACK_SHOWS` で `dashes` が真の見せ方。今は `dash`・`swoop`）を使う敵は `dash` に駆け寄りの値を持つ。
  * @typedef {Object} ShowLook
  * @property {'horde'|'figure'|'brood'} body 体の見せ方（`horde`＝HP の群れ／`figure`＝絵／`brood`＝絵と群れの両方）
  * @property {Readonly<Record<string, string>>} attacks 行動の中の種類（`variant`）→ 攻撃の見せ方の名前（`default` は既定）
@@ -110,13 +121,15 @@ import { firedrakeLook } from './enemies/firedrake.js';
  * @property {boolean} swordsReturn 真なら絵の本体に当たった剣は落ちず、当たる位置の手前で止まり、すべての段の後に使われなかった兵と一緒に城へ帰る（`troopRoster.js` の `chargePoints` の `keep` に渡る。群れの体の当たりには効かない）
  * @property {boolean} hordeCharge 群れの体が、ための段の間にための姿勢（反って膨らむ）を見せるか（並んでいる群れの体の全員が見せる。`troopSwarm.js` の `applyChargePose` を参照。狼の群れだけ真）
  * @property {PaceLook} pace 動きの速さと止めの長さ
- * @property {DashLook|null} dash 駆け寄りの値（`attacks` に `dash` を使う敵だけ。ほかは null）
+ * @property {DashLook|null} dash 駆け寄りの値（駆け寄る見せ方（`ATTACK_SHOWS` で `dashes` が真の見せ方。今は `dash`・`swoop`）を使う敵だけ。ほかは null）
+ * @property {FlightLook|null} flight 飛び方の値（必須。飛ぶ見せ方（強襲 `swoop`・空振りの行動）を使う敵だけ値、ほかは null）
  */
 
 /**
  * 予告の札の部分の名前。`attack`＝攻撃の側（絵と量。量のない行動は量の代わりの文字）、`defense`＝防御の側（防御の絵と量。溜めの「+量」はここに添える）、
+ * `strikeOrder`＝攻撃が城より前に受け止められる当たる順（修理・剣などの小さな絵。予告の `strikeOrder` がある行動だけ）、
  * `minions`＝子の数（子の絵と数）、`mark`＝列の印、`siege`＝攻城兵器（兵器の絵と威力。札の下の右端に「発動まで」の文字）。
- * @typedef {'attack'|'defense'|'minions'|'mark'|'siege'} IntentPartName
+ * @typedef {'attack'|'defense'|'strikeOrder'|'minions'|'mark'|'siege'} IntentPartName
  */
 
 /**
@@ -153,4 +166,5 @@ export const ENEMY_LOOKS = Object.freeze({
   golem: golemLook,
   necromancer: necromancerLook,
   firedrake: firedrakeLook,
+  griffon: griffonLook,
 });

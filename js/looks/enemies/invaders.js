@@ -38,6 +38,7 @@ export const invadersLook = Object.freeze({
     hordeCharge: false,
     pace: Object.freeze({ moveScale: 1, stopScale: 1 }),
     dash: null,
+    flight: null,
   }),
   intent: Object.freeze({
     cards: Object.freeze([
