@@ -1,4 +1,4 @@
-/** ルールの調整値（スート・数字の範囲・数字の一周・列の数・控えの枠の数・行動回数・束の補正（足す量）の係数、城の数値、敵の種類ごとの数値（名前・最大 HP・1体のポイント（任意）・防御（張る確率と量の幅）・行動の決まり（毎ターン攻撃と防御・毎ターン攻撃だけ（防御しない）・周期の攻撃・吸い込んでからのブレス（爪・ブレス・燃やす札の枚数・吸い込む確率）・溜めてからの大攻撃・攻撃か防御のどちらか・混乱の周期（強い攻撃か厚い守り・列の印）・親と子（猪の親子。子の攻撃・守る・突進・怒りを溜める・大突進）・防御を溜めて体当たり（ゴーレム。防御を取る量・間隔・回数）。ターンをまたいで防御を持ち越す敵は `carryDefense: true`。親と子の HP の分け方と当たる順 `brood`・分裂（子が生まれる割合）`split`・並びの組の鍵 `motion`・死んだ自軍の兵を亡者（子）にする `raise`・攻城兵器（侵略軍。兵器の HP・威力・最初の兵器のターン・次の兵器までのターン・撃つまでのターン）`siege` も敵の設定に持つ）と攻撃・防御の量の幅）、敵の★とステージの★の抽選の決まり（上がる量・戻る★・最初の1体）、ステージごとの敵の加算量（章ごと）、力こぶの換算、激昂（長引いた戦闘で敵の攻撃が上がる倍率）、4スートそろいの加算量、3択の強化の枠・候補の数・城の修理の割合・強化の種類ごとの設定（城・カード・特別の強化）、点の項目の設定）を1か所に集める設定ファイル。 */
+/** ルールの調整値（スート・数字の範囲・数字の一周・列の数・控えの枠の数・行動回数・束の補正（足す量）の係数、城の数値、敵の種類ごとの数値（名前・最大 HP・1体のポイント（任意）・防御（張る確率と量の幅）・行動の決まり（毎ターン攻撃と防御・毎ターン攻撃だけ（防御しない）・周期の攻撃・吸い込んでからのブレス（爪・ブレス・燃やす札の枚数・吸い込む確率）・溜めてからの大攻撃・攻撃か防御のどちらか・混乱の周期（強い攻撃か厚い守り・列の印）・親と子（猪の親子。子の攻撃・守る・突進・怒りを溜める・大突進）・防御を溜めて体当たり（ゴーレム。防御を取る量・間隔・回数）・飛び立ってから強襲（グリフォン。ふつう・隙の攻撃の量・強襲の量と当たる順・最初の飛び立つのターン・次の飛び立つまでのターン）。ターンをまたいで防御を持ち越す敵は `carryDefense: true`。親と子の HP の分け方と当たる順 `brood`・分裂（子が生まれる割合）`split`・並びの組の鍵 `motion`・死んだ自軍の兵を亡者（子）にする `raise`・攻城兵器（侵略軍。兵器の HP・威力・最初の兵器のターン・次の兵器までのターン・撃つまでのターン）`siege` も敵の設定に持つ）と攻撃・防御の量の幅）、敵の★とステージの★の抽選の決まり（上がる量・戻る★・最初の1体）、ステージごとの敵の加算量（章ごと）、力こぶの換算、激昂（長引いた戦闘で敵の攻撃が上がる倍率）、4スートそろいの加算量、3択の強化の枠・候補の数・城の修理の割合・強化の種類ごとの設定（城・カード・特別の強化）、点の項目の設定）を1か所に集める設定ファイル。 */
 /**
  * 足すときに書き足す所（敵の種類）:
  * 敵の種類は識別子で引く表に1行ずつ足す（敵の種類の識別子で分岐する if は書かない）。
@@ -66,6 +66,11 @@
  *   - 見え方は `siege`（絵・中心 x・高さ・当たる位置・石の出る位置・予告の札を下げる量 `intentDy`。`null` なのに兵器を持つ敵を描くと Error）。群れの敵なら `horde.place` で兵器の場所を空けるように群れの範囲と陣地を決める。`show` はふつうの敵と同じ（兵器の撃つ段は `js/anim/enemyShows.js` の `SIEGE_SHOW` で全敵共通）。
  *   - 音: `js/scenes/soundCues.js` の `BATTLE_CUE_SE`（`siegeHit`・`siegeFire`）は全敵共通で、敵ごとの行は要らない。
  *   - 中断データ: 兵器の状態 `siege` の形の確かめは `enemySiege.js` の `isSiegeShape`。兵器を持つ敵を足すだけでは `SUSPEND_VERSION` は上げない。
+ * - 敵の攻撃が当たる順（城より前に受け止める自軍のゲージの並び）・空振りを持つ行動を足すとき（例は `enemies` の `griffon` の行。行動の決まりが新しいときは上のルール層の行に従う）:
+ *   - 当たる順は行動の形の `strikeOrder`（行動を作る関数が設定から写す。`js/rules/enemyActions.js` の `swoopAction` の要領）。持たない行動は `RULES.strikeOrder` の並びで当たる。空振り（このターンは自軍の剣が当たらない）は行動の形の `evade: true`（`takeoffAction` の要領）。
+ *   - 攻防の計算（`js/rules/battle.js`）・入力（`js/rules/enemyBattle.js`）・中断データ（`js/rules/suspendData.js`）は書き足さない（使う行動を足すだけでは `SUSPEND_VERSION` は上げない）。並び [盾] 以外で子・亡者を持つ敵に使うときの見直しは、上のルール層の「攻防への新しい入力」の行の括弧書きを参照。
+ *   - 予告の札は見え方の `intent.cards` に部分 `strikeOrder` を書く（始まりの文字の当たる順・空振りの文字は予告の項目から自動で付く）。
+ *   - 演出は、盾以外の受け止めは段 `strikeIntercept`（打撃）、空振りの行動のターンは飛び去る・舞い戻る（見え方の `show.flight` が要る）、急降下は見せ方 `swoop`（`show.dash` と `show.flight`）。
  * - 列に印を付ける敵を足すときは、`js/rules/columnMarks.js` の先頭の「足すときに書き足す所（列の印の種類）」を参照。
  */
 /**
@@ -490,7 +495,7 @@ export const RULES = Object.freeze({
     }),
     firedrake: Object.freeze({
       name: 'ファイアドレイク',
-      star: 3,
+      star: 2,
       maxHp: 60,
       defense: Object.freeze({ chance: 0.75, range: Object.freeze({ min: 2, max: 5 }) }),
       behavior: Object.freeze({
@@ -503,12 +508,29 @@ export const RULES = Object.freeze({
         inhaleChance: 0.3,
       }),
     }),
+    /** グリフォン: 行動の決まり `soar`（飛び立つ → 強襲 → 隙）。強襲は `swoop.strikeOrder` の並びで自軍の修理 → 剣 → 城 の順に当たる。ふつうのターンの防御は `defense`。 */
+    griffon: Object.freeze({
+      name: 'グリフォン',
+      star: 3,
+      maxHp: 84,
+      defense: Object.freeze({ chance: 0.75, range: Object.freeze({ min: 2, max: 5 }) }),
+      behavior: Object.freeze({
+        type: 'soar',
+        attackRange: Object.freeze({ min: 5, max: 7 }),
+        swoop: Object.freeze({
+          range: Object.freeze({ min: 16, max: 18 }),
+          strikeOrder: Object.freeze(['heal', 'attack']),
+        }),
+        firstTakeoffTurn: Object.freeze({ min: 2, max: 3 }),
+        takeoffInterval: Object.freeze({ min: 2, max: 4 }),
+      }),
+    }),
   }),
   stageStars: Object.freeze({
     base: 1,
     baseOrder: 'motion',
     draws: Object.freeze([
-      Object.freeze({ star: 3, risePercent: 8, resetBy: Object.freeze([3]), first: 'firedrake', order: 'bag' }),
+      Object.freeze({ star: 3, risePercent: 8, resetBy: Object.freeze([3]), first: 'griffon', order: 'bag' }),
       Object.freeze({ star: 2, risePercent: 30, resetBy: Object.freeze([3, 2]), first: 'giant', order: 'bag' }),
     ]),
   }),
