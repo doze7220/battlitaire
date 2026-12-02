@@ -32,7 +32,7 @@ import { bodyScale } from './figureScale.js';
  */
 
 /**
- * 種類ごとの芯の色。オレンジは `intentView.js` の `BADGE_LABEL_COLOR` と同じ値を初期値にする（import はしない）。
+ * 種類ごとの芯の色。オレンジは `js/looks/intentLooks.js` の `text.labelColor` と同じ値を初期値にする（import はしない）。
  * @type {Readonly<Record<RageMarkKind, string>>}
  */
 export const RAGE_MARK_COLORS = Object.freeze({ rage: '#e53935', enraged: '#ffb347' });

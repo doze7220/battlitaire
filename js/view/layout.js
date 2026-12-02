@@ -1,6 +1,6 @@
 /**
  * 責務: 盤面（戦闘の段・最上部のゲージ・行動のゲージの帯・ソリティアの段）とタイトル画面・遊び方の画面の画面配置を一手に持ち、座標から「何に当たるか」を求める。
- * 敵・城・兵の見え方の値は js/looks/ から読み、敵ごとの配置の組み立ては enemyFigures.js・hordePlaces.js・minionPlaces.js・siegePlaces.js に任せる。
+ * 敵・城・兵の見え方と予告の札の値は js/looks/ から読み、敵ごとの配置の組み立ては enemyFigures.js・hordePlaces.js・minionPlaces.js・siegePlaces.js に任せる。
  * ルール層は import せず、数の情報は引数で受け取る。状態は変えない。絵の縦横比は spriteView.js から得る。campSlots.js は R2 列の式を味方の兵と共有するため import する。
  */
 
@@ -14,6 +14,7 @@ import { handSlotRects } from './handLayout.js';
 import { createDefeatLayout } from './defeatLayout.js';
 import { scaledTopLeft } from './figureScale.js';
 import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
+import { INTENT_LOOKS } from '../looks/intentLooks.js';
 
 /**
  * 矩形。
@@ -108,9 +109,9 @@ import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
  * @property {number} h 札（板）の高さ
  * @property {number} padX 板の左右の余白
  * @property {number} iconW 予告の絵の幅
- * @property {number} gap 絵と量の数字の間
- * @property {number} sideGap 攻撃の側と防御の側の間
- * @property {number} minionGap 攻撃の札と子の札（子を持つ敵の予告のとき攻撃の札の右にもう1枚並べる）の間
+ * @property {number} gap 絵と量の数字の間（値は INTENT_LOOKS.badge.gapX）
+ * @property {number} sideGap 同じ札の中の側と側の間（攻撃の側と防御の側）
+ * @property {number} minionGap 札と札の間（どの敵の札の列でも）
  * @property {number} edge 札と画面の右端（段の右端）の間
  * @property {number} countdownDy 札の上端から数え下ろしの文字の中心 y までの距離
  * @property {number} countdownMaxW 数え下ろしの文字の最大の幅
@@ -284,27 +285,6 @@ const COLUMN_KEEP_TOP = 3;
 
 /** 人数の表示の枠の高さ。 */
 const BOX_H = 40;
-/** 予告の札（板）の左右の余白。試遊で決め直す。 */
-const INTENT_PAD_X = 6;
-/** 予告の札（板）の上下の余白。試遊で決め直す。 */
-const INTENT_PAD_Y = 2;
-/** 予告の札の絵と量の数字の間。試遊で決め直す。 */
-const INTENT_GAP_X = 4;
-/** 予告の札の攻撃の側と防御の側の間。試遊で決め直す。 */
-const INTENT_SIDE_GAP_X = 10;
-/** 予告の攻撃の札と子の札の間（子を持つ敵の予告だけ）。試遊で決め直す。 */
-const INTENT_MINION_GAP_X = 6;
-/** 予告の札と画面の右端の間（札がはみ出さないための余白）。試遊で決め直す。 */
-const INTENT_EDGE_X = 8;
-/** 札の板の下端と数え下ろしの文字の行の上端の間。試遊で決め直す。 */
-const INTENT_COUNTDOWN_GAP_Y = 2;
-/**
- * 数え下ろしの文字の行の高さ。`intentView.js` の数え下ろしの文字の大きさ（20px）と合わせること
- * （片方だけ変えると文字の位置がずれる）。試遊で決め直す。
- */
-const INTENT_COUNTDOWN_LINE_H = 20;
-/** 数え下ろしの文字の最大の幅。試遊で決め直す。 */
-const INTENT_COUNTDOWN_MAX_W = 200;
 /** 最上部のゲージの下端と人数の表示の枠の上端の間。試遊で決め直す。 */
 const TROOP_COUNTER_GAP_Y = 6;
 /** 人数の表示の枠の幅（数 3桁 + 精鋭の上振れ「+99」が項目に収まる幅。右端は x 298。TURN の見た目の区画（turnBox）とは重ならない。押せる範囲 turnHit（x 210〜330・y 0〜88）とは一部重なるが、人数の表示は押せない部品）。試遊で決め直す。 */
@@ -515,17 +495,19 @@ function createBattleLayout(width, coinBlockCount) {
     });
   }
   const troopCounter = { box: counterBox, iconSize: TROOP_COUNTER_ICON, items: counterItems };
-  const intentBadgeH = INTENT_CELL.h + INTENT_PAD_Y * 2;
+  const intentLook = INTENT_LOOKS.badge;
+  const intentCountdown = INTENT_LOOKS.countdown;
+  const intentBadgeH = INTENT_CELL.h + intentLook.padY * 2;
   const intentBadge = {
     h: intentBadgeH,
-    padX: INTENT_PAD_X,
+    padX: intentLook.padX,
     iconW: INTENT_CELL.w,
-    gap: INTENT_GAP_X,
-    sideGap: INTENT_SIDE_GAP_X,
-    minionGap: INTENT_MINION_GAP_X,
-    edge: INTENT_EDGE_X,
-    countdownDy: intentBadgeH + INTENT_COUNTDOWN_GAP_Y + INTENT_COUNTDOWN_LINE_H / 2,
-    countdownMaxW: INTENT_COUNTDOWN_MAX_W,
+    gap: intentLook.gapX,
+    sideGap: intentLook.sideGapX,
+    minionGap: intentLook.cardGapX,
+    edge: intentLook.edgeX,
+    countdownDy: intentBadgeH + intentCountdown.gapY + intentCountdown.lineH / 2,
+    countdownMaxW: intentCountdown.maxW,
   };
   /** 予告の札の上端の y（札の下端を人数の表示の枠の下端にそろえる。絵の敵のうち gap が null の敵（巨人・ドラゴン）と群れの敵では同じ高さ。gap を持つ背の低い絵の敵は絵の上端から決める） */
   const intentTop = counterBox.y + counterBox.h - intentBadge.h;

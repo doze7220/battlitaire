@@ -1,85 +1,16 @@
 /**
  * 責務: 敵の頭の上の予告の札（攻撃の側・防御の側の絵と量の数字・防御の側に添える溜めの「+量」・ブレス・大攻撃・大突進・体当たりの目立たせ、量のない行動の「身をかがめる」の文字。右端からはみ出さない。子を持つ敵は攻撃の札に「+子の絵 数」を足し、防御は別の札）と、右に並べる子だけの札・列の印の札（「混乱」。渦巻きの絵と文字）・攻城兵器の札（投石機の絵と威力。撃つターンは赤い札）、その下の数え下ろしと「発動まで あとN」の文字の描画。
- * 予告の種類 → 絵の表を持つ。状態は変えず、ルール層・anim は実行時に import しない。
+ * 札の大きさ・色・文字・行動の種類ごとの絵の値は js/looks/intentLooks.js から読む。状態は変えず、ルール層・anim は実行時に import しない。
  */
 
 import { roundRectPath } from './cardView.js';
 import { intentAmountText, intentBadgeLabel, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, unknownIntentText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
 import { intentParts } from './intentParts.js';
-import { INTENT_IDS, SPRITE_IDS, drawIntentIcon, drawSpriteCentered } from './spriteView.js';
+import { SPRITE_IDS, drawIntentIcon, drawSpriteCentered } from './spriteView.js';
 import { minionSkinOf } from './minionSkins.js';
 import { markLookOf, drawMarkIcon } from './markLooks.js';
 import { bodyScale, scaledIntentY } from './figureScale.js';
-
-/**
- * 予告の攻撃の側の種類（variant があれば variant、なければ kind）→ 予告の絵の識別子の表。
- * @type {Readonly<Record<string, string>>}
- */
-const INTENT_ICONS = Object.freeze({
-  attack: INTENT_IDS.attack,
-  windup: INTENT_IDS.windup,
-  claw: INTENT_IDS.claw,
-  inhale: INTENT_IDS.inhale,
-  breath: INTENT_IDS.breath,
-  charge: INTENT_IDS.windup,
-  heavy: INTENT_IDS.attack,
-  rush: INTENT_IDS.attack,
-  rage: INTENT_IDS.windup,
-  bigRush: INTENT_IDS.attack,
-  crouch: INTENT_IDS.windup,
-  tackle: INTENT_IDS.attack,
-});
-
-/** 予告の札の防御の側の絵の識別子。 */
-const DEFENSE_ICON = INTENT_IDS.defend;
-
-/**
- * 札を目立たせる行動の中の種類（variant）の集合。
- * @type {Set<string>}
- */
-const EMPHASIZED_VARIANTS = new Set(['breath', 'heavy', 'bigRush', 'tackle']);
-
-/** 防御の側の数字の右に添える、溜めに足した量（「+5」）の芯の色（水色）。 */
-const STOCK_GAIN_COLOR = '#8fd3ff';
-
-/** 量のない行動の札に量の代わりに出す文字（「身をかがめる」）と、防御の側の「+5」のフォント。 */
-const BADGE_LABEL_FONT = 'bold 22px sans-serif';
-/** 量のない行動の札に量の代わりに出す文字（「身をかがめる」）の芯の色（橙）。 */
-const BADGE_LABEL_COLOR = '#ffb347';
-
-/** 札の角の半径。 */
-const BADGE_CORNER = 10;
-/** ふつうの札の塗りの色。 */
-const BADGE_FILL = 'rgba(20, 24, 36, 0.75)';
-/** ふつうの札の縁の色。 */
-const BADGE_STROKE = 'rgba(255, 255, 255, 0.7)';
-/** ふつうの札の縁の太さ。 */
-const BADGE_STROKE_WIDTH = 2;
-/** `EMPHASIZED_VARIANTS` の札（ブレス・大攻撃・大突進・体当たり）の塗りの色。 */
-const EMPHASIS_FILL = 'rgba(170, 20, 20, 0.92)';
-/** `EMPHASIZED_VARIANTS` の札（ブレス・大攻撃・大突進・体当たり）の縁の色。 */
-const EMPHASIS_STROKE = '#ffe45c';
-/** `EMPHASIZED_VARIANTS` の札（ブレス・大攻撃・大突進・体当たり）の縁の太さ。 */
-const EMPHASIS_STROKE_WIDTH = 3;
-/** 量の数字の芯の色（ふつう）。 */
-const AMOUNT_COLOR = '#ffffff';
-/** 量の数字の芯の色（`EMPHASIZED_VARIANTS` の札（ブレス・大攻撃・大突進・体当たり））。 */
-const EMPHASIS_AMOUNT_COLOR = '#ffe45c';
-/** 量の数字・「？」のフォント。 */
-const AMOUNT_FONT = 'bold 30px sans-serif';
-/** 量の数字・数え下ろしの文字の縁取りの色。 */
-const OUTLINE_COLOR = '#111827';
-/** 量の数字の縁取りの太さ。 */
-const AMOUNT_OUTLINE_WIDTH = 6;
-/** 数え下ろしの文字の芯の色。 */
-const COUNTDOWN_COLOR = '#ffffff';
-/**
- * 数え下ろしの文字のフォント。文字の大きさ（20px）は layout.js の INTENT_COUNTDOWN_LINE_H と合わせること
- * （片方だけ変えると文字の位置がずれる）。
- */
-const COUNTDOWN_FONT = 'bold 20px sans-serif';
-/** 数え下ろしの文字の縁取りの太さ。 */
-const COUNTDOWN_OUTLINE_WIDTH = 5;
+import { INTENT_LOOKS } from '../looks/intentLooks.js';
 
 /**
  * 縁取りつきの文字を1つ描く（縁取りを先に描き、芯を重ねる）。ctx の設定は呼ぶ側の save／restore の中で行うこと。
@@ -96,7 +27,7 @@ function drawOutlinedText(ctx, text, x, y, style) {
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
   ctx.lineWidth = style.outlineWidth;
-  ctx.strokeStyle = OUTLINE_COLOR;
+  ctx.strokeStyle = INTENT_LOOKS.text.outlineColor;
   ctx.fillStyle = style.color;
   if (style.maxW === undefined) {
     ctx.strokeText(text, x, y);
@@ -123,11 +54,11 @@ function drawMinionBadge(ctx, badge, typeId, amount, left, top, w) {
   const cy = top + badge.h / 2;
   const iconCx = left + badge.padX + badge.iconW / 2;
   ctx.save();
-  roundRectPath(ctx, left, top, w, badge.h, BADGE_CORNER);
-  ctx.fillStyle = BADGE_FILL;
+  roundRectPath(ctx, left, top, w, badge.h, INTENT_LOOKS.badge.corner);
+  ctx.fillStyle = INTENT_LOOKS.tones.plain.fill;
   ctx.fill();
-  ctx.lineWidth = BADGE_STROKE_WIDTH;
-  ctx.strokeStyle = BADGE_STROKE;
+  ctx.lineWidth = INTENT_LOOKS.tones.plain.strokeWidth;
+  ctx.strokeStyle = INTENT_LOOKS.tones.plain.stroke;
   ctx.stroke();
   ctx.restore();
   const skin = minionSkinOf(typeId);
@@ -136,13 +67,13 @@ function drawMinionBadge(ctx, badge, typeId, amount, left, top, w) {
     drawSpriteCentered(ctx, skin.body, iconCx, cy, badge.iconW);
   } else {
     drawOutlinedText(ctx, unknownIntentText(), iconCx, cy, {
-      font: AMOUNT_FONT, align: 'center', color: AMOUNT_COLOR, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+      font: INTENT_LOOKS.text.amountFont, align: 'center', color: INTENT_LOOKS.tones.plain.textColor, outlineWidth: INTENT_LOOKS.text.outlineWidth,
     });
   }
   ctx.restore();
   ctx.save();
   drawOutlinedText(ctx, amount, left + badge.padX + badge.iconW + badge.gap, cy, {
-    font: AMOUNT_FONT, align: 'left', color: AMOUNT_COLOR, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+    font: INTENT_LOOKS.text.amountFont, align: 'left', color: INTENT_LOOKS.tones.plain.textColor, outlineWidth: INTENT_LOOKS.text.outlineWidth,
   });
   ctx.restore();
 }
@@ -163,17 +94,17 @@ function drawMarkBadge(ctx, badge, kind, label, left, top, w) {
   const look = markLookOf(kind);
   const cy = top + badge.h / 2;
   ctx.save();
-  roundRectPath(ctx, left, top, w, badge.h, BADGE_CORNER);
-  ctx.fillStyle = look !== null ? look.badgeFill : BADGE_FILL;
+  roundRectPath(ctx, left, top, w, badge.h, INTENT_LOOKS.badge.corner);
+  ctx.fillStyle = look !== null ? look.badgeFill : INTENT_LOOKS.tones.plain.fill;
   ctx.fill();
-  ctx.lineWidth = BADGE_STROKE_WIDTH;
-  ctx.strokeStyle = look !== null ? look.badgeStroke : BADGE_STROKE;
+  ctx.lineWidth = INTENT_LOOKS.tones.plain.strokeWidth;
+  ctx.strokeStyle = look !== null ? look.badgeStroke : INTENT_LOOKS.tones.plain.stroke;
   ctx.stroke();
   ctx.restore();
   drawMarkIcon(ctx, kind, left + badge.padX + badge.iconW / 2, cy, badge.iconW);
   ctx.save();
   drawOutlinedText(ctx, label, left + badge.padX + badge.iconW + badge.gap, cy, {
-    font: BADGE_LABEL_FONT, align: 'left', color: AMOUNT_COLOR, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+    font: INTENT_LOOKS.text.labelFont, align: 'left', color: INTENT_LOOKS.tones.plain.textColor, outlineWidth: INTENT_LOOKS.text.outlineWidth,
   });
   ctx.restore();
 }
@@ -193,11 +124,11 @@ function drawMarkBadge(ctx, badge, kind, label, left, top, w) {
 function drawSiegeBadge(ctx, badge, amount, fires, left, top, w) {
   const cy = top + badge.h / 2;
   ctx.save();
-  roundRectPath(ctx, left, top, w, badge.h, BADGE_CORNER);
-  ctx.fillStyle = fires ? EMPHASIS_FILL : BADGE_FILL;
+  roundRectPath(ctx, left, top, w, badge.h, INTENT_LOOKS.badge.corner);
+  ctx.fillStyle = fires ? INTENT_LOOKS.tones.emphasis.fill : INTENT_LOOKS.tones.plain.fill;
   ctx.fill();
-  ctx.lineWidth = fires ? EMPHASIS_STROKE_WIDTH : BADGE_STROKE_WIDTH;
-  ctx.strokeStyle = fires ? EMPHASIS_STROKE : BADGE_STROKE;
+  ctx.lineWidth = fires ? INTENT_LOOKS.tones.emphasis.strokeWidth : INTENT_LOOKS.tones.plain.strokeWidth;
+  ctx.strokeStyle = fires ? INTENT_LOOKS.tones.emphasis.stroke : INTENT_LOOKS.tones.plain.stroke;
   ctx.stroke();
   ctx.restore();
   ctx.save();
@@ -205,7 +136,7 @@ function drawSiegeBadge(ctx, badge, amount, fires, left, top, w) {
   ctx.restore();
   ctx.save();
   drawOutlinedText(ctx, amount, left + badge.padX + badge.iconW + badge.gap, cy, {
-    font: AMOUNT_FONT, align: 'left', color: fires ? EMPHASIS_AMOUNT_COLOR : AMOUNT_COLOR, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+    font: INTENT_LOOKS.text.amountFont, align: 'left', color: fires ? INTENT_LOOKS.tones.emphasis.textColor : INTENT_LOOKS.tones.plain.textColor, outlineWidth: INTENT_LOOKS.text.outlineWidth,
   });
   ctx.restore();
 }
@@ -235,19 +166,19 @@ function drawSplitIntent(ctx, p) {
     const joinText = intentMinionJoinText();
     const minionAmount = parts.minions ? intentMinionText(action) : null;
     let w = badge.padX * 2 + badge.iconW;
-    ctx.font = AMOUNT_FONT;
+    ctx.font = INTENT_LOOKS.text.amountFont;
     const amountW = amount === null ? 0 : ctx.measureText(amount).width;
     if (amount !== null) w += badge.gap + amountW;
     let labelW = 0;
     if (label !== null) {
-      ctx.font = BADGE_LABEL_FONT;
+      ctx.font = INTENT_LOOKS.text.labelFont;
       labelW = ctx.measureText(label).width;
       w += badge.gap + labelW;
     }
     let joinW = 0;
     let minionW = 0;
     if (minionAmount !== null) {
-      ctx.font = AMOUNT_FONT;
+      ctx.font = INTENT_LOOKS.text.amountFont;
       joinW = ctx.measureText(joinText).width;
       minionW = ctx.measureText(minionAmount).width;
       w += badge.gap + joinW + badge.gap + badge.iconW + badge.gap + minionW;
@@ -257,11 +188,11 @@ function drawSplitIntent(ctx, p) {
       w: cardW,
       draw: (left) => {
         ctx.save();
-        roundRectPath(ctx, left, spotY, cardW, badge.h, BADGE_CORNER);
-        ctx.fillStyle = p.emphasized ? EMPHASIS_FILL : BADGE_FILL;
+        roundRectPath(ctx, left, spotY, cardW, badge.h, INTENT_LOOKS.badge.corner);
+        ctx.fillStyle = p.emphasized ? INTENT_LOOKS.tones.emphasis.fill : INTENT_LOOKS.tones.plain.fill;
         ctx.fill();
-        ctx.lineWidth = p.emphasized ? EMPHASIS_STROKE_WIDTH : BADGE_STROKE_WIDTH;
-        ctx.strokeStyle = p.emphasized ? EMPHASIS_STROKE : BADGE_STROKE;
+        ctx.lineWidth = p.emphasized ? INTENT_LOOKS.tones.emphasis.strokeWidth : INTENT_LOOKS.tones.plain.strokeWidth;
+        ctx.strokeStyle = p.emphasized ? INTENT_LOOKS.tones.emphasis.stroke : INTENT_LOOKS.tones.plain.stroke;
         ctx.stroke();
         ctx.restore();
         let cursor = left + badge.padX;
@@ -271,7 +202,7 @@ function drawSplitIntent(ctx, p) {
         } else {
           ctx.save();
           drawOutlinedText(ctx, unknownIntentText(), iconCx, cy, {
-            font: AMOUNT_FONT, align: 'center', color: p.amountColor, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+            font: INTENT_LOOKS.text.amountFont, align: 'center', color: p.amountColor, outlineWidth: INTENT_LOOKS.text.outlineWidth,
           });
           ctx.restore();
         }
@@ -279,14 +210,14 @@ function drawSplitIntent(ctx, p) {
         if (amount !== null) {
           ctx.save();
           drawOutlinedText(ctx, amount, cursor + badge.gap, cy, {
-            font: AMOUNT_FONT, align: 'left', color: p.amountColor, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+            font: INTENT_LOOKS.text.amountFont, align: 'left', color: p.amountColor, outlineWidth: INTENT_LOOKS.text.outlineWidth,
           });
           ctx.restore();
           cursor += badge.gap + amountW;
         } else if (label !== null) {
           ctx.save();
           drawOutlinedText(ctx, label, cursor + badge.gap, cy, {
-            font: BADGE_LABEL_FONT, align: 'left', color: BADGE_LABEL_COLOR, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+            font: INTENT_LOOKS.text.labelFont, align: 'left', color: INTENT_LOOKS.text.labelColor, outlineWidth: INTENT_LOOKS.text.outlineWidth,
           });
           ctx.restore();
           cursor += badge.gap + labelW;
@@ -294,7 +225,7 @@ function drawSplitIntent(ctx, p) {
         if (minionAmount !== null) {
           ctx.save();
           drawOutlinedText(ctx, joinText, cursor + badge.gap, cy, {
-            font: AMOUNT_FONT, align: 'left', color: p.amountColor, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+            font: INTENT_LOOKS.text.amountFont, align: 'left', color: p.amountColor, outlineWidth: INTENT_LOOKS.text.outlineWidth,
           });
           ctx.restore();
           cursor += badge.gap + joinW;
@@ -304,7 +235,7 @@ function drawSplitIntent(ctx, p) {
           cursor += badge.gap + badge.iconW;
           ctx.save();
           drawOutlinedText(ctx, minionAmount, cursor + badge.gap, cy, {
-            font: AMOUNT_FONT, align: 'left', color: p.amountColor, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+            font: INTENT_LOOKS.text.amountFont, align: 'left', color: p.amountColor, outlineWidth: INTENT_LOOKS.text.outlineWidth,
           });
           ctx.restore();
         }
@@ -312,19 +243,19 @@ function drawSplitIntent(ctx, p) {
     });
   } else if (parts.minions) {
     const minionAmount = intentMinionText(action);
-    ctx.font = AMOUNT_FONT;
+    ctx.font = INTENT_LOOKS.text.amountFont;
     const minionW = badge.padX * 2 + badge.iconW + badge.gap + ctx.measureText(minionAmount).width;
     cards.push({ w: minionW, draw: (left) => drawMinionBadge(ctx, badge, p.typeId, minionAmount, left, spotY, minionW) });
   }
   if (parts.defense) {
     const amount = intentDefenseText(action);
     const gain = parts.gain ? intentStockGainText(action) : null;
-    ctx.font = AMOUNT_FONT;
+    ctx.font = INTENT_LOOKS.text.amountFont;
     const amountW = ctx.measureText(amount).width;
     let w = badge.padX * 2 + badge.iconW + badge.gap + amountW;
     let gainW = 0;
     if (gain !== null) {
-      ctx.font = BADGE_LABEL_FONT;
+      ctx.font = INTENT_LOOKS.text.labelFont;
       gainW = ctx.measureText(gain).width;
       w += badge.gap + gainW;
     }
@@ -333,26 +264,26 @@ function drawSplitIntent(ctx, p) {
       w: cardW,
       draw: (left) => {
         ctx.save();
-        roundRectPath(ctx, left, spotY, cardW, badge.h, BADGE_CORNER);
-        ctx.fillStyle = BADGE_FILL;
+        roundRectPath(ctx, left, spotY, cardW, badge.h, INTENT_LOOKS.badge.corner);
+        ctx.fillStyle = INTENT_LOOKS.tones.plain.fill;
         ctx.fill();
-        ctx.lineWidth = BADGE_STROKE_WIDTH;
-        ctx.strokeStyle = BADGE_STROKE;
+        ctx.lineWidth = INTENT_LOOKS.tones.plain.strokeWidth;
+        ctx.strokeStyle = INTENT_LOOKS.tones.plain.stroke;
         ctx.stroke();
         ctx.restore();
         let cursor = left + badge.padX;
-        drawIntentIcon(ctx, DEFENSE_ICON, cursor + badge.iconW / 2, cy);
+        drawIntentIcon(ctx, INTENT_LOOKS.defenseIcon, cursor + badge.iconW / 2, cy);
         cursor += badge.iconW;
         ctx.save();
         drawOutlinedText(ctx, amount, cursor + badge.gap, cy, {
-          font: AMOUNT_FONT, align: 'left', color: AMOUNT_COLOR, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+          font: INTENT_LOOKS.text.amountFont, align: 'left', color: INTENT_LOOKS.tones.plain.textColor, outlineWidth: INTENT_LOOKS.text.outlineWidth,
         });
         ctx.restore();
         cursor += badge.gap + amountW;
         if (gain !== null) {
           ctx.save();
           drawOutlinedText(ctx, gain, cursor + badge.gap, cy, {
-            font: BADGE_LABEL_FONT, align: 'left', color: STOCK_GAIN_COLOR, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+            font: INTENT_LOOKS.text.labelFont, align: 'left', color: INTENT_LOOKS.text.gainColor, outlineWidth: INTENT_LOOKS.text.outlineWidth,
           });
           ctx.restore();
         }
@@ -371,8 +302,8 @@ function drawSplitIntent(ctx, p) {
     if (card.fuse !== undefined) {
       ctx.save();
       drawOutlinedText(ctx, card.fuse, cardLeft, spotY + badge.countdownDy, {
-        font: COUNTDOWN_FONT, align: 'right', color: p.siege.turnsLeft === 0 ? EMPHASIS_AMOUNT_COLOR : COUNTDOWN_COLOR,
-        outlineWidth: COUNTDOWN_OUTLINE_WIDTH, maxW: badge.countdownMaxW,
+        font: INTENT_LOOKS.countdown.font, align: 'right', color: p.siege.turnsLeft === 0 ? INTENT_LOOKS.tones.emphasis.textColor : INTENT_LOOKS.countdown.color,
+        outlineWidth: INTENT_LOOKS.countdown.outlineWidth, maxW: badge.countdownMaxW,
       });
       ctx.restore();
     }
@@ -381,8 +312,8 @@ function drawSplitIntent(ctx, p) {
   if (p.countdown !== null && cards.length > 0) {
     ctx.save();
     drawOutlinedText(ctx, countdownText(p.countdown), left + cards[0].w / 2, spotY + badge.countdownDy, {
-      font: COUNTDOWN_FONT, align: 'center', color: COUNTDOWN_COLOR,
-      outlineWidth: COUNTDOWN_OUTLINE_WIDTH, maxW: badge.countdownMaxW,
+      font: INTENT_LOOKS.countdown.font, align: 'center', color: INTENT_LOOKS.countdown.color,
+      outlineWidth: INTENT_LOOKS.countdown.outlineWidth, maxW: badge.countdownMaxW,
     });
     ctx.restore();
   }
@@ -415,9 +346,10 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, s
   const area = battleLayout.area;
   const parts = intentParts(action);
   const iconKey = typeof action.variant === 'string' ? action.variant : action.kind;
-  const hasIcon = Object.prototype.hasOwnProperty.call(INTENT_ICONS, iconKey);
-  const emphasized = typeof action.variant === 'string' && EMPHASIZED_VARIANTS.has(action.variant);
-  const amountColor = emphasized ? EMPHASIS_AMOUNT_COLOR : AMOUNT_COLOR;
+  const actionLook = Object.prototype.hasOwnProperty.call(INTENT_LOOKS.actions, iconKey) ? INTENT_LOOKS.actions[iconKey] : null;
+  const iconId = actionLook !== null ? actionLook.icon : null;
+  const emphasized = actionLook !== null && actionLook.emphasis;
+  const amountColor = emphasized ? INTENT_LOOKS.tones.emphasis.textColor : INTENT_LOOKS.tones.plain.textColor;
   /** 子を持つ敵か（真なら攻撃の札（+子）と防御の札を別々に並べる）。 */
   const split = minionSkinOf(enemy.typeId) !== null;
 
@@ -426,14 +358,14 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, s
   if (!split && parts.attack) {
     const amount = intentAmountText(action);
     sides.push({
-      iconId: hasIcon ? INTENT_ICONS[iconKey] : null,
+      iconId,
       amount,
       label: amount === null ? intentBadgeLabel(action) : null,
     });
   }
   if (!split && parts.defense) {
     sides.push({
-      iconId: DEFENSE_ICON,
+      iconId: INTENT_LOOKS.defenseIcon,
       amount: intentDefenseText(action),
       label: null,
       gain: parts.gain ? intentStockGainText(action) : null,
@@ -444,20 +376,20 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, s
   if (entrance !== null && entrance.dx !== 0) ctx.translate(entrance.dx, 0);
 
   let w = badge.padX * 2 + badge.sideGap * Math.max(0, sides.length - 1);
-  ctx.font = AMOUNT_FONT;
+  ctx.font = INTENT_LOOKS.text.amountFont;
   for (const side of sides) {
     side.amountW = side.amount === null ? 0 : ctx.measureText(side.amount).width;
     w += badge.iconW + (side.amount === null ? 0 : badge.gap + side.amountW);
   }
   for (const side of sides) {
     if (side.label === null) continue;
-    ctx.font = BADGE_LABEL_FONT;
+    ctx.font = INTENT_LOOKS.text.labelFont;
     side.labelW = ctx.measureText(side.label).width;
     w += badge.gap + side.labelW;
   }
   for (const side of sides) {
     if (side.gain === undefined || side.gain === null) continue;
-    ctx.font = BADGE_LABEL_FONT;
+    ctx.font = INTENT_LOOKS.text.labelFont;
     side.gainW = ctx.measureText(side.gain).width;
     w += badge.gap + side.gainW;
   }
@@ -465,20 +397,20 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, s
   const extras = [];
   if (!split && parts.minions) {
     const minionAmount = intentMinionText(action);
-    ctx.font = AMOUNT_FONT;
+    ctx.font = INTENT_LOOKS.text.amountFont;
     const minionW = badge.padX * 2 + badge.iconW + badge.gap + ctx.measureText(minionAmount).width;
     extras.push({ w: minionW, draw: (x) => drawMinionBadge(ctx, badge, enemy.typeId, minionAmount, x, spotY, minionW) });
   }
   if (parts.mark) {
     const markKind = action.mark.kind;
     const markLabel = markLabelText(markKind);
-    ctx.font = BADGE_LABEL_FONT;
+    ctx.font = INTENT_LOOKS.text.labelFont;
     const markW = badge.padX * 2 + badge.iconW + badge.gap + ctx.measureText(markLabel).width;
     extras.push({ w: markW, draw: (x) => drawMarkBadge(ctx, badge, markKind, markLabel, x, spotY, markW) });
   }
   if (siege !== null) {
     const siegeAmount = siegePowerText(siege.power);
-    ctx.font = AMOUNT_FONT;
+    ctx.font = INTENT_LOOKS.text.amountFont;
     const siegeW = badge.padX * 2 + badge.iconW + badge.gap + ctx.measureText(siegeAmount).width;
     extras.push({
       w: siegeW,
@@ -489,7 +421,7 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, s
   if (split) {
     drawSplitIntent(ctx, {
       badge, area, spot, spotY, action, parts, typeId: enemy.typeId,
-      iconId: hasIcon ? INTENT_ICONS[iconKey] : null, emphasized, amountColor, extras, countdown, siege,
+      iconId, emphasized, amountColor, extras, countdown, siege,
     });
     ctx.restore();
     return;
@@ -500,11 +432,11 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, s
   const cy = spotY + badge.h / 2;
 
   ctx.save();
-  roundRectPath(ctx, left, spotY, w, badge.h, BADGE_CORNER);
-  ctx.fillStyle = emphasized ? EMPHASIS_FILL : BADGE_FILL;
+  roundRectPath(ctx, left, spotY, w, badge.h, INTENT_LOOKS.badge.corner);
+  ctx.fillStyle = emphasized ? INTENT_LOOKS.tones.emphasis.fill : INTENT_LOOKS.tones.plain.fill;
   ctx.fill();
-  ctx.lineWidth = emphasized ? EMPHASIS_STROKE_WIDTH : BADGE_STROKE_WIDTH;
-  ctx.strokeStyle = emphasized ? EMPHASIS_STROKE : BADGE_STROKE;
+  ctx.lineWidth = emphasized ? INTENT_LOOKS.tones.emphasis.strokeWidth : INTENT_LOOKS.tones.plain.strokeWidth;
+  ctx.strokeStyle = emphasized ? INTENT_LOOKS.tones.emphasis.stroke : INTENT_LOOKS.tones.plain.stroke;
   ctx.stroke();
   ctx.restore();
 
@@ -516,7 +448,7 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, s
     } else {
       ctx.save();
       drawOutlinedText(ctx, unknownIntentText(), iconCx, cy, {
-        font: AMOUNT_FONT, align: 'center', color: amountColor, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+        font: INTENT_LOOKS.text.amountFont, align: 'center', color: amountColor, outlineWidth: INTENT_LOOKS.text.outlineWidth,
       });
       ctx.restore();
     }
@@ -524,14 +456,14 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, s
     if (side.amount !== null) {
       ctx.save();
       drawOutlinedText(ctx, side.amount, cursor + badge.gap, cy, {
-        font: AMOUNT_FONT, align: 'left', color: amountColor, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+        font: INTENT_LOOKS.text.amountFont, align: 'left', color: amountColor, outlineWidth: INTENT_LOOKS.text.outlineWidth,
       });
       ctx.restore();
       cursor += badge.gap + side.amountW;
     } else if (side.label !== null) {
       ctx.save();
       drawOutlinedText(ctx, side.label, cursor + badge.gap, cy, {
-        font: BADGE_LABEL_FONT, align: 'left', color: BADGE_LABEL_COLOR, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+        font: INTENT_LOOKS.text.labelFont, align: 'left', color: INTENT_LOOKS.text.labelColor, outlineWidth: INTENT_LOOKS.text.outlineWidth,
       });
       ctx.restore();
       cursor += badge.gap + side.labelW;
@@ -539,7 +471,7 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, s
     if (side.gain !== undefined && side.gain !== null) {
       ctx.save();
       drawOutlinedText(ctx, side.gain, cursor + badge.gap, cy, {
-        font: BADGE_LABEL_FONT, align: 'left', color: STOCK_GAIN_COLOR, outlineWidth: AMOUNT_OUTLINE_WIDTH,
+        font: INTENT_LOOKS.text.labelFont, align: 'left', color: INTENT_LOOKS.text.gainColor, outlineWidth: INTENT_LOOKS.text.outlineWidth,
       });
       ctx.restore();
       cursor += badge.gap + side.gainW;
@@ -554,8 +486,8 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, s
     if (extra.fuse !== undefined) {
       ctx.save();
       drawOutlinedText(ctx, extra.fuse, extraLeft, spotY + badge.countdownDy, {
-        font: COUNTDOWN_FONT, align: 'right', color: siege.turnsLeft === 0 ? EMPHASIS_AMOUNT_COLOR : COUNTDOWN_COLOR,
-        outlineWidth: COUNTDOWN_OUTLINE_WIDTH, maxW: badge.countdownMaxW,
+        font: INTENT_LOOKS.countdown.font, align: 'right', color: siege.turnsLeft === 0 ? INTENT_LOOKS.tones.emphasis.textColor : INTENT_LOOKS.countdown.color,
+        outlineWidth: INTENT_LOOKS.countdown.outlineWidth, maxW: badge.countdownMaxW,
       });
       ctx.restore();
     }
@@ -564,8 +496,8 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, s
   if (countdown !== null) {
     ctx.save();
     drawOutlinedText(ctx, countdownText(countdown), left + w / 2, spotY + badge.countdownDy, {
-      font: COUNTDOWN_FONT, align: 'center', color: COUNTDOWN_COLOR,
-      outlineWidth: COUNTDOWN_OUTLINE_WIDTH, maxW: badge.countdownMaxW,
+      font: INTENT_LOOKS.countdown.font, align: 'center', color: INTENT_LOOKS.countdown.color,
+      outlineWidth: INTENT_LOOKS.countdown.outlineWidth, maxW: badge.countdownMaxW,
     });
     ctx.restore();
   }

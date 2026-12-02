@@ -74,7 +74,7 @@ const BATTLE = Object.freeze({
 const BATTLE_LOGO_SCALE = 0.7;
 
 /**
- * 盤面の予告の札（intentView.js）に似せた見た目。値は intentView.js と同じ（export されていないので写している）。
+ * 盤面の予告の札（intentView.js）に似せた見た目。値は盤面の予告の札（`js/looks/intentLooks.js`）と同じ値を写している（import はしない）。
  * @type {Readonly<{ fill: string, edge: string, edgeWidth: number, radius: number, padX: number, padY: number, gap: number, gapAboveHead: number, font: string, textColor: string, strokeColor: string, strokeWidth: number }>}
  */
 const INTENT_PLATE = Object.freeze({
