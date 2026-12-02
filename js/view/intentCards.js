@@ -2,6 +2,10 @@
  * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろしから、並べる札の列（札ごとの色・中身の並び・札の下の文字）を組み立てる。
  * 描かず文字の幅も測らない。状態は変えず、ルール層・anim は import しない。
  */
+/**
+ * 足すときに書き足す所（予告の札の部分）:
+ * - 部分の名前を足すときは、`js/view/intentCards.js` の `PART_BUILDERS` に1行と、`js/looks/enemyLooks.js` の `IntentPartName` に1つ。
+ */
 
 import { intentAmountText, intentBadgeLabel, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
 import { intentParts } from './intentParts.js';
@@ -67,7 +71,7 @@ function text(str, style) {
 
 /**
  * 部分の名前 → 組み立てる関数の表。出ないときは null を返す。
- * 部分の名前を足すときは、ここに1行と js/looks/enemyLooks.js の IntentPartName に1つ。
+ * 足す手順はこのファイルの先頭に書く。
  * @type {Readonly<Record<string, function(IntentBuildContext): IntentPartResult|null>>}
  */
 const PART_BUILDERS = Object.freeze({

@@ -11,7 +11,8 @@
  *     - `js/rules/debugIntents.js` の `INTENT_TABLE` に1行（`behavior.type` で引く）。
  *     - `js/rules/debugRuleItems.js` の組み立てに項目（`BEHAVIOR_ITEMS` は `behavior.type` で引く）。必要なときは `js/rules/debugRules.js` の `VALIDATORS`・`js/scenes/debugRuleSliders.js` の `RULE_SLIDERS`・`js/view/debugText.js` の項目名・時期。
  *     - `js/view/debugText.js` の `INTENT_CHOICE_TEXT` に新しい行動の識別子ごとに1行（キーは行動の識別子）。
- *   - 行動の `kind` が新しいときは、`js/rules/battle.js`（`kind` ごとの出来事・攻撃の量の分岐）と、`js/rules/suspendData.js` の `INTENT_KINDS` と `SUSPEND_VERSION`。
+ *   - 新しい行動の中の種類（`variant`）を使うときは、`js/looks/intentLooks.js` の `actions` に1行（予告の札の絵・赤い札か）と `js/view/battleText.js` の `VARIANT_LABELS` に1行（量の代わりの文字を札に出すなら `BADGE_LABELS` にも）。予告の出す側の分け方を変えるときは `js/view/intentParts.js`。
+ *   - 行動の `kind` が新しいときは、`js/rules/battle.js`（`kind` ごとの出来事・攻撃の量の分岐）と、`js/rules/suspendData.js` の `INTENT_KINDS` と `SUSPEND_VERSION`。画面側は `js/looks/intentLooks.js` の `actions`（`kind` で引く行）・`js/view/battleText.js` の `ACTION_LABELS`（量を出さない `kind` なら `AMOUNTLESS_KINDS` にも）、出す側の分け方を変えるときは `js/view/intentParts.js`。
  *   - ターンをまたいで持つ新しい敵の状態・予告への付け足し・攻防への新しい入力・攻防の後の敵の状態のときは、`js/rules/combatants.js` の `createEnemy`（初期値）・`js/rules/enemyTurn.js` の `TURN_ADVANCES`（ターンの始まりに進める状態。行は `{ key, advance }`）・`INTENT_ADDITIONS`（予告への付け足し。行は `{ add }`）・`js/rules/enemyBattle.js` の `BATTLE_INPUTS`（攻防の計算への入力。行は `{ key, input }`）・`AFTER_BATTLE`（攻防の後の敵の状態。行は `{ key, after }`）に1行ずつ（と仕組みのモジュール・`battle.js`・`suspendData.js` の確かめ）。`Game.js` は `Object.assign` で返った項目をそのまま `enemy` に入れるので、書き足さない。
  * - ★の種類:
  *   - ★2・★3の敵を足すときは、`enemies` に1行（★ `star: 2` / `3`）足すだけでその★の袋に入る（袋の大きさが増え、同じ日付でも★2・★3の並びが変わる）。
@@ -20,7 +21,8 @@
  * - 絵:
  *   - 絵の敵・群れの敵とも、`js/view/spriteView.js` の `SPRITE_IDS` と絵の範囲の表（`SPRITE_TABLE`）と `assets/sprites/` のスプライトが要る（`js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
  * - 見え方:
- *   - `js/looks/enemies/` に敵の種類のファイルを1つ（形は `js/looks/enemyLooks.js` の `EnemyLook`）と、`js/looks/enemyLooks.js` の `ENEMY_LOOKS` に1行。`figure`・`horde`・`minion`・`siege`・`show` を全部書き、持たない項目は `null`。
+ *   - `js/looks/enemies/` に敵の種類のファイルを1つ（形は `js/looks/enemyLooks.js` の `EnemyLook`）と、`js/looks/enemyLooks.js` の `ENEMY_LOOKS` に1行。`figure`・`horde`・`minion`・`siege`・`show`・`intent` を全部書き、持たない項目は `null`（`intent` は必須）。
+ *   - `intent` は予告の札の並び（`{ cards: [...] }`。形は `js/looks/enemyLooks.js` の `IntentLook`、読み方は `js/view/intentCards.js` の `intentCardsOf`）。子を持たない敵の `cards` は `[['attack', 'defense'], ['mark'], ['siege']]`、子・亡者を持つ敵の `cards` は `[['attack', 'minions'], ['defense'], ['mark'], ['siege']]`（例は `js/looks/enemies/goblins.js`・`slime.js`）。
  *   - `show` は必須（`body`・`attacks`（`js/anim/enemyShows.js` の `ATTACK_SHOWS` の名前）・`heavy`・`charge`・`hordeCharge`・`dents`・`swordsReturn`・`pace`・`dash`（攻撃の見せ方に `dash` を使う敵だけ値、ほかは `null`））。
  *   - 絵の敵は `figure`（`lift`・`shieldMax`・`shieldCount` も書く。溜める敵でなければ `shieldMax`・`shieldCount` は `null`）、群れの敵は `horde`（`skin` と `place`。標準の大きさと範囲なら `place: null`。`place.bands` が真なら親の絵の上下の帯に並べ `area: null`）。
  * - 音:
@@ -38,13 +40,15 @@
  * - 次のターンに持ち越す攻撃のユニット（子。スライムの子スライムのように）を持つ敵を足すとき（上の各行に加えて。子を持つかは設定の `split` があるか（`js/rules/enemySplit.js` の `hasMinions`。亡者の敵は `raise`）で決まる）:
  *   - `enemies` の行に `split`（`percent`。意味は `EnemySplitSpec` を参照）を書く。子を足す行動の決まりは要らない（ふつうの攻撃の行動に上乗せされる。例は `enemies` の `slime` の行）。
  *   - DEBUG の項目（分裂の割合。`js/rules/debugRuleItems.js` の `splitItems`）・子の数のボタン・攻防・中断データは設定から組み立てるので書き足さない。
- *   - 見え方は `figure` と `minion`（子の絵と大きさ。待つ場所は絵の矩形と当たる高さから決まる上下の帯で、余白は `js/looks/battleStageLooks.js` の `minion.bandMargin`）。`horde` は `null`（書くと群れの敵として描かれる）。`show.swordsReturn` は `false`。
+ *   - 子の名前は `js/view/battleText.js` の `MINION_LABELS` に1行（始まりの文字の「+子スライム 8」）。
+ *   - 見え方は `figure` と `minion`（`intent` は子を持つ敵の並び。子の絵と大きさ。待つ場所は絵の矩形と当たる高さから決まる上下の帯で、余白は `js/looks/battleStageLooks.js` の `minion.bandMargin`）。`horde` は `null`（書くと群れの敵として描かれる）。`show.swordsReturn` は `false`。
  *   - 子のスプライトは `js/view/spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE` と `assets/sprites/`（手順は `js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
  *   - 中断データ: 子の数 `minions` の形の確かめは `enemySplit.js` の `isEnemyMinionsShape`。子を持つ敵を足すだけでは `SUSPEND_VERSION` は上げない。
  * - 死んだ兵を次のターンの攻撃に足す敵（ネクロマンサーの亡者）を足すとき（子を持つ敵の手順と同じく、持つかは設定の `raise: true` があるか（`hasMinions`）で決まる。子を持つ敵との違いは次のとおり）:
  *   - `enemies` の行に、`split` ではなく `raise: true` を書く（子の割合の `percent` は要らない。亡者の意味は `EnemySpec` の `raise`、数え方は `js/rules/enemyRaise.js` を参照）。子を足す行動の決まりは要らない（例は `enemies` の `necromancer` の行。`defense` は上のルール層の行のとおり）。
  *   - DEBUG の子の数のボタン（「子・亡者 +5」「子・亡者を 0 にする」）・攻防・中断データは設定から決まる（`hasMinions`）ので書き足さない。DEBUG の項目（分裂の割合）は `split` を持つ敵だけで、亡者の敵にはない。
- *   - 見え方は子と同じく `figure`・`minion`（`horde` は `null`）。本体に当たった剣を城へ帰すなら `show.swordsReturn: true`。
+ *   - 亡者の名前は `js/view/battleText.js` の `MINION_LABELS` に1行（始まりの文字の「+亡者 8」）。
+ *   - 見え方は子と同じく `figure`・`minion`（`horde` は `null`。`intent` は子を持つ敵の並び）。本体に当たった剣を城へ帰すなら `show.swordsReturn: true`。
  *   - 亡者のスプライトは `js/view/spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE` と `assets/sprites/`（手順は `js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
  *   - 死んだ兵が亡者に変わる見せ方（`js/anim/raiseShow.js`）は、段の出来事の `raised`・`raisedByMinions` があれば自動で働くので、敵ごとの行は要らない。子スライムの「敵の足元から生まれる」見せ方（生まれ出る位置 `hatch`）は使わない。
  *   - 中断データ: 亡者の数も子の数 `minions` に入るので、亡者の敵を足すだけでは `SUSPEND_VERSION` は上げない（形の確かめは `isEnemyMinionsShape` が `hasMinions` で行う）。

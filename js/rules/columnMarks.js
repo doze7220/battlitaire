@@ -10,6 +10,7 @@
  *   - ひとりでに放つ操作の本体は `js/rules/Game.js` の `releaseMarked`・`canReleaseMarked`（`marksRelease` で表から引く）、盤面の流れ `js/scenes/boardFlow.js` の `'mark'`、`js/scenes/BoardScene.js` の `releaseMarked`。ひとりでに放つ印の種類を足すだけなら、これらへの書き足しは要らない。
  *   - 別の効き目の操作を足すなら、`Game` に問い合わせ・操作を足し、`canResolveBattle` の条件を見直すほか、`js/scenes/boardFlow.js` と `js/scenes/BoardScene.js` も見直す。
  * - `js/view/markLooks.js` の `MARK_LOOKS` に1行（色・印の絵）。
+ * - `js/view/battleText.js` の `MARK_LABELS`（予告の札・始まりの文字の印の名前）と `MARK_CALL_LABELS`（ひとりでに放つときの呼び）に1行ずつ。
  * - 中断データ: 印の種類を足すだけでは `SUSPEND_VERSION` は上げない（形の確かめは `isColumnMarkShape`）。
  * - 印の列の選び方を変えるときは `pickMarkColumn`。
  */

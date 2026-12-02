@@ -7,7 +7,7 @@
  * - 行動の決まりが新しいときは `js/rules/behaviors/` にその種類のファイルを1つ（実装の形は `BehaviorImpl`）。
  * - 行動の決まりが新しいときは `js/rules/enemyBehaviors.js` の `BEHAVIORS` に1行。
  * - 行動の形が新しいときは、`js/rules/enemyActions.js` の先頭を参照。
- * - 行動の決まりが新しいときは、`js/rules/debugIntents.js` の `INTENT_TABLE` の1行（ほかの DEBUG の表も）を `js/rules/config.js` の先頭の「足すときに書き足す所（敵の種類）」のルール層を参照。
+ * - 行動の決まりが新しいときは、`js/rules/debugIntents.js` の `INTENT_TABLE` の1行（ほかの DEBUG の表も）を `js/rules/config.js` の先頭の「足すときに書き足す所（敵の種類）」のルール層を参照（新しい行動の中の種類・`kind` のときの予告の札の絵と文字（画面側）も同じ所）。
  */
 
 import { steadyBehavior } from './behaviors/steady.js';

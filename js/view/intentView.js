@@ -145,7 +145,7 @@ export function drawIntentCards(ctx, cards, place) {
 }
 
 /**
- * 敵の頭の上の予告の札と、その下の数え下ろしを描く。札の上端の高さは scaledIntentY（体の縮みで下がるのは intentFollowsBody の敵だけ。数え下ろしも同じ高さ）、兵器の敵は siegePlaces の intentDy だけ下げる（E-L425）。
+ * 敵の頭の上の予告の札と、その下の数え下ろしを描く。札の上端の高さは scaledIntentY（体の縮みで下がるのは intentFollowsBody の敵だけ。数え下ろしも同じ高さ）、兵器の敵は siegePlaces の intentDy だけ下げる。
  * 敵ごとの札の並びは見え方の intent で決まり、札の列は intentCardsOf が組み立てて drawIntentCards で描く。引数は読むだけで書き換えない。
  * enemy.intent が null、または enemy.hp が 0 以下なら何も描かない（数え下ろしも）。
  * entrance が null でなく visible が偽なら何も描かず、dx が 0 でなければ右へずらして描く。
@@ -154,7 +154,7 @@ export function drawIntentCards(ctx, cards, place) {
  * @param {{ typeId: string, hp: number, maxHp: number, intent: import('../rules/combatants.js').EnemyIntent|null }} enemy 表示する敵（札と数え下ろしの高さは HP と最大 HP と表の `minScale` の体の縮みに合わせて下げる。ほかの項目は読まない）
  * @param {number|null} countdown 攻撃までの残りフェーズ数。null なら数え下ろしを描かない
  * @param {import('../anim/enemyEntrance.js').EnemyEntranceLook|null} entrance 段取りの間の敵の入りの見た目。攻防の演出中は null
- * @param {import('./siegeView.js').SiegeDrawValues|null} [siege=null] 攻城兵器の値（なければ null で兵器の札と「発動まで」の文字を描かない）。撃つターン（turnsLeft が 0）は赤い札。「発動まで あとN」「このターン発動」は兵器の札の右端に右詰めで、数え下ろしと同じ高さに描く
+ * @param {import('./siegeView.js').SiegeDrawValues|null} [siege=null] 攻城兵器の値（なければ null、または兵器の体が見えない間（isSiegeBodyShown が偽の間）は、兵器の札と「発動まで」の文字を描かない）。撃つターン（turnsLeft が 0）は赤い札。「発動まで あとN」「このターン発動」は兵器の札の右端に右詰めで、数え下ろしと同じ高さに描く
  * @returns {void}
  */
 export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, siege = null) {
