@@ -1,10 +1,11 @@
 /**
  * 攻防の前の値の写しと、攻防の出来事の並びから演出の段の並びを組み立てる。
- * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（子の段は minionShow.js）・兵器の段（siegeShow.js）も付ける。
+ * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（子の段は minionShow.js）・兵器の段（siegeShow.js）・飛ぶ段（flightShow.js）も付ける。
  * ルールの判定や計算はせず、描画も状態の変更も行わない。
  */
 
 import { insertDashSteps } from './dashSteps.js';
+import { insertFlightSteps } from './flightShow.js';
 import { minionAttackSteps } from './minionShow.js';
 import { enemyAttackShow, enemyDefenseShow, hasChargeShow, isHeavyAttack } from './enemyShows.js';
 import { siegeStepsOf } from './siegeShow.js';
@@ -31,23 +32,24 @@ import { siegeStepsOf } from './siegeShow.js';
 /**
  * 演出の1段。
  * @typedef {Object} BattleStep
- * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'siegeHit'|'siegeFire'} type 段の種類
+ * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'strikeIntercept'|'swordMiss'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'soar'|'flyAway'|'flyBack'|'siegeHit'|'siegeFire'} type 段の種類
  * @property {'parent'|'child'} [part] `enemyHit` のみ: 当たる先（出来事 `enemyDamage` に `parts` があるときだけ付く）
- * @property {number} amount 量（`form`・`charge` は 0、`burn` は燃える枚数、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数）
- * @property {boolean} [heavy] 敵の攻撃の段（`enemyMarch`・`block`・`castleHit`・`strikeBlock`・`strikeCastle`）と兵器の撃つ段（`siegeFire`）のみ: 大きな一撃なら true（そうでなければ付けない）
+ * @property {number} amount 量（`form`・`charge`・`soar`・`flyAway`・`flyBack` は 0、`burn` は燃える枚数、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数、`strikeIntercept` は受け止めた量、`swordMiss` は空振りした剣の量）
+ * @property {'defense'|'attack'|'heal'} [gauge] `strikeIntercept` のみ: 打たれる自軍の兵の種類（出来事 `intercept` の `gauge` の写し）
+ * @property {boolean} [heavy] 敵の攻撃の段（`enemyMarch`・`block`・`castleHit`・`strikeBlock`・`strikeCastle`・`strikeIntercept`）と兵器の撃つ段（`siegeFire`）のみ: 大きな一撃なら true（そうでなければ付けない）
  * @property {boolean} [breaks] `siegeHit` のみ: この当たりで兵器が壊れるなら true（出来事に `siegeBreak` があるときだけ付く）
  * @property {Array<{columnIndex: number, cardIndex: number, card: *}>} [burns] `burn` のみ: 燃える札の並び（燃える順）
  * @property {number} [enemyGuards] `form` のみ: 現れる敵の守りの数（守りを出す敵だけ）
  * @property {number} [pairs] `enemyMarch` のみ: 防御の兵と相打ちで消し合うポイントの量（`block` の量から子の分を引いたもの。1体1ポイントなら組の数。なければ 0）。`minionMarch` のみ: 盾の兵と相打ちになる子の数（`block.minions`）。`march` のみ: 敵の守りと相打ちで消し合うポイントの量（`enemyBlock` の量。なければ 0）
  * @property {'enemy'|'flame'|'minion'} [kind] `enemyMarch`・`block`・`castleHit` のみ: 敵の側の兵の種類（'minion' は子の相打ち・城への当たり）
  * @property {'offscreen'|'mouth'} [from] `enemyMarch` のみ: 敵の側の兵の出る場所
- * @property {'defense'|'castle'} [to] `dash` のみ: 絵が駆け寄る行き先（防御の兵の前・城の前）
+ * @property {'defense'|'attack'|'heal'|'castle'} [to] `dash` のみ: 絵が駆け寄る行き先（防御の兵の前・剣の兵の前・修理の兵の前・城の前）
  * @property {boolean} [parallel] `burn`・`form` のみ: true なら次の段と同時に始める（`form` は敵の攻撃があれば攻撃の側と同時に現れる。攻撃の量が 0 なら守りだけが現れる）
  * @property {number} [raised] `block`・`strikeBlock`・`enemyBlock`・`shieldBlock` のみ: この段で倒れた兵のうち亡者に変わる人数（出来事の `raised`（子の相打ちの段は `raisedByMinions`）の写し。出来事が持つときだけ付く）
  */
 
 /** 「自軍の突撃」を、その直前に差し込む出来事の種類。 */
-const MARCH_BEFORE = new Set(['enemyBlock', 'enemyDamage', 'heal', 'siegeHit', 'siegeFire']);
+const MARCH_BEFORE = new Set(['enemyBlock', 'swordMiss', 'enemyDamage', 'heal', 'siegeHit', 'siegeFire']);
 
 /** 出来事の種類から、量をそのまま持つ段の種類への対応。 */
 const EVENT_TO_STEP = {
@@ -94,7 +96,8 @@ export function snapshotBattle(game) {
  * `lose` に来たらそこで読むのをやめる。量が 0 の段は作らない。兵器の出来事（`siegeHit`・`siegeFire`。`siegeBreak` は `siegeHit` の `breaks` に写す）は `siegeStepsOf` で段にする。攻撃の見せ方が駆け寄りを持つときは、最後に駆け寄り・戻りの段を差し込む。
  * ための動きを見せる振りかぶりの攻防の先頭に `charge` の段を足す。敵の攻撃の段がなければ、札が燃える段は城の被害の後に置く。
  * 子の段（`minionAttackSteps`）は敵自身の打撃の段より先に置く。
- * 演出の段はどれも出来事の1つの項目をそのまま写す。
+ * 出来事 `intercept`（盾以外の受け止め）は段 `strikeIntercept`、`swordMiss`（空振り）は段 `swordMiss` にし、自軍の突撃の量は攻防の前の攻撃から `intercept`（`gauge` が `attack`）の量を引いた値にする。最後に飛ぶ段（`insertFlightSteps`）を差し込む。
+ * 演出の段はどれも出来事の1つの項目をそのまま写す。当たる順・空振りは出来事（`intercept`・`swordMiss`）と予告の項目（`evade`）を読むだけで、ここでは決め直さない（段の量は出来事の量の写し）。
  * @param {import('../rules/Game.js').BattleResult} result 攻防の結果
  * @param {BattleSnapshot} before 攻防の前の値
  * @returns {BattleStep[]} 段の並び
@@ -135,7 +138,8 @@ export function buildBattleSteps(result, before) {
   }
   steps.push(...minionAttackSteps(events));
 
-  let marchDone = before.attack <= 0;
+  const marchAmount = before.attack - events.reduce((sum, e) => (e.type === 'intercept' && e.gauge === 'attack' ? sum + e.amount : sum), 0);
+  let marchDone = marchAmount <= 0;
   let stoppedByLose = false;
   for (const event of events) {
     if (event.type === 'lose') {
@@ -143,7 +147,7 @@ export function buildBattleSteps(result, before) {
       break;
     }
     if (!marchDone && MARCH_BEFORE.has(event.type)) {
-      steps.push({ type: 'march', amount: before.attack, pairs: enemyBlockPairs });
+      steps.push({ type: 'march', amount: marchAmount, pairs: enemyBlockPairs });
       marchDone = true;
     }
     if (event.type === 'cardBurn') {
@@ -163,6 +167,14 @@ export function buildBattleSteps(result, before) {
             : { type, amount: own, ...heavyMark, ...raisedMark },
         );
       }
+      continue;
+    }
+    if (event.type === 'intercept') {
+      if (event.amount > 0) steps.push({ type: 'strikeIntercept', gauge: event.gauge, amount: event.amount, ...heavyMark });
+      continue;
+    }
+    if (event.type === 'swordMiss') {
+      if (event.amount > 0) steps.push({ type: 'swordMiss', amount: event.amount });
       continue;
     }
     if (event.type === 'enemyBlock') {
@@ -186,7 +198,7 @@ export function buildBattleSteps(result, before) {
     }
   }
   if (!marchDone && !stoppedByLose) {
-    steps.push({ type: 'march', amount: before.attack, pairs: enemyBlockPairs });
+    steps.push({ type: 'march', amount: marchAmount, pairs: enemyBlockPairs });
   }
-  return show.dashes ? insertDashSteps(steps, stoppedByLose) : steps;
+  return insertFlightSteps(show.dashes ? insertDashSteps(steps, stoppedByLose) : steps, action, show, stoppedByLose);
 }

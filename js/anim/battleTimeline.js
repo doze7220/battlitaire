@@ -1,6 +1,6 @@
 /**
  * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
- * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）。描画も状態の変更も行わない。待っていた自軍の兵・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）の段ごとの呼び出しも行う。
+ * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）。描画も状態の変更も行わない。待っていた自軍の兵・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・飛ぶ段と空振り（flightShow.js）の段ごとの呼び出しも行う。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -24,6 +24,7 @@ import {
 import { createTroopCounter } from './troopCounter.js';
 import { enterEnemyTroops, strikeCastle, strikeTroops } from './enemyAttacks.js';
 import { dashBack, dashForward } from './figureDash.js';
+import { addFlightLeg, swingAtNothing } from './flightShow.js';
 import { enemyDash, enemyPace } from './enemyShows.js';
 import { createEnemyBody, defeatEnemyBody, enemyBodyEnd, hitEnemyBody, hitEnemyShield, isEnemyFigureDown } from './enemyBody.js';
 import { createHitMarkList, hitMarksEnd } from './hitMarks.js';
@@ -313,6 +314,19 @@ function addStrikeBlock(state, step, t) {
 }
 
 /**
+ * 盾以外の自軍の兵（修理・剣）への打撃で、前からの `step.gauge` の兵のポイントが打撃の量だけ使われ（精鋭は一部だけなら傷ついて残る）、打たれた兵にヒットマークが出る段。きっかけは最初の打撃の時刻。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {import('./battleSteps.js').BattleStep} step 段（`gauge` は打たれる兵の種類）
+ * @param {number} t 開始時刻（ms）
+ * @returns {number} 段の長さ（ms）
+ */
+function addStrikeIntercept(state, step, t) {
+  const times = strikeTroops(state.roster, state.hitMarks, step.gauge, step.amount, t);
+  state.cueTimes.push(times.length > 0 ? times[0] : t);
+  return (times.length > 0 ? times[times.length - 1] : t) - t + BATTLE_ANIM.clashMs;
+}
+
+/**
  * 飛ぶもののない打撃で、城の当たりの範囲にヒットマークが1つずつ出て、城の HP の表示が減る段。きっかけは最初の打撃の時刻。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
@@ -350,7 +364,7 @@ function addCharge(state, step, t) {
 }
 
 /**
- * 絵が駆け寄る段。行き先（防御の兵の前・城の前）に絵の左の縁が着く。きっかけの時刻はない。
+ * 絵が駆け寄る段。行き先（防御の兵・修理の兵・剣の兵の前、城の前）に絵の左の縁が着く。きっかけの時刻はない。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）
@@ -415,6 +429,8 @@ const STEP_BUILDERS = {
   castleHit: addCastleHit,
   strikeBlock: addStrikeBlock,
   strikeCastle: addStrikeCastle,
+  strikeIntercept: addStrikeIntercept,
+  swordMiss: (state, step, t) => swingAtNothing(state.body, state.roster, step.amount, t),
   march: addMarch,
   enemyBlock: (state, step, t) => addClash(state, 'attack', step.amount, t),
   shieldBlock: addShieldBlock,
@@ -426,6 +442,9 @@ const STEP_BUILDERS = {
   charge: addCharge,
   dash: addDash,
   dashBack: addDashBack,
+  soar: (state, step, t) => addFlightLeg(state.body, state.typeId, step.type, t),
+  flyAway: (state, step, t) => addFlightLeg(state.body, state.typeId, step.type, t),
+  flyBack: (state, step, t) => addFlightLeg(state.body, state.typeId, step.type, t),
 };
 
 /**

@@ -33,6 +33,7 @@ export const BATTLE_CUE_SE = Object.freeze({
   burn: 'discard',
   strikeBlock: 'block',
   strikeCastle: 'castleHit',
+  strikeIntercept: 'block',
   siegeHit: 'enemyHit',
   siegeFire: 'giantAttack',
 });
@@ -148,6 +149,7 @@ export function playStartSe() {
  * 引き方は enemyShows.js の enemyAttackShow と同じ。goblins・skeletons・slime など表にない敵は持たない（鳴らさない）。
  * 猪の親子（boar）は突進・大突進だけ鳴らし、子の攻撃（default）は持たない（鳴らさない）。
  * ゴーレム（golem）も default を持たず、ふつうの攻撃では鳴らさない。体当たり（tackle）だけ巨人の攻撃の音を鳴らす。
+ * グリフォン（griffon）も default を持たず、ふつう・隙の攻撃と飛び立つは鳴らさない。強襲（swoop）だけ、最初の打撃で巨人の攻撃の音を鳴らす。
  * @type {Readonly<Record<string, Readonly<Record<string, string>>>>}
  */
 export const ENEMY_ATTACK_SE = Object.freeze({
@@ -156,6 +158,7 @@ export const ENEMY_ATTACK_SE = Object.freeze({
   giant: Object.freeze({ default: 'giantAttack' }),
   golem: Object.freeze({ tackle: 'giantAttack' }),
   firedrake: Object.freeze({ default: 'dragonClaw', breath: 'dragonBreath' }),
+  griffon: Object.freeze({ swoop: 'giantAttack' }),
 });
 
 /**
@@ -189,7 +192,7 @@ export function battleCueSeName(type, enemyTypeId, variant) {
  * @type {ReadonlySet<string>}
  */
 export const HIT_CUE_TYPES = Object.freeze(
-  new Set(['block', 'enemyBlock', 'shieldBlock', 'castleHit', 'enemyHit', 'strikeBlock', 'strikeCastle', 'siegeHit']),
+  new Set(['block', 'enemyBlock', 'shieldBlock', 'castleHit', 'enemyHit', 'strikeBlock', 'strikeCastle', 'strikeIntercept', 'siegeHit']),
 );
 
 /**

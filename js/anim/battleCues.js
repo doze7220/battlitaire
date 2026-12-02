@@ -9,21 +9,21 @@ import { hpChangeEnd } from './hpTrack.js';
  * 音を合わせるきっかけ。
  * @typedef {Object} BattleCue
  * @property {number} time きっかけの時刻（演出の時計の ms）
- * @property {string} type 段の種類（'block'・'enemyBlock'・'shieldBlock'・'castleHit'・'enemyHit'・'heal'・'burn'・'strikeBlock'・'strikeCastle'・'siegeHit'・'siegeFire'）、または敵の攻撃の始まり（'enemyAttackStart'）
+ * @property {string} type 段の種類（'block'・'enemyBlock'・'shieldBlock'・'castleHit'・'enemyHit'・'heal'・'burn'・'strikeBlock'・'strikeCastle'・'strikeIntercept'・'siegeHit'・'siegeFire'）、または敵の攻撃の始まり（'enemyAttackStart'）
  */
 
 /**
- * 敵の攻撃の段の種類（`BattleStep` の `heavy` の説明と同じ5つ）。この最初の段の start が 'enemyAttackStart' のきっかけの時刻になる。
+ * 敵の攻撃の段の種類（`BattleStep` の `heavy` の説明と同じ6つ）。この最初の段の start が 'enemyAttackStart' のきっかけの時刻になる。
  * @type {ReadonlySet<string>}
  */
 export const ENEMY_ATTACK_STEP_TYPES = Object.freeze(
-  new Set(['enemyMarch', 'block', 'castleHit', 'strikeBlock', 'strikeCastle']),
+  new Set(['enemyMarch', 'block', 'castleHit', 'strikeBlock', 'strikeCastle', 'strikeIntercept']),
 );
 
 /**
  * 時間割の段が持つ cueTimes から、きっかけの並びを作る（cueTimes が空の段はきっかけを作らない）。
  * さらに、敵の攻撃の段（`ENEMY_ATTACK_STEP_TYPES`）のうち最初の段の start に、種類 'enemyAttackStart' のきっかけを1つ足す（なければ足さない）。
- * 狼の群れは `enemyMarch` の始め、駆け寄る敵は駆け寄った後の打撃の始め、ブレスは炎が出始めるときになる。
+ * 狼の群れは `enemyMarch` の始め、駆け寄る敵（強襲のグリフォンを含む）は駆け寄った後の最初の打撃の始め、ブレスは炎が出始めるときになる。
  * @param {import('./battleTimeline.js').TimedStep[]} timedSteps 時刻つきの段
  * @returns {BattleCue[]} 時刻の昇順のきっかけ
  */

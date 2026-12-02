@@ -1,6 +1,6 @@
 /**
  * 敵の側の兵（群れの敵の兵・炎）を画面の外・ファイアドレイクの口から陣地の家へ出すことと、飛ぶもののない打撃の時刻（式はここだけ）と、
- * 当たった防御の兵・城のヒットマークの記録を作る。描画も状態の変更もしない。
+ * 当たった自軍の兵（盾・修理・剣）・城のヒットマークの記録を作る。描画も状態の変更もしない。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -77,7 +77,7 @@ export function strikeTimes(count, t) {
  * @param {number} amount 打たれるポイントの量
  * @param {number} t 段の始め（ms）
  * @returns {number[]} 打たれた時刻（ms）。打たれた兵ごとで、必ず昇順とは限らない
- *   （兵の時刻は max(打撃の時刻, 兵の freeAt)。打撃の段では防御の兵が家で止まっているので実際は昇順になる）
+ *   （兵の時刻は max(打撃の時刻, 兵の freeAt)。打撃の段では打たれる兵が家で止まっているので実際は昇順になる）
  * @throws {Error} ポイントが足りないとき
  */
 export function strikeTroops(roster, marks, kind, amount, t) {
