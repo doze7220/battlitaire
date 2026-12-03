@@ -1,6 +1,6 @@
 /**
  * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭）の保持と、問い合わせ・操作（置く・捨てる・放つ・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・攻防・次のフェーズ）の提供。
- * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。`suspendData.js` は import しない。
+ * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。`suspendData.js` は import しない。
  */
 
 import { RULES } from './config.js';
@@ -19,6 +19,8 @@ import { applyBurns } from './cardBurn.js';
 import { enemySpecOf } from './enemyTypes.js';
 import { enemyTypeIdOfStage } from './stageOrder.js';
 import { siegeEngineView } from './enemySiege.js';
+import { stoneView } from './enemyStone.js';
+import { adjustRelease, turnStartTroops } from './enemyCamp.js';
 import { rageStatusOf } from './enemyRage.js';
 import { stageBonusOf } from './stageBonus.js';
 import { unitPointsOf } from './unitPoints.js';
@@ -79,7 +81,7 @@ import { drawUpgradeChoices } from './upgradeOffer.js';
 
 /**
  * ゲーム全体の状態と操作。列は `[0]` が一番下、山札は `cards[0]` が一番上。
- * 親と子の局面・子の数・溜め・亡者・兵器の呼び合わせは書かず、返った値を状態に入れるだけにする（敵の仕組みの表は `enemyTurn.js` の `INTENT_ADDITIONS`・`TURN_ADVANCES`、`enemyBattle.js` の `BATTLE_INPUTS`・`AFTER_BATTLE`。計算は `enemySplit.js` など）。
+ * 親と子の局面・子の数・溜め・亡者・兵器・石像の呼び合わせは書かず、返った値を状態に入れるだけにする（敵の仕組みの表は `enemyTurn.js` の `INTENT_ADDITIONS`・`TURN_ADVANCES`、`enemyBattle.js` の `BATTLE_INPUTS`・`AFTER_BATTLE`、`enemyCamp.js` の `RELEASE_ADJUSTS`・`TURN_START_TROOPS`。計算は `enemySplit.js`・`enemyStone.js` など）。
  */
 export class Game {
   /**
@@ -197,6 +199,14 @@ export class Game {
       this.battleTurn,
       this.config.rage,
     );
+  }
+
+  /**
+   * いまの敵の石像の値（乱数は呼ばず、状態も変えない。画面・演出・写しはこれだけを読む。数・上振れ・合計は求め済みで、数え直さない）。
+   * @returns {import('./enemyStone.js').StoneView|null} 石のまま・解けたターンのゲージごとの兵と残りの消える数。石像がなければ（持たない敵・項目がない再開直後も）`null`。毎回新しいオブジェクト
+   */
+  stoneTroops() {
+    return stoneView(this.enemy.stone ?? null);
   }
 
   /**
@@ -593,7 +603,7 @@ export class Game {
   /**
    * 列のカードをすべて放ち、ゲージに加算して捨て札に移す。条件を満たさなければ何もしない。
    * 放つ量が決まった後・山札の補充の前に精鋭を抽選し（確率 0 のゲージは乱数を呼ばない）、ゲージには人数に精鋭の上振れを足し、`elites` の状態にも足す。
-   * 精鋭の抽選の後は、ゲージ → `elites`（`addElites`）→ 捨て札・行動 → 山札の補充の順。
+   * 精鋭の抽選の後は、補正（`enemyCamp.js` の `adjustRelease`。石像がある間に放った兵が消える。石像がなければ何も変わらない）→ ゲージ → `elites`（`addElites`）→ 捨て札・行動 → 山札の補充の順。
    * @param {number} c 列の番号
    * @returns {import('./planningResults.js').ReleaseResult|null} 結果。放てなければ `null`
    */
@@ -618,6 +628,7 @@ export class Game {
 
   /**
    * 列のカードをすべて放つ本体（条件は呼ぶ側が確かめる）。`spendAction` が偽なら行動を使わない（ほかは自分で放つのと同じ）。
+   * 精鋭の抽選の後に `adjustRelease` を呼び、石像がある間は放った兵が消える（消えた分はゲージ・`elites` に足さない）。結果の `gains`・`segments`・`allSuits`・`elites` は消える前の放った量のまま、消えた量は `vanished` に出す（石像がなければ `vanished` は `null` で、結果は今と同じ）。
    * @param {number} c 列の番号
    * @param {boolean} spendAction 行動を 1 使うか
    * @returns {import('./planningResults.js').ReleaseResult} 結果（`actionsLeft` は操作後の値）
@@ -630,21 +641,35 @@ export class Game {
     this.stats = addRelease(this.stats, segments);
     // 精鋭の抽選は、放つ量が決まった後・山札の補充の前（確率 0 のゲージは乱数を呼ばない）
     const elites = drawElites(calc, this.eliteStatus(), this.random);
-    for (const gauge of Object.keys(gains)) {
-      this.gauges[gauge] = (this.gauges[gauge] ?? 0) + gains[gauge] + (elites.extra[gauge] ?? 0);
+    // 抽選の後に、敵の仕組みで補正する（石像がある間に放った兵が消える。乱数は呼ばない）
+    const kept = adjustRelease(this, calc, elites);
+    for (const gauge of Object.keys(kept.gains)) {
+      this.gauges[gauge] = (this.gauges[gauge] ?? 0) + kept.gains[gauge] + (kept.draw.extra[gauge] ?? 0);
     }
-    this.elites = addElites(this.elites, elites);
+    this.elites = addElites(this.elites, kept.draw);
+    Object.assign(this.enemy, kept.enemy);
     this.discard.push(...cards);
     if (spendAction) this.actionsLeft -= 1;
     const refills = refillEmptyDecks(this.decks, this.discard, this.random);
-    return { type: 'release', columnIndex: c, cards, segments, gains, allSuits, elites, actionsLeft: this.actionsLeft, refills };
+    return {
+      type: 'release',
+      columnIndex: c,
+      cards,
+      segments,
+      gains,
+      allSuits,
+      elites,
+      vanished: kept.vanished,
+      actionsLeft: this.actionsLeft,
+      refills,
+    };
   }
 
   /**
    * 攻防を計算し、城・敵の HP と段階を更新する。条件を満たさなければ何もしない。
    * 決着しなければ段階は 'result'、決着したら 'over' になる（敵を倒しただけなら 'result'）。
    * 敵は入れ替えない（入れ替わりは次のフェーズの頭）。行動の `burn` があれば列の札を燃やして捨て札へ移す。
-   * 攻防の計算と攻防の後の敵の状態（亡者の兵・持ち越す防御の溜め・攻城兵器・親子の HP など）は `enemyBattle.js` の `resolveEnemyBattle` に任せ、返った値を城・敵の状態に入れる。
+   * 攻防の計算と攻防の後の敵の状態（亡者の兵・持ち越す防御の溜め・攻城兵器・石像・親子の HP など）は `enemyBattle.js` の `resolveEnemyBattle` に任せ、返った値を城・敵の状態に入れる。
    * 最大の一撃の記録（`tallyBattle`）に渡す剣の量は、敵に当たりに行けた剣の量 `calc.strikingAttack`（受け止めで倒れた剣・空振りの剣を除く。ふつうの敵では放った剣の量と同じ）。
    * 敵を倒したときは、戦闘の記録からその敵の点を求めて結果の記録に足し（3択の段階の保存より前。乱数は呼ばない）、結果の `defeat.score` に載せる。負けた敵の分は入らない（城が落ちた攻防では足さない）。
    * @returns {BattleResult|null} 結果。攻防に入れなければ `null`
@@ -760,6 +785,7 @@ export class Game {
    * 次のフェーズを始める本体（条件は呼ぶ側が確かめる。`startNextPhase`・`chooseUpgrade` から呼ぶ）。ゲージの戻しの後に自動兵士の量を足し、予告を決めた後に強化の行動（この戦闘の間の足し分・発動の抽選。率 0 では乱数を呼ばない）を行動回数へ足す。
    * 行動の数は `start.actions` + 「この戦闘の間」の足し分 + アクションポイントの発動分（金貨の換算の分とは別に数える）。発動の抽選は発動率が 0 より大きいときだけプレイ用の乱数を1回呼ぶ。発動は保存より前に決まるので、再開しても同じ行動の数になる。
    * 敵を倒した後のフェーズでは、3択で強化を選んだ後（`chooseUpgrade` の道だけ）に、次のステージへの入れ替えもここで（予告の前に）行う。
+   * ゲージの戻し・精鋭を空にする・自動兵士を足す・敵の入れ替えの後、予告を決める前に、`enemyCamp.js` の `turnStartTroops` を呼び、敵の仕組みが陣地へ戻す兵（解けた石像）をゲージと精鋭に足す（石像がなければ何も足さず、今と同じ）。
    * @returns {NextPhaseResult} 結果
    */
   advancePhase() {
@@ -777,6 +803,12 @@ export class Game {
     } else {
       this.battleTurn += 1;
     }
+    const back = turnStartTroops(this);
+    for (const gauge of Object.keys(back.gains)) {
+      this.gauges[gauge] = (this.gauges[gauge] ?? 0) + back.gains[gauge];
+    }
+    if (back.elites) this.elites = addElites(this.elites, back.elites);
+    Object.assign(this.enemy, back.enemy);
     this.planIntent();
     const { battleActions, chanceActions } = turnUpgradeActions(
       this.config,

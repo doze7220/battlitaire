@@ -31,9 +31,10 @@
  * @property {number} columnIndex 放った列の番号
  * @property {import('./card.js').Card[]} cards 放ったカード（列の下から順）
  * @property {import('./release.js').ReleaseSegment[]} segments 区切りごとの計算結果
- * @property {Object<string, number>} gains ゲージごとの加算量（4スートそろいの加算を含む。人数だけで、精鋭の上振れは含まない）
+ * @property {Object<string, number>} gains ゲージごとの加算量（4スートそろいの加算を含む。人数だけで、精鋭の上振れは含まない）。石像で消える兵を引く前の放った量（`segments`・`allSuits`・`elites` と同じ基準）。実際にゲージへ足した人数は `gains` から `vanished.gauges` を引いた値
  * @property {import('./release.js').AllSuitsBonus|null} allSuits 4スートそろいの加算（そろわない・量 0 なら `null`）
  * @property {import('./elites.js').EliteDraw} elites 精鋭の抽選の結果（区切り・4スートそろいごとの精鋭の数、1体のポイント、ゲージごとの増えた数・上振れ。ゲージには `gains` に加えて上振れが足される）
+ * @property {import('./enemyStone.js').VanishedTroops|null} vanished 石像がある間に消えた放った兵の量（`segments`・`allSuits` と同じ並び。`people` は精鋭を含む人数）。消えなければ（石像がない・消える数が 0）`null`
  * @property {number} actionsLeft 操作後の残り行動回数
  * @property {import('./piles.js').Refill[]} refills 操作後に起きた補充
  */
