@@ -1,5 +1,5 @@
 /**
- * 攻防の演出の設定（段・兵の動き・亡者が待つ場所へ歩く時間・弾かれて落ちる距離・燃える札・段取りの間・自動兵士と攻城兵器の現れ方・崩れ方・石像が解ける・消える兵の印・石像が現れる時間・石の飛び方・敵の側の兵・打撃・ヒットマークの時間と大きさ、
+ * 攻防の演出の設定（段・兵の動き・亡者が待つ場所へ歩く時間・弾かれて落ちる距離・燃える札・段取りの間・自動兵士と攻城兵器の現れ方・崩れ方・石像が解ける・消える兵の印・石像が現れる時間・視線で石になる・石の盾が砕ける時間・石の飛び方・敵の側の兵・打撃・ヒットマークの時間と大きさ、
  * 兵ごとの動きのずれ・攻撃の兵が当たる間隔、攻防のエフェクトの値・呼吸の深さと速さ・敵の絵の呼吸の深さと速さ）を1か所に凍結して持つ。これらの数値は、ほかのファイルに書かない。
  */
 
@@ -43,6 +43,10 @@
  * @property {number} vanishMarkMs 放った兵が消えるときの灰色の「−N」の印が、浮いて消えるまでの時間（ms）。試遊で決め直す。
  * @property {number} vanishMarkRise 「−N」の印が浮き上がる高さ（px）。試遊で決め直す。
  * @property {number} stoneAppearMs 視線で兵が石像になるとき、石像が濃くなって現れる時間（ms）。試遊で決め直す。
+ * @property {number} petrifyDelayMs 視線の段の始めから、陣地の生きた兵が消えて石像が現れ始めるまでの間（ms）。試遊で決め直す。
+ * @property {number} petrifyAfterMs 石像が現れ始めてから、視線の段が終わるまでの間（ms。`stoneAppearMs` 以上にする）。試遊で決め直す。
+ * @property {number} crackStaggerMs 石の盾が砕けるとき、石像が前から1体ずつ減る間隔の上限（ms）。試遊で決め直す。
+ * @property {number} crackStaggerMaxMs 石像が砕ける間隔の広がり全体の上限（ms）。試遊で決め直す。
  * @property {number} siegeArriveMs 攻城兵器が（ターンの始まりに）上から落ちて濃くなって現れる時間（ms）。試遊で決め直す。
  * @property {number} siegeDropH 攻城兵器が現れるときに落ちてくる高さ（px。始めは足元よりこの分だけ上）。試遊で決め直す。
  * @property {number} siegeBreakMs 攻城兵器が（壊れた・撃った・本体を倒したときに）傾いて沈みながら薄くなって消えるまでの時間（ms）。試遊で決め直す。
@@ -136,6 +140,10 @@ export const BATTLE_ANIM = Object.freeze({
   vanishMarkMs: 600,
   vanishMarkRise: 28,
   stoneAppearMs: 300,
+  petrifyDelayMs: 350,
+  petrifyAfterMs: 600,
+  crackStaggerMs: 60,
+  crackStaggerMaxMs: 500,
   siegeArriveMs: 300,
   siegeDropH: 60,
   siegeBreakMs: 500,

@@ -1,6 +1,6 @@
 /**
  * 攻防の前の値の写しと、攻防の出来事の並びから演出の段の並びを組み立てる。
- * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（子の段は minionShow.js）・兵器の段（siegeShow.js）・飛ぶ段（flightShow.js）も付ける。
+ * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（minionShow.js）・兵器の段（siegeShow.js）・飛ぶ段（flightShow.js）・石像の段（視線で石になる・石の盾が砕ける。stoneShow.js）も付ける。
  * ルールの判定や計算はせず、描画も状態の変更も行わない。
  */
 
@@ -26,17 +26,19 @@ import { siegeStepsOf } from './siegeShow.js';
  * @property {number} heal 攻防の前の修理ゲージの値（修理の兵のポイントの合計 = 人数 + 精鋭の上振れ）
  * @property {Object<string, {count: number, extra: number}>} elites 攻防の前のゲージごとの精鋭の数と上振れ（`game.eliteBoost()` の写し）
  * @property {Array<Array<*>>} columns 攻防の前の列ごとのカードの並びの写し（[0] が一番下）
+ * @property {import('../rules/enemyStone.js').StoneView|null} [stone] 攻防の前の石像の値（`game.stoneTroops()`。石像がなければ null。省かれた古い写しは null）
  * @property {{hp: number, maxHp: number, power: number, turnsLeft: number, arrived: boolean}|null} siege 攻防の前の攻城兵器の値（`game.siegeEngine()`。兵器がなければ null）
  */
 
 /**
  * 演出の1段。
  * @typedef {Object} BattleStep
- * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'strikeIntercept'|'swordMiss'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'soar'|'flyAway'|'flyBack'|'siegeHit'|'siegeFire'} type 段の種類
+ * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'strikeIntercept'|'swordMiss'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'soar'|'flyAway'|'flyBack'|'siegeHit'|'siegeFire'|'petrify'|'stoneCrack'} type 段の種類
  * @property {'parent'|'child'} [part] `enemyHit` のみ: 当たる先（出来事 `enemyDamage` に `parts` があるときだけ付く）
- * @property {number} amount 量（`form`・`charge`・`soar`・`flyAway`・`flyBack` は 0、`burn` は燃える枚数、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数、`strikeIntercept` は受け止めた量、`swordMiss` は空振りした剣の量）
- * @property {'attack'|'heal'} [gauge] `strikeIntercept` のみ: 打たれる自軍の兵の種類（出来事 `intercept` の `gauge` の写し）
- * @property {boolean} [heavy] 敵の攻撃の段（`enemyMarch`・`block`・`castleHit`・`strikeBlock`・`strikeCastle`・`strikeIntercept`）と兵器の撃つ段（`siegeFire`）のみ: 大きな一撃なら true（そうでなければ付けない）
+ * @property {number} amount 量（`form`・`charge`・`soar`・`flyAway`・`flyBack` は 0、`burn` は燃える枚数、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数、`strikeIntercept` は受け止めた量、`swordMiss` は空振りした剣の量、`petrify` は 0、`stoneCrack` は砕けたポイント（出来事の量の写し））
+ * @property {string} [gauge] `strikeIntercept` のみ: 打たれる自軍の兵の種類（'attack'・'heal'。出来事 `intercept` の `gauge` の写し）。`stoneCrack` のみ: 砕ける石像のゲージ（出来事 `stoneCrack` の `gauge` の写し）
+ * @property {{attack: number, defense: number, heal: number}} [amounts] `petrify` のみ: 石になる自軍のポイント（出来事 `petrify` の `amounts` の写し。0 もそのまま）
+ * @property {boolean} [heavy] 敵の攻撃の段（`enemyMarch`・`block`・`castleHit`・`strikeBlock`・`strikeCastle`・`strikeIntercept`）と兵器の撃つ段（`siegeFire`）と視線の段（`petrify`。白い光を出す）のみ: 大きな一撃なら true（そうでなければ付けない）
  * @property {boolean} [breaks] `siegeHit` のみ: この当たりで兵器が壊れるなら true（出来事に `siegeBreak` があるときだけ付く）
  * @property {Array<{columnIndex: number, cardIndex: number, card: *}>} [burns] `burn` のみ: 燃える札の並び（燃える順）
  * @property {number} [enemyGuards] `form` のみ: 現れる敵の守りの数（守りを出す敵だけ）
@@ -88,6 +90,7 @@ export function snapshotBattle(game) {
     elites: game.eliteBoost(),
     columns: game.columns.map((col) => col.slice()),
     siege: game.siegeEngine(),
+    stone: game.stoneTroops(),
   };
 }
 
@@ -96,7 +99,8 @@ export function snapshotBattle(game) {
  * `lose` に来たらそこで読むのをやめる。量が 0 の段は作らない。兵器の出来事（`siegeHit`・`siegeFire`。`siegeBreak` は `siegeHit` の `breaks` に写す）は `siegeStepsOf` で段にする。攻撃の見せ方が駆け寄りを持つときは、最後に駆け寄り・戻りの段を差し込む。
  * ための動きを見せる振りかぶりの攻防の先頭に `charge` の段を足す。敵の攻撃の段がなければ、札が燃える段は城の被害の後に置く。
  * 子の段（`minionAttackSteps`）は敵自身の打撃の段より先に置く。
- * 出来事 `intercept`（盾以外の受け止め）は段 `strikeIntercept`、`swordMiss`（空振り）は段 `swordMiss` にし、自軍の突撃の量は攻防の前の攻撃から `intercept`（`gauge` が `attack`）の量を引いた値にする。最後に飛ぶ段（`insertFlightSteps`）を差し込む。
+ * 出来事 `intercept`（盾以外の受け止め）は段 `strikeIntercept`、`swordMiss`（空振り）は段 `swordMiss` にし、自軍の突撃の量は攻防の前の攻撃から `intercept`（`gauge` が `attack`）の量と `petrify` の剣の量を引いた値にする。最後に飛ぶ段（`insertFlightSteps`）を差し込む。
+ * 出来事 `petrify`（視線）は段 `petrify`（`amounts` の写し・白い光の `heavy`）、`stoneCrack`（石の盾が砕ける）は段 `stoneCrack` にする。石になる量・砕ける量は出来事の項目を読むだけで、決め直さない。
  * 演出の段はどれも出来事の1つの項目をそのまま写す。当たる順・空振りは出来事（`intercept`・`swordMiss`）と予告の項目（`evade`）を読むだけで、ここでは決め直さない（段の量は出来事の量の写し）。
  * @param {import('../rules/Game.js').BattleResult} result 攻防の結果
  * @param {BattleSnapshot} before 攻防の前の値
@@ -138,7 +142,13 @@ export function buildBattleSteps(result, before) {
   }
   steps.push(...minionAttackSteps(events));
 
-  const marchAmount = before.attack - events.reduce((sum, e) => (e.type === 'intercept' && e.gauge === 'attack' ? sum + e.amount : sum), 0);
+  const marchAmount =
+    before.attack -
+    events.reduce((sum, e) => {
+      if (e.type === 'intercept' && e.gauge === 'attack') return sum + e.amount;
+      if (e.type === 'petrify') return sum + e.amounts.attack;
+      return sum;
+    }, 0);
   let marchDone = marchAmount <= 0;
   let stoppedByLose = false;
   for (const event of events) {
@@ -175,6 +185,14 @@ export function buildBattleSteps(result, before) {
     }
     if (event.type === 'swordMiss') {
       if (event.amount > 0) steps.push({ type: 'swordMiss', amount: event.amount });
+      continue;
+    }
+    if (event.type === 'petrify') {
+      steps.push({ type: 'petrify', amount: 0, amounts: { ...event.amounts }, heavy: true });
+      continue;
+    }
+    if (event.type === 'stoneCrack') {
+      if (event.amount > 0) steps.push({ type: 'stoneCrack', gauge: event.gauge, amount: event.amount });
       continue;
     }
     if (event.type === 'enemyBlock') {

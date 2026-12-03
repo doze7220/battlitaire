@@ -1,6 +1,6 @@
 /**
  * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
- * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）。描画も状態の変更も行わない。待っていた自軍の兵・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・飛ぶ段と空振り（flightShow.js）の段ごとの呼び出しも行う。
+ * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）。描画も状態の変更も行わない。待っていた自軍の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）の段ごとの呼び出しも行う。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -22,6 +22,7 @@ import {
   spawnTroops,
 } from './troopRoster.js';
 import { createTroopCounter } from './troopCounter.js';
+import { crackStones, createStoneCounter, petrifyTroops, placeStoneTroops } from './stoneShow.js';
 import { enterEnemyTroops, strikeCastle, strikeTroops } from './enemyAttacks.js';
 import { dashBack, dashForward } from './figureDash.js';
 import { addFlightLeg, swingAtNothing } from './flightShow.js';
@@ -45,6 +46,7 @@ import { addSiegeFire, addSiegeHit, breakSiegeAt, createSiegeBody, siegeBodyEnd 
  * @property {TimedStep[]} steps 時刻つきの段
  * @property {import('./troopRoster.js').TroopRoster} roster 兵1体ずつの名簿
  * @property {import('./troopCounter.js').TroopCounter} troopCounter 攻撃・防御・修理の人数の表示値
+ * @property {import('./stoneShow.js').StoneCounter} stoneCounter 石像の人数の表示値の元（`sampleStoneCounts` で時計から引く。石像がなければ全部 0）
  * @property {import('./hpTrack.js').HpChange[]} castleHpChanges 城の HP の表示値の変化
  * @property {import('./hpTrack.js').HpChange[]} enemyHpChanges 敵の HP の表示値の変化
  * @property {import('./burnTrack.js').BurnTrack[]} burns 燃える札の記録（なければ空）
@@ -417,6 +419,19 @@ function addSiegeFireStep(state, step, t) {
 }
 
 /**
+ * 視線の段。段の始めの時刻をきっかけにし（音は `soundCues.js` の表）、陣地の生きた兵が石像に変わる（`petrifyTroops`）。長さは `petrifyDelayMs + petrifyAfterMs`。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {import('./battleSteps.js').BattleStep} step 段（`amounts` は石になるポイント）
+ * @param {number} t 開始時刻（ms）
+ * @returns {number} 段の長さ（ms）
+ */
+function addPetrify(state, step, t) {
+  petrifyTroops(state.roster, step.amounts, t);
+  state.cueTimes.push(t);
+  return BATTLE_ANIM.petrifyDelayMs + BATTLE_ANIM.petrifyAfterMs;
+}
+
+/**
  * 段の種類ごとの組み立て。段の開始時刻を受け取り、段の長さを返す（きっかけの時刻は `state.cueTimes` に足す）。
  * @type {Object<string, (state: BuildState, step: import('./battleSteps.js').BattleStep, t: number) => number>}
  */
@@ -437,6 +452,8 @@ const STEP_BUILDERS = {
   enemyHit: addEnemyHit,
   siegeHit: addSiegeHitStep,
   siegeFire: addSiegeFireStep,
+  petrify: addPetrify,
+  stoneCrack: (state, step, t) => crackStones(state.roster, step.gauge, step.amount, t),
   heal: addHeal,
   burn: addBurn,
   charge: addCharge,
@@ -450,7 +467,8 @@ const STEP_BUILDERS = {
 /**
  * 段の並びから時間割を組み立てる。段取りの間に待っていた自軍の兵と、敵の体（群れ・シールド）を、時刻 0 から置く。
  * 段ごとに、その段で終わり方が決まった兵とヒットマークから当たりの記録（`impacts`）も作る（時刻は名簿・打撃の値を写す）。
- * 敵の体には親と子の HP（`before.enemyParts`）を渡す。
+ * 敵の体には親と子の HP（`before.enemyParts`）を渡す。攻防の前に石像があれば（`before.stone`）、状態が `'stone'` なら石像を家 0〜に置いて家の下駄を付けてから待っていた兵を出し、
+ * `'thawed'` なら自動兵士の印を解けた兵の人数（`plain` + 精鋭の数）の後ろの番号から付ける。石像の人数は `before.stone` の値を読むだけで数え直さない。
  * `parallel` の段は直前の段と同じ時刻に始め、時計を進めない。使われなかった兵は最後の段（`parallel` の段を含む）の終わりから帰る。
  * @param {import('./battleSteps.js').BattleStep[]} steps 段の並び
  * @param {import('./battleSteps.js').BattleSnapshot} before 攻防の前の値
@@ -481,6 +499,8 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     boardLayout,
     riseEnd: 0,
   };
+  const stone = before.stone ?? null;
+  if (stone !== null && stone.state === 'stone') placeStoneTroops(state.roster, stone, 0);
   let waitingTotal = 0;
   for (const kind of OWN_KINDS) {
     const eliteState = before.elites[kind];
@@ -495,7 +515,8 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
       throw new Error(`buildBattleTimeline: 待っていた精鋭の上振れ ${kind} が攻防の前の上振れ ${eliteState.extra} と違います`);
     }
     spawnTroops(state.roster, kind, waiting[kind], 0, 0);
-    markAutoTroops(state.roster, kind, waitingAuto[kind] ?? 0);
+    const thawed = stone !== null && stone.state === 'thawed' && stone.troops[kind] !== undefined ? stone.troops[kind].plain + stone.troops[kind].count : 0;
+    markAutoTroops(state.roster, kind, waitingAuto[kind] ?? 0, thawed);
     markEliteTroops(state.roster, kind, elites);
     waitingTotal += waiting[kind];
   }
@@ -543,6 +564,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     steps: timed,
     roster: state.roster,
     troopCounter,
+    stoneCounter: createStoneCounter(state.roster),
     castleHpChanges: state.castleChanges,
     enemyHpChanges: state.enemyChanges,
     burns: state.burns,
