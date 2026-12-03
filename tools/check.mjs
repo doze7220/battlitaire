@@ -133,10 +133,10 @@ const EXCEPTIONS = [];
 const DOC_FILE_PATTERN = /^PROJECT_ARCHITECTURE(_.+)?\.md$/;
 
 /**
- * 開発資料の本文の始まりの見出し。
- * @type {RegExp}
+ * 開発資料の本文の始まりの見出し（行の頭がこの文字列で始まる行）。
+ * @type {string}
  */
-const DOC_BODY_HEADING = /^## 1\./;
+const DOC_BODY_HEADING = '## 1.';
 
 /**
  * 開発資料の本文の文字数の上限。
@@ -537,12 +537,14 @@ function makeLineOf(text) {
 
 /**
  * import の文（`import … from '…'`・`import '…'`）を拾う正規表現。`code` の上で `m` フラグ。
+ * @type {RegExp}
  */
 const IMPORT_STATEMENT = /^import\s+(?:[\w$*{},\s]+?\s+from\s*)?(['"])([^'"\n]+)\1/gm;
 
 /**
  * 再公開の文（`export … from '…'`・`export * from '…'`）を拾う正規表現。`code` の上で `m` フラグ。
  * `export` の直後を `*` か `{…}` に限るので、`export function f({ from, to })` のような宣言は拾わない。
+ * @type {RegExp}
  */
 const REEXPORT_STATEMENT = /^export\s+(?:\*(?:\s+as\s+[\w$]+)?|\{[\w$,\s]*\})\s*from\s*(['"])([^'"\n]+)\1/gm;
 
@@ -664,8 +666,7 @@ function checkOwners(file, bare, imports, lineOf) {
 /**
  * ソース1ファイルを検査1〜4にかける。
  * @param {SourceFile} src 検査するファイル
- * @returns {{violations: Violation[], imports: ImportRef[], masked: {code: string, bare: string}, lineOf: (pos: number) => number}}
- *   違反、import の行き先の一覧、読み分けたソース、位置から行を求める関数
+ * @returns {Violation[]} 違反の一覧
  */
 function checkSource(src) {
   const head = checkHead(src);
@@ -673,17 +674,12 @@ function checkSource(src) {
   const masked = maskSource(text);
   const lineOf = makeLineOf(text);
   const imp = checkImports(src.file, masked.code, lineOf);
-  return {
-    violations: [
-      ...head.violations,
-      ...checkJsdoc(src, head.endIndex),
-      ...imp.violations,
-      ...checkOwners(src.file, masked.bare, imp.imports, lineOf),
-    ],
-    imports: imp.imports,
-    masked,
-    lineOf,
-  };
+  return [
+    ...head.violations,
+    ...checkJsdoc(src, head.endIndex),
+    ...imp.violations,
+    ...checkOwners(src.file, masked.bare, imp.imports, lineOf),
+  ];
 }
 
 /**
@@ -720,7 +716,7 @@ function sortAndUnique(violations) {
 }
 
 /**
- * 開発資料の本文（`DOC_BODY_HEADING` に当たる最初の行から終わりまで）を項目に分け、項目ごとの文字数を数える。
+ * 開発資料の本文（`DOC_BODY_HEADING` で始まる最初の行から終わりまで）を項目に分け、項目ごとの文字数を数える。
  * 空行と見出し（`#` で始まる行）は項目に入らず、そこで前の項目が終わる。箇条の記号の行は新しい項目を始める。
  * `|` で始まる行（表の1行）と、字下げのない記号で始まらない行（段落の行）は、それだけで1項目。
  * 字下げした記号で始まらない行は前の項目の続き（前の項目が無ければ新しい項目）。
@@ -775,9 +771,9 @@ function splitDocItems(lines, bodyIndex) {
 function checkDoc(file, lines) {
   /** @type {Violation[]} */
   const violations = [];
-  const bodyIndex = lines.findIndex((l) => DOC_BODY_HEADING.test(l));
+  const bodyIndex = lines.findIndex((l) => l.startsWith(DOC_BODY_HEADING));
   if (bodyIndex < 0) {
-    violations.push(violation(file, 1, RULE_NAMES.docSize, '## 1. の見出しがない'));
+    violations.push(violation(file, 1, RULE_NAMES.docSize, `${DOC_BODY_HEADING} の見出しがない`));
     return violations;
   }
   let total = 0;
@@ -815,7 +811,7 @@ function main() {
   /** @type {Violation[]} */
   const all = [];
   for (const file of listJsFiles(SOURCE_DIR)) {
-    all.push(...checkSource({ file, lines: readLines(file) }).violations);
+    all.push(...checkSource({ file, lines: readLines(file) }));
   }
   for (const file of listDocFiles()) all.push(...checkDoc(file, readLines(file)));
   const result = sortAndUnique(removeExceptions(all));

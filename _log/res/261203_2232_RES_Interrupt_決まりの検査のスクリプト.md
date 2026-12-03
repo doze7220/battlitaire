@@ -33,7 +33,7 @@
     *   `IMPORT_MAP_NAMES`: import map の名前（`'oz'` は名前そのもの、`'assets/'` はその下のパス。`index.html` の import map と同じ）。
     *   `OWNERS`: 責務の持ち主（下の「検査4」）。
     *   `EXCEPTIONS`: 例外の一覧（今は空の配列の予定。要件3で直せない違反が出たときだけ行を置く）。
-    *   `DOC_FILE_PATTERN`: `/^PROJECT_ARCHITECTURE(_.+)?\.md$/`。`DOC_BODY_HEADING`: `/^## 1\./`。`DOC_MAX_CHARS`: `5000`。`DOC_ITEM_MAX_CHARS`: `300`。
+    *   `DOC_FILE_PATTERN`: `/^PROJECT_ARCHITECTURE(_.+)?\.md$/`。`DOC_BODY_HEADING`: `'## 1.'`（行の頭がこの文字列で始まる行）。`DOC_MAX_CHARS`: `5000`。`DOC_ITEM_MAX_CHARS`: `300`。
 5.  **関数**（それぞれに JSDoc。引数・戻り値・責務を書く）と、最後に本体（違反を集めて、例外を除き、並べて出し、終了コードを決める）。
 
 ### ソースの読み分け（共通の下ごしらえ）
@@ -286,7 +286,7 @@
 ### タスク2: 検査3 `import の向き`（ソースの読み分け `maskSource` を含む）
 *   **作業内容** :
     *   `tools/check.mjs` に追加: `maskSource(text)`（`code`・`bare` を返す状態遷移。コメントの始まりを正規表現の判定より先に見る。テンプレートの `${ }` は入れ子を数えて式として残す）、`makeLineOf`（改行位置の表の二分探索）、`IMPORT_STATEMENT`・`REEXPORT_STATEMENT`、`resolveImport`・`matchesAllow`・`findLayer`、`checkImports`（違反と、ファイルごとの行き先の一覧 `imports` を返す）。
-    *   `checkSource` の戻り値を `{ violations, imports, masked, lineOf }` に変えた（`imports`・`masked.bare`・`lineOf` はタスク3で使う）。`main` は今は `.violations` だけ使う。
+    *   `checkSource` の戻り値を `{ violations, imports, masked, lineOf }` に変えた（`imports`・`masked.bare`・`lineOf` はタスク3で使う）。`main` は今は `.violations` だけ使う。（後の通しの監査で戻り値を違反の一覧 `Violation[]` に絞った。）
     *   確かめ: `node --check` 通過。リポジトリの最上位と `js/` からの実行で `OK`（終了コード 0）。今のコードに検査3の違反・読み違いはなし。スクラッチの一時コピー（確認後に削除済み）に、層違反の import・複数行の import・`lodash`・`export … from` の層違反・`audio` の import・層の地図にない `js/foo/a.js` を入れ、期待どおり出ること、コメント内の import・行の途中の `import('…')`・`export function f({ from, to })`・テンプレートの中の入れ子の文字列・正規表現（`/\B(?=…)/g`）を拾わないことを簡易確認した（本格的な確かめはタスク6）。
     *   `js/` は変更していない。
 
@@ -330,6 +330,14 @@
     *   `PROJECT_CONSTITUTION.md` 1章の「検査コマンド」の行を `node tools/check.mjs`（`OK` と出れば違反なし。検査の中身と表はスクリプトの先頭のコメント）に書き換えた。ほかの行は変えていない。
     *   `PROJECT_ARCHITECTURE.md` 3章の最後に `*   機械的な決まりの検査は \`tools/check.mjs\`（表は先頭）。` を1行足した。ほかの行は変えていない。『開発資料の更新予定』に追記されたものはなかった。
     *   書き換え後、リポジトリの最上位で `node tools/check.mjs` は `OK`（終了コード 0）。開発資料の本文（`## 1.` 以降、改行を除くコードポイント数）は約 3,937 字（上限 5000）。
+
+### 通しの監査の指摘の直し
+*   `tools/check.mjs` だけを直した（`js/`・憲法・開発資料は不変）。
+    *   `checkSource` の戻り値を `Violation[]` に絞り、JSDoc の `@returns` と `main` の呼び出し（`.violations` を外した）を合わせた。タスク2の欄の文にも、絞ったことを書き添えた。
+    *   `IMPORT_STATEMENT`・`REEXPORT_STATEMENT` の JSDoc に `@type {RegExp}` を足した（コメントだけ）。
+    *   `DOC_BODY_HEADING` を文字列 `'## 1.'`（JSDoc は `@type {string}`）にし、`checkDoc` の見出しの探し方を `lines.findIndex((l) => l.startsWith(DOC_BODY_HEADING))`、違反の中身を `` `${DOC_BODY_HEADING} の見出しがない` `` にした（判定と出力は同じ）。`splitDocItems` の JSDoc の「に当たる」も「で始まる」に合わせ、RES 2章の表の値も文字列の形に書き換えた。
+*   確かめ: `node --check tools/check.mjs` 通過。最上位で `node tools/check.mjs` は `OK`（終了コード 0）。スクラッチの一時コピーで、`## 1.` の見出しの無い `PROJECT_ARCHITECTURE_test.md` は `資料の大きさ ## 1. の見出しがない` の行が出た。JSDoc の無い export、層違反の import（`js/rules/` から `oz`）、持ち主の外の `Math.random` も従来どおり出た。コピーは消した。
+*   diff 監査の指摘（`DOC_BODY_HEADING` の文字列化）の確かめ: `node --check tools/check.mjs` 通過。最上位で `node tools/check.mjs` は `OK`（終了コード 0）。スクラッチの一時コピー（`js/`・`PROJECT_ARCHITECTURE.md`・`tools/check.mjs`）で、`## 1.` の見出しの無い `PROJECT_ARCHITECTURE_test.md` は `PROJECT_ARCHITECTURE_test.md:1 資料の大きさ ## 1. の見出しがない` が出た。本文を 6,007 字にすると `## 1.` の行（3行目）に `資料の大きさ 本文 6007 字（上限 5000）` が出た。コピーは消した。
 
 ## 5. 懸念事項・要確認ポイント
 * **1章の「import:」の読み方**: `js/main.js` と `js/scenes/`・`js/ui/` の行は「import: …」と行き先だけを並べ、自分のフォルダの中を書いていない。一方で `js/scenes/` → `js/scenes/` の中（30 件）、`js/ui/virtualPadView.js` → `js/ui/virtualPadConfig.js` の import が今ある。フォルダの層では自分のフォルダの中は常に許すと読み、表の `allow` に自分のフォルダを足した。`js/main.js` はファイル1つの層なので足すものはない。`js/audio/` は「何も import しない」と明記されているので、自分のフォルダの中も許さない（今は `soundConfig.js` の1ファイルで import も無い）。
