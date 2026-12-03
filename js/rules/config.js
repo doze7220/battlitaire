@@ -207,6 +207,13 @@
  */
 
 /**
+ * 石化の設定（陣地の兵を石像にする敵が持つ。計算は `enemyStone.js`）。
+ * @typedef {Object} EnemyPetrifySpec
+ * @property {number} stoneTurns 石像が石のままの攻防の回数（1 以上の整数。視線のターンを 1 回目と数える）。
+ * @property {string} crackGauge 敵の攻撃で砕ける石像のゲージ（石になるゲージのどれか）。
+ */
+
+/**
  * 敵の種類の設定。
  * @typedef {Object} EnemySpec
  * @property {string} name 敵の名前（表示用）。
@@ -221,6 +228,7 @@
  * @property {Readonly<EnemySplitSpec>} [split] 分裂の設定（任意。書かなければ子を持たない。ダメージを受けると次のターンに襲う子が生まれる）。
  * @property {Readonly<EnemySiegeSpec>} [siege] 攻城兵器の設定（任意。書かなければ兵器を持たない）。
  * @property {boolean} [raise] 亡者の設定（任意。`true` の敵だけ、敵の攻撃で死んだ盾の兵・敵の防御で死んだ剣の兵が、死んだ人数だけ次のターンに襲う子（亡者）になる）。
+ * @property {Readonly<EnemyPetrifySpec>} [petrify] 石化の設定（任意。書かなければ石化しない）。
  */
 
 /**

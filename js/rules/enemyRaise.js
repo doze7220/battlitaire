@@ -1,5 +1,5 @@
 /**
- * 責務: 死んだ自軍の兵を亡者（次のターンに持ち越す攻撃のユニット）にする敵の純粋な計算（前から使ったポイントで死んだ兵の人数・攻防に渡す兵のポイントの形）。
+ * 責務: 死んだ自軍の兵を亡者（次のターンに持ち越す攻撃のユニット）にする敵の純粋な計算（前から使ったポイントで死んだ兵の人数・攻防に渡す兵のポイントの形）と、精鋭1体ずつのポイントの割り振り（亡者・石像が使う）。
  * 何も import しない（ルール層）。
  * 襲い方・予告・状態・中断データは `enemySplit.js` の子と同じ仕組みで、違いは数の決まり方だけ。
  */
@@ -24,10 +24,28 @@ export function troopPointsOf(gauge, elite) {
 }
 
 /**
+ * 精鋭1体ずつのポイントの並びを、精鋭の数と上振れから割り振って返す（亡者・石像が使う。割り振りの式はここだけ）。
+ * 1体のポイントは `1 + floor(extra / count)`。割り切れないとき（DEBUG でターンの途中に能力を変えたときだけ）は、
+ * 余り `extra % count` 体が +1（後ろの精鋭）。
+ * 例: `elitePointsOf(2, 4)` は `[3, 3]`、`elitePointsOf(3, 4)` は `[2, 2, 3]`、`elitePointsOf(0, 0)` は `[]`。
+ * @param {number} count 精鋭の数（0 以下なら空の並び）
+ * @param {number} extra 上振れ（精鋭のポイントのうち 1 を超える分の合計）
+ * @returns {number[]} 長さ `count` の昇順の並び（合計は `count + extra`）
+ */
+export function elitePointsOf(count, extra) {
+  const n = Math.max(0, count);
+  if (n === 0) return [];
+  const base = 1 + Math.floor(extra / n);
+  const bonus = extra % n;
+  const points = [];
+  for (let i = 0; i < n; i++) points.push(i < n - bonus ? base : base + 1);
+  return points;
+}
+
+/**
  * 前から `spent` ポイントを使ったとき、ポイントを使い切られた兵の人数を数える。
  * 並びは「ふつうの兵（`people − elites` 人。1人1ポイント）が先・精鋭が後」（演出の名簿の並びと同じ）。
- * 精鋭1体のポイントは `1 + floor(extra / elites)`。割り切れないとき（DEBUG でターンの途中に能力を変えたときだけ）は、
- * 余り `extra % elites` 体が +1 で、少ないポイントの精鋭を先とみなす。一部だけ使われた精鋭は数えない。
+ * 精鋭のポイントは `elitePointsOf` の並び（少ないポイントの精鋭が先）。一部だけ使われた精鋭は数えない。
  * 例: 盾 6 人（ふつう 4・精鋭 2（3ポイント）。ゲージ 10）に 7 → 5 人、8 → 5 人、10 → 6 人。
  * @param {TroopPoints} troops 兵のポイントの形
  * @param {number} spent 前から使ったポイント
@@ -41,10 +59,7 @@ export function troopDeaths(troops, spent) {
   let deaths = Math.min(normal, left);
   left -= deaths;
   if (left <= 0 || elites === 0) return deaths;
-  const base = 1 + Math.floor(troops.extra / elites);
-  const bonus = troops.extra % elites;
-  for (let i = 0; i < elites; i++) {
-    const points = i < elites - bonus ? base : base + 1;
+  for (const points of elitePointsOf(elites, troops.extra)) {
     if (left < points) break;
     left -= points;
     deaths += 1;
