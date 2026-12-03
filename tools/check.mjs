@@ -151,6 +151,12 @@ const DOC_MAX_CHARS = 5000;
 const DOC_ITEM_MAX_CHARS = 300;
 
 /**
+ * 開発資料の項目の始まりとみなす行（箇条の記号 `* `・`- `・`+ `・`1. ` で始まる行。前の空白は許す）。
+ * @type {RegExp}
+ */
+const DOC_BULLET = /^\s*(?:[*+-]|\d+\.)\s/;
+
+/**
  * 違反1件。
  * @typedef {{file: string, line: number, rule: string, detail: string}} Violation
  */
@@ -703,6 +709,93 @@ function sortAndUnique(violations) {
 }
 
 /**
+ * 開発資料の本文（`DOC_BODY_HEADING` に当たる最初の行から終わりまで）を項目に分け、項目ごとの文字数を数える。
+ * 空行と見出し（`#` で始まる行）は項目に入らず、そこで前の項目が終わる。箇条の記号の行は新しい項目を始める。
+ * `|` で始まる行（表の1行）と、字下げのない記号で始まらない行（段落の行）は、それだけで1項目。
+ * 字下げした記号で始まらない行は前の項目の続き（前の項目が無ければ新しい項目）。
+ * 項目の文字数は、各行の前後の空白を除いたコードポイントの数の合計。
+ * @param {string[]} lines 資料の全行
+ * @param {number} bodyIndex 本文の最初の行の添字
+ * @returns {{line: number, chars: number}[]} 項目の最初の行（1 始まり）と文字数
+ */
+function splitDocItems(lines, bodyIndex) {
+  /** @type {{line: number, chars: number}[]} */
+  const items = [];
+  /** @type {{line: number, chars: number} | null} */
+  let cur = null;
+  /**
+   * 1行の文字数（前後の空白を除いたコードポイントの数）。
+   * @param {string} s 行
+   * @returns {number} 文字数
+   */
+  const len = (s) => [...s.trim()].length;
+  for (let i = bodyIndex; i < lines.length; i++) {
+    const t = lines[i].trim();
+    if (t === '' || t.startsWith('#')) {
+      cur = null;
+    } else if (t.startsWith('|')) {
+      cur = null;
+      items.push({ line: i + 1, chars: len(lines[i]) });
+    } else if (DOC_BULLET.test(lines[i])) {
+      cur = { line: i + 1, chars: len(lines[i]) };
+      items.push(cur);
+    } else if (/^\s/.test(lines[i])) {
+      if (cur) {
+        cur.chars += len(lines[i]);
+      } else {
+        cur = { line: i + 1, chars: len(lines[i]) };
+        items.push(cur);
+      }
+    } else {
+      cur = null;
+      items.push({ line: i + 1, chars: len(lines[i]) });
+    }
+  }
+  return items;
+}
+
+/**
+ * 開発資料1ファイルの検査（検査5）。本文の文字数（`DOC_MAX_CHARS`）と項目の長さ（`DOC_ITEM_MAX_CHARS`）を調べる。
+ * `DOC_BODY_HEADING` の見出しが無ければ違反にし、項目の検査はしない。
+ * @param {string} file 資料のファイル名（リポジトリの最上位）
+ * @param {string[]} lines 資料の全行
+ * @returns {Violation[]} 違反
+ */
+function checkDoc(file, lines) {
+  /** @type {Violation[]} */
+  const violations = [];
+  const bodyIndex = lines.findIndex((l) => DOC_BODY_HEADING.test(l));
+  if (bodyIndex < 0) {
+    violations.push(violation(file, 1, RULE_NAMES.docSize, '## 1. の見出しがない'));
+    return violations;
+  }
+  let total = 0;
+  for (let i = bodyIndex; i < lines.length; i++) total += [...lines[i]].length;
+  if (total > DOC_MAX_CHARS) {
+    violations.push(violation(file, bodyIndex + 1, RULE_NAMES.docSize, `本文 ${total} 字（上限 ${DOC_MAX_CHARS}）`));
+  }
+  for (const item of splitDocItems(lines, bodyIndex)) {
+    if (item.chars > DOC_ITEM_MAX_CHARS) {
+      violations.push(
+        violation(file, item.line, RULE_NAMES.docItem, `項目 ${item.chars} 字（上限 ${DOC_ITEM_MAX_CHARS}）`),
+      );
+    }
+  }
+  return violations;
+}
+
+/**
+ * リポジトリの最上位にある開発資料（`DOC_FILE_PATTERN` に当たるファイル）の一覧を名前順で返す。
+ * @returns {string[]} ファイル名の一覧
+ */
+function listDocFiles() {
+  return readdirSync(ROOT, { withFileTypes: true })
+    .filter((e) => e.isFile() && DOC_FILE_PATTERN.test(e.name))
+    .map((e) => e.name)
+    .sort(compareText);
+}
+
+/**
  * 全体の検査を行い、結果を出力して終了コードを決める。
  * 違反が1件でもあれば `process.exitCode = 1`、なければ `OK` と出す。
  * @returns {void}
@@ -713,6 +806,7 @@ function main() {
   for (const file of listJsFiles(SOURCE_DIR)) {
     all.push(...checkSource({ file, lines: readLines(file) }).violations);
   }
+  for (const file of listDocFiles()) all.push(...checkDoc(file, readLines(file)));
   const result = sortAndUnique(removeExceptions(all));
   if (result.length === 0) {
     console.log('OK');
