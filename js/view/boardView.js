@@ -120,7 +120,7 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
   ctx.restore();
 
   const siege = siegeValues(game, siegeArrival);
-  drawBattleStage(ctx, layout.battle, { enemy: game.enemy, countdown: game.attackCountdown(), idle, entrance, troops: release.troops, unitPoints: game.enemyUnitPoints(), siege,
+  drawBattleStage(ctx, layout.battle, { enemy: game.enemy, countdown: game.attackCountdown(), idle, entrance, troops: release.troops, unitPoints: game.enemyUnitPoints(), siege, vanish: game.stoneTroops()?.vanish ?? null,
     rageMark: rageMark === null ? null : { kind: rageMark.kind, body: rageMark.body, scale: idle === null ? 1 : idle.markScale } });
 
   if (!game.isChoosingUpgrade()) drawTroopCounter(ctx, layout.battle.troopCounter, troopCounts(game, release), troopExtras(game, release));

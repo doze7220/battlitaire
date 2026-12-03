@@ -155,9 +155,10 @@ export function drawIntentCards(ctx, cards, place) {
  * @param {number|null} countdown 攻撃までの残りフェーズ数。null なら数え下ろしを描かない
  * @param {import('../anim/enemyEntrance.js').EnemyEntranceLook|null} entrance 段取りの間の敵の入りの見た目。攻防の演出中は null
  * @param {import('./siegeView.js').SiegeDrawValues|null} [siege=null] 攻城兵器の値（なければ null、または兵器の体が見えない間（isSiegeBodyShown が偽の間）は、兵器の札と「発動まで」の文字を描かない）。撃つターン（turnsLeft が 0）は赤い札。「発動まで あとN」「このターン発動」は兵器の札の右端に右詰めで、数え下ろしと同じ高さに描く
+ * @param {Readonly<Record<string, number>>|null} [vanish=null] 石像がある間の、ゲージごとの残りの消える数（あれば札の列に灰色の消える数の札を足す。なければ null）
  * @returns {void}
  */
-export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, siege = null) {
+export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, siege = null, vanish = null) {
   const action = enemy.intent;
   if (action === null || enemy.hp <= 0) return;
   if (entrance !== null && !entrance.visible) return;
@@ -169,7 +170,7 @@ export function drawEnemyIntent(ctx, battleLayout, enemy, countdown, entrance, s
   const siegeDy = hasSiegePlace ? battleLayout.siegePlaces[enemy.typeId].intentDy : 0;
   const spotY = (fig !== null ? scaledIntentY(fig, bodyScale(fig.minScale, enemy.hp, enemy.maxHp)) : spot.y) + siegeDy;
   const area = battleLayout.area;
-  const cards = intentCardsOf(enemy.typeId, action, countdown, siege);
+  const cards = intentCardsOf(enemy.typeId, action, countdown, siege, vanish);
   ctx.save();
   if (entrance !== null && entrance.dx !== 0) ctx.translate(entrance.dx, 0);
   drawIntentCards(ctx, cards, { badge: battleLayout.intentBadge, x: spot.x, y: spotY, right: area.x + area.w });

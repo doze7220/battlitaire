@@ -1,13 +1,14 @@
 /**
- * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろしから、並べる札の列（札ごとの色・中身の並び・札の下の文字）を組み立てる。
+ * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろし・石像の消える数から、並べる札の列（札ごとの色・中身の並び・札の下の文字）を組み立てる。
  * 描かず文字の幅も測らない。状態は変えず、ルール層・anim は import しない。
  */
 /**
  * 足すときに書き足す所（予告の札の部分）:
  * - 部分の名前を足すときは、`js/view/intentCards.js` の `PART_BUILDERS` に1行と、`js/looks/enemyLooks.js` の `IntentPartName` に1つ。
+ * - `omen` に出す文字の中の種類を足すときは、`js/view/battleText.js` の `OMEN_LABELS` に1行。
  */
 
-import { intentAmountText, intentBadgeLabel, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
+import { intentAmountText, intentBadgeLabel, intentOmenLabel, vanishCountText, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
 import { intentParts } from './intentParts.js';
 import { gaugeSprite } from './suitStyle.js';
 import { markLookOf } from './markLooks.js';
@@ -36,8 +37,8 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  */
 
 /**
- * 部分の組み立ての結果。tone は札の色、group は中身の群れ、note は札の下の文字（なければ null）、join は前に出た部分の群れに続けるか。
- * @typedef {{ tone: import('../looks/intentLooks.js').IntentTone, group: IntentPiece[], note: IntentNote|null, join: boolean }} IntentPartResult
+ * 部分の組み立ての結果。tone は札の色、group は中身の群れ、moreGroups は group の次に続ける群れ（1部分が複数の群れを作るときだけ。省くと続けない）、note は札の下の文字（なければ null）、join は前に出た部分の群れに続けるか。
+ * @typedef {{ tone: import('../looks/intentLooks.js').IntentTone, group: IntentPiece[], moreGroups?: IntentPiece[][], note: IntentNote|null, join: boolean }} IntentPartResult
  */
 
 /**
@@ -48,6 +49,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {import('../looks/enemyLooks.js').EnemyLook} look 敵の見え方
  * @property {Readonly<{ icon: string, emphasis: boolean }>|null} actionLook 行動の種類の見た目（表にないときは null）
  * @property {import('./siegeView.js').SiegeDrawValues|null} siege 攻城兵器の値
+ * @property {Readonly<Record<string, number>>|null} vanish 石像がある間の、ゲージごとの残りの消える数（なければ null）
  */
 
 /**
@@ -119,6 +121,22 @@ const PART_BUILDERS = Object.freeze({
       : base;
     return { tone, group: [icon('mark', kind), text(markLabelText(kind), 'name')], note: null, join: false };
   },
+  /** 攻撃の札に添える中の種類の文字（「目が光る」。`battleText.js` の `OMEN_LABELS` の表で引く）。表にない中の種類では出ない。前に出た部分の次の群れになる。 */
+  omen: ({ action }) => {
+    const label = intentOmenLabel(action);
+    if (label === null) return null;
+    return { tone: INTENT_LOOKS.tones.plain, group: [text(label, 'label')], note: null, join: false };
+  },
+  /** 石像がある間の消える数。ゲージごとのスートの絵と「−N」を、1種類1群れにして並べる（`vanish` の並びの順。0 の種類は出さず、全部 0 なら出ない）。灰色の札で、札の下の文字は持たない。 */
+  vanish: ({ vanish }) => {
+    if (vanish === null) return null;
+    const groups = [];
+    for (const gauge of Object.keys(vanish)) {
+      if (vanish[gauge] > 0) groups.push([icon('sprite', gaugeSprite(gauge)), text(vanishCountText(vanish[gauge]), 'amount')]);
+    }
+    if (groups.length === 0) return null;
+    return { tone: INTENT_LOOKS.tones.stone, group: groups[0], moreGroups: groups.slice(1), note: null, join: false };
+  },
   /** 攻城兵器。兵器の絵（敵の見え方の兵器の絵。なければ「？」）と威力。撃つターンは赤い札。札の下の右端に「発動まで」の文字。 */
   siege: ({ look, siege }) => {
     // 兵器が落ちて現れるまで、札も「発動まで」の文字も出さない。
@@ -136,28 +154,31 @@ const PART_BUILDERS = Object.freeze({
 /**
  * 予告と敵の札の定義から、左から並べる札の列を組み立てる。引数は書き換えず、毎回新しい配列を返す。描かず、文字の幅も測らない。
  * 定義（EnemyLook.intent.cards）の読み方:
- * - 部分を出すかどうかは intentParts の判定（attack・defense・minions・mark・strikeOrder）と兵器の値があって体が見えるか（siege。isSiegeBodyShown）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
+ * - 部分を出すかどうかは intentParts の判定（attack・defense・minions・mark・strikeOrder・omen・vanish）と兵器の値があって体が見えるか（siege。isSiegeBodyShown）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
  * - 同じ札で、前に出た部分に続く minions は「+」（intentMinionJoinText）でつなぐ（前の部分の群れに「+」・子の絵・子の数を続ける。子を持つ敵の札の並び）。
  *   札の先頭に出る minions は子の絵・子の数だけ。ほかの部分は新しい群れ（側）になる。
  * - 札の色は、札の先頭に出る部分が決める（attack は行動の種類の赤い札か、mark は印の種類の色（markLooks.js の markLookOf）、siege は撃つターンなら赤い札、ほかはふつうの札）。
  *   amount・name の文字の色は札の色に従う。
  * - 数え下ろし（countdown が null でない）は、先頭の札の下の中央（先頭の札の notes の最後）。
+ * - omen は、行動の中の種類が OMEN_LABELS（battleText.js）にあるときだけ、前の部分の次の群れとして文字（「目が光る」）を出す。
+ * - vanish は、石像の消える数（vanish）が 1 以上の種類ごとに、スートの絵と「−N」の群れを並べた灰色の札を作る（全部 0 なら札を作らない）。
  * 敵の種類の識別子や子を持つ敵かでは分岐せず、敵ごとの違いは敵の見え方から、行動の種類ごとの違いは INTENT_LOOKS.actions から引く。
  * ENEMY_LOOKS にない敵の種類と、未知の部分の名前は Error。
  * @param {string} typeId 敵の種類の識別子
  * @param {import('../rules/combatants.js').EnemyIntent} action 敵の予告
  * @param {number|null} countdown 攻撃までの残りフェーズ数（null なら数え下ろしを出さない）
  * @param {import('./siegeView.js').SiegeDrawValues|null} siege 攻城兵器の値（なければ null。体が見えないうちは札を出さない）
+ * @param {Readonly<Record<string, number>>|null} [vanish=null] 石像がある間の、ゲージごとの残りの消える数（なければ null）
  * @returns {IntentCard[]} 左から並べる札
  */
-export function intentCardsOf(typeId, action, countdown, siege) {
+export function intentCardsOf(typeId, action, countdown, siege, vanish = null) {
   if (!Object.prototype.hasOwnProperty.call(ENEMY_LOOKS, typeId)) {
     throw new Error(`intentCards: 見え方のない敵の種類 ${typeId}`);
   }
   const look = ENEMY_LOOKS[typeId];
   const iconKey = typeof action.variant === 'string' ? action.variant : action.kind;
   const actionLook = Object.prototype.hasOwnProperty.call(INTENT_LOOKS.actions, iconKey) ? INTENT_LOOKS.actions[iconKey] : null;
-  const source = { action, parts: intentParts(action), look, actionLook, siege };
+  const source = { action, parts: intentParts(action), look, actionLook, siege, vanish };
   /** @type {IntentCard[]} */
   const cards = [];
   for (const names of look.intent.cards) {
@@ -177,6 +198,7 @@ export function intentCardsOf(typeId, action, countdown, siege) {
       } else {
         card.groups.push(built.group);
       }
+      if (built.moreGroups !== undefined) card.groups.push(...built.moreGroups);
       if (built.note !== null) card.notes.push(built.note);
     }
     if (card !== null) cards.push(card);

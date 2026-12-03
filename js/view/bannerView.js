@@ -35,6 +35,7 @@ const ENEMY_NAME_STROKE_WIDTH = 12;
  * @property {import('../rules/combatants.js').EnemyIntent|null} intent 敵の予告（なければ null）
  * @property {number|null} countdown 攻撃までの残りフェーズ数（数え下ろしがなければ null）
  * @property {{ power: number, turnsLeft: number }|null} [siege] 攻城兵器の値（予告の文字の最後に「兵器 20 あと1」を足す。なければ null か省く）
+ * @property {Readonly<Record<string, number>>|null} [vanish] 石像がある間の、ゲージごとの残りの消える数（予告の文字の最後に「石像: 剣 −5」を足す。なければ null か省く）
  */
 
 /**
@@ -108,7 +109,7 @@ function drawPhaseIntro(ctx, bannerLayout, look, values) {
   drawLogo(ctx, LOGO_IDS.phase, intro.x, intro.logoY, look.scale);
   drawDigits(ctx, values.turn, intro.x, intro.numberY, look.scale);
   if (values.intent !== null) {
-    drawOutlinedText(ctx, enemyActionText(values.intent, values.enemyTypeId, values.siege ?? null), INTENT_FONT, intro.x, intro.textY, intro.maxW);
+    drawOutlinedText(ctx, enemyActionText(values.intent, values.enemyTypeId, values.siege ?? null, values.vanish ?? null), INTENT_FONT, intro.x, intro.textY, intro.maxW);
   }
   if (values.countdown !== null) {
     drawOutlinedText(ctx, countdownText(values.countdown), COUNTDOWN_FONT, intro.x, intro.subTextY, intro.maxW);

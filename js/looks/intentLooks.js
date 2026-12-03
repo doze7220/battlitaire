@@ -18,7 +18,7 @@
  * @property {{ padX: number, padY: number, gapX: number, sideGapX: number, cardGapX: number, edgeX: number, corner: number }} badge
  *   札の大きさ・間（padX: 札の左右の余白、padY: 札の上下の余白、gapX: 絵と量の数字の間、sideGapX: 攻撃の側と防御の側の間、
  *   cardGapX: 札と札の間、edgeX: 札と画面の右端の間（札がはみ出さないための余白）、corner: 札の角の半径）
- * @property {{ plain: IntentTone, emphasis: IntentTone }} tones 札の色の種類（plain: ふつうの札、emphasis: ブレス・大攻撃・大突進・体当たりなどの赤い札）
+ * @property {{ plain: IntentTone, emphasis: IntentTone, stone: IntentTone }} tones 札の色の種類（plain: ふつうの札、emphasis: ブレス・大攻撃・大突進・体当たりなどの赤い札、stone: 石像の消える数の灰色の札）
  * @property {{ amountFont: string, labelFont: string, labelColor: string, gainColor: string, outlineColor: string, outlineWidth: number }} text
  *   札の中の文字（amountFont: 量の数字・「？」のフォント、labelFont: 量のない行動の文字と防御の側の「+5」のフォント、
  *   labelColor: 量のない行動の文字（「身をかがめる」）の芯の色（橙）、gainColor: 防御の側の数字の右に添える溜めの「+量」の芯の色（水色）、
@@ -62,6 +62,12 @@ export const INTENT_LOOKS = Object.freeze({
       strokeWidth: 3,
       textColor: '#ffe45c',
     }),
+    stone: Object.freeze({
+      fill: 'rgba(84, 90, 102, 0.9)',
+      stroke: '#c9ced8',
+      strokeWidth: 2,
+      textColor: '#e6e9f0',
+    }),
   }),
   text: Object.freeze({
     amountFont: 'bold 30px sans-serif',
@@ -96,5 +102,7 @@ export const INTENT_LOOKS = Object.freeze({
     takeoff: Object.freeze({ icon: 'windup', emphasis: false }),
     swoop: Object.freeze({ icon: 'claw', emphasis: true }),
     landed: Object.freeze({ icon: 'attack', emphasis: false }),
+    glint: Object.freeze({ icon: 'attack', emphasis: false }),
+    gaze: Object.freeze({ icon: 'windup', emphasis: false }),
   }),
 });

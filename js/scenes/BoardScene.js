@@ -309,6 +309,7 @@ export class BoardScene extends Scene {
       intent: game.enemy.intent,
       countdown: game.attackCountdown(),
       siege: game.siegeEngine(),
+      vanish: game.stoneTroops()?.vanish ?? null,
     });
   }
 }

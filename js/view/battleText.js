@@ -1,5 +1,5 @@
 /**
- * 責務: 敵の行動（爪・吸い込む・ブレス・溜める・大攻撃・突進・怒りを溜める・大突進・防御を取る・身をかがめる・体当たり・飛び立つ・強襲の種類と防御と子の数を含む）・予告の量の数字・子の数の数字・量の代わりの文字（身をかがめる・飛び立つ）・表にない予告の印・決着・敵を倒したときの案内・敵の名前とレベル・激昂の倍率・数え下ろし・当たりのダメージの数字・放った区切りの式・4スートそろいの文字・攻城兵器の文字（始まりの文字・札の威力・発動まで・ゲージ）・当たる順と空振りの文字（始まりの文字）を、画面に出す文字に直す。
+ * 責務: 敵の行動（爪・吸い込む・ブレス・溜める・大攻撃・突進・怒りを溜める・大突進・防御を取る・身をかがめる・体当たり・飛び立つ・強襲・目が光る・石化の視線の種類と防御と子の数を含む）・予告の量の数字・子の数の数字・量の代わりの文字（身をかがめる・飛び立つ・石化の視線）・攻撃の札に添える中の種類の文字（目が光る）・表にない予告の印・決着・敵を倒したときの案内・敵の名前とレベル・激昂の倍率・数え下ろし・当たりのダメージの数字・放った区切りの式・4スートそろいの文字・攻城兵器の文字（始まりの文字・札の威力・発動まで・ゲージ）・当たる順と空振りの文字（始まりの文字）・石像の文字（始まりの文字の「石像: 剣 −5」・消える数の「−N」・人数の表示の「石N」）を、画面に出す文字に直す。
  * 体の前のシールドの残りの数（溜めた防御の数字）と、溜めに足した量（「+5」）・予告の札で攻撃に子を足す「+」も文字にする。列の印の名前（「混乱」。予告の札と始まりの文字の頭）と、ひとりでに放つときの呼び（「混乱！」）も文字に直す。計算はせず、量をそのまま文字にする。ルール層は実行時に import しない。
  * 予告の出す側の判定は `intentParts.js`。内訳・合計の文字は `scoreText.js`、結果の画面の文字は `resultText.js` が持つ。
  */
@@ -52,6 +52,8 @@ const VARIANT_LABELS = Object.freeze({
   takeoff: '飛び立つ',
   swoop: '強襲',
   landed: '攻撃',
+  glint: '攻撃',
+  gaze: '石化の視線',
 });
 
 /**
@@ -61,7 +63,34 @@ const VARIANT_LABELS = Object.freeze({
 const BADGE_LABELS = Object.freeze({
   crouch: '身をかがめる',
   takeoff: '飛び立つ',
+  gaze: '石化の視線',
 });
+
+/**
+ * 行動の中の種類（variant）→ 始まりの文字で攻撃の側の後ろに付ける添え書きの対応表（次に何が起こるかを伝える種類用）。
+ * @type {Readonly<Record<string, string>>}
+ */
+const VARIANT_NOTES = Object.freeze({
+  glint: '（次は石化の視線）',
+  gaze: '（陣地の兵が石になる）',
+});
+
+/**
+ * 行動の中の種類（variant）→ 予告の札で攻撃の札の次の群れに出す文字の対応表（部分 `omen`。`js/looks/enemyLooks.js` の `IntentPartName` が指す）。
+ * @type {Readonly<Record<string, string>>}
+ */
+const OMEN_LABELS = Object.freeze({
+  glint: '目が光る',
+});
+
+/** 石像の消える数の文字の頭（始まりの文字の「石像: 剣 −5」） */
+const STONE_PREFIX = '石像: ';
+
+/** 消える数の符号（U+2212） */
+const VANISH_SIGN = '−';
+
+/** 人数の表示の石像の人数の文字の頭 */
+const STONE_COUNT_PREFIX = '石';
 
 /**
  * 当たる順に出てくるゲージの識別子 → 始まりの文字の名前の対応表（表にないゲージは「？」）。
@@ -78,6 +107,9 @@ const STRIKE_CASTLE_LABEL = '城';
 
 /** 当たる順の文字で、名前どうしをつなぐ文字 */
 const STRIKE_ARROW = ' → ';
+
+/** 始まりの文字の石像の消える数で、種類どうしをつなぐ文字 */
+const VANISH_SEPARATOR = '・';
 
 /** 空振りの行動の始まりの文字に付ける文字 */
 const EVADE_TEXT = '（攻撃が当たらない）';
@@ -208,25 +240,55 @@ export function defeatHintText() {
  * 子の側が出るときは、攻撃の側（出さないときは空）の後ろに半角の空白をはさんで「+子の名前 数」を続ける。
  * 溜めの側（gain）が出るときは、「{名前} +{gain}」を攻撃の側と防御の側の間に入れる（「防御を取る +5 ／ 防御 9」）。
  * 当たる順（parts.strikeOrder）があるときは攻撃の側の文字の後ろに「（修理 → 剣 → 城）」、空振り（parts.evade）のときは「（攻撃が当たらない）」を続ける（予告の項目を読むだけで、並びや空振りを決め直さない）。
+ * 中の種類（variant）が VARIANT_NOTES にあれば、その添え書き（「攻撃 6（次は石化の視線）」「石化の視線（陣地の兵が石になる）」）を攻撃の側の最後に続ける。
  * 列の印があるときは、全体の頭に「混乱 ＋ 」のように印の名前と「 ＋ 」を付ける（「混乱 ＋ 大攻撃 9」「混乱 ＋ 防御 9」）。
+ * 攻城兵器があるとき（siege が null でない）は、` ／ ` と兵器の文字（siegeIntentText。「攻撃 4 ／ 防御 3 ／ 兵器 20 あと1」）を続ける。
+ * 石像の消える数があるとき（vanish に 1 以上の種類がある）は、最後に ` ／ 石像: 剣 −5・盾 −3` を続ける（0 の種類は出さない。名前は STRIKE_GAUGE_LABELS、vanish の並びの順）。
  * @param {import('../rules/combatants.js').EnemyIntent} action 敵の予告
  * @param {string|null} [typeId=null] 敵の種類の識別子（子の名前を MINION_LABELS で引く。null・表にない種類は「？」）
- * 攻城兵器があるとき（siege が null でない）は、最後に ` ／ ` と兵器の文字（siegeIntentText。「攻撃 4 ／ 防御 3 ／ 兵器 20 あと1」）を続ける。
  * @param {{ power: number, turnsLeft: number }|null} [siege=null] 攻城兵器の値（なければ null で何も足さない）
- * @returns {string} （列の印があれば頭に「印の名前 ＋ 」）攻撃の側（表示名と量。variant が表にあればその表示名。「爪 10」「吸い込む」「ブレス 25」「振りかぶり」。種類が未知なら「？」）に子の側（「+子スライム 8」）を空白で続けたものと、溜めの側（「防御を取る +5」）と、防御の側（「防御 量」）を ` ／ ` でつないだ文字（兵器があれば最後に兵器の文字）
+ * @param {Readonly<Record<string, number>>|null} [vanish=null] 石像がある間の、ゲージごとの残りの消える数（なければ null、または全部 0 で何も足さない）
+ * @returns {string} （列の印があれば頭に「印の名前 ＋ 」）攻撃の側（表示名と量。variant が表にあればその表示名。「爪 10」「吸い込む」「ブレス 25」「振りかぶり」。種類が未知なら「？」）に子の側（「+子スライム 8」）を空白で続けたものと、溜めの側（「防御を取る +5」）と、防御の側（「防御 量」）を ` ／ ` でつないだ文字（兵器・石像の消える数があれば最後に続く）
  */
-export function enemyActionText(action, typeId = null, siege = null) {
+export function enemyActionText(action, typeId = null, siege = null, vanish = null) {
   const parts = intentParts(action);
   const texts = [];
   const minionText = parts.minions ? `+${minionLabelOf(typeId)} ${intentMinionText(action)}` : null;
-  const attackText = `${attackSideText(action)}${parts.strikeOrder ? strikeOrderText(action.strikeOrder) : ''}${parts.evade ? EVADE_TEXT : ''}`;
+  const attackText = `${attackSideText(action)}${parts.strikeOrder ? strikeOrderText(action.strikeOrder) : ''}${parts.evade ? EVADE_TEXT : ''}${variantNoteOf(action)}`;
   if (parts.attack) texts.push(minionText === null ? attackText : `${attackText} ${minionText}`);
   else if (minionText !== null) texts.push(minionText);
   if (parts.gain) texts.push(`${stockGainNameOf(action)} ${intentStockGainText(action)}`);
   if (parts.defense) texts.push(`${ACTION_LABELS.defend} ${intentDefenseText(action)}`);
   const body = texts.join(SIDE_SEPARATOR);
   const text = parts.mark ? `${markLabelText(action.mark.kind)}${MARK_SEPARATOR}${body}` : body;
-  return siege === null ? text : `${text}${SIDE_SEPARATOR}${siegeIntentText(siege)}`;
+  const withSiege = siege === null ? text : `${text}${SIDE_SEPARATOR}${siegeIntentText(siege)}`;
+  const stoneText = vanishListText(vanish);
+  return stoneText === null ? withSiege : `${withSiege}${SIDE_SEPARATOR}${stoneText}`;
+}
+
+/**
+ * 中の種類の添え書きを引く。
+ * @param {import('../rules/combatants.js').EnemyAction} action 敵の予告
+ * @returns {string} VARIANT_NOTES にある中の種類ならその添え書き。なければ空文字
+ */
+function variantNoteOf(action) {
+  return typeof action.variant === 'string' && Object.prototype.hasOwnProperty.call(VARIANT_NOTES, action.variant) ? VARIANT_NOTES[action.variant] : '';
+}
+
+/**
+ * 石像の消える数を始まりの文字の「石像: 剣 −5・盾 −3」にする。
+ * @param {Readonly<Record<string, number>>|null} vanish ゲージごとの残りの消える数（null・全部 0 なら文字なし）
+ * @returns {string|null} 1 以上の種類を vanish の並びの順に「名前 −数」にして「・」でつなぎ、「石像: 」を頭に付けた文字。なければ null
+ */
+function vanishListText(vanish) {
+  if (vanish === null) return null;
+  const items = [];
+  for (const gauge of Object.keys(vanish)) {
+    if (vanish[gauge] <= 0) continue;
+    const name = Object.prototype.hasOwnProperty.call(STRIKE_GAUGE_LABELS, gauge) ? STRIKE_GAUGE_LABELS[gauge] : UNKNOWN_ACTION_LABEL;
+    items.push(`${name} ${vanishCountText(vanish[gauge])}`);
+  }
+  return items.length === 0 ? null : `${STONE_PREFIX}${items.join(VANISH_SEPARATOR)}`;
 }
 
 /**
@@ -357,6 +419,35 @@ export function intentBadgeLabel(action) {
   return typeof action.variant === 'string' && Object.prototype.hasOwnProperty.call(BADGE_LABELS, action.variant)
     ? BADGE_LABELS[action.variant]
     : null;
+}
+
+/**
+ * 敵の行動に、予告の札で攻撃の札の次の群れに出す文字（部分 `omen`）があれば返す。
+ * @param {import('../rules/combatants.js').EnemyAction} action 敵の行動
+ * @returns {string|null} 表（OMEN_LABELS）にある中の種類ならその文字（「目が光る」）。なければ null
+ */
+export function intentOmenLabel(action) {
+  return typeof action.variant === 'string' && Object.prototype.hasOwnProperty.call(OMEN_LABELS, action.variant)
+    ? OMEN_LABELS[action.variant]
+    : null;
+}
+
+/**
+ * 石像がある間に放つと消える兵の数を「−N」の文字にする（予告の札と、放つ演出の消える印が共用する）。
+ * @param {number} count 消える数
+ * @returns {string} 「−数」（符号は U+2212）
+ */
+export function vanishCountText(count) {
+  return `${VANISH_SIGN}${count}`;
+}
+
+/**
+ * 石像の人数を人数の表示の「石N」の文字にする。
+ * @param {number} count 石像の人数
+ * @returns {string} 「石数」
+ */
+export function stoneCountText(count) {
+  return `${STONE_COUNT_PREFIX}${count}`;
 }
 
 /**
