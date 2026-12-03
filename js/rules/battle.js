@@ -16,7 +16,7 @@ import { absorbStrike } from './enemyStrike.js';
  * @property {number} attack 攻撃ゲージの値
  * @property {number} defense 防御ゲージの値
  * @property {number} heal 回復ゲージの値
- * @property {{ kind: 'attack'|'windup'|'guard', amount: number, defense: number, strikeOrder: readonly string[], evade: boolean }} enemyAction 敵の行動（予告の写し。amount は攻撃の量（振りかぶり・防御だけは 0）、defense はそのターンの防御の量（加算の後）、strikeOrder は攻撃が城より前に当たる自軍のゲージの並び（`attack`・`defense`・`heal` の重ならない並び。既定は [盾]＝今の 盾 → 城）、evade は真ならこのターンは自軍の剣が敵に当たらない（空振り）。行動の属性は予告の行動ごとに決まる値で、仕組みごとの入力（`enemyParts` など）とは別にここへ入れる）
+ * @property {{ kind: 'attack'|'windup'|'guard', amount: number, defense: number, strikeOrder: readonly string[], evade: boolean, petrify?: boolean }} enemyAction 敵の行動（予告の写し。amount は攻撃の量（振りかぶり・防御だけは 0）、defense はそのターンの防御の量（加算の後）、strikeOrder は攻撃が城より前に当たる自軍のゲージの並び（`attack`・`defense`・`heal` の重ならない並び。既定は [盾]＝今の 盾 → 城）、evade は真ならこのターンは自軍の剣が敵に当たらない（空振り）、petrify は真ならこの攻防の頭に陣地の兵が石像になる（石化。省く・偽は石化でない。真のとき自軍の剣・盾・修理は 0 として計算する）。行動の属性は予告の行動ごとに決まる値で、仕組みごとの入力（`enemyParts` など）とは別にここへ入れる）
  * @property {number} castleHp 攻防の前の城の HP
  * @property {number} castleMaxHp 城の最大 HP
  * @property {number} enemyHp 攻防の前の敵の HP
@@ -26,6 +26,7 @@ import { absorbStrike } from './enemyStrike.js';
  * @property {{ percent: number }|null} [split] 分裂の設定（省く・null は子が生まれない）
  * @property {import('./enemySiege.js').SiegeBattleInput|null} [siege] 攻城兵器の入力（省く・null は兵器がない。あれば剣は敵の防御 → 兵器 → 本体の順に当たり、`fires` なら修理の後に威力の全部が城の被害になる）
  * 例（敵の防御 3・兵器の HP 15）: 剣 10 → 防御 3・兵器 7（残り 8）、剣 25 → 防御 3・兵器 15（壊れる `siegeBreak`）・本体 7。
+ * @property {{ gauge: string, points: number }|null} [stone] 石の盾のポイント（省く・null は石像がない。あれば敵の攻撃の合計（敵の攻撃 + 子）のうち、そのポイントまでが石の盾に当たって砕け、出来事 `stoneCrack` になる。石の盾は受け止めに入らず、城の被害は生きた盾だけで決まる）
  * @property {{ shield: import('./enemyRaise.js').TroopPoints, sword: import('./enemyRaise.js').TroopPoints }|null} [raise] 盾・剣の兵のポイントの形（省く・null は亡者を作らない敵。あれば死んだ盾の兵・剣の兵の人数を数えて出来事に出す）
  */
 
@@ -37,11 +38,14 @@ import { absorbStrike } from './enemyStrike.js';
  * `siegeFire`（兵器が城に与えた被害の量）は修理の後に撃つとき必ず入り、城の HP が 0 になれば続けて `lose` が入る（本体を倒した・兵器を壊した攻防では撃たない）。
  * `enemyWindup`（敵の振りかぶり）・`enemyGuard`（敵の防御だけの行動）は量 0 で必ず入る（防御の量は続く `enemyDefend`）。`enemyDefeat` は敵の HP が 0 になったとき（量 0）に入る。
  * `enemyBlock` の量は自軍の攻撃の量と敵の防御の量の小さい方。
+ * `petrify`（石化。項目 `amounts`）は石化の行動のとき敵の行動・敵の防御の直後に必ず1つ入る（兵が 0 でも入る）。石化の攻防では自軍の剣・盾・修理を 0 として計算するので、`block`・`enemyBlock`・`enemyDamage`・`heal` は入らない。
+ * `stoneCrack`（砕けた石の盾のポイント。`gauge`・量）は入力 `stone` があり攻撃の合計が 1 以上のとき、受け止め（`block`・`intercept`）の後・城の被害の前に入る（量は min(攻撃の合計, 石の盾のポイント)）。
  * `intercept`（盾以外のゲージによる受け止め。`gauge` と量）は、当たる順に盾以外を持つ行動だけが並びの順に `block` と同じ位置に入る。`swordMiss`（空振りした剣の量）は空振りの行動で剣が残るとき `cardBurn` の後に入る。
  * @typedef {Object} BattleEvent
- * @property {'enemyAttack'|'enemyDefend'|'enemyWindup'|'enemyGuard'|'block'|'intercept'|'swordMiss'|'castleDamage'|'cardBurn'|'enemyBlock'|'enemyDamage'|'enemyDefeat'|'heal'|'lose'|'minionAttack'|'minionSpawn'|'siegeHit'|'siegeBreak'|'siegeFire'} type 出来事の種類
- * @property {number} amount 量（`enemyWindup`・`enemyGuard`・`lose`・`enemyDefeat` は 0。`cardBurn` は燃えた枚数）
- * @property {string} [gauge] 受け止めたゲージの識別子（`intercept` のときだけ。`attack`・`heal`）
+ * @property {'enemyAttack'|'enemyDefend'|'enemyWindup'|'enemyGuard'|'block'|'intercept'|'swordMiss'|'castleDamage'|'cardBurn'|'enemyBlock'|'enemyDamage'|'enemyDefeat'|'heal'|'lose'|'minionAttack'|'minionSpawn'|'siegeHit'|'siegeBreak'|'siegeFire'|'petrify'|'stoneCrack'} type 出来事の種類
+ * @property {number} amount 量（`enemyWindup`・`enemyGuard`・`lose`・`enemyDefeat`・`petrify` は 0。`cardBurn` は燃えた枚数。`stoneCrack` は砕けたポイント）
+ * @property {{ attack: number, defense: number, heal: number }} [amounts] 石になった自軍の剣・盾・修理の量（`petrify` のときだけ。入力の値。0 もそのまま）
+ * @property {string} [gauge] 受け止めたゲージの識別子（`intercept` のときは `attack`・`heal`。`stoneCrack` は砕けた石の盾のゲージ）
  * @property {import('./cardBurn.js').BurnedCard[]} [burns] 燃えた札の並び（`cardBurn` のときだけ）
  * @property {import('./enemyParts.js').PartDamage[]} [parts] 親と子に当たった量（当たる順。`enemyDamage` で親子の敵のときだけ。量の合計は amount）
  * @property {number} [minions] `block`・`castleDamage` のうち子の分（`minionAttack` がある攻防だけ。0 のこともある。子が先）
@@ -61,7 +65,7 @@ import { absorbStrike } from './enemyStrike.js';
  * @property {import('./enemyParts.js').EnemyParts|null} enemyParts 攻防の後の親と子の HP（城が落ちた攻防は入力のまま。親子でない敵は null）
  * @property {number} minions 攻防の後の子の数（その攻防で生まれた数と、亡者の敵では亡者になった兵の人数。倒した・城が落ちた攻防・生まれない敵は 0）
  * @property {import('./enemySiege.js').SiegeBattleResult|null} siege 攻防の後の兵器の HP と撃ったか（入力の `siege` がなければ null。敵の攻撃で城が落ちた攻防は入力のまま・撃っていない）
- * @property {number} strikingAttack 敵に当たりに行けた剣の量（入力の攻撃から、当たる順の受け止めで倒れた剣と、空振りの剣を除いた量。ふつうの敵では入力の攻撃と同じ。城が落ちた攻防も同じ式の値）
+ * @property {number} strikingAttack 敵に当たりに行けた剣の量（入力の攻撃から、当たる順の受け止めで倒れた剣と、空振りの剣を除いた量。石化の攻防では 0。ふつうの敵では入力の攻撃と同じ。城が落ちた攻防も同じ式の値）
  */
 
 /**
@@ -76,13 +80,17 @@ import { absorbStrike } from './enemyStrike.js';
  * 攻撃（と襲う子）は、行動の当たる順 `strikeOrder` の並びに沿って自軍のゲージが順に受け止め（`absorbStrike`）、残りだけが城に当たる。盾の受け止めは `block`、盾以外は `intercept`。
  * 受け止められた剣・修理はその分だけ減り、残りだけがあとの敵への攻撃・回復に使われる。盾が並びになければ使われない。子の分・亡者は盾の受け止めで数える（当たる順に盾以外を持つ行動との組み合わせは今はない）。
  * 空振りの行動（入力の `evade`）では、受け止めの後に残った剣が 1 以上なら `swordMiss` を入れ、敵の防御での相殺・兵器への攻撃・敵への攻撃・撃破は起きない（修理と兵器の砲撃は今のとおり）。
- * 順序: 敵の行動（攻撃か振りかぶりか防御だけ）→ 敵の防御（量があれば）→ 襲う子（あれば。ふつうの攻撃に上乗せし、盾の兵・城には子が先）→ 当たる順の受け止め → 城の被害（0なら負け）→ 札が燃える → （空振りなら空振り。でなければ）敵の防御での相殺 → 兵器への攻撃（あれば。壊れたら壊れた出来事）→ 敵への攻撃（防御と兵器に当たった残り）
+ * 順序: 敵の行動（攻撃か振りかぶりか防御だけ）→ 敵の防御（量があれば）→ 石化（石化の行動のとき）→ 襲う子（あれば。ふつうの攻撃に上乗せし、盾の兵・城には子が先）→ 当たる順の受け止め → 石の盾が砕ける（石像があるとき）→ 城の被害（0なら負け）→ 札が燃える → （空振りなら空振り。でなければ）敵の防御での相殺 → 兵器への攻撃（あれば。壊れたら壊れた出来事）→ 敵への攻撃（防御と兵器に当たった残り）
  * （0になったら撃破の出来事を入れて続ける。倒さず子を持つ敵なら生まれた子の出来事が続く）→ 回復 → 兵器が撃つ（撃つときだけ。城の HP が 0 になれば負け）。
  * @param {BattleInput} input 攻防の入力
  * @returns {BattleCalc} 計算結果
  */
 export function computeBattle(input) {
-  const { attack, defense, heal, enemyAction, castleMaxHp } = input;
+  const { enemyAction, castleMaxHp } = input;
+  const petrifying = enemyAction.petrify === true;
+  const attack = petrifying ? 0 : input.attack;
+  const defense = petrifying ? 0 : input.defense;
+  const heal = petrifying ? 0 : input.heal;
   const burns = input.burns ?? [];
   const battleParts = input.enemyParts ?? null;
   if (battleParts) {
@@ -112,6 +120,7 @@ export function computeBattle(input) {
     throw new Error(`未知の敵の行動の種類: ${enemyAction.kind}`);
   }
   if (enemyDefense > 0) events.push({ type: 'enemyDefend', amount: enemyDefense });
+  if (petrifying) events.push({ type: 'petrify', amount: 0, amounts: { attack: input.attack, defense: input.defense, heal: input.heal } });
 
   const minions = input.minions ?? 0;
   if (minions > 0) events.push({ type: 'minionAttack', amount: minions });
@@ -131,6 +140,9 @@ export function computeBattle(input) {
       events.push({ type: 'intercept', gauge: step.gauge, amount: step.amount });
     }
   }
+  const stoneInput = input.stone ?? null;
+  const cracked = stoneInput === null ? 0 : Math.min(total, stoneInput.points);
+  if (cracked > 0) events.push({ type: 'stoneCrack', gauge: stoneInput.gauge, amount: cracked });
   const remainAttack = attack - absorb.taken.attack;
   const remainHeal = heal - absorb.taken.heal;
   const swordAttack = enemyAction.evade ? 0 : remainAttack;

@@ -11,19 +11,20 @@ import { raiseTroopsOf } from './enemyRaise.js';
 import { stockAfterBattle } from './enemyStock.js';
 import { siegeBattleInput, siegeAfterBattle } from './enemySiege.js';
 import { strikeOrderOf, isEvading } from './enemyStrike.js';
+import { isPetrifying, stoneBattleInput, stoneAfterBattle } from './enemyStone.js';
 
 /**
  * 1回の攻防の計算の結果と、攻防の後に `game.enemy` へ入れる値。
  * @typedef {Object} EnemyBattleOutcome
  * @property {import('./battle.js').BattleCalc} calc `computeBattle` の結果
- * @property {{ hp: number, parts: *, minions: number, defenseStock: number, siege: import('./enemySiege.js').SiegeState|null }} enemy 攻防の後の敵の状態（`game.enemy` に入れる値）
+ * @property {{ hp: number, parts: *, minions: number, defenseStock: number, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null }} enemy 攻防の後の敵の状態（`game.enemy` に入れる値）
  */
 
 /**
  * 攻防の計算の入力のうち、仕組みごとの分の表（敵の状態・設定から作る入力）。各行 `{ key, input }` の `key` は `BattleInput` の項目名、`input` は `(game, spec, intent) => 値`。
- * 予告の行動ごとに決まる行動の属性（`kind`・`amount`・`defense`・`strikeOrder`・`evade`）はこの表の行にせず、`resolveEnemyBattle` の `enemyAction` に入れる。
+ * 予告の行動ごとに決まる行動の属性（`kind`・`amount`・`defense`・`strikeOrder`・`evade`・`petrify`）はこの表の行にせず、`resolveEnemyBattle` の `enemyAction` に入れる。
  * どの行も乱数を呼ばない。
- * 行: 1. `enemyParts`（親子の HP と当たる順。`battlePartsOf`）／2. `minions`（予告の子の数）／3. `split`（設定の `split`）／4. `raise`（亡者の自軍の兵。`raiseTroopsOf`）／5. `siege`（攻城兵器。`siegeBattleInput`）。
+ * 行: 1. `enemyParts`（親子の HP と当たる順。`battlePartsOf`）／2. `minions`（予告の子の数）／3. `split`（設定の `split`）／4. `raise`（亡者の自軍の兵。`raiseTroopsOf`）／5. `siege`（攻城兵器。`siegeBattleInput`）／6. `stone`（石の盾のポイント。`stoneBattleInput`。`game.enemy.stone ?? null` で受ける）。
  * @type {ReadonlyArray<Readonly<{ key: string, input: (game: import('./Game.js').Game, spec: object, intent: import('./combatants.js').EnemyIntent) => unknown }>>}
  */
 const BATTLE_INPUTS = Object.freeze([
@@ -35,12 +36,13 @@ const BATTLE_INPUTS = Object.freeze([
     key: 'siege',
     input: (game, spec) => siegeBattleInput(spec, game.enemy.siege ?? null, game.battleTurn, game.config.rage),
   }),
+  Object.freeze({ key: 'stone', input: (game, spec) => stoneBattleInput(spec, game.enemy.stone ?? null) }),
 ]);
 
 /**
  * 攻防の後の敵の状態のうち、仕組みごとの分の表。各行 `{ key, after }` の `key` は `game.enemy` の項目名、`after` は `(game, spec, intent, calc) => 値`。
  * 書いた順に通し、どの行も攻防の前の `game.enemy` を読む（`game` は書き換えない）。攻防の後の HP（`hp`）は表の行ではなく必ず入れる。
- * 行: 1. `parts`（親子の HP）／2. `minions`（死んだ兵が次の子の数）／3. `defenseStock`（残った防御の溜め。`stockAfterBattle`）／4. `siege`（攻城兵器の状態。`siegeAfterBattle`。乱数を呼びうるのはこの行だけ）。
+ * 行: 1. `parts`（親子の HP）／2. `minions`（死んだ兵が次の子の数）／3. `defenseStock`（残った防御の溜め。`stockAfterBattle`）／4. `siege`（攻城兵器の状態。`siegeAfterBattle`。乱数を呼びうるのはこの行だけ）／5. `stone`（石像。`stoneAfterBattle`。`game.enemy.stone ?? null` で受ける）。
  * @type {ReadonlyArray<Readonly<{ key: string, after: (game: import('./Game.js').Game, spec: object, intent: import('./combatants.js').EnemyIntent, calc: import('./battle.js').BattleCalc) => unknown }>>}
  */
 const AFTER_BATTLE = Object.freeze([
@@ -54,12 +56,16 @@ const AFTER_BATTLE = Object.freeze([
     key: 'siege',
     after: (game, spec, intent, calc) => siegeAfterBattle(spec, game.enemy.siege ?? null, calc, game.random),
   }),
+  Object.freeze({
+    key: 'stone',
+    after: (game, spec, intent, calc) => stoneAfterBattle(spec, game.enemy.stone ?? null, game, intent, calc),
+  }),
 ]);
 
 /**
  * 1回の攻防を計算する（条件 `canResolveBattle` は呼ぶ側が確かめる）。`game` は書き換えない。
  * 乱数は 燃やす枚数 → 燃やす列 → （計算の後）兵器の次の抽選 の順に呼ぶ（当たる順・空振りは予告から引くだけで乱数を呼ばない）。
- * 入力の `enemyAction` は予告の行動の属性（`kind`・`amount`・`defense`、当たる順 `strikeOrder`＝行動が持たなければ設定の既定、空振り `evade`）。敵の状態・設定から作る入力は `BATTLE_INPUTS` の表。
+ * 入力の `enemyAction` は予告の行動の属性（`kind`・`amount`・`defense`、当たる順 `strikeOrder`＝行動が持たなければ設定の既定、空振り `evade`、石化 `petrify`）。敵の状態・設定から作る入力は `BATTLE_INPUTS` の表。
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
  * @returns {EnemyBattleOutcome} 計算の結果と、攻防の後に `game.enemy` へ入れる値（城の HP と札の燃やしの反映は呼ぶ側）
  */
@@ -77,6 +83,7 @@ export function resolveEnemyBattle(game) {
       defense: intent.defense,
       strikeOrder: strikeOrderOf(intent, game.config),
       evade: isEvading(intent),
+      petrify: isPetrifying(intent),
     },
     castleHp: game.castle.hp,
     castleMaxHp: game.castle.maxHp,
