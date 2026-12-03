@@ -189,7 +189,7 @@
         *   追加した関数に JSDoc を付ける。説明のコメントに足すことがあれば足す。
         *   `node --check tools/check.mjs` と `node tools/check.mjs` を走らせ、検査3の結果を記録する（読み違いならこのタスクで直す。本当の違反の片付けはタスク5）。
 
-*   [ ] タスク3: 検査4 `責務の持ち主`
+*   [x] タスク3: 検査4 `責務の持ち主`
     *   **監査** : あり（検査コマンドが「なし」の間はすべて監査あり。持ち主の外での使用の判定）
     *   **対象ファイル** :
         *   `./tools/check.mjs` :（更新）
@@ -292,7 +292,10 @@
 
 ### タスク3: 検査4 `責務の持ち主`
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `tools/check.mjs` に `checkOwners(file, bare, imports, lineOf)` を追加し、`checkSource` から呼ぶ（違反の一覧に足す）。`kind: 'word'` は `bare` の上で `pattern` を探し（`lastIndex` を前後で 0 に戻す）、持ち主の外のファイルで当たった行ごとに違反（中身 `<name>（持ち主: …・…／なし）`）。`kind: 'import'` はタスク2の `imports` の行き先が `prefix` の下なら違反。
+    *   タスク2の監査の軽微な指摘を直した: `IMPORT_STATEMENT` の JSDoc から「名前の部分を `[\w$*{},\s]` に限るので、`export function f({ from, to })` のような宣言は拾わない。」の1文を消し、`REEXPORT_STATEMENT` の JSDoc に「`export` の直後を `*` か `{…}` に限るので、…宣言は拾わない」と正しい理由で移した（コメントだけ。正規表現・処理は不変）。
+    *   確かめ: `node --check` 通過。リポジトリの最上位で `node tools/check.mjs` は `OK`（終了コード 0）、検査4の違反・読み違いなし。スクラッチの一時コピー（削除済み）で、`js/rules/` のファイルの `Math.random`・`Date.now`・`Storage`（テンプレートの `${ }` の中）・`Engine.addButton`・`location` と、`js/scenes/` の `assets/sprites/` の import（検査3と検査4の両方）が出ること、コメント内の語・文字列 `'Storage'`・テンプレートの文字の部分の `Sound`・`soundConfig`・`area.addButton` が出ないことを簡易確認した（本格的な確かめはタスク6）。
+    *   `js/` は変更していない。
 
 ### タスク4: 検査5 `資料の大きさ`・`資料の項目の長さ`
 *   **作業内容** :

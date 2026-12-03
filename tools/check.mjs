@@ -520,12 +520,12 @@ function makeLineOf(text) {
 
 /**
  * import の文（`import … from '…'`・`import '…'`）を拾う正規表現。`code` の上で `m` フラグ。
- * 名前の部分を `[\w$*{},\s]` に限るので、`export function f({ from, to })` のような宣言は拾わない。
  */
 const IMPORT_STATEMENT = /^import\s+(?:[\w$*{},\s]+?\s+from\s*)?(['"])([^'"\n]+)\1/gm;
 
 /**
  * 再公開の文（`export … from '…'`・`export * from '…'`）を拾う正規表現。`code` の上で `m` フラグ。
+ * `export` の直後を `*` か `{…}` に限るので、`export function f({ from, to })` のような宣言は拾わない。
  */
 const REEXPORT_STATEMENT = /^export\s+(?:\*(?:\s+as\s+[\w$]+)?|\{[\w$,\s]*\})\s*from\s*(['"])([^'"\n]+)\1/gm;
 
@@ -612,10 +612,43 @@ function checkImports(file, code, lineOf) {
 }
 
 /**
- * ソース1ファイルを検査1〜3にかける。
+ * 責務の持ち主の検査（検査4）。`OWNERS` の語は `bare`（コメント・文字列を除いたもの）の上で探し、
+ * import の行は検査3の行き先の一覧で判定する。持ち主の外のファイルで当たった行ごとに違反にする。
+ * @param {string} file ファイル（最上位からの相対パス）
+ * @param {string} bare コメントと文字列の中を消したソース（行を `\n` でつないだもの）
+ * @param {ImportRef[]} imports 検査3で求めた行き先の一覧
+ * @param {(pos: number) => number} lineOf 位置から行の番号を求める関数
+ * @returns {Violation[]} 違反
+ */
+function checkOwners(file, bare, imports, lineOf) {
+  /** @type {Violation[]} */
+  const violations = [];
+  for (const owner of OWNERS) {
+    if (owner.owners.includes(file)) continue;
+    const detail = `${owner.name}（持ち主: ${owner.owners.length > 0 ? owner.owners.join('・') : 'なし'}）`;
+    if (owner.kind === 'word') {
+      owner.pattern.lastIndex = 0;
+      let m;
+      while ((m = owner.pattern.exec(bare)) !== null) {
+        violations.push(violation(file, lineOf(m.index), RULE_NAMES.owners, detail));
+      }
+      owner.pattern.lastIndex = 0;
+    } else {
+      for (const ref of imports) {
+        if (ref.dest !== null && ref.dest.startsWith(owner.prefix)) {
+          violations.push(violation(file, ref.line, RULE_NAMES.owners, detail));
+        }
+      }
+    }
+  }
+  return violations;
+}
+
+/**
+ * ソース1ファイルを検査1〜4にかける。
  * @param {SourceFile} src 検査するファイル
  * @returns {{violations: Violation[], imports: ImportRef[], masked: {code: string, bare: string}, lineOf: (pos: number) => number}}
- *   違反、import の行き先の一覧、読み分けたソース（`bare` は検査4で使う）、位置から行を求める関数
+ *   違反、import の行き先の一覧、読み分けたソース、位置から行を求める関数
  */
 function checkSource(src) {
   const head = checkHead(src);
@@ -624,7 +657,12 @@ function checkSource(src) {
   const lineOf = makeLineOf(text);
   const imp = checkImports(src.file, masked.code, lineOf);
   return {
-    violations: [...head.violations, ...checkJsdoc(src, head.endIndex), ...imp.violations],
+    violations: [
+      ...head.violations,
+      ...checkJsdoc(src, head.endIndex),
+      ...imp.violations,
+      ...checkOwners(src.file, masked.bare, imp.imports, lineOf),
+    ],
     imports: imp.imports,
     masked,
     lineOf,
