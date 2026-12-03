@@ -261,7 +261,10 @@ function checkHead(src) {
   return { endIndex, violations };
 }
 
-/** 宣言の形の `export` の行（字下げなし）。 */
+/**
+ * 宣言の形の `export` の行（字下げなし）。
+ * @type {RegExp}
+ */
 const EXPORT_DECL = /^export\s+(?:default\s+)?(?:async\s+)?(?:function\*?|class|const|let|var)(?=[\s*{(])/;
 
 /**
@@ -279,11 +282,15 @@ function findExportStarts(lines) {
     if (EXPORT_DECL.test(line)) {
       starts.push(i);
     } else if (/^export\s*\{/.test(line)) {
-      // 閉じる `}` までを1つの文として読み、後ろに from が続けば再公開、中身が空なら対象にしない。
+      // 閉じる `}` の行までに、次の1行（`}` と `from` が別の行のとき）を足して1つの文として読む。
+      // 後ろに from が続けば再公開、中身が空なら対象にしない。
       let text = '';
       for (let j = i; j < lines.length; j++) {
         text += `${lines[j]}\n`;
-        if (lines[j].includes('}')) break;
+        if (lines[j].includes('}')) {
+          if (j + 1 < lines.length) text += `${lines[j + 1]}\n`;
+          break;
+        }
       }
       const m = /^export\s*\{([^}]*)\}(\s*from\b)?/.exec(text);
       if (m && !m[2] && m[1].trim() !== '') starts.push(i);
@@ -296,6 +303,8 @@ function findExportStarts(lines) {
 
 /**
  * ある行の直前に、`/** … *\/` の JSDoc コメントがあるか（空行を挟まない）を調べる。
+ * コメントの始まりは、上へ辿って最初の「前の空白を除いて `/*` で始まる行」とする（本文の行に `js/*` のような語があっても読み違えない）。
+ * 辿る途中に、`/*` で始まらず、`*` でも始まらない行（コメントの本文でない行）があれば JSDoc でない。
  * @param {string[]} lines 行の一覧
  * @param {number} index 対象の行の添字
  * @returns {number} JSDoc の始まりの行の添字。無ければ -1
@@ -303,7 +312,9 @@ function findExportStarts(lines) {
 function findDocStart(lines, index) {
   if (index < 1 || !lines[index - 1].trimEnd().endsWith('*/')) return -1;
   for (let i = index - 1; i >= 0; i--) {
-    if (lines[i].includes('/*')) return lines[i].includes('/**') ? i : -1;
+    const t = lines[i].trimStart();
+    if (t.startsWith('/*')) return t.startsWith('/**') ? i : -1;
+    if (!t.startsWith('*')) return -1;
   }
   return -1;
 }

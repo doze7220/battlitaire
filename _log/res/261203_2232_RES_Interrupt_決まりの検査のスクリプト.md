@@ -55,7 +55,7 @@
 *   対象の行（名前の一覧の形）: 行頭（字下げなし）の `export {` で始まり、閉じる `}` の後に `from` の無い文（`export { a, b as c };`。複数行に分かれたものも拾う）。その文の始まりの行を対象の行にする（一覧の各名前の宣言は辿らない）。
 *   対象の行（式の default の形）: 行頭（字下げなし）の `export default` で始まり、宣言の形に当たらない文（`export default foo;`・`export default { … };` など）。その文の始まりの行を対象の行にする（式が識別子でも、その宣言は辿らない）。
 *   対象にしないもの: `export {};`（一覧が空。名前を外に出さない）、`export { … } from '…'`・`export * from …`（再公開。JSDoc は元のファイルの宣言で見る）。
-*   直前の行（空行を挟まない）の末尾（後ろの空白を除く）が `*/` で、そのコメントの始まり（その行から上へ辿って最初に `/*` を含む行）が `/**` であれば合格。ほかは違反（行 = 対象の行、中身 = その行の先頭 60 字ほど）。
+*   直前の行（空行を挟まない）の末尾（後ろの空白を除く）が `*/` で、そのコメントの始まり（その行から上へ辿って最初の、前の空白を除いて `/*` で始まる行。途中に `*` で始まらない行＝コメントの本文でない行があれば、始まりは無く JSDoc でない）が `/**` であれば合格。ほかは違反（行 = 対象の行、中身 = その行の先頭 60 字ほど）。
 *   直前のコメントがファイル先頭の責務定義のコメント（検査1で求めた範囲）なら違反とする（責務定義は JSDoc と数えない）。
 *   下調べでは、今の `export class` 27・`export const` 156・`export function` 589 の行はすべて、空行を挟まず `/** … */` が直前にあった。責務定義のすぐ後に `export` が来るファイルもなかった。名前の一覧の `export { … }` と `export … from`・`export * from`、`export default` は今のコードに無く、`export {};` は `js/rules/planningResults.js` の1つだけ。
 
@@ -218,7 +218,7 @@
         *   `js/` を変えたときは、そのファイルを `node --input-type=module --check < <ファイル>` で確かめる。`tools/check.mjs` を変えたときは `node --check tools/check.mjs`。
         *   最後に `node tools/check.mjs` が `OK`（終了コード 0）になることを確かめる。
 
-*   [ ] タスク6: 一時的な違反で各検査を確かめる（リポジトリの外のコピーで）
+*   [x] タスク6: 一時的な違反で各検査を確かめる（リポジトリの外のコピーで）
     *   **監査** : あり（検査コマンドが「なし」の間はすべて監査あり。検査が違反を見つけられることの確かめ）
     *   **対象ファイル** :
         *   `./tools/check.mjs` :（確かめで読み違い・見落としが見つかったときだけ更新。無ければ変えない）
@@ -279,7 +279,7 @@
 ### タスク1: `tools/check.mjs` の土台と表、検査1 `責務定義`・検査2 `JSDoc`
 *   **作業内容** :
     *   `tools/check.mjs` を新規作成。責務定義（3行）、説明のコメント（実行のしかた・表と開発資料の対応・`EXCEPTIONS` の書き方・JSDoc の決まり・コメント/文字列は見ないこと）、import（`node:fs`・`node:path`・`node:url`）、表（`RULE_NAMES`・`SOURCE_DIR`・`HEAD_MAX_LINES`・`LAYERS`・`LAYER_FILE_EXTRAS`・`IMPORT_MAP_NAMES`・`OWNERS`・`EXCEPTIONS`（空）・`DOC_*`）を JSDoc 付きで置いた。`LAYERS`・`OWNERS` は2章の表のとおり中身まで記入（`OWNERS` の正規表現は `g` フラグ付き。タスク3で使うとき `lastIndex` に注意）。
-    *   関数: `listJsFiles`（再帰・名前順・posix）、`readLines`（BOM 除去・`/\r?\n/`）、`violation`、`checkHead`（検査1）、`findExportStarts`・`findDocStart`・`checkJsdoc`（検査2。宣言・名前の一覧（複数行可）・式の default を拾い、`export {};` と再公開は除く。責務定義のコメントの直後は違反）、`checkSource`、`removeExceptions`、`sortAndUnique`、`main`（`ROOT` はスクリプトの場所から求める）。
+    *   関数: `compareText`（名前順の比べ方）、`listJsFiles`（再帰・名前順・posix）、`readLines`（BOM 除去・`/\r?\n/`）、`violation`、`checkHead`（検査1）、`findExportStarts`・`findDocStart`・`checkJsdoc`（検査2。宣言・名前の一覧（複数行可）・式の default を拾い、`export {};` と再公開は除く。責務定義のコメントの直後は違反）、`checkSource`、`removeExceptions`、`sortAndUnique`、`main`（`ROOT` はスクリプトの場所から求める）。
     *   確かめ: `node --check tools/check.mjs` 通過。リポジトリの最上位で `node tools/check.mjs` は `OK`（終了コード 0）で、今のコードに検査1・2の違反はなし。スクラッチの一時コピー（確認後に削除済み）で、先頭コメントなし・責務定義4行・JSDoc 無しの export 宣言・名前の一覧が検出され、`export {};` と空行を挟んだ責務定義外の JSDoc 付きの扱いが期待どおりであることを簡易確認した（本格的な確かめはタスク6）。
     *   `js/` は変更していない。
 
@@ -310,7 +310,20 @@
 
 ### タスク6: 一時的な違反で各検査を確かめる（リポジトリの外のコピーで）
 *   **作業内容** :
-    *   (タスク実行時に記入。入れた違反と出た行、別のフォルダから走らせた結果)
+    *   スクラッチに `checkcopy/`（`js/`・`PROJECT_ARCHITECTURE.md`・`tools/check.mjs` だけ）を作り、一時的な違反を入れて走らせた（リポジトリの中のファイルは書き換えていない。確かめ後に `checkcopy/` を削除済み）。表の項目はすべて期待どおりだった。
+    *   責務定義: 先頭コメントなし → `t1.js:1 責務定義 先頭が /** で始まらない`。中身4行 → `t2.js:1 … 中身の行が 4 行`。`/** … */` の1行の形 → 出ない。
+    *   JSDoc: JSDoc 無しの `export function x() {}`・`export const y = 1;` → 各行に出た。空行を挟んだ `export const` → 出た。`/* … */` 直後の `export class` → 出た。`export {};` → 出ない。JSDoc 無しの `export { p };` → 出た（`p` の宣言の JSDoc は見ない）。JSDoc 付きの `export { p as p2, p as r };`・複数行の `export {\n z as z2,\n };` → 出ない。`export { z } from './t3.js';` → 出ない（`import の向き` も出ない）。JSDoc 無しの `export default { a: 1 };` → その行に出る。JSDoc 付きの `export default { b: 1 };` → 出ない。JSDoc 無しの `export default d;`（`d` には JSDoc 付き）→ その行に出た。
+    *   import の向き: `js/rules/` の `from 'oz'`・複数行の import（`../view/layout.js`、文の始まりの行）・`lodash`（`import map にない名前 lodash`）→ 出た。`js/main.js` の `./oz/index.js` → `js/oz/index.js（js/main.js からは import しない）`が出た（相対パスなので `import map にない名前` ではなく向きの違反）。`js/view/` の `export { x } from '../anim/easing.js'` → 出た。`js/anim/` の `../view/layout.js` → 出た、`campSlots.js` → 出ない。`js/audio/` の `import './x.js'` → 出た。`js/foo/a.js`・`js/main_t.js` → 行 1 に `層の地図にない場所`。コメント内の import・行の途中の `/** @type {import('…')} */`・JSDoc 付き `export function f({ from, to }) {}` → 出ない。
+    *   責務の持ち主: `js/rules/` の `Math.random()`・`Date.now()`・`new Date()` → 出た。`js/view/` の `Sound`・`Storage`・`location`・`URLSearchParams`・`CanvasCache`・`Engine.addButton` → それぞれ出た（`Engine.addButton` は持ち主 なし）。`js/scenes/` の `import a from 'assets/sprites/x.js'` → `責務の持ち主` と `import の向き` の両方。コメント内の `Math.random`・`Sound.seVolume`、文字列 `'Storage'`・テンプレートの文字の `Sound`・`soundConfig`・`playSound`・`mySound`・`SETTINGS_STORAGE`・`area.addButton` → 出ない。テンプレートの `${Storage.get('a')}` → 出た（式として見る）。
+    *   資料: 本文に 300 行の短い箇条を足した → `PROJECT_ARCHITECTURE.md:16 資料の大きさ 本文 7687 字`。`## 1.` の前に長い文だけ足した → 出ない。301 字の箇条・字下げの続きを足して 301 字になる箇条・301 字の表の行 → 各項目の最初の行に `資料の項目の長さ 項目 301 字`（300 字の箇条は出ない）。`PROJECT_ARCHITECTURE_test.md`（301 字の箇条）→ `資料の項目の長さ`、`## 1.` の無い `PROJECT_ARCHITECTURE_nohead.md` → `資料の大きさ ## 1. の見出しがない`。
+    *   出力: 違反ありで終了コード 1、パスの区切りは `/`、ファイル・行の順。リポジトリの最上位・`js/`・`tools/`・スクラッチから `node <リポジトリ>/tools/check.mjs` を走らせて、どれも `OK`（終了コード 0）。
+    *   **監査で挙がった疑いの確かめと直し**（`tools/check.mjs` を直した。`js/` は変更していない）:
+        *   1（`findDocStart`）: 確かめた結果、本文に `js/*` を含む正しい JSDoc の `export const` が旧版で `JSDoc` 違反になった（読み違い）。`findDocStart` を「上へ辿って最初の、前の空白を除いて `/*` で始まる行」を JSDoc の始まりとするよう直した（JSDoc のコメントも更新）。直した後は出ない。
+        *   2（`findExportStarts`）: 旧版で `export { z as z5 }\nfrom './t3.js';`（`}` と `from` が別の行）が `JSDoc` 違反になった（読み違い）。`export {\n  a,\n} from './a.js';`（`}` と `from` が同じ行）は旧版でも出なかった。`}` の行の次の1行も文に含めて `from` を見るよう直した。直した後は2つとも出ない。
+        *   3（項目の分け方）: 字下げのない段落の行の直後の字下げした行は、新しい項目になる（段落の行はそれだけで1項目で、続きにならない）。2章の「字下げのない、記号で始まらない行（段落の行）は、それだけで1項目」に字面どおりなので直さなかった。判断は5章に書いた。今の資料にはこの形の所はない。
+        *   4（コメントだけ）: `EXPORT_DECL` の JSDoc に `@type {RegExp}` を足した。本 RES タスク1の「関数:」に `compareText` を足した。
+    *   **監査の再指摘の直し**: `findDocStart` が、`/*` で始まらない行を飛ばしてコメントの外のコードまで上がっていた。上へ辿る途中、前の空白を除いて `/*` で始まる行なら今のとおり判定し、そうでなく `*` で始まる行（コメントの本文・`*/`）でもない行に当たったら `-1`（JSDoc でない）にした（JSDoc のコメントも更新）。RES 2章 検査2・5章の記述も、この動きに合わせて書き換えた。スクラッチの一時コピー（`js/`・`PROJECT_ARCHITECTURE.md`・`tools/check.mjs`）で確かめ、コピーは削除した: JSDoc 無しの `/** f */ function f(){}` + `let z = 1; /* note\n */` + `export const y` → `JSDoc` 違反。`foo(); /** x */` の直後の `export const`（上に `/**` あり）→ `JSDoc` 違反。本文に `js/*` を含む正しい JSDoc の `export const`・1行 JSDoc の `export const` → 出ない。今の `js/` の JSDoc の行は今までどおり（違反なし）。
+    *   直した後、`node --check tools/check.mjs` 通過。同じ一時コピーで上の項目を確かめ直し、リポジトリの最上位で `node tools/check.mjs` は `OK`（終了コード 0）。
 
 ### タスク7（最終・固定）: 憲法 1章の検査コマンドの書き換えと、開発資料 3章への1行の追加
 *   **作業内容** :
@@ -328,3 +341,5 @@
 * **`location` の拾い方**: 識別子の境目だけで探すので、`window.location` は拾い、ゲームのデータに `location` という名前のプロパティを作った場合も拾う（今のコードには無い）。そうなったときは、名前を変えるか例外の一覧に置くかを別に決める。
 * **動的な `import('…')`**: REQ の範囲（実行時の静的な import の文）に合わせ、実行される動的な import は見ない（今のコードには無い。`import('…')` はすべて JSDoc の型の参照）。
 * **2章から足した項目**: なし。
+* **項目の分け方（段落の直後の字下げ行）**: 字下げのない段落の行の直後に字下げした行が来ると、字下げした行は新しい項目になる（段落の行は「それだけで1項目」なので続きにならない）。2章の記述の字面どおりなので直していない。続きとして数えたいときは、2章の分け方と `splitDocItems` を合わせて直す。今の `PROJECT_ARCHITECTURE.md` にこの形はない。
+* **検査2のコメントの始まり**: JSDoc の始まりは、上へ辿って最初の「前の空白を除いて `/*` で始まる行」とした。コードの後ろに書かれたコメント（`foo(); /** … */`）の直後の `export` は、その行が `/*` でも `*` でも始まらず辿りが止まるので JSDoc と数えない（その上に `/**` があっても数えない。今のコードに無い）。
