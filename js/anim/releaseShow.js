@@ -1,6 +1,6 @@
 /**
- * 放つ演出全体の管理（時計を進め、放つたびの玉の記録（4スートそろいの文字と玉を含む）と段取りの間の兵を持ち、連鎖のきっかけ・札を止めているか・動いているか・ゲージの表示値（精鋭の上振れを含む）・待っている兵の数（自動兵士の印・精鋭を含む）・描画用の見た目の値を答え、段取りの間の兵の数をその場で合わせ、自動兵士を陣地に現す）。
- * 描画せず、ゲームの状態に触れない。
+ * 放つ演出全体の管理（時計を進め、放つたびの玉の記録（4スートそろいの文字と玉を含む）と段取りの間の兵を持ち、連鎖のきっかけ・札を止めているか・動いているか・ゲージの表示値（精鋭の上振れを含む）・待っている兵の数（自動兵士の印・精鋭を含む）・描画用の見た目の値を答え、段取りの間の兵の数をその場で合わせ、自動兵士と解ける石像を陣地に現し、消える兵の「−N」の印を出す）。
+ * 消える数・解ける兵はルール層の結果（`vanished`）・状態（`stoneTroops()`）を読むだけで数え直さない。描画せず、ゲームの状態に触れない。
  */
 
 import { ANIM_TIMING } from './animConfig.js';
@@ -9,6 +9,7 @@ import { createAllSuitsTrack, sampleAllSuits } from './allSuitsTrack.js';
 import { CampTroops } from './campTroops.js';
 import { OWN_KINDS } from './troopRoster.js';
 import { createGaugeCount, sampleGaugeCount, gaugeCountEnd } from './gaugeCount.js';
+import { BATTLE_ANIM } from './battleAnimConfig.js';
 
 /**
  * 描画用の見た目の値。
@@ -20,6 +21,8 @@ import { createGaugeCount, sampleGaugeCount, gaugeCountEnd } from './gaugeCount.
  * @property {import('./troopSwarm.js').TroopSwarmLook} troops 段取りの間の兵
  * @property {Object<string, number>} gaugeValues まだ数えていない分のあるゲージだけの表示値（人数 + 上振れ）
  * @property {Object<string, number>} extraValues まだ数えていない上振れのあるゲージだけの上振れの表示値
+ * @property {{x: number, y: number, amount: number, alpha: number}[]} vanishes 消える兵の灰色の「−N」の印（`amount` は消えた人数。浮きながら薄くなる）
+ * @property {import('./campTroops.js').CampCounts} stoneCounts この時計でまだ終わっていない石像の数（ゲージごと。人数の表示の「石N」）
  */
 
 /**
@@ -28,8 +31,9 @@ import { createGaugeCount, sampleGaugeCount, gaugeCountEnd } from './gaugeCount.
 export class ReleaseShow {
   /**
    * @param {import('../view/layout.js').TroopLayout} troopLayout 兵の陣地の配置（`layout.battle.troops`）
+   * @param {import('../rules/enemyStone.js').StoneView|null} [stoneView] 陣地の石像の値（`game.stoneTroops()`。省く・null は石像なし。作るときの1回だけ渡す）
    */
-  constructor(troopLayout) {
+  constructor(troopLayout, stoneView = null) {
     /** @type {number} 放つ演出の時計（ms） */
     this.clock = 0;
     /** @type {number} 直前の `update` の前の時計（ms） */
@@ -45,7 +49,9 @@ export class ReleaseShow {
     /** @type {{time: number, ordinal: number}[]} 連鎖のきっかけ（時刻の昇順） */
     this.chainCues = [];
     /** @type {CampTroops} 段取りの間の兵 */
-    this.camp = new CampTroops(troopLayout);
+    this.camp = new CampTroops(troopLayout, stoneView);
+    /** @type {{x: number, y: number, amount: number, at: number}[]} 消える兵の「−N」の印（出る位置・消えた人数・出る時刻） */
+    this.vanishMarks = [];
     /** @type {number} すべてが終わる時刻（ms） */
     this.endTime = 0;
   }
@@ -53,7 +59,10 @@ export class ReleaseShow {
   /**
    * 放った結果を、玉の動きと兵として記録に足す。
    * `start` が結果の `elites` を玉ごとに `addArrival(…, elites, points)` へ渡す（区切りの玉 `i` は `elites.segments[i]`、4スートそろいの玉 `j` は `elites.allSuits[j]`、ポイントはゲージごと）。
-   * @param {{segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string}>}|null)}} result 放った結果（`ReleaseResult`）
+   * 石像で消えた兵は結果の `vanished`（`segments[i]`・`allSuits[j]` の `people`・`elites`）を読むだけで、数え直さない。
+   * 玉に着かせる兵は放った量 `amount` から消えた人数 `people` を引き、精鋭は `elites` から消えた精鋭 `elites` を引く。玉・式・4スートそろいの文字は放った量のまま。
+   * 消えた分が 1 以上なら、玉の着く位置に灰色の「−N」の印を出す（`vanishMarkMs`）。`vanished` が `null`・省略なら今と同じ。
+   * @param {{segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string}>}|null), elites?: *, vanished?: ({segments: Array<{people: number, elites: number}>, allSuits: Array<{people: number, elites: number}>}|null)}} result 放った結果（`ReleaseResult`）
    * @param {import('../view/releaseLayout.js').ReleaseGeometry} geometry 放つ演出の配置
    * @returns {void}
    */
@@ -64,11 +73,13 @@ export class ReleaseShow {
     this.chainCues.sort((a, b) => a.time - b.time);
     let end = Math.max(this.endTime, orbs.endTime);
     const elites = result.elites ?? null;
+    const vanished = result.vanished ?? null;
     orbs.segments.forEach((seg, i) => {
       if (seg.amount <= 0) return;
+      const lost = vanished === null ? null : vanished.segments[i] ?? null;
       const n = elites === null ? 0 : elites.segments[i] ?? 0;
       const points = elites === null ? 1 : elites.points[seg.gauge] ?? 1;
-      end = Math.max(end, this.addArrival(seg.gauge, seg.amount, seg.target, seg.arriveAt, n, points));
+      end = Math.max(end, this.arrive(seg, n, points, lost));
     });
     if (result.allSuits !== null && result.allSuits !== undefined && orbs.segments.length > 0) {
       const base = orbs.segments[orbs.segments.length - 1].flyStart;
@@ -77,14 +88,40 @@ export class ReleaseShow {
       end = Math.max(end, track.endTime);
       track.orbs.forEach((o, j) => {
         if (o.amount <= 0) return;
+        const lost = vanished === null ? null : vanished.allSuits[j] ?? null;
         const n = elites === null ? 0 : elites.allSuits[j] ?? 0;
         const points = elites === null ? 1 : elites.points[o.gauge] ?? 1;
-        end = Math.max(end, this.addArrival(o.gauge, o.amount, o.target, o.arriveAt, n, points));
+        end = Math.max(end, this.arrive(o, n, points, lost));
       });
     }
     this.endTime = end;
     // 作り直した入れ物は visible が 0 なので、update が0回のフレームでも消えないよう今の時計で書き込む
     this.camp.sample(this.clock);
+  }
+
+  /**
+   * 玉1つ分の着く兵を記録に足す（区切りの玉と4スートそろいの玉で共用）。消えた分 `lost`（結果の `vanished` の1項目）を読むだけで引く。
+   * 着く人数は `amount − lost.people`、精鋭は `elites − lost.elites`。着く人数が 0 なら兵・数え上げは足さない。
+   * 消えた人数が 1 以上なら「−N」の印を玉の着く位置・時刻に足す。
+   * @param {{gauge: string, amount: number, target: {x: number, y: number}, arriveAt: number}} orb 玉（着く先と時刻・加算先・放った量）
+   * @param {number} elites 放った量 `amount` のうち、精鋭の数（消える前）
+   * @param {number} points 精鋭1体のポイント
+   * @param {{people: number, elites: number}|null} lost 消えた人数と、そのうちの精鋭（なければ null）
+   * @returns {number} 数え上げ・兵の到着・印が終わる時刻
+   */
+  arrive(orb, elites, points, lost) {
+    const people = lost === null ? 0 : lost.people;
+    const arriving = orb.amount - people;
+    let end = orb.arriveAt;
+    if (arriving > 0) {
+      const n = lost === null ? elites : elites - lost.elites;
+      end = this.addArrival(orb.gauge, arriving, orb.target, orb.arriveAt, n, points);
+    }
+    if (people > 0) {
+      this.vanishMarks.push({ x: orb.target.x, y: orb.target.y, amount: people, at: orb.arriveAt });
+      end = Math.max(end, orb.arriveAt + BATTLE_ANIM.vanishMarkMs);
+    }
+    return end;
   }
 
   /**
@@ -129,6 +166,7 @@ export class ReleaseShow {
     this.allSuits = this.allSuits.filter((a) => a.endTime > this.clock);
     this.counts = this.counts.filter((c) => gaugeCountEnd(c) > this.clock);
     this.extraCounts = this.extraCounts.filter((c) => gaugeCountEnd(c) > this.clock);
+    this.vanishMarks = this.vanishMarks.filter((m) => m.at + BATTLE_ANIM.vanishMarkMs > this.clock);
   }
 
   /**
@@ -213,13 +251,47 @@ export class ReleaseShow {
   }
 
   /**
+   * ターンの始まりに、解ける石像（あれば）と自動兵士を陣地に現す。
+   * 石像の値の状態が `'thawed'` なら、先に `camp.thaw`（石像が消え、同じ家に生きた兵が現れる）を呼び、
+   * 人数の表示を解ける時間で 0 から数え上げる（ポイントは `stoneView.troops[g].points`、上振れは `extra`。精鋭の並びから求め直さない）。
+   * その後に `landAuto` で自動兵士を現す（家の番号は解けた兵の続き）。石像がない・`'stone'` のときは `landAuto` と同じ。
+   * @param {Object<string, number>} gains 自動兵士の種類ごとの足す数（`Game.autoTroopGains()` の値）
+   * @param {import('../rules/enemyStone.js').StoneView|null} [stoneView] 石像の値（`game.stoneTroops()`）
+   * @returns {void}
+   */
+  startTurn(gains, stoneView = null) {
+    if (stoneView !== null && stoneView.state === 'thawed') {
+      const done = this.camp.thaw(stoneView, this.clock);
+      for (const gauge of Object.keys(stoneView.troops)) {
+        const troop = stoneView.troops[gauge];
+        if (!OWN_KINDS.includes(gauge) || troop.points <= 0) continue;
+        const count = createGaugeCount({ gauge, from: 0, to: troop.points, delay: this.clock, duration: done - this.clock });
+        this.counts.push(count);
+        if (troop.extra > 0) this.extraCounts.push(createGaugeCount({ gauge, from: 0, to: troop.extra, delay: this.clock, duration: done - this.clock }));
+        this.endTime = Math.max(this.endTime, gaugeCountEnd(count));
+      }
+      this.endTime = Math.max(this.endTime, done);
+    }
+    this.landAuto(gains);
+  }
+
+  /**
+   * 陣地の石像の絵をすべて消し、家の下駄を 0 に戻す（DEBUG の敵の切り替えで石像がなくなったとき）。
+   * @returns {void}
+   */
+  dropStones() {
+    this.camp.dropStones(this.clock);
+  }
+
+  /**
    * 描画用の見た目の値を作る。状態は変えない。
    * @param {Object<string, number>} gauges ルール層のゲージの値
    * @param {Object<string, number>|null} [held] まだ現れていない自動兵士の数（種類 → 量）。あれば、そのゲージの表示値から引く（省くと引かない）
    * @param {Object<string, {count: number, extra: number}>|null} [elites] ルール層の精鋭の状態（`game.eliteBoost()`）。あれば、まだ数えていない上振れのあるゲージの上振れの表示値（`extraValues`）を作る（省くと作らない）
+   * @param {Object<string, number>|null} [heldExtras] まだ現れていない解ける石像の上振れ（ゲージ → 上振れ。`turnStartHeld` の `extras`）。あり、`elites` もあれば、そのゲージの上振れの表示値から引く（省くと引かない）
    * @returns {ReleaseLook}
    */
-  view(gauges, held = null, elites = null) {
+  view(gauges, held = null, elites = null, heldExtras = null) {
     const out = { cards: [], orbs: [], formulas: [], labels: [] };
     for (const r of this.releases) sampleReleaseOrbs(r, this.clock, out);
     for (const a of this.allSuits) sampleAllSuits(a, this.clock, out);
@@ -243,6 +315,21 @@ export class ReleaseShow {
         if (pending > 0) extraValues[c.gauge] = (extraValues[c.gauge] ?? elites[c.gauge].extra) - pending;
       }
     }
-    return { cards: out.cards, orbs: out.orbs, formulas: out.formulas, labels: out.labels, troops: this.camp.look(), gaugeValues, extraValues };
+    if (elites !== null && heldExtras !== null) {
+      for (const kind of OWN_KINDS) {
+        const amount = heldExtras[kind] ?? 0;
+        if (amount > 0) extraValues[kind] = (extraValues[kind] ?? elites[kind].extra) - amount;
+      }
+    }
+    const vanishes = [];
+    for (const m of this.vanishMarks) {
+      const u = (this.clock - m.at) / BATTLE_ANIM.vanishMarkMs;
+      if (u < 0 || u >= 1) continue;
+      vanishes.push({ x: m.x, y: m.y - BATTLE_ANIM.vanishMarkRise * u, amount: m.amount, alpha: 1 - u });
+    }
+    return {
+      cards: out.cards, orbs: out.orbs, formulas: out.formulas, labels: out.labels, troops: this.camp.look(), gaugeValues, extraValues,
+      vanishes, stoneCounts: this.camp.stoneCounts(this.clock),
+    };
   }
 }

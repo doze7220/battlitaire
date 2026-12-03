@@ -1,10 +1,10 @@
 /**
- * 放つ演出の見た目（玉に変わる前の札・スートの色の光の玉・弾ける玉・区切りの式の文字・4スートそろいの文字）を描く。
+ * 放つ演出の見た目（玉に変わる前の札・スートの色の光の玉・弾ける玉・区切りの式の文字・4スートそろいの文字・消える兵の「−N」の印）を描く。
  * 状態は変えず、ルール層・anim は実行時に import しない。
  */
 import { drawCardFace } from './cardView.js';
 import { suitLook } from './suitStyle.js';
-import { releaseFormulaText, allSuitsText } from './battleText.js';
+import { releaseFormulaText, allSuitsText, vanishCountText } from './battleText.js';
 
 /** 玉の中心の色（白に近い色）。 */
 const ORB_CORE_COLOR = '#fffbe8';
@@ -28,6 +28,12 @@ const ALL_SUITS_FONT = 'bold 32px sans-serif';
 const ALL_SUITS_STROKE_W = 6;
 /** 4スートそろいの文字の塗りの色。 */
 const ALL_SUITS_COLOR = '#ffe680';
+/** 消える兵の「−N」の印のフォント。試遊で決め直す。 */
+const VANISH_FONT = 'bold 22px sans-serif';
+/** 消える兵の「−N」の印の縁取りの太さ（px）。 */
+const VANISH_STROKE_W = 4;
+/** 消える兵の「−N」の印の塗りの色（灰色。石像の灰色に合わせる）。 */
+const VANISH_COLOR = '#b8b8b8';
 
 /**
  * 玉に変わる前の札を元の矩形のまま表で描く。
@@ -47,8 +53,9 @@ export function drawReleaseCards(ctx, cards, bonusOf = () => 0) {
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{orbs: {suit: string, x: number, y: number, size: number, alpha: number}[],
  *   formulas: {sum: number, bonus: number, amount: number, x: number, y: number, gap: number, dir: number}[],
- *   labels: {suitCount: number, amount: number, x: number, y: number, maxW: number, scale: number, alpha: number}[]}} look
- *   描く見た目（ReleaseLook のうち orbs と formulas と labels）
+ *   labels: {suitCount: number, amount: number, x: number, y: number, maxW: number, scale: number, alpha: number}[],
+ *   vanishes?: {x: number, y: number, amount: number, alpha: number}[]}} look
+ *   描く見た目（ReleaseLook のうち orbs と formulas と labels と vanishes。vanishes は消える兵の「−N」の印で、省く・空なら何も描かない）
  * @returns {void}
  */
 export function drawReleaseOrbs(ctx, look) {
@@ -96,6 +103,21 @@ export function drawReleaseOrbs(ctx, look) {
     const text = allSuitsText(l.suitCount, l.amount);
     ctx.strokeText(text, 0, 0, l.maxW);
     ctx.fillText(text, 0, 0, l.maxW);
+    ctx.restore();
+  }
+  for (const v of look.vanishes ?? []) {
+    ctx.save();
+    ctx.globalAlpha = v.alpha;
+    ctx.font = VANISH_FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = VANISH_STROKE_W;
+    ctx.strokeStyle = FORMULA_STROKE;
+    ctx.fillStyle = VANISH_COLOR;
+    const text = vanishCountText(v.amount);
+    ctx.strokeText(text, v.x, v.y);
+    ctx.fillText(text, v.x, v.y);
     ctx.restore();
   }
 }
