@@ -1,5 +1,5 @@
 /**
- * 攻防の演出の設定（段・兵の動き・亡者が待つ場所へ歩く時間・弾かれて落ちる距離・燃える札・段取りの間・自動兵士と攻城兵器の現れ方・崩れ方・石の飛び方・敵の側の兵・打撃・ヒットマークの時間と大きさ、
+ * 攻防の演出の設定（段・兵の動き・亡者が待つ場所へ歩く時間・弾かれて落ちる距離・燃える札・段取りの間・自動兵士と攻城兵器の現れ方・崩れ方・石像が解ける・消える兵の印・石像が現れる時間・石の飛び方・敵の側の兵・打撃・ヒットマークの時間と大きさ、
  * 兵ごとの動きのずれ・攻撃の兵が当たる間隔、攻防のエフェクトの値・呼吸の深さと速さ・敵の絵の呼吸の深さと速さ）を1か所に凍結して持つ。これらの数値は、ほかのファイルに書かない。
  */
 
@@ -39,6 +39,10 @@
  * @property {number} landStaggerMaxMs 段取りの間、飛び出す遅れの広がり全体の上限（ms）。試遊で決め直す。
  * @property {number} landJitterMs 段取りの間、兵が家へ跳ぶ動きの、兵ごとの動き出しのずれの最大（ms。前からの遅れに足す）。試遊で決め直す。
  * @property {number} autoTroopAppearMs 自動兵士が（ターンの始まりに）陣地の家へその場で濃くなって現れる時間（ms）。試遊で決め直す。
+ * @property {number} stoneThawMs 石像が解けるとき、石像が消えて同じ家に生きた兵が濃くなって現れるまでの時間（ms）。試遊で決め直す。
+ * @property {number} vanishMarkMs 放った兵が消えるときの灰色の「−N」の印が、浮いて消えるまでの時間（ms）。試遊で決め直す。
+ * @property {number} vanishMarkRise 「−N」の印が浮き上がる高さ（px）。試遊で決め直す。
+ * @property {number} stoneAppearMs 視線で兵が石像になるとき、石像が濃くなって現れる時間（ms）。試遊で決め直す。
  * @property {number} siegeArriveMs 攻城兵器が（ターンの始まりに）上から落ちて濃くなって現れる時間（ms）。試遊で決め直す。
  * @property {number} siegeDropH 攻城兵器が現れるときに落ちてくる高さ（px。始めは足元よりこの分だけ上）。試遊で決め直す。
  * @property {number} siegeBreakMs 攻城兵器が（壊れた・撃った・本体を倒したときに）傾いて沈みながら薄くなって消えるまでの時間（ms）。試遊で決め直す。
@@ -128,6 +132,10 @@ export const BATTLE_ANIM = Object.freeze({
   landStaggerMaxMs: 300,
   landJitterMs: 300,
   autoTroopAppearMs: 300,
+  stoneThawMs: 400,
+  vanishMarkMs: 600,
+  vanishMarkRise: 28,
+  stoneAppearMs: 300,
   siegeArriveMs: 300,
   siegeDropH: 60,
   siegeBreakMs: 500,

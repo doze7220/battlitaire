@@ -1,6 +1,6 @@
 /**
  * 兵1体ずつの名簿を作り（自動兵士・精鋭の印を付けることを含む）、段ごとに兵へ脚と終わり方を割り当てる
- * （出す・置く・行進・当たる（敵の HP を減らす当たりの記録・当たって残る剣を含む）・相打ち・前からポイントを使って落とす・城へ入る・右へ帰す・家へ跳ばす（後ろの精鋭を含む）・段取りの間の名簿から消す・精鋭の印を消す）。
+ * （出す・置く・行進・当たる（敵の HP を減らす当たりの記録・当たって残る剣を含む）・相打ち・前からポイントを使って落とす・城へ入る・右へ帰す・家へ跳ばす（後ろの精鋭を含む）・段取りの間の名簿から消す・精鋭の印を消す・石像の分の家の下駄を持つ・自軍の家の位置を引く）。
  * 前から遅らせる式と、兵ごとのずれ（troopJitter.js）の足し方はここだけに置く。乱数は使わない。
  */
 
@@ -26,6 +26,8 @@ import { matchPoints, spendFromFront } from './pointMatch.js';
  * @property {Object<string, import('./troopMotion.js').TroopUnit[]>} ranked 種類ごとの前からの並び（自軍は精鋭でない兵が前・精鋭が後ろで、それぞれ家の x の大きい順、敵の側は小さい順、同じなら番号順）
  * @property {TroopContact[]} contacts 行進で決めた、まだ相打ちになっていない組（作った順）
  * @property {EnemyStrike[]} strikes 敵の HP を減らす当たり（`enemyBody.js` が足し、`impactLog.js` が読む。作った順）
+ * @property {Object<string, number>} homeBase 種類 → 家の番号の下駄（陣地に石像があるとき、生きた兵の家を石像の数だけ後ろにずらす。`spawnTroops`・`landTroops` が読む。ない種類は 0）。
+ *   下駄は家の位置だけを変える。兵の番号（`index`）は今のまま 0 から数え、精鋭・自動兵士の番号の受け渡しも変わらない。
  */
 
 /**
@@ -238,7 +240,20 @@ function homeOf(name, layout, campName, index) {
  * @returns {TroopRoster} 空の名簿
  */
 export function createTroopRoster(troopLayout) {
-  return { layout: troopLayout, units: [], ranked: {}, contacts: [], strikes: [] };
+  return { layout: troopLayout, units: [], ranked: {}, contacts: [], strikes: [], homeBase: {} };
+}
+
+/**
+ * 自軍の種類の、家の番号 index の家の位置（陣地は `CAMP_OF` の表。下駄 `homeBase` は足さない。石像を置く側が 0 から数える）。
+ * @param {TroopRoster} roster 名簿
+ * @param {string} kind 種類（`OWN_KINDS` の1つ）
+ * @param {number} index 家の番号（0 から）
+ * @returns {{x: number, y: number}} 家の位置
+ * @throws {Error} 自軍の種類でないとき、陣地が配置にないとき
+ */
+export function troopHome(roster, kind, index) {
+  if (!OWN_KINDS.includes(kind)) throw new Error(`troopHome: 自軍の種類ではありません（${kind}）`);
+  return homeOf('troopHome', roster.layout, CAMP_OF[kind], index);
 }
 
 /**
@@ -259,7 +274,7 @@ export function spawnTroops(roster, kind, count, t, appearMs, auto = false) {
   const first = list.length;
   for (let i = 0; i < count; i++) {
     const index = first + i;
-    const home = homeOf('spawnTroops', roster.layout, campName, index);
+    const home = homeOf('spawnTroops', roster.layout, campName, index + (roster.homeBase[kind] ?? 0));
     const unit = createTroopUnit(kind, index, home.x, home.y, t, appearMs);
     unit.size = roster.layout.kindSizes[kind] ?? 0;
     unit.auto = auto;
@@ -291,17 +306,19 @@ export function markEliteTroops(roster, kind, elites) {
 }
 
 /**
- * 種類 kind の兵のうち、番号（index）が count 未満の兵に自動兵士の印を付ける（見た目だけの印。動き・時刻・結果は変えない）。
+ * 種類 kind の兵のうち、番号（index）が first 以上 first + count 未満の兵に自動兵士の印を付ける（見た目だけの印。動き・時刻・結果は変えない）。
+ * first は、解けた石像の兵が番号の前にいるターン（自動兵士がその後ろの番号になるとき）に使う。
  * @param {TroopRoster} roster 名簿（その場で書き換える）
  * @param {string} kind 種類
- * @param {number} count 印を付ける数（番号 0 から count−1。0 以下なら何もしない）
+ * @param {number} count 印を付ける数（番号 first から first + count − 1。0 以下なら何もしない）
+ * @param {number} [first] 印を付け始める番号（省くと 0）
  * @returns {void}
  */
-export function markAutoTroops(roster, kind, count) {
+export function markAutoTroops(roster, kind, count, first = 0) {
   const list = roster.ranked[kind];
   if (!list || count <= 0) return;
   for (const unit of list) {
-    if (unit.index < count) unit.auto = true;
+    if (unit.index >= first && unit.index < first + count) unit.auto = true;
   }
 }
 
@@ -397,7 +414,7 @@ function jumpTroops(name, roster, kind, count, bodies, fromX, fromY, t, moveMs, 
   let end = t;
   for (let i = 0; i < n; i++) {
     const index = first + i;
-    const home = homeOf(name, roster.layout, campName, index);
+    const home = homeOf(name, roster.layout, campName, index + (roster.homeBase[kind] ?? 0));
     const start = t + delays[i];
     const ms = legMs(kind, index, moveMs, spread);
     const unit = createTroopUnit(kind, index, home.x, home.y, start, 0);
@@ -446,7 +463,7 @@ export function enterTroops(roster, kind, bodies, fromX, fromY, t, moveMs) {
  * 種類の兵を、決まった足元の位置に時刻 t から置く。渡した順を前からの並びにする（並べ替えない。陣地は使わない）。
  * @param {TroopRoster} roster 名簿
  * @param {string} kind 種類
- * @param {Array<{x: number, y: number, size?: number, points?: number, wounded?: boolean}>} points 足元の位置・描く大きさ・体のポイント（既定 1）・始めから傷ついているか（真なら現れる時刻 t に傷つく）（前から）
+ * @param {Array<{x: number, y: number, size?: number, points?: number, wounded?: boolean, elite?: boolean}>} points 足元の位置・描く大きさ・体のポイント（既定 1）・始めから傷ついているか（真なら現れる時刻 t に傷つく）・精鋭の印（真なら精鋭。既定は付けない）（前から）
  * @param {number} t 現れる時刻（ms）
  * @returns {void}
  */
@@ -459,6 +476,7 @@ export function placeTroops(roster, kind, points, t) {
     unit.size = p.size ?? 0;
     unit.points = p.points ?? 1;
     if (p.wounded === true) unit.woundAt = t;
+    if (p.elite === true) unit.elite = true;
     roster.units.push(unit);
     list.push(unit);
   }
