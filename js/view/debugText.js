@@ -118,6 +118,10 @@ export const RULE_ITEM_TEXT = Object.freeze({
   firstTakeoffMax: '最初の飛び立つ 最大',
   takeoffIntervalMin: '次の飛び立つまで 最小',
   takeoffIntervalMax: '次の飛び立つまで 最大',
+  firstGlintMin: '最初の目が光る 最小',
+  firstGlintMax: '最初の目が光る 最大',
+  glintIntervalMin: '視線の後のふつう 最小',
+  glintIntervalMax: '視線の後のふつう 最大',
   splitPercent: '子スライムが生まれる割合',
   riseStar3: '★3 の上がる量',
   riseStar2: '★2 の上がる量',
@@ -165,6 +169,7 @@ export const RULE_TIMING_TEXT = Object.freeze({
   nextFortify: '次の防御を取るから',
   nextTackle: '次の体当たりの後から',
   nextLanded: '次の隙から',
+  nextGaze: '次の石化の視線から',
   nextBattle: '次の攻防から',
   nextStage: '次のステージから',
   onAppear: '出てきたときから',
@@ -229,6 +234,8 @@ export const INTENT_CHOICE_TEXT = Object.freeze({
   takeoff: '飛び立つ',
   swoop: '強襲',
   landed: '隙',
+  glint: '目が光る',
+  gaze: '石化の視線',
 });
 
 /**

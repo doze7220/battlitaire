@@ -25,6 +25,8 @@ import {
   takeoffAction,
   swoopAction,
   landedAction,
+  glintAction,
+  gazeAction,
 } from './enemyActions.js';
 import { rollAmount } from './amountRoll.js';
 
@@ -219,6 +221,28 @@ const INTENT_TABLE = Object.freeze({
     chosen: (behavior, intent) =>
       intent.variant === 'takeoff' || intent.variant === 'swoop' || intent.variant === 'landed' ? intent.variant : 'normal',
   }),
+  // 目が光ってから石化の視線（バジリスク）。「ふつう」は並びの数え方をそのまま残す（目が光る・視線の続きの中なら戦闘の始まりと同じ数え方で始め直す）。
+  // 「目が光る」の次は視線（`follow: 'gaze'`）。「石化の視線」は次の目が光るまでの間隔を引き直す（乱数の順は 間隔のみ。量は引かない）
+  glare: Object.freeze({
+    ids: () => ['normal', 'glint', 'gaze'],
+    plan: (behavior, id, random, unit, state) => {
+      if (id === 'normal') {
+        const inSequence = (state?.follow ?? null) !== null;
+        return {
+          action: steadyAttackAction(behavior, random, unit),
+          state: { untilGlint: inSequence ? null : (state?.untilGlint ?? null), follow: null },
+        };
+      }
+      if (id === 'glint') return { action: glintAction(behavior, random, unit), state: { untilGlint: 0, follow: 'gaze' } };
+      if (id === 'gaze') {
+        const action = gazeAction();
+        const interval = rollAmount(behavior.glintInterval, random);
+        return { action, state: { untilGlint: interval + 1, follow: null } };
+      }
+      throw new Error(`unknown intent id: ${id}`);
+    },
+    chosen: (behavior, intent) => (intent.variant === 'glint' || intent.variant === 'gaze' ? intent.variant : 'normal'),
+  }),
 });
 
 /**
@@ -251,7 +275,7 @@ export function intentChoiceIds(behavior, situation = null) {
  * @param {string} id 指定する行動の識別子
  * @param {() => number} random 0以上1未満を返す乱数の関数
  * @param {number} [unit] 1体のポイント（量の抽選の刻み。既定 1。1 では今と同じ値）
- * @param {object|null} [state] 今の決まりの状態（`confuse` の「攻撃と防御」・`hoard` の「防御を取る」「攻撃」・`soar` の「ふつう」だけが読む。ほかは無視する。既定 null）
+ * @param {object|null} [state] 今の決まりの状態（`confuse` の「攻撃と防御」・`hoard` の「防御を取る」「攻撃」・`soar`・`glare` の「ふつう」だけが読む。ほかは無視する。既定 null）
  * @returns {{ action: import('./combatants.js').EnemyAction, state: object }} 行動と、決まりの状態
  * @throws {Error} 未知の種類、または表にない識別子のとき
  */
