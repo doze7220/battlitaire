@@ -16,6 +16,7 @@ import { golemLook } from './enemies/golem.js';
 import { necromancerLook } from './enemies/necromancer.js';
 import { firedrakeLook } from './enemies/firedrake.js';
 import { griffonLook } from './enemies/griffon.js';
+import { basiliskLook } from './enemies/basilisk.js';
 
 /**
  * 絵で描く敵の絵の設定（絵・高さ・持ち上げ・シールド・当たる位置・口・予告の札・シールドの印・縮み）。
@@ -128,8 +129,10 @@ import { griffonLook } from './enemies/griffon.js';
 /**
  * 予告の札の部分の名前。`attack`＝攻撃の側（絵と量。量のない行動は量の代わりの文字）、`defense`＝防御の側（防御の絵と量。溜めの「+量」はここに添える）、
  * `strikeOrder`＝攻撃が城より前に受け止められる当たる順（修理・剣などの小さな絵。予告の `strikeOrder` がある行動だけ）、
- * `minions`＝子の数（子の絵と数）、`mark`＝列の印、`siege`＝攻城兵器（兵器の絵と威力。札の下の右端に「発動まで」の文字）。
- * @typedef {'attack'|'defense'|'strikeOrder'|'minions'|'mark'|'siege'} IntentPartName
+ * `minions`＝子の数（子の絵と数）、`mark`＝列の印、`siege`＝攻城兵器（兵器の絵と威力。札の下の右端に「発動まで」の文字）、
+ * `omen`＝攻撃の札に添える中の種類の文字（「目が光る」など。`battleText.js` の `OMEN_LABELS` の表で引き、表にない中の種類では出ない）、
+ * `vanish`＝石像がある間の、放つと消える兵の数の札（種類ごとのスートの絵と「−N」。全部 0 なら札を作らない）。
+ * @typedef {'attack'|'defense'|'strikeOrder'|'minions'|'mark'|'siege'|'omen'|'vanish'} IntentPartName
  */
 
 /**
@@ -167,4 +170,5 @@ export const ENEMY_LOOKS = Object.freeze({
   necromancer: necromancerLook,
   firedrake: firedrakeLook,
   griffon: griffonLook,
+  basilisk: basiliskLook,
 });
