@@ -179,7 +179,7 @@
         *   各関数に JSDoc（引数・戻り値・責務）を付ける。
         *   `node --check tools/check.mjs` と、リポジトリの最上位で `node tools/check.mjs` を走らせ、結果（今のコードで検査1・2の違反が出るか）を記録する。違反が出たら、読み違いか本当の違反かだけを見分けて記録する（直すのはタスク5）。
 
-*   [ ] タスク2: 検査3 `import の向き`（ソースの読み分け `maskSource` を含む）
+*   [x] タスク2: 検査3 `import の向き`（ソースの読み分け `maskSource` を含む）
     *   **監査** : あり（検査コマンドが「なし」の間はすべて監査あり。import の文の読み取りと層の判定）
     *   **対象ファイル** :
         *   `./tools/check.mjs` :（更新）
@@ -285,7 +285,10 @@
 
 ### タスク2: 検査3 `import の向き`（ソースの読み分け `maskSource` を含む）
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `tools/check.mjs` に追加: `maskSource(text)`（`code`・`bare` を返す状態遷移。コメントの始まりを正規表現の判定より先に見る。テンプレートの `${ }` は入れ子を数えて式として残す）、`makeLineOf`（改行位置の表の二分探索）、`IMPORT_STATEMENT`・`REEXPORT_STATEMENT`、`resolveImport`・`matchesAllow`・`findLayer`、`checkImports`（違反と、ファイルごとの行き先の一覧 `imports` を返す）。
+    *   `checkSource` の戻り値を `{ violations, imports, masked, lineOf }` に変えた（`imports`・`masked.bare`・`lineOf` はタスク3で使う）。`main` は今は `.violations` だけ使う。
+    *   確かめ: `node --check` 通過。リポジトリの最上位と `js/` からの実行で `OK`（終了コード 0）。今のコードに検査3の違反・読み違いはなし。スクラッチの一時コピー（確認後に削除済み）に、層違反の import・複数行の import・`lodash`・`export … from` の層違反・`audio` の import・層の地図にない `js/foo/a.js` を入れ、期待どおり出ること、コメント内の import・行の途中の `import('…')`・`export function f({ from, to })`・テンプレートの中の入れ子の文字列・正規表現（`/\B(?=…)/g`）を拾わないことを簡易確認した（本格的な確かめはタスク6）。
+    *   `js/` は変更していない。
 
 ### タスク3: 検査4 `責務の持ち主`
 *   **作業内容** :

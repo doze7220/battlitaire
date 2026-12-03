@@ -324,13 +324,311 @@ function checkJsdoc(src, headEnd) {
 }
 
 /**
- * ソース1ファイルを検査1・2にかける。
+ * 正規表現の字面の始まりとみなす、直前の空白でない文字。
+ * @type {string}
+ */
+const REGEX_PREV_CHARS = '(,=:[!&|?{};+-*%<>~^';
+
+/**
+ * 正規表現の字面の始まりとみなす、直前の語。
+ * @type {string[]}
+ */
+const REGEX_PREV_WORDS = [
+  'return', 'typeof', 'case', 'do', 'else', 'in', 'of', 'new', 'delete', 'void', 'throw', 'yield', 'await',
+];
+
+/**
+ * ソースの読み分け。1文字ずつの状態遷移で、同じ長さ・同じ改行の位置のまま次の2つを作る（消す文字は空白にし、改行は残す）。
+ * `code` はコメントだけを空白にしたもの（import の文の検査用）。
+ * `bare` は `code` からさらに文字列・テンプレートの文字の部分・正規表現の字面の中身を空白にしたもの（責務の持ち主の語の検査用）。
+ * テンプレートの `${ … }` の中は式として残す。コメントの始まり（`//`・`/*`）は正規表現の始まりの判定より先に見る。
+ * @param {string} text ソース全体（行を `\n` でつないだもの）
+ * @returns {{code: string, bare: string}} コメントを消したもの、コメントと文字列の中も消したもの
+ */
+function maskSource(text) {
+  const code = text.split('');
+  const bare = text.split('');
+  /**
+   * 1文字を空白にする（改行は残す）。
+   * @param {string[]} arr 書き換える配列
+   * @param {number} i 位置
+   * @returns {void}
+   */
+  const blank = (arr, i) => {
+    if (arr[i] !== '\n' && arr[i] !== '\r') arr[i] = ' ';
+  };
+  /** @type {{depth: number}[]} */
+  const tplStack = [];
+  let mode = 'code';
+  let lastSig = '';
+  let lastWordEnd = -1;
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    const next = text[i + 1];
+    if (mode === 'code') {
+      if (c === '/' && next === '/') {
+        mode = 'line';
+        blank(code, i);
+        blank(bare, i);
+        i++;
+        continue;
+      }
+      if (c === '/' && next === '*') {
+        mode = 'block';
+        blank(code, i);
+        blank(bare, i);
+        blank(code, i + 1);
+        blank(bare, i + 1);
+        i += 2;
+        continue;
+      }
+      if (c === '/') {
+        let isRegex = lastSig === '' || REGEX_PREV_CHARS.includes(lastSig);
+        if (!isRegex && /[\w$]/.test(lastSig)) {
+          let s = lastWordEnd;
+          while (s > 0 && /[\w$]/.test(text[s - 1])) s--;
+          isRegex = REGEX_PREV_WORDS.includes(text.slice(s, lastWordEnd + 1));
+        }
+        if (isRegex) {
+          mode = 're';
+          lastSig = '/';
+          i++;
+          continue;
+        }
+      }
+      if (c === "'" || c === '"') {
+        mode = c;
+        lastSig = c;
+        i++;
+        continue;
+      }
+      if (c === '`') {
+        mode = 'tpl';
+        lastSig = c;
+        i++;
+        continue;
+      }
+      if (c === '{' && tplStack.length > 0) tplStack[tplStack.length - 1].depth++;
+      if (c === '}' && tplStack.length > 0) {
+        if (tplStack[tplStack.length - 1].depth === 0) {
+          tplStack.pop();
+          mode = 'tpl';
+          i++;
+          continue;
+        }
+        tplStack[tplStack.length - 1].depth--;
+      }
+      if (!/\s/.test(c)) {
+        lastSig = c;
+        lastWordEnd = i;
+      }
+      i++;
+    } else if (mode === 'line') {
+      if (c === '\n') mode = 'code';
+      else {
+        blank(code, i);
+        blank(bare, i);
+      }
+      i++;
+    } else if (mode === 'block') {
+      blank(code, i);
+      blank(bare, i);
+      if (c === '*' && next === '/') {
+        blank(code, i + 1);
+        blank(bare, i + 1);
+        mode = 'code';
+        i += 2;
+      } else {
+        i++;
+      }
+    } else if (mode === 'tpl') {
+      if (c === '`') {
+        mode = 'code';
+        i++;
+      } else if (c === '$' && next === '{') {
+        tplStack.push({ depth: 0 });
+        mode = 'code';
+        lastSig = '{';
+        i += 2;
+      } else if (c === '\\') {
+        blank(bare, i);
+        if (i + 1 < text.length) blank(bare, i + 1);
+        i += 2;
+      } else {
+        blank(bare, i);
+        i++;
+      }
+    } else if (mode === 're') {
+      // 正規表現の字面。`[ … ]` の中の `/` は終わりとみなさない。
+      let inClass = false;
+      while (i < text.length && text[i] !== '\n') {
+        const ch = text[i];
+        if (ch === '\\') {
+          blank(bare, i);
+          if (i + 1 < text.length && text[i + 1] !== '\n') blank(bare, i + 1);
+          i += 2;
+          continue;
+        }
+        if (ch === '[') inClass = true;
+        else if (ch === ']') inClass = false;
+        else if (ch === '/' && !inClass) break;
+        blank(bare, i);
+        i++;
+      }
+      mode = 'code';
+      lastSig = ')';
+      if (i < text.length && text[i] === '/') i++;
+    } else {
+      // 'や" の文字列。`\` の次の1文字は飛ばす。
+      if (c === '\\') {
+        blank(bare, i);
+        if (i + 1 < text.length && text[i + 1] !== '\n') blank(bare, i + 1);
+        i += 2;
+      } else if (c === mode || c === '\n') {
+        mode = 'code';
+        i++;
+      } else {
+        blank(bare, i);
+        i++;
+      }
+    }
+  }
+  return { code: code.join(''), bare: bare.join('') };
+}
+
+/**
+ * 文字の位置から行の番号（1 始まり）を求める道具を作る（改行の位置の表を作って二分探索する。検査3・4で共用）。
+ * @param {string} text ソース全体（行を `\n` でつないだもの）
+ * @returns {(pos: number) => number} 位置から行の番号を返す関数
+ */
+function makeLineOf(text) {
+  /** @type {number[]} */
+  const breaks = [];
+  for (let i = 0; i < text.length; i++) if (text[i] === '\n') breaks.push(i);
+  return (pos) => {
+    let lo = 0;
+    let hi = breaks.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (breaks[mid] < pos) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo + 1;
+  };
+}
+
+/**
+ * import の文（`import … from '…'`・`import '…'`）を拾う正規表現。`code` の上で `m` フラグ。
+ * 名前の部分を `[\w$*{},\s]` に限るので、`export function f({ from, to })` のような宣言は拾わない。
+ */
+const IMPORT_STATEMENT = /^import\s+(?:[\w$*{},\s]+?\s+from\s*)?(['"])([^'"\n]+)\1/gm;
+
+/**
+ * 再公開の文（`export … from '…'`・`export * from '…'`）を拾う正規表現。`code` の上で `m` フラグ。
+ */
+const REEXPORT_STATEMENT = /^export\s+(?:\*(?:\s+as\s+[\w$]+)?|\{[\w$,\s]*\})\s*from\s*(['"])([^'"\n]+)\1/gm;
+
+/**
+ * import の行き先を、リポジトリの最上位からの相対パスで求める。
+ * `.` で始まる指定は import する側の場所から、ほかは `IMPORT_MAP_NAMES` で引く。
+ * @param {string} file import する側のファイル（最上位からの相対パス）
+ * @param {string} spec import の指定の文字列
+ * @returns {string | null} 行き先。import map にない名前なら null
+ */
+function resolveImport(file, spec) {
+  if (spec.startsWith('.')) return posix.normalize(posix.join(posix.dirname(file), spec));
+  for (const name of IMPORT_MAP_NAMES) {
+    if (name.endsWith('/') ? spec.startsWith(name) : spec === name) return spec;
+  }
+  return null;
+}
+
+/**
+ * 行き先が、`allow` の項目のどれかに当たるか（`/` で終わる項目はその下のパス、ほかは同じパス・名前）。
+ * @param {string} dest 行き先
+ * @param {string[]} allow 許す行き先の項目
+ * @returns {boolean} 当たれば true
+ */
+function matchesAllow(dest, allow) {
+  return allow.some((item) => (item.endsWith('/') ? dest.startsWith(item) : dest === item));
+}
+
+/**
+ * import する側のファイルの層（`LAYERS` の行）を求める。複数に当たれば `path` の長い方。
+ * @param {string} file ファイル（最上位からの相対パス）
+ * @returns {{path: string, allow: string[]} | null} 層。どこにも当たらなければ null
+ */
+function findLayer(file) {
+  /** @type {{path: string, allow: string[]} | null} */
+  let best = null;
+  for (const layer of LAYERS) {
+    const hit = layer.path === file || (layer.path.endsWith('/') && file.startsWith(layer.path));
+    if (hit && (!best || layer.path.length > best.path.length)) best = layer;
+  }
+  return best;
+}
+
+/**
+ * ファイルが import する行き先の1件。
+ * @typedef {{line: number, spec: string, dest: string | null}} ImportRef
+ */
+
+/**
+ * import の向きの検査（検査3）。`code` の上で import・再公開の文を拾い、行き先を `LAYERS`・`LAYER_FILE_EXTRAS` で判定する。
+ * 層の地図にないファイル、import map にない名前も違反にする。行き先の一覧は検査4（import の行の持ち主）でも使う。
+ * @param {string} file ファイル（最上位からの相対パス）
+ * @param {string} code コメントを消したソース（行を `\n` でつないだもの）
+ * @param {(pos: number) => number} lineOf 位置から行の番号を求める関数
+ * @returns {{violations: Violation[], imports: ImportRef[]}} 違反と、行き先の一覧（文の出てくる順）
+ */
+function checkImports(file, code, lineOf) {
+  /** @type {Violation[]} */
+  const violations = [];
+  /** @type {ImportRef[]} */
+  const imports = [];
+  const layer = findLayer(file);
+  if (!layer) violations.push(violation(file, 1, RULE_NAMES.imports, '層の地図にない場所'));
+  const extras = LAYER_FILE_EXTRAS.filter((e) => e.file === file).flatMap((e) => e.allow);
+  /** @type {{index: number, spec: string}[]} */
+  const found = [];
+  for (const re of [IMPORT_STATEMENT, REEXPORT_STATEMENT]) {
+    re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(code)) !== null) found.push({ index: m.index, spec: m[2] });
+  }
+  found.sort((a, b) => a.index - b.index);
+  for (const { index, spec } of found) {
+    const line = lineOf(index);
+    const dest = resolveImport(file, spec);
+    imports.push({ line, spec, dest });
+    if (dest === null) {
+      violations.push(violation(file, line, RULE_NAMES.imports, `import map にない名前 ${spec}`));
+    } else if (layer && !matchesAllow(dest, layer.allow) && !matchesAllow(dest, extras)) {
+      violations.push(violation(file, line, RULE_NAMES.imports, `${dest}（${layer.path} からは import しない）`));
+    }
+  }
+  return { violations, imports };
+}
+
+/**
+ * ソース1ファイルを検査1〜3にかける。
  * @param {SourceFile} src 検査するファイル
- * @returns {Violation[]} 違反
+ * @returns {{violations: Violation[], imports: ImportRef[], masked: {code: string, bare: string}, lineOf: (pos: number) => number}}
+ *   違反、import の行き先の一覧、読み分けたソース（`bare` は検査4で使う）、位置から行を求める関数
  */
 function checkSource(src) {
   const head = checkHead(src);
-  return [...head.violations, ...checkJsdoc(src, head.endIndex)];
+  const text = src.lines.join('\n');
+  const masked = maskSource(text);
+  const lineOf = makeLineOf(text);
+  const imp = checkImports(src.file, masked.code, lineOf);
+  return {
+    violations: [...head.violations, ...checkJsdoc(src, head.endIndex), ...imp.violations],
+    imports: imp.imports,
+    masked,
+    lineOf,
+  };
 }
 
 /**
@@ -375,7 +673,7 @@ function main() {
   /** @type {Violation[]} */
   const all = [];
   for (const file of listJsFiles(SOURCE_DIR)) {
-    all.push(...checkSource({ file, lines: readLines(file) }));
+    all.push(...checkSource({ file, lines: readLines(file) }).violations);
   }
   const result = sortAndUnique(removeExceptions(all));
   if (result.length === 0) {
