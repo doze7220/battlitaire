@@ -33,7 +33,7 @@ import { unitPointsOf } from './unitPoints.js';
  * 子を持つ敵（設定に `split` か `raise`（亡者）がある）の予告だけ、このターンのふつうの攻撃に上乗せして襲う子の数 `minions` を持つ（任意）。
  * 防御を持ち越す敵（設定に `carryDefense`）の予告だけ、`stock`（`{ gain, spent }`。`gain`＝このターンに溜めに足した量、`spent`＝攻撃に移した溜め）を持つ（任意）。
  * その敵の `defense` は持ち越した溜めを足した後のそのターンの防御（体当たりのターンは 0）、体当たりの `amount` は溜めを足した後の量に激昂の倍率をかけた量（`enemyIntent.js` の `refreshIntent`）。
- * `EnemyAction` の `strikeOrder`・`evade` はそのまま予告に写る（`EnemyIntent` の項目になる）。
+ * `EnemyAction` の `strikeOrder`・`evade`・`petrify`（石化の行動の印）はそのまま予告に写る（`EnemyIntent` の項目になる。`burn`・`spendStock` など、ほかの項目は上の各行を参照）。
  * 予告の `mark` は列の印（種類・列・済んだか）。行動の `mark`（印の求め）とは形が違い、`enemy.intent` に入る予告（`Game.intentOf` の戻り値）は必ずこちら。印を求めない行動・ほかの敵の予告は持たない。
  * @typedef {Omit<EnemyAction, 'mark'> & { baseAmount: number, defense: number, minions?: number, stock?: { gain: number, spent: number }, mark?: import('./columnMarks.js').ColumnMark }} EnemyIntent
  */
@@ -57,7 +57,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {number} minions 次のターンに襲う待っている子・亡者の数（0 以上の整数。子を持たない敵はいつも 0）
  * @property {number} defenseStock 攻防の後に残り、次のターンへ持ち越した防御の溜め（0 以上の整数。今のターンの予告を作る前の溜め。持ち越さない敵（設定に `carryDefense` がない）はいつも 0）
  * @property {import('./enemySiege.js').SiegeState|null} siege 攻城兵器の状態（兵器を持たない敵（設定に `siege` がない）はいつも null。持つ敵は `{ engine, untilNext }`）
- * @property {import('./enemyStone.js').StoneState|null} stone 石像（石化の設定 `petrify` を持たない敵はいつも null。中断データの読み戻しは `createEnemy` を通らず、版 14 より前のデータは項目を持たないので、読む所は `game.enemy.stone ?? null` で受ける）
+ * @property {import('./enemyStone.js').StoneState|null} stone 石像（石化の設定 `petrify` を持たない敵はいつも null。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.stone ?? null` で受ける（ほかの仕組みの項目と同じ形））
  * @property {object} behaviorState 行動の決まりの状態（steady・either では {}、cycle では { countdown }、inhale では { lastVariant }、buildup では { turnsToHeavy, chargeTurns }、confuse では { untilConfuse }、hoard では { untilFortify, fortifiesLeft, tackleNext }、soar では { untilTakeoff, follow }、glare では { untilGlint, follow }）
  */
 

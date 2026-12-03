@@ -203,7 +203,7 @@ export class Game {
 
   /**
    * いまの敵の石像の値（乱数は呼ばず、状態も変えない。画面・演出・写しはこれだけを読む。数・上振れ・合計は求め済みで、数え直さない）。
-   * @returns {import('./enemyStone.js').StoneView|null} 石のまま・解けたターンのゲージごとの兵と残りの消える数。石像がなければ（持たない敵・項目がない再開直後も）`null`。毎回新しいオブジェクト
+   * @returns {import('./enemyStone.js').StoneView|null} 石のまま・解けたターンのゲージごとの兵と残りの消える数。石像がなければ（持たない敵も）`null`。毎回新しいオブジェクト
    */
   stoneTroops() {
     return stoneView(this.enemy.stone ?? null);
