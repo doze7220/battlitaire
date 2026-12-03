@@ -1,6 +1,6 @@
 /**
  * 責務: 盤面のデバッグの口。ルール層のデバッグ用の操作（ルールの値・攻城兵器を含む）を呼び、段取りの間の兵の数・戦闘の曲・
- * ステージの始まりの印を合わせ、DEBUG タブが読む値を答える（Scene を継承しない）。
+ * ステージの始まりの印・陣地の石像の絵を合わせ、DEBUG タブが読む値を答える（Scene を継承しない）。
  */
 import {
   setTroopGauge,
@@ -239,19 +239,24 @@ export class BoardDebug {
   }
 
   /**
-   * 敵を入れ替える。入れ替わったら、ステージの始まりを出さずに戦闘の曲を流す。
+   * 敵を入れ替える。入れ替わったら、ステージの始まりを出さずに戦闘の曲を流し、石像がなくなっていれば（`game.stoneTroops()` が null）陣地の石像の絵を消す（`releaseShow.dropStones`）。
+   * すでに下駄つきの家にいる生きた兵は、次の攻防まで後ろの家のまま（DEBUG だけの見た目の差）。
    * @param {string} typeId 敵の種類の識別子
    */
   switchEnemy(typeId) {
-    if (switchEnemy(this.game, typeId)) this.flow.enterSwitchedEnemy(this.game);
+    if (!switchEnemy(this.game, typeId)) return;
+    this.flow.enterSwitchedEnemy(this.game);
+    if (this.game.stoneTroops() === null) this.releaseShow.dropStones();
   }
 
   /**
-   * ステージを移る。移ったら、ステージの始まりを出さずに戦闘の曲を流す（敵の入れ替えと同じ）。
+   * ステージを移る。移ったら、ステージの始まりを出さずに戦闘の曲を流し、石像がなくなっていれば（`game.stoneTroops()` が null）陣地の石像の絵を消す（敵の入れ替えと同じ）。
    * @param {number} delta 移る数（負なら戻る。1 より前には戻れない）
    */
   moveStage(delta) {
-    if (moveStage(this.game, delta)) this.flow.enterSwitchedEnemy(this.game);
+    if (!moveStage(this.game, delta)) return;
+    this.flow.enterSwitchedEnemy(this.game);
+    if (this.game.stoneTroops() === null) this.releaseShow.dropStones();
   }
 
   /**
