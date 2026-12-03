@@ -36,7 +36,8 @@
 *   調整値: ルールは `js/rules/config.js` の `RULES`。演出の時間は `js/anim/animConfig.js`・`bannerConfig.js`・`battleAnimConfig.js`（敵ごとの速さ・駆け寄り・飛び方は `js/looks/`）。
 *   攻防の結果: `js/rules/battle.js` の `computeBattle`（呼ぶのは `enemyBattle.js` の `resolveEnemyBattle`）。攻防の計算で使う当たる順（既定 `RULES.strikeOrder`）・空振りの判定・受け止めの量は `js/rules/enemyStrike.js`。
 *   ステージの加算は `js/rules/stageBonus.js`。激昂の倍率は `js/rules/enemyRage.js`（予告の量にかけるのは `enemyIntent.js`、兵器の威力は `enemySiege.js`）。束の補正の式は `js/rules/release.js`。敵の行動の形は `js/rules/enemyActions.js`。
-*   敵の仕組みの呼び合わせ: `js/rules/enemyTurn.js`・`enemyBattle.js` の表（`Game.js` に書かない）。
+*   敵の仕組みの呼び合わせ: `js/rules/enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` の表（`Game.js` に書かない）。
+*   陣地の兵のターンをまたぐ持ち越し（石像）・放った兵が消える数・石の盾が砕ける量・ターンの頭に解ける量: `js/rules/enemyStone.js`（呼ぶのは `enemyBattle.js`・`enemyCamp.js` の表の行）。精鋭1体ずつのポイントの割り振りは `js/rules/enemyRaise.js` の `elitePointsOf`。
 *   デバッグの状態の書き換え: `js/rules/debugControls.js`・`debugRules.js`（呼ぶのは `js/scenes/boardDebug.js`）。
 *   演出のきっかけの時刻: `js/anim/battleTimeline.js`（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）。
 *   画面の配置の値: 敵・城・自軍の兵の見え方と予告の札の値は `js/looks/`。盤面のそれ以外は `js/view/layout.js` の定数と `createLayout`（タイトル・遊び方は同じファイルの `createTitleLayout`・`createHowToLayout`）。メニューは `menuLayout.js`、結果は `resultLayout.js`、3択は `upgradeChoiceLayout.js`、合図は `bannerLayout.js`、放つ演出は `releaseLayout.js`。
