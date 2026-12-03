@@ -1,7 +1,7 @@
 /**
  * 責務: 敵の行動（EnemyAction。攻撃・振りかぶり・防御だけと、その中の種類・印の求め・溜めを移す印）を作る小さな関数。
  * 行動の決まり・DEBUG の次の行動の指定から使う。渡された乱数だけを使う純粋な関数（ルール層）。
- * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
+ * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
  */
 
 import { CONFUSE_MARK } from './columnMarks.js';
@@ -231,4 +231,24 @@ export function swoopAction(behavior, random, unit = 1) {
  */
 export function landedAction(behavior, random, unit = 1) {
   return { kind: 'attack', amount: rollAmount(behavior.attackRange, random, unit), variant: 'landed' };
+}
+
+/**
+ * 「目が光る」（石化の視線の前のターンの攻撃。バジリスク）の行動を作る。量の抽選で `random()` を1回呼ぶ。
+ * @param {{ attackRange: { min: number, max: number } }} behavior 行動の決まりの設定
+ * @param {() => number} random 0以上1未満を返す乱数の関数
+ * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1）
+ * @returns {import('./combatants.js').EnemyAction} 新しい行動
+ */
+export function glintAction(behavior, random, unit = 1) {
+  return { kind: 'attack', amount: rollAmount(behavior.attackRange, random, unit), variant: 'glint' };
+}
+
+/**
+ * 「石化の視線」（振りかぶりの一種。バジリスク）の行動を作る（乱数は呼ばない）。
+ * `petrify` は「このターンの攻防の頭に、陣地にいる兵が石像になる」印。
+ * @returns {import('./combatants.js').EnemyAction} 新しい行動
+ */
+export function gazeAction() {
+  return { kind: 'windup', amount: 0, variant: 'gaze', petrify: true };
 }

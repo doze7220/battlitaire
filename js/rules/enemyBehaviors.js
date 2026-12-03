@@ -20,6 +20,7 @@ import { broodBehavior } from './behaviors/brood.js';
 import { confuseBehavior } from './behaviors/confuse.js';
 import { hoardBehavior } from './behaviors/hoard.js';
 import { soarBehavior } from './behaviors/soar.js';
+import { glareBehavior } from './behaviors/glare.js';
 
 /**
  * 行動の決まり1種類の実装の形。
@@ -48,6 +49,7 @@ const BEHAVIORS = Object.freeze({
   confuse: confuseBehavior,
   hoard: hoardBehavior,
   soar: soarBehavior,
+  glare: glareBehavior,
 });
 
 /**
