@@ -321,15 +321,23 @@ function isPlainObject(value) {
 }
 
 /**
- * 値が石像の形か確かめる（例外を投げない。中断データの読み戻しで使う）。
+ * 中断データの敵の石像 `stone` の形が正しいか（どんな値でも例外を投げない。設定の数値とは比べない）。
+ * - 石化しない敵（`spec.petrify` がない）: `stone === null`。
+ * - 石化する敵: `null`、または石像の形。石像は `troops`・`vanish`・`thawIn` ちょうどこの 3 つのキー。
+ *   `troops`・`vanish` のキーは石になるゲージとちょうど同じ。`troops[g]` は `plain`・`elites` ちょうどこの 2 つのキーで、
+ *   `plain` と `vanish[g]` は 0 以上の整数、`elites` は 2 以上の整数の昇順、`thawIn` は 0 以上の整数（`stoneTurns` とは比べない）。余分なキーがあれば false。
+ * @param {{ petrify?: unknown }} spec 敵の種類の設定
  * @param {unknown} value 確かめる値
  * @param {{ gauges: readonly string[], keptGauges: readonly string[] }} config ルールの設定
- * @returns {boolean} `troops`・`vanish` のキーが石になるゲージとちょうど同じで、各値・`thawIn` が形のとおり（人数は 0 以上の整数、精鋭は 2 以上の整数の昇順）なら true
+ * @returns {boolean} 形が合えば true
  */
-export function isStoneShape(value, config) {
+export function isStoneShape(spec, value, config) {
+  if (value === null) return true;
+  if (!spec.petrify) return false;
   if (!isPlainObject(value)) return false;
   const gauges = stoneGaugesOf(config);
   const v = /** @type {Record<string, any>} */ (value);
+  if (Object.keys(v).length !== 3 || !Object.hasOwn(v, 'troops') || !Object.hasOwn(v, 'vanish') || !Object.hasOwn(v, 'thawIn')) return false;
   if (!Number.isInteger(v.thawIn) || v.thawIn < 0) return false;
   for (const field of ['troops', 'vanish']) {
     if (!isPlainObject(v[field])) return false;
@@ -339,6 +347,7 @@ export function isStoneShape(value, config) {
   for (const gauge of gauges) {
     const troop = v.troops[gauge];
     if (!isPlainObject(troop)) return false;
+    if (Object.keys(troop).length !== 2 || !Object.hasOwn(troop, 'plain') || !Object.hasOwn(troop, 'elites')) return false;
     if (!Number.isInteger(troop.plain) || troop.plain < 0) return false;
     if (!Array.isArray(troop.elites)) return false;
     for (let i = 0; i < troop.elites.length; i++) {

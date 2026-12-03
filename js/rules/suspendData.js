@@ -21,6 +21,7 @@ import { isEnemyPartsShape } from './enemyParts.js';
 import { isEnemyMinionsShape } from './enemySplit.js';
 import { isEnemyStockShape } from './enemyStock.js';
 import { isSiegeShape } from './enemySiege.js';
+import { isStoneShape } from './enemyStone.js';
 import { isGameStats } from './gameStats.js';
 import { isBattleRecord } from './battleRecord.js';
 import { isUpgradeState } from './upgrades.js';
@@ -41,9 +42,10 @@ import { handSizeOf } from './upgradeBoosts.js';
  * 11: 敵の持ち越した溜め `defenseStock` と予告の `stock`・`spendStock` を足したとき 10 から上げた。
  * 12: 敵の攻城兵器の状態 `siege`（兵器の HP・最大 HP・威力の元・撃つまでのターン・このターンに出たか、次の兵器までのターン）を足したとき 11 から上げた。
  * 13: 予告に当たる順 `strikeOrder` と空振り `evade` を足したとき 12 から上げた。
+ * 14: 敵の石像 `stone`（石像・残りの消える数・解けるまでのターン）と予告の `petrify`（石化の視線）を足したとき 13 から上げた。
  * @type {number}
  */
-export const SUSPEND_VERSION = 13;
+export const SUSPEND_VERSION = 14;
 
 /**
  * 中断データ（ターンの始まり、または3択の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
@@ -66,7 +68,7 @@ export const SUSPEND_VERSION = 13;
  * @property {number} battleActionBonus この戦闘の間、毎ターン足す行動の数（3択の段階では 0）
  * @property {Object<string, number>} gauges ゲージの識別子 → 値
  * @property {{ hp: number, maxHp: number }} castle 城
- * @property {{ typeId: string, hp: number, maxHp: number, parts: import('./enemyParts.js').EnemyParts|null, minions: number, defenseStock: number, siege: import('./enemySiege.js').SiegeState|null, intent: import('./combatants.js').EnemyIntent, behaviorState: object }} enemy 敵（名前は設定から引くので持たない。`parts` は親子の敵だけ値を持ち、合計が `hp`。`minions` は待っている子（スライムの子スライム・亡者）の数で、子を持たない敵は 0。`defenseStock` は持ち越した防御（溜め）で、持ち越さない敵は 0。`siege` は攻城兵器の状態（兵器の HP・最大 HP・威力の元・撃つまでのターン・このターンに出たか、次の兵器までのターン）で、兵器を持たない敵は null）
+ * @property {{ typeId: string, hp: number, maxHp: number, parts: import('./enemyParts.js').EnemyParts|null, minions: number, defenseStock: number, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, intent: import('./combatants.js').EnemyIntent, behaviorState: object }} enemy 敵（名前は設定から引くので持たない。`parts` は親子の敵だけ値を持ち、合計が `hp`。`minions` は待っている子（スライムの子スライム・亡者）の数で、子を持たない敵は 0。`defenseStock` は持ち越した防御（溜め）で、持ち越さない敵は 0。`siege` は攻城兵器の状態（兵器の HP・最大 HP・威力の元・撃つまでのターン・このターンに出たか、次の兵器までのターン）で、兵器を持たない敵は null。`stone` は石像（種類ごとの兵・消える数・解けるまでのターン）で、石化しない敵と石像がない間は null）
  * @property {import('./gameStats.js').GameStats} stats 結果の記録（倒した数・総ターン数・スコア・項目ごとの合計と回数・倒した敵の並び・最大の一撃・一番長いコンボ）
  * @property {import('./battleRecord.js').BattleRecord} battleRecord 今の敵との戦闘の記録（使ったターン数・城が被害を受けたか・一番長い区切りの枚数。3択の段階では倒した敵の記録）
  * @property {import('./upgrades.js').UpgradeState} upgrades 取った強化
@@ -129,7 +131,7 @@ const INTENT_KINDS = Object.freeze(['attack', 'windup', 'guard']);
  * 予告の形が正しいか。
  * @param {unknown} value 調べる値
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定（印の列の範囲の確かめに列の数を使う）
- * @returns {boolean} `kind` が 'attack'・'windup'・'guard'、`amount`・`baseAmount`・`defense` が 0 以上の整数、`variant` は無いか文字列、`burn` は無いか 0 ≤ min ≤ max の整数、`minions` は無いか 0 以上の整数、`mark` は無いか列の印の形（`isColumnMarkShape`）、`spendStock` は無いか `true`、`strikeOrder` は無いか当たる順の形（`isStrikeOrderShape`。空でない・知っているゲージの文字・重なりなし）、`evade` は無いか `true` なら true
+ * @returns {boolean} `kind` が 'attack'・'windup'・'guard'、`amount`・`baseAmount`・`defense` が 0 以上の整数、`variant` は無いか文字列、`burn` は無いか 0 ≤ min ≤ max の整数、`minions` は無いか 0 以上の整数、`mark` は無いか列の印の形（`isColumnMarkShape`）、`spendStock` は無いか `true`、`strikeOrder` は無いか当たる順の形（`isStrikeOrderShape`。空でない・知っているゲージの文字・重なりなし）、`evade` は無いか `true`、`petrify` は無いか `true` なら true
  */
 function isIntentShape(value, config) {
   if (!isPlain(value)) return false;
@@ -140,6 +142,7 @@ function isIntentShape(value, config) {
   if (value.spendStock !== undefined && value.spendStock !== true) return false;
   if (value.strikeOrder !== undefined && !isStrikeOrderShape(value.strikeOrder)) return false;
   if (value.evade !== undefined && value.evade !== true) return false;
+  if (value.petrify !== undefined && value.petrify !== true) return false;
   if (value.mark !== undefined && !isColumnMarkShape(value.mark, config.columnCount)) return false;
   if (value.burn !== undefined) {
     const burn = value.burn;
@@ -276,6 +279,7 @@ const FIELDS = Object.freeze({
         minions: game.enemy.minions,
         defenseStock: game.enemy.defenseStock ?? 0,
         siege: game.enemy.siege ?? null,
+        stone: game.enemy.stone ?? null,
         intent: game.enemy.intent,
         behaviorState: game.enemy.behaviorState,
       }),
@@ -291,6 +295,7 @@ const FIELDS = Object.freeze({
       isEnemyMinionsShape(enemySpecOf(config, value.typeId), value.minions, value.intent) &&
       isEnemyStockShape(enemySpecOf(config, value.typeId), value.defenseStock, value.intent) &&
       isSiegeShape(enemySpecOf(config, value.typeId), value.siege) &&
+      isStoneShape(enemySpecOf(config, value.typeId), value.stone, config) &&
       isBehaviorState(enemySpecOf(config, value.typeId).behavior, value.behaviorState),
     load: (game, value) => {
       const v = structuredClone(/** @type {any} */ (value));
@@ -303,6 +308,7 @@ const FIELDS = Object.freeze({
         minions: v.minions,
         defenseStock: v.defenseStock,
         siege: v.siege,
+        stone: v.stone,
         intent: v.intent,
         behaviorState: v.behaviorState,
       };
