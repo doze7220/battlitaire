@@ -168,7 +168,7 @@
 * **開発資料**: 影響が出ることが分かったら、資料本体は直さず『開発資料の更新予定』欄に追記する。
 * **守ること**: `js/` で変えてよいのは先頭の責務定義とドキュメントコメントだけ（実行される行・import の文は変えない）。スクリプトは `oz/`・`assets/` の中を開かない。確かめでも `oz/src/` を読まない・検索しない。一時的なファイルはスクラッチに置き、リポジトリに残さない。`package.json` を作らない。git の状態を変える操作はしない。
 
-*   [ ] タスク1: `tools/check.mjs` の土台と表、検査1 `責務定義`・検査2 `JSDoc`
+*   [x] タスク1: `tools/check.mjs` の土台と表、検査1 `責務定義`・検査2 `JSDoc`
     *   **監査** : あり（検査コマンドが「なし」の間はすべて監査あり。新しいスクリプトの土台と表）
     *   **対象ファイル** :
         *   `./tools/check.mjs` :（新規）
@@ -278,7 +278,10 @@
 
 ### タスク1: `tools/check.mjs` の土台と表、検査1 `責務定義`・検査2 `JSDoc`
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `tools/check.mjs` を新規作成。責務定義（3行）、説明のコメント（実行のしかた・表と開発資料の対応・`EXCEPTIONS` の書き方・JSDoc の決まり・コメント/文字列は見ないこと）、import（`node:fs`・`node:path`・`node:url`）、表（`RULE_NAMES`・`SOURCE_DIR`・`HEAD_MAX_LINES`・`LAYERS`・`LAYER_FILE_EXTRAS`・`IMPORT_MAP_NAMES`・`OWNERS`・`EXCEPTIONS`（空）・`DOC_*`）を JSDoc 付きで置いた。`LAYERS`・`OWNERS` は2章の表のとおり中身まで記入（`OWNERS` の正規表現は `g` フラグ付き。タスク3で使うとき `lastIndex` に注意）。
+    *   関数: `listJsFiles`（再帰・名前順・posix）、`readLines`（BOM 除去・`/\r?\n/`）、`violation`、`checkHead`（検査1）、`findExportStarts`・`findDocStart`・`checkJsdoc`（検査2。宣言・名前の一覧（複数行可）・式の default を拾い、`export {};` と再公開は除く。責務定義のコメントの直後は違反）、`checkSource`、`removeExceptions`、`sortAndUnique`、`main`（`ROOT` はスクリプトの場所から求める）。
+    *   確かめ: `node --check tools/check.mjs` 通過。リポジトリの最上位で `node tools/check.mjs` は `OK`（終了コード 0）で、今のコードに検査1・2の違反はなし。スクラッチの一時コピー（確認後に削除済み）で、先頭コメントなし・責務定義4行・JSDoc 無しの export 宣言・名前の一覧が検出され、`export {};` と空行を挟んだ責務定義外の JSDoc 付きの扱いが期待どおりであることを簡易確認した（本格的な確かめはタスク6）。
+    *   `js/` は変更していない。
 
 ### タスク2: 検査3 `import の向き`（ソースの読み分け `maskSource` を含む）
 *   **作業内容** :
