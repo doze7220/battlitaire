@@ -1,5 +1,5 @@
 /**
- * 責務: スートごとの絵（スプライトの識別子）・色・カードの表の枠と、ゲージの絵の対応表を持ち、識別子から見た目を引く。
+ * 責務: スートごとの絵（スプライトの識別子）・色・カードの表の枠と、ゲージの絵・噛む先の絵の対応表を持ち、識別子から見た目を引く。
  * ルール層は import せず、識別子の文字列をキーにする。
  */
 
@@ -47,6 +47,26 @@ export const GAUGE_SPRITES = Object.freeze({
  */
 export function gaugeSprite(gauge) {
   return Object.prototype.hasOwnProperty.call(GAUGE_SPRITES, gauge) ? GAUGE_SPRITES[gauge] : null;
+}
+
+/**
+ * 噛む先の識別子 → 絵（スプライトの識別子）の対応表（ゲージ3種はスートの絵、`castle` は城の絵）。噛む先の識別子はルール層の `enemyHeads.js` の値で、ここでは文字列をキーにする。
+ * @type {Readonly<Object<string, string>>}
+ */
+export const BITE_TARGET_SPRITES = Object.freeze({
+  attack: SPRITE_IDS.sword,
+  defense: SPRITE_IDS.shield,
+  heal: SPRITE_IDS.hammer,
+  castle: SPRITE_IDS.castle,
+});
+
+/**
+ * 噛む先の識別子から絵（スプライトの識別子）を返す。表にない値は null。
+ * @param {string} target 噛む先の識別子（ゲージの識別子か `'castle'`）
+ * @returns {string|null} スプライトの識別子
+ */
+export function biteTargetSprite(target) {
+  return Object.prototype.hasOwnProperty.call(BITE_TARGET_SPRITES, target) ? BITE_TARGET_SPRITES[target] : null;
 }
 
 /**

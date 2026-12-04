@@ -98,7 +98,7 @@ function topGaugeValues(game, release, siege) {
 
 /**
  * 盤面全体を描く（背景 → 戦闘の段（奥の兵・城・敵・手前の兵・予告の順） → 人数の表示（石像の人数 `release.stoneCounts` も渡す。3択の間は描かない） → 最上部のゲージ → 行動のゲージの帯 → 行動のゲージのラベル → 山札・捨て札 → 列と放つボタン → 燃える札の明滅 → 玉に変わる前の札 → 控え → 動いているカード（燃えて飛ぶ札を含む） → 玉と式 → 「混乱！」の順）。印の列（game.columnMark()。済んでいない印だけ）は、列の染めを札の奥に、印を放つボタンの手前に描く。札には game.cardBonus の値（札の +◯）を、行動のゲージのラベルには game.actionUpgradeStatus() の値（右の強化の表示）を、山札には game.eliteStatus() の値（左下の精鋭の角の表示。スートのゲージごとの状態）を渡して描く。game は読むだけで、何も書き換えない。
- * 戦闘の段へ、ルール層の敵の1体のポイント（`unitPoints: game.enemyUnitPoints()`）も渡す。
+ * 戦闘の段へ、ルール層の敵の1体のポイント（`unitPoints: game.enemyUnitPoints()`）と、首ごとの噛む先（`bites: game.biteTargets()`。放つと陣地が変わるので毎回求める）も渡す。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').Layout} layout 画面の配置
  * @param {import('../rules/Game.js').Game} game ゲームの状態（読み取り専用）
@@ -120,7 +120,7 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
   ctx.restore();
 
   const siege = siegeValues(game, siegeArrival);
-  drawBattleStage(ctx, layout.battle, { enemy: game.enemy, countdown: game.attackCountdown(), idle, entrance, troops: release.troops, unitPoints: game.enemyUnitPoints(), siege, vanish: game.stoneTroops()?.vanish ?? null,
+  drawBattleStage(ctx, layout.battle, { enemy: game.enemy, countdown: game.attackCountdown(), idle, entrance, troops: release.troops, unitPoints: game.enemyUnitPoints(), siege, vanish: game.stoneTroops()?.vanish ?? null, bites: game.biteTargets(),
     rageMark: rageMark === null ? null : { kind: rageMark.kind, body: rageMark.body, scale: idle === null ? 1 : idle.markScale } });
 
   if (!game.isChoosingUpgrade()) drawTroopCounter(ctx, layout.battle.troopCounter, troopCounts(game, release), troopExtras(game, release), release.stoneCounts);

@@ -5,12 +5,13 @@
 /**
  * 足すときに書き足す所（予告の札の部分）:
  * - 部分の名前を足すときは、`js/view/intentCards.js` の `PART_BUILDERS` に1行と、`js/looks/enemyLooks.js` の `IntentPartName` に1つ。
- * - `omen` に出す文字の中の種類を足すときは、`js/view/battleText.js` の `OMEN_LABELS` に1行。
+ * - `omen` に出す文字の中の種類を足すときは、`js/view/battleText.js` の `OMEN_LABELS` に1行。`regen` の札の下の文字は `battleText.js` の `regenCountText`、群れの文字は `regenLabelText`。
+ * - `bites` の噛む先の絵を足すときは、`js/view/suitStyle.js` の `BITE_TARGET_SPRITES` に1行。
  */
 
-import { intentAmountText, intentBadgeLabel, intentOmenLabel, vanishCountText, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
+import { intentAmountText, intentBadgeLabel, intentOmenLabel, regenLabelText, regenCountText, vanishCountText, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
 import { intentParts } from './intentParts.js';
-import { gaugeSprite } from './suitStyle.js';
+import { gaugeSprite, biteTargetSprite } from './suitStyle.js';
 import { markLookOf } from './markLooks.js';
 import { isSiegeBodyShown } from './siegeView.js';
 import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
@@ -50,6 +51,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {Readonly<{ icon: string, emphasis: boolean }>|null} actionLook 行動の種類の見た目（表にないときは null）
  * @property {import('./siegeView.js').SiegeDrawValues|null} siege 攻城兵器の値
  * @property {Readonly<Record<string, number>>|null} vanish 石像がある間の、ゲージごとの残りの消える数（なければ null）
+ * @property {ReadonlyArray<{ head: number, target: string, amount: number }>|null} bites 首ごとの噛む先と量（`game.biteTargets()` の値。なければ null）
  */
 
 /**
@@ -98,6 +100,28 @@ const PART_BUILDERS = Object.freeze({
     const group = [icon('intent', INTENT_LOOKS.defenseIcon), text(intentDefenseText(action), 'amount')];
     if (parts.gain) group.push(text(intentStockGainText(action), 'gain'));
     return { tone: INTENT_LOOKS.tones.plain, group, note: null, join: false };
+  },
+  /**
+   * 首ごとの噛む先の絵と量。首ごとに [噛む先の絵, 量] の群れを作り、最初の群れの頭に行動の絵を置く（2本目からは moreGroups）。
+   * 噛む先と量は渡された bites を読む（なければ予告の bites の量と「？」の絵）。札の色は行動の種類の赤い札か。合計は出さない。
+   */
+  bites: ({ action, parts, actionLook, bites }) => {
+    if (!parts.bites) return null;
+    const groups = action.bites.map((head, k) => {
+      const given = bites !== null && bites[k] !== undefined ? bites[k] : null;
+      return [
+        icon('sprite', given !== null ? biteTargetSprite(given.target) : null),
+        text(String(given !== null ? given.amount : head.amount), 'amount'),
+      ];
+    });
+    groups[0].unshift(icon('intent', actionLook !== null ? actionLook.icon : null));
+    const emphasized = actionLook !== null && actionLook.emphasis;
+    return { tone: emphasized ? INTENT_LOOKS.tones.emphasis : INTENT_LOOKS.tones.plain, group: groups[0], moreGroups: groups.slice(1), note: null, join: false };
+  },
+  /** 全回復の準備。「全回復の準備」の文字の群れと、札の下の中央に「全回復まで あとN」。 */
+  regen: ({ action, parts }) => {
+    if (!parts.regen) return null;
+    return { tone: INTENT_LOOKS.tones.plain, group: [text(regenLabelText(), 'label')], note: { text: regenCountText(action.regenIn), align: 'center', now: false }, join: false };
   },
   /** 当たる順。予告の strikeOrder のゲージごとの小さな絵（並びの順。表にないゲージは「？」）。札の色は先頭の部分が決める。 */
   strikeOrder: ({ action, parts }) => {
@@ -154,13 +178,14 @@ const PART_BUILDERS = Object.freeze({
 /**
  * 予告と敵の札の定義から、左から並べる札の列を組み立てる。引数は書き換えず、毎回新しい配列を返す。描かず、文字の幅も測らない。
  * 定義（EnemyLook.intent.cards）の読み方:
- * - 部分を出すかどうかは intentParts の判定（attack・defense・minions・mark・strikeOrder・omen・vanish）と兵器の値があって体が見えるか（siege。isSiegeBodyShown）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
+ * - 部分を出すかどうかは intentParts の判定（attack・bites・defense・regen・minions・mark・strikeOrder・omen・vanish）と兵器の値があって体が見えるか（siege。isSiegeBodyShown）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
  * - 同じ札で、前に出た部分に続く minions は「+」（intentMinionJoinText）でつなぐ（前の部分の群れに「+」・子の絵・子の数を続ける。子を持つ敵の札の並び）。
  *   札の先頭に出る minions は子の絵・子の数だけ。ほかの部分は新しい群れ（側）になる。
- * - 札の色は、札の先頭に出る部分が決める（attack は行動の種類の赤い札か、mark は印の種類の色（markLooks.js の markLookOf）、siege は撃つターンなら赤い札、ほかはふつうの札）。
+ * - 札の色は、札の先頭に出る部分が決める（attack・bites は行動の種類の赤い札か、mark は印の種類の色（markLooks.js の markLookOf）、siege は撃つターンなら赤い札、ほかはふつうの札）。
  *   amount・name の文字の色は札の色に従う。
  * - 数え下ろし（countdown が null でない）は、先頭の札の下の中央（先頭の札の notes の最後）。
  * - omen は、行動の中の種類が OMEN_LABELS（battleText.js）にあるときだけ、前の部分の次の群れとして文字（「目が光る」）を出す。
+ * - bites は、予告の bites がある行動で首ごとの [噛む先の絵, 量] の群れを並べる（噛む先は引数 bites の `game.biteTargets()` の値。なければ「？」の絵）。regen は、予告の regenIn がある行動で「全回復の準備」の文字と札の下の中央の「全回復まで あとN」を出す。
  * - vanish は、石像の消える数（vanish）が 1 以上の種類ごとに、スートの絵と「−N」の群れを並べた灰色の札を作る（全部 0 なら札を作らない）。
  * 敵の種類の識別子や子を持つ敵かでは分岐せず、敵ごとの違いは敵の見え方から、行動の種類ごとの違いは INTENT_LOOKS.actions から引く。
  * ENEMY_LOOKS にない敵の種類と、未知の部分の名前は Error。
@@ -169,16 +194,17 @@ const PART_BUILDERS = Object.freeze({
  * @param {number|null} countdown 攻撃までの残りフェーズ数（null なら数え下ろしを出さない）
  * @param {import('./siegeView.js').SiegeDrawValues|null} siege 攻城兵器の値（なければ null。体が見えないうちは札を出さない）
  * @param {Readonly<Record<string, number>>|null} [vanish=null] 石像がある間の、ゲージごとの残りの消える数（なければ null）
+ * @param {ReadonlyArray<{ head: number, target: string, amount: number }>|null} [bites=null] 首ごとの噛む先と量（`game.biteTargets()` の値。なければ null）
  * @returns {IntentCard[]} 左から並べる札
  */
-export function intentCardsOf(typeId, action, countdown, siege, vanish = null) {
+export function intentCardsOf(typeId, action, countdown, siege, vanish = null, bites = null) {
   if (!Object.prototype.hasOwnProperty.call(ENEMY_LOOKS, typeId)) {
     throw new Error(`intentCards: 見え方のない敵の種類 ${typeId}`);
   }
   const look = ENEMY_LOOKS[typeId];
   const iconKey = typeof action.variant === 'string' ? action.variant : action.kind;
   const actionLook = Object.prototype.hasOwnProperty.call(INTENT_LOOKS.actions, iconKey) ? INTENT_LOOKS.actions[iconKey] : null;
-  const source = { action, parts: intentParts(action), look, actionLook, siege, vanish };
+  const source = { action, parts: intentParts(action), look, actionLook, siege, vanish, bites };
   /** @type {IntentCard[]} */
   const cards = [];
   for (const names of look.intent.cards) {

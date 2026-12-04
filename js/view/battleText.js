@@ -1,7 +1,7 @@
 /**
  * 責務: 敵の行動（爪・吸い込む・ブレス・溜める・大攻撃・突進・怒りを溜める・大突進・防御を取る・身をかがめる・体当たり・飛び立つ・強襲・目が光る・石化の視線の種類と防御と子の数を含む）・予告の量の数字・子の数の数字・量の代わりの文字（身をかがめる・飛び立つ・石化の視線）・攻撃の札に添える中の種類の文字（目が光る）・表にない予告の印・決着・敵を倒したときの案内・敵の名前とレベル・激昂の倍率・数え下ろし・当たりのダメージの数字・放った区切りの式・4スートそろいの文字・攻城兵器の文字（始まりの文字・札の威力・発動まで・ゲージ）・当たる順と空振りの文字（始まりの文字）・石像の文字（始まりの文字の「石像: 剣 −5」・消える数の「−N」・人数の表示の「石N」）を、画面に出す文字に直す。
  * 体の前のシールドの残りの数（溜めた防御の数字）と、溜めに足した量（「+5」）・予告の札で攻撃に子を足す「+」も文字にする。列の印の名前（「混乱」。予告の札と始まりの文字の頭）と、ひとりでに放つときの呼び（「混乱！」）も文字に直す。計算はせず、量をそのまま文字にする。ルール層は実行時に import しない。
- * 予告の出す側の判定は `intentParts.js`。内訳・合計の文字は `scoreText.js`、結果の画面の文字は `resultText.js` が持つ。
+ * 首ごとの量の並び（噛みつき・一斉攻撃）と全回復の準備の文字（「全回復まで あとN」）も文字にする。予告の出す側の判定は `intentParts.js`。内訳・合計の文字は `scoreText.js`、結果の画面の文字は `resultText.js` が持つ。
  */
 
 import { intentParts } from './intentParts.js';
@@ -54,6 +54,10 @@ const VARIANT_LABELS = Object.freeze({
   landed: '攻撃',
   glint: '攻撃',
   gaze: '石化の視線',
+  bite: '噛みつき',
+  brace: '構え',
+  volley: '一斉攻撃',
+  regrow: '全回復の準備',
 });
 
 /**
@@ -64,6 +68,7 @@ const BADGE_LABELS = Object.freeze({
   crouch: '身をかがめる',
   takeoff: '飛び立つ',
   gaze: '石化の視線',
+  brace: '構え',
 });
 
 /**
@@ -73,6 +78,7 @@ const BADGE_LABELS = Object.freeze({
 const VARIANT_NOTES = Object.freeze({
   glint: '（次は石化の視線）',
   gaze: '（陣地の兵が石になる）',
+  brace: '（次は一斉攻撃）',
 });
 
 /**
@@ -81,6 +87,7 @@ const VARIANT_NOTES = Object.freeze({
  */
 const OMEN_LABELS = Object.freeze({
   glint: '目が光る',
+  brace: '次は一斉攻撃',
 });
 
 /** 石像の消える数の文字の頭（始まりの文字の「石像: 剣 −5」） */
@@ -101,6 +108,12 @@ const STRIKE_GAUGE_LABELS = Object.freeze({
   defense: '盾',
   heal: '修理',
 });
+
+/** 首ごとの量を並べる文字（始まりの文字の「一斉攻撃 6・5・7」） */
+const BITES_SEPARATOR = '・';
+
+/** 全回復の準備の残りの文字の部品（札の下の「全回復まで あとN」） */
+const REGEN_COUNT_PREFIX = '全回復まで あと';
 
 /** 当たる順の文字の最後に付ける、攻撃が最後に当たる先の名前 */
 const STRIKE_CASTLE_LABEL = '城';
@@ -243,6 +256,8 @@ export function defeatHintText() {
  * 中の種類（variant）が VARIANT_NOTES にあれば、その添え書き（「攻撃 6（次は石化の視線）」「石化の視線（陣地の兵が石になる）」）を攻撃の側の最後に続ける。
  * 列の印があるときは、全体の頭に「混乱 ＋ 」のように印の名前と「 ＋ 」を付ける（「混乱 ＋ 大攻撃 9」「混乱 ＋ 防御 9」）。
  * 攻城兵器があるとき（siege が null でない）は、` ／ ` と兵器の文字（siegeIntentText。「攻撃 4 ／ 防御 3 ／ 兵器 20 あと1」）を続ける。
+ * 首ごとの量があるとき（parts.bites）は、攻撃の側を「名前 量・量・量」（首ごとの量を「・」でつなぐ。噛む先は出さない。「噛みつき 6」「一斉攻撃 6・5・7」）にする。
+ * 全回復の準備のとき（parts.regen）は、防御の側を「全回復の準備 防御 4（全回復まで あと2）」にする。
  * 石像の消える数があるとき（vanish に 1 以上の種類がある）は、最後に ` ／ 石像: 剣 −5・盾 −3` を続ける（0 の種類は出さない。名前は STRIKE_GAUGE_LABELS、vanish の並びの順）。
  * @param {import('../rules/combatants.js').EnemyIntent} action 敵の予告
  * @param {string|null} [typeId=null] 敵の種類の識別子（子の名前を MINION_LABELS で引く。null・表にない種類は「？」）
@@ -255,10 +270,13 @@ export function enemyActionText(action, typeId = null, siege = null, vanish = nu
   const texts = [];
   const minionText = parts.minions ? `+${minionLabelOf(typeId)} ${intentMinionText(action)}` : null;
   const attackText = `${attackSideText(action)}${parts.strikeOrder ? strikeOrderText(action.strikeOrder) : ''}${parts.evade ? EVADE_TEXT : ''}${variantNoteOf(action)}`;
-  if (parts.attack) texts.push(minionText === null ? attackText : `${attackText} ${minionText}`);
+  if (parts.attack || parts.bites) texts.push(minionText === null ? attackText : `${attackText} ${minionText}`);
   else if (minionText !== null) texts.push(minionText);
   if (parts.gain) texts.push(`${stockGainNameOf(action)} ${intentStockGainText(action)}`);
-  if (parts.defense) texts.push(`${ACTION_LABELS.defend} ${intentDefenseText(action)}`);
+  if (parts.defense) {
+    const defenseText = `${ACTION_LABELS.defend} ${intentDefenseText(action)}`;
+    texts.push(parts.regen ? `${regenLabelText()} ${defenseText}（${regenCountText(action.regenIn)}）` : defenseText);
+  }
   const body = texts.join(SIDE_SEPARATOR);
   const text = parts.mark ? `${markLabelText(action.mark.kind)}${MARK_SEPARATOR}${body}` : body;
   const withSiege = siege === null ? text : `${text}${SIDE_SEPARATOR}${siegeIntentText(siege)}`;
@@ -397,7 +415,25 @@ function attackSideText(action) {
       ? ACTION_LABELS[action.kind]
       : UNKNOWN_ACTION_LABEL;
   if (AMOUNTLESS_KINDS.has(action.kind)) return name;
+  if (Array.isArray(action.bites) && action.bites.length > 0) return `${name} ${action.bites.map((head) => head.amount).join(BITES_SEPARATOR)}`;
   return `${name} ${action.amount}`;
+}
+
+/**
+ * 全回復の準備の予告の札の下に出す文字にする（始まりの文字の括弧の中も同じ）。
+ * @param {number} count この準備の攻防の後に全回復するまでの攻防の回数（予告の regenIn）
+ * @returns {string} 「全回復まで あとN」
+ */
+export function regenCountText(count) {
+  return `${REGEN_COUNT_PREFIX}${count}`;
+}
+
+/**
+ * 全回復の準備の予告の札に出す「全回復の準備」の文字にする（始まりの文字の頭も同じ）。
+ * @returns {string} 「全回復の準備」
+ */
+export function regenLabelText() {
+  return VARIANT_LABELS.regrow;
 }
 
 /**

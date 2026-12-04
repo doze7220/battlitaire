@@ -8,11 +8,12 @@
  * 攻撃の側は、攻撃の量が 0 以下で中の種類（variant）がなく、かつ防御の側が出るときだけ出さない（札が空にならない）。
  * 防御だけの行動（kind が 'guard'）は攻撃の側を出さず、防御の側を必ず出す（量が 0 でも「防御 0」になる）。
  * 列の印の札（mark）は、予告の mark がプレーンなオブジェクトなら出す（済んだ印でも出す。ほかの側の判定とは独立）。
+ * 首ごとの量（bites）は予告の bites が空でない配列のとき（出すと攻撃の側は出さない。首ごとの噛む先と量が攻撃の側の代わりになる）、全回復の準備（regen）は予告の regenIn が整数のとき（どちらもほかの側の判定とは独立）。
  * 溜め（gain）は、予告の stock がプレーンなオブジェクトで足した量 gain が 0 より大きいとき（防御の側に「+量」を添える。ほかの側の判定とは独立）。
  * 当たる順（strikeOrder）は予告の strikeOrder が空でない配列のとき、空振り（evade）は予告の evade が true のとき（どちらもほかの側の判定とは独立）。
  * 当たる順・空振りは予告の項目（ルール層が決めた値）を読むだけで、決め直さない（既定の並びを補ったり、中の種類から空振りを判定したりしない）。
- * @param {{ kind: string, amount: number, variant?: string, defense: number, minions?: number, mark?: object, stock?: { gain: number, spent: number }, strikeOrder?: readonly string[], evade?: true }} action 敵の予告
- * @returns {{ attack: boolean, defense: boolean, minions: boolean, mark: boolean, gain: boolean, strikeOrder: boolean, evade: boolean }} 各側を出すか
+ * @param {{ kind: string, amount: number, variant?: string, defense: number, minions?: number, mark?: object, stock?: { gain: number, spent: number }, strikeOrder?: readonly string[], evade?: true, bites?: ReadonlyArray<object>, regenIn?: number }} action 敵の予告
+ * @returns {{ attack: boolean, defense: boolean, minions: boolean, mark: boolean, gain: boolean, strikeOrder: boolean, evade: boolean, bites: boolean, regen: boolean }} 各側を出すか
  */
 export function intentParts(action) {
   const minions = typeof action.minions === 'number' && action.minions > 0;
@@ -20,8 +21,10 @@ export function intentParts(action) {
   const gain = typeof action.stock === 'object' && action.stock !== null && action.stock.gain > 0;
   const strikeOrder = Array.isArray(action.strikeOrder) && action.strikeOrder.length > 0;
   const evade = action.evade === true;
-  if (action.kind === 'guard') return { attack: false, defense: true, minions, mark, gain, strikeOrder, evade };
+  const bites = Array.isArray(action.bites) && action.bites.length > 0;
+  const regen = Number.isInteger(action.regenIn);
+  if (action.kind === 'guard') return { attack: false, defense: true, minions, mark, gain, strikeOrder, evade, bites, regen };
   const defense = action.defense > 0;
   const noAttackSide = action.kind === 'attack' && action.amount <= 0 && typeof action.variant !== 'string';
-  return { attack: !(noAttackSide && defense), defense, minions, mark, gain, strikeOrder, evade };
+  return { attack: !bites && !(noAttackSide && defense), defense, minions, mark, gain, strikeOrder, evade, bites, regen };
 }
