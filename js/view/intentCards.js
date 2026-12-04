@@ -1,5 +1,5 @@
 /**
- * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろし・石像の消える数から、並べる札の列（札ごとの色・中身の並び・札の下の文字）を組み立てる。
+ * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろし・石像の消える数・首ごとの噛む先（`bites`）から、並べる札の列（札ごとの色・中身の並び・札の下の文字）を組み立てる。
  * 描かず文字の幅も測らない。状態は変えず、ルール層・anim は import しない。
  */
 /**
@@ -34,7 +34,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @typedef {Object} IntentCard
  * @property {import('../looks/intentLooks.js').IntentTone} tone 札の色
  * @property {IntentPiece[][]} groups 中身の並び。群れ（側）どうしの間は sideGap、群れの中の物どうしの間は gap
- * @property {IntentNote[]} notes 札の下の文字（数え下ろし・「発動まで」）
+ * @property {IntentNote[]} notes 札の下の文字（数え下ろし・「発動まで」・「全回復まで」）
  */
 
 /**

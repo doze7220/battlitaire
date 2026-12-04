@@ -20,7 +20,7 @@ import { basiliskLook } from './enemies/basilisk.js';
 import { hydraLook } from './enemies/hydra.js';
 
 /**
- * 絵で描く敵の絵の設定（絵・高さ・持ち上げ・シールド・当たる位置・口・予告の札・シールドの印・縮み）。
+ * 絵で描く敵の絵の設定（絵・高さ・持ち上げ・シールド・当たる位置・口・予告の札・シールドの印・縮み・首 `heads`）。
  * 高さ `height` は絵の高さ、`lift` は絵の足元を地面（groundY）から持ち上げる量（px。0 なら足元が地面。試遊で決め直す）。
  * 全部の絵の敵で `lift`・`shieldMax`・`shieldCount` を必ず書く。
  * @typedef {Object} FigureLook
