@@ -8,7 +8,7 @@ import { createDecks, takeTop, refillEmptyDecks } from './piles.js';
 import { createColumns, placeableColumnIndices, runStartIndex } from './columns.js';
 import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
 import { computeRelease } from './release.js';
-import { activeMark, settleMark, marksRelease } from './columnMarks.js';
+import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.js';
 import { cardBonusOf, releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
 import { createCastle, createEnemy } from './combatants.js';
@@ -388,12 +388,14 @@ export class Game {
   }
 
   /**
-   * 列を放てるか（行動が残っていて、列が空でない）。
+   * 列を放てるか（行動が残っていて、列が空でなく、今の印が列を放てなくする印（♫）でその列が印の列でない）。
    * @param {number} c 列の番号
    * @returns {boolean} 放てるなら `true`
    */
   canRelease(c) {
-    return this.stage === 'planning' && !this.isOutOfActions() && this.columns[c].length > 0;
+    if (this.stage !== 'planning' || this.isOutOfActions() || this.columns[c].length === 0) return false;
+    const mark = this.columnMark();
+    return !(mark !== null && marksLock(mark.kind) && mark.column === c);
   }
 
   /**
@@ -405,11 +407,11 @@ export class Game {
   }
 
   /**
-   * 今出ている列の印（まだ済んでいない印）。画面はこれだけを読む。
+   * 今出ている列の印（まだ済んでいない印）。画面はこれだけを読む。♫ の列は保存した列でなく、今の列と束の補正（`releaseBoostOf`）で `activeMark` が選び直した列（乱数なし・状態は変えない）。
    * @returns {{ kind: string, column: number }|null} 印の種類と列（`settled` は含まない）。印なし・済みなら `null`
    */
   columnMark() {
-    return activeMark(this.enemy.intent);
+    return activeMark(this.enemy.intent, this.columns, this.config, releaseBoostOf(this.config, this.upgrades));
   }
 
   /**
