@@ -1,7 +1,7 @@
 /**
  * 攻防の前の値の写しと、攻防の出来事の並びから演出の段の並びを組み立てる。
  * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（minionShow.js）・兵器の段（siegeShow.js）・飛ぶ段（flightShow.js）・石像の段（視線で石になる・石の盾が砕ける。stoneShow.js）・全回復の段（regrow）・受け止めの段の首ごとの行も付ける。
- * ルールの判定や計算はせず、描画も状態の変更も行わない。
+ * 待つ魅了の弾は写し（`charmIdle`）に持つだけで、散る段は時間割が作る。ルールの判定や計算はせず、描画も状態の変更も行わない。
  */
 
 import { insertDashSteps } from './dashSteps.js';
@@ -29,6 +29,7 @@ import { siegeStepsOf } from './siegeShow.js';
  * @property {import('../rules/enemyStone.js').StoneView|null} [stone] 攻防の前の石像の値（`game.stoneTroops()`。石像がなければ null。省かれた古い写しは null）
  * @property {{hp: number, maxHp: number, power: number, turnsLeft: number, arrived: boolean}|null} siege 攻防の前の攻城兵器の値（`game.siegeEngine()`。兵器がなければ null）
  * @property {import('../rules/enemyHeads.js').HeadsView|null} [heads] 攻防の前の首の値（`game.enemyHeads()`。首を持たない敵は null。省かれた古い写しは null）
+ * @property {Object<string, {count: number, suit: (string|null)}>|null} [charmIdle] 攻防の前に敵の後ろで待っていた魅了の弾（`game.charmedTroops()?.idle` の写し。待つ側のゲージごとの人数 `count` とスート `suit`。魅了のターンでなければ null。省かれた古い写しは null）
  * @property {Array<{head: number, aim: string, target: string, amount: number}>|null} [bites] 攻防の前の首ごとの噛む先（`game.biteTargets()`。攻防が使うのと同じ値。首を持たない敵・予告なしは null。省かれた古い写しは null）
  */
 
@@ -115,6 +116,7 @@ export function snapshotBattle(game) {
     stone: game.stoneTroops(),
     heads: game.enemyHeads(),
     bites: game.biteTargets(),
+    charmIdle: game.charmedTroops()?.idle ?? null,
   };
 }
 

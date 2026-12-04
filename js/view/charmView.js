@@ -1,11 +1,12 @@
 /**
- * 責務: 魅了の弾の光の縁（飛ぶ弾）と、敵の後ろで待つ弾（光の縁つきの玉）を描く。
+ * 責務: 魅了の弾の光の縁（飛ぶ弾）と、敵の後ろで待つ弾（光の縁つきの玉）と、攻防の終わりに散る弾（欠片）を描く。
  * 状態は変えず、ルール層・anim は実行時に import しない。
  */
 
 import { drawReleaseOrbs } from './orbView.js';
 import { charmIdleSpots } from './charmLayout.js';
 import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
+import { suitLook } from './suitStyle.js';
 
 /**
  * 玉の光の縁（玉の外周の輪）を描く。玉の濃さ（`alpha`）に合わせて薄くする。
@@ -61,4 +62,36 @@ export function drawCharmIdle(ctx, battleLayout, typeId, idle, idleReady = null)
   }
   drawGlowRings(ctx, orbs);
   drawReleaseOrbs(ctx, { orbs, formulas: [], labels: [] });
+}
+
+/**
+ * 攻防の終わりに散る魅了の弾を描く。弾ごとに、待っていた位置（`charmIdleSpots` の `gauge` の `index` 番目）を中心に、
+ * `BATTLE_STAGE_LOOKS.charm.scatterPieces` 個の欠片を `scatterDistance × progress` だけ外へ広げ、弾の透明度（`alpha`）で薄くして描く。
+ * 色は各弾の `suit` で `suitLook(suit).color` を引く（スートが null なら `suitLook` の既定の色。ゲージから色は引かない）。
+ * @param {CanvasRenderingContext2D} ctx 描画先
+ * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置（`layout.battle`）
+ * @param {string} typeId 魅了した敵の種類の識別子
+ * @param {Object<string, {count: number, suit: (string|null)}>} idle 散る前に待っていた弾の写し（位置を求める元。`CharmScatterOrb` の `gauge`・`index` が指す）
+ * @param {{gauge: string, index: number, suit: (string|null), progress: number, alpha: number}[]} orbs 散る弾（`CharmScatterOrb` の並び）
+ * @returns {void}
+ */
+export function drawCharmScatter(ctx, battleLayout, typeId, idle, orbs) {
+  const look = BATTLE_STAGE_LOOKS.charm;
+  const spots = charmIdleSpots(battleLayout, typeId, idle);
+  const pieceSize = look.orbSize / 2;
+  for (const orb of orbs) {
+    const spot = spots[orb.gauge]?.[orb.index];
+    if (spot === undefined) continue;
+    ctx.save();
+    ctx.globalAlpha = orb.alpha;
+    ctx.fillStyle = suitLook(/** @type {string} */ (orb.suit)).color;
+    const reach = look.scatterDistance * orb.progress;
+    for (let k = 0; k < look.scatterPieces; k++) {
+      const angle = (Math.PI * 2 * k) / look.scatterPieces;
+      ctx.beginPath();
+      ctx.arc(spot.x + Math.cos(angle) * reach, spot.y + Math.sin(angle) * reach, pieceSize / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
 }

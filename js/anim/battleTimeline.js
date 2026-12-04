@@ -1,6 +1,6 @@
 /**
  * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
- * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）。描画も状態の変更も行わない。待っていた自軍の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と首の時間割）の段ごとの呼び出しも行う。
+ * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）。描画も状態の変更も行わない。待っていた自軍の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と首の時間割）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -56,6 +56,7 @@ import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
  * @property {import('./hitMarks.js').HitMarkList} hitMarks ヒットマークの記録
  * @property {import('./impactLog.js').ImpactLog} impacts 当たりの記録（時刻・位置・種類・大きな一撃か・段の番号）
  * @property {import('./headShow.js').HeadTrack|null} heads 首の時間割（`sampleHeads` で時計から引く。首を持たない敵は null）
+ * @property {import('./charmScatter.js').CharmScatterSpan|null} charmScatter 待つ魅了の弾が散る段の開始と長さ（攻防の前に待つ弾があるときだけ。最後の段・エフェクトなどすべてが終わった時刻から始まる。なければ null）
  * @property {number} castleHpStart 城の HP の表示値の初期値
  * @property {number} enemyHpStart 敵の HP の表示値の初期値
  * @property {number} endTime 演出の終わりの時刻（ms。エフェクトが消える時刻を含む）。段がなければ 0
@@ -488,6 +489,7 @@ const STEP_BUILDERS = {
  * 敵の体には親と子の HP（`before.enemyParts`）を渡す。攻防の前に石像があれば（`before.stone`）、状態が `'stone'` なら石像を家 0〜に置いて家の下駄を付けてから待っていた兵を出し、
  * `'thawed'` なら自動兵士の印を解けた兵の人数（`plain` + 精鋭の数）の後ろの番号から付ける。石像の人数は `before.stone` の値を読むだけで数え直さない。
  * `parallel` の段は直前の段と同じ時刻に始め、時計を進めない。使われなかった兵は最後の段（`parallel` の段を含む）の終わりから帰る。
+ * 攻防の前に待つ魅了の弾（`before.charmIdle` に人数が 1 以上のゲージがある）があるときだけ、ほかのすべてが終わった時刻（それまでの `endTime`）から散る段（長さ `charmScatterMs`）を足して `endTime` を延ばし、時間割の `charmScatter` に開始と長さを入れる（ないときは今と同じ時間割）。
  * @param {import('./battleSteps.js').BattleStep[]} steps 段の並び
  * @param {import('./battleSteps.js').BattleSnapshot} before 攻防の前の値
  * @param {import('../view/layout.js').TroopLayout} troopLayout 兵の配置
@@ -580,6 +582,9 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
   endTime = Math.max(endTime, battleFxEnd(state.impacts, timed));
   const heads = buildHeadTrack(before, timed, state.enemyChanges);
   endTime = Math.max(endTime, headTrackEnd(heads));
+  const hasIdleOrbs = Object.values(before.charmIdle ?? {}).some((entry) => entry.count > 0);
+  const charmScatter = hasIdleOrbs ? { start: endTime, duration: BATTLE_ANIM.charmScatterMs } : null;
+  if (charmScatter !== null) endTime = charmScatter.start + charmScatter.duration;
   return {
     steps: timed,
     roster: state.roster,
@@ -593,6 +598,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     hitMarks: state.hitMarks,
     impacts: state.impacts,
     heads,
+    charmScatter,
     castleHpStart: before.castleHp,
     enemyHpStart: before.enemyHp,
     endTime,

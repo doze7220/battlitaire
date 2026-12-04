@@ -1,6 +1,6 @@
 /**
  * 攻防の演出全体の管理。時計を進め（ヒットストップ）、終わったか・次へ進んでよいか・HP が 0 になったか・直前の進みの間に起きたきっかけを答え、
- * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率）を作る。描画せず、ゲームの状態に触れない。
+ * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・魅了の待つ弾と散る弾）を作る。描画せず、ゲームの状態に触れない。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -21,6 +21,7 @@ import { sampleSiege } from './siegeShow.js';
 import { rageMarkScale } from './rageMarkPulse.js';
 import { sampleStoneCounts } from './stoneShow.js';
 import { sampleHeads } from './headShow.js';
+import { createCharmScatterSeeds, sampleCharmScatter } from './charmScatter.js';
 
 /**
  * 敵の群れの体を名簿へ置くときの兵の種類（`enemyBody.js` の置き方と同じ。ための姿勢を重ねる相手）。
@@ -47,6 +48,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {import('./siegeShow.js').SiegeBodyLook|null} siege 攻城兵器の見た目（兵器の HP の表示値・体の見た目・飛ぶ石。兵器がある攻防だけ。ない攻防は null。読むだけ。毎回同じ入れ物）
  * @property {number} castleHp 表示する城の HP
  * @property {number} enemyHp 表示する敵の HP
+ * @property {{idle: Object<string, {count: number, suit: (string|null)}>|null, scatter: {idle: Object<string, {count: number, suit: (string|null)}>, orbs: import('./charmScatter.js').CharmScatterOrb[]}|null}|null} charm 魅了の待つ弾の見た目（攻防の前に待つ弾がなければ null。`idle` は散る段の開始の前だけ非 null（待つ弾の写し。位置は view が求める）。`scatter` は散る段の開始から非 null（`idle` は位置を求める元の写し、`orbs` は弾ごとの進み具合と透明度））
  * @property {number} markScale 怒りマークの脈打ちの倍率（演出の時計から求める。ヒットストップの間は時計と一緒に止まる。1 で等倍）
  * @property {boolean} finished 演出が終わったか
  */
@@ -107,6 +109,8 @@ export class BattleDirector {
           shot: { visible: false, x: 0, y: 0 },
         }
       : null;
+    /** @type {import('./charmScatter.js').CharmScatterSeed[]} 散る弾の並び（攻防の前に待つ弾から1回だけ作る。なければ空） */
+    this.charmSeeds = createCharmScatterSeeds(before.charmIdle ?? null);
     this.sampleLooks();
   }
 
@@ -189,6 +193,18 @@ export class BattleDirector {
   }
 
   /**
+   * 魅了の待つ弾の見た目を作る（状態は変えない）。待つ弾がなければ null。散る段の開始の前は待つ弾の写し、開始からは散る弾の並び。
+   * @returns {BattleLook['charm']}
+   */
+  charmLook() {
+    const idle = this.before.charmIdle ?? null;
+    const span = this.timeline.charmScatter;
+    if (idle === null || span === null) return null;
+    if (this.clock < span.start) return { idle, scatter: null };
+    return { idle: null, scatter: { idle, orbs: sampleCharmScatter(this.charmSeeds, span, this.clock) } };
+  }
+
+  /**
    * 描画用の見た目の値を作る（状態は変えない）。
    * @returns {BattleLook}
    */
@@ -212,6 +228,7 @@ export class BattleDirector {
       shieldCount: shieldCountAt(tl.body, this.clock),
       castleHp: finished ? this.result.castleHp : sampleHp(tl.castleHpStart, tl.castleHpChanges, this.clock),
       enemyHp: finished ? this.result.enemyHp : sampleHp(tl.enemyHpStart, tl.enemyHpChanges, this.clock),
+      charm: this.charmLook(),
       markScale: rageMarkScale(this.clock),
       finished,
     };
