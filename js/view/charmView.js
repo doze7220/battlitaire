@@ -66,7 +66,7 @@ export function drawCharmIdle(ctx, battleLayout, typeId, idle, idleReady = null)
 
 /**
  * 攻防の終わりに散る魅了の弾を描く。弾ごとに、待っていた位置（`charmIdleSpots` の `gauge` の `index` 番目）を中心に、
- * `BATTLE_STAGE_LOOKS.charm.scatterPieces` 個の欠片を `scatterDistance × progress` だけ外へ広げ、弾の透明度（`alpha`）で薄くして描く。
+ * `max(1, min(scatterPieces, floor(scatterPieceBudget / 弾の総数)))` 個（弾の総数は描く弾 `orbs` の数。欠片の総数を `scatterPieceBudget` 前後に抑える）の欠片を `scatterDistance × progress` だけ外へ広げ、弾の透明度（`alpha`）で薄くして描く。
  * 色は各弾の `suit` で `suitLook(suit).color` を引く（スートが null なら `suitLook` の既定の色。ゲージから色は引かない）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置（`layout.battle`）
@@ -79,6 +79,7 @@ export function drawCharmScatter(ctx, battleLayout, typeId, idle, orbs) {
   const look = BATTLE_STAGE_LOOKS.charm;
   const spots = charmIdleSpots(battleLayout, typeId, idle);
   const pieceSize = look.orbSize / 2;
+  const pieces = Math.max(1, Math.min(look.scatterPieces, Math.floor(look.scatterPieceBudget / orbs.length)));
   for (const orb of orbs) {
     const spot = spots[orb.gauge]?.[orb.index];
     if (spot === undefined) continue;
@@ -86,8 +87,8 @@ export function drawCharmScatter(ctx, battleLayout, typeId, idle, orbs) {
     ctx.globalAlpha = orb.alpha;
     ctx.fillStyle = suitLook(/** @type {string} */ (orb.suit)).color;
     const reach = look.scatterDistance * orb.progress;
-    for (let k = 0; k < look.scatterPieces; k++) {
-      const angle = (Math.PI * 2 * k) / look.scatterPieces;
+    for (let k = 0; k < pieces; k++) {
+      const angle = (Math.PI * 2 * k) / pieces;
       ctx.beginPath();
       ctx.arc(spot.x + Math.cos(angle) * reach, spot.y + Math.sin(angle) * reach, pieceSize / 2, 0, Math.PI * 2);
       ctx.fill();

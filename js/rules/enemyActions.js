@@ -306,7 +306,7 @@ export function regrowAction(behavior, random, unit, regenIn) {
 
 /**
  * 「歌い出す」（振りかぶりの一種。セイレーン）の行動を作る（乱数は呼ばない）。
- * `mark` は「♫ の印の求め」（種類だけで列はまだない。列は `enemyTurn.js` の `withMarkColumn` が予告を作るときに入れる。♫ は読むたびに選び直す）。
+ * `mark` は「♫ の印の求め」（種類だけで列はまだない。列は `enemyTurn.js` の `enemyIntentOf`（`INTENT_ADDITIONS` の3行目）が `columnMarks.js` の `withMarkColumn` で入れる。♫ は読むたびに選び直す）。
  * @returns {import('./combatants.js').EnemyAction} 新しい行動
  */
 export function singAction() {

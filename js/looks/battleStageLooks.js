@@ -14,7 +14,7 @@
  * @property {{ cols: number, fill: number }} shieldMark シールドマークの格子。`cols` は1行の最大の個数、`fill` は大きさの格子の1マスに対する割合
  * @property {{ size: number, inset: { x: number, y: number } }} rageMark 怒りマーク。`size` は大きさ（四方 px）、`inset` は中心の体の左上の角から内側（右・下）へのずらし量（px。絵の矩形にも群れの範囲にも同じ値）
  * @property {{ size: number, gap: number }} headLabel 首ごとの数字（首の先に出す「受け止め N」「城 -N」）。`size` は文字の大きさ（px）、`gap` は同じ時刻に出る首の数字を首の番号の順に上へずらす間（px。2行ぶんの高さ `(size + 行の間 2) × 2` 以上にする）
- * @property {{ spotX: number, spotY: number, rowGap: number, orbGap: number, orbSize: number, glowWidth: number, glowColor: string, scatterPieces: number, scatterDistance: number }} charm 魅了の待つ弾（敵の後ろで待つ弾）。`spotX`・`spotY` は先頭の待つ場所の敵の絵の矩形に対する比（x は矩形の左端から幅に対する比、y は上端から高さに対する比）、`rowGap` は待つ側のゲージごとに上へずらす間（px）、`orbGap` は同じゲージの弾どうしを左へずらす間（px）、`orbSize` は待つ弾の直径（px）、`glowWidth` は光の縁の太さ（px）、`glowColor` は光の縁の色、`scatterPieces` は散る1個の弾が分かれる欠片の数、`scatterDistance` は欠片が散る距離（px）
+ * @property {{ spotX: number, spotY: number, rowGap: number, orbGap: number, rowWidth: number, orbSize: number, glowWidth: number, glowColor: string, scatterPieces: number, scatterPieceBudget: number, scatterDistance: number }} charm 魅了の待つ弾（敵の後ろで待つ弾）。`spotX`・`spotY` は先頭の待つ場所の敵の絵の矩形に対する比（x は矩形の左端から幅に対する比、y は上端から高さに対する比）、`rowGap` は待つ側のゲージごとに上へずらす間（px）、`orbGap` は同じゲージの弾どうしを左へずらす間（px。多いときは `rowWidth` に収まるまで詰める）、`rowWidth` は1ゲージの列の先頭からの最大の幅（px）、`orbSize` は待つ弾の直径（px）、`glowWidth` は光の縁の太さ（px）、`glowColor` は光の縁の色、`scatterPieces` は散る1個の弾が分かれる欠片の数（上限）、`scatterPieceBudget` は散る弾全体の欠片の総数の上限、`scatterDistance` は欠片が散る距離（px）
  */
 
 /**
@@ -62,10 +62,12 @@ export const BATTLE_STAGE_LOOKS = Object.freeze({
     spotY: 0.8,
     rowGap: 28,
     orbGap: 16,
+    rowWidth: 64,
     orbSize: 22,
     glowWidth: 3,
     glowColor: 'rgba(255, 245, 200, 0.9)',
     scatterPieces: 6,
+    scatterPieceBudget: 300,
     scatterDistance: 40,
   }),
 });

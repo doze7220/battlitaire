@@ -19,16 +19,19 @@ import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 
 /**
  * 待つ側のゲージの、弾の並び（`k` 番目）の待つ場所を求める。
- * 先頭（`k` = 0）は敵の絵の矩形に対する比（`BATTLE_STAGE_LOOKS.charm.spotX`・`spotY`）の位置で、ゲージの番号 `row` ごとに上へ `rowGap`、同じゲージの弾は左へ `orbGap` ずつずれる。
+ * 先頭（`k` = 0）は敵の絵の矩形に対する比（`BATTLE_STAGE_LOOKS.charm.spotX`・`spotY`）の位置で、ゲージの番号 `row` ごとに上へ `rowGap`、同じゲージの弾は左へずれる。
+ * 弾の間隔は、`count` が 1 以下なら 0、それ以外は `min(orbGap, rowWidth / (count - 1))`（何個でも先頭から `rowWidth` の内側に収まり、多いときは重なって並ぶ）。
  * @param {import('./enemyFigures.js').Rect} rect 魅了した敵の絵の矩形
  * @param {number} row 待つ側のゲージの並びの番号（0 始まり）
  * @param {number} k そのゲージの弾の番号（0 始まり）
+ * @param {number} count そのゲージの弾の数
  * @returns {IdleSpot} 待つ場所
  */
-function idleSpot(rect, row, k) {
+function idleSpot(rect, row, k, count) {
   const look = BATTLE_STAGE_LOOKS.charm;
+  const gap = count <= 1 ? 0 : Math.min(look.orbGap, look.rowWidth / (count - 1));
   return {
-    x: rect.x + rect.w * look.spotX - k * look.orbGap,
+    x: rect.x + rect.w * look.spotX - k * gap,
     y: rect.y + rect.h * look.spotY - row * look.rowGap,
   };
 }
@@ -62,7 +65,8 @@ export function charmIdleSpots(battleLayout, typeId, idle) {
   const out = {};
   Object.keys(idle).forEach((gauge, row) => {
     const spots = [];
-    for (let k = 0; k < idle[gauge].count; k++) spots.push(idleSpot(rect, row, k));
+    const count = idle[gauge].count;
+    for (let k = 0; k < count; k++) spots.push(idleSpot(rect, row, k, count));
     out[gauge] = spots;
   });
   return out;
@@ -94,7 +98,7 @@ export function charmGeometry(layout, release, typeId, split, coinGauge) {
     }
     const row = idleGauges.indexOf(gauge);
     if (row < 0) throw new Error(`charmGeometry: 吸い込むでも待つでもないゲージ ${gauge}`);
-    return idleSpot(rect, row, 0);
+    return idleSpot(rect, row, 0, 1);
   };
   const bonusGauges = release.allSuits === null ? [] : release.allSuits.parts.map((p) => p.gauge);
   const base = releaseGeometry(
