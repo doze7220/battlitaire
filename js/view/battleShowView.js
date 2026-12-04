@@ -76,7 +76,7 @@ function drawDefeat(ctx, battleLayout, defeat, tally) {
 /**
  * 演出中の最上段を描く。引数は読むだけで書き換えない。
  * 戦闘の段へは、敵の HP に演出の HP の表示値（`look.enemyHp`）と最大 HP を渡す。ヒットマークは戦闘の段の中の兵の上に描く。
- * 予告の札の石像の消える数「−N」（`look.vanish`）と人数の表示の石像の人数（`look.stoneCounts`）は、演出の見た目の値をそのまま渡す（数え直さない）。
+ * 予告の札の石像の消える数「−N」（`look.vanish`）と人数の表示の石像の人数（`look.stoneCounts`）、首の姿勢（`look.heads`）と予告の札の噛む先（`look.bites`）は、演出の見た目の値をそのまま渡す（数え直さない）。
  * 最上部のゲージは戦闘の段の中のほかの表示より手前に、敵を倒したときの案内の暗幕の下に描き、人数の表示とともに揺れ（`look.stage.shakeX`・`shakeY`）では揺らさない。
  * 最上部の HP ゲージと数字は演出の HP の表示値（`look.enemyHp`・`look.castleHp`）で縮み・減る（城の HP は修理で増える）。
  * @param {CanvasRenderingContext2D} ctx 描画先
@@ -111,6 +111,8 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
     siege,
     rageMark: rageMark === null ? null : { kind: rageMark.kind, body: rageMark.body, scale: look.markScale },
     vanish: look.vanish,
+    heads: look.heads,
+    bites: look.bites,
   });
   const figures = battleLayout.enemyFigures;
   if (Object.prototype.hasOwnProperty.call(figures, game.enemy.typeId)) {

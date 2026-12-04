@@ -30,6 +30,7 @@ export const BATTLE_CUE_SE = Object.freeze({
   castleHit: 'castleHit',
   enemyHit: 'enemyHit',
   heal: 'heal',
+  regrow: 'heal',
   burn: 'discard',
   strikeBlock: 'block',
   strikeCastle: 'castleHit',
