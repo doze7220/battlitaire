@@ -23,6 +23,7 @@ import unitDragon from 'assets/sprites/unit_dragon.js';
 import unitBasilisk from 'assets/sprites/unit_basilisk.js';
 import unitHydra from 'assets/sprites/unit_hydra.js';
 import unitHydraHead from 'assets/sprites/unit_hydra_head.js';
+import unitSiren from 'assets/sprites/unit_siren.js';
 import unitFiredrake from 'assets/sprites/unit_firedrake.js';
 import unitGriffon from 'assets/sprites/unit_griffon.js';
 import unitSolder from 'assets/sprites/unit_solder.js';
@@ -83,7 +84,7 @@ import intentBreath from 'assets/sprites/intent_breath.js';
  * `background` は戦闘の段の背景、`sword`・`shield`・`hammer`・`gold` はスートの絵（カードの真ん中・兵の持ち物・ゲージ）、`fire` はブレスの炎・燃える札の炎、`hit` はヒットマーク。
  * `soldier` は自軍の兵の体。
  * `cardFront*` はスートごとのカードの表の枠（4つ）、`cardBack` はカードの裏。カードの表の枠・裏は手で書いた仮のスプライト（`source` を持ち、OZ Vector Editor の「開く」で開ける）。
- * @type {Readonly<{background: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, basilisk: string, hydra: string, hydraHead: string, firedrake: string, griffon: string, soldier: string, invader: string, catapult: string, goblin: string, ogre: string, skeleton: string, wolf: string, boar: string, uribo: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardBack: string}>}
+ * @type {Readonly<{background: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, basilisk: string, hydra: string, hydraHead: string, siren: string, firedrake: string, griffon: string, soldier: string, invader: string, catapult: string, goblin: string, ogre: string, skeleton: string, wolf: string, boar: string, uribo: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardBack: string}>}
  */
 export const SPRITE_IDS = Object.freeze({
   background: 'background',
@@ -96,6 +97,7 @@ export const SPRITE_IDS = Object.freeze({
   basilisk: 'basilisk',
   hydra: 'hydra',
   hydraHead: 'hydraHead',
+  siren: 'siren',
   firedrake: 'firedrake',
   griffon: 'griffon',
   soldier: 'soldier',
@@ -162,6 +164,7 @@ const SPRITE_TABLE = Object.freeze({
   [SPRITE_IDS.basilisk]: Object.freeze({ sprite: unitBasilisk, minX: -150, maxX: 168, minY: -196, maxY: 200 }),
   [SPRITE_IDS.hydra]: Object.freeze({ sprite: unitHydra, minX: -150, maxX: 168, minY: -196, maxY: 200 }),
   [SPRITE_IDS.hydraHead]: Object.freeze({ sprite: unitHydraHead, minX: -36, maxX: 36, minY: -102, maxY: 2 }),
+  [SPRITE_IDS.siren]: Object.freeze({ sprite: unitSiren, minX: -150, maxX: 168, minY: -196, maxY: 200 }),
   [SPRITE_IDS.firedrake]: Object.freeze({ sprite: unitFiredrake, minX: -150, maxX: 168, minY: -196, maxY: 200 }),
   [SPRITE_IDS.griffon]: Object.freeze({ sprite: unitGriffon, minX: -150, maxX: 168, minY: -196, maxY: 200 }),
   [SPRITE_IDS.soldier]: Object.freeze({ sprite: unitSolder, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
