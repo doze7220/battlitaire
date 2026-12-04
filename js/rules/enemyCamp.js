@@ -2,6 +2,12 @@
  * 責務: 敵の仕組みが陣地の兵（ゲージ・精鋭）へ及ぼす分の呼び合わせ（放つ結果の補正の表 `RELEASE_ADJUSTS`、ターンの頭に陣地へ足す兵の表 `TURN_START_TROOPS`）。
  * ゲームの状態は読むだけで書き換えず、補正した値と `game.enemy` に入れる値を返す。乱数は呼ばない（ルール層。import は `js/rules/` の中だけ）。
  */
+/**
+ * 足すときに書き足す所（陣地の兵への仕組み）:
+ * - 放った兵を減らす・形を変える仕組みは `RELEASE_ADJUSTS` に1行、ターンの頭に兵を戻す仕組みは `TURN_START_TROOPS` に1行。
+ * - 放った兵を陣地（ゲージ・精鋭）に入れず敵につける仕組み（魅了）は、この表ではなく `js/rules/Game.js` の `releaseColumn` の `toEnemy` で足す。
+ *   敵についた兵の数え方は `js/rules/enemyCharm.js` の `charmedTroopsOf`（`adjustRelease` の補正の後の値を数える）。
+ */
 
 import { enemySpecOf } from './enemyTypes.js';
 import { keepRelease, thawStone } from './enemyStone.js';

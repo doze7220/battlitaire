@@ -7,6 +7,7 @@
  * 足すときに書き足す所（中断データの項目）:
  * - 状態が増えたときは、`js/rules/suspendData.js` の `FIELDS` に1行（`check` は形だけを見て、設定の数値と比べない）。
  * - 形が変わるので、`js/rules/suspendData.js` の `SUSPEND_VERSION` を上げる。
+ * - 既にある項目の中身が増えたときは、`FIELDS.enemy.check` に形の確かめを1つ足す（例 `isStoneShape`・`isIntentHeadsShape`・`isCharmShape`。確かめはその仕組みのモジュールに書いて import する）。
  */
 
 import { RULES } from './config.js';

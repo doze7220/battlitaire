@@ -13,6 +13,10 @@
  * - `js/view/battleText.js` の `MARK_LABELS`（予告の札・始まりの文字の印の名前）と `MARK_CALL_LABELS`（ひとりでに放つときの呼び）に1行ずつ。
  * - 中断データ: 印の種類を足すだけでは `SUSPEND_VERSION` は上げない（形の確かめは `isColumnMarkShape`）。
  * - 印の列の選び方を変えるときは `pickMarkColumn`。
+ * - 動く印（`follows`。♫）: 列は予告に保存した値を使わず `activeMark` が毎回選び直すので、印の列を読む所は `Game.columnMark()` を通す（`mark.column` を直に読まない）。
+ * - 放てない印（`locks`。♫）: `Game.canRelease` が `marksLock` で表から引いて、印の列を自分で放てなくする。
+ * - ターンの始めに放って兵を敵につける印（`charms`。♫）: 放つ操作は `Game.charmMarked`（`releaseColumn` の `toEnemy`）、敵についた兵の数え方・予告の付け足し・形の確かめは `js/rules/enemyCharm.js`、
+ *   予告への付け足しは `js/rules/enemyTurn.js` の `INTENT_ADDITIONS` の4行目、盤面の流れは `js/scenes/boardFlow.js` の `'charm'`・`js/scenes/BoardScene.js`、攻防の後の次のフェーズは `BattleShowScene` の `onNextPhase`。
  */
 
 import { computeRelease } from './release.js';
@@ -47,7 +51,7 @@ export const MARK_KINDS = Object.freeze({
  * @typedef {Object} ColumnMark
  * @property {string} kind 印の種類（`MARK_KINDS` のキー）
  * @property {number} column 印の列の番号（0 から）。`follows` の印では使わない（予告を作ったときの列）
- * @property {boolean} settled その印の効き目（ひとりでに放つ・空振り）が済んだか
+ * @property {boolean} settled その印の効き目が済んだか。ひとりでに放つ印（混乱）は、放った・空振りした後に `settleMark` で真になる。♫ は `charmMarked` が印を済みにせず（予告が次のターンで入れ替わる）、いつも偽のまま
  */
 
 /**
