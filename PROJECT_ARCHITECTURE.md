@@ -38,7 +38,7 @@
 *   攻防の結果: `js/rules/battle.js` の `computeBattle`（呼ぶのは `enemyBattle.js` の `resolveEnemyBattle`）。攻防の計算で使う当たる順（既定 `RULES.strikeOrder`）・空振りの判定・受け止めの量は `js/rules/enemyStrike.js`。
 *   ステージの加算は `js/rules/stageBonus.js`。激昂の倍率は `js/rules/enemyRage.js`（予告の量にかけるのは `enemyIntent.js`、兵器の威力は `enemySiege.js`）。束の補正の式は `js/rules/release.js`。敵の行動の形は `js/rules/enemyActions.js`。
 *   敵の仕組みの呼び合わせ: `js/rules/enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` の表（`Game.js` に書かない。魅了だけは `Game.js` の `charmMarked`）。
-*   陣地の兵のターンをまたぐ持ち越し（石像）・放った兵が消える数・石の盾が砕ける量・ターンの頭に解ける量: `js/rules/enemyStone.js`（呼ぶのは `enemyBattle.js`・`enemyCamp.js` の表の行）。精鋭1体ずつのポイントの割り振りは `js/rules/enemyRaise.js` の `elitePointsOf`。
+*   陣地の兵のターンをまたぐ持ち越し（石像）・放った兵が消える数・石の盾が砕ける量・ターンの頭に解ける量: `js/rules/enemyStone.js`（呼ぶのは `enemyBattle.js`・`enemyCamp.js` の表の行・`Game.js`・`suspendData.js`）。精鋭1体ずつのポイントの割り振りは `js/rules/enemyRaise.js` の `elitePointsOf`。
 *   放った兵が敵につく量（魅了）と、その量から決まる予告: `js/rules/enemyCharm.js`（呼ぶのは `Game.js`・`enemyTurn.js` の表の行・`suspendData.js`・`enemyBeguile.js`）。
 *   攻防の頭に陣地の兵を奪う量（魅了（小））と、奪う人数の抽選: `js/rules/enemyBeguile.js`（呼ぶのは `lure.js`・`enemyBattle.js` の表の行・`suspendData.js`・`debugIntents.js`）。
 *   デバッグの状態の書き換え: `js/rules/debugControls.js`・`debugRules.js`（呼ぶのは `js/scenes/boardDebug.js`）。
