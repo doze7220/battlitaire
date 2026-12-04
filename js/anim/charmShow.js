@@ -97,6 +97,23 @@ export class CharmShow {
   }
 
   /**
+   * 演出を止める（記録を捨て、待ち・動きを止める）。DEBUG で敵・ステージが入れ替わったとき、魅了の演出の途中で段階の管理が止まらないよう呼ぶ。
+   * 以後 `look` は null、`isPending`・`isRunning` は偽になる。演出が残っていなくても呼んでよい（何も起きない）。
+   * @returns {void}
+   */
+  stop() {
+    this.orbs = null;
+    this.allSuits = null;
+    this.chainCues = [];
+    this.idleGauges = [];
+    this.endTime = 0;
+    this.clock = 0;
+    this.prevClock = 0;
+    this.pending = false;
+    this.running = false;
+  }
+
+  /**
    * 札を止めて待っているか。
    * @returns {boolean}
    */

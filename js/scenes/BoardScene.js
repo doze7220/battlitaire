@@ -41,7 +41,7 @@ import { rageMarkPickOf } from './rageMarkPick.js';
  * @property {number} [seed] 敵の並びを決める種（整数。始めた日付から作られる。ゲームへ渡す。新しいゲームのときだけ渡される。中断データから戻すときは undefined）
  * @property {import('../rules/suspendData.js').SuspendData|null} [suspend] 中断データ（省略は null＝新しいゲーム。あれば rng・seed はその中のものを使い、渡した値は使わない）
  * @property {(target: { game: import('../rules/Game.js').Game, battleLayout: import('../view/layout.js').BattleLayout, bests: {today: {score: number, isNew: boolean}, best: {score: number, isNew: boolean}}|null }) => Scene} createResult 結果の画面のシーンを作る関数（攻防の演出のシーンへ、ベストだけを受け取る形にして渡す）
- * @property {(target: import('./boardDebug.js').BoardMenuTarget) => Scene} createMenu メニューの窓のシーンを作る関数（TURN の区画を押したとき、盤面の部品 { game, releaseShow, flow } を渡して積む。使うかは関数の側が決める）
+ * @property {(target: import('./boardDebug.js').BoardMenuTarget) => Scene} createMenu メニューの窓のシーンを作る関数（TURN の区画を押したとき、盤面の部品 { game, releaseShow, charmShow, flow } を渡して積む。使うかは関数の側が決める）
  * @property {import('../rules/config.js').Rules} [rules] ゲームに渡すルールの値（省略は config.js の RULES。デバッグ（`Engine.debug` が真）のゲームでは RULES と同じ形の写しが渡される）
  */
 
@@ -274,7 +274,7 @@ export class BoardScene extends Scene {
   }
 
   /**
-   * 押したとき（'down'）だけ処理する。最初に、TURN の区画（段階の管理の canOpenMenu が真で layout.turnHitTest に当たる）なら盤面の部品（game・releaseShow・flow）を渡してメニューの窓を積んで戻る（選択・盤面の操作・ルール層の操作には触れない。札が動いている間でも開ける）。
+   * 押したとき（'down'）だけ処理する。最初に、TURN の区画（段階の管理の canOpenMenu が真で layout.turnHitTest に当たる）なら盤面の部品（game・releaseShow・charmShow・flow）を渡してメニューの窓を積んで戻る（選択・盤面の操作・ルール層の操作には触れない。札が動いている間でも開ける）。
    * 次に、札の動き・山札のめくれ・玉に変わる前の札が残っている間は無視する。
    * 魅了の演出が待っている・動いている間は何もしない（段取りの操作を受けない）。
    * 行動が残っていれば、玉と兵の動きの間は無視しない。
@@ -287,7 +287,7 @@ export class BoardScene extends Scene {
   onPointer(pointer) {
     if (pointer.type !== 'down') return;
     if (this.flow.canOpenMenu(this.game) && this.layout.turnHitTest(pointer.x, pointer.y)) {
-      Engine.pushScene(this.createMenu({ game: this.game, releaseShow: this.releaseShow, flow: this.flow }));
+      Engine.pushScene(this.createMenu({ game: this.game, releaseShow: this.releaseShow, charmShow: this.charmShow, flow: this.flow }));
       return;
     }
     if (this.animator.isBusy() || this.releaseShow.isHoldingCards() || this.charmShow.isPending() || this.charmShow.isRunning()) return;
