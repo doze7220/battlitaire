@@ -104,5 +104,9 @@ export const INTENT_LOOKS = Object.freeze({
     landed: Object.freeze({ icon: 'attack', emphasis: false }),
     glint: Object.freeze({ icon: 'attack', emphasis: false }),
     gaze: Object.freeze({ icon: 'windup', emphasis: false }),
+    bite: Object.freeze({ icon: 'claw', emphasis: false }),
+    brace: Object.freeze({ icon: 'windup', emphasis: false }),
+    volley: Object.freeze({ icon: 'claw', emphasis: true }),
+    regrow: Object.freeze({ icon: 'defend', emphasis: false }),
   }),
 });

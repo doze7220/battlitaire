@@ -17,6 +17,7 @@ import { necromancerLook } from './enemies/necromancer.js';
 import { firedrakeLook } from './enemies/firedrake.js';
 import { griffonLook } from './enemies/griffon.js';
 import { basiliskLook } from './enemies/basilisk.js';
+import { hydraLook } from './enemies/hydra.js';
 
 /**
  * 絵で描く敵の絵の設定（絵・高さ・持ち上げ・シールド・当たる位置・口・予告の札・シールドの印・縮み）。
@@ -34,6 +35,16 @@ import { basiliskLook } from './enemies/basilisk.js';
  * @property {number|null} shieldMax シールドの印の上限（null は上限なし。防御がこれを越えても印はこの数で止まる）
  * @property {{ x: number, y: number }|null} shieldCount シールドの残りの数の数字の位置の、絵の矩形に対する割合（x は数字の右端、y は中心。null は数字を出さない。試遊で決め直す）
  * @property {number} minScale HP が 0 に近いときの体の倍率（1 なら縮まない）
+ * @property {HeadsLook} [heads] 首の絵と置き場所（任意。書かない敵は首を持たない。持つ敵（ヒュドラ）だけが書く）
+ */
+
+/**
+ * 首を持つ敵の、首の絵と置き場所（`FigureLook.heads`）。首の本数と見える数はルール層の値（`enemyHeads()`）で決まり、ここは見た目だけを持つ。値は試遊で決め直す。
+ * @typedef {Object} HeadsLook
+ * @property {string} sprite 首のスプライトの識別子（`SPRITE_IDS` の値の文字。付け根は絵の下端の中央、頭は左向き）
+ * @property {number} height 首の絵の高さ（px）
+ * @property {number} reach 噛むときに首が左へ伸びる量（px）
+ * @property {ReadonlyArray<{ x: number, y: number }>} spots 首の付け根の位置（首の番号の順。絵の矩形に対する割合。x は左端から、y は上端から）
  */
 
 /**
@@ -131,8 +142,10 @@ import { basiliskLook } from './enemies/basilisk.js';
  * `strikeOrder`＝攻撃が城より前に受け止められる当たる順（修理・剣などの小さな絵。予告の `strikeOrder` がある行動だけ）、
  * `minions`＝子の数（子の絵と数）、`mark`＝列の印、`siege`＝攻城兵器（兵器の絵と威力。札の下の右端に「発動まで」の文字）、
  * `omen`＝攻撃の札に添える中の種類の文字（「目が光る」など。`battleText.js` の `OMEN_LABELS` の表で引き、表にない中の種類では出ない）、
- * `vanish`＝石像がある間の、放つと消える兵の数の札（種類ごとのスートの絵と「−N」。全部 0 なら札を作らない）。
- * @typedef {'attack'|'defense'|'strikeOrder'|'minions'|'mark'|'siege'|'omen'|'vanish'} IntentPartName
+ * `vanish`＝石像がある間の、放つと消える兵の数の札（種類ごとのスートの絵と「−N」。全部 0 なら札を作らない）、
+ * `bites`＝首ごとの噛む先の絵と量（予告の `bites` を持つ行動だけ。噛む先は `game.biteTargets()` の値）、
+ * `regen`＝全回復の準備の文字（札の下に「全回復まで あとN」。予告の `regenIn` を持つ行動だけ）。
+ * @typedef {'attack'|'defense'|'strikeOrder'|'minions'|'mark'|'siege'|'omen'|'vanish'|'bites'|'regen'} IntentPartName
  */
 
 /**
@@ -171,4 +184,5 @@ export const ENEMY_LOOKS = Object.freeze({
   firedrake: firedrakeLook,
   griffon: griffonLook,
   basilisk: basiliskLook,
+  hydra: hydraLook,
 });
