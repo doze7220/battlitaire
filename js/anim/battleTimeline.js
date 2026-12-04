@@ -1,6 +1,6 @@
 /**
  * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
- * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）。描画も状態の変更も行わない。待っていた自軍の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と首の時間割）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。
+ * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）。描画も状態の変更も行わない。待っていた自軍の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と首の時間割）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -27,7 +27,8 @@ import { enterEnemyTroops, strikeCastle, strikeTroops } from './enemyAttacks.js'
 import { dashBack, dashForward } from './figureDash.js';
 import { addFlightLeg, swingAtNothing } from './flightShow.js';
 import { enemyDash, enemyPace } from './enemyShows.js';
-import { createEnemyBody, defeatEnemyBody, enemyBodyEnd, hitEnemyBody, hitEnemyShield, isEnemyFigureDown } from './enemyBody.js';
+import { buildBeguileTrack } from './beguileShow.js';
+import { addEnemyShields, createEnemyBody, defeatEnemyBody, enemyBodyEnd, hitEnemyBody, hitEnemyShield, isEnemyFigureDown } from './enemyBody.js';
 import { createHitMarkList, hitMarksEnd } from './hitMarks.js';
 import { createImpactLog, recordStepImpacts, watchStep } from './impactLog.js';
 import { battleFxEnd } from './battleFx.js';
@@ -56,7 +57,9 @@ import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
  * @property {import('./hitMarks.js').HitMarkList} hitMarks ヒットマークの記録
  * @property {import('./impactLog.js').ImpactLog} impacts 当たりの記録（時刻・位置・種類・大きな一撃か・段の番号）
  * @property {import('./headShow.js').HeadTrack|null} heads 首の時間割（`sampleHeads` で時計から引く。首を持たない敵は null）
- * @property {import('./charmScatter.js').CharmScatterSpan|null} charmScatter 待つ魅了の弾が散る段の開始と長さ（攻防の前に待つ弾があるときだけ。最後の段・エフェクトなどすべてが終わった時刻から始まる。なければ null）
+ * @property {import('./charmScatter.js').CharmScatterSpan|null} charmScatter 待つ魅了の弾が散る段の開始と長さ（散る弾の元 `idleOrbs` があるときだけ。最後の段・エフェクトなどすべてが終わった時刻から始まる。なければ null）
+ * @property {import('./beguileShow.js').BeguileTrack|null} beguile 魅了（小）の演出の記録（段 `beguile` があるときだけ。なければ null）
+ * @property {Object<string, {count: number, suit: (string|null)}>|null} idleOrbs 散る段で散る弾の元（攻防の前に待つ魅了の弾 `before.charmIdle` か、魅了（小）の待つ弾 `beguile.idle`。人数が 1 以上のゲージがなければ null）
  * @property {number} castleHpStart 城の HP の表示値の初期値
  * @property {number} enemyHpStart 敵の HP の表示値の初期値
  * @property {number} endTime 演出の終わりの時刻（ms。エフェクトが消える時刻を含む）。段がなければ 0
@@ -80,7 +83,43 @@ import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
  * @property {number[]} cueTimes いま組み立てている段の音のきっかけの時刻（絶対 ms。段ごとに空にして、builder が足す）
  * @property {import('../view/layout.js').Layout} boardLayout 盤面の配置（columnCardRects・discard と、敵の体・敵の側の兵の出る位置の battle を使う）
  * @property {number} riseEnd 亡者に変わった兵が待つ場所に着く最後の時刻（ms。なければ 0。演出の終わりに含める）
+ * @property {import('./beguileShow.js').BeguileTrack|null} beguile 魅了（小）の演出の記録（段 `beguile` の builder が入れる。なければ null）
  */
+
+/**
+ * 魅了（小）の段。奪われる兵が弾になって飛び（`buildBeguileTrack`）、段の始めを音のきっかけにする。
+ * 吸い込まれる弾が着く時刻（`landAt`）に、足した防御（`step.added.defense`）があれば敵のシールドを足した数で並べ直す。長さは `track.end − t`。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {import('./battleSteps.js').BattleStep} step 段（`troops`・`added`・`after`）
+ * @param {number} t 開始時刻（ms）
+ * @returns {number} 段の長さ（ms）
+ */
+function addBeguile(state, step, t) {
+  const track = buildBeguileTrack(state.roster, step, t);
+  state.beguile = track;
+  state.cueTimes.push(t);
+  if (track.landAt !== null && step.added.defense > 0) {
+    addEnemyShields(state.body, state.roster, state.boardLayout.battle, step.added.defense, track.landAt);
+  }
+  return track.end - t;
+}
+
+/**
+ * 散る段で散る弾の元を決める。攻防の前に待つ魅了の弾（`before.charmIdle`）と魅了（小）の待つ弾（`beguile.idle`）の、人数が 1 以上のゲージを持つ方。
+ * 両方が人数を持つことはない（魅了（小）は魅了の予告のターンに起きない）。そろったら Error。どちらもなければ null。
+ * @param {Object<string, {count: number, suit: (string|null)}>|null|undefined} charmIdle 攻防の前に待つ魅了の弾
+ * @param {import('./beguileShow.js').BeguileTrack|null} beguile 魅了（小）の記録
+ * @returns {Object<string, {count: number, suit: (string|null)}>|null} 散る弾の元（なければ null）
+ * @throws {Error} 両方が人数を持つとき
+ */
+function idleOrbsOf(charmIdle, beguile) {
+  const has = (idle) => Object.values(idle ?? {}).some((entry) => entry.count > 0);
+  const charm = has(charmIdle);
+  const small = has(beguile?.idle);
+  if (charm && small) throw new Error('buildBattleTimeline: 魅了の待つ弾と魅了（小）の待つ弾が同時にあります');
+  if (charm) return charmIdle;
+  return small ? beguile.idle : null;
+}
 
 /**
  * 敵の守りが画面の外（攻撃の兵の後ろ）から守りの陣地へ跳ねて現れる段。
@@ -473,6 +512,7 @@ const STEP_BUILDERS = {
   regrow: addRegrowStep,
   petrify: addPetrify,
   stoneCrack: (state, step, t) => crackStones(state.roster, step.gauge, step.amount, t),
+  beguile: addBeguile,
   heal: addHeal,
   burn: addBurn,
   charge: addCharge,
@@ -489,7 +529,8 @@ const STEP_BUILDERS = {
  * 敵の体には親と子の HP（`before.enemyParts`）を渡す。攻防の前に石像があれば（`before.stone`）、状態が `'stone'` なら石像を家 0〜に置いて家の下駄を付けてから待っていた兵を出し、
  * `'thawed'` なら自動兵士の印を解けた兵の人数（`plain` + 精鋭の数）の後ろの番号から付ける。石像の人数は `before.stone` の値を読むだけで数え直さない。
  * `parallel` の段は直前の段と同じ時刻に始め、時計を進めない。使われなかった兵は最後の段（`parallel` の段を含む）の終わりから帰る。
- * 攻防の前に待つ魅了の弾（`before.charmIdle` に人数が 1 以上のゲージがある）があるときだけ、ほかのすべてが終わった時刻（それまでの `endTime`）から散る段（長さ `charmScatterMs`）を足して `endTime` を延ばし、時間割の `charmScatter` に開始と長さを入れる（ないときは今と同じ時間割）。
+ * 散る弾の元 `idleOrbs` に人数があるときだけ、ほかのすべてが終わった時刻（それまでの `endTime`）から散る段（長さ `charmScatterMs`）を足して `endTime` を延ばし、時間割の `charmScatter` に開始と長さを入れる（ないときは今と同じ時間割）。
+ * 散る弾の元は時間割の `idleOrbs`（`before.charmIdle` か、魅了（小）の段の待つ弾 `beguile.idle`。両方が人数を持てば Error）。魅了（小）の段（`beguile`）があれば、その記録を時間割の `beguile` に入れる。
  * @param {import('./battleSteps.js').BattleStep[]} steps 段の並び
  * @param {import('./battleSteps.js').BattleSnapshot} before 攻防の前の値
  * @param {import('../view/layout.js').TroopLayout} troopLayout 兵の配置
@@ -518,6 +559,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     cueTimes: [],
     boardLayout,
     riseEnd: 0,
+    beguile: null,
   };
   const stone = before.stone ?? null;
   if (stone !== null && stone.state === 'stone') placeStoneTroops(state.roster, stone, 0);
@@ -582,8 +624,8 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
   endTime = Math.max(endTime, battleFxEnd(state.impacts, timed));
   const heads = buildHeadTrack(before, timed, state.enemyChanges);
   endTime = Math.max(endTime, headTrackEnd(heads));
-  const hasIdleOrbs = Object.values(before.charmIdle ?? {}).some((entry) => entry.count > 0);
-  const charmScatter = hasIdleOrbs ? { start: endTime, duration: BATTLE_ANIM.charmScatterMs } : null;
+  const idleOrbs = idleOrbsOf(before.charmIdle, state.beguile);
+  const charmScatter = idleOrbs !== null ? { start: endTime, duration: BATTLE_ANIM.charmScatterMs } : null;
   if (charmScatter !== null) endTime = charmScatter.start + charmScatter.duration;
   return {
     steps: timed,
@@ -599,6 +641,8 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     impacts: state.impacts,
     heads,
     charmScatter,
+    beguile: state.beguile,
+    idleOrbs,
     castleHpStart: before.castleHp,
     enemyHpStart: before.enemyHp,
     endTime,

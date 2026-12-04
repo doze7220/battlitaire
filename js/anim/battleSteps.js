@@ -1,6 +1,6 @@
 /**
  * 攻防の前の値の写しと、攻防の出来事の並びから演出の段の並びを組み立てる。
- * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（minionShow.js）・兵器の段（siegeShow.js）・飛ぶ段（flightShow.js）・石像の段（視線で石になる・石の盾が砕ける。stoneShow.js）・全回復の段（regrow）・受け止めの段の首ごとの行も付ける。
+ * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（minionShow.js）・兵器の段（siegeShow.js）・飛ぶ段（flightShow.js）・石像の段（視線で石になる・石の盾が砕ける。stoneShow.js）・全回復の段（regrow）・受け止めの段の首ごとの行・魅了（小）の段（beguile）も付ける。
  * 待つ魅了の弾は写し（`charmIdle`）に持つだけで、散る段は時間割が作る。ルールの判定や計算はせず、描画も状態の変更も行わない。
  */
 
@@ -36,11 +36,14 @@ import { siegeStepsOf } from './siegeShow.js';
 /**
  * 演出の1段。
  * @typedef {Object} BattleStep
- * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'strikeIntercept'|'swordMiss'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'soar'|'flyAway'|'flyBack'|'siegeHit'|'siegeFire'|'petrify'|'stoneCrack'|'regrow'} type 段の種類
+ * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'strikeIntercept'|'swordMiss'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'soar'|'flyAway'|'flyBack'|'siegeHit'|'siegeFire'|'petrify'|'stoneCrack'|'regrow'|'beguile'} type 段の種類
  * @property {'parent'|'child'} [part] `enemyHit` のみ: 当たる先（出来事 `enemyDamage` に `parts` があるときだけ付く）
  * @property {number} amount 量（`form`・`charge`・`soar`・`flyAway`・`flyBack` は 0、`burn` は燃える枚数、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数、`strikeIntercept` は受け止めた量、`swordMiss` は空振りした剣の量、`petrify` は 0、`stoneCrack` は砕けたポイント（出来事の量の写し）、`regrow` は全回復の量（出来事 `enemyRegen` の量の写し））
  * @property {string} [gauge] `strikeIntercept` のみ: 打たれる自軍の兵の種類（'attack'・'heal'。出来事 `intercept` の `gauge` の写し）。`stoneCrack` のみ: 砕ける石像のゲージ（出来事 `stoneCrack` の `gauge` の写し）
  * @property {{attack: number, defense: number, heal: number}} [amounts] `petrify` のみ: 石になる自軍のポイント（出来事 `petrify` の `amounts` の写し。0 もそのまま）
+ * @property {Object<string, import('../rules/enemyBeguile.js').BeguileTroop>} [troops] `beguile` のみ: 奪われる兵（出来事 `beguile` の `troops` の写し）
+ * @property {{amount: number, defense: number}} [added] `beguile` のみ: 敵の攻撃・防御に足す量（出来事 `beguile` の `added` の写し）
+ * @property {{amount: number, defense: number}} [after] `beguile` のみ: 足した後の予告の量（出来事 `enemyAttack`・`enemyDefend` の量の写し。なければ 0）。予告の札に出す
  * @property {boolean} [heavy] 敵の攻撃の段（`enemyMarch`・`block`・`castleHit`・`strikeBlock`・`strikeCastle`・`strikeIntercept`）と兵器の撃つ段（`siegeFire`）と視線の段（`petrify`。白い光を出す）のみ: 大きな一撃なら true（そうでなければ付けない）
  * @property {boolean} [breaks] `siegeHit` のみ: この当たりで兵器が壊れるなら true（出来事に `siegeBreak` があるときだけ付く）
  * @property {Array<{columnIndex: number, cardIndex: number, card: *}>} [burns] `burn` のみ: 燃える札の並び（燃える順）
@@ -129,6 +132,8 @@ export function snapshotBattle(game) {
  * 出来事 `petrify`（視線）は段 `petrify`（`amounts` の写し・白い光の `heavy`）、`stoneCrack`（石の盾が砕ける）は段 `stoneCrack` にする。石になる量・砕ける量は出来事の項目を読むだけで、決め直さない。
  * 出来事 `enemyRegen`（全回復）は段 `regrow`（量の写し）にし、剣の行進を前に置く。出来事 `enemyAttack.bites`（首ごとの行）は、受け止めの段（`block`・`intercept`・`castleDamage` から作る段。段の種類は見せ方で変わる）に、
  * 噛む先が段に合う行を `bites: [{ head, taken, castle }]` として写す（噛む先 → 段の対応は `biteRowsOf` を呼ぶここだけ。量は出来事の値の写しで、数え直さない）。
+ * 出来事 `beguile`（魅了（小））があれば、段の並びの一番先頭に段 `beguile`（`troops`・`added` の写しと、足した後の予告の量 `after`＝出来事 `enemyAttack`・`enemyDefend` の量の写し）を置き、ループでは読み飛ばす。
+ * 自軍の突撃の量からは、奪われた剣のポイント（段の `troops.attack`）も引く。奪う兵・量は出来事の値を写すだけで、決め直さない。
  * 演出の段はどれも出来事の1つの項目をそのまま写す。当たる順・空振りは出来事（`intercept`・`swordMiss`）と予告の項目（`evade`）を読むだけで、ここでは決め直さない（段の量は出来事の量の写し）。
  * @param {import('../rules/Game.js').BattleResult} result 攻防の結果
  * @param {BattleSnapshot} before 攻防の前の値
@@ -144,11 +149,21 @@ export function buildBattleSteps(result, before) {
   const heavy = action.kind === 'attack' && isHeavyAttack(before.enemyTypeId, action.variant);
   const heavyMark = heavy ? { heavy: true } : {};
 
+  const enemyAttack = events.find((e) => e.type === 'enemyAttack');
+  const enemyDefend = events.find((e) => e.type === 'enemyDefend');
+  const beguile = events.find((e) => e.type === 'beguile');
+  if (beguile) {
+    steps.push({
+      type: 'beguile',
+      amount: 0,
+      troops: { ...beguile.troops },
+      added: { amount: beguile.added.amount, defense: beguile.added.defense },
+      after: { amount: enemyAttack?.amount ?? 0, defense: enemyDefend?.amount ?? 0 },
+    });
+  }
   if (events.some((e) => e.type === 'enemyWindup') && hasChargeShow(before.enemyTypeId, action.variant)) {
     steps.push({ type: 'charge', amount: 0 });
   }
-  const enemyAttack = events.find((e) => e.type === 'enemyAttack');
-  const enemyDefend = events.find((e) => e.type === 'enemyDefend');
   if (defenseShow.unit !== null && enemyDefend) {
     const formStep = { type: 'form', amount: 0, enemyGuards: enemyDefend.amount };
     steps.push(enemyAttack && enemyAttack.amount > 0 ? { ...formStep, parallel: true } : formStep);
@@ -175,6 +190,7 @@ export function buildBattleSteps(result, before) {
     events.reduce((sum, e) => {
       if (e.type === 'intercept' && e.gauge === 'attack') return sum + e.amount;
       if (e.type === 'petrify') return sum + e.amounts.attack;
+      if (e.type === 'beguile') return sum + (e.troops.attack?.points ?? 0);
       return sum;
     }, 0);
   let marchDone = marchAmount <= 0;
@@ -184,6 +200,7 @@ export function buildBattleSteps(result, before) {
       stoppedByLose = true;
       break;
     }
+    if (event.type === 'beguile') continue;
     if (!marchDone && MARCH_BEFORE.has(event.type)) {
       steps.push({ type: 'march', amount: marchAmount, pairs: enemyBlockPairs });
       marchDone = true;
