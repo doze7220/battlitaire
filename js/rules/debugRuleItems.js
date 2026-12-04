@@ -14,7 +14,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @typedef {Object} RuleItem
  * @property {string} id 識別子（例 'castle.maxHp'、'goblins.attack.min'）。
  * @property {string} group 組（'castle'・'stageStars'（★の抽選）・'rage'（激昂）か敵の種類の識別子）。
- * @property {string} kind 値の種類（'castleMaxHp'|'enemyMaxHp'|'defense'|'amount'|'chance'|'percent'|'risePercent'|'rageTurn'|'rageStep'|'cycleLength'|'burn'|'chargeTurns'|'confuseTurns'|'fortifyTurns'|'fortifyCount'|'takeoffTurns'|'glintTurns'|'braceTurns'|'singTurns'|'siegeHp'|'siegePower'|'siegeTurns'。'siegeHp'・'siegePower' は攻城兵器の HP・威力（1 以上の整数）、'glintTurns' は目が光るまでのターン数・視線の後のふつうのターン数（1 以上の整数）、'singTurns' は最初の歌い出しのターン・魅了の後のふつうのターン数（1 以上の整数）、'braceTurns' は最初の構えのターン・一斉攻撃の後の噛みつきのターン数（1 以上の整数）、'siegeTurns' は兵器のターン数（1 以上の整数）、'takeoffTurns' は飛び立つまでのターン数（1 以上の整数）、'fortifyTurns' は防御を取る間隔のターン数（1 以上の整数）、'fortifyCount' は身をかがめるまでに防御を取る回数（1 以上の整数）、'percent' は 0〜100 の整数の百分率、'risePercent' は★の抽選の1ステージごとに上がる確率の量（0〜100 の整数の百分率）、'rageTurn' は激昂の始まる戦闘のターン（1 以上の整数）、'rageStep' は激昂の1ターンごとに上がる倍率の量（0 以上の整数の百分率））。
+ * @property {string} kind 値の種類（'castleMaxHp'|'enemyMaxHp'|'defense'|'amount'|'chance'|'percent'|'risePercent'|'rageTurn'|'rageStep'|'cycleLength'|'burn'|'chargeTurns'|'confuseTurns'|'fortifyTurns'|'fortifyCount'|'takeoffTurns'|'glintTurns'|'braceTurns'|'singTurns'|'beguileCount'|'siegeHp'|'siegePower'|'siegeTurns'。'beguileCount' は魅了（小）で奪う人数（1 以上の整数）、'siegeHp'・'siegePower' は攻城兵器の HP・威力（1 以上の整数）、'glintTurns' は目が光るまでのターン数・視線の後のふつうのターン数（1 以上の整数）、'singTurns' は最初の歌い出しのターン・魅了の後のふつうのターン数（1 以上の整数）、'braceTurns' は最初の構えのターン・一斉攻撃の後の噛みつきのターン数（1 以上の整数）、'siegeTurns' は兵器のターン数（1 以上の整数）、'takeoffTurns' は飛び立つまでのターン数（1 以上の整数）、'fortifyTurns' は防御を取る間隔のターン数（1 以上の整数）、'fortifyCount' は身をかがめるまでに防御を取る回数（1 以上の整数）、'percent' は 0〜100 の整数の百分率、'risePercent' は★の抽選の1ステージごとに上がる確率の量（0〜100 の整数の百分率）、'rageTurn' は激昂の始まる戦闘のターン（1 以上の整数）、'rageStep' は激昂の1ターンごとに上がる倍率の量（0 以上の整数の百分率））。
  * @property {string} name 項目の名前の識別子（DEBUG タブが文字を引く）。
  * @property {string} timing 今の敵（城・★の抽選）のときに効く時期（'now'|'nextIntent'|'nextCycle'|'nextCharge'|'nextConfuse'|'nextFortify'|'nextTackle'|'nextLanded'（次の隙から）|'nextGaze'（次の石化の視線から）|'nextVolley'（次の一斉攻撃から）|'nextCharm'（次の魅了から）|'nextBattle'|'nextStage'|'nextSiege'（次の兵器から）|'siegeGone'（兵器がなくなってから）|'onAppear'）。
  * @property {string|null} pairId 最小と最大の組の相手の id（組でなければ null）。
@@ -61,6 +61,23 @@ function rangeItems(baseId, group, baseName, kind, rangeOf, unit = null, timing 
       (c) => rangeOf(c).min, (c, v) => { rangeOf(c).min = v; }, unit),
     item(maxId, group, kind, `${baseName}Max`, timing, minId, 'max',
       (c) => rangeOf(c).max, (c, v) => { rangeOf(c).max = v; }, unit),
+  ];
+}
+
+/**
+ * 魅了（小）の項目（起きる確率と、奪う人数の幅）を作る。`behavior.beguile` を持つ敵（`lure`）だけ。どちらも次の予告の抽選から効く。
+ * @param {string} typeId 敵の種類の識別子
+ * @param {any} behavior 行動の決まりの設定
+ * @returns {Readonly<RuleItem>[]} [確率, 人数 最小, 人数 最大]。`beguile` を持たなければ空
+ */
+function beguileItems(typeId, behavior) {
+  if (!behavior.beguile) return [];
+  return [
+    item(`${typeId}.beguileChance`, typeId, 'chance', 'beguileChance', 'nextIntent', null, null,
+      (c) => c.enemies[typeId].behavior.beguile.chance,
+      (c, v) => { c.enemies[typeId].behavior.beguile.chance = v; }),
+    ...rangeItems(`${typeId}.beguileCount`, typeId, 'beguileCount', 'beguileCount',
+      (c) => c.enemies[typeId].behavior.beguile.count),
   ];
 }
 
@@ -179,6 +196,7 @@ const BEHAVIOR_ITEMS = Object.freeze({
       (c) => c.enemies[typeId].behavior.firstSingTurn, null, 'onAppear'),
     ...rangeItems(`${typeId}.singInterval`, typeId, 'singInterval', 'singTurns',
       (c) => c.enemies[typeId].behavior.singInterval, null, 'nextCharm'),
+    ...beguileItems(typeId, behavior),
   ],
 });
 

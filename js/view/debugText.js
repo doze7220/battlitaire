@@ -136,6 +136,9 @@ export const RULE_ITEM_TEXT = Object.freeze({
   firstSingMax: '最初の歌い出し 最大',
   singIntervalMin: '魅了の後のふつう 最小',
   singIntervalMax: '魅了の後のふつう 最大',
+  beguileChance: '魅了（小）の確率',
+  beguileCountMin: '魅了（小）の人数 最小',
+  beguileCountMax: '魅了（小）の人数 最大',
   splitPercent: '子スライムが生まれる割合',
   riseStar3: '★3 の上がる量',
   riseStar2: '★2 の上がる量',
@@ -258,6 +261,7 @@ export const INTENT_CHOICE_TEXT = Object.freeze({
   regrow: '全回復の準備',
   sing: '歌い出す',
   charm: '魅了',
+  beguile: 'ふつう＋魅了（小）',
 });
 
 /**

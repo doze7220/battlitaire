@@ -33,8 +33,10 @@ import {
   regrowAction,
   singAction,
   charmAction,
+  beguiledAction,
 } from './enemyActions.js';
 import { rollAmount } from './amountRoll.js';
+import { rollBeguileCount } from './enemyBeguile.js';
 
 /**
  * 決まりの種類ごとの、指定できる行動の表。
@@ -287,14 +289,17 @@ const INTENT_TABLE = Object.freeze({
   // 歌い出してから魅了（セイレーン）。`behaviors/lure.js` の `planNext` と移り方を書き写している（`lure.js` と2か所をそろえること）。
   // 「ふつう」は並びの数え方をそのまま残す（歌い出す・魅了の続きの中なら戦闘の始まりと同じ数え方で始め直す）。
   // 「歌い出す」の次は魅了（`follow: 'charm'`。次のターンの始めに魅了が起きる）。「魅了」は次に歌い出すまでの間隔を引き直す（乱数の順は 量 → 間隔）。
-  // 魅了を指定してもその場では束を放たない（敵についた量があれば予告の量になり、なければふつうの攻撃になる）
+  // 魅了を指定してもその場では束を放たない（敵についた量があれば予告の量になり、なければふつうの攻撃になる）。
+  // 「ふつう＋魅了（小）」（`behavior.beguile` があるときだけ）は「ふつう」と同じ状態で、行動に魅了（小）の人数を付ける（確率は引かない。乱数の順は 量 → 人数。
+  // 人数は `enemyBeguile.js` の `rollBeguileCount` で引く。`lure.js` の `planNext` のふつうの枝が確率に当たったときの行動と同じ形）。
   lure: Object.freeze({
-    ids: () => ['normal', 'sing', 'charm'],
+    ids: (behavior) => (behavior.beguile ? ['normal', 'beguile', 'sing', 'charm'] : ['normal', 'sing', 'charm']),
     plan: (behavior, id, random, unit, state) => {
-      if (id === 'normal') {
+      if (id === 'normal' || id === 'beguile') {
         const inSequence = (state?.follow ?? null) !== null;
+        const steady = steadyAttackAction(behavior, random, unit);
         return {
-          action: steadyAttackAction(behavior, random, unit),
+          action: id === 'beguile' ? beguiledAction(steady, rollBeguileCount(behavior.beguile, random)) : steady,
           state: { untilSing: inSequence ? null : (state?.untilSing ?? null), follow: null },
         };
       }
@@ -306,7 +311,10 @@ const INTENT_TABLE = Object.freeze({
       }
       throw new Error(`unknown intent id: ${id}`);
     },
-    chosen: (behavior, intent) => (intent.variant === 'sing' || intent.variant === 'charm' ? intent.variant : 'normal'),
+    chosen: (behavior, intent) => {
+      if (intent.variant === 'sing' || intent.variant === 'charm') return intent.variant;
+      return intent.beguile !== undefined ? 'beguile' : 'normal';
+    },
   }),
 });
 
@@ -340,7 +348,7 @@ export function intentChoiceIds(behavior, situation = null) {
  * @param {string} id 指定する行動の識別子
  * @param {() => number} random 0以上1未満を返す乱数の関数
  * @param {number} [unit] 1体のポイント（量の抽選の刻み。既定 1。1 では今と同じ値）
- * @param {object|null} [state] 今の決まりの状態（`confuse` の「攻撃と防御」・`hoard` の「防御を取る」「攻撃」・`soar`・`glare`・`lure` の「ふつう」・`multihead` の「噛みつき」「全回復の準備」だけが読む。ほかは無視する。既定 null）
+ * @param {object|null} [state] 今の決まりの状態（`confuse` の「攻撃と防御」・`hoard` の「防御を取る」「攻撃」・`soar`・`glare`・`lure` の「ふつう」「ふつう＋魅了（小）」・`multihead` の「噛みつき」「全回復の準備」だけが読む。ほかは無視する。既定 null）
  * @param {number|null} [heads] 今の首の数（`multihead` の「一斉攻撃」だけが読む。首を持たない敵・ほかの行動は無視する。既定 null）
  * @returns {{ action: import('./combatants.js').EnemyAction, state: object }} 行動と、決まりの状態
  * @throws {Error} 未知の種類、または表にない識別子のとき
