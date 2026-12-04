@@ -7,6 +7,8 @@
  * - 放った兵を減らす・形を変える仕組みは `RELEASE_ADJUSTS` に1行、ターンの頭に兵を戻す仕組みは `TURN_START_TROOPS` に1行。
  * - 放った兵を陣地（ゲージ・精鋭）に入れず敵につける仕組み（魅了）は、この表ではなく `js/rules/Game.js` の `releaseColumn` の `toEnemy` で足す。
  *   敵についた兵の数え方は `js/rules/enemyCharm.js` の `charmedTroopsOf`（`adjustRelease` の補正の後の値を数える）。
+ * - 攻防の頭に陣地の兵を奪う仕組み（魅了（小））は、この表ではなく `js/rules/enemyBattle.js` の `BATTLE_INPUTS` の行（例 `beguile`）で足す。
+ *   陣地のゲージ・精鋭は書き換えず、攻防の入力から引く。奪う兵の求め方は `js/rules/enemyBeguile.js`。
  */
 
 import { enemySpecOf } from './enemyTypes.js';

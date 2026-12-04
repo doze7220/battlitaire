@@ -29,8 +29,8 @@
  */
 
 /**
- * 攻防の前の写しの待つ弾から、弾の並び（ゲージ・何番目か・スート）を作る。待つ弾がなければ空の並び。
- * @param {Object<string, {count: number, suit: (string|null)}>|null} charmIdle 待つ弾の写し（`BattleSnapshot.charmIdle`）
+ * 時間割の待つ弾の写しから、弾の並び（ゲージ・何番目か・スート）を作る。待つ弾がなければ空の並び。
+ * @param {Object<string, {count: number, suit: (string|null)}>|null} charmIdle 待つ弾の写し（時間割の `idleOrbs`。`before.charmIdle` か `beguile.idle`）
  * @returns {CharmScatterSeed[]} 弾の並び（ゲージの順、同じゲージは何番目かの順）
  */
 export function createCharmScatterSeeds(charmIdle) {

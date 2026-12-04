@@ -49,7 +49,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {import('./siegeShow.js').SiegeBodyLook|null} siege 攻城兵器の見た目（兵器の HP の表示値・体の見た目・飛ぶ石。兵器がある攻防だけ。ない攻防は null。読むだけ。毎回同じ入れ物）
  * @property {number} castleHp 表示する城の HP
  * @property {number} enemyHp 表示する敵の HP
- * @property {{idle: Object<string, {count: number, suit: (string|null)}>|null, scatter: {idle: Object<string, {count: number, suit: (string|null)}>, orbs: import('./charmScatter.js').CharmScatterOrb[]}|null}|null} charm 魅了の待つ弾の見た目（散る段がなければ null。散る段の前の `idle` は攻防の前の待つ弾の写し（なければ null）。`idle` は散る段の開始の前だけ非 null（待つ弾の写し。位置は view が求める）。`scatter` は散る段の開始から非 null（`idle` は位置を求める元の写し、`orbs` は弾ごとの進み具合と透明度））
+ * @property {{idle: Object<string, {count: number, suit: (string|null)}>|null, scatter: {idle: Object<string, {count: number, suit: (string|null)}>, orbs: import('./charmScatter.js').CharmScatterOrb[]}|null}|null} charm 魅了の待つ弾の見た目（散る段がなければ null。`idle` は散る段の開始の前だけ非 null（攻防の前の待つ弾の写し。なければ null。位置は view が求める）。`scatter` は散る段の開始から非 null（`idle` は位置を求める元の写し、`orbs` は弾ごとの進み具合と透明度））
  * @property {import('../rules/combatants.js').EnemyAction} intent 予告の札に出す予告（魅了（小）で吸い込む弾が着いた後は、足した後の量 `after` に置き換えた予告。それ以外は `result.enemyAction` そのまま）
  * @property {import('./beguileShow.js').BeguileLook|null} beguile 魅了（小）の弾と「魅了！」の見た目（魅了（小）の段がなければ null。位置は view が求める）
  * @property {number} markScale 怒りマークの脈打ちの倍率（演出の時計から求める。ヒットストップの間は時計と一緒に止まる。1 で等倍）
