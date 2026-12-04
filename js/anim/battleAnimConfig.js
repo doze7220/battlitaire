@@ -1,6 +1,6 @@
 /**
  * 攻防の演出の設定（段・兵の動き・亡者が待つ場所へ歩く時間・弾かれて落ちる距離・燃える札・段取りの間・自動兵士と攻城兵器の現れ方・崩れ方・石像が解ける・消える兵の印・石像が現れる時間・視線で石になる・石の盾が砕ける時間・石の飛び方・敵の側の兵・打撃・ヒットマークの時間と大きさ、
- * 兵ごとの動きのずれ・攻撃の兵が当たる間隔、攻防のエフェクトの値・呼吸の深さと速さ・敵の絵の呼吸の深さと速さ、首の落ちる・伸びる・生える・首ごとの数字の時間と量、魅了の待つ弾が散る時間）を1か所に凍結して持つ。これらの数値は、ほかのファイルに書かない。
+ * 兵ごとの動きのずれ・攻撃の兵が当たる間隔、攻防のエフェクトの値・呼吸の深さと速さ・敵の絵の呼吸の深さと速さ、首の落ちる・伸びる・生える・首ごとの数字の時間と量、魅了の待つ弾が散る時間、魅了（小）の文字と弾の時間）を1か所に凍結して持つ。これらの数値は、ほかのファイルに書かない。
  */
 
 /**
@@ -105,6 +105,16 @@
  * @property {number} headLabelMs 首ごとの数字が出てから、浮き上がって消えるまでの時間（ms）。試遊で決め直す。
  * @property {number} headLabelRise 首ごとの数字が浮き上がる高さ（px）。試遊で決め直す。
  * @property {number} charmScatterMs 攻防の終わりに、敵の後ろで待っていた魅了の弾が散って消える段の長さ（ms）。試遊で決め直す。
+ * @property {number} beguileCallMs 魅了（小）の「魅了！」の文字が出てから消えるまでの時間（ms）。試遊で決め直す。
+ * @property {number} beguileCallPopMs 「魅了！」の文字がぽんと出る（大きさが戻る）時間（ms）。試遊で決め直す。
+ * @property {number} beguileCallFadeMs 「魅了！」の文字が終わりで薄くなる時間（ms）。試遊で決め直す。
+ * @property {number} beguileCallPopScale 「魅了！」の文字が出る瞬間の大きさの倍率（1 へ戻る）。試遊で決め直す。
+ * @property {number} beguileLaunchMs 段の始めから、奪われる兵が光の弾になって飛び立ち始めるまでの間（ms）。試遊で決め直す。
+ * @property {number} beguileStaggerMs 奪われる兵が1体ずつ飛び立つときの1体ごとの遅れ（ms）。試遊で決め直す。
+ * @property {number} beguileStaggerMaxMs 飛び立つ遅れの広がり全体の上限（ms）。試遊で決め直す。
+ * @property {number} beguileFlyMs 光の弾が敵へ飛ぶ時間（ms）。試遊で決め直す。
+ * @property {number} beguileAbsorbMs 敵へ吸い込まれる弾（剣・盾）が着いてから消えるまでの時間（ms）。試遊で決め直す。
+ * @property {number} beguileAfterMs 最後の弾が着いてから、魅了（小）の段が終わるまでの間（ms）。試遊で決め直す。
  */
 
 /**
@@ -211,4 +221,14 @@ export const BATTLE_ANIM = Object.freeze({
   headLabelMs: 700,
   headLabelRise: 24,
   charmScatterMs: 600,
+  beguileCallMs: 900,
+  beguileCallPopMs: 150,
+  beguileCallFadeMs: 250,
+  beguileCallPopScale: 1.4,
+  beguileLaunchMs: 250,
+  beguileStaggerMs: 80,
+  beguileStaggerMaxMs: 300,
+  beguileFlyMs: 450,
+  beguileAbsorbMs: 200,
+  beguileAfterMs: 250,
 });

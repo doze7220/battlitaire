@@ -30,6 +30,8 @@ import { isWoundedBody, splitPoints } from '../view/bodyPoints.js';
  * @property {number} shieldStart 攻防の前のシールドの数（＝防御の量。シールドを張らない体は 0。上限を越える分も数える）
  * @property {number} shieldsLeft シールドの残りの数（時間割の組み立て中に、剣が当たるたびに減る）
  * @property {number[]} shieldDrops 剣のポイントがシールドに当たった時刻（ms。当たった順）
+ * @property {import('../view/layout.js').Rect|null} shieldArea シールドの並べ先の矩形（`createEnemyBody` が入れる。群れ・シールドを張らない体は null。`addEnemyShields` が並べ直しに読む）
+ * @property {Array<{time: number, count: number}>} shieldAdds 魅了（小）で足したシールドの記録（足した時刻と数。足していなければ空。`shieldCountAt` が数字の増えを答える）
  */
 
 /**
@@ -85,6 +87,8 @@ const BODY_SETUPS = Object.freeze({
         shieldStart: 0,
         shieldsLeft: 0,
         shieldDrops: [],
+        shieldArea: null,
+        shieldAdds: [],
       },
       shieldArea: null,
     };
@@ -115,6 +119,8 @@ const BODY_SETUPS = Object.freeze({
         shieldStart: 0,
         shieldsLeft: 0,
         shieldDrops: [],
+        shieldArea: null,
+        shieldAdds: [],
       },
       shieldArea: scaledShieldArea(figure, scale),
     };
@@ -176,6 +182,7 @@ const BODY_HITS = Object.freeze({
 export function createEnemyBody(roster, battleLayout, typeId, hp, defense, maxHp, unit, parts = null) {
   const style = enemyBodyStyle(typeId);
   const { body, shieldArea } = BODY_SETUPS[style](roster, battleLayout, typeId, hp, maxHp, unit, parts);
+  body.shieldArea = shieldArea;
   if (shieldArea !== null && defense > 0) {
     body.shieldStart = defense;
     body.shieldsLeft = defense;
@@ -219,7 +226,37 @@ export function hitEnemyShield(body, roster, count, t) {
 }
 
 /**
- * シールドの残りの数を、時計の値で答える（攻防の前の数から、その時刻までに剣のポイントが当たった数を引く。シールドを張らない体は 0）。
+ * 魅了（小）で敵の防御が増えたとき、時刻 t にシールドを足す（足した後の数で並べ直す。動きは付けない）。
+ * まだ落ちていないシールドを時刻 t に「その場で消える」にし、`shieldsLeft + count` 個（`shieldMax` があれば上限まで）を `battleLayout.shieldRects` で
+ * 今のシールドの並べ先 `body.shieldArea` に並べ直して時刻 t に置く（並べ方・並べ順は `createEnemyBody` と同じ）。
+ * `shieldsLeft` に count を足し、`shieldAdds` に記録する。`shieldArea` が null（群れ・シールドを張らない体）・count が 0 以下なら何もしない。
+ * 足す数は呼ぶ側（`battleTimeline.js`）が出来事の値から渡し、ここでは決め直さない。同じ体へ複数回呼んでも並べ直せる。
+ * @param {EnemyBody} body 敵の体（`shieldsLeft`・`shieldAdds` を書き換える）
+ * @param {import('./troopRoster.js').TroopRoster} roster 名簿（その場で書き換える）
+ * @param {import('../view/layout.js').BattleLayout} battleLayout 最上段の配置
+ * @param {number} count 足す数（敵の防御に足す量）
+ * @param {number} t 足す時刻（ms）
+ * @returns {void}
+ */
+export function addEnemyShields(body, roster, battleLayout, count, t) {
+  if (body.shieldArea === null || count <= 0) return;
+  for (const unit of roster.ranked.shield ?? []) {
+    if (unit.end === null) setTroopEnd(unit, 'vanish', t, roster.layout.fallOutY);
+  }
+  body.shieldsLeft += count;
+  body.shieldAdds.push({ time: t, count });
+  const placed = body.shieldMax === null ? body.shieldsLeft : Math.min(body.shieldsLeft, body.shieldMax);
+  const points = battleLayout.shieldRects(placed, body.shieldArea).map((r) => ({
+    x: r.x + r.w / 2,
+    y: r.y + r.h,
+    size: r.w,
+  }));
+  points.sort((a, b) => a.x - b.x || a.y - b.y);
+  placeTroops(roster, 'shield', points, t);
+}
+
+/**
+ * シールドの残りの数を、時計の値で答える（攻防の前の数に、その時刻までに魅了（小）で足した数を足し、その時刻までに剣のポイントが当たった数を引く。シールドを張らない体は 0）。
  * @param {EnemyBody} body 敵の体
  * @param {number} clock 時計の値（ms）
  * @returns {number} シールドの残りの数
@@ -229,7 +266,11 @@ export function shieldCountAt(body, clock) {
   for (const time of body.shieldDrops) {
     if (time <= clock) gone += 1;
   }
-  return body.shieldStart - gone;
+  let added = 0;
+  for (const add of body.shieldAdds) {
+    if (add.time <= clock) added += add.count;
+  }
+  return body.shieldStart + added - gone;
 }
 
 /**
