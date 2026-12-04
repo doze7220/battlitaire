@@ -7,7 +7,7 @@
  * 足すときに書き足す所（中断データの項目）:
  * - 状態が増えたときは、`js/rules/suspendData.js` の `FIELDS` に1行（`check` は形だけを見て、設定の数値と比べない）。
  * - 形が変わるので、`js/rules/suspendData.js` の `SUSPEND_VERSION` を上げる。
- * - 既にある項目の中身が増えたときは、`FIELDS.enemy.check` に形の確かめを1つ足す（例 `isStoneShape`・`isIntentHeadsShape`・`isCharmShape`。確かめはその仕組みのモジュールに書いて import する）。
+ * - 既にある項目の中身が増えたときは、`FIELDS.enemy.check` に形の確かめを1つ足す（例 `isStoneShape`・`isIntentHeadsShape`・`isCharmShape`・`isIntentBeguileShape`。確かめはその仕組みのモジュールに書いて import する）。
  */
 
 import { RULES } from './config.js';
@@ -25,6 +25,7 @@ import { isSiegeShape } from './enemySiege.js';
 import { isStoneShape } from './enemyStone.js';
 import { isIntentHeadsShape } from './enemyHeads.js';
 import { isCharmShape } from './enemyCharm.js';
+import { isIntentBeguileShape } from './enemyBeguile.js';
 import { isGameStats } from './gameStats.js';
 import { isBattleRecord } from './battleRecord.js';
 import { isUpgradeState } from './upgrades.js';
@@ -48,9 +49,10 @@ import { handSizeOf } from './upgradeBoosts.js';
  * 14: 敵の石像 `stone`（石像・残りの消える数・解けるまでのターン）と予告の `petrify`（石化の視線）を足したとき 13 から上げた。
  * 15: 予告の首ごとの量 `bites`（`baseAmount`・`amount`）と全回復までの準備の残り `regenIn` を足したとき 14 から上げた。
  * 16: 敵の魅了で敵についた兵 `charm` と予告の `charmed` を足したとき 15 から上げた。
+ * 17: 予告の魅了（小）の人数 `beguile` を足したとき 16 から上げた。
  * @type {number}
  */
-export const SUSPEND_VERSION = 16;
+export const SUSPEND_VERSION = 17;
 
 /**
  * 中断データ（ターンの始まり、または3択の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
@@ -73,7 +75,7 @@ export const SUSPEND_VERSION = 16;
  * @property {number} battleActionBonus この戦闘の間、毎ターン足す行動の数（3択の段階では 0）
  * @property {Object<string, number>} gauges ゲージの識別子 → 値
  * @property {{ hp: number, maxHp: number }} castle 城
- * @property {{ typeId: string, hp: number, maxHp: number, parts: import('./enemyParts.js').EnemyParts|null, minions: number, defenseStock: number, charm: import('./enemyCharm.js').CharmTroops|null, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, intent: import('./combatants.js').EnemyIntent, behaviorState: object }} enemy 敵（名前は設定から引くので持たない。`parts` は親子の敵だけ値を持ち、合計が `hp`。`minions` は待っている子（スライムの子スライム・亡者）の数で、子を持たない敵は 0。`defenseStock` は持ち越した防御（溜め）で、持ち越さない敵は 0。`charm` は魅了のターンに敵についた兵の人数（ゲージごと。魅了のターンの段取りの段階だけ値を持ち、攻防の後・魅了のない敵・ターンは null。スートは保存せず `splitCharm` が設定から添える）。`siege` は攻城兵器の状態（兵器の HP・最大 HP・威力の元・撃つまでのターン・このターンに出たか、次の兵器までのターン）で、兵器を持たない敵は null。`stone` は石像（種類ごとの兵・消える数・解けるまでのターン）で、石化しない敵と石像がない間は null）
+ * @property {{ typeId: string, hp: number, maxHp: number, parts: import('./enemyParts.js').EnemyParts|null, minions: number, defenseStock: number, charm: import('./enemyCharm.js').CharmTroops|null, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, intent: import('./combatants.js').EnemyIntent, behaviorState: object }} enemy 敵（予告 `intent` の `beguile` は魅了（小）が起きるターンの奪う人数（1 以上の整数）で、起きないターンはキーなし。名前は設定から引くので持たない。`parts` は親子の敵だけ値を持ち、合計が `hp`。`minions` は待っている子（スライムの子スライム・亡者）の数で、子を持たない敵は 0。`defenseStock` は持ち越した防御（溜め）で、持ち越さない敵は 0。`charm` は魅了のターンに敵についた兵の人数（ゲージごと。魅了のターンの段取りの段階だけ値を持ち、攻防の後・魅了のない敵・ターンは null。スートは保存せず `splitCharm` が設定から添える）。`siege` は攻城兵器の状態（兵器の HP・最大 HP・威力の元・撃つまでのターン・このターンに出たか、次の兵器までのターン）で、兵器を持たない敵は null。`stone` は石像（種類ごとの兵・消える数・解けるまでのターン）で、石化しない敵と石像がない間は null）
  * @property {import('./gameStats.js').GameStats} stats 結果の記録（倒した数・総ターン数・スコア・項目ごとの合計と回数・倒した敵の並び・最大の一撃・一番長いコンボ）
  * @property {import('./battleRecord.js').BattleRecord} battleRecord 今の敵との戦闘の記録（使ったターン数・城が被害を受けたか・一番長い区切りの枚数。3択の段階では倒した敵の記録）
  * @property {import('./upgrades.js').UpgradeState} upgrades 取った強化
@@ -136,7 +138,7 @@ const INTENT_KINDS = Object.freeze(['attack', 'windup', 'guard']);
  * 予告の形が正しいか。
  * @param {unknown} value 調べる値
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定（印の列の範囲の確かめに列の数を使う）
- * @returns {boolean} `kind` が 'attack'・'windup'・'guard'、`amount`・`baseAmount`・`defense` が 0 以上の整数、`variant` は無いか文字列、`burn` は無いか 0 ≤ min ≤ max の整数、`minions` は無いか 0 以上の整数、`mark` は無いか列の印の形（`isColumnMarkShape`）、`spendStock` は無いか `true`、`strikeOrder` は無いか当たる順の形（`isStrikeOrderShape`。空でない・知っているゲージの文字・重なりなし）、`evade` は無いか `true`、`petrify` は無いか `true`、`charmed` は無いか `true` なら true（予告の `bites`・`regenIn` は敵の種類が要るので、`FIELDS.enemy.check` が `isIntentHeadsShape` で確かめる）
+ * @returns {boolean} `kind` が 'attack'・'windup'・'guard'、`amount`・`baseAmount`・`defense` が 0 以上の整数、`variant` は無いか文字列、`burn` は無いか 0 ≤ min ≤ max の整数、`minions` は無いか 0 以上の整数、`mark` は無いか列の印の形（`isColumnMarkShape`）、`spendStock` は無いか `true`、`strikeOrder` は無いか当たる順の形（`isStrikeOrderShape`。空でない・知っているゲージの文字・重なりなし）、`evade` は無いか `true`、`petrify` は無いか `true`、`charmed` は無いか `true` なら true（予告の `bites`・`regenIn` は敵の種類が要るので、`FIELDS.enemy.check` が `isIntentHeadsShape` で確かめる。`beguile` も敵の種類が要るので `isIntentBeguileShape` で確かめる）
  */
 function isIntentShape(value, config) {
   if (!isPlain(value)) return false;
@@ -305,6 +307,7 @@ const FIELDS = Object.freeze({
       isSiegeShape(enemySpecOf(config, value.typeId), value.siege) &&
       isStoneShape(enemySpecOf(config, value.typeId), value.stone, config) &&
       isIntentHeadsShape(enemySpecOf(config, value.typeId), value.intent) &&
+      isIntentBeguileShape(enemySpecOf(config, value.typeId), value.intent) &&
       isBehaviorState(enemySpecOf(config, value.typeId).behavior, value.behaviorState),
     load: (game, value) => {
       const v = structuredClone(/** @type {any} */ (value));
