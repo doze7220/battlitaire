@@ -1,7 +1,7 @@
 /**
  * 責務: 敵の行動（EnemyAction。攻撃・振りかぶり・防御だけと、その中の種類・印の求め・溜めを移す印）を作る小さな関数。
  * 行動の決まり・DEBUG の次の行動の指定から使う。渡された乱数だけを使う純粋な関数（ルール層）。
- * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
+ * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`regenIn`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
  */
 
 import { CONFUSE_MARK } from './columnMarks.js';
@@ -251,4 +251,55 @@ export function glintAction(behavior, random, unit = 1) {
  */
 export function gazeAction() {
   return { kind: 'windup', amount: 0, variant: 'gaze', petrify: true };
+}
+
+/**
+ * 「噛みつき」（首1本の攻撃。ヒュドラ）の行動を作る。量の抽選で `random()` を1回呼ぶ。
+ * `bites` は首ごとの加算前の量の配列（長さ 1）。噛む先は攻防と予告の札が `enemyHeads.js` の `biteTargetsOf` で決める。
+ * @param {{ biteRange: { min: number, max: number } }} behavior 行動の決まりの設定
+ * @param {() => number} random 0以上1未満を返す乱数の関数
+ * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1）
+ * @returns {import('./combatants.js').EnemyAction} 新しい行動
+ */
+export function biteAction(behavior, random, unit = 1) {
+  const amount = rollAmount(behavior.biteRange, random, unit);
+  return { kind: 'attack', amount, variant: 'bite', bites: [amount] };
+}
+
+/**
+ * 「構え」（一斉攻撃の前の隙の振りかぶり。ヒュドラ）の行動を作る（乱数は呼ばない）。
+ * @returns {import('./combatants.js').EnemyAction} 新しい行動
+ */
+export function braceAction() {
+  return { kind: 'windup', amount: 0, variant: 'brace' };
+}
+
+/**
+ * 「一斉攻撃」（今の首が全部、首ごとに噛む。ヒュドラ）の行動を作る。
+ * 首ごとの量の抽選で `random()` を、首 0 から順に `heads` 回呼ぶ（合計 `heads` 回）。
+ * `amount` は首ごとの量の合計、`bites` は首の番号の順の加算前の量の配列（長さ `heads`）。
+ * @param {{ volleyRange: { min: number, max: number } }} behavior 行動の決まりの設定
+ * @param {() => number} random 0以上1未満を返す乱数の関数
+ * @param {number} unit 1体のポイント（量はこの倍数）
+ * @param {number} heads 今の首の数（1 以上の整数。そうでなければ Error）
+ * @returns {import('./combatants.js').EnemyAction} 新しい行動
+ */
+export function volleyAction(behavior, random, unit, heads) {
+  if (!Number.isInteger(heads) || heads < 1) throw new Error(`volleyAction: heads must be an integer >= 1 (got ${heads})`);
+  const bites = [];
+  for (let i = 0; i < heads; i += 1) bites.push(rollAmount(behavior.volleyRange, random, unit));
+  return { kind: 'attack', amount: bites.reduce((sum, value) => sum + value, 0), variant: 'volley', bites };
+}
+
+/**
+ * 「全回復の準備」（攻撃せず必ず防御する。ヒュドラ）の行動を作る。防御の量（加算の前）の抽選で `random()` を1回呼ぶ。
+ * `regenIn` は、この準備の攻防の後に全回復するまでの攻防の回数（1 ならこの攻防の終わりに全回復）。
+ * @param {{ prepGuardRange: { min: number, max: number } }} behavior 行動の決まりの設定
+ * @param {() => number} random 0以上1未満を返す乱数の関数
+ * @param {number} unit 1体のポイント（量はこの倍数）
+ * @param {number} regenIn 全回復までの攻防の回数（1 以上の整数）
+ * @returns {import('./combatants.js').EnemyAction} 新しい行動
+ */
+export function regrowAction(behavior, random, unit, regenIn) {
+  return { kind: 'guard', amount: 0, guard: rollAmount(behavior.prepGuardRange, random, unit), variant: 'regrow', regenIn };
 }

@@ -16,6 +16,10 @@ import { unitPointsOf, floorToUnit } from './unitPoints.js';
  * 持たないときは、隙の行動は乱数を呼ばず防御 0、敵の設定に `defense` がなければ乱数を呼ばず防御 0、
  * それ以外は `rollDefense`（必ず2回）で、張れば量に防御の加算を足し、張らなければ 0。これが defense（激昂の倍率はかけない）。
  * 攻撃・防御に足す加算は、敵の1体のポイント（`unitPoints`）の倍数に切り捨てる（1 では今と同じ値）。倍率は乱数を使わない。
+ * 行動が首ごとの量 `bites`（加算前の配列）を持つときは、首ごとに「量＋攻撃の加算」（baseAmount）と激昂の倍率をかけた量（amount）を求め、
+ * 予告の `bites` を `[{ baseAmount, amount }, …]` にし、予告の `baseAmount`・`amount` はその合計にする（首ごとに丸めてから合計し、合計に倍率はかけない）。
+ * 例（量 6・5・7、加算 2、激昂 120%）: `bites` は `{8, 9}`・`{7, 8}`・`{9, 10}`、amount 27、baseAmount 24。攻防・予告の札が使う首ごとの量は `bites[i].amount` だけ。
+ * 持たない行動は今のまま（キーも増えない）。`bites` は子・亡者・石化・石の盾・防御の持ち越しと組み合わせない。
  * @param {{ unitPoints?: number, behavior: { type: string }, defense?: { chance: number, range: { min: number, max: number } } }} spec 敵の種類の設定
  * @param {import('./combatants.js').EnemyAction} action 行動の決まりが決めた行動（量は加算の前）
  * @param {import('./stageBonus.js').StageBonus} bonus ステージの加算量
@@ -35,12 +39,33 @@ export function createIntent(spec, action, bonus, battleTurn, rage, random) {
     const rolled = rollDefense(spec.defense, random, unit);
     defense = rolled === null ? 0 : rolled + defenseBonus;
   }
+  const percent = rageStatusOf(rage, battleTurn).percent;
+  if (action.bites !== undefined) {
+    const attackBonus = floorToUnit(bonus.attack, unit);
+    const bites = action.bites.map((value) => {
+      const biteBase = value + attackBonus;
+      return { baseAmount: biteBase, amount: ragedAmount(biteBase, percent, unit) };
+    });
+    return { ...rest, bites, ...sumBites(bites), defense };
+  }
   const baseAmount = action.kind === 'attack' ? action.amount + floorToUnit(bonus.attack, unit) : action.amount;
   return {
     ...rest,
-    amount: ragedAmount(baseAmount, rageStatusOf(rage, battleTurn).percent, unit),
+    amount: ragedAmount(baseAmount, percent, unit),
     baseAmount,
     defense,
+  };
+}
+
+/**
+ * 首ごとの量（`{ baseAmount, amount }` の配列）の合計を求める。
+ * @param {ReadonlyArray<{ baseAmount: number, amount: number }>} bites 首ごとの量
+ * @returns {{ baseAmount: number, amount: number }} それぞれの合計
+ */
+function sumBites(bites) {
+  return {
+    baseAmount: bites.reduce((sum, bite) => sum + bite.baseAmount, 0),
+    amount: bites.reduce((sum, bite) => sum + bite.amount, 0),
   };
 }
 
@@ -49,6 +74,7 @@ export function createIntent(spec, action, bonus, battleTurn, rage, random) {
  * 攻撃に移した溜め（`stockSpentOf`。体当たり）は baseAmount に足してから倍率をかける（威力全体に倍率。持たない敵は 0 で baseAmount だけ）。
  * baseAmount・stock.spent・ターン・rage だけから amount を決めるので、何度通しても同じ結果になる。
  * 例（攻撃 4・溜め 5・1体のポイント 1）: 15 ターン目まで 9、16 ターン目 10、17 ターン目 12。
+ * 予告が首ごとの量 `bites` を持つときは、首ごとに `baseAmount` から `amount` を求め直して合計する（溜めは足さない。合計に倍率をかけない）。持たない予告は上のとおり。
  * @param {{ unitPoints?: number }} spec 敵の種類の設定
  * @param {import('./combatants.js').EnemyIntent} intent 今の予告
  * @param {number} battleTurn 戦闘のターン数（1 から）
@@ -56,6 +82,15 @@ export function createIntent(spec, action, bonus, battleTurn, rage, random) {
  * @returns {import('./combatants.js').EnemyIntent} 新しい予告
  */
 export function refreshIntent(spec, intent, battleTurn, rage) {
+  if (intent.bites !== undefined) {
+    const percent = rageStatusOf(rage, battleTurn).percent;
+    const unit = unitPointsOf(spec);
+    const bites = intent.bites.map((bite) => ({
+      baseAmount: bite.baseAmount,
+      amount: ragedAmount(bite.baseAmount, percent, unit),
+    }));
+    return { ...intent, bites, ...sumBites(bites) };
+  }
   return {
     ...intent,
     amount: ragedAmount(
