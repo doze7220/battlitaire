@@ -27,6 +27,10 @@ import {
   landedAction,
   glintAction,
   gazeAction,
+  biteAction,
+  braceAction,
+  volleyAction,
+  regrowAction,
 } from './enemyActions.js';
 import { rollAmount } from './amountRoll.js';
 
@@ -37,7 +41,7 @@ import { rollAmount } from './amountRoll.js';
  * - `chosen`: 今の予告に当たる識別子（当たるものがなければ null）
  * @type {Readonly<Object<string, {
  *   ids: (behavior: any, situation: string|null) => string[],
- *   plan: (behavior: any, id: string, random: () => number, unit: number, state: object|null) => { action: import('./combatants.js').EnemyAction, state: object },
+ *   plan: (behavior: any, id: string, random: () => number, unit: number, state: object|null, heads: number|null) => { action: import('./combatants.js').EnemyAction, state: object },
  *   chosen: (behavior: any, intent: import('./combatants.js').EnemyAction) => string|null
  * }>>}
  */
@@ -243,6 +247,41 @@ const INTENT_TABLE = Object.freeze({
     },
     chosen: (behavior, intent) => (intent.variant === 'glint' || intent.variant === 'gaze' ? intent.variant : 'normal'),
   }),
+  // 噛みつき・構え・一斉攻撃・全回復の準備（ヒュドラ）。「噛みつき」は並びの数え方をそのまま残す（構えの次・準備の途中なら戦闘の始まりと同じ数え方で始め直す）。
+  // 「構え」の次は一斉攻撃（`follow: 'volley'`）。「一斉攻撃」は今の首の数（`heads`）だけ首ごとに量を引き、続けて次の構えまでの間隔を引き直す（乱数の順は 首ごとの量 → 間隔）。
+  // 「全回復の準備」は準備の1ターン目（`regenIn` は準備のターン数。状態は `multihead` の手順どおり。1ターンの準備なら間隔を引き直す）
+  multihead: Object.freeze({
+    ids: () => ['bite', 'brace', 'volley', 'regrow'],
+    plan: (behavior, id, random, unit, state, heads) => {
+      if (id === 'bite') {
+        const inSequence = (state?.follow ?? null) !== null || (state?.regenLeft ?? 0) > 0;
+        return {
+          action: biteAction(behavior, random, unit),
+          state: { untilBrace: inSequence ? null : (state?.untilBrace ?? null), follow: null, regenLeft: 0 },
+        };
+      }
+      if (id === 'brace') return { action: braceAction(), state: { untilBrace: 0, follow: 'volley', regenLeft: 0 } };
+      if (id === 'volley') {
+        const action = volleyAction(behavior, random, unit, heads);
+        const interval = rollAmount(behavior.braceInterval, random);
+        return { action, state: { untilBrace: interval + 1, follow: null, regenLeft: 0 } };
+      }
+      if (id === 'regrow') {
+        const regenIn = behavior.regenTurns;
+        const action = regrowAction(behavior, random, unit, regenIn);
+        if (regenIn === 1) {
+          const interval = rollAmount(behavior.braceInterval, random);
+          return { action, state: { untilBrace: interval + 1, follow: null, regenLeft: 0 } };
+        }
+        return { action, state: { untilBrace: state?.untilBrace ?? null, follow: null, regenLeft: regenIn - 1 } };
+      }
+      throw new Error(`unknown intent id: ${id}`);
+    },
+    chosen: (behavior, intent) =>
+      intent.variant === 'bite' || intent.variant === 'brace' || intent.variant === 'volley' || intent.variant === 'regrow'
+        ? intent.variant
+        : null,
+  }),
 });
 
 /**
@@ -275,12 +314,13 @@ export function intentChoiceIds(behavior, situation = null) {
  * @param {string} id 指定する行動の識別子
  * @param {() => number} random 0以上1未満を返す乱数の関数
  * @param {number} [unit] 1体のポイント（量の抽選の刻み。既定 1。1 では今と同じ値）
- * @param {object|null} [state] 今の決まりの状態（`confuse` の「攻撃と防御」・`hoard` の「防御を取る」「攻撃」・`soar`・`glare` の「ふつう」だけが読む。ほかは無視する。既定 null）
+ * @param {object|null} [state] 今の決まりの状態（`confuse` の「攻撃と防御」・`hoard` の「防御を取る」「攻撃」・`soar`・`glare` の「ふつう」・`multihead` の「噛みつき」「全回復の準備」だけが読む。ほかは無視する。既定 null）
+ * @param {number|null} [heads] 今の首の数（`multihead` の「一斉攻撃」だけが読む。首を持たない敵・ほかの行動は無視する。既定 null）
  * @returns {{ action: import('./combatants.js').EnemyAction, state: object }} 行動と、決まりの状態
  * @throws {Error} 未知の種類、または表にない識別子のとき
  */
-export function planChosenIntent(behavior, id, random, unit = 1, state = null) {
-  return lookupIntent(behavior).plan(behavior, id, random, unit, state);
+export function planChosenIntent(behavior, id, random, unit = 1, state = null, heads = null) {
+  return lookupIntent(behavior).plan(behavior, id, random, unit, state, heads);
 }
 
 /**
