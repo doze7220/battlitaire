@@ -592,6 +592,19 @@ export const RULES = Object.freeze({
         regenTurns: 2,
       }),
     }),
+    /** セイレーン: 行動の決まり `lure`（ふつう → 歌い出す（いちばん長い束の列に ♫） → 魅了（♫ の列の束が敵につく））。ふつうのターンの防御は `defense`。 */
+    siren: Object.freeze({
+      name: 'セイレーン',
+      star: 3,
+      maxHp: 84,
+      defense: Object.freeze({ chance: 0.75, range: Object.freeze({ min: 2, max: 5 }) }),
+      behavior: Object.freeze({
+        type: 'lure',
+        attackRange: Object.freeze({ min: 5, max: 7 }),
+        firstSingTurn: Object.freeze({ min: 2, max: 3 }),
+        singInterval: Object.freeze({ min: 2, max: 3 }),
+      }),
+    }),
   }),
   stageStars: Object.freeze({
     base: 1,
