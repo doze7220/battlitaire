@@ -71,6 +71,7 @@ export function enemyIntentOf(game, action) {
  * いまの敵の次の行動を行動の決まりで決め（決まりの種類ごとの使い方は `enemyBehaviors.js`、防御は `enemyDefense.js`）、予告を作り、
  * 表 `TURN_ADVANCES` の仕組みの数えを進める。`game` は書き換えず、`game.enemy` に入れる値を返す。
  * 予告を決めるときの局面で行動が決まり、攻防で局面が変わると次のターンの予告から新しい局面の行動になる。
+ * 行動の決まりへは今の首の数（`game.enemyHeads()?.count`。首を持たない敵は null。`multihead` だけが読む）も渡す。
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
  * @returns {EnemyTurnStart} `game.enemy` に入れる `intent`・`behaviorState`・`siege`
  */
@@ -82,6 +83,7 @@ export function planEnemyTurn(game) {
     game.random,
     game.enemyUnitPoints(),
     enemySituationOf(game.enemy.parts),
+    game.enemyHeads()?.count ?? null,
   );
   const start = { intent: enemyIntentOf(game, action), behaviorState: state };
   for (const row of TURN_ADVANCES) start[row.key] = row.advance(game, spec);
