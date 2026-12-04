@@ -1,6 +1,6 @@
 /**
- * 責務: 首を持つ敵の、首の数・噛む先・噛みつきの首ごとへの割り振りと城の分・全回復の量の計算（ルール層。`js/rules/` の中だけ import する）。
- * 首を持たない敵（`spec.heads` がない）では `null`・0 を返すだけで何もしない。画面・演出は値を読むだけで、ここで決めた式を書き写さない。
+ * 責務: 首を持つ敵の、首の数・噛む先・噛みつきの首ごとへの割り振りと城の分・全回復の量の計算と、中断データの予告の首の項目の形の確かめ（ルール層。`js/rules/` の中だけ import する）。
+ * 首を持たない敵（`spec.heads` がない）では `null`・0 を返す（形の確かめは、`bites`・`regenIn` がないときだけ通す）だけで何もしない。画面・演出は値を読むだけで、ここで決めた式を書き写さない。
  */
 
 import { STRIKE_GAUGES, absorbStrike } from './enemyStrike.js';
@@ -156,4 +156,28 @@ export function regenAmountOf(regen, hp, maxHp) {
  */
 export function isRegenerating(intent) {
   return intent?.regenIn === 1;
+}
+
+/**
+ * 中断データの予告の `bites`・`regenIn` の形が正しいか（どんな値でも例外を投げない。設定の数値とは比べない）。`suspendData.js` が呼ぶ。
+ * - 首を持たない敵（`spec.heads` がない）: `bites`・`regenIn` がどちらも `undefined` のときだけ通す。
+ * - 首を持つ敵: `bites` は `undefined` か、長さ 1〜`aims.length` の配列。要素は `baseAmount`・`amount` ちょうどこの 2 つのキーで、どちらも 0 以上の整数のオブジェクト（null・配列でない）。
+ *   `regenIn` は `undefined` か 1 以上の整数。
+ * @param {{ heads?: { aims: readonly string[] } }} spec 敵の種類の設定
+ * @param {unknown} intent 中断データの敵の予告（形は `suspendData.js` が先に確かめる）
+ * @returns {boolean} 形が合えば true
+ */
+export function isIntentHeadsShape(spec, intent) {
+  if (typeof intent !== 'object' || intent === null || Array.isArray(intent)) return false;
+  const { bites, regenIn } = /** @type {{ bites?: unknown, regenIn?: unknown }} */ (intent);
+  if (!spec.heads) return bites === undefined && regenIn === undefined;
+  if (regenIn !== undefined && !(Number.isInteger(regenIn) && /** @type {number} */ (regenIn) >= 1)) return false;
+  if (bites === undefined) return true;
+  if (!Array.isArray(bites) || bites.length < 1 || bites.length > spec.heads.aims.length) return false;
+  return bites.every((bite) => {
+    if (typeof bite !== 'object' || bite === null || Array.isArray(bite)) return false;
+    const keys = Object.keys(bite);
+    if (keys.length !== 2 || !Object.hasOwn(bite, 'baseAmount') || !Object.hasOwn(bite, 'amount')) return false;
+    return Number.isInteger(bite.baseAmount) && bite.baseAmount >= 0 && Number.isInteger(bite.amount) && bite.amount >= 0;
+  });
 }

@@ -22,6 +22,7 @@ import { isEnemyMinionsShape } from './enemySplit.js';
 import { isEnemyStockShape } from './enemyStock.js';
 import { isSiegeShape } from './enemySiege.js';
 import { isStoneShape } from './enemyStone.js';
+import { isIntentHeadsShape } from './enemyHeads.js';
 import { isGameStats } from './gameStats.js';
 import { isBattleRecord } from './battleRecord.js';
 import { isUpgradeState } from './upgrades.js';
@@ -43,9 +44,10 @@ import { handSizeOf } from './upgradeBoosts.js';
  * 12: 敵の攻城兵器の状態 `siege`（兵器の HP・最大 HP・威力の元・撃つまでのターン・このターンに出たか、次の兵器までのターン）を足したとき 11 から上げた。
  * 13: 予告に当たる順 `strikeOrder` と空振り `evade` を足したとき 12 から上げた。
  * 14: 敵の石像 `stone`（石像・残りの消える数・解けるまでのターン）と予告の `petrify`（石化の視線）を足したとき 13 から上げた。
+ * 15: 予告の首ごとの量 `bites`（`baseAmount`・`amount`）と全回復までの準備の残り `regenIn` を足したとき 14 から上げた。
  * @type {number}
  */
-export const SUSPEND_VERSION = 14;
+export const SUSPEND_VERSION = 15;
 
 /**
  * 中断データ（ターンの始まり、または3択の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
@@ -131,7 +133,7 @@ const INTENT_KINDS = Object.freeze(['attack', 'windup', 'guard']);
  * 予告の形が正しいか。
  * @param {unknown} value 調べる値
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定（印の列の範囲の確かめに列の数を使う）
- * @returns {boolean} `kind` が 'attack'・'windup'・'guard'、`amount`・`baseAmount`・`defense` が 0 以上の整数、`variant` は無いか文字列、`burn` は無いか 0 ≤ min ≤ max の整数、`minions` は無いか 0 以上の整数、`mark` は無いか列の印の形（`isColumnMarkShape`）、`spendStock` は無いか `true`、`strikeOrder` は無いか当たる順の形（`isStrikeOrderShape`。空でない・知っているゲージの文字・重なりなし）、`evade` は無いか `true`、`petrify` は無いか `true` なら true
+ * @returns {boolean} `kind` が 'attack'・'windup'・'guard'、`amount`・`baseAmount`・`defense` が 0 以上の整数、`variant` は無いか文字列、`burn` は無いか 0 ≤ min ≤ max の整数、`minions` は無いか 0 以上の整数、`mark` は無いか列の印の形（`isColumnMarkShape`）、`spendStock` は無いか `true`、`strikeOrder` は無いか当たる順の形（`isStrikeOrderShape`。空でない・知っているゲージの文字・重なりなし）、`evade` は無いか `true`、`petrify` は無いか `true` なら true（予告の `bites`・`regenIn` は敵の種類が要るので、`FIELDS.enemy.check` が `isIntentHeadsShape` で確かめる）
  */
 function isIntentShape(value, config) {
   if (!isPlain(value)) return false;
@@ -296,6 +298,7 @@ const FIELDS = Object.freeze({
       isEnemyStockShape(enemySpecOf(config, value.typeId), value.defenseStock, value.intent) &&
       isSiegeShape(enemySpecOf(config, value.typeId), value.siege) &&
       isStoneShape(enemySpecOf(config, value.typeId), value.stone, config) &&
+      isIntentHeadsShape(enemySpecOf(config, value.typeId), value.intent) &&
       isBehaviorState(enemySpecOf(config, value.typeId).behavior, value.behaviorState),
     load: (game, value) => {
       const v = structuredClone(/** @type {any} */ (value));
