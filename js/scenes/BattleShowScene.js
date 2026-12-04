@@ -30,6 +30,7 @@ import { drawActionGaugeLabel } from '../view/actionGaugeView.js';
  * @property {{attack: number, defense: number, heal: number}} waiting 段取りの間に陣地で待っていた兵の数（時間割へ引き継ぐ）
  * @property {{attack: number, defense: number, heal: number}} [waitingAuto] 待っていた兵のうち自動兵士の印のある数（時間割へ引き継ぐ。見た目だけ。省略は 0・0・0）
  * @property {{attack: Array<{index: number, points: number}>, defense: Array<{index: number, points: number}>, heal: Array<{index: number, points: number}>}} [waitingElites] 待っていた精鋭（番号と1体のポイント。時間割へ引き継ぐ。省略は空の並び3つ）
+ * @property {((next: import('../rules/Game.js').NextPhaseResult) => void)|null} [onNextPhase] 次のフェーズへ進めて保存した後・この演出のシーンを外す前に呼ぶ関数（盤面のシーンが `next.charm` の魅了の演出を準備するために使う。省略は null＝呼ばない）
  */
 
 /** 攻防の出来事を最上段の兵の動きで見せ、終わったら次のフェーズへ進む／3択・結果の画面を積むシーン（盤面のシーンの上に積む） */
@@ -37,7 +38,7 @@ export class BattleShowScene extends Scene {
   /**
    * @param {BattleShowOptions} options オプション
    */
-  constructor({ layer, game, layout, before, result, createResult, createUpgradeChoice, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] } }) {
+  constructor({ layer, game, layout, before, result, createResult, createUpgradeChoice, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] }, onNextPhase = null }) {
     super();
     /** @type {string} 描くレイヤー名 */
     this.layer = layer;
@@ -59,6 +60,8 @@ export class BattleShowScene extends Scene {
     this.waitingAuto = waitingAuto;
     /** @type {{attack: Array<{index: number, points: number}>, defense: Array<{index: number, points: number}>, heal: Array<{index: number, points: number}>}} 待っていた精鋭（番号と1体のポイント） */
     this.waitingElites = waitingElites;
+    /** @type {((next: import('../rules/Game.js').NextPhaseResult) => void)|null} 次のフェーズへ進めて保存した後に呼ぶ関数（呼ばないなら null） */
+    this.onNextPhase = onNextPhase;
     /** @type {BattleDirector|null} 演出全体の管理（init で作る） */
     this.director = null;
     /** @type {DefeatTally|null} 敵を倒したときの内訳が順に出る動き（敵を倒したときだけ init で作る） */
@@ -111,12 +114,13 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 敵が生きているときの自動の道。次のフェーズへ進め、新しいターンの始まりを中断データとして保存してから、この演出のシーンを外して盤面へ戻る（デバッグでは保存されない）。
+   * 敵が生きているときの自動の道。次のフェーズへ進め、新しいターンの始まりを中断データとして保存してから、`onNextPhase`（あれば、進めた結果を渡す。盤面が魅了の演出を準備する）を呼び、この演出のシーンを外して盤面へ戻る（デバッグでは保存されない）。
    * @returns {void}
    */
   goToNextPhase() {
-    this.game.startNextPhase();
+    const next = this.game.startNextPhase();
     saveSuspend(this.game);
+    if (this.onNextPhase !== null && next !== null) this.onNextPhase(next);
     Engine.popScene();
   }
 
