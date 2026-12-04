@@ -38,6 +38,7 @@ export const BATTLE_CUE_SE = Object.freeze({
   siegeHit: 'enemyHit',
   siegeFire: 'giantAttack',
   petrify: 'dragonBreath',
+  beguile: 'release',
 });
 
 /**

@@ -1,7 +1,7 @@
 /**
  * 責務: 攻防の演出中の最上段の描画の取りまとめ（揺らして段の中で切り抜く戦闘の段（倒れる絵・兵を渡す）・ヒットマーク・エフェクト、段の暗さと光、
  * 攻城兵器の石・溜めを持つ敵のシールドの残りの数の数字・人数の表示（石像の人数つき）・最上部の HP・敵の名前・「激昂」・TURN・金貨のゲージ・敵を倒したときの案内（「倒した！」・内訳・合計・出そろった後のタップの案内））。
- * 敵の左上の怒りマークは渡された種類・体と演出の脈打ちの倍率を戦闘の段へ渡す。魅了の待つ弾と散る弾は演出の見た目の値（`look.charm`）をそのまま戦闘の段へ渡す。状態は変えず、ルール層・anim は実行時に import しない。
+ * 敵の左上の怒りマークは渡された種類・体と演出の脈打ちの倍率を戦闘の段へ渡す。魅了の待つ弾と散る弾は演出の見た目の値（`look.charm`）、魅了（小）の弾と「魅了！」（`look.beguile`）、予告の札に出す予告（`look.intent`）をそのまま戦闘の段へ渡す。状態は変えず、ルール層・anim は実行時に import しない。
  */
 
 import { drawBattleStage } from './battleStageView.js';
@@ -75,7 +75,7 @@ function drawDefeat(ctx, battleLayout, defeat, tally) {
 
 /**
  * 演出中の最上段を描く。引数は読むだけで書き換えない。
- * 戦闘の段へは、敵の HP に演出の HP の表示値（`look.enemyHp`）と最大 HP を渡す。ヒットマークは戦闘の段の中の兵の上に描く。
+ * 戦闘の段へは、敵の HP に演出の HP の表示値（`look.enemyHp`）と最大 HP を、予告に `look.intent`（魅了（小）がなければ `result.enemyAction` そのもの。吸い込む弾が着いた後は足した後の量）を渡す。ヒットマークは戦闘の段の中の兵の上に描く。
  * 予告の札の石像の消える数「−N」（`look.vanish`）と人数の表示の石像の人数（`look.stoneCounts`）、首の姿勢（`look.heads`）と予告の札の噛む先（`look.bites`）と魅了の待つ弾・散る弾（`look.charm`。なければ null）は、演出の見た目の値をそのまま渡す（数え直さない）。
  * 最上部のゲージは戦闘の段の中のほかの表示より手前に、敵を倒したときの案内の暗幕の下に描き、人数の表示とともに揺れ（`look.stage.shakeX`・`shakeY`）では揺らさない。
  * 最上部の HP ゲージと数字は演出の HP の表示値（`look.enemyHp`・`look.castleHp`）で縮み・減る（城の HP は修理で増える）。
@@ -102,7 +102,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
       typeId: game.enemy.typeId,
       hp: look.enemyHp,
       maxHp: game.enemy.maxHp,
-      intent: result.enemyAction,
+      intent: look.intent,
     },
     figure: look.figure,
     countdown: game.attackCountdown(),
@@ -114,6 +114,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
     heads: look.heads,
     bites: look.bites,
     charm: look.charm === null ? null : { idle: look.charm.idle, idleReady: null, intentHidden: false, scatter: look.charm.scatter },
+    beguile: look.beguile,
   });
   const figures = battleLayout.enemyFigures;
   if (Object.prototype.hasOwnProperty.call(figures, game.enemy.typeId)) {

@@ -51,6 +51,18 @@ function figureRectOf(battleLayout, typeId) {
 }
 
 /**
+ * 吸い込む先（魅了した敵の絵の矩形の中心）を求める（魅了の放つ演出の飛ぶ先と、魅了（小）の吸い込む弾の飛ぶ先で共用）。
+ * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置（`layout.battle`）
+ * @param {string} typeId 魅了した敵の種類の識別子
+ * @returns {IdleSpot} 吸い込む先（玉の中心）
+ * @throws {Error} 敵の絵の行がないとき
+ */
+export function charmAbsorbSpot(battleLayout, typeId) {
+  const rect = figureRectOf(battleLayout, typeId);
+  return { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
+}
+
+/**
  * 待つ弾の待つ場所を、待つ側のゲージごとに求める（飛ぶ先・待つ弾・散る弾の描画で共用）。
  * 各ゲージの `count` の数だけ位置を返す（`count` が 0 なら空の配列）。ゲージの並び（上へずらす順）は `idle` のキーの順。
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置（`layout.battle`）
@@ -94,7 +106,7 @@ export function charmGeometry(layout, release, typeId, split, coinGauge) {
    */
   const targetOf = (gauge) => {
     if (Object.prototype.hasOwnProperty.call(split.absorbed, gauge)) {
-      return { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
+      return charmAbsorbSpot(layout.battle, typeId);
     }
     const row = idleGauges.indexOf(gauge);
     if (row < 0) throw new Error(`charmGeometry: 吸い込むでも待つでもないゲージ ${gauge}`);
