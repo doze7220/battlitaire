@@ -1,10 +1,10 @@
 /**
  * 責務: 敵の行動（EnemyAction。攻撃・振りかぶり・防御だけと、その中の種類・印の求め・溜めを移す印）を作る小さな関数。
  * 行動の決まり・DEBUG の次の行動の指定から使う。渡された乱数だけを使う純粋な関数（ルール層）。
- * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`regenIn`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
+ * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`regenIn`・`charms`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
  */
 
-import { CONFUSE_MARK } from './columnMarks.js';
+import { CONFUSE_MARK, SONG_MARK } from './columnMarks.js';
 import { rollAmount } from './amountRoll.js';
 
 /**
@@ -302,4 +302,26 @@ export function volleyAction(behavior, random, unit, heads) {
  */
 export function regrowAction(behavior, random, unit, regenIn) {
   return { kind: 'guard', amount: 0, guard: rollAmount(behavior.prepGuardRange, random, unit), variant: 'regrow', regenIn };
+}
+
+/**
+ * 「歌い出す」（振りかぶりの一種。セイレーン）の行動を作る（乱数は呼ばない）。
+ * `mark` は「♫ の印の求め」（種類だけで列はまだない。列は `enemyTurn.js` の `withMarkColumn` が予告を作るときに入れる。♫ は読むたびに選び直す）。
+ * @returns {import('./combatants.js').EnemyAction} 新しい行動
+ */
+export function singAction() {
+  return { kind: 'windup', amount: 0, variant: 'sing', mark: { kind: SONG_MARK } };
+}
+
+/**
+ * 「魅了」（歌い出すの次のターンの攻撃。セイレーン）の行動を作る。量の抽選で `random()` を1回呼ぶ（ふつうの攻撃と同じ）。
+ * `charms` は「ターンの始めに魅了で敵についた兵で量を決める」印（予告にするとき `enemyCharm.js` の `charmedIntent` が取り除く）。
+ * ここの `amount` は魅了が空振りしたときのふつうの攻撃の量になる。
+ * @param {{ attackRange: { min: number, max: number } }} behavior 行動の決まりの設定
+ * @param {() => number} random 0以上1未満を返す乱数の関数
+ * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1）
+ * @returns {import('./combatants.js').EnemyAction} 新しい行動
+ */
+export function charmAction(behavior, random, unit = 1) {
+  return { kind: 'attack', amount: rollAmount(behavior.attackRange, random, unit), variant: 'charm', charms: true };
 }

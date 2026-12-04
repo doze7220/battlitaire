@@ -21,6 +21,7 @@ import { confuseBehavior } from './behaviors/confuse.js';
 import { hoardBehavior } from './behaviors/hoard.js';
 import { soarBehavior } from './behaviors/soar.js';
 import { glareBehavior } from './behaviors/glare.js';
+import { lureBehavior } from './behaviors/lure.js';
 import { multiheadBehavior } from './behaviors/multihead.js';
 
 /**
@@ -51,6 +52,7 @@ const BEHAVIORS = Object.freeze({
   hoard: hoardBehavior,
   soar: soarBehavior,
   glare: glareBehavior,
+  lure: lureBehavior,
   multihead: multiheadBehavior,
 });
 
