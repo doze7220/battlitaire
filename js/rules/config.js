@@ -15,7 +15,8 @@
  *   - 行動の `kind` が新しいときは、`js/rules/battle.js`（`kind` ごとの出来事・攻撃の量の分岐）と、`js/rules/suspendData.js` の `INTENT_KINDS` と `SUSPEND_VERSION`。画面側は `js/looks/intentLooks.js` の `actions`（`kind` で引く行）・`js/view/battleText.js` の `ACTION_LABELS`（量を出さない `kind` なら `AMOUNTLESS_KINDS` にも）、出す側の分け方を変えるときは `js/view/intentParts.js`。
  *   - ターンをまたいで持つ新しい敵の状態・予告への付け足し・攻防への新しい入力（行動の属性＝予告の行動ごとに決まる値（`kind`・`amount`・`defense`・`strikeOrder`・`evade` のようなもの）は `js/rules/enemyBattle.js` の `resolveEnemyBattle` の `enemyAction` と `js/rules/battle.js` の `BattleInput.enemyAction` に足し、敵の状態・設定から作る仕組みごとの入力は後ろの `BATTLE_INPUTS` に1行）（当たる順に盾以外を持つ行動を子・亡者を持つ敵に使うときは、`battle.js` の子の分・亡者の数え（盾の受け止めだけで数える）を見直す）・攻防の後の敵の状態のときは、`js/rules/combatants.js` の `createEnemy`（初期値）・`js/rules/enemyTurn.js` の `TURN_ADVANCES`（ターンの始まりに進める状態。行は `{ key, advance }`）・`INTENT_ADDITIONS`（予告への付け足し。行は `{ add }`）・`js/rules/enemyBattle.js` の `BATTLE_INPUTS`（攻防の計算への入力。行は `{ key, input }`）・`AFTER_BATTLE`（攻防の後の敵の状態。行は `{ key, after }`）・`js/rules/enemyCamp.js` の `RELEASE_ADJUSTS`（陣地の兵（ゲージ・精鋭）へ及ぼす放つ結果の補正。行は `{ key, adjust }`）・`TURN_START_TROOPS`（ターンの頭に陣地へ戻す兵。行は `{ key, back }`）に1行ずつ（と仕組みのモジュール・`battle.js`・`suspendData.js` の確かめ）。`Game.js` は `Object.assign` で返った項目をそのまま `enemy` に入れるので、書き足さない。
  * - 魅了（小）（攻防の頭に陣地の兵を奪う仕組み）を持つ敵を足すとき（上の各行に加えて）:
- *   - 設定は行動の決まりの `beguile`（確率・人数。今は `lure` だけが読む）。攻防・中断データ・演出は書き足さない（`SUSPEND_VERSION` は上げない）。
+ *   - 設定は行動の決まりの `beguile`（確率・人数・奪うゲージの順 `order`。今は `lure` だけが読む）。攻防・中断データ・演出は書き足さない（`SUSPEND_VERSION` は上げない）。
+ *   - `lure` 以外の行動の決まりに付けるときは、その決まりの `planNext` で `rollBeguile`・`beguiledAction` を呼び、`js/rules/debugIntents.js` の `INTENT_TABLE`・`js/rules/debugRuleItems.js` の `BEHAVIOR_ITEMS`（`beguileItems`）にも足す（設定だけ足しても何も起きない）。
  * - ★の種類:
  *   - ★2・★3の敵を足すときは、`enemies` に1行（★ `star: 2` / `3`）足すだけでその★の袋に入る（袋の大きさが増え、同じ日付でも★2・★3の並びが変わる）。
  *   - 最初に出る敵を変えるときは、`stageStars.draws` のその★の行の `first` を変える（`enemies` にあり、★が同じ敵であること。違えば Error）。
