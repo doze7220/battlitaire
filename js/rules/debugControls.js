@@ -147,12 +147,25 @@ export function intentChoiceSlotCount(config) {
 }
 
 /**
- * 今の予告に当たる識別子。
+ * DEBUG で指定した行動の覚え（予告のオブジェクト → 指定した識別子）。モジュールの中に閉じる。
+ * 「魅了」のように、指定しても予告の形から識別子を読み戻せない（敵についた量がないと空振りの形になる）行動を、
+ * 同じ予告のオブジェクトの間だけ指定したとおりに見せるためのもの。予告が別のオブジェクトに置き換わる
+ * （次のターンの `planIntent`・敵の切り替え・戦闘のターンの変更の数え直しなど）と、覚えは使われなくなる。
+ * 弱い参照なので、置き換わった予告の覚えは残らない。ゲームの結果（予告の形）には関わらない。
+ * @type {WeakMap<object, string>}
+ */
+const chosenIntentMemory = new WeakMap();
+
+/**
+ * 今の予告に当たる識別子。DEBUG で指定した予告のオブジェクトのままなら、指定した識別子（覚え）を返す。
+ * そうでなければ予告の形から読み戻す（`chosenIntentOf`）。
  * @param {import('./Game.js').Game} game ゲーム
  * @returns {string|null} 識別子。予告がなければ null
  */
 export function currentIntentChoice(game) {
-  return chosenIntentOf(currentBehavior(game), game.enemy.intent);
+  const { intent } = game.enemy;
+  if (intent && chosenIntentMemory.has(intent)) return chosenIntentMemory.get(intent);
+  return chosenIntentOf(currentBehavior(game), intent);
 }
 
 /**
@@ -160,6 +173,8 @@ export function currentIntentChoice(game) {
  * 今の予告と違うときだけ、予告と決まりの状態を入れ替える（量の抽選は `game.random`。今の決まりの状態を `planChosenIntent` へ渡す）。
  * 加算と防御の量は `game.intentOf` で付ける。首を持つ敵の一斉攻撃は、今の首の数（`game.enemyHeads()?.count`）の本数で量を引く
  * （首の数は HP から決まるので、HP の操作の後の HP のときの数。首を持たない敵は null を渡す）。
+ * 入れ替えた予告のオブジェクトと指定した識別子を覚え（`chosenIntentMemory`）、`currentIntentChoice` が同じ予告の間は指定した識別子を返す
+ * （「魅了」が空振りの形になっても選択肢の表示は「魅了」のまま）。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {string} id 行動の識別子
  * @returns {boolean} 入れ替えたら true
@@ -172,6 +187,7 @@ export function chooseEnemyIntent(game, id) {
   const { action, state } = planChosenIntent(
     currentBehavior(game), id, game.random, game.enemyUnitPoints(), game.enemy.behaviorState, game.enemyHeads()?.count ?? null);
   game.enemy.intent = game.intentOf(action);
+  chosenIntentMemory.set(game.enemy.intent, id);
   game.enemy.behaviorState = state;
   return true;
 }
