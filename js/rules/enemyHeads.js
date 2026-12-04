@@ -66,7 +66,7 @@ export function headsView(spec, hp, maxHp) {
  * 首 k の噛む先: `aims[k]` から後ろの並びのうち `BITE_CASTLE` より前にあるゲージを順に見て、`gauges[ゲージ] >= 1` の最初のもの。なければ城。
  * 狙いが城ならいつも城。噛みつき（首1本）は首 0 の狙いから見る。
  * 例: 首3本（盾・剣・修理）・陣地は盾だけ → 盾・城・城。首4本・盾 0・剣あり → 盾の首は剣。
- * 首を持たない敵・予告が `null`・予告に `bites` がないときは `null`。引数は書き換えない。
+ * 首を持たない敵・予告が `null`・予告に `bites` がないときは `null`。予告の `bites` が設定の `aims` より長ければ Error を投げる。引数は書き換えない。
  * @param {{ heads?: { aims: readonly string[] } }} spec 敵の種類の設定
  * @param {{ bites?: ReadonlyArray<{ amount: number }> }|null} intent 敵の予告
  * @param {{ attack: number, defense: number, heal: number }} gauges 今の陣地のゲージの値
