@@ -1,5 +1,5 @@
 /**
- * 責務: 戦闘の段の、敵ごとでない見え方の値（地面・城・自軍の兵と兵の動く範囲・敵の置き場の基準・子の帯・シールドマーク・怒りマーク）を凍結して持つ。
+ * 責務: 戦闘の段の、敵ごとでない見え方の値（地面・城・自軍の兵と兵の動く範囲・敵の置き場の基準・子の帯・シールドマーク・怒りマーク・首ごとの数字）を凍結して持つ。
  * 何も import しない値の表だけで、組み立てる関数は持たない（組み立ては js/view/ が行う）。
  */
 
@@ -13,6 +13,7 @@
  * @property {{ bandMargin: number, hatchRise: number }} minion 子の帯。`bandMargin` は帯と当たる高さの間の余白（子を持つ敵・帯で並ぶ群れの敵で共通）、`hatchRise` は生まれ出る足元の y の絵の足元（絵の矩形の下端）から上への高さ（絵の奥から出るように、絵の足元より少しだけ上）
  * @property {{ cols: number, fill: number }} shieldMark シールドマークの格子。`cols` は1行の最大の個数、`fill` は大きさの格子の1マスに対する割合
  * @property {{ size: number, inset: { x: number, y: number } }} rageMark 怒りマーク。`size` は大きさ（四方 px）、`inset` は中心の体の左上の角から内側（右・下）へのずらし量（px。絵の矩形にも群れの範囲にも同じ値）
+ * @property {{ size: number, gap: number }} headLabel 首ごとの数字（首の先に出す「受け止め N」「城 -N」）。`size` は文字の大きさ（px）、`gap` は同じ時刻に出る首の数字を首の番号の順に上へずらす間（px。2行ぶんの高さ `(size + 行の間 2) × 2` 以上にする）
  */
 
 /**
@@ -54,4 +55,5 @@ export const BATTLE_STAGE_LOOKS = Object.freeze({
   minion: Object.freeze({ bandMargin: 10, hatchRise: 2 }),
   shieldMark: Object.freeze({ cols: 5, fill: 0.8 }),
   rageMark: Object.freeze({ size: 32, inset: Object.freeze({ x: 12, y: 12 }) }),
+  headLabel: Object.freeze({ size: 20, gap: 44 }),
 });

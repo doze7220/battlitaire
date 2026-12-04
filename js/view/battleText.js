@@ -1,7 +1,7 @@
 /**
  * 責務: 敵の行動（爪・吸い込む・ブレス・溜める・大攻撃・突進・怒りを溜める・大突進・防御を取る・身をかがめる・体当たり・飛び立つ・強襲・目が光る・石化の視線の種類と防御と子の数を含む）・予告の量の数字・子の数の数字・量の代わりの文字（身をかがめる・飛び立つ・石化の視線）・攻撃の札に添える中の種類の文字（目が光る）・表にない予告の印・決着・敵を倒したときの案内・敵の名前とレベル・激昂の倍率・数え下ろし・当たりのダメージの数字・放った区切りの式・4スートそろいの文字・攻城兵器の文字（始まりの文字・札の威力・発動まで・ゲージ）・当たる順と空振りの文字（始まりの文字）・石像の文字（始まりの文字の「石像: 剣 −5」・消える数の「−N」・人数の表示の「石N」）を、画面に出す文字に直す。
  * 体の前のシールドの残りの数（溜めた防御の数字）と、溜めに足した量（「+5」）・予告の札で攻撃に子を足す「+」も文字にする。列の印の名前（「混乱」。予告の札と始まりの文字の頭）と、ひとりでに放つときの呼び（「混乱！」）も文字に直す。計算はせず、量をそのまま文字にする。ルール層は実行時に import しない。
- * 首ごとの量の並び（噛みつき・一斉攻撃）と全回復の準備の文字（「全回復まで あとN」）も文字にする。予告の出す側の判定は `intentParts.js`。内訳・合計の文字は `scoreText.js`、結果の画面の文字は `resultText.js` が持つ。
+ * 首ごとの量の並び（噛みつき・一斉攻撃）・首ごとの数字（「受け止め N」「城 -N」）と全回復の準備の文字（「全回復まで あとN」）も文字にする。予告の出す側の判定は `intentParts.js`。内訳・合計の文字は `scoreText.js`、結果の画面の文字は `resultText.js` が持つ。
  */
 
 import { intentParts } from './intentParts.js';
@@ -111,6 +111,10 @@ const STRIKE_GAUGE_LABELS = Object.freeze({
 
 /** 首ごとの量を並べる文字（始まりの文字の「一斉攻撃 6・5・7」） */
 const BITES_SEPARATOR = '・';
+
+/** 首ごとの数字の文字の部品（首の先に出す「受け止め N」「城 -N」） */
+const BITE_TAKEN_PREFIX = '受け止め ';
+const BITE_CASTLE_PREFIX = '城 -';
 
 /** 全回復の準備の残りの文字の部品（札の下の「全回復まで あとN」） */
 const REGEN_COUNT_PREFIX = '全回復まで あと';
@@ -434,6 +438,24 @@ export function regenCountText(count) {
  */
 export function regenLabelText() {
   return VARIANT_LABELS.regrow;
+}
+
+/**
+ * 首ごとの数字の、首が受け止めた量の文字にする。量はそのまま文字にするだけで、足し引きしない。
+ * @param {number} amount その首が受け止めた量（出来事 `enemyAttack.bites` の `taken` の写し）
+ * @returns {string} 「受け止め N」
+ */
+export function biteTakenText(amount) {
+  return `${BITE_TAKEN_PREFIX}${amount}`;
+}
+
+/**
+ * 首ごとの数字の、その首から城へ行った量の文字にする。量はそのまま文字にするだけで、足し引きしない。
+ * @param {number} amount その首から城へ行った量（出来事 `enemyAttack.bites` の `castle` の写し）
+ * @returns {string} 「城 -N」
+ */
+export function biteCastleText(amount) {
+  return `${BITE_CASTLE_PREFIX}${amount}`;
 }
 
 /**

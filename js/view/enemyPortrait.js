@@ -5,6 +5,7 @@
 
 import { drawSpriteFit, drawTroopFigure } from './spriteView.js';
 import { hordeSkinOf } from './hordeSkins.js';
+import { drawPortraitHeads } from './headView.js';
 
 /**
  * 群れの敵の兵の並び。
@@ -37,7 +38,7 @@ const BROOD_PORTRAIT = Object.freeze({
 });
 
 /**
- * 敵の絵を描く（群れの絵と絵の両方を持つ敵は親の絵の手前に子を3体、群れの敵は体の絵を horde の数だけ、絵の敵は矩形に収めて1枚。どれでもなければ描かない）。
+ * 敵の絵を描く（群れの絵と絵の両方を持つ敵は親の絵の手前に子を3体、群れの敵は体の絵を horde の数だけ、絵の敵は矩形に収めて1枚（首を持つ敵は全部の首も重ねる）。どれでもなければ描かない）。
  * 表にない種類（組み込みの名前を含む）は描かない。
  * 3択の画面の次の敵の絵と結果の画面が共有する。
  * @param {CanvasRenderingContext2D} ctx 描画先
@@ -70,5 +71,8 @@ export function drawEnemyPortrait(ctx, battleLayout, typeId, rect, horde) {
     }
     return;
   }
-  if (figure !== null) drawSpriteFit(ctx, figure.sprite, rect);
+  if (figure !== null) {
+    drawSpriteFit(ctx, figure.sprite, rect);
+    drawPortraitHeads(ctx, figure, rect);
+  }
 }

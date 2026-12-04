@@ -1,5 +1,5 @@
 /**
- * 責務: 敵の見え方（`js/looks/enemyLooks.js`）の `figure` から、絵で描く敵ごとの絵の矩形・シールドの並べ先・当たる位置・口・予告の札の置き場所を組み立てる。
+ * 責務: 敵の見え方（`js/looks/enemyLooks.js`）の `figure` から、絵で描く敵ごとの絵の矩形・シールドの並べ先・当たる位置・口・予告の札の置き場所・首の置き場所（首を持つ敵だけ）を組み立てる。
  * 値の表は持たず、画面全体の配置も持たず、必要な基準の値は引数で受け取る。ルール層・anim は import せず、状態は変えない。
  */
 
@@ -31,11 +31,12 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * @property {number|null} shieldMax 体の前に並べるシールドの印の上限（null なら防御の量の数だけ並べる）
  * @property {{ x: number, y: number }|null} shieldCount シールドの残りの数の数字の位置（x は数字の右端、y は中心。数字を出さない敵は null）
  * @property {number} minScale HP が 0 に近いときの体の倍率（1 なら縮まない）
+ * @property {{ sprite: string, height: number, reach: number, spots: ReadonlyArray<{ x: number, y: number }> }|null} heads 首の絵・高さ・噛むとき左へ伸びる量・首ごとの付け根の位置（絵の矩形に対する割合から求めた絶対座標。首の番号の順）。`figure.heads` を書かない敵（首を持たない敵）は null
  */
 
 /**
  * 敵の絵の配置の表を組み立てる。`ENEMY_LOOKS` のうち `figure` が null でない敵ごとに、絵の矩形（中心 x が centerX、足元が groundY − `lift`、高さは `height` と maxHeight の小さい方）と、
- * シールドの並べ先・予告の札の置き場所（と札が体の縮みについて下がるか）・当たる位置・口を求める（どれも持ち上げた絵の矩形から求める）。
+ * シールドの並べ先・予告の札の置き場所（と札が体の縮みについて下がるか）・当たる位置・口・首の付け根の位置（首を持つ敵だけ）を求める（どれも持ち上げた絵の矩形から求める）。
  * `createBattleLayout`（`layout.js`）が呼ぶ。
  * @param {Object} params 引数
  * @param {number} params.groundY 地面の下端の y（`lift` 0 の敵の絵の足元）
@@ -77,6 +78,14 @@ export function createEnemyFigures({ groundY, centerX, maxHeight, intentTop, bad
       shieldMax: def.shieldMax,
       shieldCount: def.shieldCount === null ? null : { x: rect.x + rect.w * def.shieldCount.x, y: rect.y + rect.h * def.shieldCount.y },
       minScale: def.minScale,
+      heads: def.heads === undefined
+        ? null
+        : Object.freeze({
+          sprite: def.heads.sprite,
+          height: def.heads.height,
+          reach: def.heads.reach,
+          spots: Object.freeze(def.heads.spots.map((s) => Object.freeze({ x: rect.x + rect.w * s.x, y: rect.y + rect.h * s.y }))),
+        }),
     });
   }
   return Object.freeze(figures);

@@ -1,5 +1,5 @@
 /**
- * 責務: 戦闘の段の敵の絵（どの絵の敵も。攻防中は倒れる動き・駆け寄りのずれ・姿勢で段の中に切り抜く）と、段取りの間の絵・群れ（待機の伸び縮み。帯で並ぶ群れの下の帯の体は絵の手前）・待っている子の群れ（下の帯の子は絵の手前）・シールドマーク（上限つき）・溜めの数字を描く。
+ * 責務: 戦闘の段の敵の絵（どの絵の敵も。攻防中は倒れる動き・駆け寄りのずれ・姿勢で段の中に切り抜く）と、段取りの間の絵・群れ（待機の伸び縮み。帯で並ぶ群れの下の帯の体は絵の手前）・待っている子の群れ（下の帯の子は絵の手前）・シールドマーク（上限つき）・溜めの数字を描き、首を持つ敵には首と首ごとの数字（headView.js）も重ねる。
  * 段取りの間は入りのずれ（見えるか・横のずれ）を受けて描く。状態は変えず、ルール層・anim は実行時に import しない。
  */
 
@@ -10,6 +10,7 @@ import { drawSpriteFit } from './spriteView.js';
 import { bodyScale, scaledShieldArea } from './figureScale.js';
 import { hordeHpOf, figureHpOf } from './bodyHp.js';
 import { drawShieldCount } from './shieldCountView.js';
+import { drawFigureHeads, drawHeadLabels } from './headView.js';
 
 /** 群れの兵の種類（troopView.js の種類）。 */
 const HORDE_KIND = 'goblin';
@@ -113,9 +114,10 @@ function drawShieldMark(ctx, rect) {
  * @param {{ count: number, scaleX: Float64Array, scaleY: Float64Array, figure: { tilt: number, scaleX: number, scaleY: number } }|null} [idle] 段取りの間の待機の伸び縮み（EnemyIdleLook。絵は足元を軸に、群れは1体ずつ。null か省くと伸び縮みなし。シールドマークは伸び縮みしない）
  * @param {import('../anim/enemyEntrance.js').EnemyEntranceLook|null} [entrance] 段取りの間の敵の入りの見た目（visible が偽なら描かない、dx は右へのずれ px。攻防の演出中は使わない。null か省くと常に見えてずれなし）
  * @param {number} [unitPoints=1] 敵の1体のポイント（群れの体の数・傷ついた体を決める。1 なら今と同じ）
+ * @param {ReadonlyArray<import('./headView.js').HeadPose>|null} [heads] 首の姿勢（首の番号の順。首を持つ敵だけ。null か省くと首を描かない）。首は絵（`drawSpriteFit`）の直後に、絵と同じ変換（切り抜き・ずれ・姿勢）の中で描き、シールドマークは首の後。首ごとの数字は文字が伸び縮みしないよう姿勢の外（絵のずれ・入りのずれは同じ）で、段取りの間はシールドマークの後に描く
  * @returns {void}
  */
-export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = null, idle = null, entrance = null, unitPoints = 1) {
+export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = null, idle = null, entrance = null, unitPoints = 1, heads = null) {
   const hasFigure = Object.prototype.hasOwnProperty.call(battleLayout.enemyFigures, enemy.typeId);
   const scale = hasFigure ? bodyScale(battleLayout.enemyFigures[enemy.typeId].minScale, enemy.hp, enemy.maxHp) : 1;
   ctx.save();
@@ -127,8 +129,15 @@ export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = 
       ctx.rect(area.x, area.y, area.w, area.h);
       ctx.clip();
       ctx.translate(figure.dx, figure.dy);
+      const withHeads = heads !== null && fig.heads !== null;
+      if (withHeads) ctx.save();
       applyFootPose(ctx, fig.rect, pose === null ? NO_POSE : pose, scale);
       drawSpriteFit(ctx, fig.sprite, fig.rect);
+      if (withHeads) {
+        drawFigureHeads(ctx, fig, heads);
+        ctx.restore();
+        drawHeadLabels(ctx, fig, heads);
+      }
     }
     ctx.restore();
     return;
@@ -147,6 +156,7 @@ export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = 
     ctx.save();
     applyFootPose(ctx, fig.rect, idle === null ? NO_POSE : idle.figure, scale);
     drawSpriteFit(ctx, fig.sprite, fig.rect);
+    if (heads !== null) drawFigureHeads(ctx, fig, heads);
     ctx.restore();
   }
   drawMinions(ctx, battleLayout, enemy.typeId, enemy.minions, true);
@@ -162,6 +172,7 @@ export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = 
       for (const rect of battleLayout.shieldRects(marks, shieldArea)) drawShieldMark(ctx, rect);
       if (fig.shieldCount !== null) drawShieldCount(ctx, fig.shieldCount, defense);
     }
+    if (heads !== null) drawHeadLabels(ctx, fig, heads);
   }
   ctx.restore();
 }
