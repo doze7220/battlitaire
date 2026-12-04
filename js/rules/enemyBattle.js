@@ -12,6 +12,7 @@ import { stockAfterBattle } from './enemyStock.js';
 import { siegeBattleInput, siegeAfterBattle } from './enemySiege.js';
 import { strikeOrderOf, isEvading } from './enemyStrike.js';
 import { isPetrifying, stoneBattleInput, stoneAfterBattle } from './enemyStone.js';
+import { biteTargetsOf, isRegenerating } from './enemyHeads.js';
 
 /**
  * 1回の攻防の計算の結果と、攻防の後に `game.enemy` へ入れる値。
@@ -65,7 +66,8 @@ const AFTER_BATTLE = Object.freeze([
 /**
  * 1回の攻防を計算する（条件 `canResolveBattle` は呼ぶ側が確かめる）。`game` は書き換えない。
  * 乱数は 燃やす枚数 → 燃やす列 → （計算の後）兵器の次の抽選 の順に呼ぶ（当たる順・空振りは予告から引くだけで乱数を呼ばない）。
- * 入力の `enemyAction` は予告の行動の属性（`kind`・`amount`・`defense`、当たる順 `strikeOrder`＝行動が持たなければ設定の既定、空振り `evade`、石化 `petrify`）。敵の状態・設定から作る入力は `BATTLE_INPUTS` の表。
+ * 入力の `enemyAction` は予告の行動の属性（`kind`・`amount`・`defense`、当たる順 `strikeOrder`＝行動が持たなければ設定の既定、空振り `evade`、石化 `petrify`、首ごとの噛む先 `bites`、全回復 `regen`）。敵の状態・設定から作る入力は `BATTLE_INPUTS` の表。
+ * 首ごとの噛む先は、攻防の頭（敵が噛む前）の陣地のゲージで全部の首を同時に `biteTargetsOf` で決める（予告の札の `Game.biteTargets()` と同じ呼び方）。首を持たない敵は `bites: null`・`regen: false` で、結果は今と同じ。入力 `enemyMaxHp` は全回復の量に使う。
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
  * @returns {EnemyBattleOutcome} 計算の結果と、攻防の後に `game.enemy` へ入れる値（城の HP と札の燃やしの反映は呼ぶ側）
  */
@@ -84,7 +86,10 @@ export function resolveEnemyBattle(game) {
       strikeOrder: strikeOrderOf(intent, game.config),
       evade: isEvading(intent),
       petrify: isPetrifying(intent),
+      bites: biteTargetsOf(spec, intent, game.gauges),
+      regen: isRegenerating(intent),
     },
+    enemyMaxHp: game.enemy.maxHp,
     castleHp: game.castle.hp,
     castleMaxHp: game.castle.maxHp,
     enemyHp: game.enemy.hp,

@@ -20,6 +20,7 @@ import { enemySpecOf } from './enemyTypes.js';
 import { enemyTypeIdOfStage } from './stageOrder.js';
 import { siegeEngineView } from './enemySiege.js';
 import { stoneView } from './enemyStone.js';
+import { headsView, biteTargetsOf } from './enemyHeads.js';
 import { adjustRelease, turnStartTroops } from './enemyCamp.js';
 import { rageStatusOf } from './enemyRage.js';
 import { stageBonusOf } from './stageBonus.js';
@@ -207,6 +208,22 @@ export class Game {
    */
   stoneTroops() {
     return stoneView(this.enemy.stone ?? null);
+  }
+
+  /**
+   * いまの敵の首の見え方の値（乱数は呼ばず、状態も変えない）。画面・演出・写しはこれを読むだけで、首の数・落ちる境目を数え直さない。
+   * @returns {import('./enemyHeads.js').HeadsView|null} 首の数・最大の数・狙い・落ちる境目の HP。首を持たない敵は `null`。毎回新しいオブジェクト
+   */
+  enemyHeads() {
+    return headsView(enemySpecOf(this.config, this.enemy.typeId), this.enemy.hp, this.enemy.maxHp);
+  }
+
+  /**
+   * 今の予告の首ごとの噛む先（今の陣地のゲージで決める。乱数は呼ばず、状態も変えない）。画面・演出・写しはこれを読むだけで、噛む先を決め直さない。攻防も同じ `biteTargetsOf` を呼ぶ。
+   * @returns {import('./enemyHeads.js').BiteTarget[]|null} 首ごとの噛む先。予告が `null`・首を持たない敵・予告に `bites` がないときは `null`
+   */
+  biteTargets() {
+    return biteTargetsOf(enemySpecOf(this.config, this.enemy.typeId), this.enemy.intent, this.gauges);
   }
 
   /**
