@@ -1,6 +1,6 @@
 /**
  * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
- * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）。描画も状態の変更も行わない。待っていた自軍の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）の段ごとの呼び出しも行う。
+ * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）。描画も状態の変更も行わない。待っていた自軍の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と首の時間割）の段ごとの呼び出しも行う。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -34,6 +34,7 @@ import { battleFxEnd } from './battleFx.js';
 import { checkWaitingMinions, hatchMinions, marchMinions, placeWaitingMinions } from './minionShow.js';
 import { raiseFallen, watchRaise } from './raiseShow.js';
 import { addSiegeFire, addSiegeHit, breakSiegeAt, createSiegeBody, siegeBodyEnd } from './siegeShow.js';
+import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
 
 /**
  * 時刻つきの段。BattleStep に start・end（ms）と、音のきっかけの時刻 cueTimes（絶対時刻 ms。なければ空）を足したもの。
@@ -54,6 +55,7 @@ import { addSiegeFire, addSiegeHit, breakSiegeAt, createSiegeBody, siegeBodyEnd 
  * @property {import('./siegeShow.js').SiegeBody} siege 攻城兵器の体の記録（兵器がなければ `present: false` の空の記録）
  * @property {import('./hitMarks.js').HitMarkList} hitMarks ヒットマークの記録
  * @property {import('./impactLog.js').ImpactLog} impacts 当たりの記録（時刻・位置・種類・大きな一撃か・段の番号）
+ * @property {import('./headShow.js').HeadTrack|null} heads 首の時間割（`sampleHeads` で時計から引く。首を持たない敵は null）
  * @property {number} castleHpStart 城の HP の表示値の初期値
  * @property {number} enemyHpStart 敵の HP の表示値の初期値
  * @property {number} endTime 演出の終わりの時刻（ms。エフェクトが消える時刻を含む）。段がなければ 0
@@ -407,6 +409,21 @@ function addSiegeHitStep(state, step, t) {
 }
 
 /**
+ * 全回復の段。敵の HP の表示が段の始めから最大まで上がる（式は `headShow.js` の `addRegrow`。ここは戻り値を組み立て中の状態に入れるだけ）。きっかけは段の始め。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {import('./battleSteps.js').BattleStep} step 段（`amount` は全回復の量）
+ * @param {number} t 開始時刻（ms）
+ * @returns {number} 段の長さ（ms）
+ */
+function addRegrowStep(state, step, t) {
+  const { duration, cueTimes, change } = addRegrow(state.enemyShown, step, t);
+  state.enemyChanges.push(change);
+  state.enemyShown = change.to;
+  state.cueTimes.push(...cueTimes);
+  return duration;
+}
+
+/**
  * 攻城兵器が撃つ段。石が城へ飛んで着いた時刻から、城の HP の表示値が量だけ減る（`dropHp`。きっかけは着いた時刻）。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
@@ -452,6 +469,7 @@ const STEP_BUILDERS = {
   enemyHit: addEnemyHit,
   siegeHit: addSiegeHitStep,
   siegeFire: addSiegeFireStep,
+  regrow: addRegrowStep,
   petrify: addPetrify,
   stoneCrack: (state, step, t) => crackStones(state.roster, step.gauge, step.amount, t),
   heal: addHeal,
@@ -560,6 +578,8 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
   for (const burn of state.burns) endTime = Math.max(endTime, burn.tween.delay + burn.tween.duration);
   endTime = Math.max(endTime, enemyBodyEnd(state.body), siegeBodyEnd(state.siege), hitMarksEnd(state.hitMarks));
   endTime = Math.max(endTime, battleFxEnd(state.impacts, timed));
+  const heads = buildHeadTrack(before, timed, state.enemyChanges);
+  endTime = Math.max(endTime, headTrackEnd(heads));
   return {
     steps: timed,
     roster: state.roster,
@@ -572,6 +592,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     siege: state.siege,
     hitMarks: state.hitMarks,
     impacts: state.impacts,
+    heads,
     castleHpStart: before.castleHp,
     enemyHpStart: before.enemyHp,
     endTime,

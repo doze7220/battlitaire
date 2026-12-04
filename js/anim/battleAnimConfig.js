@@ -1,6 +1,6 @@
 /**
  * 攻防の演出の設定（段・兵の動き・亡者が待つ場所へ歩く時間・弾かれて落ちる距離・燃える札・段取りの間・自動兵士と攻城兵器の現れ方・崩れ方・石像が解ける・消える兵の印・石像が現れる時間・視線で石になる・石の盾が砕ける時間・石の飛び方・敵の側の兵・打撃・ヒットマークの時間と大きさ、
- * 兵ごとの動きのずれ・攻撃の兵が当たる間隔、攻防のエフェクトの値・呼吸の深さと速さ・敵の絵の呼吸の深さと速さ）を1か所に凍結して持つ。これらの数値は、ほかのファイルに書かない。
+ * 兵ごとの動きのずれ・攻撃の兵が当たる間隔、攻防のエフェクトの値・呼吸の深さと速さ・敵の絵の呼吸の深さと速さ、首の落ちる・伸びる・生える・首ごとの数字の時間と量）を1か所に凍結して持つ。これらの数値は、ほかのファイルに書かない。
  */
 
 /**
@@ -96,6 +96,14 @@
  * @property {number} dentOutMs へこみが 1→0 に戻るまで（ms。倒れ始めの手前でへこみを消す長さにも使う）。試遊で決め直す。
  * @property {number} dentSquash へこみの量 1 のときの縦の縮み（割合）。試遊で決め直す。
  * @property {number} dentWiden へこみの量 1 のときの横の広がり（割合）。試遊で決め直す。
+ * @property {number} headFallMs 首が落ちる（傾いて下がり、消える）時間（ms）。試遊で決め直す。
+ * @property {number} headFallDrop 首が落ちるときに下がる量（px）。試遊で決め直す。
+ * @property {number} headFallTilt 首が落ちるときの傾き（rad）。試遊で決め直す。
+ * @property {number} headLungeLeadMs 噛む首が、当たる時刻の手前から伸び始める時間（ms。伸びきるのが当たる時刻）。試遊で決め直す。
+ * @property {number} headLungeBackMs 噛む首が、当たる時刻から元に戻るまでの時間（ms）。試遊で決め直す。
+ * @property {number} regrowMs 全回復の段で、敵の HP の表示が最大まで上がる時間と、首が生える時間（ms）。試遊で決め直す。
+ * @property {number} headLabelMs 首ごとの数字が出てから、浮き上がって消えるまでの時間（ms）。試遊で決め直す。
+ * @property {number} headLabelRise 首ごとの数字が浮き上がる高さ（px）。試遊で決め直す。
  */
 
 /**
@@ -193,4 +201,12 @@ export const BATTLE_ANIM = Object.freeze({
   dentOutMs: 220,
   dentSquash: 0.18,
   dentWiden: 0.08,
+  headFallMs: 360,
+  headFallDrop: 40,
+  headFallTilt: 0.9,
+  headLungeLeadMs: 120,
+  headLungeBackMs: 200,
+  regrowMs: 600,
+  headLabelMs: 700,
+  headLabelRise: 24,
 });
