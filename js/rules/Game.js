@@ -1,6 +1,6 @@
 /**
- * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭）の保持と、問い合わせ・操作（置く・捨てる・放つ・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・攻防・次のフェーズ）の提供。
- * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。`suspendData.js` は import しない。
+ * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭）の保持と、問い合わせ・操作（置く・捨てる・放つ・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ）の提供。
+ * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。`suspendData.js` は import しない。
  */
 
 import { RULES } from './config.js';
@@ -22,6 +22,7 @@ import { siegeEngineView } from './enemySiege.js';
 import { stoneView } from './enemyStone.js';
 import { headsView, biteTargetsOf } from './enemyHeads.js';
 import { adjustRelease, turnStartTroops } from './enemyCamp.js';
+import { charmMarkOf, charmedTroopsOf, splitCharm } from './enemyCharm.js';
 import { rageStatusOf } from './enemyRage.js';
 import { stageBonusOf } from './stageBonus.js';
 import { unitPointsOf } from './unitPoints.js';
@@ -69,6 +70,7 @@ import { drawUpgradeChoices } from './upgradeOffer.js';
  * @property {Object<string, number>} autoTroops このフェーズの頭にゲージへ足した自動兵士の量（`{ ゲージ: 量 }`。強化がなければ `{}`）
  * @property {number} battleActions このフェーズの行動回数に足した「この戦闘の間」の足し分（強化がなければ 0）
  * @property {number} chanceActions このフェーズの行動回数に足したアクションポイントの発動分（発動しなければ 0）
+ * @property {import('./planningResults.js').CharmResult|null} charm このフェーズの頭に起きた魅了（前の予告の魅了する印の列を放った結果。`release` は列が空の空振りで `null`）。魅了が起きなかった（印がない・敵が入れ替わった）ときは `null`
  */
 
 /**
@@ -82,7 +84,8 @@ import { drawUpgradeChoices } from './upgradeOffer.js';
 
 /**
  * ゲーム全体の状態と操作。列は `[0]` が一番下、山札は `cards[0]` が一番上。
- * 親と子の局面・子の数・溜め・亡者・兵器・石像の呼び合わせは書かず、返った値を状態に入れるだけにする（敵の仕組みの表は `enemyTurn.js` の `INTENT_ADDITIONS`・`TURN_ADVANCES`、`enemyBattle.js` の `BATTLE_INPUTS`・`AFTER_BATTLE`、`enemyCamp.js` の `RELEASE_ADJUSTS`・`TURN_START_TROOPS`。計算は `enemySplit.js`・`enemyStone.js` など）。
+ * 親と子の局面・子の数・溜め・亡者・兵器・石像の呼び合わせは書かず、返った値を状態に入れるだけにする（敵の仕組みの表は `enemyTurn.js` の `INTENT_ADDITIONS`・`TURN_ADVANCES`、`enemyBattle.js` の `BATTLE_INPUTS`・`AFTER_BATTLE`、`enemyCamp.js` の `RELEASE_ADJUSTS`・`TURN_START_TROOPS`。計算は `enemySplit.js`・`enemyStone.js`・`enemyCharm.js` など）。
+ * 魅了だけは、列の札を捨て札へ動かし精鋭の抽選・山札の補充で乱数を呼ぶ「放つ操作」なので、`releaseMarked` と同じく `Game` の操作（`charmMarked`・`releaseColumn` の `toEnemy`）として書く。数え方・予告の付け足し・見せる値・形の確かめは `enemyCharm.js` に任せ、`Game` は呼んで返った値を状態に入れるだけにする。
  */
 export class Game {
   /**
@@ -623,6 +626,7 @@ export class Game {
    * 列のカードをすべて放ち、ゲージに加算して捨て札に移す。条件を満たさなければ何もしない。
    * 放つ量が決まった後・山札の補充の前に精鋭を抽選し（確率 0 のゲージは乱数を呼ばない）、ゲージには人数に精鋭の上振れを足し、`elites` の状態にも足す。
    * 精鋭の抽選の後は、補正（`enemyCamp.js` の `adjustRelease`。石像がある間に放った兵が消える。石像がなければ何も変わらない）→ ゲージ → `elites`（`addElites`）→ 捨て札・行動 → 山札の補充の順。
+ * 自分で放つ操作（`release`）は魅了の道（`toEnemy`）を通らない。
    * @param {number} c 列の番号
    * @returns {import('./planningResults.js').ReleaseResult|null} 結果。放てなければ `null`
    */
@@ -646,31 +650,63 @@ export class Game {
   }
 
   /**
+   * ターンの始め（`advancePhase` の `turnStartTroops` の後・`planIntent` の前）に、前の予告の魅了する印（♫）の列の束を、行動を使わずに放ち、放った兵を敵につける（`enemy.charm` に入れる）。
+   * 列は `charmMarkOf`（`activeMark` の決まりで今の列から選び直した列）で決める。列が空なら空振り（`enemy.charm` は `null`）。印がない・敵が入れ替わって前の予告がない・魅了しない印では何もせず `enemy.charm` を `null` にする。
+   * 放つ計算・精鋭の抽選・捨て札・山札の補充は自分で放つのと同じ道（`releaseColumn(c, false, true)`）で、ゲージ・精鋭・記録には足さない。
+   * `releaseMarked` と同じく、札を動かし乱数（精鋭の抽選・山札の補充）を呼ぶ放つ操作なので、敵の仕組みの表（`enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` は `game` を読むだけで返った値を入れる形）には書けず、`Game` の操作として書く。数え方・予告・見せる値は `enemyCharm.js`。
+   * @returns {import('./planningResults.js').CharmResult|null} 結果。魅了する印がなければ `null`
+   */
+  charmMarked() {
+    const mark = charmMarkOf(this.enemy.intent, this.columns, this.config, releaseBoostOf(this.config, this.upgrades));
+    if (mark === null) {
+      this.enemy.charm = null;
+      return null;
+    }
+    const release = this.columns[mark.column].length > 0 ? this.releaseColumn(mark.column, false, true) : null;
+    this.enemy.charm = release?.charmed ?? null;
+    return { kind: mark.kind, columnIndex: mark.column, release };
+  }
+
+  /**
+   * 魅了で敵についた兵を、画面・演出が読む値にして返す（乱数は呼ばず、状態も変えない。画面・演出・写しはこれだけを読み、数え直さない）。
+   * @returns {import('./enemyCharm.js').CharmSplit|null} 吸い込まれる側（剣・盾）の人数と、待つ側のゲージごとの人数・スート。魅了で敵についた兵がなければ `null`
+   */
+  charmedTroops() {
+    return splitCharm(this.enemy.charm ?? null, this.config);
+  }
+
+  /**
    * 列のカードをすべて放つ本体（条件は呼ぶ側が確かめる）。`spendAction` が偽なら行動を使わない（ほかは自分で放つのと同じ）。
+   * `toEnemy` が真（魅了）なら、`recordRelease`・`addRelease`（戦闘の記録・最長の束）を呼ばず、ゲージ・`elites` に足さない。放つ計算・精鋭の抽選（乱数）・補正・捨て札・山札の補充（乱数）は同じ道で、敵についた兵（`charmedTroopsOf`）を結果の `charmed` に入れる。偽なら結果に `charmed` のキーは付かない（今と同じ）。
    * 精鋭の抽選の後に `adjustRelease` を呼び、石像がある間は放った兵が消える（消えた分はゲージ・`elites` に足さない）。結果の `gains`・`segments`・`allSuits`・`elites` は消える前の放った量のまま、消えた量は `vanished` に出す（石像がなければ `vanished` は `null` で、結果は今と同じ）。
    * @param {number} c 列の番号
    * @param {boolean} spendAction 行動を 1 使うか
-   * @returns {import('./planningResults.js').ReleaseResult} 結果（`actionsLeft` は操作後の値）
+   * @param {boolean} [toEnemy] 魅了か（放った兵が敵につく。既定は偽）
+   * @returns {import('./planningResults.js').ReleaseResult} 結果（`actionsLeft` は操作後の値。`toEnemy` が真のときだけ `charmed` を持つ）
    */
-  releaseColumn(c, spendAction) {
+  releaseColumn(c, spendAction, toEnemy = false) {
     const cards = this.columns[c].splice(0);
     const calc = computeRelease(cards, this.config, releaseBoostOf(this.config, this.upgrades));
     const { segments, gains, allSuits } = calc;
-    this.battleRecord = recordRelease(this.battleRecord, segments);
-    this.stats = addRelease(this.stats, segments);
+    if (!toEnemy) {
+      this.battleRecord = recordRelease(this.battleRecord, segments);
+      this.stats = addRelease(this.stats, segments);
+    }
     // 精鋭の抽選は、放つ量が決まった後・山札の補充の前（確率 0 のゲージは乱数を呼ばない）
     const elites = drawElites(calc, this.eliteStatus(), this.random);
     // 抽選の後に、敵の仕組みで補正する（石像がある間に放った兵が消える。乱数は呼ばない）
     const kept = adjustRelease(this, calc, elites);
-    for (const gauge of Object.keys(kept.gains)) {
-      this.gauges[gauge] = (this.gauges[gauge] ?? 0) + kept.gains[gauge] + (kept.draw.extra[gauge] ?? 0);
+    if (!toEnemy) {
+      for (const gauge of Object.keys(kept.gains)) {
+        this.gauges[gauge] = (this.gauges[gauge] ?? 0) + kept.gains[gauge] + (kept.draw.extra[gauge] ?? 0);
+      }
+      this.elites = addElites(this.elites, kept.draw);
     }
-    this.elites = addElites(this.elites, kept.draw);
     Object.assign(this.enemy, kept.enemy);
     this.discard.push(...cards);
     if (spendAction) this.actionsLeft -= 1;
     const refills = refillEmptyDecks(this.decks, this.discard, this.random);
-    return {
+    const result = {
       type: 'release',
       columnIndex: c,
       cards,
@@ -682,6 +718,8 @@ export class Game {
       actionsLeft: this.actionsLeft,
       refills,
     };
+    if (toEnemy) result.charmed = charmedTroopsOf(kept, this.config);
+    return result;
   }
 
   /**
@@ -804,6 +842,8 @@ export class Game {
    * 次のフェーズを始める本体（条件は呼ぶ側が確かめる。`startNextPhase`・`chooseUpgrade` から呼ぶ）。ゲージの戻しの後に自動兵士の量を足し、予告を決めた後に強化の行動（この戦闘の間の足し分・発動の抽選。率 0 では乱数を呼ばない）を行動回数へ足す。
    * 行動の数は `start.actions` + 「この戦闘の間」の足し分 + アクションポイントの発動分（金貨の換算の分とは別に数える）。発動の抽選は発動率が 0 より大きいときだけプレイ用の乱数を1回呼ぶ。発動は保存より前に決まるので、再開しても同じ行動の数になる。
    * 敵を倒した後のフェーズでは、3択で強化を選んだ後（`chooseUpgrade` の道だけ）に、次のステージへの入れ替えもここで（予告の前に）行う。
+   * 順は 戻し → 自動兵士 → 敵の入れ替え → `turnStartTroops` → `charmMarked`（前の予告の魅了する印の列を放って兵を敵につける。敵が入れ替わったターンは前の予告が null なので何もしない）→ `planIntent`（予告の量は敵についた兵から決まる）→ 強化の行動。
+   * 保存は呼ぶ側が `advancePhase` の後に行うので、魅了は保存の前に済み、再開で魅了は起きない。
    * ゲージの戻し・精鋭を空にする・自動兵士を足す・敵の入れ替えの後、予告を決める前に、`enemyCamp.js` の `turnStartTroops` を呼び、敵の仕組みが陣地へ戻す兵（解けた石像）をゲージと精鋭に足す（石像がなければ何も足さず、今と同じ）。
    * @returns {NextPhaseResult} 結果
    */
@@ -828,6 +868,7 @@ export class Game {
     }
     if (back.elites) this.elites = addElites(this.elites, back.elites);
     Object.assign(this.enemy, back.enemy);
+    const charm = this.charmMarked();
     this.planIntent();
     const { battleActions, chanceActions } = turnUpgradeActions(
       this.config,
@@ -852,6 +893,7 @@ export class Game {
       autoTroops,
       battleActions,
       chanceActions,
+      charm,
     };
   }
 }

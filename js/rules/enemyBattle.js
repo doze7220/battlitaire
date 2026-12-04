@@ -43,7 +43,7 @@ const BATTLE_INPUTS = Object.freeze([
 /**
  * 攻防の後の敵の状態のうち、仕組みごとの分の表。各行 `{ key, after }` の `key` は `game.enemy` の項目名、`after` は `(game, spec, intent, calc) => 値`。
  * 書いた順に通し、どの行も攻防の前の `game.enemy` を読む（`game` は書き換えない）。攻防の後の HP（`hp`）は表の行ではなく必ず入れる。
- * 行: 1. `parts`（親子の HP）／2. `minions`（死んだ兵が次の子の数）／3. `defenseStock`（残った防御の溜め。`stockAfterBattle`）／4. `siege`（攻城兵器の状態。`siegeAfterBattle`。乱数を呼びうるのはこの行だけ）／5. `stone`（石像。`stoneAfterBattle`。`game.enemy.stone ?? null` で受ける）。
+ * 行: 1. `parts`（親子の HP）／2. `minions`（死んだ兵が次の子の数）／3. `defenseStock`（残った防御の溜め。`stockAfterBattle`）／4. `siege`（攻城兵器の状態。`siegeAfterBattle`。乱数を呼びうるのはこの行だけ）／5. `stone`（石像。`stoneAfterBattle`。`game.enemy.stone ?? null` で受ける）／6. `charm`（魅了で敵についた兵。攻防の後は必ず `null` に戻す。予告の `charmed: true` は攻防の後も残るので、攻防の後の段階は「`charmed === true` で `charm === null`」になる）。
  * @type {ReadonlyArray<Readonly<{ key: string, after: (game: import('./Game.js').Game, spec: object, intent: import('./combatants.js').EnemyIntent, calc: import('./battle.js').BattleCalc) => unknown }>>}
  */
 const AFTER_BATTLE = Object.freeze([
@@ -61,6 +61,7 @@ const AFTER_BATTLE = Object.freeze([
     key: 'stone',
     after: (game, spec, intent, calc) => stoneAfterBattle(spec, game.enemy.stone ?? null, game, intent, calc),
   }),
+  Object.freeze({ key: 'charm', after: () => null }),
 ]);
 
 /**

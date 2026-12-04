@@ -75,6 +75,7 @@ function sumBites(bites) {
  * baseAmount・stock.spent・ターン・rage だけから amount を決めるので、何度通しても同じ結果になる。
  * 例（攻撃 4・溜め 5・1体のポイント 1）: 15 ターン目まで 9、16 ターン目 10、17 ターン目 12。
  * 予告が首ごとの量 `bites` を持つときは、首ごとに `baseAmount` から `amount` を求め直して合計する（溜めは足さない。合計に倍率をかけない）。持たない予告は上のとおり。
+ * 魅了の予告（`charmed === true`。量は魅了で敵についた剣）は数え直さず、そのまま写す（激昂の倍率はかけない。DEBUG の戦闘のターン・激昂の値の変更でも量が動かない）。
  * @param {{ unitPoints?: number }} spec 敵の種類の設定
  * @param {import('./combatants.js').EnemyIntent} intent 今の予告
  * @param {number} battleTurn 戦闘のターン数（1 から）
@@ -82,6 +83,7 @@ function sumBites(bites) {
  * @returns {import('./combatants.js').EnemyIntent} 新しい予告
  */
 export function refreshIntent(spec, intent, battleTurn, rage) {
+  if (intent.charmed === true) return { ...intent };
   if (intent.bites !== undefined) {
     const percent = rageStatusOf(rage, battleTurn).percent;
     const unit = unitPointsOf(spec);

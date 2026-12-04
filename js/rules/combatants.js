@@ -14,7 +14,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {'attack'|'windup'|'guard'} kind 行動の種類（攻撃・振りかぶり（行動しない。量は 0）・防御だけ（攻撃しない。量は 0。防御の量は `guard`））
  * @property {number} amount 行動の量（攻撃なら攻撃の値、振りかぶり・防御だけなら 0。防御の量・ステージの加算は含まない＝加算の前）。行動の決まりが設定の幅から抽選した値
  * @property {number} [guard] 防御だけの行動が持つ、加算の前の防御の量（任意。予告にするとき `createIntent` が防御に変えて取り除くので、予告には残らない）
- * @property {'claw'|'breath'|'inhale'|'charge'|'heavy'|'bigGuard'|'protect'|'rush'|'rage'|'bigRush'|'fortify'|'crouch'|'tackle'|'takeoff'|'swoop'|'landed'|'glint'|'gaze'|'bite'|'brace'|'volley'|'regrow'} [variant] 行動の中の種類（任意。攻撃の爪・ブレス・大攻撃、振りかぶりの吸い込む・溜める、防御だけの大防御、親子の敵の守る（防御だけ）・突進・怒りを溜める（振りかぶり）・大突進（攻撃）、ゴーレムの防御を取る（防御だけ）・身をかがめる（振りかぶり）・体当たり（攻撃）、グリフォンの飛び立つ（振りかぶり）・強襲（攻撃）・隙（攻撃）、バジリスクの目が光る（攻撃）・石化の視線（振りかぶり）、ヒュドラの噛みつき（攻撃）・構え（振りかぶり）・一斉攻撃（攻撃）・全回復の準備（防御だけ）。表示の違いだけで、城へのダメージ・行動の扱いは種類で変わらない）
+ * @property {'claw'|'breath'|'inhale'|'charge'|'heavy'|'bigGuard'|'protect'|'rush'|'rage'|'bigRush'|'fortify'|'crouch'|'tackle'|'takeoff'|'swoop'|'landed'|'glint'|'gaze'|'bite'|'brace'|'volley'|'regrow'|'sing'|'charm'} [variant] 行動の中の種類（任意。攻撃の爪・ブレス・大攻撃、振りかぶりの吸い込む・溜める、防御だけの大防御、親子の敵の守る（防御だけ）・突進・怒りを溜める（振りかぶり）・大突進（攻撃）、ゴーレムの防御を取る（防御だけ）・身をかがめる（振りかぶり）・体当たり（攻撃）、グリフォンの飛び立つ（振りかぶり）・強襲（攻撃）・隙（攻撃）、バジリスクの目が光る（攻撃）・石化の視線（振りかぶり）、ヒュドラの噛みつき（攻撃）・構え（振りかぶり）・一斉攻撃（攻撃）・全回復の準備（防御だけ）、セイレーンの歌い出す（振りかぶり）・魅了（攻撃）。表示の違いだけで、城へのダメージ・行動の扱いは種類で変わらない）
  * @property {{ min: number, max: number }} [burn] 行動に付く列の札を燃やす効果の枚数の範囲（任意）
  * @property {boolean} [spendStock] 真の行動（体当たり）の予告は、持ち越した溜めの全部を攻撃に移す（任意。持つのはこの行動だけ。移し方は `enemyStock.js` の `intentWithStock`、威力は `enemyIntent.js` の `stockedIntent`）
  * @property {readonly string[]} [strikeOrder] 当たる順（任意）。持つ行動の攻撃は、この並び（`attack`・`defense`・`heal` の重ならない並び）の順に自軍のゲージが受け止めてから城に当たる。持たない行動は設定の既定 `RULES.strikeOrder`。引き方は `enemyStrike.js` の `strikeOrderOf`
@@ -22,6 +22,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {true} [petrify] 真の行動（石化の視線）のターンの攻防の頭に、陣地にいる兵が石像になる（任意。判定は `enemyStone.js` の `isPetrifying`、攻防の入力は `enemyBattle.js`）
  * @property {readonly number[]} [bites] 首ごとの加算前の量の配列（任意。首の番号の順で、長さが噛む首の数。持つのは噛みつき・一斉攻撃だけで、`kind: 'attack'` のものだけが持つ。予告では `{ baseAmount, amount }` の配列になる）
  * @property {number} [regenIn] 全回復の準備が持つ、この準備の攻防の後に全回復するまでの攻防の回数（任意。1 以上の整数。1 ならこの攻防の終わりに全回復。予告にそのまま写る）
+ * @property {true} [charms] 真の行動（魅了）の予告は、ターンの始めに魅了で敵についた兵で量を決める（任意。予告にするとき `enemyCharm.js` の `charmedIntent` が取り除くので `enemy.intent` には残らない）
  * @property {import('./columnMarks.js').MarkRequest} [mark] 行動が持つ印の求め（任意。種類だけで列はまだない）。行動の決まりが付け、`createIntent` が予告へ写し、`Game.intentOf` が `withMarkColumn` で列の印（`ColumnMark`）に置き換える
  */
 
@@ -39,7 +40,8 @@ import { unitPointsOf } from './unitPoints.js';
  * 予告の `mark` は列の印（種類・列・済んだか）。行動の `mark`（印の求め）とは形が違い、`enemy.intent` に入る予告（`Game.intentOf` の戻り値）は必ずこちら。印を求めない行動・ほかの敵の予告は持たない。
  * 首ごとの量を持つ行動（ヒュドラの噛みつき・一斉攻撃）の予告は、`bites`（`{ baseAmount, amount }` の配列。`enemyIntent.js` が首ごとに加算・激昂をかけて作る）を持ち、
  * `baseAmount`・`amount` はその合計になる。全回復の準備の予告は `regenIn` を持つ。
- * @typedef {Omit<EnemyAction, 'mark'|'bites'> & { baseAmount: number, defense: number, bites?: ReadonlyArray<{ baseAmount: number, amount: number }>, minions?: number, stock?: { gain: number, spent: number }, mark?: import('./columnMarks.js').ColumnMark }} EnemyIntent
+ * 魅了の予告（`variant: 'charm'`）は `charmed: true` を持つ。量 `amount`・`baseAmount` は魅了で敵についた剣、`defense` は敵についた盾で、加算も激昂の倍率もかけず、`refreshIntent` も数え直さない。攻防の後も `charmed: true` は残る。
+ * @typedef {Omit<EnemyAction, 'mark'|'bites'> & { baseAmount: number, defense: number, bites?: ReadonlyArray<{ baseAmount: number, amount: number }>, minions?: number, stock?: { gain: number, spent: number }, mark?: import('./columnMarks.js').ColumnMark, charmed?: true }} EnemyIntent
  */
 
 /**
@@ -62,7 +64,8 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {number} defenseStock 攻防の後に残り、次のターンへ持ち越した防御の溜め（0 以上の整数。今のターンの予告を作る前の溜め。持ち越さない敵（設定に `carryDefense` がない）はいつも 0）
  * @property {import('./enemySiege.js').SiegeState|null} siege 攻城兵器の状態（兵器を持たない敵（設定に `siege` がない）はいつも null。持つ敵は `{ engine, untilNext }`）
  * @property {import('./enemyStone.js').StoneState|null} stone 石像（石化の設定 `petrify` を持たない敵はいつも null。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.stone ?? null` で受ける（ほかの仕組みの項目と同じ形））
- * @property {object} behaviorState 行動の決まりの状態（steady・either では {}、cycle では { countdown }、inhale では { lastVariant }、buildup では { turnsToHeavy, chargeTurns }、confuse では { untilConfuse }、hoard では { untilFortify, fortifiesLeft, tackleNext }、soar では { untilTakeoff, follow }、glare では { untilGlint, follow }、multihead では { untilBrace, follow, regenLeft }）
+ * @property {import('./enemyCharm.js').CharmTroops|null} charm 魅了で敵についた兵（ゲージごとの人数＋精鋭の上振れ。魅了のターンの予告を作った後から攻防の後まで。ほかのときはいつも null。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.charm ?? null` で受ける）
+ * @property {object} behaviorState 行動の決まりの状態（steady・either では {}、cycle では { countdown }、inhale では { lastVariant }、buildup では { turnsToHeavy, chargeTurns }、confuse では { untilConfuse }、hoard では { untilFortify, fortifiesLeft, tackleNext }、soar では { untilTakeoff, follow }、glare では { untilGlint, follow }、multihead では { untilBrace, follow, regenLeft }、lure では { untilSing, follow }）
  */
 
 /**
@@ -79,7 +82,7 @@ export function createCastle(config) {
  * @param {string} typeId 敵の種類の識別子
  * @param {import('./config.js').EnemySpec} spec 敵の種類の設定
  * @param {import('./stageBonus.js').StageBonus} bonus ステージの加算量（最大 HP に効く。最大 HP は敵の1体のポイントの倍数に切り捨てる）
- * @returns {Enemy} HP が加算後の最大で、予告が null、決まりの状態が初期値、`parts` が親と子の最大 HP（親子でない敵は null）、`minions` と `defenseStock` が 0 の敵（`siege` は兵器を持つ敵だけ `{ engine: null, untilNext: null }`、持たない敵は null。`stone` はどの敵も null）
+ * @returns {Enemy} HP が加算後の最大で、予告が null、決まりの状態が初期値、`parts` が親と子の最大 HP（親子でない敵は null）、`minions` と `defenseStock` が 0 の敵（`siege` は兵器を持つ敵だけ `{ engine: null, untilNext: null }`、持たない敵は null。`stone`・`charm` はどの敵も null）
  */
 export function createEnemy(typeId, spec, bonus) {
   const maxHp = grownMaxHp(spec.maxHp, bonus, unitPointsOf(spec));
@@ -95,5 +98,6 @@ export function createEnemy(typeId, spec, bonus) {
     defenseStock: 0,
     siege: createSiegeState(spec),
     stone: null,
+    charm: null,
   };
 }

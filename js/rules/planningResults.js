@@ -1,5 +1,5 @@
 /**
- * 責務: 段取りの操作（置く・捨てる・放つ・控えに入れる・控えから置く・束を移す・ひとりでに放つ）の結果の型定義だけを持つ。
+ * 責務: 段取りの操作（置く・捨てる・放つ・控えに入れる・控えから置く・束を移す・ひとりでに放つ・魅了）の結果の型定義だけを持つ。
  * 実行時の処理は持たない。
  */
 
@@ -37,6 +37,7 @@
  * @property {import('./enemyStone.js').VanishedTroops|null} vanished 石像がある間に消えた放った兵の量（`segments`・`allSuits` と同じ並び。`people` は精鋭を含む人数）。消えなければ（石像がない・消える数が 0）`null`
  * @property {number} actionsLeft 操作後の残り行動回数
  * @property {import('./piles.js').Refill[]} refills 操作後に起きた補充
+ * @property {import('./enemyCharm.js').CharmTroops} [charmed] 魅了で放った結果だけが持つ、敵についた兵（ゲージごとの人数＋精鋭の上振れ。`charmedTroopsOf` の値）。この放つはゲージ・精鋭に足さず、最長の束・結果の記録にも入れない。ふつうの放つは持たない
  */
 
 /**
@@ -78,6 +79,14 @@
  * @property {string} kind 印の種類（`columnMarks.js` の MARK_KINDS のキー）
  * @property {number} columnIndex 印の列の番号
  * @property {ReleaseResult|null} release 放った結果（自分で放つのと同じ形。行動の数は変わらない）。列が空で空振りなら null
+ */
+
+/**
+ * 「魅了」の結果（次のターンの始めに、前の予告の ♫ の列の束が行動を使わずに放たれ、放った兵が敵につく）。
+ * @typedef {Object} CharmResult
+ * @property {string} kind 印の種類（`columnMarks.js` の MARK_KINDS のキー）
+ * @property {number} columnIndex 放った（放つはずだった）列の番号
+ * @property {ReleaseResult|null} release 放った結果（`charmed` を持つ。行動の数は変わらない）。列が空で空振りなら null
  */
 
 /**
