@@ -30,6 +30,7 @@ import { absorbBites, regenAmountOf } from './enemyHeads.js';
  * 例（敵の防御 3・兵器の HP 15）: 剣 10 → 防御 3・兵器 7（残り 8）、剣 25 → 防御 3・兵器 15（壊れる `siegeBreak`）・本体 7。
  * @property {{ gauge: string, points: number }|null} [stone] 石の盾のポイント（省く・null は石像がない。あれば敵の攻撃の合計（敵の攻撃 + 子）のうち、そのポイントまでが石の盾に当たって砕け、出来事 `stoneCrack` になる。石の盾は受け止めに入らず、城の被害は生きた盾だけで決まる）
  * @property {{ shield: import('./enemyRaise.js').TroopPoints, sword: import('./enemyRaise.js').TroopPoints }|null} [raise] 盾・剣の兵のポイントの形（省く・null は亡者を作らない敵。あれば死んだ盾の兵・剣の兵の人数を数えて出来事に出す）
+ * @property {import('./enemyBeguile.js').BeguileTaken|null} [beguile] 魅了（小）で攻防の頭に奪われる兵と敵に足す量（省く・null は魅了（小）なし。あれば自軍の各ゲージの量から奪われたゲージのポイントを引き、敵の攻撃・防御に `added` を足す（加算・激昂の倍率はかけない）。`enemyAction.kind` が攻撃のときだけ。石化・首ごとの量・子・亡者・石の盾とは組み合わせない）
  */
 
 /**
@@ -45,8 +46,11 @@ import { absorbBites, regenAmountOf } from './enemyHeads.js';
  * `enemyAttack` は、首ごとの量を持つ行動のときだけ項目 `bites`（`absorbBites` の `heads` の写し。首ごとの噛む先・量・受け止めた量・城へ行った量）を持つ。
  * `enemyRegen`（全回復で増えた敵の HP）は、全回復の行動で城が落ちず敵も倒れなかったとき、並びの最後に入る（城が落ちた攻防・倒した攻防では入らない）。
  * `intercept`（盾以外のゲージによる受け止め。`gauge` と量）は、当たる順に盾以外を持つ行動だけが並びの順に `block` と同じ位置に入る。`swordMiss`（空振りした剣の量）は空振りの行動で剣が残るとき `cardBurn` の後に入る。
+ * `beguile`（魅了（小）。項目 `troops`・`added`。量 0）は入力 `beguile` があるとき並びの先頭に1つ入る（入力の写し）。続く `enemyAttack`・`enemyDefend` の量は `added` を足した後の量。
  * @typedef {Object} BattleEvent
- * @property {'enemyAttack'|'enemyDefend'|'enemyWindup'|'enemyGuard'|'block'|'intercept'|'swordMiss'|'castleDamage'|'cardBurn'|'enemyBlock'|'enemyDamage'|'enemyDefeat'|'heal'|'lose'|'minionAttack'|'minionSpawn'|'siegeHit'|'siegeBreak'|'siegeFire'|'petrify'|'stoneCrack'|'enemyRegen'} type 出来事の種類
+ * @property {'beguile'|'enemyAttack'|'enemyDefend'|'enemyWindup'|'enemyGuard'|'block'|'intercept'|'swordMiss'|'castleDamage'|'cardBurn'|'enemyBlock'|'enemyDamage'|'enemyDefeat'|'heal'|'lose'|'minionAttack'|'minionSpawn'|'siegeHit'|'siegeBreak'|'siegeFire'|'petrify'|'stoneCrack'|'enemyRegen'} type 出来事の種類
+ * @property {Object<string, import('./enemyBeguile.js').BeguileTroop>} [troops] 奪われた兵（`beguile` のときだけ。入力の値）
+ * @property {{ amount: number, defense: number }} [added] 敵の攻撃・防御に足した量（`beguile` のときだけ。入力の値）
  * @property {number} amount 量（`enemyWindup`・`enemyGuard`・`lose`・`enemyDefeat`・`petrify` は 0。`enemyRegen` は増えた HP。`cardBurn` は燃えた枚数。`stoneCrack` は砕けたポイント）
  * @property {{ attack: number, defense: number, heal: number }} [amounts] 石になった自軍の剣・盾・修理の量（`petrify` のときだけ。入力の値。0 もそのまま）
  * @property {Array<{ head: number, aim: string, target: string, amount: number, taken: number, castle: number }>} [bites] 首ごとの結果（`enemyAttack` で首ごとの量を持つ行動のときだけ。`taken + castle = amount`）
@@ -87,7 +91,8 @@ import { absorbBites, regenAmountOf } from './enemyHeads.js';
  * 首ごとの量を持つ行動（入力の `enemyAction.bites`）は、`absorbStrike` の代わりに `absorbBites` で受け止め、出来事 `enemyAttack` に `bites` を付ける（受け止めた後の `block`・`intercept`・城の被害・残りの剣と修理の求め方は同じ）。
  * 全回復（入力の `enemyAction.regen`）は、修理・兵器の後に城が落ちず敵が倒れていないとき、敵の HP を最大 HP まで戻し、出来事 `enemyRegen` を最後に入れる。
  * 空振りの行動（入力の `evade`）では、受け止めの後に残った剣が 1 以上なら `swordMiss` を入れ、敵の防御での相殺・兵器への攻撃・敵への攻撃・撃破は起きない（修理と兵器の砲撃は今のとおり）。
- * 順序: 敵の行動（攻撃か振りかぶりか防御だけ）→ 敵の防御（量があれば）→ 石化（石化の行動のとき）→ 襲う子（あれば。ふつうの攻撃に上乗せし、盾の兵・城には子が先）→ 当たる順の受け止め → 石の盾が砕ける（石像があるとき）→ 城の被害（0なら負け）→ 札が燃える → （空振りなら空振り。でなければ）敵の防御での相殺 → 兵器への攻撃（あれば。壊れたら壊れた出来事）→ 敵への攻撃（防御と兵器に当たった残り）
+ * 魅了（小）（入力の `beguile`）は攻防の頭に陣地の兵を奪う。奪われたゲージのポイントを自軍の剣・盾・修理から引き、`added` を敵の攻撃・防御に足す（足した後の量で以降の計算に乗る。加算・激昂の倍率はかけない）。`enemyAction.kind` が攻撃でなければ Error。
+ * 順序: 魅了（小）（あれば）→ 敵の行動（攻撃か振りかぶりか防御だけ）→ 敵の防御（量があれば）→ 石化（石化の行動のとき）→ 襲う子（あれば。ふつうの攻撃に上乗せし、盾の兵・城には子が先）→ 当たる順の受け止め → 石の盾が砕ける（石像があるとき）→ 城の被害（0なら負け）→ 札が燃える → （空振りなら空振り。でなければ）敵の防御での相殺 → 兵器への攻撃（あれば。壊れたら壊れた出来事）→ 敵への攻撃（防御と兵器に当たった残り）
  * （0になったら撃破の出来事を入れて続ける。倒さず子を持つ敵なら生まれた子の出来事が続く）→ 回復 → 兵器が撃つ（撃つときだけ。城の HP が 0 になれば負け）。
  * @param {BattleInput} input 攻防の入力
  * @returns {BattleCalc} 計算結果
@@ -95,9 +100,13 @@ import { absorbBites, regenAmountOf } from './enemyHeads.js';
 export function computeBattle(input) {
   const { enemyAction, castleMaxHp } = input;
   const petrifying = enemyAction.petrify === true;
-  const attack = petrifying ? 0 : input.attack;
-  const defense = petrifying ? 0 : input.defense;
-  const heal = petrifying ? 0 : input.heal;
+  const beguile = input.beguile ?? null;
+  if (beguile !== null && enemyAction.kind !== 'attack') {
+    throw new Error(`魅了（小）はふつうの攻撃のときだけ: ${enemyAction.kind}`);
+  }
+  const attack = petrifying ? 0 : input.attack - (beguile?.troops.attack?.points ?? 0);
+  const defense = petrifying ? 0 : input.defense - (beguile?.troops.defense?.points ?? 0);
+  const heal = petrifying ? 0 : input.heal - (beguile?.troops.heal?.points ?? 0);
   const burns = input.burns ?? [];
   const battleParts = input.enemyParts ?? null;
   if (battleParts) {
@@ -110,14 +119,15 @@ export function computeBattle(input) {
   let castleHp = input.castleHp;
   let enemyHp = input.enemyHp;
 
-  const enemyDefense = enemyAction.defense;
+  const enemyDefense = enemyAction.defense + (beguile?.added.defense ?? 0);
   let enemyAttack;
   /** @type {BattleEvent|null} */
   let attackEvent = null;
   /** @type {BattleEvent[]} */
   const events = [];
+  if (beguile !== null) events.push({ type: 'beguile', amount: 0, troops: beguile.troops, added: beguile.added });
   if (enemyAction.kind === 'attack') {
-    enemyAttack = enemyAction.amount;
+    enemyAttack = enemyAction.amount + (beguile?.added.amount ?? 0);
     attackEvent = { type: 'enemyAttack', amount: enemyAttack };
     events.push(attackEvent);
   } else if (enemyAction.kind === 'windup') {

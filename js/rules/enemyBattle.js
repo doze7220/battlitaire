@@ -13,6 +13,7 @@ import { siegeBattleInput, siegeAfterBattle } from './enemySiege.js';
 import { strikeOrderOf, isEvading } from './enemyStrike.js';
 import { isPetrifying, stoneBattleInput, stoneAfterBattle } from './enemyStone.js';
 import { biteTargetsOf, isRegenerating } from './enemyHeads.js';
+import { beguileBattleInput } from './enemyBeguile.js';
 
 /**
  * 1回の攻防の計算の結果と、攻防の後に `game.enemy` へ入れる値。
@@ -22,10 +23,11 @@ import { biteTargetsOf, isRegenerating } from './enemyHeads.js';
  */
 
 /**
- * 攻防の計算の入力のうち、仕組みごとの分の表（敵の状態・設定から作る入力）。各行 `{ key, input }` の `key` は `BattleInput` の項目名、`input` は `(game, spec, intent) => 値`。
- * 予告の行動ごとに決まる行動の属性（`kind`・`amount`・`defense`・`strikeOrder`・`evade`・`petrify`）はこの表の行にせず、`resolveEnemyBattle` の `enemyAction` に入れる。
+ * 攻防の計算の入力のうち、仕組みごとの分の表（敵の状態・設定・予告の項目・陣地のゲージから作る入力）。各行 `{ key, input }` の `key` は `BattleInput` の項目名、`input` は `(game, spec, intent) => 値`。
+ * 予告の量・当たる順のように攻防の計算がそのまま使う行動の属性（`kind`・`amount`・`defense`・`strikeOrder`・`evade`・`petrify`）はこの表の行にせず、`resolveEnemyBattle` の `enemyAction` に入れる。
+ * 予告の項目から作る仕組みの入力（行 `minions` の子の数、行 `beguile` の魅了（小）で奪う兵）は表の行にする（行 `beguile` は予告の項目 `beguile` と陣地のゲージから作る）。
  * どの行も乱数を呼ばない。
- * 行: 1. `enemyParts`（親子の HP と当たる順。`battlePartsOf`）／2. `minions`（予告の子の数）／3. `split`（設定の `split`）／4. `raise`（亡者の自軍の兵。`raiseTroopsOf`）／5. `siege`（攻城兵器。`siegeBattleInput`）／6. `stone`（石の盾のポイント。`stoneBattleInput`。`game.enemy.stone ?? null` で受ける）。
+ * 行: 1. `enemyParts`（親子の HP と当たる順。`battlePartsOf`）／2. `minions`（予告の子の数）／3. `split`（設定の `split`）／4. `raise`（亡者の自軍の兵。`raiseTroopsOf`）／5. `siege`（攻城兵器。`siegeBattleInput`）／6. `stone`（石の盾のポイント。`stoneBattleInput`。`game.enemy.stone ?? null` で受ける）／7. `beguile`（魅了（小）で奪う兵と足す量。`beguileBattleInput`。予告が `beguile` を持たなければ `null`）。
  * @type {ReadonlyArray<Readonly<{ key: string, input: (game: import('./Game.js').Game, spec: object, intent: import('./combatants.js').EnemyIntent) => unknown }>>}
  */
 const BATTLE_INPUTS = Object.freeze([
@@ -38,6 +40,7 @@ const BATTLE_INPUTS = Object.freeze([
     input: (game, spec) => siegeBattleInput(spec, game.enemy.siege ?? null, game.battleTurn, game.config.rage),
   }),
   Object.freeze({ key: 'stone', input: (game, spec) => stoneBattleInput(spec, game.enemy.stone ?? null) }),
+  Object.freeze({ key: 'beguile', input: (game, spec, intent) => beguileBattleInput(spec, intent, game) }),
 ]);
 
 /**
@@ -67,7 +70,8 @@ const AFTER_BATTLE = Object.freeze([
 /**
  * 1回の攻防を計算する（条件 `canResolveBattle` は呼ぶ側が確かめる）。`game` は書き換えない。
  * 乱数は 燃やす枚数 → 燃やす列 → （計算の後）兵器の次の抽選 の順に呼ぶ（当たる順・空振りは予告から引くだけで乱数を呼ばない）。
- * 入力の `enemyAction` は予告の行動の属性（`kind`・`amount`・`defense`、当たる順 `strikeOrder`＝行動が持たなければ設定の既定、空振り `evade`、石化 `petrify`、首ごとの噛む先 `bites`、全回復 `regen`）。敵の状態・設定から作る入力は `BATTLE_INPUTS` の表。
+ * 入力の `enemyAction` は予告の行動の属性（`kind`・`amount`・`defense`、当たる順 `strikeOrder`＝行動が持たなければ設定の既定、空振り `evade`、石化 `petrify`、首ごとの噛む先 `bites`、全回復 `regen`）。敵の状態・設定・予告の項目・陣地のゲージから作る入力は `BATTLE_INPUTS` の表。
+ * 魅了（小）の奪う兵は攻防の頭（敵が攻撃する前）の陣地のゲージで決める（表の行 `beguile`）。
  * 首ごとの噛む先は、攻防の頭（敵が噛む前）の陣地のゲージで全部の首を同時に `biteTargetsOf` で決める（予告の札の `Game.biteTargets()` と同じ呼び方）。首を持たない敵は `bites: null`・`regen: false` で、結果は今と同じ。入力 `enemyMaxHp` は全回復の量に使う。
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
  * @returns {EnemyBattleOutcome} 計算の結果と、攻防の後に `game.enemy` へ入れる値（城の HP と札の燃やしの反映は呼ぶ側）
