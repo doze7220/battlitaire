@@ -1,5 +1,5 @@
 /**
- * 責務: 列の印の種類ごとの見た目の表（列の染め・縁・予告の札の塗り・縁・印の絵の色と描き方）と、印の絵（渦巻き。図形で描く）の描画。
+ * 責務: 列の印の種類ごとの見た目の表（列の染め・縁・予告の札の塗り・縁・印の絵の色と描き方）と、印の絵（渦巻き・♫。図形で描く）の描画。
  * 状態は変えず、ルール層・anim は import しない。
  */
 
@@ -29,6 +29,15 @@ export const MARK_LOOKS = Object.freeze({
     iconColor: '#f5e9ff',
     icon: 'swirl',
   }),
+  song: Object.freeze({
+    tint: 'rgba(96, 165, 250, 0.22)',
+    edge: 'rgba(244, 143, 177, 0.85)',
+    badgeFill: 'rgba(30, 64, 175, 0.92)',
+    badgeStroke: '#fbcfe8',
+    iconFill: 'rgba(30, 64, 175, 0.95)',
+    iconColor: '#fde4f1',
+    icon: 'note',
+  }),
 });
 
 /** 渦巻きの回転数 */
@@ -39,6 +48,20 @@ const SWIRL_STEPS = 40;
 const SWIRL_LINE_RATIO = 0.1;
 /** 渦巻きの外側の半径（印の大きさに対する比） */
 const SWIRL_RADIUS_RATIO = 0.4;
+/** ♫ の玉（楕円）の横の半径（印の大きさに対する比） */
+const NOTE_HEAD_RX_RATIO = 0.11;
+/** ♫ の玉（楕円）の縦の半径（印の大きさに対する比） */
+const NOTE_HEAD_RY_RATIO = 0.08;
+/** ♫ の2つの玉の中心の、中心からの横のずれ（印の大きさに対する比。左は負、右は正） */
+const NOTE_HEAD_OFFSET_X_RATIO = 0.19;
+/** ♫ の玉の中心の、中心からの縦の下がり（印の大きさに対する比） */
+const NOTE_HEAD_Y_RATIO = 0.22;
+/** ♫ の棒の上端の、中心からの縦の高さ（印の大きさに対する比。上が負） */
+const NOTE_STEM_TOP_RATIO = -0.3;
+/** ♫ の梁の太さ・棒の太さ（印の大きさに対する比） */
+const NOTE_BEAM_RATIO = 0.1;
+/** ♫ の梁の左右の端の傾き（右端が左端より上がる量。印の大きさに対する比） */
+const NOTE_BEAM_RISE_RATIO = 0.04;
 /** 表にない印の絵のかわりの文字 */
 const UNKNOWN_ICON_TEXT = '？';
 /** 表にない印の絵の文字の大きさ（印の大きさに対する比） */
@@ -75,6 +98,50 @@ const MARK_ICONS = Object.freeze({
       else ctx.lineTo(x, y);
     }
     ctx.stroke();
+  },
+  /**
+   * ♫（2つの玉を棒と梁でつないだ形）を図形で描く。
+   * @param {CanvasRenderingContext2D} ctx 描画先
+   * @param {number} cx ♫ の中心の x（px）
+   * @param {number} cy ♫ の中心の y（px）
+   * @param {number} size 印の大きさ（px。玉・棒・梁の大きさの基準）
+   * @param {string} color 塗り・線の色
+   * @returns {void}
+   */
+  note(ctx, cx, cy, size, color) {
+    const rx = size * NOTE_HEAD_RX_RATIO;
+    const ry = size * NOTE_HEAD_RY_RATIO;
+    const headY = cy + size * NOTE_HEAD_Y_RATIO;
+    const leftX = cx - size * NOTE_HEAD_OFFSET_X_RATIO;
+    const rightX = cx + size * NOTE_HEAD_OFFSET_X_RATIO;
+    const stemW = Math.max(1, size * NOTE_BEAM_RATIO);
+    const topY = cy + size * NOTE_STEM_TOP_RATIO;
+    const rise = size * NOTE_BEAM_RISE_RATIO;
+    const leftStemX = leftX + rx - stemW / 2;
+    const rightStemX = rightX + rx - stemW / 2;
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = stemW;
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'miter';
+    for (const x of [leftX, rightX]) {
+      ctx.beginPath();
+      ctx.ellipse(x, headY, rx, ry, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.moveTo(leftStemX + stemW / 2, headY);
+    ctx.lineTo(leftStemX + stemW / 2, topY);
+    ctx.moveTo(rightStemX + stemW / 2, headY);
+    ctx.lineTo(rightStemX + stemW / 2, topY - rise);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(leftStemX, topY);
+    ctx.lineTo(rightStemX + stemW, topY - rise);
+    ctx.lineTo(rightStemX + stemW, topY - rise + stemW);
+    ctx.lineTo(leftStemX, topY + stemW);
+    ctx.closePath();
+    ctx.fill();
   },
 });
 

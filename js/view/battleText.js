@@ -1,5 +1,5 @@
 /**
- * 責務: 敵の行動（爪・吸い込む・ブレス・溜める・大攻撃・突進・怒りを溜める・大突進・防御を取る・身をかがめる・体当たり・飛び立つ・強襲・目が光る・石化の視線の種類と防御と子の数を含む）・予告の量の数字・子の数の数字・量の代わりの文字（身をかがめる・飛び立つ・石化の視線・構え）・攻撃の札に添える中の種類の文字（目が光る・次は一斉攻撃）・表にない予告の印・決着・敵を倒したときの案内・敵の名前とレベル・激昂の倍率・数え下ろし・当たりのダメージの数字・放った区切りの式・4スートそろいの文字・攻城兵器の文字（始まりの文字・札の威力・発動まで・ゲージ）・当たる順と空振りの文字（始まりの文字）・石像の文字（始まりの文字の「石像: 剣 −5」・消える数の「−N」・人数の表示の「石N」）を、画面に出す文字に直す。
+ * 責務: 敵の行動（爪・吸い込む・ブレス・溜める・大攻撃・突進・怒りを溜める・大突進・防御を取る・身をかがめる・体当たり・飛び立つ・強襲・目が光る・石化の視線・歌い出す・魅了の種類と防御と子の数を含む）・予告の量の数字・子の数の数字・量の代わりの文字（身をかがめる・飛び立つ・石化の視線・構え）・攻撃の札に添える中の種類の文字（目が光る・次は一斉攻撃）・表にない予告の印・決着・敵を倒したときの案内・敵の名前とレベル・激昂の倍率・数え下ろし・当たりのダメージの数字・放った区切りの式・4スートそろいの文字・攻城兵器の文字（始まりの文字・札の威力・発動まで・ゲージ）・当たる順と空振りの文字（始まりの文字）・石像の文字（始まりの文字の「石像: 剣 −5」・消える数の「−N」・人数の表示の「石N」）を、画面に出す文字に直す。
  * 体の前のシールドの残りの数（溜めた防御の数字）と、溜めに足した量（「+5」）・予告の札で攻撃に子を足す「+」も文字にする。列の印の名前（「混乱」。予告の札と始まりの文字の頭）と、ひとりでに放つときの呼び（「混乱！」）も文字に直す。計算はせず、量をそのまま文字にする。ルール層は実行時に import しない。
  * 首ごとの量の並び（噛みつき・一斉攻撃）・首ごとの数字（「受け止め N」「城 -N」）と全回復の準備の文字（「全回復まで あとN」）も文字にする。予告の出す側の判定は `intentParts.js`。内訳・合計の文字は `scoreText.js`、結果の画面の文字は `resultText.js` が持つ。
  */
@@ -58,6 +58,17 @@ const VARIANT_LABELS = Object.freeze({
   brace: '構え',
   volley: '一斉攻撃',
   regrow: '全回復の準備',
+  sing: '歌い出す',
+  charm: '攻撃',
+});
+
+/**
+ * 行動の中の種類（variant）→ 始まりの文字の頭に付ける文字の対応表（魅了のように、攻撃の量が敵についた兵の分だと伝える種類用）。
+ * 表にない種類は頭に何も付けない。
+ * @type {Readonly<Record<string, string>>}
+ */
+const VARIANT_PREFIXES = Object.freeze({
+  charm: '魅了',
 });
 
 /**
@@ -69,6 +80,7 @@ const BADGE_LABELS = Object.freeze({
   takeoff: '飛び立つ',
   gaze: '石化の視線',
   brace: '構え',
+  sing: '歌い出す',
 });
 
 /**
@@ -79,6 +91,7 @@ const VARIANT_NOTES = Object.freeze({
   glint: '（次は石化の視線）',
   gaze: '（陣地の兵が石になる）',
   brace: '（次は一斉攻撃）',
+  sing: '（次は魅了）',
 });
 
 /**
@@ -88,6 +101,8 @@ const VARIANT_NOTES = Object.freeze({
 const OMEN_LABELS = Object.freeze({
   glint: '目が光る',
   brace: '次は一斉攻撃',
+  sing: '次は魅了',
+  charm: '魅了',
 });
 
 /** 石像の消える数の文字の頭（始まりの文字の「石像: 剣 −5」） */
@@ -152,6 +167,7 @@ export const MINION_LABELS = Object.freeze({
  */
 export const MARK_CALL_LABELS = Object.freeze({
   confuse: '混乱！',
+  song: '魅了！',
 });
 
 /**
@@ -160,6 +176,7 @@ export const MARK_CALL_LABELS = Object.freeze({
  */
 export const MARK_LABELS = Object.freeze({
   confuse: '混乱',
+  song: '♫',
 });
 
 /** 始まりの文字の頭に付ける印の名前と本体をつなぐ文字 */
@@ -258,6 +275,7 @@ export function defeatHintText() {
  * 溜めの側（gain）が出るときは、「{名前} +{gain}」を攻撃の側と防御の側の間に入れる（「防御を取る +5 ／ 防御 9」）。
  * 当たる順（parts.strikeOrder）があるときは攻撃の側の文字の後ろに「（修理 → 剣 → 城）」、空振り（parts.evade）のときは「（攻撃が当たらない）」を続ける（予告の項目を読むだけで、並びや空振りを決め直さない）。
  * 中の種類（variant）が VARIANT_NOTES にあれば、その添え書き（「攻撃 6（次は石化の視線）」「石化の視線（陣地の兵が石になる）」）を攻撃の側の最後に続ける。
+ * 中の種類（variant）が VARIANT_PREFIXES にあれば、その頭の文字と空白を本体の頭に付ける（「魅了 攻撃 8 ／ 防御 4」「魅了 防御 4」。表にない種類は付けない）。
  * 列の印があるときは、全体の頭に「混乱 ＋ 」のように印の名前と「 ＋ 」を付ける（「混乱 ＋ 大攻撃 9」「混乱 ＋ 防御 9」）。
  * 攻城兵器があるとき（siege が null でない）は、` ／ ` と兵器の文字（siegeIntentText。「攻撃 4 ／ 防御 3 ／ 兵器 20 あと1」）を続ける。
  * 首ごとの量があるとき（parts.bites）は、攻撃の側を「名前 量・量・量」（首ごとの量を「・」でつなぐ。噛む先は出さない。「噛みつき 6」「一斉攻撃 6・5・7」）にする。
@@ -281,11 +299,21 @@ export function enemyActionText(action, typeId = null, siege = null, vanish = nu
     const defenseText = `${ACTION_LABELS.defend} ${intentDefenseText(action)}`;
     texts.push(parts.regen ? `${regenLabelText()} ${defenseText}（${regenCountText(action.regenIn)}）` : defenseText);
   }
-  const body = texts.join(SIDE_SEPARATOR);
+  const joined = texts.join(SIDE_SEPARATOR);
+  const body = `${variantPrefixOf(action)}${joined}`;
   const text = parts.mark ? `${markLabelText(action.mark.kind)}${MARK_SEPARATOR}${body}` : body;
   const withSiege = siege === null ? text : `${text}${SIDE_SEPARATOR}${siegeIntentText(siege)}`;
   const stoneText = vanishListText(vanish);
   return stoneText === null ? withSiege : `${withSiege}${SIDE_SEPARATOR}${stoneText}`;
+}
+
+/**
+ * 中の種類の頭の文字（「魅了 」）を引く。
+ * @param {import('../rules/combatants.js').EnemyAction} action 敵の予告
+ * @returns {string} VARIANT_PREFIXES にある中の種類ならその頭の文字と空白。なければ空文字
+ */
+function variantPrefixOf(action) {
+  return typeof action.variant === 'string' && Object.prototype.hasOwnProperty.call(VARIANT_PREFIXES, action.variant) ? `${VARIANT_PREFIXES[action.variant]} ` : '';
 }
 
 /**

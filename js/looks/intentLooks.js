@@ -108,5 +108,7 @@ export const INTENT_LOOKS = Object.freeze({
     brace: Object.freeze({ icon: 'windup', emphasis: false }),
     volley: Object.freeze({ icon: 'claw', emphasis: true }),
     regrow: Object.freeze({ icon: 'defend', emphasis: false }),
+    sing: Object.freeze({ icon: 'windup', emphasis: false }),
+    charm: Object.freeze({ icon: 'attack', emphasis: false }),
   }),
 });
