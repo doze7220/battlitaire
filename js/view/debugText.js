@@ -132,6 +132,10 @@ export const RULE_ITEM_TEXT = Object.freeze({
   firstBraceMax: '最初の構え 最大',
   braceIntervalMin: '一斉攻撃の後の噛みつき 最小',
   braceIntervalMax: '一斉攻撃の後の噛みつき 最大',
+  firstSingMin: '最初の歌い出し 最小',
+  firstSingMax: '最初の歌い出し 最大',
+  singIntervalMin: '魅了の後のふつう 最小',
+  singIntervalMax: '魅了の後のふつう 最大',
   splitPercent: '子スライムが生まれる割合',
   riseStar3: '★3 の上がる量',
   riseStar2: '★2 の上がる量',
@@ -181,6 +185,7 @@ export const RULE_TIMING_TEXT = Object.freeze({
   nextLanded: '次の隙から',
   nextGaze: '次の石化の視線から',
   nextVolley: '次の一斉攻撃から',
+  nextCharm: '次の魅了から',
   nextBattle: '次の攻防から',
   nextStage: '次のステージから',
   onAppear: '出てきたときから',
@@ -251,6 +256,8 @@ export const INTENT_CHOICE_TEXT = Object.freeze({
   brace: '構え',
   volley: '一斉攻撃',
   regrow: '全回復の準備',
+  sing: '歌い出す',
+  charm: '魅了',
 });
 
 /**
