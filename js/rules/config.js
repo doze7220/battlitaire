@@ -613,7 +613,7 @@ export const RULES = Object.freeze({
         firstSingTurn: Object.freeze({ min: 2, max: 3 }),
         singInterval: Object.freeze({ min: 2, max: 3 }),
         beguile: Object.freeze({
-          chance: 0,
+          chance: 0.3,
           count: Object.freeze({ min: 2, max: 3 }),
           order: Object.freeze(['defense', 'attack', 'heal']),
         }),
