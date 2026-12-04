@@ -89,6 +89,16 @@ export function charmedIntent(intent, charm) {
 }
 
 /**
+ * ゲージに加算するスートを `config.suitGauge` から逆に引く（乱数は呼ばない）。引くのはここだけ（`splitCharm`・`enemyBeguile.js` が使う）。
+ * @param {string} gauge ゲージの識別子
+ * @param {Readonly<{ suits: readonly string[], suitGauge: Readonly<Object<string, string>> }>} config ルールの設定
+ * @returns {string|null} `config.suits` のうち `config.suitGauge[s] === gauge` の最初のスート。なければ `null`
+ */
+export function gaugeSuitOf(gauge, config) {
+  return config.suits.find((s) => config.suitGauge[s] === gauge) ?? null;
+}
+
+/**
  * 魅了で敵についた兵を、画面・演出が読む値に分ける（`CHARM_USES` のキーのゲージは吸い込まれる側、ほかは待つ側）。乱数は呼ばない。
  * 待つ側のゲージには、そのゲージに加算するスートを `config.suitGauge` から逆に引いて添える（再開しても同じ色になる。保存は人数だけ）。
  * @param {CharmTroops|null} charm `game.enemy.charm`
@@ -104,7 +114,7 @@ export function splitCharm(charm, config) {
     if (Object.hasOwn(CHARM_USES, gauge)) {
       absorbed[gauge] = count;
     } else {
-      idle[gauge] = { count, suit: config.suits.find((s) => config.suitGauge[s] === gauge) ?? null };
+      idle[gauge] = { count, suit: gaugeSuitOf(gauge, config) };
     }
   }
   return { absorbed, idle };

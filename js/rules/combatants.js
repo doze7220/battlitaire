@@ -23,6 +23,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {readonly number[]} [bites] 首ごとの加算前の量の配列（任意。首の番号の順で、長さが噛む首の数。持つのは噛みつき・一斉攻撃だけで、`kind: 'attack'` のものだけが持つ。予告では `{ baseAmount, amount }` の配列になる）
  * @property {number} [regenIn] 全回復の準備が持つ、この準備の攻防の後に全回復するまでの攻防の回数（任意。1 以上の整数。1 ならこの攻防の終わりに全回復。予告にそのまま写る）
  * @property {true} [charms] 真の行動（魅了）の予告は、ターンの始めに魅了で敵についた兵で量を決める（任意。予告にするとき `enemyCharm.js` の `charmedIntent` が取り除くので `enemy.intent` には残らない）
+ * @property {number} [beguile] 魅了（小）で攻防の頭に奪う人数（任意。1 以上の整数。`kind: 'attack'` のふつうの攻撃だけが持つ。予告にそのまま写り、予告の札・文字は読まない。奪う兵・足す量は `enemyBeguile.js` が攻防の頭に決める）
  * @property {import('./columnMarks.js').MarkRequest} [mark] 行動が持つ印の求め（任意。種類だけで列はまだない）。行動の決まりが付け、`createIntent` が予告へ写し、`Game.intentOf` が `withMarkColumn` で列の印（`ColumnMark`）に置き換える
  */
 
@@ -40,6 +41,7 @@ import { unitPointsOf } from './unitPoints.js';
  * 予告の `mark` は列の印（種類・列・済んだか）。行動の `mark`（印の求め）とは形が違い、`enemy.intent` に入る予告（`Game.intentOf` の戻り値）は必ずこちら。印を求めない行動・ほかの敵の予告は持たない。
  * 首ごとの量を持つ行動（ヒュドラの噛みつき・一斉攻撃）の予告は、`bites`（`{ baseAmount, amount }` の配列。`enemyIntent.js` が首ごとに加算・激昂をかけて作る）を持ち、
  * `baseAmount`・`amount` はその合計になる。全回復の準備の予告は `regenIn` を持つ。
+ * 魅了（小）が起きるターンの予告は、行動の `beguile`（奪う人数）をそのまま持つ（予告の札・文字・攻防の前の画面は読まない）。
  * 魅了の予告（`variant: 'charm'`）は `charmed: true` を持つ。量 `amount`・`baseAmount` は魅了で敵についた剣、`defense` は敵についた盾で、加算も激昂の倍率もかけず、`refreshIntent` も数え直さない。攻防の後も `charmed: true` は残る。
  * @typedef {Omit<EnemyAction, 'mark'|'bites'> & { baseAmount: number, defense: number, bites?: ReadonlyArray<{ baseAmount: number, amount: number }>, minions?: number, stock?: { gain: number, spent: number }, mark?: import('./columnMarks.js').ColumnMark, charmed?: true }} EnemyIntent
  */

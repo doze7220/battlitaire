@@ -1,7 +1,7 @@
 /**
  * 責務: 敵の行動（EnemyAction。攻撃・振りかぶり・防御だけと、その中の種類・印の求め・溜めを移す印）を作る小さな関数。
  * 行動の決まり・DEBUG の次の行動の指定から使う。渡された乱数だけを使う純粋な関数（ルール層）。
- * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`regenIn`・`charms`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
+ * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`regenIn`・`charms`・`beguile`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
  */
 
 import { CONFUSE_MARK, SONG_MARK } from './columnMarks.js';
@@ -324,4 +324,15 @@ export function singAction() {
  */
 export function charmAction(behavior, random, unit = 1) {
   return { kind: 'attack', amount: rollAmount(behavior.attackRange, random, unit), variant: 'charm', charms: true };
+}
+
+/**
+ * 行動に魅了（小）の人数を付けた新しい行動を返す（乱数は呼ばない）。
+ * 付けるのは `kind: 'attack'` のふつうの攻撃だけ。奪う兵・足す量は `enemyBeguile.js` が攻防の頭に決める。
+ * @param {import('./combatants.js').EnemyAction} action 元の行動（書き換えない）
+ * @param {number} count 攻防の頭に奪う人数（1 以上の整数）
+ * @returns {import('./combatants.js').EnemyAction} `beguile: count` を足した新しい行動
+ */
+export function beguiledAction(action, count) {
+  return { ...action, beguile: count };
 }
