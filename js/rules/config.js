@@ -222,6 +222,12 @@
  */
 
 /**
+ * 首の設定（首を持つ敵が持つ。計算は `enemyHeads.js`）。
+ * @typedef {Object} EnemyHeadsSpec
+ * @property {readonly string[]} aims 首ごとの狙い。並びの順が首の番号（0 から）で、首の最大の数はこの長さ。値は `STRIKE_GAUGES`（`attack`・`defense`・`heal`）か `'castle'`。首は後ろから落ちる。噛みつき（首1本）は首 0 の狙いから噛む先を決める。
+ */
+
+/**
  * 敵の種類の設定。
  * @typedef {Object} EnemySpec
  * @property {string} name 敵の名前（表示用）。
@@ -237,6 +243,7 @@
  * @property {Readonly<EnemySiegeSpec>} [siege] 攻城兵器の設定（任意。書かなければ兵器を持たない）。
  * @property {boolean} [raise] 亡者の設定（任意。`true` の敵だけ、敵の攻撃で死んだ盾の兵・敵の防御で死んだ剣の兵が、死んだ人数だけ次のターンに襲う子（亡者）になる）。
  * @property {Readonly<EnemyPetrifySpec>} [petrify] 石化の設定（任意。書かなければ石化しない）。
+ * @property {Readonly<EnemyHeadsSpec>} [heads] 首の設定（任意。書かなければ首を持たない）。
  */
 
 /**
