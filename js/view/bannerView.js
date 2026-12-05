@@ -1,5 +1,5 @@
 /**
- * 責務: 合図（準備終了の暗幕とロゴ・BATTLE!・フェーズとステージの始まりのロゴ・数字・予告の文字・敵の名前の文字）の描画。
+ * 責務: 合図（準備終了の暗幕とロゴ・BATTLE!・フェーズの始まりのロゴ・数字・予告の文字）の描画。
  * 状態は変えず、ルール層・anim は実行時に import しない。
  */
 
@@ -20,17 +20,11 @@ const TEXT_STROKE_WIDTH = 8;
 const INTENT_FONT = 'bold 40px sans-serif';
 /** 数え下ろしの文字のフォント。 */
 const COUNTDOWN_FONT = 'bold 30px sans-serif';
-/** ステージの始まりの敵の名前のフォント。 */
-const ENEMY_NAME_FONT = 'bold 60px sans-serif';
-/** ステージの始まりの敵の名前の縁の太さ（px）。 */
-const ENEMY_NAME_STROKE_WIDTH = 12;
 
 /**
  * 描くときにシーンが渡すゲームの値（ルール層の問い合わせから作る）。
  * @typedef {Object} BannerValues
  * @property {number} turn いまの敵との戦闘で何ターン目か（1 から。始まりの演出の TURN N）
- * @property {number} actStage ACT の中のステージの番号（1 から。STAGE の後の数字）
- * @property {string} enemyName 敵の名前（ステージの始まりに文字で描く）
  * @property {string} enemyTypeId 敵の種類の識別子（予告の文字の子の名前を選ぶ）
  * @property {import('../rules/combatants.js').EnemyIntent|null} intent 敵の予告（なければ null）
  * @property {number|null} countdown 攻撃までの残りフェーズ数（数え下ろしがなければ null）
@@ -117,21 +111,6 @@ function drawPhaseIntro(ctx, bannerLayout, look, values) {
 }
 
 /**
- * ステージの始まり（STAGE・番号・敵の名前の文字）を描く。
- * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {import('./bannerLayout.js').BannerLayout} bannerLayout 合図の配置
- * @param {import('../anim/bannerShow.js').BannerLook} look 見た目
- * @param {BannerValues} values ゲームの値
- * @returns {void}
- */
-function drawStageIntro(ctx, bannerLayout, look, values) {
-  const { intro } = bannerLayout;
-  drawLogo(ctx, LOGO_IDS.stage, intro.x, intro.logoY, look.scale);
-  drawDigits(ctx, values.actStage, intro.x, intro.numberY, look.scale);
-  drawOutlinedText(ctx, values.enemyName, ENEMY_NAME_FONT, intro.x, intro.nameY, intro.maxW, look.scale, ENEMY_NAME_STROKE_WIDTH);
-}
-
-/**
  * いま出ている合図を描く。`look.kind` が null なら何もしない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./bannerLayout.js').BannerLayout} bannerLayout 合図の配置
@@ -146,6 +125,5 @@ export function drawBanner(ctx, bannerLayout, look, values) {
   if (look.kind === 'ready') drawReady(ctx, bannerLayout, look);
   else if (look.kind === 'battle') drawBattle(ctx, bannerLayout, look);
   else if (look.kind === 'phase') drawPhaseIntro(ctx, bannerLayout, look, values);
-  else if (look.kind === 'stage') drawStageIntro(ctx, bannerLayout, look, values);
   ctx.restore();
 }
