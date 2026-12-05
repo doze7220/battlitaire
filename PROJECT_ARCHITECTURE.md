@@ -43,6 +43,7 @@
 *   攻防の頭に陣地の兵を奪う量（魅了（小））と、奪う人数の抽選: `js/rules/enemyBeguile.js`（呼ぶのは `lure.js`・`enemyBattle.js` の表の行・`suspendData.js`・`debugIntents.js`）。
 *   ACT の区切り（通しのステージの番号から何 ACT の何ステージか・ボスのステージか・最後の ACT か）とクリアの決着: `js/rules/actPlace.js`（呼ぶのは `starDraw.js`・`stageOrder.js`・`actLineup.js`・`Game.js`・`debugControls.js`・`debugLineup.js`・`suspendData.js`・`js/scenes/TitleScene.js`）。
 *   始まりの場面に並べる ACT の敵（ステージごとの敵・ボスか・倒したか・今か）とボスまでの数: `js/rules/actLineup.js`（呼ぶのは `Game.js`）。
+*   3択の表の種類（敵を倒した後に通常の3択か ACT バフか）・修理の札を出すか・候補の抽選: `js/rules/upgradeOffer.js`（呼ぶのは `Game.js`・`suspendData.js`）。
 *   デバッグの状態の書き換え: `js/rules/debugControls.js`・`debugRules.js`（呼ぶのは `js/scenes/boardDebug.js`）。
 *   首の数・首ごとの噛む先・受け止めた量の首ごとへの割り振りと城の分・敵の HP を戻す量（全回復）: `js/rules/enemyHeads.js`（呼ぶのは `battle.js`・`enemyBattle.js`・`Game.js`・`suspendData.js`）。
 *   演出のきっかけの時刻: `js/anim/battleTimeline.js`（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、全回復の段は `headShow.js` の `addRegrow`）。
@@ -50,7 +51,7 @@
 
 ## 3. ソースの引き方
 *   全ファイルの先頭の責務定義を並べて読む（Git Bash）: `for f in $(git ls-files 'js/*.js'); do echo "== $f"; sed -n '0,/\*\//p' "$f"; done`
-*   複数のファイルに書き足す手順は次のファイルの先頭。`js/rules/config.js`（敵の種類・ACT・強化の種類・点の項目）・`js/rules/upgradeEffects.js`（効き方）・`js/rules/enemyBehaviors.js`（行動の決まり）・`js/rules/enemyCamp.js`・`js/rules/columnMarks.js`（列の印）・`js/rules/suspendData.js`（中断データの項目）・`js/view/spriteView.js`（スプライト）・`js/view/intentCards.js`（予告の札の部分）。
+*   書き足す手順は次のファイルの先頭。`js/rules/config.js`（敵の種類・ACT・強化の種類・3択の表の種類・点の項目）・`js/rules/upgradeEffects.js`（効き方）・`js/rules/enemyBehaviors.js`（行動の決まり）・`js/rules/enemyCamp.js`・`js/rules/columnMarks.js`（列の印）・`js/rules/suspendData.js`（中断データの項目）・`js/view/spriteView.js`（スプライト）・`js/view/intentCards.js`（予告の札の部分）。
 *   シーンを足すときの決まりは `js/scenes/debugModeLayer.js` の `drawDebugModeLayer`。
 *   ソースに置き場のない約束: 識別子と画面の名前の対応は、スート `sword`＝剣・`shield`＝盾・`potion`＝ハンマー・`muscle`＝金貨、ゲージ・出来事の `heal`＝修理、`phase`＝画面の「ターン」。コード・コメントは識別子の側の呼び名で書く。
 *   機械的な決まりの検査は `tools/check.mjs`（表は先頭）。
