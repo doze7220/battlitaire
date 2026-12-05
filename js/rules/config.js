@@ -340,7 +340,7 @@
  * 点の項目の設定の表（敵を倒すたびに、その戦闘から項目ごとの点を出す）。
  * @typedef {Object} ScoreItemsSpec
  * @property {Readonly<{base: number, perStage: number}>} defeat 討伐: base + (ステージの番号 − 1) × perStage。
- * @property {Readonly<{byStar: Readonly<Object<number, number>>}>} strong 強敵: 敵の★ごとの点（表にない★は 0）。
+ * @property {Readonly<{byStar: Readonly<Object<number, number>>, boss: number}>} strong 強敵: 敵の★ごとの点（表にない★は 0）。boss はボスの行の敵を倒したときの点（★の表は見ない）。
  * @property {Readonly<{base: number, perTurn: number, min: number}>} turns ターン: max(min, base − perTurn × 使ったターン数)。
  * @property {Readonly<{cards: number, points: number}>} combo コンボ: その戦闘で cards 枚以上の区切りを放っていれば points。
  * @property {Readonly<{points: number}>} noDamage 無傷: その戦闘で城が1度も被害を受けていなければ points。
@@ -721,7 +721,7 @@ export const RULES = Object.freeze({
   eliteBasePower: 1,
   scoreItems: Object.freeze({
     defeat: Object.freeze({ base: 500, perStage: 20 }),
-    strong: Object.freeze({ byStar: Object.freeze({ 1: 0, 2: 200, 3: 400 }) }),
+    strong: Object.freeze({ byStar: Object.freeze({ 1: 0, 2: 200, 3: 400 }), boss: 600 }),
     turns: Object.freeze({ base: 500, perTurn: 25, min: 0 }),
     combo: Object.freeze({ cards: 5, points: 50 }),
     noDamage: Object.freeze({ points: 25 }),

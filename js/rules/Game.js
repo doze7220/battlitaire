@@ -1,6 +1,6 @@
 /**
  * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭）の保持と、問い合わせ・操作（置く・捨てる・放つ・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ）の提供。
- * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。`suspendData.js` は import しない。
+ * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js` に任せる。`suspendData.js` は import しない。
  */
 
 import { RULES } from './config.js';
@@ -16,7 +16,8 @@ import { behaviorCountdown } from './enemyBehaviors.js';
 import { planEnemyTurn, enemyIntentOf } from './enemyTurn.js';
 import { resolveEnemyBattle } from './enemyBattle.js';
 import { applyBurns } from './cardBurn.js';
-import { enemySpecOf } from './enemyTypes.js';
+import { enemySpecOf, isBossSpec } from './enemyTypes.js';
+import { actPlaceOf, hasStage, battleOutcomeOf } from './actPlace.js';
 import { enemyTypeIdOfStage } from './stageOrder.js';
 import { siegeEngineView } from './enemySiege.js';
 import { stoneView } from './enemyStone.js';
@@ -50,7 +51,7 @@ import { drawUpgradeChoices } from './upgradeOffer.js';
  * @property {import('./battle.js').BattleEvent[]} events 出来事の並び（起きた順）
  * @property {number} castleHp 攻防の後の城の HP
  * @property {number} enemyHp 攻防の後の敵の HP
- * @property {'lose'|null} outcome 決着（負けたら 'lose'、そうでなければ null。敵を倒しただけなら null）
+ * @property {'lose'|'clear'|null} outcome 決着（城が落ちたら 'lose'、最後の ACT のボスを倒したら 'clear'、そうでなければ null。敵を倒しただけなら null）
  * @property {{ enemyName: string, score: import('./score.js').DefeatScore }|null} defeat 敵を倒したときの倒した敵の名前とその点（項目ごとの点・合計・足した後のスコア。そうでなければ null）
  */
 
@@ -134,11 +135,11 @@ export class Game {
     this.battleTurn = 1;
     /** @type {'planning'|'result'|'choosing'|'over'} 段階（段取り中・攻防の結果を見ている・3択を選んでいる・決着） */
     this.stage = 'planning';
-    /** @type {'lose'|null} 決着（決着前は null。決着は城が落ちたときの負けだけ） */
+    /** @type {'lose'|'clear'|null} 決着（決着前は null。城が落ちたら 'lose'、最後の ACT のボスを倒したら 'clear'。決めるのは `actPlace.js` の `battleOutcomeOf`） */
     this.outcome = null;
     /** @type {import('./combatants.js').Castle} 城 */
     this.castle = createCastle(config);
-    /** @type {number} ステージの番号（1 から。何体目の敵か。段階 `stage` とは別。敵は負けるまで続き、いまの敵はこの番号から決まる。敵の名前に付くレベル（Lv）はこの番号。ゲームの最初は 1 で、ルール層を作るときに入る。敵を倒した後の次のフェーズで 1 進める） */
+    /** @type {number} ステージの番号（1 から。ACT をまたいだ通しの番号。何 ACT の何ステージかは `actPlace()`。段階 `stage` とは別。いまの敵はこの番号から決まる。敵の名前に付くレベル（Lv）はこの番号。最後の ACT のボスの先はない。ゲームの最初は 1 で、ルール層を作るときに入る。敵を倒した後の次のフェーズで 1 進める） */
     this.stageNumber = 1;
     /** @type {import('./combatants.js').Enemy} 敵 */
     this.enemy = undefined;
@@ -539,11 +540,21 @@ export class Game {
   }
 
   /**
-   * 次のステージの敵（乱数は呼ばず、状態も変えない）。
-   * @returns {{ stageNumber: number, typeId: string, name: string }} 次のステージの番号・敵の種類・名前
+   * 今のステージの ACT の区切り（何 ACT の何ステージか・ボスか・最後の ACT か。乱数は呼ばず、状態も変えない。毎回新しいオブジェクト）。
+   * 画面・DEBUG・中断データ・結果の画面はこれを読み、ACT の区切りを数え直さない。
+   * @returns {import('./actPlace.js').ActPlace} ACT の区切り
+   */
+  actPlace() {
+    return actPlaceOf(this.config.acts, this.stageNumber);
+  }
+
+  /**
+   * 次のステージの敵（乱数は呼ばず、状態も変えない）。ボスの1つ前ならボス、ボスなら次の ACT のステージ1の敵。
+   * @returns {{ stageNumber: number, typeId: string, name: string }|null} 次のステージの番号・敵の種類・名前。次のステージがない（最後の ACT のボス）ときは `null`
    */
   nextStageEnemy() {
     const stageNumber = this.stageNumber + 1;
+    if (!hasStage(this.config.acts, stageNumber)) return null;
     const typeId = enemyTypeIdOfStage(this.config, this.seed, stageNumber);
     return { stageNumber, typeId, name: enemySpecOf(this.config, typeId).name };
   }
@@ -724,7 +735,7 @@ export class Game {
 
   /**
    * 攻防を計算し、城・敵の HP と段階を更新する。条件を満たさなければ何もしない。
-   * 決着しなければ段階は 'result'、決着したら 'over' になる（敵を倒しただけなら 'result'）。
+   * 決着（`battleOutcomeOf` で決める。城が落ちたら負け、最後の ACT のボスを倒したらクリア）しなければ段階は 'result'、決着したら 'over' になる（敵を倒しただけなら 'result'。クリアでは3択を始められない）。
    * 敵は入れ替えない（入れ替わりは次のフェーズの頭）。行動の `burn` があれば列の札を燃やして捨て札へ移す。
    * 攻防の計算と攻防の後の敵の状態（亡者の兵・持ち越す防御の溜め・攻城兵器・石像・親子の HP など）は `enemyBattle.js` の `resolveEnemyBattle` に任せ、返った値を城・敵の状態に入れる。
    * 最大の一撃の記録（`tallyBattle`）に渡す剣の量は、敵に当たりに行けた剣の量 `calc.strikingAttack`（受け止めで倒れた剣・空振りの剣を除く。ふつうの敵では放った剣の量と同じ）。
@@ -744,7 +755,8 @@ export class Game {
     if (calc.enemyDefeated) {
       const breakdown = scoreDefeat(this.config, {
         stageNumber: this.stageNumber,
-        star: spec.star,
+        boss: isBossSpec(spec),
+        star: spec.star ?? null,
         record: this.battleRecord,
       });
       this.stats = addDefeat(this.stats, breakdown, { typeId: this.enemy.typeId, stageNumber: this.stageNumber });
@@ -754,11 +766,12 @@ export class Game {
       };
     }
     applyBurns(this.columns, this.discard, calc.burned);
-    if (calc.outcome === null) {
+    const outcome = battleOutcomeOf(calc.outcome, calc.enemyDefeated, this.actPlace());
+    if (outcome === null) {
       this.stage = 'result';
     } else {
       this.stage = 'over';
-      this.outcome = calc.outcome;
+      this.outcome = outcome;
     }
     return {
       type: 'battle',
@@ -766,7 +779,7 @@ export class Game {
       events: calc.events,
       castleHp: calc.castleHp,
       enemyHp: calc.enemyHp,
-      outcome: calc.outcome,
+      outcome,
       defeat,
     };
   }

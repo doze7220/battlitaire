@@ -7,7 +7,8 @@
  * 点の計算に渡す文脈。
  * @typedef {Object} ScoreContext
  * @property {number} stageNumber 倒した敵のステージの番号（1 から）。
- * @property {number} star 倒した敵の★。
+ * @property {boolean} boss 倒した敵がボスの行か。
+ * @property {number|null} star 倒した敵の★（ボスの行は null）。
  * @property {import('./battleRecord.js').BattleRecord} record その敵との戦闘の記録。
  */
 
@@ -41,9 +42,9 @@ export const SCORE_RULES = Object.freeze({
   defeat: Object.freeze({
     points: (spec, context) => spec.base + (context.stageNumber - 1) * spec.perStage,
   }),
-  /** 強敵: byStar[star]（表にない★は 0） */
+  /** 強敵: ボスの行なら boss、そうでなければ byStar[star]（表にない★は 0） */
   strong: Object.freeze({
-    points: (spec, context) => spec.byStar[context.star] ?? 0,
+    points: (spec, context) => (context.boss ? spec.boss : (spec.byStar[context.star] ?? 0)),
   }),
   /** ターン: max(min, base − perTurn × 使ったターン数) */
   turns: Object.freeze({
