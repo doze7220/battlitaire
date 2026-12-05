@@ -1,18 +1,10 @@
 /**
- * 責務: 3択の画面（暗幕・見出し・次の敵の絵と名前と Lv・候補と修理の札）を描く。ゲームを読んで描く文字の組み立て（model）も持つ。
+ * 責務: 3択の画面（暗幕・見出し・候補と修理の札）を描く。ゲームを読んで描く文字の組み立て（model）も持つ。
  * 状態は変えず、ルール層・anim は実行時に import しない（型の参照だけ）。
  */
 
 import { roundRectPath } from './cardView.js';
-import { drawEnemyPortrait } from './enemyPortrait.js';
-import {
-  UPGRADE_HEADING_TEXT,
-  UPGRADE_NEXT_ENEMY_TEXT,
-  UPGRADE_SLOT_TEXT,
-  upgradeTextOf,
-  repairChoiceText,
-  nextEnemyText,
-} from './upgradeText.js';
+import { UPGRADE_HEADING_TEXT, UPGRADE_SLOT_TEXT, upgradeTextOf, repairChoiceText } from './upgradeText.js';
 
 /** 暗幕の色（濃さは backdrop を掛ける）。 */
 const BACKDROP_FILL = 'rgba(0, 0, 0, 0.72)';
@@ -30,7 +22,7 @@ const HEADING_FONT = 'bold 44px sans-serif';
 const TITLE_FONT = 'bold 34px sans-serif';
 /** 説明のフォント。 */
 const DETAIL_FONT = '28px sans-serif';
-/** 枠の名前・「次の敵」のフォント。 */
+/** 枠の名前のフォント。 */
 const SMALL_FONT = '24px sans-serif';
 /** 文字の色。 */
 const TEXT_COLOR = '#f0f0f0';
@@ -40,17 +32,10 @@ const SUB_COLOR = '#c8ccd4';
 const ACCENT_COLOR = '#ffd24a';
 /** 光の色（flash の濃さを掛ける）。 */
 const FLASH_COLOR = '255, 255, 255';
-/** 次の敵の群れの兵の並び（体の直径 96。足元のずれは奥の左・奥の右・手前の順で、矩形の下端の中央から）。 */
-const NEXT_ENEMY_HORDE = Object.freeze({
-  size: 96,
-  dx: Object.freeze([-64, 64, 0]),
-  dy: Object.freeze([-30, -30, 0]),
-});
 
 /**
  * 3択の画面の描く内容（文字だけ。ゲームを読んで作る）。
  * @typedef {Object} UpgradeChoiceModel
- * @property {{ typeId: string, name: string, stageNumber: number }|null} enemy 次の敵（最後の ACT のボスで DEBUG の3択を出したときだけ null。そのとき次の敵の絵と名前は描かない）
  * @property {Array<{ slot: string, title: string, titleAccent: string, detail: string }>} cards 候補の札（slot は枠の名前の文字、titleAccent は見出しの後ろの金色の文字で無ければ空）
  * @property {{ title: string, detail: string }} repair 修理の札
  */
@@ -62,19 +47,16 @@ const NEXT_ENEMY_HORDE = Object.freeze({
  *   upgradeOffer: { choices: Array<{ id: string, value: number }> },
  *   upgradePreview: (id: string, value: number) => import('./upgradeText.js').UpgradePreviewLike,
  *   repairPreview: () => { amount: number, before: number, after: number },
- *   nextStageEnemy: () => ({ stageNumber: number, typeId: string, name: string }|null),
  * }} game ゲーム
  * @returns {UpgradeChoiceModel} 描く内容
  */
 export function upgradeChoiceModel(game) {
-  const next = game.nextStageEnemy();
   const cards = game.upgradeOffer.choices.map((c) => {
     const text = upgradeTextOf(c.id).choice(c.value, game.upgradePreview(c.id, c.value));
     const slot = game.config.upgrades[c.id].slot;
     return { slot: UPGRADE_SLOT_TEXT[slot] ?? slot, title: text.title, titleAccent: text.titleAccent ?? '', detail: text.detail };
   });
   return {
-    enemy: next === null ? null : { typeId: next.typeId, name: next.name, stageNumber: next.stageNumber },
     cards,
     repair: repairChoiceText(game.repairPreview()),
   };
@@ -93,18 +75,6 @@ function drawPanel(ctx, r) {
   ctx.lineWidth = PANEL_LINE_WIDTH;
   ctx.strokeStyle = PANEL_STROKE;
   ctx.stroke();
-}
-
-/**
- * 次の敵の絵を描く（群れの敵は体の絵3体、絵の敵はその絵。強さの数値・★は出さない）。
- * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {import('./upgradeChoiceLayout.js').UpgradeChoiceLayout} layout 3択の配置
- * @param {import('./layout.js').BattleLayout} battleLayout 盤面の攻防の配置
- * @param {string} typeId 敵の種類の識別子
- * @returns {void}
- */
-function drawNextEnemy(ctx, layout, battleLayout, typeId) {
-  drawEnemyPortrait(ctx, battleLayout, typeId, layout.enemy.figure, NEXT_ENEMY_HORDE);
 }
 
 /**
@@ -159,15 +129,15 @@ function drawCard(ctx, rect, spots, card, item, slideDistance) {
 }
 
 /**
- * 3択の画面（暗幕・見出し・次の敵の板・候補と修理の札）を描く。状態は変えない。
+ * 3択の画面（暗幕・見出し・候補と修理の札）を描く。状態は変えない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./upgradeChoiceLayout.js').UpgradeChoiceLayout} layout 3択の配置
- * @param {import('./layout.js').BattleLayout} battleLayout 盤面の攻防の配置（enemyFigures を読む）
+ * @param {import('./layout.js').BattleLayout} _battleLayout 盤面の攻防の配置（今は読まない。呼ぶ側のシーンの形を変えないために残す）
  * @param {UpgradeChoiceModel} model 描く内容
  * @param {{ backdrop: number, items: Array<{ enter: number, scale: number, flash: number, alpha: number }> }} look 見た目（UpgradeChoiceLook）
  * @returns {void}
  */
-export function drawUpgradeChoice(ctx, layout, battleLayout, model, look) {
+export function drawUpgradeChoice(ctx, layout, _battleLayout, model, look) {
   ctx.save();
   ctx.globalAlpha = look.backdrop;
   ctx.fillStyle = BACKDROP_FILL;
@@ -179,20 +149,6 @@ export function drawUpgradeChoice(ctx, layout, battleLayout, model, look) {
   ctx.fillStyle = TEXT_COLOR;
   ctx.fillText(UPGRADE_HEADING_TEXT, layout.heading.x, layout.heading.y);
 
-  const e = layout.enemy;
-  drawPanel(ctx, e.panel);
-  ctx.textAlign = 'center';
-  ctx.font = SMALL_FONT;
-  ctx.fillStyle = SUB_COLOR;
-  ctx.fillText(UPGRADE_NEXT_ENEMY_TEXT, e.panel.x + e.panel.w / 2, e.labelY);
-  if (model.enemy !== null) {
-    drawNextEnemy(ctx, layout, battleLayout, model.enemy.typeId);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = TITLE_FONT;
-    ctx.fillStyle = TEXT_COLOR;
-    ctx.fillText(nextEnemyText(model.enemy.name, model.enemy.stageNumber), e.panel.x + e.panel.w / 2, e.nameY, e.panel.w - 40);
-  }
   ctx.restore();
 
   ctx.save();

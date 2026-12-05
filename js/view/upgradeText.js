@@ -6,9 +6,6 @@
 /** 3択の画面の見出し。 */
 export const UPGRADE_HEADING_TEXT = '強化を選ぶ';
 
-/** 次の敵の板の見出し。 */
-export const UPGRADE_NEXT_ENEMY_TEXT = '次の敵';
-
 /**
  * 枠の識別子 → 枠の名前。
  * @type {Readonly<Record<string, string>>}

@@ -17,7 +17,7 @@ import { planEnemyTurn, enemyIntentOf } from './enemyTurn.js';
 import { resolveEnemyBattle } from './enemyBattle.js';
 import { applyBurns } from './cardBurn.js';
 import { enemySpecOf, isBossSpec } from './enemyTypes.js';
-import { actPlaceOf, hasStage, battleOutcomeOf } from './actPlace.js';
+import { actPlaceOf, battleOutcomeOf } from './actPlace.js';
 import { actLineupOf } from './actLineup.js';
 import { enemyTypeIdOfStage } from './stageOrder.js';
 import { siegeEngineView } from './enemySiege.js';
@@ -556,17 +556,6 @@ export class Game {
    */
   actLineup() {
     return actLineupOf(this.config, this.seed, this.stageNumber, this.enemy.typeId);
-  }
-
-  /**
-   * 次のステージの敵（乱数は呼ばず、状態も変えない）。ボスの1つ前ならボス、ボスなら次の ACT のステージ1の敵。
-   * @returns {{ stageNumber: number, typeId: string, name: string }|null} 次のステージの番号・敵の種類・名前。次のステージがない（最後の ACT のボス）ときは `null`
-   */
-  nextStageEnemy() {
-    const stageNumber = this.stageNumber + 1;
-    if (!hasStage(this.config.acts, stageNumber)) return null;
-    const typeId = enemyTypeIdOfStage(this.config, this.seed, stageNumber);
-    return { stageNumber, typeId, name: enemySpecOf(this.config, typeId).name };
   }
 
   /**

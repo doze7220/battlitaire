@@ -1,20 +1,12 @@
 /**
- * 3択の画面の配置（暗幕・見出し・次の敵の板・候補と修理の札の矩形・札の中の文字の位置・スライドの距離）と、タップの当たりを求める。
+ * 3択の画面の配置（暗幕・見出し・候補と修理の札の矩形・札の中の文字の位置・スライドの距離）と、タップの当たりを求める。
  * 論理座標（720×1280）の定数で決め、何も import せず、状態は変えない。
  */
 
 /** 見出しの中心の x。 */
 const HEADING_X = 360;
-/** 見出しの中心の y。 */
-const HEADING_Y = 84;
-/** 次の敵の板の矩形（x・y・幅・高さ）。 */
-const ENEMY_PANEL = Object.freeze({ x: 60, y: 124, w: 600, h: 300 });
-/** 「次の敵」の文字の y。 */
-const ENEMY_LABEL_Y = 164;
-/** 次の敵の絵の矩形（下端が足元）。 */
-const ENEMY_FIGURE = Object.freeze({ x: 210, y: 184, w: 300, h: 160 });
-/** 次の敵の名前と Lv の文字の y。 */
-const ENEMY_NAME_Y = 392;
+/** 見出しの中心の y（札のすぐ上。試遊で決め直す）。 */
+const HEADING_Y = 380;
 /** 札の左端の x。 */
 const CARD_X = 60;
 /** 札の幅。 */
@@ -53,7 +45,6 @@ const SLIDE_DISTANCE = 720;
  * @typedef {Object} UpgradeChoiceLayout
  * @property {Rect} curtain 暗幕（画面全体）
  * @property {{ x: number, y: number }} heading 見出しの中心
- * @property {{ panel: Rect, labelY: number, figure: Rect, nameY: number }} enemy 次の敵の板（板・「次の敵」の y・絵の矩形・名前と Lv の y）
  * @property {Rect[]} cards 候補の札の矩形（上から）
  * @property {Rect} repair 修理の札の矩形（候補の下）
  * @property {CardTextSpots} cardText 候補の札の中の文字の位置
@@ -77,7 +68,6 @@ export function createUpgradeChoiceLayout(screen, choiceCount) {
   return {
     curtain: { x: 0, y: 0, w: screen.width, h: screen.height },
     heading: { x: HEADING_X, y: HEADING_Y },
-    enemy: { panel: { ...ENEMY_PANEL }, labelY: ENEMY_LABEL_Y, figure: { ...ENEMY_FIGURE }, nameY: ENEMY_NAME_Y },
     cards,
     repair: { x: CARD_X, y, w: CARD_W, h: REPAIR_H },
     cardText: { ...CARD_TEXT },
