@@ -1,6 +1,6 @@
 /**
  * 責務: DEBUG タブ（MenuTab）を作り、領域の部品を盤面のデバッグの口（BoardDebug）と FPS の表示につなぐ。
- * ステージの表示（ACT N / STAGE M）の下に ACT のボタンの段とステージのボタン、その下に先の並びの一覧、強化の段・FPS の下に焼き付けで描くかのチェックボックス（troopBakes.js の設定）とルールの値の並びを足す。ルール層は import しない。
+ * ステージの表示（ACT N / STAGE M）の下に ACT のボタンの段とステージのボタン・始まりの場面を出すボタン、その下に先の並びの一覧、強化の段・FPS の下に焼き付けで描くかのチェックボックス（troopBakes.js の設定）とルールの値の並びを足す。ルール層は import しない。
  */
 import { Engine } from 'oz';
 import { addRuleSliders } from './debugRuleSliders.js';
@@ -93,13 +93,13 @@ function addHpControls(area, { value, buttons, label, target, setHp }) {
 /**
  * DEBUG タブの中身を足す。FPS の下に「焼き付けで描く」のチェックボックス（troopBakes.js の設定につなぐ）、
  * 最後にルールの値の並び（debugRuleSliders.js）を足す。
- * ステージの表示は `debugStageText(debug.stagePlace())`、ACT のボタンの段は「ACT −1」「ACT +1」「ボスへ」で、ステージのボタンは今の ACT の中で動く。
+ * ステージの表示は `debugStageText(debug.stagePlace())`、ACT のボタンの段は「ACT −1」「ACT +1」「ボスへ」で、ステージのボタンは今の ACT の中で動く。「始まりの場面を出す」は `debug.replayLineup()` の後に窓を閉じる。
  * 兵の数の見出しは、兵が動いている間は変えられないと知らせる文字になる。先の並びの一覧の1行は `lineupRowText(debug.stageLineupRow(i))` の文字で、描くたびに読むだけ。
  * 敵の選択肢の列は、敵の数に応じた段ごとに足す。強化の「{名前} を取る（今 N 回）」は強化の一覧から組み立てる（種類を足しても書き足さない）。
  * `Engine.fpsVisible`・`Engine.fpsPosition` への代入は FPS のチェックボックスの `write` の中だけ（ほかに `js/main.js` が起動の直後に `fpsVisible` を消す）。
  * @param {object} debug 盤面のデバッグの口（BoardDebug）
  * @param {object} tab addTabs が返したタブのオブジェクト
- * @param {() => void} close メニューの窓を閉じる関数（「3択を出す」が成り立ったときに呼ぶ）
+ * @param {() => void} close メニューの窓を閉じる関数（「3択を出す」が成り立ったとき・「始まりの場面を出す」を押したときに呼ぶ）
  * @returns {void}
  */
 function buildDebugTab(debug, tab, close) {
@@ -147,6 +147,15 @@ function buildDebugTab(debug, tab, close) {
       label: stageStepText(delta),
       onPress: () => debug.moveStage(delta),
     });
+  });
+
+  area.addButton({
+    ...layout.lineupIntroButton,
+    label: DEBUG_TEXT.lineupIntro,
+    onPress: () => {
+      debug.replayLineup();
+      close();
+    },
   });
 
   area.addValue({ ...layout.lineupLabel, label: DEBUG_TEXT.lineup, read: () => '' });

@@ -66,8 +66,10 @@ const STAGE_BUTTONS_Y = ACT_BUTTONS_Y + BUTTON_H + GAP;
 const LINEUP_ROWS = 20;
 /** 先の並びの一覧の1行の高さ（行の間は空けない）。試遊で決め直す値。 @type {number} */
 const LINEUP_ROW_H = 56;
-/** 先の並びの一覧の見出しの y（ステージを移るボタンの下）。 */
-const LINEUP_LABEL_Y = STAGE_BUTTONS_Y + BUTTON_H + GAP;
+/** 「始まりの場面を出す」ボタンの y（ステージを移るボタンの段の下）。 */
+const LINEUP_INTRO_Y = STAGE_BUTTONS_Y + BUTTON_H + GAP;
+/** 先の並びの一覧の見出しの y（「始まりの場面を出す」ボタンの下）。 */
+const LINEUP_LABEL_Y = LINEUP_INTRO_Y + BUTTON_H + GAP;
 /** 先の並びの一覧の最初の行の y（見出しのすぐ下）。 */
 const LINEUP_ROWS_Y = LINEUP_LABEL_Y + LABEL_H;
 /** 敵の見出しの y（一覧の下）。 */
@@ -88,7 +90,8 @@ const ENEMY_COLS = 2;
  * `enemyStockButtons`（溜め +5・溜めを 0 にする。半分の幅2つ）はさらにその下、
  * `enemySiegeButtons`（兵器を出す・このターン発動にする＝1段目の半分の幅2つ、兵器の HP を 1 にする＝2段目の左の半分）はその下で、強化以降は5段ぶん下がる。
  * `actButtons`（ACT −1・ACT +1・ボスへ。3等分の幅）はステージの表示のすぐ下で、`stageButtons`（ACT の中でステージを移る4つ）はその下。
- * `lineupLabel`・`lineupRows`（`LINEUP_ROWS` 行・行の間は空けない・全幅）はステージを移るボタンの下の先の並びの一覧で、
+ * `lineupIntroButton`（始まりの場面を出す。半分の幅）はステージを移るボタンの段のすぐ下。
+ * `lineupLabel`・`lineupRows`（`LINEUP_ROWS` 行・行の間は空けない・全幅）はその下の先の並びの一覧で、
  * 敵の見出し以降はその分だけ下がる。
  * `ruleTop` はルールの値の並びの始まりの y。強化の段は FPS のチェックボックスの上。
  * @typedef {Readonly<{
@@ -96,6 +99,7 @@ const ENEMY_COLS = 2;
  *   troopNote: object,
  *   troopSliders: Readonly<{ attack: object, defense: object, heal: object }>,
  *   stageLabel: object, actButtons: ReadonlyArray<object>, stageButtons: ReadonlyArray<object>,
+ *   lineupIntroButton: object,
  *   lineupLabel: object, lineupRows: ReadonlyArray<object>,
  *   enemyLabel: object,
  *   enemyRows: ReadonlyArray<Readonly<{ rect: object, from: number, to: number }>>,
@@ -195,6 +199,7 @@ export function createDebugLayout(enemyCount, upgradeCount) {
     stageButtons: Object.freeze(
       [0, 1, 2, 3].map((i) => rect(STAGE_BUTTONS_Y, BUTTON_H, i * (QUARTER_W + BUTTON_GAP), QUARTER_W)),
     ),
+    lineupIntroButton: rect(LINEUP_INTRO_Y, BUTTON_H, 0, HALF_W),
     lineupLabel: rect(LINEUP_LABEL_Y, LABEL_H),
     lineupRows: Object.freeze(
       Array.from({ length: LINEUP_ROWS }, (_, i) => rect(LINEUP_ROWS_Y + i * LINEUP_ROW_H, LINEUP_ROW_H)),

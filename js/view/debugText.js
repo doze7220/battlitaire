@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブの文字を凍結した定数で持ち、ステージの表示・ACT とステージを移るボタン・次の行動の選択肢・HP・FPS・
+ * 責務: DEBUG タブの文字を凍結した定数で持ち、ステージの表示・ACT とステージを移るボタン・始まりの場面を出すボタン・次の行動の選択肢・HP・FPS・
  * 強化のボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
  */
 
@@ -8,7 +8,7 @@
  * @type {Readonly<{
  *   tab: string, troopsHeading: string, troopsLocked: string,
  *   troops: Readonly<{ attack: string, defense: string, heal: string }>,
- *   stage: string, actPrev: string, actNext: string, toBoss: string, enemy: string, intent: string, noChoice: string, battleTurn: string,
+ *   stage: string, lineupIntro: string, actPrev: string, actNext: string, toBoss: string, enemy: string, intent: string, noChoice: string, battleTurn: string,
  *   castleHp: string, enemyHp: string, hpToOne: string, hpToFull: string,
  *   childToZero: string, parentToZero: string, minionClear: string, stockClear: string,
  *   siegeSpawn: string, siegeFire: string, siegeHpOne: string,
@@ -23,6 +23,7 @@ export const DEBUG_TEXT = Object.freeze({
   troopsLocked: '兵が動いている間は変えられません',
   troops: Object.freeze({ attack: '攻撃の兵', defense: '防御の兵', heal: '修理の兵' }),
   stage: 'ステージ',
+  lineupIntro: '始まりの場面を出す',
   actPrev: 'ACT −1',
   actNext: 'ACT +1',
   toBoss: 'ボスへ',

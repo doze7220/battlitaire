@@ -152,6 +152,16 @@ export class BoardFlow {
   }
 
   /**
+   * DEBUG の「始まりの場面を出す」から呼ぶ（`introStageNumber` を null にするだけ）。
+   * 次の `update` で、スタートの待ちが 0 なら今のステージの始まりの場面（ステージ1なら ACT の題から、ステージ2以降は ✗ が付く動きから）が出て、閉じた後に敵が入り直す。
+   * 曲は同じ曲なら何もしない。`introPhase` は触らないので TURN の合図は出し直さない。
+   * @returns {void}
+   */
+  replayLineup() {
+    this.introStageNumber = null;
+  }
+
+  /**
    * DEBUG で戦闘のターンの番号・激昂の値を変えたとき、今の激昂の状態に合う曲へ合わせる（同じ曲なら何も起きない。別の曲ならクロスフェード）。
    * @param {{enemyRage: function(): {enraged: boolean}}} game ルール層の状態（読むだけ）
    * @returns {void}

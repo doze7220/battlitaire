@@ -1,6 +1,6 @@
 /**
  * 責務: 盤面のデバッグの口。ルール層のデバッグ用の操作（ルールの値・攻城兵器を含む）を呼び、段取りの間の兵の数・戦闘の曲・
- * ステージの始まりの印・陣地の石像の絵を合わせ、魅了の演出を止め、DEBUG タブが読む値を答える（Scene を継承しない）。
+ * ステージの始まりの印（始まりの場面の出し直しを含む）・陣地の石像の絵を合わせ、魅了の演出を止め、DEBUG タブが読む値を答える（Scene を継承しない）。
  */
 import {
   setTroopGauge,
@@ -290,6 +290,13 @@ export class BoardDebug {
    */
   moveToBoss() {
     if (moveToBoss(this.game)) this.afterMoved();
+  }
+
+  /**
+   * 今のステージの始まりの場面を出し直す（段階の管理の `replayLineup` を呼ぶだけ。次の更新で出る）。
+   */
+  replayLineup() {
+    this.flow.replayLineup();
   }
 
   /**
