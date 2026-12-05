@@ -1,6 +1,6 @@
 /**
  * 取った強化の状態（種類 → 回数と効いた量）の生成・問い合わせ・取る・外す、上限、「強化」タブの行、城の修理の量、取る前と後の値（ルール層。純粋な計算だけ）。
- * 敵を1体倒すたびに、強化を1つ選ぶ3択（と、いつも選べる「城を修理」）が出る。ルール層（`upgradeEffects.js`・`upgrades.js`・`upgradeOffer.js`・`Game.js`）が持ち、画面は読むだけ。種類ごとの分岐は `upgradeEffects.js` の表に任せる。
+ * 敵を1体倒すたびに、強化を1つ選ぶ3択（通常の3択では「城を修理」も選べる。ボスの後は ACT バフ。表は設定の `upgradeOffers`）が出る。ルール層（`upgradeEffects.js`・`upgrades.js`・`upgradeOffer.js`・`Game.js`）が持ち、画面は読むだけ。種類ごとの分岐は `upgradeEffects.js` の表に任せる。
  */
 
 import { effectOf } from './upgradeEffects.js';

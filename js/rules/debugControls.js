@@ -497,6 +497,6 @@ export function clearAllUpgrades(game) {
  */
 export function openUpgradeChoice(game) {
   if (!isPlanning(game)) return false;
-  game.offerUpgrades('planning');
+  game.offerUpgrades('normal', 'planning');
   return true;
 }

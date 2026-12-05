@@ -42,7 +42,7 @@ import {
   upgradePreview,
   takenUpgradeRows,
 } from './upgrades.js';
-import { drawUpgradeChoices } from './upgradeOffer.js';
+import { drawUpgradeChoices, offerHasRepair } from './upgradeOffer.js';
 
 /**
  * 「攻防」操作の結果。
@@ -151,7 +151,7 @@ export class Game {
     this.stats = createGameStats(config);
     /** @type {import('./upgrades.js').UpgradeState} 取った強化の状態（新しいゲームで空）。強化で変わる値（最大 HP の足し分・自動兵士の量・札の +◯ など）は `config` を書き換えずゲームの状態（`upgrades`・`battleActionBonus`・`hand`・`elites`）で持つ。負けて新しく始めると強化は消える */
     this.upgrades = createUpgradeState();
-    /** @type {import('./upgradeOffer.js').UpgradeOffer|null} 3択の候補（3択を選んでいる間だけ。選ぶと `null` に戻る。そうでなければ null） */
+    /** @type {import('./upgradeOffer.js').UpgradeOffer|null} 3択の候補（3択を選んでいる間だけ。通常の3択か ACT バフかは `kind`。選ぶと `null` に戻る。そうでなければ null） */
     this.upgradeOffer = null;
     /** @type {number} この戦闘の間、毎ターン足す行動の数（新しいゲームで 0。敵を倒して3択が始まると 0 に戻る） */
     this.battleActionBonus = 0;
@@ -785,13 +785,15 @@ export class Game {
 
   /**
    * 3択を始める（敵を倒した直後の `'result'` から）。候補を引いて段階を `'choosing'` にする。条件を満たさなければ何もしない。
+   * 引く表の種類は通常の3択（ボスの後は ACT バフにする。種類を決めるのは `upgradeOffer.js` の `defeatOfferKind`）。
    * @returns {import('./upgradeOffer.js').UpgradeOffer|null} 候補の写し（行き先 `'stage'`）。始められなければ `null`
    */
   beginUpgradeChoice() {
     if (!this.canBeginUpgradeChoice()) return null;
     this.battleActionBonus = 0;
-    this.offerUpgrades('stage');
+    this.offerUpgrades('normal', 'stage');
     return {
+      kind: this.upgradeOffer.kind,
       choices: this.upgradeOffer.choices.map((c) => ({ ...c })),
       next: this.upgradeOffer.next,
     };
@@ -799,21 +801,31 @@ export class Game {
 
   /**
    * 3択の候補を引いて段階を `'choosing'` にする（条件は呼ぶ側が確かめる。乱数は `drawUpgradeChoices` の順に呼ぶ）。
+   * @param {string} kind 表の種類（設定 `upgradeOffers` のキー。`'normal'`＝通常の3択、`'actBuff'`＝ACT バフ）
    * @param {'stage'|'planning'} next 選んだ後の行き先（`'stage'` は次のステージ、`'planning'` は今の段取りへ戻る）
    * @returns {void}
    */
-  offerUpgrades(next) {
+  offerUpgrades(kind, next) {
     this.upgradeOffer = {
-      choices: drawUpgradeChoices(this.config, this.upgrades, this.random),
+      kind,
+      choices: drawUpgradeChoices(this.config, kind, this.upgrades, this.random),
       next,
     };
     this.stage = 'choosing';
   }
 
   /**
+   * 3択で城の修理の札が出ているか（3択の段階で候補があり、その表が修理の札を出す。状態は変えない。出すかを決めるのは `upgradeOffer.js` の `offerHasRepair`）。
+   * @returns {boolean} 出ていれば true
+   */
+  offersRepair() {
+    return this.isChoosingUpgrade() && this.upgradeOffer !== null && offerHasRepair(this.config, this.upgradeOffer);
+  }
+
+  /**
    * 3択を選ぶ。強化なら取り、`'repair'` なら城を修理する。行き先が `'stage'` なら次のステージへ進み、`'planning'` なら段取りへ戻る。
    * @param {number|'repair'} choice 候補の番号（0 から）か `'repair'`
-   * @returns {UpgradeChoiceResult|null} 結果。3択の段階でない・番号が範囲外なら `null`
+   * @returns {UpgradeChoiceResult|null} 結果。3択の段階でない・番号が範囲外・修理の札が出ていない表で `'repair'` なら `null`（状態は変えない）
    */
   chooseUpgrade(choice) {
     if (!this.isChoosingUpgrade() || !this.upgradeOffer) return null;
@@ -821,6 +833,7 @@ export class Game {
     let picked = null;
     let repaired = 0;
     if (choice === 'repair') {
+      if (!this.offersRepair()) return null;
       repaired = this.castleRepairAmount();
     } else if (Number.isInteger(choice) && choice >= 0 && choice < choices.length) {
       picked = { ...choices[choice] };

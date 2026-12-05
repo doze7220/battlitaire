@@ -1,4 +1,4 @@
-/** ルールの調整値（スート・数字の範囲・数字の一周・列の数・控えの枠の数・行動回数・束の補正（足す量）の係数、城の数値、敵の種類ごとの数値（名前・最大 HP・1体のポイント（任意）・防御（張る確率と量の幅）・行動の決まり（毎ターン攻撃と防御・毎ターン攻撃だけ（防御しない）・周期の攻撃・吸い込んでからのブレス（爪・ブレス・燃やす札の枚数・吸い込む確率）・溜めてからの大攻撃・攻撃か防御のどちらか・混乱の周期（強い攻撃か厚い守り・列の印）・親と子（猪の親子。子の攻撃・守る・突進・怒りを溜める・大突進）・防御を溜めて体当たり（ゴーレム。防御を取る量・間隔・回数）・飛び立ってから強襲（グリフォン。ふつう・隙の攻撃の量・強襲の量と当たる順・最初の飛び立つのターン・次の飛び立つまでのターン）・目が光ってから石化の視線（バジリスク。ふつう・目が光るの攻撃の量・最初の目が光るのターン・視線の後のふつうのターン数）・首ごとに噛む先を持ち一斉に襲う（ヒュドラ。噛みつき・一斉攻撃の首1本の量・準備の防御・最初の構えのターン・一斉攻撃の後の噛みつきのターン数・準備のターン数）・歌い出してから魅了（セイレーン `lure`。歌い出す・魅了・魅了（小）の確率と人数）。首を持つ敵は `heads`（首ごとの狙い）。陣地の兵を石像にする敵は石化 `petrify`（石像が続く攻防の回数・砕けるゲージ）。ターンをまたいで防御を持ち越す敵は `carryDefense: true`。親と子の HP の分け方と当たる順 `brood`・分裂（子が生まれる割合）`split`・並びの組の鍵 `motion`・死んだ自軍の兵を亡者（子）にする `raise`・攻城兵器（侵略軍。兵器の HP・威力・最初の兵器のターン・次の兵器までのターン・撃つまでのターン）`siege` も敵の設定に持つ）と攻撃・防御の量の幅）、ACT の表（ステージ数・★の抽選・ボス）、★ごとの並びの決まり（並び方・最初の1体）、ステージごとの敵の加算量（章ごと）、力こぶの換算、激昂（長引いた戦闘で敵の攻撃が上がる倍率）、4スートそろいの加算量、3択の強化の枠・候補の数・城の修理の割合・強化の種類ごとの設定（城・カード・特別の強化）、点の項目の設定）を1か所に集める設定ファイル。 */
+/** ルールの調整値（スート・数字の範囲・数字の一周・列の数・控えの枠の数・行動回数・束の補正（足す量）の係数、城の数値、敵の種類ごとの数値（名前・最大 HP・1体のポイント（任意）・防御（張る確率と量の幅）・行動の決まり（毎ターン攻撃と防御・毎ターン攻撃だけ（防御しない）・周期の攻撃・吸い込んでからのブレス（爪・ブレス・燃やす札の枚数・吸い込む確率）・溜めてからの大攻撃・攻撃か防御のどちらか・混乱の周期（強い攻撃か厚い守り・列の印）・親と子（猪の親子。子の攻撃・守る・突進・怒りを溜める・大突進）・防御を溜めて体当たり（ゴーレム。防御を取る量・間隔・回数）・飛び立ってから強襲（グリフォン。ふつう・隙の攻撃の量・強襲の量と当たる順・最初の飛び立つのターン・次の飛び立つまでのターン）・目が光ってから石化の視線（バジリスク。ふつう・目が光るの攻撃の量・最初の目が光るのターン・視線の後のふつうのターン数）・首ごとに噛む先を持ち一斉に襲う（ヒュドラ。噛みつき・一斉攻撃の首1本の量・準備の防御・最初の構えのターン・一斉攻撃の後の噛みつきのターン数・準備のターン数）・歌い出してから魅了（セイレーン `lure`。歌い出す・魅了・魅了（小）の確率と人数）。首を持つ敵は `heads`（首ごとの狙い）。陣地の兵を石像にする敵は石化 `petrify`（石像が続く攻防の回数・砕けるゲージ）。ターンをまたいで防御を持ち越す敵は `carryDefense: true`。親と子の HP の分け方と当たる順 `brood`・分裂（子が生まれる割合）`split`・並びの組の鍵 `motion`・死んだ自軍の兵を亡者（子）にする `raise`・攻城兵器（侵略軍。兵器の HP・威力・最初の兵器のターン・次の兵器までのターン・撃つまでのターン）`siege` も敵の設定に持つ）と攻撃・防御の量の幅）、ACT の表（ステージ数・★の抽選・ボス）、★ごとの並びの決まり（並び方・最初の1体）、ステージごとの敵の加算量（章ごと）、力こぶの換算、激昂（長引いた戦闘で敵の攻撃が上がる倍率）、4スートそろいの加算量、3択の表（通常の3択・ACT バフごとの枠の重み・候補の数・修理の札を出すか）・城の修理の割合・強化の種類ごとの設定（城・カード・特別の強化）、点の項目の設定）を1か所に集める設定ファイル。 */
 /**
  * 足すときに書き足す所（敵の種類）:
  * 敵の種類は識別子で引く表に1行ずつ足す（敵の種類の識別子で分岐する if は書かない）。
@@ -103,8 +103,8 @@
  * - ルール層の設定:
  *   - `js/rules/config.js` の `upgrades` に1行（`slot`・`weight`・`effect` と、効き方が使う値。項目の意味と、どの効き方がどの値を使うかは `UpgradeSpec` を参照）。
  *   - 出す条件をほかの強化に結びつけるときは、`after` か `requires` にその識別子を書く（意味は `UpgradeSpec` の `after`・`requires`、例は `upgrades` の精鋭の能力の行を参照）。
- *   - 新しい枠に入れるときは、`upgradeSlots` に枠と重みを足し、`js/view/upgradeText.js` の `UPGRADE_SLOT_TEXT` に枠の名前を足す。
- *   - 兵士の枠（`slot: 'troop'`）は `upgradeSlots`（重み 1）と `UPGRADE_SLOT_TEXT`（「兵士」）にすでにあるので枠の足しは要らない。精鋭の確率・能力の行（効き方 `eliteChance`・`elitePower`）は、同じ兵のゲージ（`attack`・`defense`・`heal`）の確率の行・能力の行を1つずつにする前提（`preview`・`status` が自分の行の取った記録とゲームの合計を読む）で、3つのゲージはすでに使われているので、同じゲージに行を足してはならない。足せるのは新しい兵のゲージ（新しい種類の自軍の兵）を足すときだけで、そのときは `upgrades` に確率の行と能力の行の2行（`gauge` は新しいゲージ。能力の行は `requires` に確率の行）と、`js/view/upgradeText.js` の `UPGRADE_TEXTS` に2行（`eliteChanceText(名前)`・`elitePowerText(名前)`）に加え、`OWN_KINDS`・`TROOP_LOOKS`・`waitingElites` の形などの手直しと、見直し先（下の「新しい効き方が見た目や攻防に関わるときは」の行）が要る。
+ *   - 新しい枠に入れるときは、出したい表（`upgradeOffers` の行）の `slots` に枠と重みを足し（書かない表には出ない）、`js/view/upgradeText.js` の `UPGRADE_SLOT_TEXT` に枠の名前を足す。
+ *   - 兵士の枠（`slot: 'troop'`）は `upgradeOffers` の表の `slots`（重み 1）と `UPGRADE_SLOT_TEXT`（「兵士」）にすでにあるので枠の足しは要らない。精鋭の確率・能力の行（効き方 `eliteChance`・`elitePower`）は、同じ兵のゲージ（`attack`・`defense`・`heal`）の確率の行・能力の行を1つずつにする前提（`preview`・`status` が自分の行の取った記録とゲームの合計を読む）で、3つのゲージはすでに使われているので、同じゲージに行を足してはならない。足せるのは新しい兵のゲージ（新しい種類の自軍の兵）を足すときだけで、そのときは `upgrades` に確率の行と能力の行の2行（`gauge` は新しいゲージ。能力の行は `requires` に確率の行）と、`js/view/upgradeText.js` の `UPGRADE_TEXTS` に2行（`eliteChanceText(名前)`・`elitePowerText(名前)`）に加え、`OWN_KINDS`・`TROOP_LOOKS`・`waitingElites` の形などの手直しと、見直し先（下の「新しい効き方が見た目や攻防に関わるときは」の行）が要る。
  * - 文字:
  *   - `js/view/upgradeText.js` の `UPGRADE_TEXTS` に1行（`name`・`choice(value, preview)`＝選択肢の見出しと説明・`taken(row)`＝「強化」タブの行。引数 `row` は `{ count, amount, value, limit }`（ルール層の `UpgradeRow` と同じ形。`value`・`limit` は効き方の `status` の値）。取っていない行・出さない行は `takenUpgradeLines` が作る）。キーは `upgrades` と一致させる。前後の値は `preview` が返した値（任意の `left`・`cards`・`actions` も）を並べるだけにする。
  * - 効き方:
@@ -113,6 +113,12 @@
  *   - 効き方の `take` が `game.upgrades` 以外のゲームの状態を持つとき（例: `battleActions` が `game.battleActionBonus` を持つ）は、その状態を `Game` に足し、`js/rules/suspendData.js` の `FIELDS` にその1行（`save`・`check`・`load`）と `SUSPEND_VERSION` の更新も足す。消す時点（`battleActionBonus` は `beginUpgradeChoice` で 0）と、`untake` での戻しも書く。
  * - 新しい効き方が見た目や攻防に関わるときは（自動兵士のように陣地・兵に出す、札の +◯・行動のゲージの右の表示・控えの枠の配置のように盤面に出すなど）:
  *   - その見せ方を別に足す（強化の一覧だけでは足りない）。兵士の枠の強化（精鋭）は、陣地の青い兵（`troopView.js`・`campTroops.js`・`releaseShow.js`）・人数の表示の「+◯」（`troopCountView.js`・`boardView.js`）・山札の角（`deckView.js`）・攻防のポイントでの消し合い（`troopRoster.js`・`enemyBody.js`・`enemyAttacks.js`・`impactLog.js`・`battleTimeline.js`・`troopCounter.js`）・中断データの `elites` まで関わるので、精鋭と同じ見せ方で新しい種類の兵を足すときは、これらも見直す。
+ */
+/**
+ * 足すときに書き足す所（3択の表の種類）:
+ * - 3択の候補の表は `upgradeOffers` の行（`normal`・`actBuff`）で、表の種類で分岐する if は書かない。抽選は `js/rules/upgradeOffer.js` の `drawUpgradeChoices` が表だけを替えて同じ手続きで引く。どの場面でどの表を出すかは `defeatOfferKind`（敵を倒した後）と DEBUG の操作（`js/rules/debugControls.js`）。
+ * - ACT バフの中身を差し替えるとき: `upgradeOffers.actBuff` の `slots`・`choiceCount`・`repair` を直す。ACT バフだけの強化は、新しい枠を `upgradeOffers.actBuff.slots` にだけ書き（ほかの表に書かなければ通常の3択に出ない）、その枠に `upgrades` の行を足す（行の足し方は「強化の種類」の段）。ACT バフから通常の枠を外すときは `actBuff.slots` からその枠を消す。
+ * - 表の種類を足すとき: `upgradeOffers` に1行、`js/view/upgradeText.js` の `UPGRADE_HEADING_TEXTS`（見出しとタイトルの「再開」の下の文字）と `js/view/upgradeChoiceView.js` の `CHOICE_LOOKS`（暗幕・札の縁・見出しの色）に同じ識別子で1行、出す場面を `defeatOfferKind` か DEBUG の操作に書く。候補の一式に種類を保存するので、識別子を変える・消すときは `js/rules/suspendData.js` の `SUSPEND_VERSION` を上げる。
  */
 /**
  * 足すときに書き足す所（点の項目）:
@@ -328,9 +334,17 @@
  */
 
 /**
+ * 3択の表1つ（種類ごとの行）。
+ * @typedef {Object} UpgradeOfferSpec
+ * @property {Readonly<Object<string, number>>} slots 枠の識別子から枠の重みへの対応（書いた順が枠の並び。書いていない枠の強化はその表には出ない）。
+ * @property {number} choiceCount 候補の数。
+ * @property {boolean} repair 城の修理の札を出すか。
+ */
+
+/**
  * 強化の種類の設定。
  * @typedef {Object} UpgradeSpec
- * @property {string} slot 属する枠の識別子（`upgradeSlots` のキー）。
+ * @property {string} slot 属する枠の識別子（`upgradeOffers` の表の `slots` のキー）。
  * @property {number} weight 枠の中で選ばれる重み（0 以上。0 なら出ない）。
  * @property {string} effect 効き方の種類（`upgradeEffects.js` の `UPGRADE_EFFECTS` のキー）。
  * @property {Readonly<AmountRangeSpec>} [range] 3択が出たときに抽選する量の幅（'castleMaxHp'・'actionChance'・'eliteChance'。後ろ2つは確率の百分率の幅）。
@@ -380,8 +394,7 @@
  * @property {readonly string[]} keptGauges フェーズをまたいで値を残すゲージの識別子。
  * @property {Readonly<{gauge: string, per: number, maxBonus: number}>} muscleConversion 力こぶの換算。gauge のゲージが per ごとに行動回数 +1、最大 maxBonus。
  * @property {Readonly<RageSpec>} rage 激昂（長引いた戦闘で敵の攻撃の量に倍率がかかる決まり）。
- * @property {Readonly<Object<string, number>>} upgradeSlots 3択の枠の識別子から枠の重みへの対応（書いた順が枠の並び）。
- * @property {number} upgradeChoiceCount 3択の候補の数。
+ * @property {Readonly<Object<string, Readonly<UpgradeOfferSpec>>>} upgradeOffers 3択の表の種類の識別子から表への対応（`'normal'`＝通常の3択、`'actBuff'`＝ACT バフ。足す手順は先頭の「足すときに書き足す所（3択の表の種類）」を参照）。
  * @property {number} castleRepairPercent 城の修理で戻す、最大 HP に対する百分率（整数。量は切り捨て）。
  * @property {number} eliteBasePower 精鋭の能力の初めの値（精鋭1体のポイント = 1 + 能力）。
  * @property {Readonly<ScoreItemsSpec>} scoreItems 点の項目の設定の表（キーは点の項目の識別子。書いた順が内訳の並び。足す手順は先頭の「足すときに書き足す所（点の項目）」を参照）。
@@ -725,8 +738,18 @@ export const RULES = Object.freeze({
   keptGauges: Object.freeze(['muscle']),
   muscleConversion: Object.freeze({ gauge: 'muscle', per: 5, maxBonus: 2 }),
   rage: Object.freeze({ fromTurn: 16, stepPercent: 20 }),
-  upgradeSlots: Object.freeze({ castle: 1, troop: 1, card: 1, special: 0.5 }),
-  upgradeChoiceCount: 3,
+  upgradeOffers: Object.freeze({
+    normal: Object.freeze({
+      slots: Object.freeze({ castle: 1, troop: 1, card: 1, special: 0.5 }),
+      choiceCount: 3,
+      repair: true,
+    }),
+    actBuff: Object.freeze({
+      slots: Object.freeze({ castle: 1, troop: 1, card: 1, special: 0.5 }),
+      choiceCount: 3,
+      repair: false,
+    }),
+  }),
   castleRepairPercent: 30,
   eliteBasePower: 1,
   scoreItems: Object.freeze({
