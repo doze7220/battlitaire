@@ -45,7 +45,7 @@ const HOWTO_TEXT_COLOR = '#bfe8cf';
  * タイトル画面（背景・ゲーム名・中断データがあるときの「再開」ボタン・「はじめる」ボタン・縁だけの「遊び方」「設定」ボタン）を描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').TitleLayout} titleLayout タイトル画面の配置
- * @param {{ act: number, actStage: number, battleTurn: number, choosing: boolean }|null} resumePlace 「再開」の下に出す場所（中断データがないときは null。配置の resumeButton があるときだけ描く）
+ * @param {{ act: number, actStage: number, battleTurn: number, offerKind: string|null }|null} resumePlace 「再開」の下に出す場所（offerKind は3択の段階なら3択の表の種類、そうでなければ null。中断データがないときは null。配置の resumeButton があるときだけ描く）
  * @returns {void}
  */
 export function drawTitle(ctx, titleLayout, resumePlace) {
@@ -74,7 +74,7 @@ export function drawTitle(ctx, titleLayout, resumePlace) {
     ctx.fillText(TITLE_TEXT.resume, r.x + r.w / 2, titleLayout.resumeTextY, titleLayout.startTextMaxW);
     ctx.font = RESUME_PLACE_FONT;
     ctx.fillText(
-      resumePlaceText(resumePlace.act, resumePlace.actStage, resumePlace.battleTurn, resumePlace.choosing),
+      resumePlaceText(resumePlace.act, resumePlace.actStage, resumePlace.battleTurn, resumePlace.offerKind),
       r.x + r.w / 2,
       titleLayout.resumePlaceY,
       titleLayout.startTextMaxW,

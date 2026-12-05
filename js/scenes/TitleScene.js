@@ -138,7 +138,7 @@ export class TitleScene extends Scene {
         act: place.act,
         actStage: place.actStage,
         battleTurn: this.suspend.battleTurn,
-        choosing: this.suspend.stage === 'choosing',
+        offerKind: this.suspend.stage === 'choosing' ? this.suspend.upgradeOffer.kind : null,
       };
     }
     drawTitle(ctx, this.layout, resumePlace);
