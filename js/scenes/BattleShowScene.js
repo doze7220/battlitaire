@@ -1,6 +1,6 @@
 /**
  * 責務: 攻防の演出のシーン。結果を anim に渡して時間を進め、敵を倒した後のタップだけを受けること（演出の途中のタップでは何もしない）。
- * 終わったら（敵が生きていれば）次のフェーズへ進めて（ターンの始まりを中断データに保存して）戻る／敵を倒したときは内訳が出そろった後のタップで3択を始めて（3択の段階を保存して）3択の画面を積む／負けの結果が出たとき中断データを消してベストを記録し（bestStore.js）結果の画面を積み、見た目の値を view に渡して描き、背面の盤面のシーンへ札が燃える段の盤面の見た目を答えること。
+ * 終わったら（敵が生きていれば）次のフェーズへ進めて（ターンの始まりを中断データに保存して）戻る／敵を倒したときは内訳が出そろった後のタップで3択を始めて（3択の段階を保存して）3択の画面か、決着（クリア）していれば結果の画面を積む／決着（負け・クリア）が出たとき中断データを消してベストを記録し（bestStore.js）、負けはすぐ結果の画面を積み、見た目の値を view に渡して描き、背面の盤面のシーンへ札が燃える段の盤面の見た目を答えること。
  * 敵の左上の怒りマークは攻防の前の状態から init で1回だけ選んで渡し（rageMarkPick.js）、攻防のきっかけ・決着と敵の撃破の表示で効果音を鳴らし（soundCues.js）、HP が 0 になった瞬間に BGM を止めること（bgmCues.js）。設定の演出の速さで時間を進めること。
  */
 import { Engine, Scene } from 'oz';
@@ -25,7 +25,7 @@ import { drawActionGaugeLabel } from '../view/actionGaugeView.js';
  * @property {import('../view/layout.js').Layout} layout 画面の配置（BoardScene と同じもの）
  * @property {import('../anim/battleSteps.js').BattleSnapshot} before 攻防の前の値の写し
  * @property {import('../rules/Game.js').BattleResult} result game.resolveBattle() の戻り値
- * @property {(bests: {today: {score: number, isNew: boolean}, best: {score: number, isNew: boolean}}|null) => Scene} createResult 結果の画面のシーンを作る関数（負けの結果が出たとき、記録したベスト（デバッグは null）を渡して積む）
+ * @property {(bests: {today: {score: number, isNew: boolean}, best: {score: number, isNew: boolean}}|null) => Scene} createResult 結果の画面のシーンを作る関数（決着（負け・クリア）が出たとき、記録したベスト（デバッグは null）を渡して積む）
  * @property {() => Scene} createUpgradeChoice 3択の画面のシーンを作る関数（敵を倒した後のタップで積む）
  * @property {{attack: number, defense: number, heal: number}} waiting 段取りの間に陣地で待っていた兵の数（時間割へ引き継ぐ）
  * @property {{attack: number, defense: number, heal: number}} [waitingAuto] 待っていた兵のうち自動兵士の印のある数（時間割へ引き継ぐ。見た目だけ。省略は 0・0・0）
@@ -33,7 +33,7 @@ import { drawActionGaugeLabel } from '../view/actionGaugeView.js';
  * @property {((next: import('../rules/Game.js').NextPhaseResult) => void)|null} [onNextPhase] 次のフェーズへ進めて保存した後・この演出のシーンを外す前に呼ぶ関数（盤面のシーンが `next.charm` の魅了の演出を準備するために使う。省略は null＝呼ばない）
  */
 
-/** 攻防の出来事を最上段の兵の動きで見せ、終わったら次のフェーズへ進む／3択・結果の画面を積むシーン（盤面のシーンの上に積む） */
+/** 攻防の出来事を最上段の兵の動きで見せ、終わったら次のフェーズへ進む／3択・結果の画面（決着の負け・クリア）を積むシーン（盤面のシーンの上に積む） */
 export class BattleShowScene extends Scene {
   /**
    * @param {BattleShowOptions} options オプション
@@ -68,13 +68,15 @@ export class BattleShowScene extends Scene {
     this.tally = null;
     /** @type {import('../view/rageMarkView.js').RageMarkPick|null} 敵の左上に出す怒りマーク（攻防の前の状態で init が1回だけ選ぶ。出さないなら null） */
     this.rageMark = null;
-    /** @type {boolean} 決着（負け）・敵を倒したときの効果音を鳴らし済みか（音を鳴らす・中断データを消すのを1回に限るためだけに使い、演出の進み方には使わない） */
+    /** @type {boolean} 決着（負け・クリア）・敵を倒したときの効果音を鳴らし済みか（音を鳴らす・中断データを消すのを1回に限るためだけに使い、演出の進み方には使わない） */
     this.outcomeSePlayed = false;
+    /** @type {boolean} 結果の画面を積み済みか（積むのを1回に限るためだけに使う） */
+    this.resultPushed = false;
     /** @type {boolean} この攻防で HP が 0 になって BGM を止め済みか（止めるのを1回に限るためだけに使う） */
     this.bgmStopped = false;
     /** @type {number} 演出の時計に足す時間の倍率（設定の演出の速さ。init で攻防ごとに1回読む） */
     this.speedRate = 1;
-    /** @type {{ today: { score: number, isNew: boolean }, best: { score: number, isNew: boolean } }|null} 負けの結果で記録したベスト（負けるまで・デバッグは null） */
+    /** @type {{ today: { score: number, isNew: boolean }, best: { score: number, isNew: boolean } }|null} 決着（負け・クリア）で記録したベスト（決着するまで・デバッグは null） */
     this.bests = null;
   }
 
@@ -137,7 +139,17 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 演出の時計に dt に倍率（speedRate）を掛けた時間を足し（ヒットストップ・音のきっかけ・BGM を止める時刻を含む演出の全体が同じ割合で速くなる。攻防の結果は変わらない）、演出が終わった後だけ敵を倒したときの内訳の動きを同じ時間で進め、その間に起きた攻防のきっかけの効果音を鳴らし、HP が 0 になったら BGM を止め、演出が終わったとき（決着・敵を倒したとき、1回だけ）に負けの音（敵を倒したときは敵を倒した音）を鳴らし、負けの結果が出ていれば中断データを消してベストを記録し（bestStore.js。デバッグでは記録しない）、結果の画面を積む。決着も敵の撃破もしていなければ間の後に次のフェーズへ進めて戻る。
+   * 結果の画面を積む（1回だけ。積み済みなら何もしない。記録したベストを渡す）。
+   * @returns {void}
+   */
+  pushResult() {
+    if (this.resultPushed) return;
+    this.resultPushed = true;
+    Engine.pushScene(this.createResult(this.bests));
+  }
+
+  /**
+   * 演出の時計に dt に倍率（speedRate）を掛けた時間を足し（ヒットストップ・音のきっかけ・BGM を止める時刻を含む演出の全体が同じ割合で速くなる。攻防の結果は変わらない）、演出が終わった後だけ敵を倒したときの内訳の動きを同じ時間で進め、その間に起きた攻防のきっかけの効果音を鳴らし、HP が 0 になったら BGM を止め、演出が終わったとき（決着・敵を倒したとき、1回だけ）に決着の音（敵を倒したときは敵を倒した音）を鳴らし、決着（負け・クリア）が出ていれば中断データを消してベストを記録し（bestStore.js。デバッグでは記録しない）、敵を倒していない決着（負け）はすぐ結果の画面を積む（敵を倒した決着は onPointer が内訳の後に積む）。決着も敵の撃破もしていなければ間の後に次のフェーズへ進めて戻る。
    * @param {number} dt 1ティックの長さ（ミリ秒）
    * @returns {void}
    */
@@ -154,7 +166,7 @@ export class BattleShowScene extends Scene {
       if (this.result.outcome !== null) {
         clearSuspend();
         this.bests = recordBestScores(this.game.seed, this.game.gameStats().score);
-        Engine.pushScene(this.createResult(this.bests));
+        if (this.result.defeat === null) this.pushResult();
       }
     }
     if (this.result.outcome === null && this.result.defeat === null && this.director.isReadyToLeave() && this.game.canStartNextPhase()) {
@@ -163,15 +175,18 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 押したとき（'down'）だけ反応する。終わっていて敵を倒したときは内訳が出そろった後だけ3択の画面へ（goToUpgradeChoice）、終わっていなければ・内訳が出そろう前は何もしない（早送り・スキップはない）。決着のタップでタイトルへ行く道はない。
+   * 押したとき（'down'）だけ反応する。終わっていて敵を倒したときは内訳が出そろった後だけ、3択を始められれば3択の画面へ（goToUpgradeChoice）、始められず決着していれば結果の画面へ（pushResult）、終わっていなければ・内訳が出そろう前は何もしない（早送り・スキップはない）。決着のタップでタイトルへ行く道はない。
    * @param {{ type: string, x: number, y: number }} pointer ポインタ入力
    * @returns {void}
    */
   onPointer(pointer) {
     if (pointer.type !== 'down') return;
     if (!this.director.isFinished()) return;
-    if (this.result.defeat !== null && this.tally.isComplete() && this.game.canBeginUpgradeChoice()) {
+    if (this.result.defeat === null || !this.tally.isComplete()) return;
+    if (this.game.canBeginUpgradeChoice()) {
       this.goToUpgradeChoice();
+    } else if (this.result.outcome !== null) {
+      this.pushResult();
     }
   }
 

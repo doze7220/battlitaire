@@ -21,6 +21,7 @@ const SIDE_SEPARATOR = ' ／ ';
  */
 const OUTCOME_LABELS = Object.freeze({
   lose: '負け',
+  clear: 'クリア！',
 });
 
 /**
@@ -237,8 +238,8 @@ export function markLabelText(kind) {
 
 /**
  * 決着を表示文字にする。
- * @param {'lose'|null} outcome 決着
- * @returns {string} 「負け」。それ以外は空文字
+ * @param {'lose'|'clear'|null} outcome 決着
+ * @returns {string} 「負け」「クリア！」。それ以外は空文字
  */
 export function outcomeText(outcome) {
   return Object.prototype.hasOwnProperty.call(OUTCOME_LABELS, outcome) ? OUTCOME_LABELS[outcome] : '';

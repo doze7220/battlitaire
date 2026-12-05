@@ -41,19 +41,20 @@ export const BATTLE_CUE_SE = Object.freeze({
   beguile: 'release',
 });
 
+/** 敵を倒したときの音の名前（音の名前 `win`）。 @type {string} */
+export const DEFEAT_SE = 'win';
+
 /**
- * 決着（outcome）→ 音の名前。
+ * 決着（outcome）→ 音の名前。クリアは敵を倒した音と同じ（'win' を直書きせず `DEFEAT_SE` を参照する）。
  * @type {Readonly<Record<string, string>>}
  */
 export const OUTCOME_SE = Object.freeze({
   lose: 'lose',
+  clear: DEFEAT_SE,
 });
 
 /** ゲームスタート（「はじめる」）の音の名前。 @type {string} */
 export const START_SE = 'start';
-
-/** 敵を倒したときの音の名前（音の名前 `win`）。 @type {string} */
-export const DEFEAT_SE = 'win';
 
 /** めくる（山札を選んだ）音の名前。 @type {string} */
 export const FLIP_SE = 'flip';
@@ -227,7 +228,7 @@ export function playBattleCueSe(type, enemyTypeId, variant) {
 
 /**
  * 決着・敵を倒したときの音の名前を決める（純粋関数）。
- * @param {'lose'|null} outcome 決着
+ * @param {'lose'|'clear'|null} outcome 決着
  * @param {object|null|undefined} defeat 敵を倒したときの情報
  * @returns {string|null} 音の名前。鳴らさないなら null
  */
@@ -239,7 +240,7 @@ export function outcomeSeName(outcome, defeat) {
 
 /**
  * 決着・敵を倒したときの音を鳴らす。鳴らさない場合は何もしない。
- * @param {'lose'|null} outcome 決着
+ * @param {'lose'|'clear'|null} outcome 決着
  * @param {object|null|undefined} defeat 敵を倒したときの情報
  * @returns {void}
  */

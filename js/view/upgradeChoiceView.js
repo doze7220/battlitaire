@@ -50,7 +50,7 @@ const NEXT_ENEMY_HORDE = Object.freeze({
 /**
  * 3択の画面の描く内容（文字だけ。ゲームを読んで作る）。
  * @typedef {Object} UpgradeChoiceModel
- * @property {{ typeId: string, name: string, stageNumber: number }} enemy 次の敵
+ * @property {{ typeId: string, name: string, stageNumber: number }|null} enemy 次の敵（最後の ACT のボスで DEBUG の3択を出したときだけ null。そのとき次の敵の絵と名前は描かない）
  * @property {Array<{ slot: string, title: string, titleAccent: string, detail: string }>} cards 候補の札（slot は枠の名前の文字、titleAccent は見出しの後ろの金色の文字で無ければ空）
  * @property {{ title: string, detail: string }} repair 修理の札
  */
@@ -62,7 +62,7 @@ const NEXT_ENEMY_HORDE = Object.freeze({
  *   upgradeOffer: { choices: Array<{ id: string, value: number }> },
  *   upgradePreview: (id: string, value: number) => import('./upgradeText.js').UpgradePreviewLike,
  *   repairPreview: () => { amount: number, before: number, after: number },
- *   nextStageEnemy: () => { stageNumber: number, typeId: string, name: string },
+ *   nextStageEnemy: () => ({ stageNumber: number, typeId: string, name: string }|null),
  * }} game ゲーム
  * @returns {UpgradeChoiceModel} 描く内容
  */
@@ -74,7 +74,7 @@ export function upgradeChoiceModel(game) {
     return { slot: UPGRADE_SLOT_TEXT[slot] ?? slot, title: text.title, titleAccent: text.titleAccent ?? '', detail: text.detail };
   });
   return {
-    enemy: { typeId: next.typeId, name: next.name, stageNumber: next.stageNumber },
+    enemy: next === null ? null : { typeId: next.typeId, name: next.name, stageNumber: next.stageNumber },
     cards,
     repair: repairChoiceText(game.repairPreview()),
   };
@@ -185,12 +185,14 @@ export function drawUpgradeChoice(ctx, layout, battleLayout, model, look) {
   ctx.font = SMALL_FONT;
   ctx.fillStyle = SUB_COLOR;
   ctx.fillText(UPGRADE_NEXT_ENEMY_TEXT, e.panel.x + e.panel.w / 2, e.labelY);
-  drawNextEnemy(ctx, layout, battleLayout, model.enemy.typeId);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = TITLE_FONT;
-  ctx.fillStyle = TEXT_COLOR;
-  ctx.fillText(nextEnemyText(model.enemy.name, model.enemy.stageNumber), e.panel.x + e.panel.w / 2, e.nameY, e.panel.w - 40);
+  if (model.enemy !== null) {
+    drawNextEnemy(ctx, layout, battleLayout, model.enemy.typeId);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = TITLE_FONT;
+    ctx.fillStyle = TEXT_COLOR;
+    ctx.fillText(nextEnemyText(model.enemy.name, model.enemy.stageNumber), e.panel.x + e.panel.w / 2, e.nameY, e.panel.w - 40);
+  }
   ctx.restore();
 
   ctx.save();
