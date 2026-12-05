@@ -26,6 +26,9 @@ import unitHydraHead from 'assets/sprites/unit_hydra_head.js';
 import unitSiren from 'assets/sprites/unit_siren.js';
 import unitFiredrake from 'assets/sprites/unit_firedrake.js';
 import unitGriffon from 'assets/sprites/unit_griffon.js';
+import unitEmperor from 'assets/sprites/unit_emperor.js';
+import unitBlackKnight from 'assets/sprites/unit_black_knight.js';
+import unitDemonLord from 'assets/sprites/unit_demon_lord.js';
 import unitSolder from 'assets/sprites/unit_solder.js';
 import unitInvader from 'assets/sprites/unit_invader.js';
 import unitCatapult from 'assets/sprites/unit_catapult.js';
@@ -84,7 +87,7 @@ import intentBreath from 'assets/sprites/intent_breath.js';
  * `background` は戦闘の段の背景、`sword`・`shield`・`hammer`・`gold` はスートの絵（カードの真ん中・兵の持ち物・ゲージ）、`fire` はブレスの炎・燃える札の炎、`hit` はヒットマーク。
  * `soldier` は自軍の兵の体。
  * `cardFront*` はスートごとのカードの表の枠（4つ）、`cardBack` はカードの裏。カードの表の枠・裏は手で書いた仮のスプライト（`source` を持ち、OZ Vector Editor の「開く」で開ける）。
- * @type {Readonly<{background: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, basilisk: string, hydra: string, hydraHead: string, siren: string, firedrake: string, griffon: string, soldier: string, invader: string, catapult: string, goblin: string, ogre: string, skeleton: string, wolf: string, boar: string, uribo: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardBack: string}>}
+ * @type {Readonly<{background: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, basilisk: string, hydra: string, hydraHead: string, siren: string, firedrake: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, soldier: string, invader: string, catapult: string, goblin: string, ogre: string, skeleton: string, wolf: string, boar: string, uribo: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardBack: string}>}
  */
 export const SPRITE_IDS = Object.freeze({
   background: 'background',
@@ -100,6 +103,9 @@ export const SPRITE_IDS = Object.freeze({
   siren: 'siren',
   firedrake: 'firedrake',
   griffon: 'griffon',
+  emperor: 'emperor',
+  blackKnight: 'blackKnight',
+  demonLord: 'demonLord',
   soldier: 'soldier',
   invader: 'invader',
   catapult: 'catapult',
@@ -167,6 +173,9 @@ const SPRITE_TABLE = Object.freeze({
   [SPRITE_IDS.siren]: Object.freeze({ sprite: unitSiren, minX: -150, maxX: 168, minY: -196, maxY: 200 }),
   [SPRITE_IDS.firedrake]: Object.freeze({ sprite: unitFiredrake, minX: -150, maxX: 168, minY: -196, maxY: 200 }),
   [SPRITE_IDS.griffon]: Object.freeze({ sprite: unitGriffon, minX: -150, maxX: 168, minY: -196, maxY: 200 }),
+  [SPRITE_IDS.emperor]: Object.freeze({ sprite: unitEmperor, minX: -113, maxX: 160, minY: -153, maxY: 243 }),
+  [SPRITE_IDS.blackKnight]: Object.freeze({ sprite: unitBlackKnight, minX: -113, maxX: 160, minY: -153, maxY: 243 }),
+  [SPRITE_IDS.demonLord]: Object.freeze({ sprite: unitDemonLord, minX: -150, maxX: 168, minY: -196, maxY: 200 }),
   [SPRITE_IDS.soldier]: Object.freeze({ sprite: unitSolder, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
   [SPRITE_IDS.invader]: Object.freeze({ sprite: unitInvader, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
   [SPRITE_IDS.catapult]: Object.freeze({ sprite: unitCatapult, minX: -78, maxX: 70, minY: -74, maxY: 68 }),

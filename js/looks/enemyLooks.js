@@ -19,6 +19,9 @@ import { griffonLook } from './enemies/griffon.js';
 import { basiliskLook } from './enemies/basilisk.js';
 import { hydraLook } from './enemies/hydra.js';
 import { sirenLook } from './enemies/siren.js';
+import { emperorLook } from './enemies/emperor.js';
+import { blackKnightLook } from './enemies/blackKnight.js';
+import { demonLordLook } from './enemies/demonLord.js';
 
 /**
  * 絵で描く敵の絵の設定（絵・高さ・持ち上げ・シールド・当たる位置・口・予告の札・シールドの印・縮み・首 `heads`）。
@@ -187,4 +190,7 @@ export const ENEMY_LOOKS = Object.freeze({
   basilisk: basiliskLook,
   hydra: hydraLook,
   siren: sirenLook,
+  emperor: emperorLook,
+  blackKnight: blackKnightLook,
+  demonLord: demonLordLook,
 });

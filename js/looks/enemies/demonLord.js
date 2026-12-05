@@ -1,0 +1,45 @@
+/**
+ * 責務: 魔王（demonLord）1種の見え方の値（絵・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
+ * 何も import しない。
+ */
+
+/**
+ * 魔王の見え方（ハリボテのボス。絵の敵で、毎ターンふつうの打撃だけ。口から炎は出さず、振りかぶらない）。
+ * @type {import('../enemyLooks.js').EnemyLook}
+ */
+export const demonLordLook = Object.freeze({
+  figure: Object.freeze({
+    sprite: 'demonLord',
+    height: 200,
+    lift: 0,
+    shield: Object.freeze({ cx: 0.47, cy: 0.49, w: 0.6, h: 0.3 }),
+    hit: 0.15,
+    mouth: null,
+    intent: Object.freeze({ x: 0.25, gap: null }),
+    shieldMax: null,
+    shieldCount: null,
+    minScale: 1,
+  }),
+  horde: null,
+  minion: null,
+  siege: null,
+  show: Object.freeze({
+    body: 'figure',
+    attacks: Object.freeze({ default: 'strike' }),
+    heavy: Object.freeze([]),
+    charge: Object.freeze([]),
+    dents: false,
+    swordsReturn: false,
+    hordeCharge: false,
+    pace: Object.freeze({ moveScale: 1, stopScale: 1 }),
+    dash: null,
+    flight: null,
+  }),
+  intent: Object.freeze({
+    cards: Object.freeze([
+      Object.freeze(['attack', 'defense']),
+      Object.freeze(['mark']),
+      Object.freeze(['siege']),
+    ]),
+  }),
+});
