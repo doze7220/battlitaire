@@ -1,5 +1,5 @@
 /**
- * いま出ている合図（準備終了・BATTLE!・ステージ／フェーズの始まり）の種類と時計、見た目の値、敵の入りのずれを持ち答える。
+ * いま出ている合図（準備終了・BATTLE!・フェーズの始まり・敵の入り）の種類と時計、見た目の値、敵の入りのずれを持ち答える。
  * 描画・ゲームの状態の変更・音は行わない。
  */
 
@@ -10,24 +10,24 @@ import { enemyEntranceOffset } from './enemyEntrance.js';
 /**
  * 合図の見た目。
  * @typedef {Object} BannerLook
- * @property {'ready'|'battle'|'stage'|'phase'|null} kind 合図の種類（なければ null）
+ * @property {'ready'|'battle'|'entrance'|'phase'|null} kind 合図の種類（なければ null。'entrance' は始まりの場面が閉じた後に敵が入ってくる間だけの見えない合図）
  * @property {number} scale ロゴ・数字にかける倍率
  * @property {number} alpha 全体の濃さ（0〜1）
  * @property {number} dim 準備終了の暗幕の進み（0〜1。実際の濃さは描画側で掛ける）
  */
 
 /**
- * 始まりの合図（'stage'・'phase'）の長さを返す。
- * @param {'stage'|'phase'} kind 合図の種類
- * @returns {number} 長さ（ミリ秒）
+ * 自然に消える合図（'entrance'・'phase'）の長さを返す。
+ * @param {'entrance'|'phase'} kind 合図の種類
+ * @returns {number} 長さ（ミリ秒）。'entrance' は敵の入りの長さ、'phase' はフェーズの始まりの長さ
  */
 function introLength(kind) {
-  return kind === 'stage' ? BANNER_ANIM.stageMs : BANNER_ANIM.phaseMs;
+  return kind === 'entrance' ? BANNER_ANIM.enemyEnterMs : BANNER_ANIM.phaseMs;
 }
 
 /**
  * 合図の種類と時計から見た目を求めて out に書く（純粋）。
- * @param {'ready'|'battle'|'stage'|'phase'|null} kind 合図の種類
+ * @param {'ready'|'battle'|'entrance'|'phase'|null} kind 合図の種類
  * @param {number} clock 合図を出してからの経過時間（ミリ秒）
  * @param {BannerLook} out 書き込み先
  * @returns {BannerLook} out
@@ -47,7 +47,7 @@ export function sampleBannerLook(kind, clock, out) {
     out.scale = easeOutBack(tp) * lerp(1, BANNER_ANIM.battleFadeScale, tf);
     out.alpha = 1 - tf;
     out.dim = 0;
-  } else if (kind === 'stage' || kind === 'phase') {
+  } else if (kind === 'phase') {
     const d = introLength(kind);
     const ti = clamp01(clock / BANNER_ANIM.introFadeInMs);
     const to = clamp01((clock - (d - BANNER_ANIM.introFadeOutMs)) / BANNER_ANIM.introFadeOutMs);
@@ -70,7 +70,7 @@ export class BannerShow {
    * @param {number} enterDistance 敵の入りの始めの右へのずれ（px）
    */
   constructor(enterDistance) {
-    /** @type {'ready'|'battle'|'stage'|'phase'|null} いま出ている合図の種類 */
+    /** @type {'ready'|'battle'|'entrance'|'phase'|null} いま出ている合図の種類 */
     this.kind = null;
     /** @type {number} 合図を出してからの経過時間（ミリ秒） */
     this.clock = 0;
@@ -82,7 +82,7 @@ export class BannerShow {
 
   /**
    * 種類を替えて時計を 0 にし、見た目を書く。
-   * @param {'ready'|'battle'|'stage'|'phase'|null} kind 合図の種類
+   * @param {'ready'|'battle'|'entrance'|'phase'|null} kind 合図の種類
    * @returns {void}
    */
   begin(kind) {
@@ -108,11 +108,11 @@ export class BannerShow {
   }
 
   /**
-   * ステージの始まりを出し始める。
+   * 敵の入り（始まりの場面が閉じた後に敵が右から入ってくる間。見えない合図）を始める。
    * @returns {void}
    */
-  showStage() {
-    this.begin('stage');
+  showEntrance() {
+    this.begin('entrance');
   }
 
   /**
@@ -132,14 +132,14 @@ export class BannerShow {
   }
 
   /**
-   * 時計を進める。ステージ・フェーズの始まりは長さに達したら消える（準備終了は出したまま、BATTLE! は clear されるまで残る）。
+   * 時計を進める。敵の入り・フェーズの始まりは長さに達したら消える（準備終了は出したまま、BATTLE! は clear されるまで残る）。
    * @param {number} ms 経過時間（ミリ秒）
    * @returns {void}
    */
   update(ms) {
     if (this.kind === null) return;
     this.clock += ms;
-    if ((this.kind === 'stage' || this.kind === 'phase') && this.clock >= introLength(this.kind)) {
+    if ((this.kind === 'entrance' || this.kind === 'phase') && this.clock >= introLength(this.kind)) {
       this.kind = null;
       this.clock = 0;
     }
@@ -172,10 +172,10 @@ export class BannerShow {
 
   /**
    * 敵の入りの右へのずれ。
-   * @returns {number} ステージの始まりの間は入りのずれ（px）、ほかは 0
+   * @returns {number} 敵の入り（'entrance'）の間は入りのずれ（px）、ほかは 0
    */
   enemyOffset() {
-    return this.kind === 'stage' ? enemyEntranceOffset(this.clock, this.enterDistance) : 0;
+    return this.kind === 'entrance' ? enemyEntranceOffset(this.clock, this.enterDistance) : 0;
   }
 
   /**

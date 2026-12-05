@@ -1,7 +1,7 @@
 /**
  * 責務: 盤面のシーン。入力を受けてルール層の操作を呼び、選択の状態を持ち（扱いは boardSelection.js）、view を呼んで盤面と合図を描くこと。
  * 操作の結果を anim に渡して時間を進め、行動を使い切った後に印の列の束をひとりでに放たせ、段階の管理（boardFlow.js）を進めて、TURN の表示で（石像が解けるターンは解ける見せ方に続けて）自動兵士を陣地に現し（攻城兵器が出たターンは兵器の現れる動きも始め）、BATTLE! が終わったら攻防に入り待っていた兵の数（自動兵士の印の数・待っている精鋭を含む）を演出のシーンへ渡し、新しいゲームの始まりを中断データに保存し、中断データがあればそのターンの始まりへ戻して始めること。
- * 魅了の演出（CharmShow）を持ち、攻防の演出のシーンの onNextPhase で札を止め、TURN の表示の後に始め、その間は盤面の操作を受けず、見た目と待つ弾の値を盤面へ渡すこと。敵の左上の怒りマークを出すかと色を選んで盤面へ渡し（rageMarkPick.js）、3択の段階なら3択の画面を積み、操作・連鎖のきっかけで効果音を鳴らし（soundCues.js）、積んだ演出のシーンから札が燃える段の盤面を読んで描き、TURN の区画でメニューの窓を積み、兵の焼き付けを init で作り destroy で手放すこと。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
+ * 魅了の演出（CharmShow）を持ち、攻防の演出のシーンの onNextPhase で札を止め、TURN の表示の後に始め、その間は盤面の操作を受けず、見た目と待つ弾の値を盤面へ渡すこと。敵の左上の怒りマークを出すかと色を選んで盤面へ渡し（rageMarkPick.js）、3択の段階なら3択の画面を、ステージの始まりなら始まりの場面を積み、操作・連鎖のきっかけで効果音を鳴らし（soundCues.js）、積んだ演出のシーンから札が燃える段の盤面を読んで描き、TURN の区画でメニューの窓を積み、兵の焼き付けを init で作り destroy で手放すこと。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
  */
 import { Engine, Scene } from 'oz';
 import { drawDebugModeLayer } from './debugModeLayer.js';
@@ -9,6 +9,7 @@ import { Game } from '../rules/Game.js';
 import { restoreGame } from '../rules/suspendData.js';
 import { BattleShowScene } from './BattleShowScene.js';
 import { UpgradeChoiceScene } from './UpgradeChoiceScene.js';
+import { LineupIntroScene } from './LineupIntroScene.js';
 import { saveSuspend } from './suspendStore.js';
 import { snapshotBattle } from '../anim/battleSteps.js';
 import { turnStartHeld } from '../anim/stoneShow.js';
@@ -151,7 +152,7 @@ export class BoardScene extends Scene {
    * 動きの時計に dt（ミリ秒）を足して進める（dt はエンジンが渡した値をそのまま足し、倍率は掛けない。ルール層の状態は変えない）。
    * 放つ演出の時計・魅了の演出の時計（連鎖の効果音も同じく鳴らす）・「混乱！」の時計も進め（「混乱！」が消えるまで準備終了を待つ）、進めた直後に、その間に玉に変わった札の序数ごとに連鎖の効果音を鳴らす。
    * 攻城兵器の現れる動きの時計（SiegeArrival）も進める。
-   * 最後に、札の移動・山札のめくれ・玉に変わる前の札・玉・兵が全部止まっているかを段階の管理（BoardFlow.update）に渡して進め、'battle'（BATTLE! が終わった）と返されたら攻防に入り（startBattle）、'turn'（TURN の表示を出した）と返されたら解ける石像と自動兵士を陣地に現し（ReleaseShow.startTurn。量はルール層の autoTroopGains・stoneTroops）、'mark'（ひとりでに放つ）と返されたら releaseMarked を呼び、'charm'（魅了の札が止まって待っている）と返されたら魅了の演出を始めて放つ音を鳴らす。魅了の演出が動いている間は札・玉・兵の動きが止まっていないものとして段階の管理へ渡す。
+   * 最後に、札の移動・山札のめくれ・玉に変わる前の札・玉・兵が全部止まっているかを段階の管理（BoardFlow.update）に渡して進め、'battle'（BATTLE! が終わった）と返されたら攻防に入り（startBattle）、'turn'（TURN の表示を出した）と返されたら解ける石像と自動兵士を陣地に現し（ReleaseShow.startTurn。量はルール層の autoTroopGains・stoneTroops）、'mark'（ひとりでに放つ）と返されたら releaseMarked を呼び、'charm'（魅了の札が止まって待っている）と返されたら魅了の演出を始めて放つ音を鳴らし、'lineup'（ステージの始まり）と返されたら始まりの場面のシーンを積む。魅了の演出が動いている間は札・玉・兵の動きが止まっていないものとして段階の管理へ渡す。
    * 敵の待機の動き（EnemyIdle）には、群れの体の数を bodyCount(hordeHpOf(敵), game.enemyUnitPoints())（bodyHp.js・bodyPoints.js）で求めて渡す。
    * 頭で `this.battleShow` を外し（update は最前面のときだけ呼ばれるので、攻防の演出のシーンが外れた後になる）、ゲームが3択の段階（再開・DEBUG の「3択を出す」）なら3択の画面を積んで戻る。
    * @param {number} dt 1ティックの長さ（ミリ秒）
@@ -174,6 +175,7 @@ export class BoardScene extends Scene {
     const boardIdle = !this.animator.isBusy() && !this.releaseShow.isBusy() && !this.markCall.isBusy() && !this.charmShow.isRunning();
     const flowEvent = this.flow.update(dt, this.game, boardIdle, this.charmShow.isPending());
     if (flowEvent === 'battle') this.startBattle();
+    else if (flowEvent === 'lineup') Engine.pushScene(this.createLineupIntro());
     else if (flowEvent === 'turn') {
       this.releaseShow.startTurn(this.game.autoTroopGains(), this.game.stoneTroops());
       this.siegeArrival.start(this.game.siegeEngine());
@@ -233,6 +235,14 @@ export class BoardScene extends Scene {
         ),
       );
     }
+  }
+
+  /**
+   * 始まりの場面のシーンを作る（段階の管理が 'lineup' を返したとき update が積む。作るだけで積まない）。閉じたとき段階の管理の `closeLineup` を呼ぶ。
+   * @returns {LineupIntroScene} 始まりの場面のシーン
+   */
+  createLineupIntro() {
+    return new LineupIntroScene({ layer: this.layer, game: this.game, layout: this.layout, onClose: () => this.flow.closeLineup() });
   }
 
   /**
@@ -314,11 +324,10 @@ export class BoardScene extends Scene {
    * ルール層の問い合わせと anim の見た目の値から盤面を描く（状態は変えない）。
    * 攻防の演出のシーンを積んでいれば、その `boardLook()`（燃える段の盤面の見た目。なければ null）を読んで `drawBoard` に渡す。
    * 人数の表示には、フェーズの始まりを出すまで（自動兵士・解ける石像がまだ現れていない間）だけ、引く量（`turnStartHeld(autoTroopGains, stoneTroops)` の `counts`・`extras`）を放つ演出の見た目へ渡す（石像がなければ自動兵士の量そのもの・上振れは引かない）。
-   * 盤面の最後に、段階の管理の敵の入りの見た目と「混乱！」の見た目を渡し、その上に合図（準備終了・BATTLE!・フェーズ・ステージの始まり）を描く。
+   * 盤面の最後に、段階の管理の敵の入りの見た目と「混乱！」の見た目を渡し、その上に合図（準備終了・BATTLE!・フェーズの始まり）を描く。
    * 攻城兵器の現れる見た目（`siegeArrival.look`）も drawBoard へ渡す。
    * 魅了の見た目（`charmShow.look()`）と待つ弾の値（`game.charmedTroops()` の `idle`。なければ null）も drawBoard の末尾へ渡す（魅了のない敵・ターンでは look も idle も null で今と同じ描画）。
    * 敵の左上の怒りマーク（激昂は赤・猪の親子の怒りの局面はオレンジ）は毎回 rageMarkPickOf で選んで drawBoard の末尾へ渡す（DEBUG でターン・激昂の値・HP を変えると次の描画からすぐ出る・消える）。
-   * ステージの始まりの STAGE の番号は ACT の中の番号（`game.actPlace().actStage`。通しの番号は渡さない）。
    * 頭で「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
    * @param {CanvasRenderingContext2D} ctx 描画先
    * @param {string} layer レイヤー名
@@ -333,8 +342,6 @@ export class BoardScene extends Scene {
     drawBoard(ctx, this.layout, game, boardUiFor(game, this.selection), this.animator.view(), this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null });
     drawBanner(ctx, this.bannerLayout, this.flow.bannerLook(), {
       turn: game.battleTurn,
-      actStage: game.actPlace().actStage,
-      enemyName: game.enemy.name,
       enemyTypeId: game.enemy.typeId,
       intent: game.enemy.intent,
       countdown: game.attackCountdown(),

@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面のシーンの区切りの段階（スタートの待ち → ステージの始まり → フェーズの始まり → 魅了 → 段取り → ひとりでに放つ → 準備終了 → BATTLE!）を管理する。
+ * 責務: 盤面のシーンの区切りの段階（スタートの待ち → 始まりの場面（積むのは BoardScene）→ 敵の入り → フェーズの始まり → 魅了 → 段取り → ひとりでに放つ → 準備終了 → BATTLE!）を管理する。
  * ルール層の問い合わせを読み、戦闘の曲（ふだん・激昂。デバッグで入れ替わった敵の曲を含む）・準備終了・BATTLE! の音を鳴らし、BannerShow を進める。中断データから戻した盤面（TURN 2 以降・3択の段階）の始まり方も決める。3択の間は盤面を触らせず、メニューを開かせない。ルールの操作は呼ばない（Scene を継承しない）。
  */
 import { BannerShow } from '../anim/bannerShow.js';
@@ -21,15 +21,20 @@ export class BoardFlow {
      */
     this.banner = new BannerShow(enterDistance);
     /**
-     * 最初のステージの始まり（再開の盤面ではフェーズの始まりと曲）までの、スタートの待ちの残り時間（ミリ秒）。0 になるまで待つ。
+     * 最初の始まりの場面（再開の盤面ではフェーズの始まりと曲）までの、スタートの待ちの残り時間（ミリ秒）。0 になるまで待つ。
      * @type {number}
      */
     this.stageWaitMs = BGM_TIMING.startToStageMs;
     /**
-     * ステージの始まりを出したステージの番号。まだ出していなければ null。番号が変わるたびに出すので、同じ種類の敵が続いても毎回出る。
+     * 始まりの場面を出したステージの番号。まだ出していなければ null。番号が変わるたびに出すので、同じ種類の敵が続いても毎回出る。
      * @type {number|null}
      */
     this.introStageNumber = null;
+    /**
+     * 始まりの場面を積んでから閉じるまで真（盤面を触らせず、メニューを開かせず、敵を描かない）。
+     * @type {boolean}
+     */
+    this.lineupOpen = false;
     /**
      * フェーズの始まりを出したフェーズの番号。まだ出していなければ null。
      * @type {number|null}
@@ -44,9 +49,9 @@ export class BoardFlow {
 
   /**
    * 中断データから戻した盤面の始まり方を決める（`init` で作った直後に1回呼ぶ）。
-   * 3択の段階なら、倒した敵のステージの始まりを出さず（`introStageNumber`・`introPhase` を今のステージ・フェーズにし、スタートの待ちを 0 にする。曲の約束は立てない）、選んだ後のステージの始まりをすぐ出せるようにする。
+   * 3択の段階なら、倒した敵のステージの始まりの場面を出さず（`introStageNumber`・`introPhase` を今のステージ・フェーズにし、スタートの待ちを 0 にする。曲の約束は立てない）、選んだ後のステージの始まりの場面をすぐ出せるようにする。
    * そうでなく戦闘のターンが 1 ならふつうにステージへ入ったときと同じ流れにするので何もしない。
-   * 2 以上なら「STAGE N」を出さず（`introStageNumber` を今のステージの番号にする。敵は初めから立つ）、スタートの待ちが終わったときに曲を鳴らす約束（`resumeBgmPending`）を立てる。
+   * 2 以上なら始まりの場面を出さず（`introStageNumber` を今のステージの番号にする。敵は初めから立つ）、スタートの待ちが終わったときに曲を鳴らす約束（`resumeBgmPending`）を立てる。
    * @param {{stageNumber: number, phase: number, battleTurn: number, isChoosingUpgrade: function(): boolean}} game ルール層の状態（読むだけ）
    * @returns {void}
    */
@@ -67,7 +72,7 @@ export class BoardFlow {
    * 毎ティックの段階の進行。次の順に上から1つだけ判断する。
    * 1. BATTLE! が終わった → BATTLE! を消して 'battle' を返す（呼ぶ側が攻防に入る）。
    * 2. 合図が出ている → 何もしない。
-   * 3. ステージの始まりをまだ出していないステージの番号 → スタートの待ちが残っていれば待ち、0 なら戦闘の曲とステージの始まりを同時に始める。
+   * 3. 始まりの場面をまだ出していないステージの番号 → スタートの待ちが残っていれば待ち、0 なら戦闘の曲を始め、始まりの場面を出す印（`lineupOpen`）を立てて 'lineup' を返す（呼ぶ側が始まりの場面のシーンを積む。閉じたら `closeLineup` が敵の入りを始める）。
    * 4. フェーズの始まりをまだ出していない → スタートの待ちが残っていれば待ち（ふつうの流れでは 3 で 0 になっているので待たない。再開の盤面だけここで待つ）、0 なら（再開の曲の約束があれば曲を鳴らし、なければ激昂の状態に合う曲へ合わせて）フェーズの始まりを出し、'turn' を返す（呼ぶ側が自動兵士を陣地に現す）。
    * 5. 魅了の演出が札を止めて待っている（`charmPending`。フェーズの始まりの合図が消えた後）→ 'charm' を返す（呼ぶ側が魅了の演出を始める。'mark'・準備終了より前）。
    * 6. 段取りが止まっていて、ひとりでに放つ印が残っている → 'mark' を返す（呼ぶ側が印の列の束を放つ。準備終了の前。ルールの操作は呼ばない）。
@@ -76,7 +81,7 @@ export class BoardFlow {
    * @param {{stageNumber: number, phase: number, enemyRage: function(): {enraged: boolean}, canResolveBattle: function(): boolean, canReleaseMarked: function(): boolean}} game ルール層の状態（読むだけ）
    * @param {boolean} boardIdle 札・玉・兵・魅了の演出の動きが全部止まっているか
    * @param {boolean} charmPending 魅了の演出が札を止めて待っているか（`CharmShow.isPending()`。始めると偽に戻る）
-   * @returns {'battle'|'turn'|'charm'|'mark'|null} BATTLE! が終わって攻防に入る時なら 'battle'、フェーズの始まり（TURN）を出した update なら 'turn'、魅了の演出を始める時なら 'charm'、ひとりでに放つ時なら 'mark'、ほかは null
+   * @returns {'battle'|'turn'|'charm'|'mark'|'lineup'|null} BATTLE! が終わって攻防に入る時なら 'battle'、始まりの場面を積む時なら 'lineup'、フェーズの始まり（TURN）を出した update なら 'turn'、魅了の演出を始める時なら 'charm'、ひとりでに放つ時なら 'mark'、ほかは null
    */
   update(dt, game, boardIdle, charmPending) {
     this.banner.update(dt);
@@ -92,8 +97,8 @@ export class BoardFlow {
       if (this.stageWaitMs > 0) return null;
       this.introStageNumber = game.stageNumber;
       playBattleBgm(game.enemyRage().enraged);
-      this.banner.showStage();
-      return null;
+      this.lineupOpen = true;
+      return 'lineup';
     }
     if (this.introPhase !== game.phase) {
       if (this.stageWaitMs > 0) return null;
@@ -117,6 +122,15 @@ export class BoardFlow {
   }
 
   /**
+   * 始まりの場面が閉じたとき（始まりの場面のシーンが呼ぶ）。印を戻し、敵が右から入ってくる見えない合図（'entrance'）を始める。
+   * @returns {void}
+   */
+  closeLineup() {
+    this.lineupOpen = false;
+    this.banner.showEntrance();
+  }
+
+  /**
    * フェーズの始まり（TURN の表示）をまだ出していないか（読むだけ。状態は変えない）。
    * 真の間は、自動兵士がまだ陣地に現れていないので、人数の表示から引く量（`ReleaseShow.view` の `held`）を渡す目印になる。
    * @param {{phase: number}} game ルール層の状態（読むだけ）
@@ -127,8 +141,8 @@ export class BoardFlow {
   }
 
   /**
-   * デバッグで入れ替わった敵（敵の切り替え・ステージを移ったときの両方）を、ステージの始まりを出したことにして、そのときの激昂の状態に合う戦闘の曲を流す（敵が替わると戦闘のターンは 1 で激昂していない）。
-   * ステージの始まりの演出は出さない（`update` が出さなくなり、`entranceLook` は見える・ずれなしになる）。
+   * デバッグで入れ替わった敵（敵の切り替え・ステージを移ったときの両方）を、始まりの場面を出したことにして、そのときの激昂の状態に合う戦闘の曲を流す（敵が替わると戦闘のターンは 1 で激昂していない）。
+   * 始まりの場面は出さない（`update` が出さなくなり、`entranceLook` は見える・ずれなしになる。`lineupOpen` は触らない）。
    * フェーズの始まりの印（`introPhase`）は触らない。同じ曲ならエンジンが何もしないので、流れたままになる。
    * @param {{stageNumber: number, enemyRage: function(): {enraged: boolean}}} game ルール層の状態（読むだけ）
    */
@@ -149,7 +163,7 @@ export class BoardFlow {
   /**
    * 盤面のタップ（`'down'`）の頭で呼ぶ。
    * 準備終了が出きっていれば BATTLE! を始めて音を鳴らす（盤面の操作はしない）。
-   * 合図が出ている間、またはステージ・フェーズの始まりの待ちの間は盤面を触らせない。
+   * 合図が出ている間、または始まりの場面・フェーズの始まりの待ちの間は盤面を触らせない。
    * 3択の間は盤面を触らせない。
    * @param {{stageNumber: number, phase: number, isChoosingUpgrade: function(): boolean}} game ルール層の状態（読むだけ）
    * @returns {boolean} 盤面の処理へ進んでよければ true。false なら呼ぶ側は選択を外して戻る
@@ -167,20 +181,20 @@ export class BoardFlow {
   }
 
   /**
-   * ステージまたはフェーズの始まりを、まだ出していない（待っている。再開の盤面のスタートの待ちを含む）か。
+   * 始まりの場面またはフェーズの始まりを、まだ出していない（待っている。再開の盤面のスタートの待ちを含む）か、始まりの場面が開いている間か。
    * `BattleShowScene` が外れた直後のフレームでは `BoardScene.update` より先に入力が届くことがあるため、
    * 合図が空でもこの待ちの間は盤面を触らせないために `tap` が見る。
    * @param {{stageNumber: number, phase: number}} game ルール層の状態（読むだけ）
    * @returns {boolean} 待っていれば true
    */
   isPending(game) {
-    return this.introStageNumber !== game.stageNumber || this.introPhase !== game.phase;
+    return this.lineupOpen || this.introStageNumber !== game.stageNumber || this.introPhase !== game.phase;
   }
 
   /**
    * 盤面の最上部の TURN の区画を押してメニューの窓を開いてよいか（読むだけ。状態は変えない）。
-   * 真になる間: ステージ・フェーズの始まりを出し終えて合図が空のとき（札・玉・兵が動いている途中、行動を使い切ってから準備終了が出るまでの間を含む）。
-   * 偽になる間: スタートの待ち・ステージとフェーズの始まりの待ちと合図の間、準備終了が出ている間・BATTLE! の間、3択の間。
+   * 真になる間: 始まりの場面・フェーズの始まりを出し終えて合図が空のとき（札・玉・兵が動いている途中、行動を使い切ってから準備終了が出るまでの間を含む）。
+   * 偽になる間: スタートの待ち・始まりの場面とフェーズの始まりの待ちと合図の間（敵の入りの間を含む）、準備終了が出ている間・BATTLE! の間、3択の間。
    * @param {{stageNumber: number, phase: number, isChoosingUpgrade: function(): boolean}} game ルール層の状態（読むだけ）
    * @returns {boolean} 開いてよければ true
    */
@@ -190,13 +204,13 @@ export class BoardFlow {
 
   /**
    * 段取りの間の敵の絵の入りの見た目。状態は変えず、毎回新しいオブジェクトを返す。
-   * ステージの始まりを出す前の敵は描かない（入れ替わった直後の `draw` が `update` より先に来ても元の位置に見せないため）。
+   * 始まりの場面を出す前・開いている間の敵は描かない（入れ替わった直後の `draw` が `update` より先に来ても元の位置に見せない・場面を閉じた後に右へ飛んで入り直すように見せないため）。
    * 倒した敵（HP 0）も描かない（3択の画面の後ろに倒した敵を残さないため）。
    * @param {{stageNumber: number, enemy: {hp: number}}} game ルール層の状態（読むだけ）
    * @returns {import('../anim/enemyEntrance.js').EnemyEntranceLook} 見えるか・右へのずれ
    */
   entranceLook(game) {
-    return { visible: this.introStageNumber === game.stageNumber && game.enemy.hp > 0, dx: this.banner.enemyOffset() };
+    return { visible: !this.lineupOpen && this.introStageNumber === game.stageNumber && game.enemy.hp > 0, dx: this.banner.enemyOffset() };
   }
 
   /**
