@@ -14,7 +14,7 @@
  *   siegeSpawn: string, siegeFire: string, siegeHpOne: string,
  *   upgrades: string, upgradeOffer: string, upgradeClear: string,
  *   fpsVisible: string, fps: string, bakedDrawing: string,
- *   rulesReset: string, lineup: string, lineupCurrent: string, lineupOther: string
+ *   rulesReset: string, lineup: string, lineupCurrent: string, lineupOther: string, lineupBoss: string
  * }>}
  */
 export const DEBUG_TEXT = Object.freeze({
@@ -48,16 +48,21 @@ export const DEBUG_TEXT = Object.freeze({
   lineup: 'この先の並び',
   lineupCurrent: '▶',
   lineupOther: '　',
+  lineupBoss: 'BOSS',
 });
 
 /**
  * 先の並びの一覧の1行を文字にする。今のステージの行は先頭に印「▶」を付ける。ほかの行の先頭は全角の空白。
- * くじ袋の決まりの★の行は末尾に袋の位置を足す。
- * @param {{ stageNumber: number, star: number, name: string, current: boolean, bag: { number: number, slot: number } | null }} row 1行の中身
- * @returns {string} 例「▶ 12　★1　ゴブリンの軍勢」「▶ 5　★2　巨人　袋1の1番目」
+ * ★が null の行（ボス）は★の代わりに「BOSS」。くじ袋の決まりの★の行は末尾に袋の位置を足す。行が null（表の外）なら空の文字。
+ * @param {{ stageNumber: number, act: number, actStage: number, star: number|null, name: string, current: boolean, bag: { number: number, slot: number } | null } | null} row 1行の中身
+ * @returns {string} 例「▶ ACT2-1（11）　★1　ゴブリンの軍勢」「　 ACT1-10（10）　BOSS　皇帝（ハリボテ）」「▶ ACT1-5（5）　★2　巨人　袋1の1番目」
  */
 export function lineupRowText(row) {
-  const base = `${row.current ? DEBUG_TEXT.lineupCurrent : DEBUG_TEXT.lineupOther} ${row.stageNumber}　★${row.star}　${row.name}`;
+  if (row === null) {
+    return '';
+  }
+  const starText = row.star === null ? DEBUG_TEXT.lineupBoss : `★${row.star}`;
+  const base = `${row.current ? DEBUG_TEXT.lineupCurrent : DEBUG_TEXT.lineupOther} ACT${row.act}-${row.actStage}（${row.stageNumber}）　${starText}　${row.name}`;
   return row.bag ? `${base}　袋${row.bag.number}の${row.bag.slot}番目` : base;
 }
 

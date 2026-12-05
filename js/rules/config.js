@@ -19,8 +19,8 @@
  *   - `lure` 以外の行動の決まりに付けるときは、その決まりの `planNext` で `rollBeguile`・`beguiledAction` を呼び、`js/rules/debugIntents.js` の `INTENT_TABLE`・`js/rules/debugRuleItems.js` の `BEHAVIOR_ITEMS`（`beguileItems`）にも足す（設定だけ足しても何も起きない）。
  * - ★の種類:
  *   - ★2・★3の敵を足すときは、`enemies` に1行（★ `star: 2` / `3`）足すだけでその★の袋に入る（袋の大きさが増え、同じ日付でも★2・★3の並びが変わる）。
- *   - 最初に出る敵を変えるときは、`stageStars.draws` のその★の行の `first` を変える（`enemies` にあり、★が同じ敵であること。違えば Error）。
- *   - ★の種類（★4 など）を足すときは、`stageStars.draws` に1行（項目は `StarDrawSpec` を参照）と、`js/view/debugText.js` の `RULE_ITEM_TEXT` に項目名 `riseStar{★}` の1行（DEBUG の上がる量の項目は設定から組み立てる）と、`scoreItems.strong.byStar` にその★の1行（表にない★の点は `ScoreItemsSpec` の `strong` を参照）。どの★の敵もいない設定は、その★が当たったステージで Error。
+ *   - 最初に出る敵を変えるときは、`starOrders` のその★の行の `first` を変える（`enemies` にあり、★が同じ敵であること。違えば Error）。
+ *   - ★の種類（★4 など）を足すときは、`starOrders` にその★の1行（項目は `StarOrderSpec` を参照）と、使う ACT の `acts[i].stars.draws` に1行（項目は `StarDrawSpec` を参照）と、`js/view/debugText.js` の `RULE_ITEM_TEXT` に項目名 `riseStar{★}` の1行（DEBUG の上がる量の項目は設定から組み立てる）と、`scoreItems.strong.byStar` にその★の1行（表にない★の点は `ScoreItemsSpec` の `strong` を参照）。どの★の敵もいない設定は、その★が当たったステージで Error。
  * - 絵:
  *   - 絵の敵・群れの敵とも、`js/view/spriteView.js` の `SPRITE_IDS` と絵の範囲の表（`SPRITE_TABLE`）と `assets/sprites/` のスプライトが要る（`js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
  * - 見え方:
@@ -256,7 +256,7 @@
  * 敵の種類の設定。
  * @typedef {Object} EnemySpec
  * @property {string} name 敵の名前（表示用）。
- * @property {number} [star] 敵の★（★の抽選の設定 `stageStars` に書いた★（`base` と `draws` の `star`）のどれか。ステージの★と同じ敵の中から選ばれる）。ボスの行（`boss: true`）は書かない。ほかの行は必須。
+ * @property {number} [star] 敵の★（`starOrders` に書いた★のどれか。ステージの★と同じ敵の中から選ばれる）。ボスの行（`boss: true`）は書かない。ほかの行は必須。
  * @property {boolean} [boss] 真の行はボスの敵（任意）。★の候補に入らず、ACT の表の `boss` だけが指せる。
  * @property {number} maxHp 敵の元の最大 HP（ステージの加算の前）。
  * @property {number} [unitPoints] 1体が受け持つポイント（1 以上の整数。書かなければ 1。HP・攻撃・防御の量はポイントで書き、この倍数にする）。
@@ -277,6 +277,7 @@
  * @typedef {Object} ActSpec
  * @property {number} stages ボスのステージを含むステージ数（1 以上の整数）。
  * @property {string} boss その ACT の最後のステージに出るボスの敵の識別子（`enemies` の `boss: true` の行）。
+ * @property {Readonly<ActStarsSpec>} stars その ACT の道中の★の抽選の決まり（ボスのステージは抽選しない。数えは ACT の始まりで戻る）。
  */
 
 /**
@@ -285,16 +286,20 @@
  * @property {number} star 当たったときのステージの★。
  * @property {number} risePercent 1ステージごとに上がる確率の量（百分率の整数）。
  * @property {readonly number[]} resetBy この抽選の確率を 0% に戻す★の並び（その★が出たステージの次が 0%）。
- * @property {string} [first] その★で最初に出る敵の種類の識別子（任意。使うのは敵の並びを決める側。くじ袋では最初の袋の先頭）。種類が増えても最初に出る敵は守られる。
- * @property {string} order その★の敵の並びの決まりの名前（'motion'＝動きの組・'bag'＝くじ袋。stageOrder.js の表で引く）。
  */
 
 /**
- * ステージの★の抽選の決まり（draws を書いた順に抽選し、最初に当たった★にする。どれも外れたら base）。
- * @typedef {Object} StageStarsSpec
+ * ACT ごとの★の抽選の決まり（draws を書いた順に抽選し、最初に当たった★にする。どれも外れたら base）。
+ * @typedef {Object} ActStarsSpec
  * @property {number} base どの抽選にも外れたステージの★。
- * @property {string} baseOrder base の★の敵の並びの決まりの名前（'motion'・'bag'）。
  * @property {readonly Readonly<StarDrawSpec>[]} draws ★の抽選の並び（書いた順に抽選する）。
+ */
+
+/**
+ * ★ごと（ゲーム全体で1つ）の敵の並びの決まり。同じ★の中の何番目かは ACT をまたいで続くので、ACT によらず★で決める。
+ * @typedef {Object} StarOrderSpec
+ * @property {string} order その★の敵の並びの決まりの名前（'motion'＝動きの組・'bag'＝くじ袋。stageOrder.js の表で引く）。
+ * @property {string} [first] その★でゲームで最初に出る敵の種類の識別子（任意。★が同じ敵であること。くじ袋では最初の袋の先頭）。種類が増えても最初に出る敵は守られる。
  */
 
 /**
@@ -360,7 +365,7 @@
  * @property {readonly string[]} strikeOrder 敵の攻撃が城より前に当たる自軍のゲージの並びの既定（行動が `strikeOrder` を持たないとき。今は盾だけ＝盾 → 城）。
  * @property {Readonly<Object<string, Readonly<EnemySpec>>>} enemies 敵の種類の識別子から、敵の種類の設定への対応（書いた順が DEBUG タブの並びと、同じ動きの中の敵の番号になる。ゲーム全体の並びの設定は持たない。足す手順は先頭の「足すときに書き足す所（敵の種類）」を参照）。
  * @property {readonly Readonly<ActSpec>[]} acts ACT の表（書いた順が ACT1, ACT2, …。行の数が ACT の数で、最後の行が最後の ACT。ACT の数・番号で分岐する if は書かない。区切りを求めるのは `actPlace.js` だけ）。
- * @property {Readonly<StageStarsSpec>} stageStars ステージの★の抽選の決まり。
+ * @property {Readonly<Object<number, Readonly<StarOrderSpec>>>} starOrders ★ごとの敵の並びの決まり（キーは★。★の小さい順が袋の列の番号。★の数が袋の列の数。ACT の `stars` に書く★は全部ここに書く）。
  * @property {Readonly<StageGrowthSpec>} stageGrowth ステージが進むごとの敵の HP・攻撃・防御の加算量（章ごと）。
  * @property {readonly string[]} keptGauges フェーズをまたいで値を残すゲージの識別子。
  * @property {Readonly<{gauge: string, per: number, maxBonus: number}>} muscleConversion 力こぶの換算。gauge のゲージが per ごとに行動回数 +1、最大 maxBonus。
@@ -661,17 +666,42 @@ export const RULES = Object.freeze({
     }),
   }),
   acts: Object.freeze([
-    Object.freeze({ stages: 10, boss: 'emperor' }),
-    Object.freeze({ stages: 15, boss: 'blackKnight' }),
-    Object.freeze({ stages: 20, boss: 'demonLord' }),
+    Object.freeze({
+      stages: 10,
+      boss: 'emperor',
+      stars: Object.freeze({
+        base: 1,
+        draws: Object.freeze([
+          Object.freeze({ star: 2, risePercent: 30, resetBy: Object.freeze([2]) }),
+        ]),
+      }),
+    }),
+    Object.freeze({
+      stages: 15,
+      boss: 'blackKnight',
+      stars: Object.freeze({
+        base: 1,
+        draws: Object.freeze([
+          Object.freeze({ star: 3, risePercent: 8, resetBy: Object.freeze([3]) }),
+          Object.freeze({ star: 2, risePercent: 30, resetBy: Object.freeze([3, 2]) }),
+        ]),
+      }),
+    }),
+    Object.freeze({
+      stages: 20,
+      boss: 'demonLord',
+      stars: Object.freeze({
+        base: 2,
+        draws: Object.freeze([
+          Object.freeze({ star: 3, risePercent: 8, resetBy: Object.freeze([3]) }),
+        ]),
+      }),
+    }),
   ]),
-  stageStars: Object.freeze({
-    base: 1,
-    baseOrder: 'motion',
-    draws: Object.freeze([
-      Object.freeze({ star: 3, risePercent: 8, resetBy: Object.freeze([3]), first: 'griffon', order: 'bag' }),
-      Object.freeze({ star: 2, risePercent: 30, resetBy: Object.freeze([3, 2]), first: 'giant', order: 'bag' }),
-    ]),
+  starOrders: Object.freeze({
+    1: Object.freeze({ order: 'motion' }),
+    2: Object.freeze({ order: 'bag', first: 'giant' }),
+    3: Object.freeze({ order: 'bag', first: 'griffon' }),
   }),
   stageGrowth: Object.freeze({
     stagesPerChapter: 5,

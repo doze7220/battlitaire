@@ -22,6 +22,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {(config: any) => number} get 設定から値を読む。
  * @property {(config: any, value: number) => void} set 設定の値を書く（写しにだけ使う）。
  * @property {number|null} unit 1体のポイントの刻み（HP・攻撃・防御の量の項目だけ、その敵の `unitPointsOf(spec)`。ほか（城・確率・周期・溜めのターン数・燃やす札）は null）。
+ * @property {number|null} act ACT の番号（画面の ACT N の N。1 から。ACT ごとの★の上がる量の項目だけ。ほかは null）。
  */
 
 /**
@@ -36,10 +37,11 @@ import { unitPointsOf } from './unitPoints.js';
  * @param {(config: any) => number} get 読む関数
  * @param {(config: any, value: number) => void} set 書く関数
  * @param {number|null} [unit] 1体のポイントの刻み（量の項目だけ。既定 null）
+ * @param {number|null} [act] ACT の番号（ACT ごとの項目だけ。既定 null）
  * @returns {Readonly<RuleItem>} 項目
  */
-function item(id, group, kind, name, timing, pairId, side, get, set, unit = null) {
-  return Object.freeze({ id, group, kind, name, timing, pairId, side, get, set, unit });
+function item(id, group, kind, name, timing, pairId, side, get, set, unit = null, act = null) {
+  return Object.freeze({ id, group, kind, name, timing, pairId, side, get, set, unit, act });
 }
 
 /**
@@ -255,15 +257,15 @@ function splitItems(typeId, spec) {
 }
 
 /**
- * ★の抽選の項目（抽選の行ごとの、1ステージごとに上がる確率の量）を作る。
+ * ★の抽選の項目（ACT ごと・抽選の行ごとの、1ステージごとに上がる確率の量）を作る。
  * @param {any} rules ルールの調整値
- * @returns {Readonly<RuleItem>[]} 抽選の行の並びごとに1つ（項目名は `riseStar{★}`。次のステージから効く）
+ * @returns {Readonly<RuleItem>[]} ACT の表の順・抽選の行の並びごとに1つ（id `acts.{i}.star{★}.rise`・項目名 `riseStar{★}`・`act` は ACT の番号 i + 1。次のステージから効く）
  */
 function stageStarItems(rules) {
-  return rules.stageStars.draws.map((d, i) =>
-    item(`stageStars.star${d.star}.rise`, 'stageStars', 'risePercent', `riseStar${d.star}`, 'nextStage', null, null,
-      (c) => c.stageStars.draws[i].risePercent,
-      (c, v) => { c.stageStars.draws[i].risePercent = v; }));
+  return rules.acts.flatMap((a, actIndex) => a.stars.draws.map((d, i) =>
+    item(`acts.${actIndex}.star${d.star}.rise`, 'stageStars', 'risePercent', `riseStar${d.star}`, 'nextStage', null, null,
+      (c) => c.acts[actIndex].stars.draws[i].risePercent,
+      (c, v) => { c.acts[actIndex].stars.draws[i].risePercent = v; }, null, actIndex + 1)));
 }
 
 /**
