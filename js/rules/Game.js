@@ -42,7 +42,7 @@ import {
   upgradePreview,
   takenUpgradeRows,
 } from './upgrades.js';
-import { drawUpgradeChoices, offerHasRepair } from './upgradeOffer.js';
+import { drawUpgradeChoices, offerHasRepair, defeatOfferKind } from './upgradeOffer.js';
 
 /**
  * 「攻防」操作の結果。
@@ -785,13 +785,13 @@ export class Game {
 
   /**
    * 3択を始める（敵を倒した直後の `'result'` から）。候補を引いて段階を `'choosing'` にする。条件を満たさなければ何もしない。
-   * 引く表の種類は通常の3択（ボスの後は ACT バフにする。種類を決めるのは `upgradeOffer.js` の `defeatOfferKind`）。
+   * 引く表の種類は、ボスの後は ACT バフ、それ以外は通常の3択（種類を決めるのは `upgradeOffer.js` の `defeatOfferKind` で、ここでは数え直さない）。最後の ACT のボスは決着（段階 `'over'`）になり、ここへ来ない。
    * @returns {import('./upgradeOffer.js').UpgradeOffer|null} 候補の写し（行き先 `'stage'`）。始められなければ `null`
    */
   beginUpgradeChoice() {
     if (!this.canBeginUpgradeChoice()) return null;
     this.battleActionBonus = 0;
-    this.offerUpgrades('normal', 'stage');
+    this.offerUpgrades(defeatOfferKind(this.actPlace()), 'stage');
     return {
       kind: this.upgradeOffer.kind,
       choices: this.upgradeOffer.choices.map((c) => ({ ...c })),
