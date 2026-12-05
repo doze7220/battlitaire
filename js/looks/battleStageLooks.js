@@ -1,11 +1,18 @@
 /**
- * 責務: 戦闘の段の、敵ごとでない見え方の値（地面・城・自軍の兵と兵の動く範囲・敵の置き場の基準・子の帯・シールドマーク・怒りマーク・首ごとの数字・魅了の待つ弾の置き場所と光の縁と散る欠片・魅了（小）の「魅了！」の文字）を凍結して持つ。
+ * 責務: 戦闘の段の、敵ごとでない見え方の値（ACT ごとの背景の表・地面・城・自軍の兵と兵の動く範囲・敵の置き場の基準・子の帯・シールドマーク・怒りマーク・首ごとの数字・魅了の待つ弾の置き場所と光の縁と散る欠片・魅了（小）の「魅了！」の文字）を凍結して持つ。
  * 何も import しない値の表だけで、組み立てる関数は持たない（組み立ては js/view/ が行う）。
+ */
+
+/**
+ * ACT ごとの背景の1行。
+ * @typedef {Object} BackdropLook
+ * @property {string} sprite 背景のスプライトの識別子（`js/view/spriteView.js` の `SPRITE_IDS` の値の文字。`js/looks/` は何も import しないので文字で書く）
  */
 
 /**
  * 戦闘の段の共通の見え方の値。すべて試遊で決め直す値。
  * @typedef {Object} BattleStageLooks
+ * @property {ReadonlyArray<Readonly<BackdropLook>>} backdrops ACT ごとの背景の表。ACT の表（`js/rules/config.js` の `acts`）と同じ順で、行の番号は `ActPlace.actIndex`。表より先の ACT は最後の行の背景で描く（`js/view/actBackdrop.js` の `backdropOf`）。どの背景も絵の範囲が同じであること（城の位置の倍率を共通の範囲から求めるため。違うと `backdropFitScale` が Error）
  * @property {{ offset: number }} ground 地面。`offset` は地面の下端（敵の絵の足元・兵の足元の範囲の下端。groundY）から段の下端までの距離
  * @property {{ cx: number, bottomMargin: number, hitArea: { x: number, y: number, w: number, h: number }, hitInset: number }} castle 城。`cx` は城の絵の中心の x（段の左端から約 1/3）、`bottomMargin` は城の絵の下端の戦闘の段の下端からの距離（倍率をかける前の原寸。背景の高さに合わせて描いた城の絵で、城の中央を地面の中央にそろえる値）、`hitArea` は城の打撃のヒットマークを出す範囲の城の絵の矩形に対する割合（x・y は左上、w・h は幅・高さ）、`hitInset` は城に当たる位置の城の右端からの内側への距離
  * @property {{ size: number, campsX: Readonly<Record<'heal'|'attack'|'defense'|'enemy'|'enemyGuard'|'flame', { x: number, w: number }>>, fieldH: number, contactHalfH: number, blockStepX: number, contactGap: number, attackAdvanceX: number, enemyAdvanceX: number }} troops 自軍の兵と兵の動く範囲。`size` は兵の大きさ（直径）、`campsX` は役割ごとの陣地の x と幅（段の左端からの絶対値。兵の足元の中心が入る範囲。enemy は群れの敵の攻撃の兵、enemyGuard は群れの敵の守りの兵で並んだとき重ならないよう間を兵の大きさ以上空ける、flame はブレスの炎。ここは標準の値で、大きさの違う群れの敵は敵の区切りの `horde.place` の陣地を使う）、`fieldH` は兵の足元の範囲（陣地と攻防の演出で兵が動く範囲）の groundY から上への高さ（上端は背景の地面の上端（約 y 125）より約 20px 下）、`contactHalfH` は兵が城・敵に当たる・城に入るときの足元の y の範囲の兵の足元の範囲の中央から上下への幅、`blockStepX` は相打ちの相手が前へ踏み出す距離、`contactGap` は相打ちでぶつかる2体の間隔、`attackAdvanceX` は相打ちの相手のいない攻撃の兵が進む距離、`enemyAdvanceX` は相打ちにならない敵兵が左へ進む距離
@@ -23,6 +30,11 @@
  * @type {Readonly<BattleStageLooks>}
  */
 export const BATTLE_STAGE_LOOKS = Object.freeze({
+  backdrops: Object.freeze([
+    Object.freeze({ sprite: 'backgroundAft' }),
+    Object.freeze({ sprite: 'backgroundEvg' }),
+    Object.freeze({ sprite: 'backgroundNgt' }),
+  ]),
   ground: Object.freeze({ offset: 25 }),
   castle: Object.freeze({
     cx: 240,

@@ -95,6 +95,7 @@
  * ACT の区切りは `acts` の行だけで決まる（ACT の数・番号で分岐する if は書かない。区切りを求めるのは `js/rules/actPlace.js` だけ）。
  * - ACT を足す・ステージ数を変える・ACT ごとの道中の★を変える・ボスを変えるのは、`js/rules/config.js` の `acts` の行を足す・直すだけ（項目は `ActSpec`・`ActStarsSpec` を参照）。
  * - DEBUG の上がる量の項目は設定から組み立て、ACT のボタンの行き先は表から求めるので、どちらも書き足さない。
+ * - ACT を足すときは、戦闘の段の背景の表 `js/looks/battleStageLooks.js` の `backdrops` にも同じ順で1行（書き足さないと、表より先の ACT は最後の行の背景で描く。背景の絵を足すときは `js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」）。
  * - 中断データは表の外のステージの番号を読み捨てる。表の中の番号のまま表（ステージ数・★）を変えると保存した敵と並びが食い違うので、表を変えたら `js/rules/suspendData.js` の `SUSPEND_VERSION` を上げるか確かめる。
  */
 /**
@@ -388,7 +389,7 @@
  * @property {number} castleMaxHp 城の最大 HP（ゲーム開始時の HP でもある）。
  * @property {readonly string[]} strikeOrder 敵の攻撃が城より前に当たる自軍のゲージの並びの既定（行動が `strikeOrder` を持たないとき。今は盾だけ＝盾 → 城）。
  * @property {Readonly<Object<string, Readonly<EnemySpec>>>} enemies 敵の種類の識別子から、敵の種類の設定への対応（書いた順が DEBUG タブの並びと、同じ動きの中の敵の番号になる。ゲーム全体の並びの設定は持たない。足す手順は先頭の「足すときに書き足す所（敵の種類）」を参照）。
- * @property {readonly Readonly<ActSpec>[]} acts ACT の表（書いた順が ACT1, ACT2, …。行の数が ACT の数で、最後の行が最後の ACT。ACT の数・番号で分岐する if は書かない。区切りを求めるのは `actPlace.js` だけ）。
+ * @property {readonly Readonly<ActSpec>[]} acts ACT の表（書いた順が ACT1, ACT2, …。行の数が ACT の数で、最後の行が最後の ACT。ACT の数・番号で分岐する if は書かない。区切りを求めるのは `actPlace.js` だけ。ACT ごとの背景は画面の側の表（`js/looks/battleStageLooks.js` の `backdrops`）で、同じ順）。
  * @property {Readonly<Object<number, Readonly<StarOrderSpec>>>} starOrders ★ごとの敵の並びの決まり（キーは★。★の小さい順が袋の列の番号。★の数が袋の列の数。ACT の `stars` に書く★は全部ここに書く）。
  * @property {Readonly<StageGrowthSpec>} stageGrowth ステージが進むごとの敵の HP・攻撃・防御の加算量（章ごと）。
  * @property {readonly string[]} keptGauges フェーズをまたいで値を残すゲージの識別子。
