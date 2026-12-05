@@ -1,4 +1,7 @@
-/** 設定の敵の種類の一覧・★ごとの候補・識別子からの設定の引き方を返す純粋関数をまとめる。 */
+/**
+ * 設定の敵の種類の一覧・★ごとの候補・識別子からの設定の引き方を返す純粋関数をまとめる。
+ * ボスの行かの問い合わせ（isBossSpec）も持つ。
+ */
 
 /**
  * 設定にある敵の種類の識別子を、書いた順に返す。
@@ -10,13 +13,24 @@ export function enemyTypeIds(config) {
 }
 
 /**
- * 指定した★の敵の種類の識別子を、書いた順に返す。
- * @param {{enemies: Readonly<Object<string, {star: number}>>}} config ルールの設定。
+ * 敵の種類の設定がボスの行かを返す。
+ * @param {{boss?: boolean}} spec 敵の種類の設定。
+ * @returns {boolean} `boss === true` の行なら真。
+ */
+export function isBossSpec(spec) {
+  return spec.boss === true;
+}
+
+/**
+ * 指定した★の敵の種類の識別子を、書いた順に返す。ボスの行は★によらず入らない。
+ * @param {{enemies: Readonly<Object<string, {star?: number, boss?: boolean}>>}} config ルールの設定。
  * @param {number} star ★。
  * @returns {string[]} その★の敵の種類の識別子（なければ空）。
  */
 export function enemyTypeIdsOfStar(config, star) {
-  return enemyTypeIds(config).filter((typeId) => config.enemies[typeId].star === star);
+  return enemyTypeIds(config).filter(
+    (typeId) => !isBossSpec(config.enemies[typeId]) && config.enemies[typeId].star === star,
+  );
 }
 
 /**

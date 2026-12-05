@@ -256,7 +256,8 @@
  * 敵の種類の設定。
  * @typedef {Object} EnemySpec
  * @property {string} name 敵の名前（表示用）。
- * @property {number} star 敵の★（★の抽選の設定 `stageStars` に書いた★（`base` と `draws` の `star`）のどれか。ステージの★と同じ敵の中から選ばれる）。
+ * @property {number} [star] 敵の★（★の抽選の設定 `stageStars` に書いた★（`base` と `draws` の `star`）のどれか。ステージの★と同じ敵の中から選ばれる）。ボスの行（`boss: true`）は書かない。ほかの行は必須。
+ * @property {boolean} [boss] 真の行はボスの敵（任意）。★の候補に入らず、ACT の表の `boss` だけが指せる。
  * @property {number} maxHp 敵の元の最大 HP（ステージの加算の前）。
  * @property {number} [unitPoints] 1体が受け持つポイント（1 以上の整数。書かなければ 1。HP・攻撃・防御の量はポイントで書き、この倍数にする）。
  * @property {Readonly<EnemyDefenseSpec>} [defense] 防御（ターンごとの張る確率と量の幅）。行動と別に防御を抽選する敵だけが持つ。
@@ -620,6 +621,34 @@ export const RULES = Object.freeze({
           count: Object.freeze({ min: 2, max: 3 }),
           order: Object.freeze(['defense', 'attack', 'heal']),
         }),
+      }),
+    }),
+    /** ボス: `boss: true` で★を持たず、★の抽選・袋に入らない。ACT の表の `boss` から出る。ハリボテは行動 `assault`・防御なし（次の Phase で `behavior` を差し替える）。 */
+    emperor: Object.freeze({
+      name: '皇帝（ハリボテ）',
+      boss: true,
+      maxHp: 100,
+      behavior: Object.freeze({
+        type: 'assault',
+        attackRange: Object.freeze({ min: 4, max: 6 }),
+      }),
+    }),
+    blackKnight: Object.freeze({
+      name: '黒騎士（ハリボテ）',
+      boss: true,
+      maxHp: 150,
+      behavior: Object.freeze({
+        type: 'assault',
+        attackRange: Object.freeze({ min: 6, max: 8 }),
+      }),
+    }),
+    demonLord: Object.freeze({
+      name: '魔王（ハリボテ）',
+      boss: true,
+      maxHp: 200,
+      behavior: Object.freeze({
+        type: 'assault',
+        attackRange: Object.freeze({ min: 8, max: 10 }),
       }),
     }),
   }),
