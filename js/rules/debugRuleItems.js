@@ -10,7 +10,7 @@ import { unitPointsOf } from './unitPoints.js';
 
 /**
  * DEBUG タブで変えられるルールの値の項目。
- * 効く時期 `timing` の意味: 'nextCharge'（今の溜めの残りは変えない）、'nextFortify'（今の数え下ろしは変えない）、'nextTackle'（今の並びは変えない）、'nextLanded'（今の並びは変えず、次の隙の数え直しから効く）、'nextGaze'（今の並びは変えず、次の石化の視線で引く間隔から効く）、'nextVolley'（今の並びは変えず、次の一斉攻撃で引く間隔から効く）、'nextCharm'（今の並びは変えず、次の魅了で引く間隔から効く）、'nextStage'（今の敵は変わらず、先の並び（一覧・3択の次の敵・次のステージ以降・ステージ移動の先）が変わる）、'nextSiege'（今出ている兵器は変えない）。
+ * 効く時期 `timing` の意味: 'nextCharge'（今の溜めの残りは変えない）、'nextFortify'（今の数え下ろしは変えない）、'nextTackle'（今の並びは変えない）、'nextLanded'（今の並びは変えず、次の隙の数え直しから効く）、'nextGaze'（今の並びは変えず、次の石化の視線で引く間隔から効く）、'nextVolley'（今の並びは変えず、次の一斉攻撃で引く間隔から効く）、'nextCharm'（今の並びは変えず、次の魅了で引く間隔から効く）、'nextStage'（今の敵は変わらず、先の並び（一覧・始まりの場面のアイコン・次のステージ以降・ステージ移動の先）が変わる）、'nextSiege'（今出ている兵器は変えない）。
  * @typedef {Object} RuleItem
  * @property {string} id 識別子（例 'castle.maxHp'、'goblins.attack.min'）。
  * @property {string} group 組（'castle'・'stageStars'（★の抽選）・'rage'（激昂）か敵の種類の識別子）。
