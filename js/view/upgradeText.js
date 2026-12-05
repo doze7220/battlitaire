@@ -1,10 +1,13 @@
 /**
- * 3択の画面・「強化」タブの文字（見出し・枠の名前・強化の種類ごとの文字の表・修理の文字・取っていないときの文字）を持つ。
+ * 3択の画面・「強化」タブの文字（表の種類ごとの見出し・枠の名前・強化の種類ごとの文字の表・修理の文字・取っていないときの文字）を持つ。
  * 何も import せず、値を並べるだけで前後の値の計算はしない（前後の値はルール層の preview が返す）。
  */
 
-/** 3択の画面の見出し。 */
-export const UPGRADE_HEADING_TEXT = '強化を選ぶ';
+/**
+ * 3択の表の種類（`upgradeOffers` のキー）→ 3択の画面の見出し（タイトルの「再開」の下の文字にも使う）。
+ * @type {Readonly<Record<string, string>>}
+ */
+export const UPGRADE_HEADING_TEXTS = Object.freeze({ normal: '強化を選ぶ', actBuff: 'ACT バフを選ぶ' });
 
 /**
  * 枠の識別子 → 枠の名前。

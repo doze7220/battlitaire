@@ -19,7 +19,7 @@ import { clamp01, lerp, easeOutCubic } from './easing.js';
  * 3択の画面の見た目。
  * @typedef {Object} UpgradeChoiceLook
  * @property {number} backdrop 暗幕の進み（0〜1）
- * @property {UpgradeItemLook[]} items 札ごとの見た目（候補の並び、最後が修理）
+ * @property {UpgradeItemLook[]} items 札ごとの見た目（候補の並び、修理の札があれば最後が修理）
  */
 
 /**
@@ -27,10 +27,10 @@ import { clamp01, lerp, easeOutCubic } from './easing.js';
  */
 export class UpgradeChoiceShow {
   /**
-   * @param {number} itemCount 札の数（候補の数 + 1（修理））
+   * @param {number} itemCount 札の数（候補の数。修理の札があれば + 1（修理））
    */
   constructor(itemCount) {
-    /** @type {number} 札の数（候補の数 + 1） */
+    /** @type {number} 札の数（候補の数。修理の札があれば + 1） */
     this.itemCount = itemCount;
     /** @type {number} 3択の画面を出してからの経過時間（ミリ秒） */
     this.clock = 0;

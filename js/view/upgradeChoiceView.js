@@ -1,17 +1,29 @@
 /**
- * 責務: 3択の画面（暗幕・見出し・候補と修理の札）を描く。ゲームを読んで描く文字の組み立て（model）も持つ。
+ * 責務: 3択の画面（暗幕・表の種類ごとの見出しと色・候補と、出すときは修理の札）を描く。ゲームを読んで描く文字の組み立て（model）も持つ。
  * 状態は変えず、ルール層・anim は実行時に import しない（型の参照だけ）。
  */
 
 import { roundRectPath } from './cardView.js';
-import { UPGRADE_HEADING_TEXT, UPGRADE_SLOT_TEXT, upgradeTextOf, repairChoiceText } from './upgradeText.js';
+import { UPGRADE_HEADING_TEXTS, UPGRADE_SLOT_TEXT, upgradeTextOf, repairChoiceText } from './upgradeText.js';
 
-/** 暗幕の色（濃さは backdrop を掛ける）。 */
-const BACKDROP_FILL = 'rgba(0, 0, 0, 0.72)';
+/**
+ * 3択の画面の見え方（暗幕・札の縁・見出しの色）。
+ * @typedef {Object} ChoiceLook
+ * @property {string} backdropFill 暗幕の色（濃さは backdrop を掛ける）
+ * @property {string} panelStroke 札の縁の色
+ * @property {string} headingColor 見出しの文字の色
+ */
+
+/**
+ * 3択の表の種類（`upgradeOffers` のキー）→ 見え方。ACT バフは金色系で通常の3択と見分ける。色は試遊で決め直す。
+ * @type {Readonly<Record<string, Readonly<ChoiceLook>>>}
+ */
+const CHOICE_LOOKS = Object.freeze({
+  normal: Object.freeze({ backdropFill: 'rgba(0, 0, 0, 0.72)', panelStroke: '#8a94a6', headingColor: '#f0f0f0' }),
+  actBuff: Object.freeze({ backdropFill: 'rgba(28, 18, 0, 0.78)', panelStroke: '#e8b84a', headingColor: '#ffd24a' }),
+});
 /** 板・札の塗りの色。 */
 const PANEL_FILL = 'rgba(16, 20, 28, 0.94)';
-/** 板・札の縁の色。 */
-const PANEL_STROKE = '#8a94a6';
 /** 板・札の縁の太さ。 */
 const PANEL_LINE_WIDTH = 4;
 /** 板・札の角の丸み。 */
@@ -36,16 +48,18 @@ const FLASH_COLOR = '255, 255, 255';
 /**
  * 3択の画面の描く内容（文字だけ。ゲームを読んで作る）。
  * @typedef {Object} UpgradeChoiceModel
+ * @property {string} kind 3択の表の種類（`'normal'`・`'actBuff'`。見出しと色を引くキー）
  * @property {Array<{ slot: string, title: string, titleAccent: string, detail: string }>} cards 候補の札（slot は枠の名前の文字、titleAccent は見出しの後ろの金色の文字で無ければ空）
- * @property {{ title: string, detail: string }} repair 修理の札
+ * @property {{ title: string, detail: string }|null} repair 修理の札（出さないときは null）
  */
 
 /**
  * ゲームを読んで 3択の画面の描く内容を作る（状態は変えない。前後の値は game の preview を並べるだけ）。
  * @param {{
  *   config: { upgrades: Object<string, { slot: string }> },
- *   upgradeOffer: { choices: Array<{ id: string, value: number }> },
+ *   upgradeOffer: { kind: string, choices: Array<{ id: string, value: number }> },
  *   upgradePreview: (id: string, value: number) => import('./upgradeText.js').UpgradePreviewLike,
+ *   offersRepair: () => boolean,
  *   repairPreview: () => { amount: number, before: number, after: number },
  * }} game ゲーム
  * @returns {UpgradeChoiceModel} 描く内容
@@ -57,8 +71,9 @@ export function upgradeChoiceModel(game) {
     return { slot: UPGRADE_SLOT_TEXT[slot] ?? slot, title: text.title, titleAccent: text.titleAccent ?? '', detail: text.detail };
   });
   return {
+    kind: game.upgradeOffer.kind,
     cards,
-    repair: repairChoiceText(game.repairPreview()),
+    repair: game.offersRepair() ? repairChoiceText(game.repairPreview()) : null,
   };
 }
 
@@ -66,14 +81,15 @@ export function upgradeChoiceModel(game) {
  * 角の丸い板を塗って縁取る。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{ x: number, y: number, w: number, h: number }} r 矩形
+ * @param {string} stroke 縁の色
  * @returns {void}
  */
-function drawPanel(ctx, r) {
+function drawPanel(ctx, r, stroke) {
   roundRectPath(ctx, r.x, r.y, r.w, r.h, PANEL_RADIUS);
   ctx.fillStyle = PANEL_FILL;
   ctx.fill();
   ctx.lineWidth = PANEL_LINE_WIDTH;
-  ctx.strokeStyle = PANEL_STROKE;
+  ctx.strokeStyle = stroke;
   ctx.stroke();
 }
 
@@ -85,9 +101,10 @@ function drawPanel(ctx, r) {
  * @param {{ slot: string|null, title: string, titleAccent?: string, detail: string }} card 文字（titleAccent は見出しの後ろに続く金色の文字）
  * @param {{ enter: number, scale: number, flash: number, alpha: number }} item 見た目（UpgradeItemLook）
  * @param {number} slideDistance 札が入るときの右への最初のずれ
+ * @param {string} stroke 札の縁の色
  * @returns {void}
  */
-function drawCard(ctx, rect, spots, card, item, slideDistance) {
+function drawCard(ctx, rect, spots, card, item, slideDistance, stroke) {
   const dx = (1 - item.enter) * slideDistance;
   ctx.save();
   ctx.globalAlpha = ctx.globalAlpha * item.alpha;
@@ -95,7 +112,7 @@ function drawCard(ctx, rect, spots, card, item, slideDistance) {
   ctx.scale(item.scale, item.scale);
   ctx.translate(-rect.w / 2, -rect.h / 2);
   const local = { x: 0, y: 0, w: rect.w, h: rect.h };
-  drawPanel(ctx, local);
+  drawPanel(ctx, local, stroke);
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   if (card.slot !== null) {
@@ -129,41 +146,44 @@ function drawCard(ctx, rect, spots, card, item, slideDistance) {
 }
 
 /**
- * 3択の画面（暗幕・見出し・候補と修理の札）を描く。状態は変えない。
+ * 3択の画面（暗幕・見出し・候補と、あれば修理の札）を描く。状態は変えない。
+ * 暗幕・見出しの文字と色・札の縁は `model.kind` で表（`UPGRADE_HEADING_TEXTS`・`CHOICE_LOOKS`）から引く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./upgradeChoiceLayout.js').UpgradeChoiceLayout} layout 3択の配置
- * @param {import('./layout.js').BattleLayout} _battleLayout 盤面の攻防の配置（今は読まない。呼ぶ側のシーンの形を変えないために残す）
  * @param {UpgradeChoiceModel} model 描く内容
  * @param {{ backdrop: number, items: Array<{ enter: number, scale: number, flash: number, alpha: number }> }} look 見た目（UpgradeChoiceLook）
  * @returns {void}
  */
-export function drawUpgradeChoice(ctx, layout, _battleLayout, model, look) {
+export function drawUpgradeChoice(ctx, layout, model, look) {
+  const looks = CHOICE_LOOKS[model.kind];
   ctx.save();
   ctx.globalAlpha = look.backdrop;
-  ctx.fillStyle = BACKDROP_FILL;
+  ctx.fillStyle = looks.backdropFill;
   ctx.fillRect(layout.curtain.x, layout.curtain.y, layout.curtain.w, layout.curtain.h);
 
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
   ctx.font = HEADING_FONT;
-  ctx.fillStyle = TEXT_COLOR;
-  ctx.fillText(UPGRADE_HEADING_TEXT, layout.heading.x, layout.heading.y);
+  ctx.fillStyle = looks.headingColor;
+  ctx.fillText(UPGRADE_HEADING_TEXTS[model.kind], layout.heading.x, layout.heading.y);
 
   ctx.restore();
 
   ctx.save();
   ctx.globalAlpha = look.backdrop;
   model.cards.forEach((card, i) => {
-    drawCard(ctx, layout.cards[i], layout.cardText, card, look.items[i], layout.slideDistance);
+    drawCard(ctx, layout.cards[i], layout.cardText, card, look.items[i], layout.slideDistance, looks.panelStroke);
   });
-  const ri = model.cards.length;
-  drawCard(
-    ctx,
-    layout.repair,
-    layout.repairText,
-    { slot: null, title: model.repair.title, detail: model.repair.detail },
-    look.items[ri],
-    layout.slideDistance,
-  );
+  if (model.repair !== null) {
+    drawCard(
+      ctx,
+      layout.repair,
+      layout.repairText,
+      { slot: null, title: model.repair.title, detail: model.repair.detail },
+      look.items[model.cards.length],
+      layout.slideDistance,
+      looks.panelStroke,
+    );
+  }
   ctx.restore();
 }

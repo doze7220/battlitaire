@@ -12,10 +12,10 @@ import { drawUpgradeChoice, upgradeChoiceModel } from '../view/upgradeChoiceView
  * @typedef {Object} UpgradeChoiceOptions UpgradeChoiceScene に渡すオプション
  * @property {string} layer 描くレイヤー名
  * @property {import('../rules/Game.js').Game} game ルール層のゲーム（3択の段階。候補を読み、選ぶ操作を呼ぶ）
- * @property {import('../view/layout.js').Layout} layout 盤面の配置（画面の大きさ `screen` と敵の絵の配置 `battle` を使う）
+ * @property {import('../view/layout.js').Layout} layout 盤面の配置（画面の大きさ `screen` を使う）
  */
 
-/** 敵を倒した後の3択（強化3つ＋城を修理）を見せ、1つ選ばせて次のステージへ進めるシーン（盤面のシーンの上に積む） */
+/** 敵を倒した後の3択（強化と、出すときは城を修理。ボスの後は ACT バフ）を見せ、1つ選ばせて次のステージへ進めるシーン（盤面のシーンの上に積む） */
 export class UpgradeChoiceScene extends Scene {
   /**
    * @param {UpgradeChoiceOptions} options オプション
@@ -42,8 +42,9 @@ export class UpgradeChoiceScene extends Scene {
    */
   init() {
     const count = this.game.upgradeOffer.choices.length;
-    this.choiceLayout = createUpgradeChoiceLayout(this.layout.screen, count);
-    this.show = new UpgradeChoiceShow(count + 1);
+    const repair = this.game.offersRepair();
+    this.choiceLayout = createUpgradeChoiceLayout(this.layout.screen, count, repair);
+    this.show = new UpgradeChoiceShow(count + (repair ? 1 : 0));
   }
 
   /**
@@ -59,7 +60,7 @@ export class UpgradeChoiceScene extends Scene {
 
   /**
    * 選んだ札でルール層の選ぶ操作を呼び、次のステージへ進んだら中断データを保存して、このシーンを外す（1回だけ）。
-   * 札の番号が候補の数なら修理。
+   * 札の番号が候補の数なら修理（修理の札がなければその番号の札はない）。
    * @returns {void}
    */
   finish() {
@@ -92,6 +93,6 @@ export class UpgradeChoiceScene extends Scene {
   draw(ctx, layer) {
     if (layer !== this.layer) return;
     if (this.finished) return;
-    drawUpgradeChoice(ctx, this.choiceLayout, this.layout.battle, upgradeChoiceModel(this.game), this.show.look());
+    drawUpgradeChoice(ctx, this.choiceLayout, upgradeChoiceModel(this.game), this.show.look());
   }
 }

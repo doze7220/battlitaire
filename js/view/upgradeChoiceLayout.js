@@ -1,5 +1,5 @@
 /**
- * 3択の画面の配置（暗幕・見出し・候補と修理の札の矩形・札の中の文字の位置・スライドの距離）と、タップの当たりを求める。
+ * 3択の画面の配置（暗幕・見出し・候補と（出すときは）修理の札の矩形・札の中の文字の位置・スライドの距離）と、タップの当たりを求める。
  * 論理座標（720×1280）の定数で決め、何も import せず、状態は変えない。
  */
 
@@ -46,7 +46,7 @@ const SLIDE_DISTANCE = 720;
  * @property {Rect} curtain 暗幕（画面全体）
  * @property {{ x: number, y: number }} heading 見出しの中心
  * @property {Rect[]} cards 候補の札の矩形（上から）
- * @property {Rect} repair 修理の札の矩形（候補の下）
+ * @property {Rect|null} repair 修理の札の矩形（候補の下）。修理の札がなければ null
  * @property {CardTextSpots} cardText 候補の札の中の文字の位置
  * @property {CardTextSpots} repairText 修理の札の中の文字の位置
  * @property {number} slideDistance 札が入るときの右への最初のずれ
@@ -56,9 +56,10 @@ const SLIDE_DISTANCE = 720;
  * 3択の画面の配置を作る。
  * @param {{ width: number, height: number }} screen 画面の大きさ
  * @param {number} choiceCount 候補の数（0 以上）
+ * @param {boolean} withRepair 修理の札を出すか（出さないとき `repair` は null。候補の札の位置は変わらない）
  * @returns {Readonly<UpgradeChoiceLayout>} 配置
  */
-export function createUpgradeChoiceLayout(screen, choiceCount) {
+export function createUpgradeChoiceLayout(screen, choiceCount, withRepair) {
   const cards = [];
   let y = CARD_TOP;
   for (let i = 0; i < choiceCount; i++) {
@@ -69,7 +70,7 @@ export function createUpgradeChoiceLayout(screen, choiceCount) {
     curtain: { x: 0, y: 0, w: screen.width, h: screen.height },
     heading: { x: HEADING_X, y: HEADING_Y },
     cards,
-    repair: { x: CARD_X, y, w: CARD_W, h: REPAIR_H },
+    repair: withRepair ? { x: CARD_X, y, w: CARD_W, h: REPAIR_H } : null,
     cardText: { ...CARD_TEXT },
     repairText: { ...REPAIR_TEXT },
     slideDistance: SLIDE_DISTANCE,
@@ -92,11 +93,11 @@ function inRect(r, x, y) {
  * @param {UpgradeChoiceLayout} layout 配置
  * @param {number} x 点の x
  * @param {number} y 点の y
- * @returns {number|null} 札の番号（候補は 0〜、修理は候補の数）。どれにも当たらなければ null
+ * @returns {number|null} 札の番号（候補は 0〜、修理は候補の数。修理の札がなければ修理には当たらない）。どれにも当たらなければ null
  */
 export function upgradeChoiceHitTest(layout, x, y) {
   for (let i = 0; i < layout.cards.length; i++) {
     if (inRect(layout.cards[i], x, y)) return i;
   }
-  return inRect(layout.repair, x, y) ? layout.cards.length : null;
+  return layout.repair !== null && inRect(layout.repair, x, y) ? layout.cards.length : null;
 }
