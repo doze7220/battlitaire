@@ -18,6 +18,7 @@ import { resolveEnemyBattle } from './enemyBattle.js';
 import { applyBurns } from './cardBurn.js';
 import { enemySpecOf, isBossSpec } from './enemyTypes.js';
 import { actPlaceOf, hasStage, battleOutcomeOf } from './actPlace.js';
+import { actLineupOf } from './actLineup.js';
 import { enemyTypeIdOfStage } from './stageOrder.js';
 import { siegeEngineView } from './enemySiege.js';
 import { stoneView } from './enemyStone.js';
@@ -546,6 +547,15 @@ export class Game {
    */
   actPlace() {
     return actPlaceOf(this.config.acts, this.stageNumber);
+  }
+
+  /**
+   * 今のステージの ACT の敵の並び（ステージ1からボスまで・ボスまでの数。乱数は呼ばず状態も変えない。毎回新しいオブジェクト）。
+   * 始まりの場面はこれを読み、ACT の区切り・並び・ボスまでの数を数え直さない。
+   * @returns {import('./actLineup.js').ActLineup} ACT の並び
+   */
+  actLineup() {
+    return actLineupOf(this.config, this.seed, this.stageNumber, this.enemy.typeId);
   }
 
   /**
