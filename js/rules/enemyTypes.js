@@ -44,7 +44,7 @@ export function motionKeyOf(spec) {
 
 /**
  * 指定した★の敵を、動きの組の鍵（`motionKeyOf`）ごとに、書いた順でまとめる。
- * @param {{enemies: Readonly<Object<string, {star: number, motion?: string, behavior: {type: string}}>>}} config ルールの設定。
+ * @param {{enemies: Readonly<Object<string, {star?: number, motion?: string, behavior: {type: string}}>>}} config ルールの設定。
  * @param {number} star ★。
  * @returns {string[][]} 組ごとの敵の種類の識別子の並び（組の現れる順。その★の敵がなければ空）。
  */

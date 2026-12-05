@@ -35,7 +35,7 @@ const GOLD_COLOR = '#ffd84a';
 const LOST_FRAME_COLOR = '#ff7a7a';
 /** 負けた敵の絵の枠の太さ。 */
 const LOST_FRAME_WIDTH = 3;
-/** 「負け」の文字のフォント。 */
+/** 「決着」の文字のフォント。 */
 const SCREEN_OUTCOME_FONT = 'bold 40px sans-serif';
 /** 倒した数・スコアの項目名のフォント。 */
 const HEADLINE_LABEL_FONT = '28px sans-serif';

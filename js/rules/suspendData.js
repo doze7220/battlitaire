@@ -5,7 +5,7 @@
  */
 /**
  * 足すときに書き足す所（中断データの項目）:
- * - 状態が増えたときは、`js/rules/suspendData.js` の `FIELDS` に1行（`check` は形だけを見て、設定の数値と比べない）。
+ * - 状態が増えたときは、`js/rules/suspendData.js` の `FIELDS` に1行（`check` は形だけを見て、設定の数値と比べない。例外は `stageNumber` で、ACT の表（`hasStage`）と比べる）。
  * - 形が変わるので、`js/rules/suspendData.js` の `SUSPEND_VERSION` を上げる。
  * - 既にある項目の中身が増えたときは、`FIELDS.enemy.check` に形の確かめを1つ足す（例 `isStoneShape`・`isIntentHeadsShape`・`isCharmShape`・`isIntentBeguileShape`。確かめはその仕組みのモジュールに書いて import する）。
  */
@@ -429,7 +429,7 @@ export function toSuspendData(game) {
 
 /**
  * 保存されていた値を確かめ、今の設定と合えば中断データとして返す（どんな値でも例外を投げない）。
- * 版番号・各項目の形・`actionsLeft <= actionsMax`・段階の整合・控えの長さ（強化から決まる枠の数）・全部の札の組が今の設定と合うかを見る。敵の数値などは設定と比べない。
+ * 版番号・各項目の形・`actionsLeft <= actionsMax`・ステージの番号が ACT の表の中か・段階の整合・控えの長さ（強化から決まる枠の数）・全部の札の組が今の設定と合うかを見る。敵の数値などは設定と比べない。
  * @param {unknown} raw 保存されていた値（`null`・配列・数・文字列・入れ子の欠けを含む）
  * @param {Readonly<import('./config.js').Rules>} [config] ルールの設定（既定は `RULES`）
  * @returns {SuspendData|null} 合えば `raw` の写し（参照を共有しない）。合わなければ `null`

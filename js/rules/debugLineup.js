@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブの先の並びの一覧の1行（ステージの番号・★・敵の名前・今か・くじ袋の位置）を、ゲームの状態とステージの並びから求める。
+ * 責務: DEBUG タブの先の並びの一覧の1行（ステージの番号・ACT と ACT の中の番号・★（ボスの行は null）・敵の名前・今か・くじ袋の位置）を、ゲームの状態とステージの並びから求める。
  * 状態は読むだけで変えない。import は stageOrder.js と enemyTypes.js と actPlace.js だけ。
  */
 import { enemyTypeIdOfStage, stageBagSlotOf } from './stageOrder.js';

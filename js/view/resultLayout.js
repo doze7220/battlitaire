@@ -30,7 +30,7 @@ const VIEWPORT_BOTTOM_GAP = 20;
 /** 中身の下の余白。 */
 const CONTENT_BOTTOM_PAD = 16;
 
-/** 「負け」の部品の高さ。 */
+/** 「決着」の部品の高さ。 */
 const OUTCOME_H = 60;
 /** 倒した数とスコアの部品の高さ。 */
 const HEADLINE_H = 140;

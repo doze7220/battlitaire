@@ -158,7 +158,7 @@ export class Game {
   }
 
   /**
-   * ステージの番号を入れ、そのステージの敵（種と番号から決まる種類）に入れ替える（乱数は呼ばない。予告は呼ぶ側が `planIntent` で決める）。呼ぶのはコンストラクタ・`advancePhase`・デバッグの `moveStage`。
+   * ステージの番号を入れ、そのステージの敵（種と番号から決まる種類）に入れ替える（乱数は呼ばない。予告は呼ぶ側が `planIntent` で決める）。呼ぶのはコンストラクタ・`advancePhase`・デバッグの `moveStage`・`moveAct`・`moveToBoss`（`debugControls.js` の `enterStageFor` から）。
    * @param {number} stageNumber 新しいステージの番号（1 以上の整数）
    */
   enterStage(stageNumber) {
