@@ -81,7 +81,7 @@ function drawDefeat(ctx, battleLayout, defeat, tally) {
  * 最上部の HP ゲージと数字は演出の HP の表示値（`look.enemyHp`・`look.castleHp`）で縮み・減る（城の HP は修理で増える）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置
- * @param {import('../rules/Game.js').Game} game ルール層のゲーム（フェーズ・城と敵の最大 HP・攻防をした敵の種類・金貨の値と力こぶの換算の設定を読む）
+ * @param {import('../rules/Game.js').Game} game ルール層のゲーム（ACT の行の番号（`actPlace()`。背景を選ぶ）・フェーズ・城と敵の最大 HP・攻防をした敵の種類・金貨の値と力こぶの換算の設定を読む）
  * @param {import('../rules/Game.js').BattleResult} result 攻防の結果（敵の行動・敵を倒したときの案内を読む）
  * @param {import('../anim/battleDirector.js').BattleLook} look 演出の見た目の値
  * @param {{ items: number[], total: number, hint: boolean }|null} tally 敵を倒したときの内訳の見た目の値（`DefeatTally.look()`。敵を倒していないときは null）
@@ -104,6 +104,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
       maxHp: game.enemy.maxHp,
       intent: look.intent,
     },
+    actIndex: game.actPlace().actIndex,
     figure: look.figure,
     countdown: game.attackCountdown(),
     pose: look.pose,

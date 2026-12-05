@@ -1,10 +1,11 @@
 /**
  * 責務: 盤面（戦闘の段・最上部のゲージ・行動のゲージの帯・ソリティアの段）とタイトル画面・遊び方の画面の画面配置を一手に持ち、座標から「何に当たるか」を求める。
  * 敵・城・兵の見え方と予告の札の値は js/looks/ から読み、敵ごとの配置の組み立ては enemyFigures.js・hordePlaces.js・minionPlaces.js・siegePlaces.js に任せる。
- * ルール層は import せず、数の情報は引数で受け取る。状態は変えない。絵の縦横比は spriteView.js から得る。campSlots.js は R2 列の式を味方の兵と共有するため import する。
+ * ルール層は import せず、数の情報は引数で受け取る。状態は変えない。絵の縦横比は spriteView.js から、背景の倍率は actBackdrop.js から得る。campSlots.js は R2 列の式を味方の兵と共有するため import する。
  */
 
-import { INTENT_CELL, SPRITE_IDS, spriteFitScale, spriteScaledRect } from './spriteView.js';
+import { INTENT_CELL, SPRITE_IDS, spriteScaledRect } from './spriteView.js';
+import { backdropFitScale } from './actBackdrop.js';
 import { bandSlot, campSlot } from './campSlots.js';
 import { createEnemyFigures } from './enemyFigures.js';
 import { createHordePlaces } from './hordePlaces.js';
@@ -465,7 +466,7 @@ function createTopGaugeLayout(width, coinBlockCount) {
 /**
  * 最上段（戦闘）の配置を作る。地面の下端（groundY）は段の下端から `BATTLE_STAGE_LOOKS.ground.offset` 上、敵の絵はその上に足元をそろえて立つ。
  * 兵の足元の範囲は groundY から `troops.fieldH` 上まで。
- * 城の絵は背景と同じ倍率で、中心の x を `castle.cx`、下端を段の下端から `castle.bottomMargin`×倍率 上に置く。
+ * 城の絵は背景（全部の ACT の背景に共通の範囲。`backdropFitScale`）と同じ倍率で、中心の x を `castle.cx`、下端を段の下端から `castle.bottomMargin`×倍率 上に置く。
  * 絵の敵の絵の中心は `enemy.cx`、群れの敵の群れは種類ごとの範囲（標準は `enemy.hordeAreaX`。大きさの違う敵は見え方の `horde.place`。帯で並ぶ敵は親の絵の上下の帯）。
  * 怒りマークの大きさ（`rageMark.size`）と中心（rageMarkCenter。群れの敵は群れの体が入る範囲の左上を作るときに1回だけ求める）も持つ。
  * この関数が読む見え方は城・兵の共通の値（`BATTLE_STAGE_LOOKS`。js/looks/battleStageLooks.js）だけ。敵ごとの見え方（`ENEMY_LOOKS`）は `createEnemyFigures` ほかが読んで組み立て、この関数は
@@ -481,7 +482,7 @@ function createBattleLayout(width, coinBlockCount) {
   const troopSize = troopLook.size;
   const groundY = BATTLE_H - groundLook.offset;
   const area = { x: 0, y: 0, w: width, h: BATTLE_H };
-  const backgroundScale = spriteFitScale(SPRITE_IDS.background, area);
+  const backgroundScale = backdropFitScale(area);
   const castle = spriteScaledRect(
     SPRITE_IDS.castle,
     castleLook.cx,
