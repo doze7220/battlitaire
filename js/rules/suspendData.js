@@ -12,7 +12,7 @@
 
 import { RULES } from './config.js';
 import { Game } from './Game.js';
-import { hasStage } from './actPlace.js';
+import { hasStage, actPlaceOf } from './actPlace.js';
 import { createRng, isRngState } from './rng.js';
 import { createDecks } from './piles.js';
 import { enemyTypeIds, enemySpecOf } from './enemyTypes.js';
@@ -31,7 +31,7 @@ import { isGameStats } from './gameStats.js';
 import { isBattleRecord } from './battleRecord.js';
 import { isUpgradeState } from './upgrades.js';
 import { isEliteState } from './elites.js';
-import { isUpgradeOffer } from './upgradeOffer.js';
+import { isUpgradeOffer, defeatOfferKind } from './upgradeOffer.js';
 import { handSizeOf } from './upgradeBoosts.js';
 
 /**
@@ -52,9 +52,10 @@ import { handSizeOf } from './upgradeBoosts.js';
  * 16: 敵の魅了で敵についた兵 `charm` と予告の `charmed` を足したとき 15 から上げた。
  * 17: 予告の魅了（小）の人数 `beguile` を足したとき 16 から上げた。
  * 18: ACT の区切りを足し、ステージの番号を ACT の表の中の通しの番号に限ったとき（並びも変わった）17 から上げた。
+ * 19: 3択の候補の一式に表の種類 `kind`（通常の3択・ACT バフ）を足したとき 18 から上げた。
  * @type {number}
  */
-export const SUSPEND_VERSION = 18;
+export const SUSPEND_VERSION = 19;
 
 /**
  * 中断データ（ターンの始まり、または3択の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
@@ -82,7 +83,7 @@ export const SUSPEND_VERSION = 18;
  * @property {import('./battleRecord.js').BattleRecord} battleRecord 今の敵との戦闘の記録（使ったターン数・城が被害を受けたか・一番長い区切りの枚数。3択の段階では倒した敵の記録）
  * @property {import('./upgrades.js').UpgradeState} upgrades 取った強化
  * @property {import('./elites.js').EliteState} elites ゲージごとの精鋭の数と上振れ（ターンの始まりはいつも 0、3択の段階は攻防のターンの値）
- * @property {import('./upgradeOffer.js').UpgradeOffer|null} upgradeOffer 3択の候補（3択の段階のときだけ。それ以外は null）
+ * @property {import('./upgradeOffer.js').UpgradeOffer|null} upgradeOffer 3択の候補（種類 `kind` を含む。3択の段階のときだけ。それ以外は null）
  */
 
 /**
@@ -369,12 +370,19 @@ const FIELDS = Object.freeze({
 /**
  * 項目をまたぐ段階の整合を確かめる（'planning' は敵が生きていて候補なし、'choosing' は敵が倒れていて候補があり行き先が 'stage'）。
  * 3択の段階でない敵の HP 0 のデータ・DEBUG の候補（行き先 'planning'）はここで捨てる。
+ * 'choosing' の候補の種類は、倒したステージがボスなら ACT バフ・そうでなければ通常の3択（決めるのは `defeatOfferKind`。ここで数え直さない）。
  * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
+ * @param {Readonly<import('./config.js').Rules>} config ルールの設定（ACT の表を引く）
  * @returns {boolean} 整合していれば true
  */
-function isStageConsistent(data) {
+function isStageConsistent(data, config) {
   if (data.stage === 'planning') return data.enemy.hp >= 1 && data.upgradeOffer === null;
-  return data.enemy.hp === 0 && data.upgradeOffer !== null && data.upgradeOffer.next === 'stage';
+  return (
+    data.enemy.hp === 0 &&
+    data.upgradeOffer !== null &&
+    data.upgradeOffer.next === 'stage' &&
+    data.upgradeOffer.kind === defeatOfferKind(actPlaceOf(config.acts, data.stageNumber))
+  );
 }
 
 /**
@@ -443,7 +451,7 @@ export function readSuspendData(raw, config = RULES) {
     }
     const data = /** @type {SuspendData} */ (structuredClone(source));
     if (data.actionsLeft > data.actionsMax) return null;
-    if (!isStageConsistent(data)) return null;
+    if (!isStageConsistent(data, config)) return null;
     if (!isHandConsistent(data, config)) return null;
     if (!hasAllCards(data, config)) return null;
     /** @type {Record<string, unknown>} */
