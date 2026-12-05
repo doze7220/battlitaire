@@ -42,6 +42,7 @@
 *   放った兵が敵につく量（魅了）と、その量から決まる予告: `js/rules/enemyCharm.js`（呼ぶのは `Game.js`・`enemyTurn.js` の表の行・`suspendData.js`・`enemyBeguile.js`）。
 *   攻防の頭に陣地の兵を奪う量（魅了（小））と、奪う人数の抽選: `js/rules/enemyBeguile.js`（呼ぶのは `lure.js`・`enemyBattle.js` の表の行・`suspendData.js`・`debugIntents.js`）。
 *   ACT の区切り（通しのステージの番号から何 ACT の何ステージか・ボスのステージか・最後の ACT か）とクリアの決着: `js/rules/actPlace.js`（呼ぶのは `starDraw.js`・`stageOrder.js`・`actLineup.js`・`Game.js`・`debugControls.js`・`debugLineup.js`・`suspendData.js`・`js/scenes/TitleScene.js`）。
+*   ACT ごとの背景: 表は `js/looks/battleStageLooks.js` の `backdrops`、引く・共通の倍率は `js/view/actBackdrop.js`。
 *   始まりの場面に並べる ACT の敵（ステージごとの敵・ボスか・倒したか・今か）とボスまでの数: `js/rules/actLineup.js`（呼ぶのは `Game.js`）。
 *   3択の表の種類（敵を倒した後に通常の3択か ACT バフか）・修理の札を出すか・候補の抽選: `js/rules/upgradeOffer.js`（呼ぶのは `Game.js`・`suspendData.js`）。
 *   デバッグの状態の書き換え: `js/rules/debugControls.js`・`debugRules.js`（呼ぶのは `js/scenes/boardDebug.js`）。
