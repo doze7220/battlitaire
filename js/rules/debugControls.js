@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・持ち越した溜めの操作・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す）と問い合わせ。
+ * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・持ち越した溜めの操作・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す）と問い合わせ。
  * 段取り中だけ効き、行動の回数は使わない（ルール層）。
  */
 
@@ -498,5 +498,17 @@ export function clearAllUpgrades(game) {
 export function openUpgradeChoice(game) {
   if (!isPlanning(game)) return false;
   game.offerUpgrades('normal', 'planning');
+  return true;
+}
+
+/**
+ * ACT バフを出す（選ぶと今の段取りへ戻る。ステージは進まない）。段取り中だけ。候補は今のプレイ用の乱数で引く。
+ * 中断データには残らない（行き先が段取りなので、保存されても `isStageConsistent` で捨てられる）。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @returns {boolean} 3択の段階（ACT バフ）にしたら true
+ */
+export function openActBuff(game) {
+  if (!isPlanning(game)) return false;
+  game.offerUpgrades('actBuff', 'planning');
   return true;
 }

@@ -12,7 +12,7 @@
  *   castleHp: string, enemyHp: string, hpToOne: string, hpToFull: string,
  *   childToZero: string, parentToZero: string, minionClear: string, stockClear: string,
  *   siegeSpawn: string, siegeFire: string, siegeHpOne: string,
- *   upgrades: string, upgradeOffer: string, upgradeClear: string,
+ *   upgrades: string, upgradeOffer: string, actBuffOffer: string, upgradeClear: string,
  *   fpsVisible: string, fps: string, bakedDrawing: string,
  *   rulesReset: string, lineup: string, lineupCurrent: string, lineupOther: string, lineupBoss: string
  * }>}
@@ -44,6 +44,7 @@ export const DEBUG_TEXT = Object.freeze({
   siegeHpOne: '兵器の HP を 1 にする',
   upgrades: '強化',
   upgradeOffer: '3択を出す',
+  actBuffOffer: 'ACT バフを出す',
   upgradeClear: '強化をすべて外す',
   fpsVisible: 'FPS を表示',
   fps: 'FPS',

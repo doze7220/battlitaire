@@ -83,8 +83,8 @@ const ENEMY_COLS = 2;
  * DEBUG タブの配置（凍結。試遊で決め直す値）。`area` は窓の内側の原点から、
  * ほかの矩形は領域の中身の左上が原点。どれも `addSlider` などにそのまま広げて渡せる。
  * `enemyRows` は敵の切り替えの段（上から順）で、`from`〜`to`（`to` は含まない）がその段に並ぶ敵の番号の範囲。
- * 最後の段が `ENEMY_COLS` に満たないときは、その数ぶんの幅にする。`upgradeLabel`・`upgradeButtons`（3択を出す・すべて外す）・
- * `upgradeAddButtons`（強化の種類ごとの「取る」。1段に `UPGRADE_COLS` 個ずつ。今は1つずつで幅は全幅）は敵の HP の下。
+ * 最後の段が `ENEMY_COLS` に満たないときは、その数ぶんの幅にする。`upgradeLabel`・`upgradeButtons`（3択を出す・すべて外す＝1段目の半分の幅2つ、ACT バフを出す＝2段目の左の半分）・
+ * `upgradeAddButtons`（強化の種類ごとの「取る」。2段目の下から。1段に `UPGRADE_COLS` 個ずつ。今は1つずつで幅は全幅）は敵の HP の下。
  * `enemyPartButtons`（子を 0 にする・親を 0 にする。半分の幅2つ）は敵の HP の「1 にする」「満タンにする」の下、
  * `enemyMinionButtons`（子スライム +5・子スライムを 0 にする。半分の幅2つ）はその下、
  * `enemyStockButtons`（溜め +5・溜めを 0 にする。半分の幅2つ）はさらにその下、
@@ -110,7 +110,7 @@ const ENEMY_COLS = 2;
  *   enemyMinionButtons: Readonly<{ add: object, clear: object }>,
  *   enemyStockButtons: Readonly<{ add: object, clear: object }>,
  *   enemySiegeButtons: Readonly<{ spawn: object, fire: object, hpOne: object }>,
- *   upgradeLabel: object, upgradeButtons: Readonly<{ offer: object, clear: object }>,
+ *   upgradeLabel: object, upgradeButtons: Readonly<{ offer: object, clear: object, actBuff: object }>,
  *   upgradeAddButtons: ReadonlyArray<object>,
  *   fpsCheckbox: object, fpsValue: object, bakeCheckbox: object,
  *   ruleTop: number
@@ -165,8 +165,10 @@ export function createDebugLayout(enemyCount, upgradeCount) {
   const upgradeLabelY = enemySiegeButtons2Y + BUTTON_H + GAP;
   /** 3択を出す・すべて外すボタンの y（見出しのすぐ下）。 */
   const upgradeButtonsY = upgradeLabelY + LABEL_H;
+  /** ACT バフを出すボタン（2段目の左の半分）の y。 */
+  const upgradeButtons2Y = upgradeButtonsY + BUTTON_H + GAP;
   /** 強化の「取る」ボタンの最初の段の y。 */
-  const upgradeAddY = upgradeButtonsY + BUTTON_H + GAP;
+  const upgradeAddY = upgradeButtons2Y + BUTTON_H + GAP;
   const upgradeAddRows = Math.ceil(Math.max(0, upgradeCount) / UPGRADE_COLS);
   const upgradeAddButtons = [];
   for (let i = 0; i < upgradeCount; i += 1) {
@@ -174,10 +176,10 @@ export function createDebugLayout(enemyCount, upgradeCount) {
     const col = i % UPGRADE_COLS;
     upgradeAddButtons.push(rect(upgradeAddY + row * (BUTTON_H + GAP), BUTTON_H, col * (UPGRADE_W + BUTTON_GAP), UPGRADE_W));
   }
-  /** 強化の段の終わりの y（段がなければ 3択のボタンの下）。 */
+  /** 強化の段の終わりの y（段がなければ 2段目のボタンの下）。 */
   const upgradeEndY = upgradeAddRows > 0
     ? upgradeAddY + upgradeAddRows * BUTTON_H + (upgradeAddRows - 1) * GAP
-    : upgradeButtonsY + BUTTON_H;
+    : upgradeButtons2Y + BUTTON_H;
   /** FPS のチェックボックスの y。 */
   const fpsCheckY = upgradeEndY + GAP;
   /** FPS の値の y。 */
@@ -240,6 +242,7 @@ export function createDebugLayout(enemyCount, upgradeCount) {
     upgradeButtons: Object.freeze({
       offer: rect(upgradeButtonsY, BUTTON_H, 0, HALF_W),
       clear: rect(upgradeButtonsY, BUTTON_H, HALF_W + BUTTON_GAP, HALF_W),
+      actBuff: rect(upgradeButtons2Y, BUTTON_H, 0, HALF_W),
     }),
     upgradeAddButtons: Object.freeze(upgradeAddButtons),
     fpsCheckbox: rect(fpsCheckY, CHECK_H),

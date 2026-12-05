@@ -29,6 +29,7 @@ import {
   addUpgrade,
   clearAllUpgrades,
   openUpgradeChoice,
+  openActBuff,
 } from '../rules/debugControls.js';
 import {
   ruleGroups,
@@ -437,5 +438,13 @@ export class BoardDebug {
    */
   openUpgradeChoice() {
     return openUpgradeChoice(this.game);
+  }
+
+  /**
+   * ACT バフを出す。
+   * @returns {boolean} 3択の段階（ACT バフ）にしたら true（窓を閉じる合図）
+   */
+  openActBuff() {
+    return openActBuff(this.game);
   }
 }

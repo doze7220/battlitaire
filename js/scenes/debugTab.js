@@ -274,6 +274,13 @@ function buildDebugTab(debug, tab, close) {
     label: DEBUG_TEXT.upgradeClear,
     onPress: () => debug.clearUpgrades(),
   });
+  area.addButton({
+    ...layout.upgradeButtons.actBuff,
+    label: DEBUG_TEXT.actBuffOffer,
+    onPress: () => {
+      if (debug.openActBuff()) close();
+    },
+  });
   debug.upgradeIds().forEach((id, i) => {
     area.addButton({
       ...layout.upgradeAddButtons[i],
