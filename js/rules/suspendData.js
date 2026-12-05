@@ -12,6 +12,7 @@
 
 import { RULES } from './config.js';
 import { Game } from './Game.js';
+import { hasStage } from './actPlace.js';
 import { createRng, isRngState } from './rng.js';
 import { createDecks } from './piles.js';
 import { enemyTypeIds, enemySpecOf } from './enemyTypes.js';
@@ -50,19 +51,20 @@ import { handSizeOf } from './upgradeBoosts.js';
  * 15: 予告の首ごとの量 `bites`（`baseAmount`・`amount`）と全回復までの準備の残り `regenIn` を足したとき 14 から上げた。
  * 16: 敵の魅了で敵についた兵 `charm` と予告の `charmed` を足したとき 15 から上げた。
  * 17: 予告の魅了（小）の人数 `beguile` を足したとき 16 から上げた。
+ * 18: ACT の区切りを足し、ステージの番号を ACT の表の中の通しの番号に限ったとき（並びも変わった）17 から上げた。
  * @type {number}
  */
-export const SUSPEND_VERSION = 17;
+export const SUSPEND_VERSION = 18;
 
 /**
  * 中断データ（ターンの始まり、または3択の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
- * 保存しないもの: `outcome`（いつも null）・`config`・画面の状態。
+ * 保存しないもの: `outcome`（いつも null。決着の後は保存しない）・`config`・画面の状態。
  * 再開した3択は入りから始める。激昂の倍率は持たない（予告の `amount`・`baseAmount` は保存した値のまま）。
  * @typedef {Object} SuspendData
  * @property {number} version 版番号（`SUSPEND_VERSION`）
  * @property {number[]} rng 乱数の状態（4つの整数）
  * @property {number} seed 敵の並びの種
- * @property {number} stageNumber ステージの番号
+ * @property {number} stageNumber ACT をまたいだ通しの番号（ACT の表の中）。ACT は保存せず `actPlace()` で求める
  * @property {'planning'|'choosing'} stage 段階（'planning' はターンの始まり、'choosing' は3択を選んでいる）
  * @property {number} phase 通しのフェーズ（ターン）
  * @property {number} battleTurn 戦闘のターン
@@ -178,7 +180,7 @@ const FIELDS = Object.freeze({
   }),
   stageNumber: Object.freeze({
     save: (game) => game.stageNumber,
-    check: (value) => isIntFrom(value, 1),
+    check: (value, config) => isIntFrom(value, 1) && hasStage(config.acts, /** @type {number} */ (value)),
     load: (game, value) => {
       game.stageNumber = /** @type {number} */ (value);
     },
