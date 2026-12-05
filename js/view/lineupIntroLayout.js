@@ -1,0 +1,236 @@
+/**
+ * 始まりの場面（ACT の題・ACT N / STAGE M・敵のアイコンの列・ボスまでの数・敵の名前・案内）の配置・大きさ・色と、アイコンの列の位置（右の端のボスの置き方・隠すアイコン・つなぎ）を求める。
+ * 論理座標（720×1280）の定数で決め、何も import せず、状態は変えない。
+ */
+
+/** 暗幕の色。 */
+const DIM_COLOR = '#000000';
+/** 暗幕の濃さ（`look.dim` が 1 のとき）。試遊で決め直す。 */
+const DIM_ALPHA = 0.78;
+
+/** ACT の題の中心。試遊で決め直す。 */
+const TITLE_CENTER = Object.freeze({ x: 360, y: 600 });
+/** ACT の題のフォント。試遊で決め直す。 */
+const TITLE_FONT = 'bold 128px sans-serif';
+/** ACT の題の縁の太さ。試遊で決め直す。 */
+const TITLE_STROKE_WIDTH = 14;
+
+/** 見出しの「ACT N」の中心。試遊で決め直す。 */
+const HEADING_ACT_CENTER = Object.freeze({ x: 300, y: 380 });
+/** 見出しの「ACT N」のフォント。試遊で決め直す。 */
+const HEADING_ACT_FONT = 'bold 72px sans-serif';
+/** 見出しの「ACT N」の縁の太さ。試遊で決め直す。 */
+const HEADING_ACT_STROKE_WIDTH = 10;
+/** 見出しの「STAGE」のロゴの中心。試遊で決め直す。 */
+const HEADING_STAGE_CENTER = Object.freeze({ x: 400, y: 470 });
+/** 見出しの「STAGE」のロゴの倍率。試遊で決め直す。 */
+const HEADING_STAGE_SCALE = 0.6;
+/** 見出しの ACT の中の番号（数字の絵）の中心。試遊で決め直す。 */
+const HEADING_DIGITS_CENTER = Object.freeze({ x: 590, y: 470 });
+/** 見出しの ACT の中の番号（数字の絵）の倍率。試遊で決め直す。 */
+const HEADING_DIGITS_SCALE = 0.7;
+
+/** アイコンの列の中心の y。試遊で決め直す。 */
+const ROW_Y = 640;
+/** 列の中央（今のステージ）の x。試遊で決め直す。 */
+const ROW_CENTER_X = 360;
+/** アイコンの枠の一辺。試遊で決め直す。 */
+const ICON_SIZE = 96;
+/** アイコンの中心の間隔。試遊で決め直す。 */
+const ICON_PITCH = 136;
+/** アイコンの枠の内側の余白。試遊で決め直す。 */
+const ICON_PAD = 8;
+/** アイコンの枠の角の丸み。試遊で決め直す。 */
+const ICON_RADIUS = 12;
+
+/** 右の端に置いたボスの中心の x（720 − 24 − 96/2）。試遊で決め直す。 */
+const BOSS_PIN_X = 648;
+/** 右の端のボスの手前に出す「…」の幅。試遊で決め直す。 */
+const ELLIPSIS_W = 36;
+
+/** 枠の色と太さ（ふつう・今のステージ・ボス）。試遊で決め直す。 */
+const FRAME_LOOK = Object.freeze({
+  fill: 'rgba(16, 20, 28, 0.9)',
+  normal: Object.freeze({ color: '#8a94a6', width: 3 }),
+  current: Object.freeze({ color: '#ffe680', width: 6 }),
+  boss: Object.freeze({ color: '#e0503a', width: 5 }),
+});
+
+/** ✗ の色・線の太さ・大きさ（枠の一辺に対する割合）。試遊で決め直す。 */
+const CROSS_LOOK = Object.freeze({ color: '#ff4040', width: 10, ratio: 0.7 });
+
+/** つなぎの「→」「…」のフォントと色。試遊で決め直す。 */
+const LINK_LOOK = Object.freeze({ font: 'bold 32px sans-serif', color: '#c8ccd4' });
+
+/** ボスの印「BOSS」（ボスのアイコンの上）の枠の上端からの上への距離・フォント・色。試遊で決め直す。 */
+const BOSS_MARK_LOOK = Object.freeze({ gap: 18, font: 'bold 22px sans-serif', color: '#e0503a' });
+
+/** 「ボスまで あと N」のボスのアイコンの下端からの下への距離・フォント・色。試遊で決め直す。 */
+const BOSS_LEFT_LOOK = Object.freeze({ gap: 32, font: 'bold 28px sans-serif', color: '#ffffff' });
+
+/** 今のステージがボスのときの大きい「BOSS」の中央のアイコンの下端からの下への距離・フォント・色。試遊で決め直す。 */
+const BOSS_NOW_LOOK = Object.freeze({ gap: 40, font: 'bold 40px sans-serif', color: '#e0503a' });
+
+/** 今の敵の名前の中心。試遊で決め直す。 */
+const ENEMY_NAME_CENTER = Object.freeze({ x: 360, y: 820 });
+/** 今の敵の名前のフォント。試遊で決め直す。 */
+const ENEMY_NAME_FONT = 'bold 60px sans-serif';
+/** 今の敵の名前の縁の太さ。試遊で決め直す。 */
+const ENEMY_NAME_STROKE_WIDTH = 12;
+/** 今の敵の名前の最大の幅。試遊で決め直す。 */
+const ENEMY_NAME_MAX_WIDTH = 640;
+
+/** 「タップで開始」の中心。試遊で決め直す。 */
+const HINT_CENTER = Object.freeze({ x: 360, y: 1000 });
+/** 「タップで開始」のフォントと色。試遊で決め直す。 */
+const HINT_LOOK = Object.freeze({ font: 'bold 32px sans-serif', color: '#ffffff' });
+
+/** 縁取りの文字の中身の色。 */
+const TEXT_FILL = '#ffffff';
+/** 縁取りの文字の縁の色。 */
+const TEXT_STROKE = '#111827';
+
+/**
+ * アイコンの中の群れの敵の並び（枠の内側の矩形に対する割合）。
+ * 体の直径は矩形の高さに、x のずれは矩形の幅に、y のずれは矩形の高さに掛ける。奥の左・奥の右・手前の順。試遊で決め直す。
+ */
+const ICON_HORDE_RATIO = Object.freeze({
+  size: 0.5,
+  dx: Object.freeze([-0.28, 0.28, 0]),
+  dy: Object.freeze([-0.16, -0.16, 0]),
+});
+
+/**
+ * 始まりの場面の色・フォント・線の太さの表（凍結）。描画はこれを読むだけで、色・フォントを直書きしない。
+ */
+export const LINEUP_INTRO_LOOK = Object.freeze({
+  dimColor: DIM_COLOR,
+  dimAlpha: DIM_ALPHA,
+  textFill: TEXT_FILL,
+  textStroke: TEXT_STROKE,
+  titleFont: TITLE_FONT,
+  titleStrokeWidth: TITLE_STROKE_WIDTH,
+  headingActFont: HEADING_ACT_FONT,
+  headingActStrokeWidth: HEADING_ACT_STROKE_WIDTH,
+  enemyNameFont: ENEMY_NAME_FONT,
+  enemyNameStrokeWidth: ENEMY_NAME_STROKE_WIDTH,
+  frame: FRAME_LOOK,
+  cross: CROSS_LOOK,
+  link: LINK_LOOK,
+  bossMark: BOSS_MARK_LOOK,
+  bossLeft: BOSS_LEFT_LOOK,
+  bossNow: BOSS_NOW_LOOK,
+  hint: HINT_LOOK,
+});
+
+/**
+ * 矩形。
+ * @typedef {{ x: number, y: number, w: number, h: number }} Rect
+ */
+
+/**
+ * 群れの敵の兵の並び（`enemyPortrait.js` の `HordeLayout` と同じ形）。
+ * @typedef {{ size: number, dx: number[], dy: number[] }} IconHorde
+ */
+
+/**
+ * 始まりの場面の配置。
+ * @typedef {Object} LineupIntroLayout
+ * @property {Rect} curtain 暗幕（画面全体）
+ * @property {{ x: number, y: number }} title ACT の題の中心
+ * @property {{ x: number, y: number }} headingAct 見出しの「ACT N」の中心
+ * @property {{ x: number, y: number, scale: number }} headingStage 見出しの「STAGE」のロゴの中心と倍率
+ * @property {{ x: number, y: number, scale: number }} headingDigits 見出しの ACT の中の番号（数字の絵）の中心と倍率
+ * @property {number} rowY アイコンの列の中心の y
+ * @property {number} centerX 列の中央の x
+ * @property {number} iconSize アイコンの枠の一辺
+ * @property {number} pitch アイコンの中心の間隔
+ * @property {number} iconPad 枠の内側の余白
+ * @property {number} iconRadius 枠の角の丸み
+ * @property {number} inner 枠の内側の矩形の一辺（iconSize − iconPad × 2）
+ * @property {number} bossPinX 右の端に置いたボスの中心の x
+ * @property {number} ellipsisW 「…」の幅
+ * @property {{ x: number, y: number }} enemyName 今の敵の名前の中心
+ * @property {number} enemyNameMaxWidth 今の敵の名前の最大の幅
+ * @property {{ x: number, y: number }} hint 「タップで開始」の中心
+ * @property {IconHorde} iconHorde アイコンの中の群れの敵の兵の並び（px）
+ */
+
+/**
+ * 始まりの場面の配置を作る。
+ * 群れの敵の体の大きさ・並びを枠の内側の矩形に合わせ（`iconHorde`）、絵の敵・親子の敵（`drawEnemyPortrait` が矩形に収める）と見た目の大きさをそろえる。
+ * @param {{ width: number, height: number }} screen 画面の大きさ
+ * @returns {Readonly<LineupIntroLayout>} 配置
+ */
+export function createLineupIntroLayout(screen) {
+  const inner = ICON_SIZE - ICON_PAD * 2;
+  return Object.freeze({
+    curtain: Object.freeze({ x: 0, y: 0, w: screen.width, h: screen.height }),
+    title: TITLE_CENTER,
+    headingAct: HEADING_ACT_CENTER,
+    headingStage: Object.freeze({ ...HEADING_STAGE_CENTER, scale: HEADING_STAGE_SCALE }),
+    headingDigits: Object.freeze({ ...HEADING_DIGITS_CENTER, scale: HEADING_DIGITS_SCALE }),
+    rowY: ROW_Y,
+    centerX: ROW_CENTER_X,
+    iconSize: ICON_SIZE,
+    pitch: ICON_PITCH,
+    iconPad: ICON_PAD,
+    iconRadius: ICON_RADIUS,
+    inner,
+    bossPinX: BOSS_PIN_X,
+    ellipsisW: ELLIPSIS_W,
+    enemyName: ENEMY_NAME_CENTER,
+    enemyNameMaxWidth: ENEMY_NAME_MAX_WIDTH,
+    hint: HINT_CENTER,
+    iconHorde: Object.freeze({
+      size: ICON_HORDE_RATIO.size * inner,
+      dx: ICON_HORDE_RATIO.dx.map((r) => r * inner),
+      dy: ICON_HORDE_RATIO.dy.map((r) => r * inner),
+    }),
+  });
+}
+
+/**
+ * アイコンの列の位置。
+ * @typedef {Object} LineupSpots
+ * @property {{ x: number, shown: boolean }[]} icons 添字ごとの中心の x と、見えるか
+ * @property {number[]} arrows 隣り合う2つがどちらも見えるときの、その間の「→」の x
+ * @property {number|null} ellipsisX 「…」の x（隠したアイコンがないときは null）
+ * @property {boolean} pinned 右の端（ボス）を `bossPinX` に置いたか
+ */
+
+/**
+ * アイコンの列の位置を求める（純粋。毎回新しいオブジェクト）。
+ * 右の端（添字 count − 1）は並びの約束でボス。自然な位置（`centerX + (i − centerIndex) × pitch`）が `bossPinX` より右にあれば
+ * 右の端を `bossPinX` に置き、そこへ重なるアイコン（右端が `bossPinX − iconSize/2 − ellipsisW` を超えるもの）を隠して「…」の位置を返す。
+ * 画面の左の外に全部出るアイコン（右端 < 0）も隠す。
+ * @param {Readonly<LineupIntroLayout>} layout 配置
+ * @param {number} count アイコンの数（0 以上）
+ * @param {number} centerIndex 中央に置く添字（小数可）
+ * @returns {LineupSpots} 列の位置
+ */
+export function lineupSpots(layout, count, centerIndex) {
+  const half = layout.iconSize / 2;
+  const last = count - 1;
+  const xs = [];
+  for (let i = 0; i < count; i += 1) {
+    xs.push(layout.centerX + (i - centerIndex) * layout.pitch);
+  }
+  const pinned = count > 0 && xs[last] > layout.bossPinX;
+  const limit = layout.bossPinX - half - layout.ellipsisW;
+  let hiddenByBoss = false;
+  const icons = xs.map((x, i) => {
+    if (pinned && i === last) return { x: layout.bossPinX, shown: true };
+    if (pinned && x + half > limit) {
+      hiddenByBoss = true;
+      return { x, shown: false };
+    }
+    return { x, shown: x + half >= 0 };
+  });
+  const arrows = [];
+  for (let i = 0; i + 1 < count; i += 1) {
+    if (icons[i].shown && icons[i + 1].shown) arrows.push((icons[i].x + icons[i + 1].x) / 2);
+  }
+  const ellipsisX = pinned && hiddenByBoss ? layout.bossPinX - half - layout.ellipsisW / 2 : null;
+  return { icons, arrows, ellipsisX, pinned };
+}
