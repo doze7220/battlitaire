@@ -62,7 +62,7 @@ export function hasStage(acts, stageNumber) {
 
 /**
  * 通しの番号から ACT の区切りを求める（毎回新しいオブジェクト）。
- * ACT の区切りはここだけで求める。画面・結果の画面は `Game.actPlace()` を読み、ルール層の並び・DEBUG・中断データはこのファイルの関数を呼ぶ。どこも ACT の区切りを数え直さない。
+ * ACT の区切りはここだけで求める。画面・結果の画面は `Game.actPlace()` を読み、ルール層の並び・DEBUG・中断データ・中断データから再開の場所を出すタイトルも、このファイルの関数を呼ぶ。どこも ACT の区切りを数え直さない。
  * @param {readonly Readonly<import('./config.js').ActSpec>[]} acts ACT の表
  * @param {number} stageNumber 通しのステージの番号（1 以上の整数）
  * @returns {ActPlace} ACT の区切り

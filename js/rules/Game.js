@@ -542,7 +542,7 @@ export class Game {
 
   /**
    * 今のステージの ACT の区切り（何 ACT の何ステージか・ボスか・最後の ACT か。乱数は呼ばず、状態も変えない。毎回新しいオブジェクト）。
-   * 画面・DEBUG・中断データ・結果の画面はこれを読み、ACT の区切りを数え直さない。
+   * 画面・結果の画面はこれを読み、ACT の区切りを数え直さない。ルール層の並び・DEBUG・中断データ・中断データから再開の場所を出すタイトルは `actPlaceOf` を呼ぶ。
    * @returns {import('./actPlace.js').ActPlace} ACT の区切り
    */
   actPlace() {

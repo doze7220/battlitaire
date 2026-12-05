@@ -10,6 +10,8 @@ import { playTitleBgm, stopTitleBgm } from './bgmCues.js';
 import { playStartSe } from './soundCues.js';
 import { drawDebugModeLayer } from './debugModeLayer.js';
 import { loadSuspend } from './suspendStore.js';
+import { RULES } from '../rules/config.js';
+import { actPlaceOf } from '../rules/actPlace.js';
 
 /**
  * @typedef {Object} TitleOptions TitleScene に渡すオプション
@@ -121,6 +123,7 @@ export class TitleScene extends Scene {
 
   /**
    * 「DEBUG MODE」のレイヤーを描き、タイトル画面を描く（状態は変えない）。
+   * 「再開」の下の ACT・STAGE は `actPlaceOf` で引き、ACT の区切りを数え直さない（中断データは `RULES` で確かめて読んだものなので同じ表で引く）。
    * @param {CanvasRenderingContext2D} ctx 描画先
    * @param {string} layer レイヤー名
    * @returns {void}
@@ -128,14 +131,16 @@ export class TitleScene extends Scene {
   draw(ctx, layer) {
     drawDebugModeLayer(ctx, layer);
     if (layer !== this.layer) return;
-    const resumePlace =
-      this.suspend === null
-        ? null
-        : {
-            stageNumber: this.suspend.stageNumber,
-            battleTurn: this.suspend.battleTurn,
-            choosing: this.suspend.stage === 'choosing',
-          };
+    let resumePlace = null;
+    if (this.suspend !== null) {
+      const place = actPlaceOf(RULES.acts, this.suspend.stageNumber);
+      resumePlace = {
+        act: place.act,
+        actStage: place.actStage,
+        battleTurn: this.suspend.battleTurn,
+        choosing: this.suspend.stage === 'choosing',
+      };
+    }
     drawTitle(ctx, this.layout, resumePlace);
   }
 }
