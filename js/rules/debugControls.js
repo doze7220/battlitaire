@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・持ち越した溜めの操作・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す）と問い合わせ。
+ * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・持ち越した溜めの操作・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す）と問い合わせ。
  * 段取り中だけ効き、行動の回数は使わない（ルール層）。
  */
 
@@ -10,6 +10,7 @@ import { ENEMY_SITUATIONS, enemySituationOf, partsWithTotal, zeroPart } from './
 import { intentWithMinions, hasMinions } from './enemySplit.js';
 import { carriesDefense } from './enemyStock.js';
 import { hasSiege, spawnSiegeEngine } from './enemySiege.js';
+import { stageNumberAt } from './actPlace.js';
 import { clearEliteOf } from './elites.js';
 import { upgradeIds, takeUpgrade, clearUpgrades, fixedUpgradeValue, isUpgradeCapped, takenUpgradeList } from './upgrades.js';
 
@@ -77,9 +78,25 @@ export function switchEnemy(game, typeId) {
 }
 
 /**
- * ステージの番号を今から delta だけ移し、そのステージのふつうの敵（HP 満タン・決まりの状態は初期値）にして予告を決める。
- * 段取り中で、delta が整数のときだけ。行き先は 1 以上（上の限りはない）で、今と同じなら何もしない。
+ * 通しの番号のステージへ入り、そのステージのふつうの敵（HP 満タン・決まりの状態は初期値）にして予告を決める共通の処理。
+ * 段取り中で、行き先が今の通しの番号と違うときだけ。行き先は呼ぶ側が `actPlace.js` の答えで決める（区切りを数え直さない）。
  * 通しのターンの番号・城・盤面・ゲージ・行動の回数・結果の集計は触らない（戦闘の記録は `spawnEnemy` で新しくなる）。戦闘のターンの番号は 1 に戻る。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @param {number} target 行き先の通しの番号（ACT の表の中）
+ * @returns {boolean} 移したら true
+ */
+function enterStageFor(game, target) {
+  if (!isPlanning(game)) return false;
+  if (target === game.stageNumber) return false;
+  game.enterStage(target);
+  game.planIntent();
+  return true;
+}
+
+/**
+ * ステージの番号を今から delta だけ、今の ACT の中で移す。
+ * 行き先は今の ACT のステージ1（`firstStage`）〜ボスのステージ（`bossStage`）に収める（ACT はまたがない）。
+ * 段取り中で、delta が整数で、行き先が今と違うときだけ。触らない状態は `enterStageFor` と同じ。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {number} delta 移る数（整数。負なら戻る）
  * @returns {boolean} 移したら true
@@ -87,11 +104,37 @@ export function switchEnemy(game, typeId) {
 export function moveStage(game, delta) {
   if (!isPlanning(game)) return false;
   if (!Number.isInteger(delta)) return false;
-  const target = Math.max(1, game.stageNumber + delta);
-  if (target === game.stageNumber) return false;
-  game.enterStage(target);
-  game.planIntent();
-  return true;
+  const place = game.actPlace();
+  const target = Math.min(place.bossStage, Math.max(place.firstStage, game.stageNumber + delta));
+  return enterStageFor(game, target);
+}
+
+/**
+ * ACT を今から delta だけ移し、その ACT のステージ1へ入る。
+ * 行き先の ACT の行の番号は今の ACT の行の番号 + delta を表の範囲（0 〜 最後の行）に収める。ACT が変わらないとき（端で止まったとき）は何もしない。
+ * 段取り中で、delta が整数のときだけ。行き先の通しの番号は `stageNumberAt` で求める。触らない状態は `enterStageFor` と同じ。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @param {number} delta 移る ACT の数（整数。負なら戻る）
+ * @returns {boolean} 移したら true
+ */
+export function moveAct(game, delta) {
+  if (!isPlanning(game)) return false;
+  if (!Number.isInteger(delta)) return false;
+  const { acts } = game.config;
+  const actIndex = game.actPlace().actIndex;
+  const targetIndex = Math.min(acts.length - 1, Math.max(0, actIndex + delta));
+  if (targetIndex === actIndex) return false;
+  return enterStageFor(game, stageNumberAt(acts, targetIndex, 1));
+}
+
+/**
+ * 今の ACT のボスのステージ（`bossStage`）へ入る。段取り中で、今がボスのステージでないときだけ。触らない状態は `enterStageFor` と同じ。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @returns {boolean} 移したら true
+ */
+export function moveToBoss(game) {
+  if (!isPlanning(game)) return false;
+  return enterStageFor(game, game.actPlace().bossStage);
 }
 
 /**

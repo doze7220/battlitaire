@@ -158,11 +158,11 @@ export function ruleGroups(config) {
 /**
  * 項目の種類と名前を答える。
  * @param {string} id 項目の識別子
- * @returns {{ kind: string, name: string, unit: number|null }|null} `unit` は1体のポイントの刻み（量の項目以外は null）。知らない id は null
+ * @returns {{ kind: string, name: string, unit: number|null, act: number|null }|null} `unit` は1体のポイントの刻み（量の項目以外は null）。`act` は ACT の番号（画面の ACT N の N。ACT ごとの項目だけ。ほかは null）。知らない id は null
  */
 export function ruleItemInfo(id) {
   const it = ruleItemById(id);
-  return it ? { kind: it.kind, name: it.name, unit: it.unit } : null;
+  return it ? { kind: it.kind, name: it.name, unit: it.unit, act: it.act } : null;
 }
 
 /**

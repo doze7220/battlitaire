@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブの文字を凍結した定数で持ち、ステージを移るボタン・次の行動の選択肢・HP・FPS・
+ * 責務: DEBUG タブの文字を凍結した定数で持ち、ステージの表示・ACT とステージを移るボタン・次の行動の選択肢・HP・FPS・
  * 強化のボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
  */
 
@@ -8,7 +8,7 @@
  * @type {Readonly<{
  *   tab: string, troopsHeading: string, troopsLocked: string,
  *   troops: Readonly<{ attack: string, defense: string, heal: string }>,
- *   stage: string, enemy: string, intent: string, noChoice: string, battleTurn: string,
+ *   stage: string, actPrev: string, actNext: string, toBoss: string, enemy: string, intent: string, noChoice: string, battleTurn: string,
  *   castleHp: string, enemyHp: string, hpToOne: string, hpToFull: string,
  *   childToZero: string, parentToZero: string, minionClear: string, stockClear: string,
  *   siegeSpawn: string, siegeFire: string, siegeHpOne: string,
@@ -23,6 +23,9 @@ export const DEBUG_TEXT = Object.freeze({
   troopsLocked: '兵が動いている間は変えられません',
   troops: Object.freeze({ attack: '攻撃の兵', defense: '防御の兵', heal: '修理の兵' }),
   stage: 'ステージ',
+  actPrev: 'ACT −1',
+  actNext: 'ACT +1',
+  toBoss: 'ボスへ',
   enemy: '敵',
   intent: '敵の次の行動',
   noChoice: '－',
@@ -205,10 +208,12 @@ export const RULE_TIMING_TEXT = Object.freeze({
  * 項目名と効く時期を「項目名（時期）」の文字にする。
  * @param {string} name 項目名の識別子
  * @param {string} timing 効く時期の識別子
- * @returns {string} 例「最大 HP（すぐ）」。表にない名前・時期は識別子そのもの
+ * @param {number|null} [act] ACT の番号（ACT ごとの項目だけ。あれば頭に「ACT{n} 」を付ける。既定 null）
+ * @returns {string} 例「最大 HP（すぐ）」「ACT2 ★3 の上がる量（次のステージから）」。表にない名前・時期は識別子そのもの
  */
-export function ruleItemText(name, timing) {
-  return `${RULE_ITEM_TEXT[name] ?? name}（${RULE_TIMING_TEXT[timing] ?? timing}）`;
+export function ruleItemText(name, timing, act = null) {
+  const prefix = act === null ? '' : `ACT${act} `;
+  return `${prefix}${RULE_ITEM_TEXT[name] ?? name}（${RULE_TIMING_TEXT[timing] ?? timing}）`;
 }
 
 /**
@@ -286,6 +291,15 @@ export function intentChoiceText(id) {
  */
 export function hpText(hp, maxHp) {
   return `${hp} / ${maxHp}`;
+}
+
+/**
+ * ステージの表示を文字にする。
+ * @param {{ act: number, actStage: number, stageNumber: number }} place 今の ACT の番号・ACT の中のステージの番号・通しの番号
+ * @returns {string} 例「ACT 2 / STAGE 1（通し 11）」
+ */
+export function debugStageText({ act, actStage, stageNumber }) {
+  return `ACT ${act} / STAGE ${actStage}（通し ${stageNumber}）`;
 }
 
 /**

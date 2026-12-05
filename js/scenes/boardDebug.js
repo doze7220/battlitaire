@@ -7,6 +7,8 @@ import {
   enemyChoices,
   switchEnemy,
   moveStage,
+  moveAct,
+  moveToBoss,
   intentChoiceIdsOf,
   intentChoiceSlotCount,
   currentIntentChoice,
@@ -91,7 +93,7 @@ export class BoardDebug {
   /**
    * ルールの値の項目の種類と名前。
    * @param {string} id 項目の識別子
-   * @returns {{ kind: string, name: string, unit: number|null }|null} 値の種類・項目の名前の識別子・1体のポイントの刻み（量の項目以外は null）。知らない識別子は null
+   * @returns {{ kind: string, name: string, unit: number|null, act: number|null }|null} 値の種類・項目の名前の識別子・1体のポイントの刻み（量の項目以外は null）・ACT の番号（ACT ごとの項目だけ。ほかは null）。知らない識別子は null
    */
   ruleItemInfo(id) {
     return ruleItemInfo(id);
@@ -165,17 +167,18 @@ export class BoardDebug {
   }
 
   /**
-   * 今のステージの番号。
-   * @returns {number} ステージの番号（1 から）
+   * 今のステージの場所（ルール層の `game.actPlace()` を読み、通しの番号を添えるだけ。数え直さず、状態は変えない）。
+   * @returns {{ act: number, actStage: number, stageNumber: number }} ACT の番号（1 から）・ACT の中のステージの番号（1 から）・通しの番号
    */
-  stageNumber() {
-    return this.game.stageNumber;
+  stagePlace() {
+    const { act, actStage } = this.game.actPlace();
+    return { act, actStage, stageNumber: this.game.stageNumber };
   }
 
   /**
    * 先の並びの一覧の1行（ルール層を呼ぶだけ。状態は変えない）。
    * @param {number} offset 今のステージからの先の数（0 が今のステージ）
-   * @returns {import('../rules/debugLineup.js').LineupRow} 1行の中身
+   * @returns {import('../rules/debugLineup.js').LineupRow|null} 1行の中身。通しの最後より先（ACT の表の外）の行は null
    */
   stageLineupRow(offset) {
     return stageLineupRow(this.game, offset);
@@ -257,14 +260,36 @@ export class BoardDebug {
   }
 
   /**
-   * ステージを移る。移ったら、魅了の演出を止め（敵の入れ替えと同じ）、ステージの始まりを出さずに戦闘の曲を流し、石像がなくなっていれば（`game.stoneTroops()` が null）陣地の石像の絵を消す（敵の入れ替えと同じ）。
-   * @param {number} delta 移る数（負なら戻る。1 より前には戻れない）
+   * ステージ・ACT を移った後の処理の共通の下請け。魅了の演出を止め（`charmShow.stop`）、ステージの始まりを出さずに戦闘の曲を流し、石像がなくなっていれば（`game.stoneTroops()` が null）陣地の石像の絵を消す（敵の入れ替えと同じ）。
+   * @returns {void}
    */
-  moveStage(delta) {
-    if (!moveStage(this.game, delta)) return;
+  afterMoved() {
     this.charmShow.stop();
     this.flow.enterSwitchedEnemy(this.game);
     if (this.game.stoneTroops() === null) this.releaseShow.dropStones();
+  }
+
+  /**
+   * ステージを今の ACT の中で移す。移ったら `afterMoved` で見た目を合わせる。
+   * @param {number} delta 移る数（負なら戻る。今の ACT のステージ1より前・ボスより先へは動かない）
+   */
+  moveStage(delta) {
+    if (moveStage(this.game, delta)) this.afterMoved();
+  }
+
+  /**
+   * ACT を移す（行き先の ACT のステージ1へ。端の ACT で動かないときは何もしない）。移ったら `afterMoved` で見た目を合わせる。
+   * @param {number} delta 移る ACT の数（負なら戻る）
+   */
+  moveAct(delta) {
+    if (moveAct(this.game, delta)) this.afterMoved();
+  }
+
+  /**
+   * 今の ACT のボスのステージへ移る（もうボスのステージなら何もしない）。移ったら `afterMoved` で見た目を合わせる。
+   */
+  moveToBoss() {
+    if (moveToBoss(this.game)) this.afterMoved();
   }
 
   /**

@@ -1,11 +1,11 @@
 /**
  * 責務: DEBUG タブ（MenuTab）を作り、領域の部品を盤面のデバッグの口（BoardDebug）と FPS の表示につなぐ。
- * ステージのボタンの下に先の並びの一覧、強化の段・FPS の下に焼き付けで描くかのチェックボックス（troopBakes.js の設定）とルールの値の並びを足す。ルール層は import しない。
+ * ステージの表示（ACT N / STAGE M）の下に ACT のボタンの段とステージのボタン、その下に先の並びの一覧、強化の段・FPS の下に焼き付けで描くかのチェックボックス（troopBakes.js の設定）とルールの値の並びを足す。ルール層は import しない。
  */
 import { Engine } from 'oz';
 import { addRuleSliders } from './debugRuleSliders.js';
 import { createDebugLayout, DEBUG_FPS_POSITION } from '../view/debugLayout.js';
-import { DEBUG_TEXT, lineupRowText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText } from '../view/debugText.js';
+import { DEBUG_TEXT, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText } from '../view/debugText.js';
 import { upgradeTextOf } from '../view/upgradeText.js';
 import { troopBakesEnabled, setTroopBakesEnabled } from '../view/troopBakes.js';
 
@@ -34,10 +34,16 @@ export const TURN_SLIDER = Object.freeze({ min: 1, max: 40, step: 1 });
 export const HP_LOW = 1;
 
 /**
- * ステージを移るボタンの移る数（`createDebugLayout` の `stageButtons` の順）。DEBUG タブのボタンで、ルールの値ではない。
+ * ステージを移るボタンの移る数（`createDebugLayout` の `stageButtons` の順。今の ACT の中で動く）。DEBUG タブのボタンで、ルールの値ではない。
  * @type {readonly number[]}
  */
 const STAGE_STEPS = Object.freeze([-5, -1, 1, 5]);
+
+/**
+ * ACT を移るボタンの移る数（`createDebugLayout` の `actButtons` の先頭から順。その次の1つは「ボスへ」）。DEBUG タブのボタンで、ルールの値ではない。
+ * @type {readonly number[]}
+ */
+const ACT_STEPS = Object.freeze([-1, 1]);
 
 /**
  * 「子・亡者 +5」ボタン1回で足す子の数。DEBUG タブのボタンで、ルールの値ではない。試遊で決め直す値。
@@ -87,6 +93,7 @@ function addHpControls(area, { value, buttons, label, target, setHp }) {
 /**
  * DEBUG タブの中身を足す。FPS の下に「焼き付けで描く」のチェックボックス（troopBakes.js の設定につなぐ）、
  * 最後にルールの値の並び（debugRuleSliders.js）を足す。
+ * ステージの表示は `debugStageText(debug.stagePlace())`、ACT のボタンの段は「ACT −1」「ACT +1」「ボスへ」で、ステージのボタンは今の ACT の中で動く。
  * 兵の数の見出しは、兵が動いている間は変えられないと知らせる文字になる。先の並びの一覧の1行は `lineupRowText(debug.stageLineupRow(i))` の文字で、描くたびに読むだけ。
  * 敵の選択肢の列は、敵の数に応じた段ごとに足す。強化の「{名前} を取る（今 N 回）」は強化の一覧から組み立てる（種類を足しても書き足さない）。
  * `Engine.fpsVisible`・`Engine.fpsPosition` への代入は FPS のチェックボックスの `write` の中だけ（ほかに `js/main.js` が起動の直後に `fpsVisible` を消す）。
@@ -119,8 +126,20 @@ function buildDebugTab(debug, tab, close) {
   area.addValue({
     ...layout.stageLabel,
     label: DEBUG_TEXT.stage,
-    read: () => debug.stageNumber(),
-    format: (n) => String(n),
+    read: () => debug.stagePlace(),
+    format: debugStageText,
+  });
+  ACT_STEPS.forEach((delta, i) => {
+    area.addButton({
+      ...layout.actButtons[i],
+      label: delta < 0 ? DEBUG_TEXT.actPrev : DEBUG_TEXT.actNext,
+      onPress: () => debug.moveAct(delta),
+    });
+  });
+  area.addButton({
+    ...layout.actButtons[ACT_STEPS.length],
+    label: DEBUG_TEXT.toBoss,
+    onPress: () => debug.moveToBoss(),
   });
   STAGE_STEPS.forEach((delta, i) => {
     area.addButton({

@@ -80,7 +80,7 @@ function addRuleSlider(area, debug, id, rect) {
   const range = unitRange(base, info.unit);
   const spec = {
     ...rect,
-    label: () => ruleItemText(info.name, debug.ruleTiming(id)),
+    label: () => ruleItemText(info.name, debug.ruleTiming(id), info.act),
     min: range.min,
     max: range.max,
     step: range.step,

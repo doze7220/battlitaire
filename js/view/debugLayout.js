@@ -27,6 +27,8 @@ const AREA = Object.freeze({ ...MENU_LAYOUT.creditArea });
 const ROW_W = AREA.width - SCROLL_BAND;
 /** 横に2つ並べるボタンの1つの幅。 @type {number} */
 const HALF_W = (ROW_W - BUTTON_GAP) / 2;
+/** 横に3つ並べるボタンの1つの幅。 @type {number} */
+const THIRD_W = (ROW_W - BUTTON_GAP * 2) / 3;
 /** 横に4つ並べるボタンの1つの幅。 @type {number} */
 const QUARTER_W = (ROW_W - BUTTON_GAP * 3) / 4;
 /** 強化の「取る」ボタンを横に並べる数（1 なら 1段に1つ。「ハンマーの精鋭の能力 を取る（今 0 回）」が 2列では縮みすぎるため）。試遊で決め直す値。 @type {number} */
@@ -56,8 +58,10 @@ const DEFENSE_Y = ATTACK_Y + SLIDER_H + GAP;
 const HEAL_Y = DEFENSE_Y + SLIDER_H + GAP;
 /** ステージの表示の y。 */
 const STAGE_LABEL_Y = HEAL_Y + SLIDER_H + GAP;
-/** ステージを移るボタンの y（表示のすぐ下）。 */
-const STAGE_BUTTONS_Y = STAGE_LABEL_Y + LABEL_H;
+/** ACT のボタン（ACT −1・ACT +1・ボスへ）の y（ステージの表示のすぐ下）。 */
+const ACT_BUTTONS_Y = STAGE_LABEL_Y + LABEL_H;
+/** ステージを移るボタンの y（ACT のボタンの段の下）。 */
+const STAGE_BUTTONS_Y = ACT_BUTTONS_Y + BUTTON_H + GAP;
 /** 先の並びの一覧の行の数。試遊で決め直す値。 @type {number} */
 const LINEUP_ROWS = 20;
 /** 先の並びの一覧の1行の高さ（行の間は空けない）。試遊で決め直す値。 @type {number} */
@@ -83,6 +87,7 @@ const ENEMY_COLS = 2;
  * `enemyMinionButtons`（子スライム +5・子スライムを 0 にする。半分の幅2つ）はその下、
  * `enemyStockButtons`（溜め +5・溜めを 0 にする。半分の幅2つ）はさらにその下、
  * `enemySiegeButtons`（兵器を出す・このターン発動にする＝1段目の半分の幅2つ、兵器の HP を 1 にする＝2段目の左の半分）はその下で、強化以降は5段ぶん下がる。
+ * `actButtons`（ACT −1・ACT +1・ボスへ。3等分の幅）はステージの表示のすぐ下で、`stageButtons`（ACT の中でステージを移る4つ）はその下。
  * `lineupLabel`・`lineupRows`（`LINEUP_ROWS` 行・行の間は空けない・全幅）はステージを移るボタンの下の先の並びの一覧で、
  * 敵の見出し以降はその分だけ下がる。
  * `ruleTop` はルールの値の並びの始まりの y。強化の段は FPS のチェックボックスの上。
@@ -90,7 +95,7 @@ const ENEMY_COLS = 2;
  *   area: Readonly<{ x: number, y: number, width: number, height: number }>,
  *   troopNote: object,
  *   troopSliders: Readonly<{ attack: object, defense: object, heal: object }>,
- *   stageLabel: object, stageButtons: ReadonlyArray<object>,
+ *   stageLabel: object, actButtons: ReadonlyArray<object>, stageButtons: ReadonlyArray<object>,
  *   lineupLabel: object, lineupRows: ReadonlyArray<object>,
  *   enemyLabel: object,
  *   enemyRows: ReadonlyArray<Readonly<{ rect: object, from: number, to: number }>>,
@@ -184,6 +189,9 @@ export function createDebugLayout(enemyCount, upgradeCount) {
       heal: rect(HEAL_Y, SLIDER_H),
     }),
     stageLabel: rect(STAGE_LABEL_Y, LABEL_H),
+    actButtons: Object.freeze(
+      [0, 1, 2].map((i) => rect(ACT_BUTTONS_Y, BUTTON_H, i * (THIRD_W + BUTTON_GAP), THIRD_W)),
+    ),
     stageButtons: Object.freeze(
       [0, 1, 2, 3].map((i) => rect(STAGE_BUTTONS_Y, BUTTON_H, i * (QUARTER_W + BUTTON_GAP), QUARTER_W)),
     ),
