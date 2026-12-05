@@ -14,6 +14,9 @@
  */
 
 import background from 'assets/sprites/background.js';
+import backgroundAft from 'assets/sprites/background_aft.js';
+import backgroundEvg from 'assets/sprites/background_evg.js';
+import backgroundNgt from 'assets/sprites/background_ngt.js';
 import unitCastle from 'assets/sprites/unit_castle.js';
 import unitGiant from 'assets/sprites/unit_giant.js';
 import unitGolem from 'assets/sprites/unit_golem.js';
@@ -84,13 +87,16 @@ import intentBreath from 'assets/sprites/intent_breath.js';
 
 /**
  * スプライトの識別子（呼ぶ側はこの定数で絵を指す）。
- * `background` は戦闘の段の背景、`sword`・`shield`・`hammer`・`gold` はスートの絵（カードの真ん中・兵の持ち物・ゲージ）、`fire` はブレスの炎・燃える札の炎、`hit` はヒットマーク。
+ * `background` は戦闘の段の背景、`backgroundAft`・`backgroundEvg`・`backgroundNgt` は ACT ごとの戦闘の段の背景（昼・夕方・夜）、`sword`・`shield`・`hammer`・`gold` はスートの絵（カードの真ん中・兵の持ち物・ゲージ）、`fire` はブレスの炎・燃える札の炎、`hit` はヒットマーク。
  * `soldier` は自軍の兵の体。
  * `cardFront*` はスートごとのカードの表の枠（4つ）、`cardBack` はカードの裏。カードの表の枠・裏は手で書いた仮のスプライト（`source` を持ち、OZ Vector Editor の「開く」で開ける）。
- * @type {Readonly<{background: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, basilisk: string, hydra: string, hydraHead: string, siren: string, firedrake: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, soldier: string, invader: string, catapult: string, goblin: string, ogre: string, skeleton: string, wolf: string, boar: string, uribo: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardBack: string}>}
+ * @type {Readonly<{background: string, backgroundAft: string, backgroundEvg: string, backgroundNgt: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, basilisk: string, hydra: string, hydraHead: string, siren: string, firedrake: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, soldier: string, invader: string, catapult: string, goblin: string, ogre: string, skeleton: string, wolf: string, boar: string, uribo: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardBack: string}>}
  */
 export const SPRITE_IDS = Object.freeze({
   background: 'background',
+  backgroundAft: 'backgroundAft',
+  backgroundEvg: 'backgroundEvg',
+  backgroundNgt: 'backgroundNgt',
   castle: 'castle',
   giant: 'giant',
   golem: 'golem',
@@ -161,6 +167,9 @@ const CARD_ART_RANGE = Object.freeze({ minX: -50, maxX: 50, minY: -70, maxY: 70 
  */
 const SPRITE_TABLE = Object.freeze({
   [SPRITE_IDS.background]: Object.freeze({ sprite: background, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
+  [SPRITE_IDS.backgroundAft]: Object.freeze({ sprite: backgroundAft, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
+  [SPRITE_IDS.backgroundEvg]: Object.freeze({ sprite: backgroundEvg, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
+  [SPRITE_IDS.backgroundNgt]: Object.freeze({ sprite: backgroundNgt, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
   [SPRITE_IDS.castle]: Object.freeze({ sprite: unitCastle, minX: -72, maxX: 73, minY: -192, maxY: 110 }),
   [SPRITE_IDS.giant]: Object.freeze({ sprite: unitGiant, minX: -113, maxX: 160, minY: -153, maxY: 243 }),
   [SPRITE_IDS.golem]: Object.freeze({ sprite: unitGolem, minX: -113, maxX: 160, minY: -153, maxY: 243 }),
