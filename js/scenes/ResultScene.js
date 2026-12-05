@@ -22,7 +22,7 @@ import { drawResultScreen } from '../view/resultView.js';
  * @property {() => Scene} title タイトルの画面のシーンを作る関数（「タイトルへ」）
  */
 
-/** 負けた後の結果の画面（盤面・攻防の演出のシーンの上に積む）。中身と2つのボタンを描き、ボタンで新しい盤面かタイトルへ切り替える */
+/** 決着（負け・クリア）の後の結果の画面（盤面・攻防の演出のシーンの上に積む）。中身と2つのボタンを描き、ボタンで新しい盤面かタイトルへ切り替える */
 export class ResultScene extends Scene {
   /**
    * @param {ResultOptions} options オプション
@@ -54,18 +54,25 @@ export class ResultScene extends Scene {
   }
 
   /**
-   * ゲームを1回だけ読んで（決着 game.outcome・結果の記録・取った強化・負けた敵）中身を組み立て、配置と並べ方を作る（毎フレーム読み直さない）。
-   * 決着はルール層の値（'lose'|null）をそのまま resultModel へ渡す（resultModel も 'lose'|null を受け付ける。負けて開く画面なので通常は 'lose'）。
+   * ゲームを1回だけ読んで（決着 game.outcome・結果の記録・取った強化・最後の敵と game.actPlace() の場所）中身を組み立て、配置と並べ方を作る（毎フレーム読み直さない）。
+   * 決着はルール層の値（'lose'|'clear'）をそのまま resultModel へ渡す（決着してから開く画面なので null にはならない）。場所は数え直さず actPlace() の値を渡す。
    * @returns {void}
    */
   init() {
     const game = this.game;
+    const place = game.actPlace();
     const model = resultModel({
       outcome: game.outcome,
       stats: game.gameStats(),
       upgradeRows: game.takenUpgradeRows(),
       anyTaken: takenUpgradeList(game.config, game.upgrades).length > 0,
-      lostEnemy: { typeId: game.enemy.typeId, name: game.enemy.name, stageNumber: game.stageNumber },
+      lostEnemy: {
+        typeId: game.enemy.typeId,
+        name: game.enemy.name,
+        stageNumber: game.stageNumber,
+        act: place.act,
+        actStage: place.actStage,
+      },
       bests: this.bests,
     });
     this.layout = createResultLayout(this.screen);

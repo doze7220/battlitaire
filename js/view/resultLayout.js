@@ -52,6 +52,10 @@ const LOST_FIGURE_W = 120;
 const LOST_FIGURE_H = 100;
 /** 負けた敵の絵と名前の間。 */
 const LOST_TEXT_GAP = 16;
+/** 負けた敵の名前の中心の、部品の中心からのずれ（上へ。部品の高さ `LOST_H` の中に収める）。 */
+const LOST_NAME_DY = -18;
+/** 負けた場所の文字の中心の、部品の中心からのずれ（下へ。部品の高さ `LOST_H` の中に収める）。 */
+const LOST_PLACE_DY = 22;
 
 /**
  * 倒した敵の絵の群れの並び（体の大きさと、矩形の下端の中央からのずれ）。
@@ -99,7 +103,10 @@ export const LOST_HORDE = Object.freeze({
  * @property {number} w 幅
  * @property {number} h 高さ
  * @property {string} [text] 文字（`outcome`・`line`。`lost` は名前と Lv）
- * @property {string} [key] 文字の表を引く名前（`heading`・`line` で `text` を持たないとき）
+ * @property {string} [key] 文字の表を引く名前（`heading`・`line` で `text` を持たないとき）。`outcome` では決着の識別子（色を引く鍵）
+ * @property {string} [place] 負けた場所の文字（`lost`）
+ * @property {number} [nameDy] 名前の中心の、部品の中心からのずれ（`lost`）
+ * @property {number} [placeDy] 場所の文字の中心の、部品の中心からのずれ（`lost`）
  * @property {string} [label] 項目名（`row`）
  * @property {string} [value] 値（`row`）
  * @property {boolean} [isNew] 項目名の右に NEW を出すか（`row`）
@@ -212,7 +219,7 @@ export function placeResultPieces(model, layout) {
    */
   const row = (label, value, isNew) => add({ type: 'row', label, value, isNew, h: ROW_H });
 
-  add({ type: 'outcome', text: model.outcome, h: OUTCOME_H });
+  add({ type: 'outcome', key: model.outcomeId, text: model.outcome, h: OUTCOME_H });
   const cellW = w / 2;
   add({
     type: 'headline',
@@ -245,17 +252,22 @@ export function placeResultPieces(model, layout) {
     add({ type: 'portraits', items, h: rows * PORTRAIT_SIZE + (rows - 1) * PORTRAIT_GAP });
   }
 
-  heading('lost');
-  const textX = x + LOST_FIGURE_W + LOST_TEXT_GAP;
-  add({
-    type: 'lost',
-    typeId: model.lost.typeId,
-    text: model.lost.text,
-    rect: { x, y: y + (LOST_H - LOST_FIGURE_H) / 2, w: LOST_FIGURE_W, h: LOST_FIGURE_H },
-    textX,
-    textW: x + w - textX,
-    h: LOST_H,
-  });
+  if (model.lost !== null) {
+    heading('lost');
+    const textX = x + LOST_FIGURE_W + LOST_TEXT_GAP;
+    add({
+      type: 'lost',
+      typeId: model.lost.typeId,
+      text: model.lost.text,
+      place: model.lost.place,
+      rect: { x, y: y + (LOST_H - LOST_FIGURE_H) / 2, w: LOST_FIGURE_W, h: LOST_FIGURE_H },
+      textX,
+      textW: x + w - textX,
+      nameDy: LOST_NAME_DY,
+      placeDy: LOST_PLACE_DY,
+      h: LOST_H,
+    });
+  }
 
   heading('upgrades');
   for (const text of model.upgradeLines) add({ type: 'line', text, h: LINE_H });

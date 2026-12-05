@@ -20,6 +20,8 @@ const PANEL_LINE_WIDTH = 4;
 const PANEL_RADIUS = 24;
 /** 負けの文字の色。 */
 const LOSE_COLOR = '#ff7a7a';
+/** 負けた場所の文字のフォント（名前より小さい）。 */
+const LOST_PLACE_FONT = '26px sans-serif';
 
 /** 結果の画面の見出しの下線の色。 */
 const SCREEN_LINE_COLOR = '#4a5568';
@@ -95,14 +97,20 @@ const BUTTON_FONT = 'bold 34px sans-serif';
  */
 
 /**
- * 「負け」の部品を描く。
+ * 決着の識別子 → 決着の文字の色の表（表にない決着は `LOSE_COLOR`）。
+ * @type {Readonly<Record<string, string>>}
+ */
+const OUTCOME_COLORS = Object.freeze({ lose: LOSE_COLOR, clear: GOLD_COLOR });
+
+/**
+ * 決着（負け・クリア）の部品を描く。色は `piece.key`（決着の識別子）で表から引く。
  * @type {PieceDrawer}
  */
 function drawOutcomePiece(ctx, piece, top) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = SCREEN_OUTCOME_FONT;
-  ctx.fillStyle = LOSE_COLOR;
+  ctx.fillStyle = OUTCOME_COLORS[piece.key] ?? LOSE_COLOR;
   ctx.fillText(piece.text, piece.x + piece.w / 2, top + piece.h / 2, piece.w);
 }
 
@@ -174,7 +182,7 @@ function drawPortraitsPiece(ctx, piece, top, battleLayout) {
 }
 
 /**
- * 負けた敵の部品（絵を赤い枠で囲み、右に名前と Lv）を描く。
+ * 負けた敵の部品（絵を赤い枠で囲み、右に名前と Lv、その下に負けた場所）を描く。
  * @type {PieceDrawer}
  */
 function drawLostPiece(ctx, piece, top, battleLayout) {
@@ -187,7 +195,10 @@ function drawLostPiece(ctx, piece, top, battleLayout) {
   ctx.textBaseline = 'middle';
   ctx.font = LOST_TEXT_FONT;
   ctx.fillStyle = TEXT_COLOR;
-  ctx.fillText(piece.text, piece.textX, top + piece.h / 2, piece.textW);
+  ctx.fillText(piece.text, piece.textX, top + piece.h / 2 + piece.nameDy, piece.textW);
+  ctx.font = LOST_PLACE_FONT;
+  ctx.fillStyle = HEADING_COLOR;
+  ctx.fillText(piece.place, piece.textX, top + piece.h / 2 + piece.placeDy, piece.textW);
 }
 
 /**
