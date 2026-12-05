@@ -5,6 +5,7 @@
 /**
  * 足すときに書き足す所（スプライト）:
  * - `assets/sprites/` に置き、`js/view/spriteView.js` で import し、`js/view/spriteView.js` の `SPRITE_IDS` と `SPRITE_TABLE`（絵の範囲）に1行。
+ * - 戦闘の段の背景の絵を足す・差し替えるときは、上の1行に加えて `js/looks/battleStageLooks.js` の `backdrops` に1行（どの ACT で使うかは行の順）。背景の絵はどれも同じ範囲（今は x −360〜360・y −260〜100）で描く（城の位置の倍率を背景に共通の範囲から求めるため。違うと `js/view/actBackdrop.js` の `backdropFitScale` が Error）。
  * - スプライトは、向きを変えるために回さず、描いた向きのまま描く（兵の揺れ（`drawTroopFigure` の `tilt`）と、絵の敵のための動き・待機の伸び縮み・スライムの体の大きさ（HP の割合）とへこみ（`enemyView.js` の `applyFootPose`）で、足元を軸に少し傾け・縮めるのはよい。首の落ちる傾き・生える大きさ（`headView.js`）も例外）。
  * - 絵の敵の絵は左（城の方）を向いて描く。群れの敵は兵1体の絵を群れで並べて描く。
  * - 基準点（原点）は絵の足元ではなく体の中ほどにあり、地面に立たせるときは絵の範囲の下端（`maxY`）を足元にそろえる。
@@ -13,7 +14,6 @@
  * - `assets/sprites/` にあるが、まだゲームで使っていない（ここで import していない）もの: `unit_goblin_attack.js`・`unit_goblin_defence.js`・`unit_solder_hammer.js`・`unit_solder_shield.js`・`unit_solder_sword.js`（構えの絵）。
  */
 
-import background from 'assets/sprites/background.js';
 import backgroundAft from 'assets/sprites/background_aft.js';
 import backgroundEvg from 'assets/sprites/background_evg.js';
 import backgroundNgt from 'assets/sprites/background_ngt.js';
@@ -87,13 +87,12 @@ import intentBreath from 'assets/sprites/intent_breath.js';
 
 /**
  * スプライトの識別子（呼ぶ側はこの定数で絵を指す）。
- * `background` は戦闘の段の背景、`backgroundAft`・`backgroundEvg`・`backgroundNgt` は ACT ごとの戦闘の段の背景（昼・夕方・夜）、`sword`・`shield`・`hammer`・`gold` はスートの絵（カードの真ん中・兵の持ち物・ゲージ）、`fire` はブレスの炎・燃える札の炎、`hit` はヒットマーク。
+ * `backgroundAft`・`backgroundEvg`・`backgroundNgt` は ACT ごとの戦闘の段の背景（昼・夕方・夜）、`sword`・`shield`・`hammer`・`gold` はスートの絵（カードの真ん中・兵の持ち物・ゲージ）、`fire` はブレスの炎・燃える札の炎、`hit` はヒットマーク。
  * `soldier` は自軍の兵の体。
  * `cardFront*` はスートごとのカードの表の枠（4つ）、`cardBack` はカードの裏。カードの表の枠・裏は手で書いた仮のスプライト（`source` を持ち、OZ Vector Editor の「開く」で開ける）。
- * @type {Readonly<{background: string, backgroundAft: string, backgroundEvg: string, backgroundNgt: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, basilisk: string, hydra: string, hydraHead: string, siren: string, firedrake: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, soldier: string, invader: string, catapult: string, goblin: string, ogre: string, skeleton: string, wolf: string, boar: string, uribo: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardBack: string}>}
+ * @type {Readonly<{backgroundAft: string, backgroundEvg: string, backgroundNgt: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, basilisk: string, hydra: string, hydraHead: string, siren: string, firedrake: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, soldier: string, invader: string, catapult: string, goblin: string, ogre: string, skeleton: string, wolf: string, boar: string, uribo: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardBack: string}>}
  */
 export const SPRITE_IDS = Object.freeze({
-  background: 'background',
   backgroundAft: 'backgroundAft',
   backgroundEvg: 'backgroundEvg',
   backgroundNgt: 'backgroundNgt',
@@ -166,7 +165,6 @@ const CARD_ART_RANGE = Object.freeze({ minX: -50, maxX: 50, minY: -70, maxY: 70 
  * @type {Readonly<Record<string, Readonly<SpriteEntry>>>}
  */
 const SPRITE_TABLE = Object.freeze({
-  [SPRITE_IDS.background]: Object.freeze({ sprite: background, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
   [SPRITE_IDS.backgroundAft]: Object.freeze({ sprite: backgroundAft, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
   [SPRITE_IDS.backgroundEvg]: Object.freeze({ sprite: backgroundEvg, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
   [SPRITE_IDS.backgroundNgt]: Object.freeze({ sprite: backgroundNgt, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
