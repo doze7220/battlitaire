@@ -74,7 +74,7 @@ export function drawTitle(ctx, titleLayout, resumePlace) {
     ctx.fillText(TITLE_TEXT.resume, r.x + r.w / 2, titleLayout.resumeTextY, titleLayout.startTextMaxW);
     ctx.font = RESUME_PLACE_FONT;
     ctx.fillText(
-      resumePlaceText(resumePlace.act, resumePlace.actStage,resumePlace.battleTurn, resumePlace.choosing),
+      resumePlaceText(resumePlace.act, resumePlace.actStage, resumePlace.battleTurn, resumePlace.choosing),
       r.x + r.w / 2,
       titleLayout.resumePlaceY,
       titleLayout.startTextMaxW,
