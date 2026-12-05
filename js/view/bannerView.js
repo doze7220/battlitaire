@@ -29,7 +29,7 @@ const ENEMY_NAME_STROKE_WIDTH = 12;
  * 描くときにシーンが渡すゲームの値（ルール層の問い合わせから作る）。
  * @typedef {Object} BannerValues
  * @property {number} turn いまの敵との戦闘で何ターン目か（1 から。始まりの演出の TURN N）
- * @property {number} stageNumber ステージの番号（1 から。何体目の敵か）
+ * @property {number} actStage ACT の中のステージの番号（1 から。STAGE の後の数字）
  * @property {string} enemyName 敵の名前（ステージの始まりに文字で描く）
  * @property {string} enemyTypeId 敵の種類の識別子（予告の文字の子の名前を選ぶ）
  * @property {import('../rules/combatants.js').EnemyIntent|null} intent 敵の予告（なければ null）
@@ -127,7 +127,7 @@ function drawPhaseIntro(ctx, bannerLayout, look, values) {
 function drawStageIntro(ctx, bannerLayout, look, values) {
   const { intro } = bannerLayout;
   drawLogo(ctx, LOGO_IDS.stage, intro.x, intro.logoY, look.scale);
-  drawDigits(ctx, values.stageNumber, intro.x, intro.numberY, look.scale);
+  drawDigits(ctx, values.actStage, intro.x, intro.numberY, look.scale);
   drawOutlinedText(ctx, values.enemyName, ENEMY_NAME_FONT, intro.x, intro.nameY, intro.maxW, look.scale, ENEMY_NAME_STROKE_WIDTH);
 }
 

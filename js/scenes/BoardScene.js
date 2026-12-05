@@ -318,6 +318,7 @@ export class BoardScene extends Scene {
    * 攻城兵器の現れる見た目（`siegeArrival.look`）も drawBoard へ渡す。
    * 魅了の見た目（`charmShow.look()`）と待つ弾の値（`game.charmedTroops()` の `idle`。なければ null）も drawBoard の末尾へ渡す（魅了のない敵・ターンでは look も idle も null で今と同じ描画）。
    * 敵の左上の怒りマーク（激昂は赤・猪の親子の怒りの局面はオレンジ）は毎回 rageMarkPickOf で選んで drawBoard の末尾へ渡す（DEBUG でターン・激昂の値・HP を変えると次の描画からすぐ出る・消える）。
+   * ステージの始まりの STAGE の番号は ACT の中の番号（`game.actPlace().actStage`。通しの番号は渡さない）。
    * 頭で「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
    * @param {CanvasRenderingContext2D} ctx 描画先
    * @param {string} layer レイヤー名
@@ -332,7 +333,7 @@ export class BoardScene extends Scene {
     drawBoard(ctx, this.layout, game, boardUiFor(game, this.selection), this.animator.view(), this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null });
     drawBanner(ctx, this.bannerLayout, this.flow.bannerLook(), {
       turn: game.battleTurn,
-      stageNumber: game.stageNumber,
+      actStage: game.actPlace().actStage,
       enemyName: game.enemy.name,
       enemyTypeId: game.enemy.typeId,
       intent: game.enemy.intent,
