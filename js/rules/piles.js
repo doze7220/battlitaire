@@ -1,6 +1,7 @@
-/** 山札のデータ構造と生成・一番上の取り出し・捨て札からの空の山札の補充を担う。 */
+/** 山札のデータ構造と、ジョーカーを入れた山札の生成・一番上の取り出し・捨て札からの空の山札の補充を担う。 */
 
-import { createCard } from './card.js';
+import { createCard, createJokerCard } from './card.js';
+import { insertJokerAtStart } from './jokerDeck.js';
 import { shuffle } from './shuffle.js';
 
 /**
@@ -20,20 +21,22 @@ import { shuffle } from './shuffle.js';
 
 /**
  * 設定に従って山札を作る。`config.suits` の順に、各スートの最小〜最大の数字のカードを
- * 通し番号の ID で作り、混ぜる。
+ * 通し番号の ID で作り、混ぜる。その後、ジョーカーを1枚入れる（id はふつうの札の続き。乱数はふつうの札を混ぜた後に2回）。
  * @param {{suits: readonly string[], minRank: number, maxRank: number}} config ルールの設定。
  * @param {() => number} random `[0, 1)` の値を返す乱数の関数。
- * @returns {Deck[]} 混ぜ済みの山札（`config.suits` と同じ並び）。
+ * @returns {Deck[]} 混ぜ済みの山札（`config.suits` と同じ並び。どれか1つにジョーカーが1枚入る）。
  */
 export function createDecks(config, random) {
   let nextId = 0;
-  return config.suits.map((suit) => {
+  const decks = config.suits.map((suit) => {
     const cards = [];
     for (let rank = config.minRank; rank <= config.maxRank; rank++) {
       cards.push(createCard(nextId++, suit, rank));
     }
     return { suit, cards: shuffle(cards, random) };
   });
+  insertJokerAtStart(decks, createJokerCard(nextId), random);
+  return decks;
 }
 
 /**
@@ -48,6 +51,7 @@ export function takeTop(deck) {
 /**
  * 空の山札ごとに、捨て札からその山札のスートのカードをすべて取り出して混ぜ、山札に入れる。
  * 捨て札に該当スートのカードがなければ補充は起きない。
+ * スートの同じ札だけを取るので、ジョーカー（`suit: null`）は捨て札に残る（山札に戻る抽選は `jokerDeck.js` の `returnJoker`）。
  * @param {Deck[]} decks 山札（空のものに補充され、書き換わる）。
  * @param {import('./card.js').Card[]} discard 捨て札（`Game.js` が作る1つの山。取り出した分が取り除かれる）。
  * @param {() => number} random `[0, 1)` の値を返す乱数の関数。

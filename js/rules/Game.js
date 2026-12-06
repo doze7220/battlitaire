@@ -1,11 +1,21 @@
 /**
- * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭）の保持と、問い合わせ・操作（置く・捨てる・放つ・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ）の提供。
+ * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・その回の英雄と陣地の英雄）の保持と、問い合わせ・操作（置く・捨てる・放つ・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ）の提供。
+ * ジョーカーの数字は `joker.js`、戻る抽選は `jokerDeck.js`、英雄は `heroes.js` に任せる。
  * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js` に任せる。`suspendData.js` は import しない。
  */
 
 import { RULES } from './config.js';
 import { createDecks, takeTop, refillEmptyDecks } from './piles.js';
 import { createColumns, placeableColumnIndices, runStartIndex } from './columns.js';
+import {
+  createJokerState,
+  rankedColumns,
+  runBottomForMove,
+  jokerAfterLanding,
+  jokerAfterLeaving,
+} from './joker.js';
+import { returnJoker, hiddenCountOf } from './jokerDeck.js';
+import { createHeroState, releaseHeroes, campHeroesOf, releaseSequenceOf } from './heroes.js';
 import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
 import { computeRelease } from './release.js';
 import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.js';
@@ -121,6 +131,12 @@ export class Game {
     this.columns = createColumns(config.columnCount);
     /** @type {import('./hand.js').Hand} 控え（枠ごとにカードか `null`）。フェーズをまたいで残る */
     this.hand = createHand(config.handSize);
+    /** @type {import('./joker.js').JokerState} ジョーカーの状態（`rank` は列にあるときの決まった数字で未定・列にないときは `null`、`refills` は捨て札に行ってから山札を作り直した回数） */
+    this.jokerState = createJokerState();
+    /** @type {import('./heroes.js').HeroState} その回の英雄（識別子・レベル・その回に出た回数。新しいゲームで `config.startHero` と回数 0 から） */
+    this.hero = createHeroState(config);
+    /** @type {import('./heroes.js').HeroTroop[]} 陣地の英雄（このターンに陣地に出た英雄。精鋭と一緒にターンの頭に空に戻る） */
+    this.heroTroops = [];
     /** @type {Object<string, number>} ゲージ（`config.gauges` の順） */
     this.gauges = {};
     for (const gauge of config.gauges) this.gauges[gauge] = 0;
@@ -283,12 +299,48 @@ export class Game {
   }
 
   /**
-   * 山札の、見えているカードを除いた残りの枚数を返す。
+   * 山札の、見えているカードを除いた残りの枚数を返す（ジョーカーは数えない）。
    * @param {number} d 山札の番号
    * @returns {number} 残り枚数（0未満にならない）
    */
   hiddenCount(d) {
-    return Math.max(0, this.decks[d].cards.length - this.config.visibleCount);
+    return hiddenCountOf(this.decks[d], this.config.visibleCount);
+  }
+
+  /**
+   * ジョーカーの決まった数字（列にあるときの数字。未定・列にないときは `null`）。画面が列の札の表に出す。数え直さない。
+   * @returns {number|null} 決まった数字
+   */
+  jokerRank() {
+    return this.jokerState.rank;
+  }
+
+  /**
+   * ジョーカーの決まった数字を入れた列の並び（置ける列・束の範囲・移せる先の判定に使う内部の口。列は書き換えない）。
+   * @returns {import('./card.js').Card[][]} 数字が入った列の並び
+   */
+  rankedColumns() {
+    return rankedColumns(this.columns, this.jokerState.rank);
+  }
+
+  /**
+   * 札の並びを列の上に置く（内部の口）。置いた後のジョーカーの数字を決めてから `push` する。
+   * @param {number} c 列の番号
+   * @param {import('./card.js').Card[]} cards 置く札（下から順）
+   */
+  landOnColumn(c, cards) {
+    this.jokerState = jokerAfterLanding(this.jokerState, this.columns[c], cards, this.config);
+    this.columns[c].push(...cards);
+  }
+
+  /**
+   * 空の山札を捨て札から作り直し、その後ジョーカーが山札へ戻るかを抽選する（内部の口。`place`・`discardTop`・`hold`・`releaseColumn` から呼ぶ）。
+   * @returns {import('./piles.js').Refill[]} 作り直しの記録
+   */
+  refillDecks() {
+    const refills = refillEmptyDecks(this.decks, this.discard, this.random);
+    this.jokerState = returnJoker(this.decks, this.discard, this.jokerState, refills, this.config, this.random);
+    return refills;
   }
 
   /**
@@ -315,7 +367,7 @@ export class Game {
    */
   placeableColumns(d) {
     if (!this.canSelectDeck(d)) return [];
-    return placeableColumnIndices(this.columns, this.decks[d].cards[0], this.config);
+    return placeableColumnIndices(this.rankedColumns(), this.decks[d].cards[0], this.config);
   }
 
   /**
@@ -353,7 +405,7 @@ export class Game {
    */
   handPlaceableColumns(s) {
     if (!this.canSelectHandSlot(s)) return [];
-    return placeableColumnIndices(this.columns, this.hand[s], this.config);
+    return placeableColumnIndices(this.rankedColumns(), this.hand[s], this.config);
   }
 
   /**
@@ -366,7 +418,7 @@ export class Game {
     if (this.stage !== 'planning' || this.isOutOfActions()) return false;
     const column = this.columns[c];
     if (!column || !Number.isInteger(i)) return false;
-    return runStartIndex(column, this.config) <= i && i < column.length;
+    return this.runStart(c) <= i && i < column.length;
   }
 
   /**
@@ -377,7 +429,7 @@ export class Game {
   runStart(c) {
     const column = this.columns[c];
     if (!column) return -1;
-    return runStartIndex(column, this.config);
+    return runStartIndex(this.rankedColumns()[c], this.config);
   }
 
   /**
@@ -389,7 +441,8 @@ export class Game {
   runTargetColumns(c) {
     const start = this.runStart(c);
     if (start < 0 || !this.canSelectRun(c, start)) return [];
-    return placeableColumnIndices(this.columns, this.columns[c][start], this.config).filter((to) => to !== c);
+    const bottom = runBottomForMove(this.columns[c], start, this.jokerState.rank);
+    return placeableColumnIndices(this.rankedColumns(), bottom, this.config).filter((to) => to !== c);
   }
 
   /**
@@ -567,9 +620,9 @@ export class Game {
   place(d, c) {
     if (!this.placeableColumns(d).includes(c)) return null;
     const card = takeTop(this.decks[d]);
-    this.columns[c].push(card);
+    this.landOnColumn(c, [card]);
     this.actionsLeft -= 1;
-    const refills = refillEmptyDecks(this.decks, this.discard, this.random);
+    const refills = this.refillDecks();
     return { type: 'place', deckIndex: d, columnIndex: c, card, actionsLeft: this.actionsLeft, refills };
   }
 
@@ -583,7 +636,7 @@ export class Game {
     const card = takeTop(this.decks[d]);
     this.discard.push(card);
     this.actionsLeft -= 1;
-    const refills = refillEmptyDecks(this.decks, this.discard, this.random);
+    const refills = this.refillDecks();
     return { type: 'discard', deckIndex: d, card, actionsLeft: this.actionsLeft, refills };
   }
 
@@ -598,7 +651,7 @@ export class Game {
     const card = takeTop(this.decks[d]);
     this.hand[s] = card;
     this.actionsLeft -= 1;
-    const refills = refillEmptyDecks(this.decks, this.discard, this.random);
+    const refills = this.refillDecks();
     return { type: 'hold', deckIndex: d, slotIndex: s, card, actionsLeft: this.actionsLeft, refills };
   }
 
@@ -611,7 +664,7 @@ export class Game {
   placeFromHand(s, c) {
     if (!this.handPlaceableColumns(s).includes(c)) return null;
     const card = this.hand[s];
-    this.columns[c].push(card);
+    this.landOnColumn(c, [card]);
     this.hand[s] = null;
     this.actionsLeft -= 1;
     return { type: 'placeFromHand', slotIndex: s, columnIndex: c, card, actionsLeft: this.actionsLeft };
@@ -627,7 +680,7 @@ export class Game {
     if (!this.runTargetColumns(c).includes(to)) return null;
     const start = this.runStart(c);
     const cards = this.columns[c].splice(start);
-    this.columns[to].push(...cards);
+    this.landOnColumn(to, cards);
     this.actionsLeft -= 1;
     return { type: 'move', fromColumn: c, fromIndex: start, toColumn: to, cards, actionsLeft: this.actionsLeft };
   }
@@ -688,6 +741,7 @@ export class Game {
   /**
    * 列のカードをすべて放つ本体（条件は呼ぶ側が確かめる）。`spendAction` が偽なら行動を使わない（ほかは自分で放つのと同じ）。
    * `toEnemy` が真（魅了）なら、`recordRelease`・`addRelease`（戦闘の記録・最長の束）を呼ばず、ゲージ・`elites` に足さない。放つ計算・精鋭の抽選（乱数）・補正・捨て札・山札の補充（乱数）は同じ道で、敵についた兵（`charmedTroopsOf`）を結果の `charmed` に入れる。偽なら結果に `charmed` のキーは付かない（今と同じ）。
+   * 順は、英雄の数え（`releaseHeroes`。放つたびに数え、ここで強さを数え直さない）→ 記録 → 精鋭の抽選 → 補正（石像で英雄も消える）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 捨て札・行動 → 山札の作り直しとジョーカーの戻る抽選（`refillDecks`）。放ったジョーカーはほかの札と一緒に捨て札へ行く。
    * 精鋭の抽選の後に `adjustRelease` を呼び、石像がある間は放った兵が消える（消えた分はゲージ・`elites` に足さない）。結果の `gains`・`segments`・`allSuits`・`elites` は消える前の放った量のまま、消えた量は `vanished` に出す（石像がなければ `vanished` は `null` で、結果は今と同じ）。
    * @param {number} c 列の番号
    * @param {boolean} spendAction 行動を 1 使うか
@@ -696,8 +750,12 @@ export class Game {
    */
   releaseColumn(c, spendAction, toEnemy = false) {
     const cards = this.columns[c].splice(0);
+    this.jokerState = jokerAfterLeaving(this.jokerState, cards);
     const calc = computeRelease(cards, this.config, releaseBoostOf(this.config, this.upgrades));
     const { segments, gains, allSuits } = calc;
+    // 英雄は放つたびに数える（強さを数え直さない。乱数は呼ばない）
+    const appeared = releaseHeroes(this.hero, cards, this.config);
+    this.hero = appeared.hero;
     if (!toEnemy) {
       this.battleRecord = recordRelease(this.battleRecord, segments);
       this.stats = addRelease(this.stats, segments);
@@ -705,17 +763,23 @@ export class Game {
     // 精鋭の抽選は、放つ量が決まった後・山札の補充の前（確率 0 のゲージは乱数を呼ばない）
     const elites = drawElites(calc, this.eliteStatus(), this.random);
     // 抽選の後に、敵の仕組みで補正する（石像がある間に放った兵が消える。乱数は呼ばない）
-    const kept = adjustRelease(this, calc, elites);
+    const kept = adjustRelease(this, calc, elites, appeared.troops);
+    // 陣地へ足す英雄の値（求めるのは `heroes.js` の `campHeroesOf`。ここは入れるだけ）
+    const camp = campHeroesOf(appeared.troops, kept.heroes, kept.vanished?.heroes ?? null);
     if (!toEnemy) {
       for (const gauge of Object.keys(kept.gains)) {
         this.gauges[gauge] = (this.gauges[gauge] ?? 0) + kept.gains[gauge] + (kept.draw.extra[gauge] ?? 0);
       }
-      this.elites = addElites(this.elites, kept.draw);
+      for (const gauge of Object.keys(camp.gains)) {
+        this.gauges[gauge] = (this.gauges[gauge] ?? 0) + camp.gains[gauge];
+      }
+      this.elites = addElites(addElites(this.elites, kept.draw), camp.elites);
+      this.heroTroops = this.heroTroops.concat(camp.troops);
     }
     Object.assign(this.enemy, kept.enemy);
     this.discard.push(...cards);
     if (spendAction) this.actionsLeft -= 1;
-    const refills = refillEmptyDecks(this.decks, this.discard, this.random);
+    const refills = this.refillDecks();
     const result = {
       type: 'release',
       columnIndex: c,
@@ -725,6 +789,8 @@ export class Game {
       allSuits,
       elites,
       vanished: kept.vanished,
+      heroes: camp.results,
+      sequence: releaseSequenceOf(cards, segments, appeared.troops),
       actionsLeft: this.actionsLeft,
       refills,
     };
@@ -765,6 +831,10 @@ export class Game {
       };
     }
     applyBurns(this.columns, this.discard, calc.burned);
+    this.jokerState = jokerAfterLeaving(
+      this.jokerState,
+      calc.burned.map((burn) => burn.card),
+    );
     const outcome = battleOutcomeOf(calc.outcome, calc.enemyDefeated, this.actPlace());
     if (outcome === null) {
       this.stage = 'result';
@@ -877,6 +947,7 @@ export class Game {
     this.phase += 1;
     this.gauges = start.gauges;
     this.elites = createEliteState(this.config);
+    this.heroTroops = []; // 陣地の英雄も精鋭と一緒に空に戻る
     const autoTroops = this.autoTroopGains();
     for (const gauge of Object.keys(autoTroops)) {
       this.gauges[gauge] = (this.gauges[gauge] ?? 0) + autoTroops[gauge];
