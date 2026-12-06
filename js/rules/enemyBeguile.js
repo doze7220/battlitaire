@@ -1,10 +1,11 @@
 /**
  * 責務: 魅了（小）（攻防の頭に陣地の兵を奪い、敵の攻撃・防御に足すこと）の人数の抽選・奪う兵と足す量の求め方・攻防の入力・中断データの形の確かめ。
- * ルール層（渡された乱数だけを使い、ゲームの状態は書き換えない）。import は `amountRoll.js`・`enemyRaise.js`・`enemyCharm.js` だけ。
+ * ルール層（渡された乱数だけを使い、ゲームの状態は書き換えない）。import は `amountRoll.js`・`enemyRaise.js`・`enemyCharm.js`・`heroes.js` だけ。
  */
 
 import { rollAmount } from './amountRoll.js';
-import { elitePointsOf, troopPointsOf } from './enemyRaise.js';
+import { campElitePointsOf, troopPointsOf } from './enemyRaise.js';
+import { heroPowersByGauge } from './heroes.js';
 import { CHARM_USES, gaugeSuitOf } from './enemyCharm.js';
 
 /**
@@ -53,14 +54,14 @@ export function rollBeguile(setting, random) {
  * 攻防の頭の陣地の兵から、魅了（小）で奪う兵と敵に足す量を決める（純粋関数。乱数なし。`game` は書き換えない）。
  * 求めるのはここだけ（演出・画面は攻防の出来事 `beguile` を読むだけで数え直さない）。
  * - `setting.order` の順にゲージを回り、残りの人数が 0 になるまで奪う。金貨は `order` に入れない。自動兵士はゲージに入っているので区別しない。
- * - 各ゲージは `troopPointsOf`・`elitePointsOf` から、ふつうの兵の数 `plainPool = (people − elites) + （ポイント 1 の精鋭の数）` と
- *   精鋭のポイントの並び `elitePool = （ポイント 2 以上の精鋭。昇順）` を作る。この分け方は `enemyStone.js` の `campTroops` と同じ。変えるときは両方をそろえる。
- * - 同じゲージの中は、ふつうの兵を先に `min(left, plainPool)` 人、足りなければ精鋭を少ないポイントから奪う。人数は精鋭1体も1人と数え、動く量はポイント。
+ * - 各ゲージは `troopPointsOf`・`campElitePointsOf` の並び（陣地の英雄を含む）から、ふつうの兵の数 `plainPool = (people − elites) + （ポイント 1 の精鋭の数）` と
+ *   精鋭のポイントの並び `elitePool = （ポイント 2 以上の精鋭。取り出した後に昇順に並べ直す）` を作る。この分け方は `enemyStone.js` の `campTroops` と同じ。変えるときは両方をそろえる。
+ * - 同じゲージの中は、ふつうの兵を先に `min(left, plainPool)` 人、足りなければ精鋭を少ないポイントから奪う（英雄も精鋭1体として、ポイントの順に入る）。人数は精鋭1体も1人と数え、動く量はポイント。
  * - 奪う人数の合計が 0 なら `null`（空振り）。
  * 例: 盾 1・剣 5・ハンマー 2 の陣地で 3 人 → 盾 plain 1・剣 plain 2・ハンマー 0。`added = { amount: 2, defense: 1 }`。
  * @param {import('./config.js').BeguileSpec} setting 魅了（小）の設定
  * @param {number} count 奪う人数（予告の `beguile`）
- * @param {{ gauges: Object<string, number>, elites?: Object<string, { count: number, extra: number }>, config: Readonly<{ suits: readonly string[], suitGauge: Readonly<Object<string, string>> }> }} game ゲーム（攻防の頭の陣地。読むだけ）
+ * @param {{ gauges: Object<string, number>, elites?: Object<string, { count: number, extra: number }>, heroTroops?: import('./heroes.js').HeroTroop[], config: Readonly<{ suits: readonly string[], suitGauge: Readonly<Object<string, string>> }> }} game ゲーム（攻防の頭の陣地。読むだけ）
  * @returns {BeguileTaken|null} 奪う兵と足す量。1人も奪えなければ `null`
  */
 export function beguileTakenOf(setting, count, game) {
@@ -69,10 +70,11 @@ export function beguileTakenOf(setting, count, game) {
   /** @type {Object<string, BeguileTroop>} */
   const troops = {};
   const added = { amount: 0, defense: 0 };
+  const heroPowers = heroPowersByGauge(game.heroTroops ?? []);
   for (const gauge of setting.order) {
-    const points = troopPointsOf(game.gauges[gauge] ?? 0, game.elites?.[gauge]);
-    const all = elitePointsOf(points.elites, points.extra);
-    const elitePool = all.filter((point) => point >= 2);
+    const points = troopPointsOf(game.gauges[gauge] ?? 0, game.elites?.[gauge], heroPowers[gauge] ?? []);
+    const all = campElitePointsOf(points);
+    const elitePool = all.filter((point) => point >= 2).sort((a, b) => a - b);
     const plainPool = Math.max(0, points.people - points.elites) + all.filter((point) => point === 1).length;
     const plain = Math.min(left, plainPool);
     left -= plain;
