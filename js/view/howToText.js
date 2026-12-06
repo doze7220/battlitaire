@@ -78,36 +78,9 @@ export const HOW_TO_PAGES = Object.freeze([
     paragraphs: Object.freeze([
       'アクションポイントを|使い切ったら|戦闘だ！まず|{key:敵の攻撃}を|{shield:盾}の兵が|受け止め、次に|{sword:剣}の兵が|攻め、最後に|{hammer:ハンマー}の兵が|城を|直す。',
       '敵の|頭の上には、{key:次の行動の予告}が|出ているぞ。よく見て|備えよう！',
+      '戦っている|敵の|ことは、メニューの|{key:敵情報}で|確かめられるぞ。',
     ]),
     rows: Object.freeze([]),
-  }),
-  Object.freeze({
-    heading: '敵を知れ！',
-    art: null,
-    paragraphs: Object.freeze([]),
-    rows: Object.freeze([
-      Object.freeze({
-        art: HOW_TO_ART_IDS.goblins,
-        name: 'ゴブリンの軍勢',
-        paragraphs: Object.freeze([
-          '毎ターン、攻撃と|防御を|同時に|してくる。{key:防御の薄い}|ターンが|攻めどき！',
-        ]),
-      }),
-      Object.freeze({
-        art: HOW_TO_ART_IDS.giant,
-        name: '巨人',
-        paragraphs: Object.freeze([
-          '数ターン|準備して|大打撃を|繰り出す。{key:防御のタイミング}を|見極めろ！',
-        ]),
-      }),
-      Object.freeze({
-        art: HOW_TO_ART_IDS.firedrake,
-        name: 'ファイアドレイク',
-        paragraphs: Object.freeze([
-          '強敵！全力で|立ち向かえ！{key:ブレス}は|積んだ|カードを|燃やすぞ！',
-        ]),
-      }),
-    ]),
   }),
 ]);
 
