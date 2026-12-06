@@ -40,7 +40,7 @@
 *   敵の仕組みの呼び合わせ: `js/rules/enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` の表（`Game.js` に書かない。例外は魅了の `charmMarked`）。
 *   石像の仕組み: `js/rules/enemyStone.js`。精鋭1体ずつのポイントの割り振りは `js/rules/enemyRaise.js` の `elitePointsOf`（英雄を含む陣地の精鋭の割り振りの入口は `campElitePointsOf`）。
 *   ジョーカー: 置ける列・決まった数字・束のつながりは `js/rules/joker.js`、山札に入れる・戻る抽選・山札の残りの枚数は `js/rules/jokerDeck.js`、放つ計算で区切りを切るのは `js/rules/release.js` の `computeRelease`（ほかで書かない）。
-*   英雄: 種類の表は `RULES.heroes`、型ごとの効き方・強さ・放ったときに出る英雄は `js/rules/heroes.js`（ほかで書かない）。
+*   英雄: 種類の表は `RULES.heroes`。発動の時点の表（型）と効き目の表は `js/rules/heroes.js`で、識別子では分岐しない（ほかで書かない）。効き目は兵・守り（聖女）・束の兵の付け替え（狂戦士。計算は `release.js`）。
 *   魅了（放った兵が敵につく量と予告）: `js/rules/enemyCharm.js`。魅了（小）（陣地の兵を奪う量と人数の抽選）: `js/rules/enemyBeguile.js`。
 *   ACT の区切りとクリアの決着: `js/rules/actPlace.js`。始まりの場面に並べる ACT の敵とボスまでの数: `js/rules/actLineup.js`。
 *   ACT ごとの背景: 表は `js/looks/battleStageLooks.js` の `backdrops`、引く・共通の倍率は `js/view/actBackdrop.js`。
