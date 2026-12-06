@@ -1,6 +1,6 @@
 /**
  * 責務: 列のカードから「放ったときのゲージの加算量」を求める純粋な計算（状態は変えない。強化の足し分を受ける）。
- * 同じスートが続く区切りごとに足す量と加算量を出し、4スートそろい（全スート）の足す量も求める。束の補正の式もここに置く（式は `scaledReleaseBonus`・`bundleBonus` の1か所）。ジョーカーは区切りを切り、加算しない。
+ * 同じスートが続く区切りごとに足す量と加算量を出し、4スートそろい（全スート）の足す量も求める。束の補正の式もここに置く（式は `scaledReleaseBonus`・`bundleBonus` の1か所）。ジョーカーは区切りを切り、加算しない。束の兵の付け替えと上乗せ（`reshapeRelease`）も持つ。
  */
 
 import { isJoker } from './card.js';
@@ -14,7 +14,8 @@ import { isJoker } from './card.js';
  * @property {number} sum 区切りの数字の合計（強化の札の +◯ を含む）
  * @property {number} count 区切りの枚数
  * @property {number} bonus 足す量（`min(max, perCard × (count - 1))`）
- * @property {number} amount 加算量（`sum + bonus`）
+ * @property {number} amount 加算量（`sum + bonus`。付け替えた区切りは上乗せ後の `base + boost`）
+ * @property {{ base: number, boost: number }} [reshaped] 付け替えた区切りだけ。`base` は上乗せ前の加算量（`sum + bonus`）、`boost` は上乗せの量。`gauge` は付け替え先
  */
 
 /**
@@ -142,6 +143,46 @@ export function computeRelease(cards, config, boost = NO_RELEASE_BOOST) {
       gains[part.gauge] = (gains[part.gauge] ?? 0) + allSuits.amount;
     }
   }
+
+  return { segments, gains, allSuits };
+}
+
+/**
+ * 放つ計算の結果の兵を、付け替え先のゲージに替えて区切りごとに量を上乗せする（狂戦士）。
+ * 付け替え・上乗せの量を求めるのはここだけ（区切り・束の補正・4スートそろいの判定は `computeRelease` のもとの札のまま。
+ * 区切りごとに切り捨て。4スートそろいは区切りでないので上乗せしない）。引数は書き換えない。
+ * @param {ReleaseCalc} calc `computeRelease` の結果
+ * @param {import('./heroes.js').HeroReshape|null} reshape 付け替え。`null` なら `calc` をそのまま返す
+ * @param {{ gauges: readonly string[] }} config ルールの設定
+ * @returns {ReleaseCalc} 付け替え・上乗せの後の結果（`gains` は付け替え先だけに量が入る）
+ */
+export function reshapeRelease(calc, reshape, config) {
+  if (reshape === null || reshape === undefined) return calc;
+
+  const segments = calc.segments.map((seg) => {
+    const boost = Math.floor((seg.amount * reshape.percent) / 100);
+    return {
+      ...seg,
+      gauge: reshape.gauge,
+      amount: seg.amount + boost,
+      reshaped: { base: seg.amount, boost },
+    };
+  });
+
+  const allSuits =
+    calc.allSuits === null
+      ? null
+      : { ...calc.allSuits, parts: calc.allSuits.parts.map((part) => ({ ...part, gauge: reshape.gauge })) };
+
+  /** @type {Object<string, number>} */
+  const gains = {};
+  for (const gauge of config.gauges) {
+    gains[gauge] = 0;
+  }
+  let total = 0;
+  for (const seg of segments) total += seg.amount;
+  if (allSuits !== null) total += allSuits.amount * allSuits.parts.length;
+  gains[reshape.gauge] = (gains[reshape.gauge] ?? 0) + total;
 
   return { segments, gains, allSuits };
 }
