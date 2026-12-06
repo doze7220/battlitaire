@@ -92,6 +92,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * 戦闘の段での兵の配置。陣地は兵の足元の中心が入る矩形で、兵1体の大きさ・当たる位置・落ちて消える y を持つ。
  * @typedef {Object} TroopLayout
  * @property {number} size 兵の大きさ（直径）
+ * @property {number} heroSize 英雄の描く大きさ（直径。`size` × `BATTLE_STAGE_LOOKS.troops.heroScale`）
  * @property {{ attack: Rect, defense: Rect, heal: Rect, enemy: Rect, enemyGuard: Rect, flame: Rect }} camps 役割ごとの陣地（enemy＝群れの敵の攻撃の兵、enemyGuard＝群れの敵の守りの兵、flame＝ブレスの炎）
  * @property {Object<string, Rect[]>} campBands 陣地の名前 → 帯の並び（帯を持つ陣地の家は `bandSlot` で決まる。帯を持つ陣地は `camps` に持たない。minion＝子の待つ場所の上下の帯で、子を持つ敵との攻防だけ）
  * @property {number} blockStepX 相打ちの相手が前へ踏み出す距離
@@ -534,6 +535,7 @@ function createBattleLayout(width, coinBlockCount) {
   /** @type {TroopLayout} */
   const troops = {
     size: troopSize,
+    heroSize: troopSize * troopLook.heroScale,
     camps: {
       attack: campRect(troopLook.campsX.attack),
       defense: campRect(troopLook.campsX.defense),

@@ -1,0 +1,43 @@
+/**
+ * 責務: 英雄ごとの見た目（体の絵・玉の色）の表と、英雄の強さの数字の文字の色・縁取りを持ち、識別子から見た目を引く。
+ * ルール層は import せず、識別子の文字列をキーにする。数字の配置と文字の大きさは `js/looks/battleStageLooks.js` の `heroPowerLabel`。import は `./spriteView.js` の `SPRITE_IDS` だけ。
+ */
+
+import { SPRITE_IDS } from './spriteView.js';
+
+/**
+ * 英雄1人の見た目。
+ * @typedef {Object} HeroLook
+ * @property {string} body 体の絵の識別子（`SPRITE_IDS` の値）
+ * @property {string} orbColor 放つ演出の英雄の玉の色
+ */
+
+/**
+ * 英雄の識別子 → 見た目の凍結した表。値はどれも試遊で決め直す初期値。
+ * キーは `RULES.heroes` と一致させる（`js/rules/config.js` の先頭の「足すときに書き足す所（英雄の種類）」）。
+ * @type {Readonly<Record<string, Readonly<HeroLook>>>}
+ */
+export const HERO_LOOKS = Object.freeze({
+  newbie: Object.freeze({ body: SPRITE_IDS.newbie, orbColor: '#ffd84a' }),
+});
+
+/**
+ * 表にない英雄の識別子のときの見た目（初期値。試遊で決め直す）。
+ * @type {Readonly<HeroLook>}
+ */
+export const DEFAULT_HERO_LOOK = Object.freeze({ body: SPRITE_IDS.soldier, orbColor: '#ffd84a' });
+
+/**
+ * 英雄の強さの数字の文字の色と縁取り（初期値。試遊で決め直す）。配置と大きさは持たない（`BATTLE_STAGE_LOOKS.heroPowerLabel`）。
+ * @type {Readonly<{color: string, stroke: string, strokeWidth: number}>}
+ */
+export const HERO_POWER_LABEL = Object.freeze({ color: '#ffe680', stroke: '#222222', strokeWidth: 3 });
+
+/**
+ * 英雄の識別子から見た目を引く。表になければ `DEFAULT_HERO_LOOK`。
+ * @param {string} id 英雄の識別子
+ * @returns {Readonly<HeroLook>} 見た目
+ */
+export function heroLook(id) {
+  return Object.prototype.hasOwnProperty.call(HERO_LOOKS, id) ? HERO_LOOKS[id] : DEFAULT_HERO_LOOK;
+}
