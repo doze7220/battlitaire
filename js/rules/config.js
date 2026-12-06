@@ -36,8 +36,6 @@
  *   - `js/audio/soundConfig.js` の `ENEMY_HIT_RATE` に1行（任意。当たりの音の高さ。表になければ 1）。
  * - 敵情報（プレイ中のメニューの「敵情報」タブ）:
  *   - `js/view/enemyInfoText.js` の `ENEMY_GUIDES` に1行（必須。キーは `enemies` と一致させる。行動の説明の行で、設定の数値は書かない）。強さの行・絵は設定と見え方から決まるので書き足さない。
- * - 遊び方:
- *   - 遊び方の4ページ目の敵ごとの段（`js/view/howToText.js` の `rows`・`js/view/howToArt.js` の絵）は任意。
  * - 親と子を持つ敵（猪の親子のように、1体の敵が親の絵と子の群れを持つ敵）を足すとき（上の各行に加えて。親子かどうかは設定の `brood` があるか、状態では `enemy.parts` が `null` かで決まる）:
  *   - `enemies` の行に `brood`（`childPercent`・`hitOrder`。意味は `EnemyBroodSpec` を参照）を書く。並びの組を既存の敵と同じにするなら `motion`（意味は `EnemySpec` の `motion` を参照）を書く。
  *   - 見え方は `show.body: 'brood'`、親は `figure`、子は `horde`（`place.area.h` は任意）。

@@ -93,26 +93,7 @@ const INTENT_PLATE = Object.freeze({
 });
 
 /**
- * 4ページ目の段の絵の箱の大きさ。
- * @type {Readonly<{ marginX: number, maxH: number, marginY: number }>}
- * marginX: 区画の左右から内側への余白、maxH: 箱の高さの上限、marginY: 区画の高さから引く値（上限の代わりに rect.h − marginY）
- */
-const ROW_BOX = Object.freeze({ marginX: 12, maxH: 220, marginY: 24 });
-
-/**
- * 4ページ目 goblins のゴブリン3体の位置・大きさ。箱に対する割合（奥の2体、手前の1体の順）。
- * @type {Readonly<{ size: number, backXs: readonly number[], backFootY: number, frontX: number, frontFootY: number }>}
- */
-const GOBLINS = Object.freeze({
-  size: 0.38,
-  backXs: Object.freeze([0.27, 0.73]),
-  backFootY: 0.62,
-  frontX: 0.5,
-  frontFootY: 0.95,
-});
-
-/**
- * 兵・ゴブリンを描く（傾き 0・濃さ 1・伸び縮み 1）。大きさが盤面と違うので直接描かれる。
+ * 兵を描く（傾き 0・濃さ 1・伸び縮み 1）。大きさが盤面と違うので直接描かれる。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {string} kind 兵の種類
  * @param {number} x 足元の中心 x
@@ -219,62 +200,6 @@ function drawBattle(ctx, rect) {
 }
 
 /**
- * 4ページ目の段の絵の箱（区画の左右から内側、縦は区画の中央）を求める。
- * @param {import('./layout.js').Rect} rect 段の左の絵の区画
- * @returns {import('./layout.js').Rect} 絵の箱
- */
-function rowBox(rect) {
-  const h = Math.min(ROW_BOX.maxH, rect.h - ROW_BOX.marginY);
-  return {
-    x: rect.x + ROW_BOX.marginX,
-    y: rect.y + (rect.h - h) / 2,
-    w: rect.w - ROW_BOX.marginX * 2,
-    h,
-  };
-}
-
-/**
- * 4ページ目: ゴブリン3体（奥の2体 → 手前の1体の順）。
- * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {import('./layout.js').Rect} rect 段の左の絵の区画
- * @returns {void}
- */
-function drawGoblins(ctx, rect) {
-  ctx.save();
-  const box = rowBox(rect);
-  const size = box.w * GOBLINS.size;
-  for (const fx of GOBLINS.backXs) {
-    drawPlainTroop(ctx, 'goblin', box.x + box.w * fx, box.y + box.h * GOBLINS.backFootY, size);
-  }
-  drawPlainTroop(ctx, 'goblin', box.x + box.w * GOBLINS.frontX, box.y + box.h * GOBLINS.frontFootY, size);
-  ctx.restore();
-}
-
-/**
- * 4ページ目: 巨人。
- * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {import('./layout.js').Rect} rect 段の左の絵の区画
- * @returns {void}
- */
-function drawGiant(ctx, rect) {
-  ctx.save();
-  drawSpriteFit(ctx, SPRITE_IDS.giant, rowBox(rect));
-  ctx.restore();
-}
-
-/**
- * 4ページ目: ファイアドレイク。
- * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {import('./layout.js').Rect} rect 段の左の絵の区画
- * @returns {void}
- */
-function drawFiredrake(ctx, rect) {
-  ctx.save();
-  drawSpriteFit(ctx, SPRITE_IDS.firedrake, rowBox(rect));
-  ctx.restore();
-}
-
-/**
  * 絵の識別子（HOW_TO_ART_IDS の値）→ 描く関数の凍結した表。
  * @type {Readonly<Record<string, function(CanvasRenderingContext2D, import('./layout.js').Rect): void>>}
  */
@@ -282,9 +207,6 @@ const ART_DRAWERS = Object.freeze({
   [HOW_TO_ART_IDS.welcome]: drawWelcome,
   [HOW_TO_ART_IDS.cards]: drawCards,
   [HOW_TO_ART_IDS.battle]: drawBattle,
-  [HOW_TO_ART_IDS.goblins]: drawGoblins,
-  [HOW_TO_ART_IDS.giant]: drawGiant,
-  [HOW_TO_ART_IDS.firedrake]: drawFiredrake,
 });
 
 /**

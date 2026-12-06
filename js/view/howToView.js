@@ -1,5 +1,5 @@
 /**
- * 責務: 遊び方の画面（背景・見出し・ページ番号・区切り線・絵・色付きの本文・4ページ目の敵ごとの段・まえへ／タイトルへ／つぎへのボタン）を組み立てて描く。
+ * 責務: 遊び方の画面（背景・見出し・ページ番号・区切り線・絵・色付きの本文・まえへ／タイトルへ／つぎへのボタン）を組み立てて描く。
  * 状態は変えず、座標は配置（HowToLayout）からだけ読む。本文の割り付けは howToRichText.js、絵は howToArt.js。
  */
 
@@ -56,12 +56,6 @@ const BODY_TEXT_STYLE = Object.freeze({
   color: BODY_COLOR,
   toneColors: TONE_COLORS,
 });
-/** 4ページ目の敵の名前の文字の大きさ（px）。 */
-const ENEMY_NAME_FONT_PX = 40;
-/** 4ページ目の敵の名前のフォント。 */
-const ENEMY_NAME_FONT = `bold ${ENEMY_NAME_FONT_PX}px sans-serif`;
-/** 4ページ目の敵の名前の行の高さ（文字の大きさに対する倍率）。 */
-const ENEMY_NAME_LINE_RATIO = 1.4;
 /** ボタンの縁の色。 */
 const BUTTON_STROKE = '#bfe8cf';
 /** ボタンの縁の太さ。 */
@@ -130,51 +124,7 @@ function drawParagraphs(ctx, paragraphs, x, top, width) {
 }
 
 /**
- * 段落の並びを幅に割り付けたときの高さ（段落の間を含む）を数える。
- * @param {CanvasRenderingContext2D} ctx 文字の幅を測る描画先
- * @param {readonly string[]} paragraphs 段落（印つき）
- * @param {number} width 1行の最大の幅
- * @returns {number} 高さ
- */
-function measureParagraphs(ctx, paragraphs, width) {
-  const lineH = BODY_FONT_PX * BODY_LINE_RATIO;
-  const gap = lineH * BODY_PARAGRAPH_GAP_RATIO;
-  let h = 0;
-  paragraphs.forEach((paragraph, i) => {
-    const lines = wrapRichText(ctx, paragraph, width, BODY_FONT_PX, BODY_TEXT_STYLE);
-    h += lines.length * lineH + (i < paragraphs.length - 1 ? gap : 0);
-  });
-  return h;
-}
-
-/**
- * 4ページ目の敵ごとの段を描く（左に絵、右に名前と説明。右の塊は段の縦の中央）。
- * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {import('./layout.js').HowToLayout} howToLayout 遊び方の画面の配置
- * @param {readonly Readonly<import('./howToText.js').HowToEnemyRow>[]} rows 敵ごとの段
- * @returns {void}
- */
-function drawEnemyRows(ctx, howToLayout, rows) {
-  const slots = howToLayout.enemyRows(rows.length);
-  const nameH = ENEMY_NAME_FONT_PX * ENEMY_NAME_LINE_RATIO;
-  rows.forEach((row, i) => {
-    const slot = slots[i];
-    drawHowToArt(ctx, row.art, slot.art);
-    const blockH = nameH + measureParagraphs(ctx, row.paragraphs, slot.text.w);
-    const top = slot.text.y + (slot.text.h - blockH) / 2;
-    ctx.save();
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.font = ENEMY_NAME_FONT;
-    ctx.fillStyle = HEADING_COLOR;
-    ctx.fillText(row.name, slot.text.x, top + nameH / 2, slot.text.w);
-    ctx.restore();
-    drawParagraphs(ctx, row.paragraphs, slot.text.x, top + nameH, slot.text.w);
-  });
-}
-
-/**
- * 遊び方の画面（背景・見出し・ページ番号・区切り線・絵・本文または敵ごとの段・3つのボタン）を描く。
+ * 遊び方の画面（背景・見出し・ページ番号・区切り線・絵・本文・3つのボタン）を描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').HowToLayout} howToLayout 遊び方の画面の配置
  * @param {HowToViewState} view 描画に渡す状態
@@ -207,12 +157,8 @@ export function drawHowTo(ctx, howToLayout, view) {
   ctx.stroke();
   ctx.restore();
 
-  if (page.rows.length > 0) {
-    drawEnemyRows(ctx, howToLayout, page.rows);
-  } else {
-    if (page.art !== null) drawHowToArt(ctx, page.art, howToLayout.art);
-    drawParagraphs(ctx, page.paragraphs, body.x, body.y, body.w);
-  }
+  if (page.art !== null) drawHowToArt(ctx, page.art, howToLayout.art);
+  drawParagraphs(ctx, page.paragraphs, body.x, body.y, body.w);
 
   const textMaxW = howToLayout.buttonTextMaxW;
   drawButton(ctx, howToLayout.prevButton, HOW_TO_LABELS.prev, textMaxW, view.canPrev);
