@@ -106,6 +106,8 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {number} castleHitX 城に当たる位置の x（城の右端の少し内側）
  * @property {number} offscreenX 敵の側の兵が現れる・帰る画面の外の x（段の右端 + 兵の大きさ。大きな体の敵は、その大きさ）
  * @property {Rect} castleHitArea 城の打撃のヒットマークを出す範囲（城の絵の矩形の内側）
+ * @property {number} guardHitX 守りのドームの右の縁の x（兵が当たる高さの中央 `(contactTop + contactBottom) / 2` での楕円の縁。守りで防いだ敵の兵が止まる位置）
+ * @property {Rect} guardHitArea 守りのドームの縁の当たりの範囲（防いだ打撃のヒットマーク・兵器の石が着く所。`castleHitArea` と同じ高さで、右端が `guardHitX`）
  * @property {number} castleEntryX 修理の兵・帰る兵が城に入って消える位置の x（城の中心）
  * @property {number} fallOutY 落ちる兵の足元がこれより下に来たら消える y（描く大きさが `size` より大きい兵は、その差だけ下へ延ばす）
  * @property {Object<string, number>} kindSizes 兵の種類 → 描く大きさ（直径。表にない種類・標準は空で、配置の兵の大きさのまま。子を持つ敵との攻防だけ minion・minionBorn）
@@ -132,6 +134,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {Rect} area 段全体
  * @property {number} groundY 敵の絵の足元の y（地面の下端。兵を奥と手前に分けて描く境目）
  * @property {Rect} castle 城の絵の矩形
+ * @property {{ cx: number, baseY: number, rx: number, ry: number }} castleGuard 城の守りのドームの楕円（凍結。`cx` は城の絵の中心の x、`baseY` は城の絵の下端、`rx`・`ry` は横・縦の半径。上半分を描く。描く側（守りの印）と動く側（防いだ段の当たりの位置 `troops.guardHitX`・`guardHitArea`）が同じ値を読む）
  * @property {Object<string, import('./enemyFigures.js').EnemyFigure>} enemyFigures 敵の種類の識別子 → 敵の絵の配置（凍結。絵を持たない敵は含まれない）
  * @property {TopGaugeLayout} topGauges 画面の最上部のゲージ（城と敵の HP・敵の名前とレベル・戦闘ごとの TURN の番号・金貨）の配置
  * @property {import('./enemyFigures.js').IntentSpot} enemyIntent 絵を持たない敵（群れの敵）の予告の札の上端の基準（中央。右端からはみ出すときは intentView.js が左へ寄せる。札の下端は人数の表示の枠の下端にそろう）
@@ -533,6 +536,24 @@ function createBattleLayout(width, coinBlockCount) {
    * @returns {Rect} 陣地の矩形
    */
   const campRect = (def) => ({ x: def.x, y: campTop, w: def.w, h: campH });
+  const guardLook = castleLook.guard;
+  const castleGuard = Object.freeze({
+    cx: castle.x + castle.w / 2,
+    baseY: castle.y + castle.h,
+    rx: (castle.w / 2) * (1 + guardLook.pad),
+    ry: castle.h * (1 + guardLook.pad),
+  });
+  const contactTop = groundY - fieldH / 2 - troopLook.contactHalfH;
+  const contactBottom = groundY - fieldH / 2 + troopLook.contactHalfH;
+  const guardContactY = (contactTop + contactBottom) / 2;
+  const guardHitX =
+    castleGuard.cx + castleGuard.rx * Math.sqrt(Math.max(0, 1 - ((castleGuard.baseY - guardContactY) / castleGuard.ry) ** 2));
+  const castleHitArea = {
+    x: castle.x + castle.w * castleLook.hitArea.x,
+    y: castle.y + castle.h * castleLook.hitArea.y,
+    w: castle.w * castleLook.hitArea.w,
+    h: castle.h * castleLook.hitArea.h,
+  };
   /** @type {TroopLayout} */
   const troops = {
     size: troopSize,
@@ -551,16 +572,13 @@ function createBattleLayout(width, coinBlockCount) {
     enemyAdvanceX: troopLook.enemyAdvanceX,
     fieldTop: groundY - fieldH,
     fieldBottom: groundY,
-    contactTop: groundY - fieldH / 2 - troopLook.contactHalfH,
-    contactBottom: groundY - fieldH / 2 + troopLook.contactHalfH,
+    contactTop,
+    contactBottom,
     castleHitX: castle.x + castle.w - castleLook.hitInset,
     offscreenX: area.x + area.w + troopSize,
-    castleHitArea: {
-      x: castle.x + castle.w * castleLook.hitArea.x,
-      y: castle.y + castle.h * castleLook.hitArea.y,
-      w: castle.w * castleLook.hitArea.w,
-      h: castle.h * castleLook.hitArea.h,
-    },
+    castleHitArea,
+    guardHitX,
+    guardHitArea: { x: guardHitX - guardLook.hitW, y: castleHitArea.y, w: guardLook.hitW, h: castleHitArea.h },
     castleEntryX: castle.x + castle.w / 2,
     fallOutY: BATTLE_H + troopSize,
     campBands: {},
@@ -747,6 +765,7 @@ function createBattleLayout(width, coinBlockCount) {
     area,
     groundY,
     castle,
+    castleGuard,
     topGauges: createTopGaugeLayout(width, coinBlockCount),
     enemyFigures,
     enemyIntent,
