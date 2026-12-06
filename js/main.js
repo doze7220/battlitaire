@@ -113,21 +113,21 @@ function createMenu() {
 /**
  * 盤面のメニューの窓のシーンを作る（設定・強化・敵情報・クレジット。開くたびに新しい窓。デバッグでないふつうの盤面が使う）。
  * 窓の見た目は boardLook: true で MENU_LOOK。
- * @param {import('./scenes/boardDebug.js').BoardMenuTarget} target 盤面の部品（game・releaseShow・flow。game だけ使う）
+ * @param {import('./scenes/boardDebug.js').BoardMenuTarget} target 盤面の部品（game・battleLayout を使う）
  * @returns {Scene} 新しいメニューのシーン
  */
 function createBoardMenu(target) {
-  return new MenuScene({ layer: 'main', tabs: createMenuTabs([createUpgradeTab(target.game), createEnemyInfoTab(target.game)]), boardLook: true });
+  return new MenuScene({ layer: 'main', tabs: createMenuTabs([createUpgradeTab(target.game), createEnemyInfoTab(target.game, target.battleLayout)]), boardLook: true });
 }
 
 /**
  * DEBUG タブ付きのメニューの窓のシーンを作る（標準のタブの一覧の後ろに DEBUG タブを足す。並びは 設定・強化・敵情報・クレジット・DEBUG。開くたびに新しい窓。デバッグのゲームの盤面だけが使う）。
  * 窓の見た目は boardLook: true で MENU_LOOK。
- * @param {import('./scenes/boardDebug.js').BoardMenuTarget} target 盤面の部品（game・releaseShow・flow）
+ * @param {import('./scenes/boardDebug.js').BoardMenuTarget} target 盤面の部品（game・battleLayout・releaseShow・charmShow・flow）
  * @returns {Scene} 新しいメニューのシーン
  */
 function createDebugMenu(target) {
-  return new MenuScene({ layer: 'main', tabs: [...createMenuTabs([createUpgradeTab(target.game), createEnemyInfoTab(target.game)]), createDebugTab(new BoardDebug(target))], boardLook: true });
+  return new MenuScene({ layer: 'main', tabs: [...createMenuTabs([createUpgradeTab(target.game), createEnemyInfoTab(target.game, target.battleLayout)]), createDebugTab(new BoardDebug(target))], boardLook: true });
 }
 
 /**

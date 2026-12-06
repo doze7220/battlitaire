@@ -42,13 +42,14 @@ import {
 import { stageLineupRow } from '../rules/debugLineup.js';
 
 /**
- * DEBUG タブの口が使う盤面の部品。メニューを開いている間は盤面の `update` が止まって攻防に入らないので、
+ * メニューのタブが使う盤面の部品（DEBUG タブの口と敵情報タブ）。メニューを開いている間は盤面の `update` が止まって攻防に入らないので、
  * 開いたときの参照（攻防のたびに作り直される `releaseShow` を含む）のまま使える。
  * @typedef {Object} BoardMenuTarget
  * @property {import('../rules/Game.js').Game} game ルール層の状態
  * @property {import('../anim/releaseShow.js').ReleaseShow} releaseShow 放つ演出の管理
  * @property {import('../anim/charmShow.js').CharmShow} charmShow 魅了の放つ演出の管理（敵・ステージの入れ替えで止める）
  * @property {import('./boardFlow.js').BoardFlow} flow 盤面の段階の管理
+ * @property {import('../view/layout.js').BattleLayout} battleLayout 盤面の攻防の配置（敵情報タブの絵が読む。DEBUG の口は使わない）
  */
 
 /**
