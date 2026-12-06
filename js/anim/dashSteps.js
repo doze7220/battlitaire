@@ -4,18 +4,18 @@
  */
 
 /**
- * 打撃の段の種類 → その段の駆け寄りの行き先を返す関数。`strikeIntercept` は打たれる兵の種類（段の `gauge`）。
+ * 打撃の段の種類 → その段の駆け寄りの行き先を返す関数。`strikeIntercept` は打たれる兵の種類（段の `gauge`）。守りで防いだ `strikeCastle`（段の `guarded`）は城の前ではなく守りのドームの縁 `'guard'`。
  * @type {Readonly<Record<string, function(import('./battleSteps.js').BattleStep): string>>}
  */
 const STRIKE_TARGETS = Object.freeze({
   strikeBlock: () => 'defense',
-  strikeCastle: () => 'castle',
+  strikeCastle: (step) => (step.guarded === true ? 'guard' : 'castle'),
   strikeIntercept: (step) => step.gauge,
 });
 
 /**
  * 打撃の段（`strikeBlock`・`strikeCastle`・`strikeIntercept`）の前に駆け寄りの段、最後の打撃の後に戻りの段を差し込んだ新しい並びを返す。
- * 打撃の段ごとに、その的の前へ駆け寄りを1つ入れる（`strikeIntercept` は打たれる兵の種類の前、`strikeBlock` は防御の兵の前、`strikeCastle` は城の前まで詰める。例: 強襲は 修理の兵 → 剣の兵 → 城 の順）。同じ的の打撃が続く敵を足すときは、詰める動きが重なるので見直す。
+ * 打撃の段ごとに、その的の前へ駆け寄りを1つ入れる（`strikeIntercept` は打たれる兵の種類の前、`strikeBlock` は防御の兵の前、`strikeCastle` は城の前（守りで防いだ打撃は守りのドームの縁）まで詰める。例: 強襲は 修理の兵 → 剣の兵 → 城 の順）。同じ的の打撃が続く敵を足すときは、詰める動きが重なるので見直す。
  * 城が落ちたとき（`lost`）は戻りの段を入れない。打撃がなければ並びをそのまま返す。
  * 打撃・自軍の突撃・修理は、駆け寄り・戻りが終わった後に始まる。
  * @param {import('./battleSteps.js').BattleStep[]} steps 段の並び（書き換えない）

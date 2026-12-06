@@ -49,8 +49,8 @@ import { isHeavySiegeFire } from './enemyShows.js';
 
 /**
  * 出来事から兵器の段を作る。`siegeHit` は量 0 でなければ `{ type: 'siegeHit', amount }`（出来事の並びに `siegeBreak` があれば `breaks: true` も）、
- * `siegeFire` は量 0 でなければ `{ type: 'siegeFire', amount, heavy }`。`siegeBreak`（段を作らない）・量 0 は空の並び。
- * @param {{type: string, amount: number}} event 出来事
+ * `siegeFire` は量 0 でなければ `{ type: 'siegeFire', amount, heavy }`。守りで防いだ兵器の出来事（`guarded` で `siege` が真）も量 1 以上なら `{ type: 'siegeFire', amount, heavy, guarded: true }`（石は守りのドームの縁へ飛び、城の HP は減らない）。`siegeBreak`（段を作らない）・量 0 は空の並び。
+ * @param {{type: string, amount: number, siege?: boolean}} event 出来事
  * @param {Array<{type: string, amount: number}>} events 攻防の出来事の並び全体（`siegeBreak` の有無を読む）
  * @returns {Array<import('./battleSteps.js').BattleStep>|null} 兵器の出来事なら段の並び（作らないなら空）、そうでなければ null
  */
@@ -63,6 +63,10 @@ export function siegeStepsOf(event, events) {
   if (event.type === 'siegeFire') {
     if (event.amount <= 0) return [];
     return [{ type: 'siegeFire', amount: event.amount, heavy: isHeavySiegeFire() }];
+  }
+  if (event.type === 'guarded' && event.siege === true) {
+    if (event.amount <= 0) return [];
+    return [{ type: 'siegeFire', amount: event.amount, heavy: isHeavySiegeFire(), guarded: true }];
   }
   if (event.type === 'siegeBreak') return [];
   return null;
