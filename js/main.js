@@ -15,6 +15,7 @@ import { HowToScene } from './scenes/HowToScene.js';
 import { MenuScene } from './scenes/MenuScene.js';
 import { createMenuTabs } from './scenes/menuTabs.js';
 import { createUpgradeTab } from './scenes/upgradeTab.js';
+import { createEnemyInfoTab } from './scenes/enemyInfoTab.js';
 import { BoardDebug } from './scenes/boardDebug.js';
 import { createDebugTab } from './scenes/debugTab.js';
 import { createDebugRules } from './rules/debugRules.js';
@@ -109,21 +110,21 @@ function createMenu() {
 }
 
 /**
- * 盤面のメニューの窓のシーンを作る（設定・強化・クレジット。開くたびに新しい窓。デバッグでないふつうの盤面が使う）。
+ * 盤面のメニューの窓のシーンを作る（設定・強化・敵情報・クレジット。開くたびに新しい窓。デバッグでないふつうの盤面が使う）。
  * @param {import('./scenes/boardDebug.js').BoardMenuTarget} target 盤面の部品（game・releaseShow・flow。game だけ使う）
  * @returns {Scene} 新しいメニューのシーン
  */
 function createBoardMenu(target) {
-  return new MenuScene({ layer: 'main', tabs: createMenuTabs([createUpgradeTab(target.game)]) });
+  return new MenuScene({ layer: 'main', tabs: createMenuTabs([createUpgradeTab(target.game), createEnemyInfoTab(target.game)]) });
 }
 
 /**
- * DEBUG タブ付きのメニューの窓のシーンを作る（標準のタブの一覧の後ろに DEBUG タブを足す。並びは 設定・強化・クレジット・DEBUG。開くたびに新しい窓。デバッグのゲームの盤面だけが使う）。
+ * DEBUG タブ付きのメニューの窓のシーンを作る（標準のタブの一覧の後ろに DEBUG タブを足す。並びは 設定・強化・敵情報・クレジット・DEBUG。開くたびに新しい窓。デバッグのゲームの盤面だけが使う）。
  * @param {import('./scenes/boardDebug.js').BoardMenuTarget} target 盤面の部品（game・releaseShow・flow）
  * @returns {Scene} 新しいメニューのシーン
  */
 function createDebugMenu(target) {
-  return new MenuScene({ layer: 'main', tabs: [...createMenuTabs([createUpgradeTab(target.game)]), createDebugTab(new BoardDebug(target))] });
+  return new MenuScene({ layer: 'main', tabs: [...createMenuTabs([createUpgradeTab(target.game), createEnemyInfoTab(target.game)]), createDebugTab(new BoardDebug(target))] });
 }
 
 /**

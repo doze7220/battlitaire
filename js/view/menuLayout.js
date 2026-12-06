@@ -37,6 +37,22 @@ const CREDIT_AREA_H = INNER_H - BODY_Y - BOTTOM_MARGIN;
 const CREDIT_LINE_W = ITEM_W - 12;
 /** クレジットの行の間隔（行 i の y = pitch x i）。試遊で決め直す値。 @type {number} */
 const CREDIT_PITCH = 80;
+/** 敵情報タブの絵の幅（領域の中の上の中央に置く。絵はあとのタスクで置く）。試遊で決め直す値。 @type {number} */
+const ENEMY_PORTRAIT_W = 280;
+/** 敵情報タブの絵の高さ。試遊で決め直す値。 @type {number} */
+const ENEMY_PORTRAIT_H = 240;
+/** 敵情報タブの強さの行の上端（領域の中身の左上が原点。絵の場所を先に空けておく）。試遊で決め直す値。 @type {number} */
+const ENEMY_STATUS_TOP = ENEMY_PORTRAIT_H + 16;
+/** 敵情報タブの強さの行の高さ。試遊で決め直す値。 @type {number} */
+const ENEMY_STATUS_H = 56;
+/** 敵情報タブの強さの行の間隔（行 i の y = top + pitch x i）。試遊で決め直す値。 @type {number} */
+const ENEMY_STATUS_PITCH = 64;
+/** 敵情報タブの強さの行と説明の行の間の空き。試遊で決め直す値。 @type {number} */
+const ENEMY_GUIDE_GAP = 24;
+/** 敵情報タブの説明の行の高さ。試遊で決め直す値。 @type {number} */
+const ENEMY_GUIDE_H = 52;
+/** 敵情報タブの説明の行の間隔。試遊で決め直す値。 @type {number} */
+const ENEMY_GUIDE_PITCH = 52;
 
 /**
  * 部品の矩形（窓の内側の原点からの位置と大きさ）。`addSlider` などにそのまま広げて渡せる。
@@ -55,7 +71,10 @@ const CREDIT_PITCH = 80;
  *   creditArea: MenuRect,
  *   creditLine: Readonly<{ width: number, height: number, pitch: number }>,
  *   upgradeArea: MenuRect,
- *   upgradeLine: Readonly<{ width: number, height: number, pitch: number }>
+ *   upgradeLine: Readonly<{ width: number, height: number, pitch: number }>,
+ *   enemyInfoArea: MenuRect,
+ *   enemyStatusLine: Readonly<{ width: number, height: number, pitch: number, top: number }>,
+ *   enemyGuideLine: Readonly<{ width: number, height: number, pitch: number, gap: number }>
  * }>}
  */
 export const MENU_LAYOUT = Object.freeze({
@@ -75,4 +94,8 @@ export const MENU_LAYOUT = Object.freeze({
   // 「強化」タブはクレジットと同じ領域・同じ行の幅・高さ・間隔
   upgradeArea: Object.freeze({ x: MARGIN, y: BODY_Y, width: ITEM_W, height: CREDIT_AREA_H }),
   upgradeLine: Object.freeze({ width: CREDIT_LINE_W, height: LABEL_H, pitch: CREDIT_PITCH }),
+  // 「敵情報」タブも強化・クレジットと同じ領域。下の2つの y は領域の中身の左上が原点（スクロールの位置は含まない）
+  enemyInfoArea: Object.freeze({ x: MARGIN, y: BODY_Y, width: ITEM_W, height: CREDIT_AREA_H }),
+  enemyStatusLine: Object.freeze({ width: CREDIT_LINE_W, height: ENEMY_STATUS_H, pitch: ENEMY_STATUS_PITCH, top: ENEMY_STATUS_TOP }),
+  enemyGuideLine: Object.freeze({ width: CREDIT_LINE_W, height: ENEMY_GUIDE_H, pitch: ENEMY_GUIDE_PITCH, gap: ENEMY_GUIDE_GAP }),
 });
