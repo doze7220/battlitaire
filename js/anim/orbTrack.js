@@ -17,13 +17,15 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
 /**
  * 区切り1つ・英雄1体（大きい玉1つ）の記録。
  * @typedef {Object} OrbSegment
- * @property {{type: 'segment'|'hero', index: number}} part 結果の何か（`ReleasePart` の `type`・`index`。`segments`・`heroes` の番号）。
- * @property {{id: string, power: number}|null} hero 英雄の玉なら英雄の識別子と強さ。区切りの玉は null。
- * @property {string|null} suit スート（英雄の玉は null）。
- * @property {string} gauge 加算先のゲージ。
- * @property {number} sum 札の合計（英雄の玉は 0）。
- * @property {number} bonus 足す量（英雄の玉は 0）。
- * @property {number} amount 加算量（英雄の玉は着く人数 1）。
+ * @property {{type: 'segment'|'hero'|'effect', index: number}} part 結果の何か（`ReleasePart` の `type`・`index`。`segments`・`heroes`・`effects` の番号）。
+ * @property {{id: string, power: number|null}|null} hero 英雄の玉なら英雄の識別子と強さ（兵を出さない効き目の玉の強さは null）。区切りの玉は null。
+ * @property {string|null} suit スート（英雄の玉・効き目の玉は null）。
+ * @property {string|null} gauge 加算先のゲージ（効き目の玉の `null` は城へ飛ぶ）。
+ * @property {number} sum 札の合計（英雄の玉・効き目の玉は 0）。
+ * @property {number} bonus 足す量（英雄の玉・効き目の玉は 0）。
+ * @property {number} amount 加算量（英雄の玉は着く人数 1、効き目の玉は 0）。
+ * @property {boolean} effect 兵を出さない効き目の玉か（兵は着かず、式も出さない）。
+ * @property {number|null} base 束の兵を付け替えて上乗せした区切りの、上乗せ前の量（`ReleaseSegment.reshaped.base`）。それ以外は null。
  * @property {{x:number,y:number}} point 合体する位置（玉の中心）。
  * @property {{x:number,y:number}} target 飛ぶ先（玉の中心）。
  * @property {number} gatherAt 小さい玉が全部集まる時刻。
@@ -44,7 +46,7 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @property {number} arcRise 飛ぶ弧の持ち上がり。
  * @property {number} labelDir 式を出す向き（1 = 玉の右、-1 = 左）。
  * @property {number} holdUntil 最後の札が玉に変わる時刻。
- * @property {number} endTime 最後の玉（区切りか英雄）の弾け終わる時刻。
+ * @property {number} endTime 最後の玉（区切り・英雄・効き目の玉）の弾け終わる時刻。
  * @property {number[]} chainTimes 札が玉に変わる時刻（昇順。添字+1 が何枚目か）。
  */
 
@@ -75,6 +77,7 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @property {number} sum 札の合計。
  * @property {number} bonus 足す量。
  * @property {number} amount 加算量。
+ * @property {number|null} base 上乗せ前の量（付け替えて上乗せした区切りだけ。なければ null）。
  * @property {number|null} heroPower 英雄の玉の強さ（区切りの玉は null）。
  * @property {number} x 玉の中心 x。
  * @property {number} y 玉の中心 y。
@@ -121,24 +124,31 @@ export function flyPoint(from, to, rise, u) {
 
 /**
  * 1回の放つの玉の記録を組み立てる。玉は `release.sequence`（放った札の順の区切りと英雄）の順に作る。
- * 区切りの玉は `release.segments[part.index]`、英雄の玉は `release.heroes[part.index]` を読むだけ（英雄の強さ・人数を数え直さない）。
+ * 区切りの玉は `release.segments[part.index]`、英雄の玉は `release.heroes[part.index]`、効き目の玉は `release.effects[part.index]` を読むだけ（英雄の強さ・人数を数え直さない）。
  * 英雄の玉は、ジョーカーの札1枚が玉に変わり（`cards: [release.cards[hero.cardIndex]]`）、`suit: null`・`sum: 0`・`bonus: 0`・`amount: 1`・`hero: {id, power}` になる。
+ * 効き目の玉（兵を出さない）も、ジョーカーの札1枚が英雄の色の玉になり、`hero: {id, power: null}`・`suit: null`・`gauge: part.gauge`（`null` は城）・`amount: 0`・`effect: true` で、式は出さない。
+ * 区切りの玉の `base` は `seg.reshaped?.base ?? null`（付け替えて上乗せした区切りの、式に出す上乗せ前の量）。
  * 札の矩形は札の並びの番号（`release.cards.indexOf(card)`）で引く（ジョーカーが区切りの間にあっても位置がずれない）。玉に変わる時刻の順は今の `k`。
  * 玉の合体する位置・飛ぶ先は `geometry` の `mergePoints[s]`・`targets[s]`（`s` は `sequence` の番号）。
- * @param {{cards: Array<*>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number}>, sequence: Array<{type: 'segment'|'hero', index: number, gauge: string}>}} release 放った結果（`ReleaseResult` の `cards`・`segments`・`heroes`・`sequence`）
+ * @param {{cards: Array<*>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, reshaped?: {base: number, boost: number}}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null}>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>}} release 放った結果（`ReleaseResult` の `cards`・`segments`・`heroes`・`effects`・`sequence`）
  * @param {{cardRects:Array<{x:number,y:number,w:number,h:number}>, mergePoints:Array<{x:number,y:number}>, targets:Array<{x:number,y:number}>, smallSize:number, bigSize:number, burstSize:number, arcRise:number, labelDir:number}} geometry 放つ演出の配置。
  * @param {number} t0 放った時計の値。
  * @returns {ReleaseOrbs} 玉の記録。
  */
 export function createReleaseOrbs(release, geometry, t0) {
   const heroes = release.heroes ?? [];
+  const effects = release.effects ?? [];
   const parts = release.sequence.map((part) => {
+    if (part.type === 'effect') {
+      const effect = effects[part.index];
+      return { part, hero: null, effect, seg: null, cards: [release.cards[effect.cardIndex]] };
+    }
     if (part.type === 'hero') {
       const hero = heroes[part.index];
-      return { part, hero, seg: null, cards: [release.cards[hero.cardIndex]] };
+      return { part, hero, effect: null, seg: null, cards: [release.cards[hero.cardIndex]] };
     }
     const seg = release.segments[part.index];
-    return { part, hero: null, seg, cards: seg.cards };
+    return { part, hero: null, effect: null, seg, cards: seg.cards };
   });
   const total = parts.reduce((n, p) => n + p.cards.length, 0);
   const stagger = total <= 1
@@ -174,7 +184,20 @@ export function createReleaseOrbs(release, geometry, t0) {
       burstEnd: arriveAt + ANIM_TIMING.orbBurstMs,
     };
     const partRef = { type: p.part.type, index: p.part.index };
-    if (p.hero !== null) {
+    if (p.effect !== null) {
+      segs.push({
+        part: partRef,
+        hero: { id: p.effect.heroId, power: null },
+        suit: null,
+        gauge: p.part.gauge,
+        sum: 0,
+        bonus: 0,
+        amount: 0,
+        effect: true,
+        base: null,
+        ...timing,
+      });
+    } else if (p.hero !== null) {
       segs.push({
         part: partRef,
         hero: { id: p.hero.heroId, power: p.hero.power },
@@ -183,6 +206,8 @@ export function createReleaseOrbs(release, geometry, t0) {
         sum: 0,
         bonus: 0,
         amount: 1,
+        effect: false,
+        base: null,
         ...timing,
       });
     } else {
@@ -194,6 +219,8 @@ export function createReleaseOrbs(release, geometry, t0) {
         sum: p.seg.sum,
         bonus: p.seg.bonus,
         amount: p.seg.amount,
+        effect: false,
+        base: p.seg.reshaped?.base ?? null,
         ...timing,
       });
     }
@@ -248,10 +275,12 @@ export function sampleReleaseOrbs(orbs, clock, out) {
       out.orbs.push({ suit: seg.suit, hero: seg.hero === null ? null : seg.hero.id, x: point.x, y: point.y, size: lerp(orbs.smallSize, orbs.bigSize, p), alpha: 1 });
     } else if (clock < seg.flyStart) {
       out.orbs.push({ suit: seg.suit, hero: seg.hero === null ? null : seg.hero.id, x: point.x, y: point.y, size: orbs.bigSize, alpha: 1 });
+      if (seg.effect) continue;
       out.formulas.push({
         sum: seg.sum,
         bonus: seg.bonus,
         amount: seg.amount,
+        base: seg.base,
         heroPower: seg.hero === null ? null : seg.hero.power,
         x: point.x,
         y: point.y,

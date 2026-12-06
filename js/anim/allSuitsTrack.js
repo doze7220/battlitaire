@@ -70,7 +70,7 @@ function progress(clock, start, length) {
  * 4スートそろいの記録を組み立てる。
  * @param {{amount: number, parts: Array<{suit: string, gauge: string}>}} allSuits そろいの加算（`AllSuitsBonus`）
  * @param {import('../view/releaseLayout.js').ReleaseGeometry} geometry 放つ演出の配置（`allSuits` が null でないもの）
- * @param {number} t 基準の時刻（最後の区切りの玉が飛び始める時刻）
+ * @param {number} t 基準の時刻（最後の玉（区切り・英雄・効き目の玉）が飛び始める時刻）
  * @returns {AllSuitsTrack} 記録
  * @throws {Error} 配置に4スートそろいがないとき
  */
