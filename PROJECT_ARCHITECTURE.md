@@ -38,7 +38,9 @@
 *   攻防の結果: `js/rules/battle.js` の `computeBattle`。当たる順（既定 `RULES.strikeOrder`）・空振りの判定・受け止めの量は `js/rules/enemyStrike.js`。
 *   ステージの加算は `js/rules/stageBonus.js`。激昂の倍率は `js/rules/enemyRage.js`。束の補正の式は `js/rules/release.js`。敵の行動の形は `js/rules/enemyActions.js`。
 *   敵の仕組みの呼び合わせ: `js/rules/enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` の表（`Game.js` に書かない。例外は魅了の `charmMarked`）。
-*   石像の仕組み: `js/rules/enemyStone.js`。精鋭1体ずつのポイントの割り振りは `js/rules/enemyRaise.js` の `elitePointsOf`。
+*   石像の仕組み: `js/rules/enemyStone.js`。精鋭1体ずつのポイントの割り振りは `js/rules/enemyRaise.js` の `elitePointsOf`（英雄を含む陣地の精鋭の割り振りの入口は `campElitePointsOf`）。
+*   ジョーカー: 置ける列・決まった数字・束のつながりは `js/rules/joker.js`、山札に入れる・戻る抽選・山札の残りの枚数は `js/rules/jokerDeck.js`、放つ計算で区切りを切るのは `js/rules/release.js` の `computeRelease`（ほかで書かない）。
+*   英雄: 種類の表は `RULES.heroes`、型ごとの効き方・強さ・放ったときに出る英雄は `js/rules/heroes.js`（ほかで書かない）。
 *   魅了（放った兵が敵につく量と予告）: `js/rules/enemyCharm.js`。魅了（小）（陣地の兵を奪う量と人数の抽選）: `js/rules/enemyBeguile.js`。
 *   ACT の区切りとクリアの決着: `js/rules/actPlace.js`。始まりの場面に並べる ACT の敵とボスまでの数: `js/rules/actLineup.js`。
 *   ACT ごとの背景: 表は `js/looks/battleStageLooks.js` の `backdrops`、引く・共通の倍率は `js/view/actBackdrop.js`。
@@ -50,7 +52,7 @@
 
 ## 3. ソースの引き方
 *   全ファイルの先頭の責務定義を並べて読む（Git Bash）: `for f in $(git ls-files 'js/*.js'); do echo "== $f"; sed -n '0,/\*\//p' "$f"; done`
-*   書き足す手順は次のファイルの先頭。`js/rules/config.js`（敵の種類・ACT・強化の種類・3択の表の種類・点の項目）・`js/rules/upgradeEffects.js`（効き方）・`js/rules/enemyBehaviors.js`（行動の決まり）・`js/rules/enemyCamp.js`・`js/rules/columnMarks.js`（列の印）・`js/rules/suspendData.js`（中断データの項目）・`js/view/spriteView.js`（スプライト）・`js/view/intentCards.js`（予告の札の部分）。
+*   書き足す手順は次の先頭。`js/rules/config.js`（敵の種類・ACT・強化の種類・3択の表の種類・点の項目・英雄の種類）・`js/rules/upgradeEffects.js`（効き方）・`js/rules/enemyBehaviors.js`（行動の決まり）・`js/rules/enemyCamp.js`・`js/rules/columnMarks.js`（列の印）・`js/rules/suspendData.js`（中断データの項目）・`js/view/spriteView.js`（スプライト）・`js/view/intentCards.js`（予告の札の部分）。
 *   シーンを足すときの決まりは `js/scenes/debugModeLayer.js` の `drawDebugModeLayer`。
 *   ソースに置き場のない約束: 識別子と画面の名前の対応は、スート `sword`＝剣・`shield`＝盾・`potion`＝ハンマー・`muscle`＝金貨、ゲージ・出来事の `heal`＝修理、`phase`＝画面の「ターン」。コード・コメントは識別子の側の呼び名で書く。
 *   機械的な決まりの検査は `tools/check.mjs`（表は先頭）。
