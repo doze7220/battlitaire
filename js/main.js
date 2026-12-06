@@ -23,7 +23,7 @@ import { todaySeed } from './scenes/dateSeed.js';
 import { newPlayRng } from './scenes/playRng.js';
 import { SUSPEND_DEFAULTS } from './scenes/suspendStore.js';
 import { BEST_DEFAULTS } from './scenes/bestStore.js';
-import { HERO_RECORD_DEFAULTS } from './scenes/heroStore.js';
+import { HERO_RECORD_DEFAULTS, recordedHeroPick } from './scenes/heroStore.js';
 
 /** 解像度（縦長の画面。論理解像度 720×1280） */
 const screen = { width: 720, height: 1280 };
@@ -43,19 +43,21 @@ function isDebugQuery(search) {
  * 盤面のシーンを作る。デバッグ（Engine.debug が真）のときは createDebugBoard の盤面。
  * Engine.start の後だけ呼ばれる（タイトル画面のゲームスタート、結果の画面の「もう一度」）。ここで今日の日付の種（todaySeed）を1回だけ読み、盤面（デバッグのときは createDebugBoard）へ渡す。
  * プレイ用の乱数（newPlayRng）も1回だけ作り、ふつうの盤面・デバッグの盤面の両方へ渡す。
- * ふつうのときは乱数と種、結果の画面を作る関数、TURN の区画で積むメニューのシーンを作る関数を渡す（DEBUG タブなし）。
+ * その時点の英雄の記録の選んでいる英雄とレベル（recordedHeroPick）を1回だけ読み、両方の盤面へ渡す。プレイ中に記録が変わってもその回の英雄は変わらない。
+ * ふつうのときは乱数と種と英雄、結果の画面を作る関数、TURN の区画で積むメニューのシーンを作る関数を渡す（DEBUG タブなし）。
  * @returns {Scene} 新しい盤面のシーン
  */
 function createBoard() {
   const seed = todaySeed();
   const rng = newPlayRng();
-  if (Engine.debug) return createDebugBoard(seed, rng);
-  return new BoardScene({ screen, layer: 'main', rng, seed, createResult, createMenu: createBoardMenu });
+  const hero = recordedHeroPick();
+  if (Engine.debug) return createDebugBoard(seed, rng, hero);
+  return new BoardScene({ screen, layer: 'main', rng, seed, hero, createResult, createMenu: createBoardMenu });
 }
 
 /**
  * 中断データから再開する盤面のシーンを作る（タイトル画面の「再開」で進むときだけ呼ばれる）。
- * 日付の種も乱数も新しく作らない（種 seed と乱数の状態 rng は中断データの中）。結果の画面を作る関数・メニューの窓を作る関数は新しい盤面と同じ。
+ * 日付の種も乱数も新しく作らない（種 seed と乱数の状態 rng は中断データの中）。英雄も中断データのまま（記録を読まない）。結果の画面を作る関数・メニューの窓を作る関数は新しい盤面と同じ。
  * @param {import('./rules/suspendData.js').SuspendData} suspend 中断データ（loadSuspend を通ったもの）
  * @returns {Scene} 再開する盤面のシーン
  */
@@ -74,11 +76,12 @@ let debugRules = null;
  * ルールの値の写し（debugRules）を最初の1回だけ作り、盤面へ rules として渡す（同じ写しを次のデバッグのゲームにも渡すので、変えた値は残る）。
  * @param {number} seed 敵の並びを決める種（createBoard が読んだ今日の種）
  * @param {import('./rules/rng.js').Rng} rng プレイ用の乱数（createBoard が作ったもの）
+ * @param {{id: string, level: number}} hero その回の英雄の識別子とレベル（createBoard が記録から読んだもの）
  * @returns {Scene} 新しい盤面のシーン
  */
-function createDebugBoard(seed, rng) {
+function createDebugBoard(seed, rng, hero) {
   if (debugRules === null) debugRules = createDebugRules();
-  return new BoardScene({ screen, layer: 'main', rng, seed, createResult, createMenu: createDebugMenu, rules: debugRules });
+  return new BoardScene({ screen, layer: 'main', rng, seed, hero, createResult, createMenu: createDebugMenu, rules: debugRules });
 }
 
 /**
