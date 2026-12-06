@@ -31,7 +31,7 @@ function drawGlowRings(ctx, orbs) {
 /**
  * 魅了で飛ぶ弾（`CharmShow.look().orbs`）の光の縁を描く。玉本体は `orbView.js` の `drawReleaseOrbs` が、縁の後に描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {{suit: string, x: number, y: number, size: number, alpha: number}[]} orbs 飛ぶ弾（`OrbLook` の配列）。色は玉本体のスートの色が担い、縁は共通の色
+ * @param {{suit: string|null, hero?: string|null, x: number, y: number, size: number, alpha: number}[]} orbs 飛ぶ弾（`OrbLook` の配列）。色は玉本体（スートの色、英雄の玉は英雄の色）が担い、縁は共通の色
  * @returns {void}
  */
 export function drawCharmFlyingGlow(ctx, orbs) {

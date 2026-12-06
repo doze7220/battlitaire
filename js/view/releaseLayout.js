@@ -62,7 +62,7 @@ function centerOf(r) {
  * @param {import('./layout.js').Layout} layout 画面の配置
  * @param {number} columnIndex 放った列の番号
  * @param {number} cardCount 放った札の枚数
- * @param {string[]} segmentGauges 玉ごとのゲージ（放った札の順の区切りと英雄。`ReleaseResult.sequence` の `gauge`）
+ * @param {(string|null)[]} segmentGauges 玉ごとのゲージ（放った札の順の区切り・英雄・効き目の玉。`ReleaseResult.sequence` の `gauge`。`null` は城へ飛ぶ効き目の玉）
  * @param {string} coinGauge 金貨のゲージの識別子（陣地のない区切りのうち、最上部の金貨のゲージへ飛ぶもの）
  * @param {string[]} [bonusGauges] 4スートそろいの玉ごとのゲージ名（そろわないときは空。省くと空）
  * @returns {ReleaseGeometry} 放つ演出の配置
@@ -129,14 +129,15 @@ function allSuitsGeometry(layout, centerX, baseY, smallSize, bonusGauges, coinGa
 }
 
 /**
- * ゲージごとの飛ぶ先（玉の中心）を求める。陣地があればその中心、金貨のゲージなら金貨の棒の中心。
+ * ゲージごとの飛ぶ先（玉の中心）を求める。`null` なら城の絵の中心、陣地があればその中心、金貨のゲージなら金貨の棒の中心。
  * @param {import('./layout.js').Layout} layout 画面の配置
- * @param {string} gauge ゲージの識別子
+ * @param {string|null} gauge ゲージの識別子（`null` は城）
  * @param {string} coinGauge 金貨のゲージの識別子
  * @returns {{x: number, y: number}} 飛ぶ先
  * @throws {Error} 陣地になく、金貨のゲージでもないとき
  */
 function flyTarget(layout, gauge, coinGauge) {
+  if (gauge === null) return centerOf(layout.battle.castle);
   const camps = layout.battle.troops.camps;
   if (Object.prototype.hasOwnProperty.call(camps, gauge)) return centerOf(camps[gauge]);
   if (gauge !== coinGauge) throw new Error(`releaseGeometry: 飛ぶ先のないゲージ ${gauge}`);
