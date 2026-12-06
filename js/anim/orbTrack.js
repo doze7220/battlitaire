@@ -39,7 +39,7 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * 1回の放つの玉の記録。
  * @typedef {Object} ReleaseOrbs
  * @property {OrbCard[]} cards 放った札。列の下から順。
- * @property {OrbSegment[]} segments 玉。放った札の順の区切りと英雄（`ReleaseResult.sequence` の順）。
+ * @property {OrbSegment[]} segments 玉。放った札の順の区切り・英雄・効き目（`ReleaseResult.sequence` の順）。
  * @property {number} smallSize 小さい玉の直径。
  * @property {number} bigSize 大きい玉の直径。
  * @property {number} burstSize 弾け切ったときの直径。
@@ -63,7 +63,7 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
 /**
  * 玉の見た目。
  * @typedef {Object} OrbLook
- * @property {string|null} suit スート（色を決める。英雄の玉は null）。
+ * @property {string|null} suit スート（色を決める。英雄の玉・効き目の玉は null）。
  * @property {string|null} hero 英雄の識別子（英雄の玉の色を決める。区切りの玉は null）。
  * @property {number} x 中心 x。
  * @property {number} y 中心 y。

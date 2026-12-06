@@ -50,7 +50,7 @@ export function drawReleaseCards(ctx, cards, bonusOf = () => 0) {
 }
 
 /**
- * 玉（スートの色の光。英雄の玉は英雄の色）と、区切りの式の文字（英雄の玉は「英雄 N」）を描く。
+ * 玉（スートの色の光。英雄の玉・効き目の玉は英雄の色）と、区切りの式の文字（英雄の玉は「英雄 N」。上乗せがあれば末尾に「→ N」）を描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{orbs: {suit: string|null, hero?: string|null, x: number, y: number, size: number, alpha: number}[],
  *   formulas: {sum: number, bonus: number, amount: number, base?: number|null, heroPower?: number|null, x: number, y: number, gap: number, dir: number}[],

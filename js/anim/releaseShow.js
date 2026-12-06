@@ -65,7 +65,7 @@ export class ReleaseShow {
    * 石像で消えた兵は結果の `vanished`（`segments[i]`・`allSuits[j]` の `people`・`elites`）を読むだけで、数え直さない。
    * 玉に着かせる兵は放った量 `amount` から消えた人数 `people` を引き、精鋭は `elites` から消えた精鋭 `elites` を引く。玉・式・4スートそろいの文字は放った量のまま。
    * 消えた分が 1 以上なら、玉の着く位置に灰色の「−N」の印を出す（`vanishMarkMs`）。`vanished` が `null`・省略なら今と同じ。
-   * 玉は結果の `sequence`（放った札の順の区切りと英雄）の順で、`seg.part.type` で分ける。区切りは `seg.part.index` の番号で `elites`・`vanished` を読み、
+   * 玉は結果の `sequence`（放った札の順の区切り・英雄・効き目）の順で、`seg.part.type` で分ける。区切りは `seg.part.index` の番号で `elites`・`vanished` を読み、
    * 英雄は `result.heroes[seg.part.index]` を読んで、消えていれば `lost = { people: 1, elites: 1 }`、着く兵は精鋭1体・ポイントは英雄の強さ・英雄の印を付ける。英雄の強さ・消えたかは結果の `heroes` を読むだけで、数え直さない。
    * 兵を出さない効き目の玉（`seg.part.type === 'effect'`）は兵を着かせない。城へ飛ぶ玉（`seg.gauge === null`）の着く時刻は `castleOrbAt` に持つ（`view` の `castleOrbPending` になる）。
    * @param {{cards: Array<*>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number, vanished: boolean}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null}>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, reshaped?: {base: number, boost: number}}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string}>}|null), elites?: *, vanished?: ({segments: Array<{people: number, elites: number}>, allSuits: Array<{people: number, elites: number}>}|null)}} result 放った結果（`ReleaseResult`）
