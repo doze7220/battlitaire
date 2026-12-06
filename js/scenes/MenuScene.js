@@ -1,9 +1,10 @@
 /**
  * 責務: 窓だけを持つメニューのシーン。受け取ったタブの一覧で窓を組み立て、ポインタを窓へ渡し、
- * 閉じるボタン・窓の外・Escape で外す。タブの中身は呼ぶ側（menuTabs.js など）から受け取る。
+ * 閉じるボタン・窓の外・Escape で外す。タブの中身と、窓の見た目（MENU_LOOK）を使うかは呼ぶ側から受け取る。
  */
 import { Engine, Scene, Ui } from 'oz';
 import { MENU_LAYOUT } from '../view/menuLayout.js';
+import { MENU_LOOK } from '../view/menuLook.js';
 import { MENU_TEXT } from '../view/menuText.js';
 
 /**
@@ -16,15 +17,18 @@ import { MENU_TEXT } from '../view/menuText.js';
  * @typedef {Object} MenuOptions MenuScene に渡すオプション
  * @property {string} layer 窓を描くレイヤー名
  * @property {MenuTab[]} tabs タブの一覧（コピーして持つ）
+ * @property {boolean} [boardLook] プレイ中のメニューの窓の見た目 MENU_LOOK を使うか。省略したら false で、窓は標準の見た目
  */
 
 /** 窓だけを持つメニューのシーン。積んでいる間は下のシーンの update が止まり、入力も届かない */
 export class MenuScene extends Scene {
   /**
-   * @param {MenuOptions} options 描くレイヤー名とタブの一覧
+   * @param {MenuOptions} options 描くレイヤー名とタブの一覧と窓の見た目を使うか
    */
-  constructor({ layer, tabs }) {
+  constructor({ layer, tabs, boardLook = false }) {
     super();
+    /** @type {boolean} 窓に MENU_LOOK を使うか */
+    this.boardLook = boardLook;
     /** @type {string} 窓を描くレイヤー名 */
     this.layer = layer;
     /** @type {MenuTab[]} タブの一覧（コピー） */
@@ -45,6 +49,7 @@ export class MenuScene extends Scene {
       width: MENU_LAYOUT.window.width,
       height: MENU_LAYOUT.window.height,
       onClose: () => this.close(),
+      ...(this.boardLook ? { look: MENU_LOOK } : {}),
     });
     const tabObjects = this.window.addTabs({
       ...MENU_LAYOUT.tabs,
