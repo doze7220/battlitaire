@@ -1,5 +1,5 @@
 /**
- * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・その回の英雄と陣地の英雄）の保持と、問い合わせ・操作（置く・捨てる・放つ・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ）の提供。
+ * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・その回の英雄と陣地の英雄・英雄の守り）の保持と、問い合わせ・操作（置く・捨てる・放つ・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ）の提供。
  * ジョーカーの数字は `joker.js`、戻る抽選は `jokerDeck.js`、英雄は `heroes.js` に任せる。
  * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js` に任せる。`suspendData.js` は import しない。
  */
@@ -17,7 +17,7 @@ import {
 import { returnJoker, hiddenCountOf } from './jokerDeck.js';
 import { createHeroState, releaseHeroes, campHeroesOf, releaseSequenceOf } from './heroes.js';
 import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
-import { computeRelease } from './release.js';
+import { computeRelease, reshapeRelease } from './release.js';
 import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.js';
 import { cardBonusOf, releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
@@ -138,6 +138,8 @@ export class Game {
     this.hero = createHeroState(config, hero);
     /** @type {import('./heroes.js').HeroTroop[]} 陣地の英雄（このターンに陣地に出た英雄。精鋭と一緒にターンの頭に空に戻る） */
     this.heroTroops = [];
+    /** @type {import('./heroes.js').HeroGuard|null} このターンの攻防まで城に掛かる英雄の守り（放った束の効き目で入り、攻防の後とターンの頭に `null` に戻る。保存の時点ではいつも `null` なので中断データに入れない） */
+    this.heroGuard = null;
     /** @type {Object<string, number>} ゲージ（`config.gauges` の順） */
     this.gauges = {};
     for (const gauge of config.gauges) this.gauges[gauge] = 0;
@@ -740,9 +742,17 @@ export class Game {
   }
 
   /**
+   * 城に掛かっている英雄の守りの写し。状態は変えない（画面・演出はこれを読むだけ）。
+   * @returns {import('./heroes.js').HeroGuard|null} 守りの写し。掛かっていなければ `null`
+   */
+  castleGuard() {
+    return this.heroGuard ? { ...this.heroGuard } : null;
+  }
+
+  /**
    * 列のカードをすべて放つ本体（条件は呼ぶ側が確かめる）。`spendAction` が偽なら行動を使わない（ほかは自分で放つのと同じ）。
    * `toEnemy` が真（魅了）なら、`recordRelease`・`addRelease`（戦闘の記録・最長の束）を呼ばず、ゲージ・`elites` に足さない。放つ計算・精鋭の抽選（乱数）・補正・捨て札・山札の補充（乱数）は同じ道で、敵についた兵（`charmedTroopsOf`）を結果の `charmed` に入れる。偽なら結果に `charmed` のキーは付かない（今と同じ）。
-   * 順は、英雄の数え（`releaseHeroes`。放つたびに数え、ここで強さを数え直さない）→ 記録 → 精鋭の抽選 → 補正（石像で英雄も消える）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 捨て札・行動 → 山札の作り直しとジョーカーの戻る抽選（`refillDecks`）。放ったジョーカーはほかの札と一緒に捨て札へ行く。
+   * 順は、英雄の数え（`releaseHeroes`。放つたびに数え、ここで強さを数え直さない。効き目の付け替え・守りも。魅了では兵だけ）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま）→ 記録 → 精鋭の抽選 → 補正（石像で英雄も消える）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 捨て札・行動 → 山札の作り直しとジョーカーの戻る抽選（`refillDecks`）。放ったジョーカーはほかの札と一緒に捨て札へ行く。
    * 精鋭の抽選の後に `adjustRelease` を呼び、石像がある間は放った兵が消える（消えた分はゲージ・`elites` に足さない）。結果の `gains`・`segments`・`allSuits`・`elites` は消える前の放った量のまま、消えた量は `vanished` に出す（石像がなければ `vanished` は `null` で、結果は今と同じ）。
    * @param {number} c 列の番号
    * @param {boolean} spendAction 行動を 1 使うか
@@ -752,11 +762,16 @@ export class Game {
   releaseColumn(c, spendAction, toEnemy = false) {
     const cards = this.columns[c].splice(0);
     this.jokerState = jokerAfterLeaving(this.jokerState, cards);
-    const calc = computeRelease(cards, this.config, releaseBoostOf(this.config, this.upgrades));
-    const { segments, gains, allSuits } = calc;
-    // 英雄は放つたびに数える（強さを数え直さない。乱数は呼ばない）
-    const appeared = releaseHeroes(this.hero, cards, this.config);
+    // 英雄は放つたびに数える（強さを数え直さない。乱数は呼ばない）。付け替え（狂戦士）は放つ計算の後に掛ける
+    const appeared = releaseHeroes(this.hero, cards, this.config, toEnemy);
     this.hero = appeared.hero;
+    if (appeared.guard) this.heroGuard = appeared.guard;
+    const calc = reshapeRelease(
+      computeRelease(cards, this.config, releaseBoostOf(this.config, this.upgrades)),
+      appeared.reshape,
+      this.config,
+    );
+    const { segments, gains, allSuits } = calc;
     if (!toEnemy) {
       this.battleRecord = recordRelease(this.battleRecord, segments);
       this.stats = addRelease(this.stats, segments);
@@ -791,7 +806,8 @@ export class Game {
       elites,
       vanished: kept.vanished,
       heroes: camp.results,
-      sequence: releaseSequenceOf(cards, segments, appeared.troops),
+      effects: appeared.effects,
+      sequence: releaseSequenceOf(cards, segments, appeared.troops, appeared.effects),
       actionsLeft: this.actionsLeft,
       refills,
     };
@@ -802,6 +818,7 @@ export class Game {
   /**
    * 攻防を計算し、城・敵の HP と段階を更新する。条件を満たさなければ何もしない。
    * 決着（`battleOutcomeOf` で決める。城が落ちたら負け、最後の ACT のボスを倒したらクリア）しなければ段階は 'result'、決着したら 'over' になる（敵を倒しただけなら 'result'。クリアでは3択を始められない）。
+   * 攻防を計算した直後に英雄の守り `heroGuard` を `null` に戻す（守りはその回の攻防だけ）。
    * 敵は入れ替えない（入れ替わりは次のフェーズの頭）。行動の `burn` があれば列の札を燃やして捨て札へ移す。
    * 攻防の計算と攻防の後の敵の状態（亡者の兵・持ち越す防御の溜め・攻城兵器・石像・親子の HP など）は `enemyBattle.js` の `resolveEnemyBattle` に任せ、返った値を城・敵の状態に入れる。
    * 最大の一撃の記録（`tallyBattle`）に渡す剣の量は、敵に当たりに行けた剣の量 `calc.strikingAttack`（受け止めで倒れた剣・空振りの剣を除く。ふつうの敵では放った剣の量と同じ）。
@@ -813,6 +830,7 @@ export class Game {
     const enemyAction = this.enemy.intent;
     const spec = enemySpecOf(this.config, this.enemy.typeId);
     const { calc, enemy } = resolveEnemyBattle(this);
+    this.heroGuard = null; // 英雄の守りはその回の攻防だけ
     this.castle.hp = calc.castleHp;
     Object.assign(this.enemy, enemy);
     this.stats = tallyBattle(this.stats, calc.events, calc.strikingAttack);
@@ -949,6 +967,7 @@ export class Game {
     this.gauges = start.gauges;
     this.elites = createEliteState(this.config);
     this.heroTroops = []; // 陣地の英雄も精鋭と一緒に空に戻る
+    this.heroGuard = null; // 攻防を経ずに進んだときの守りの持ち越しを防ぐ
     const autoTroops = this.autoTroopGains();
     for (const gauge of Object.keys(autoTroops)) {
       this.gauges[gauge] = (this.gauges[gauge] ?? 0) + autoTroops[gauge];
