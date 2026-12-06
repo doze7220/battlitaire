@@ -39,7 +39,7 @@ import { isJoker } from './card.js';
  * 英雄の種類の表を引くための設定の構造型。
  * @typedef {Object} HeroConfig
  * @property {Readonly<Object<string, Readonly<import('./config.js').HeroSpec>>>} heroes 英雄の種類の表。
- * @property {Readonly<{id: string, level: number}>} startHero その回の英雄の初め。
+ * @property {Readonly<{id: string, level: number}>} startHero 英雄の記録の初め（`js/rules/heroRecord.js`）。`Game` に英雄を渡さないときの初めの英雄。
  */
 
 /**
@@ -86,12 +86,18 @@ export function heroSpecOf(config, id) {
 }
 
 /**
- * その回の英雄の初めの状態を作る。
+ * その回の英雄の初めの状態を作る（`config.startHero` は読まない。何を渡すかは呼ぶ側が決める）。
  * @param {HeroConfig} config 設定。
+ * @param {{id: string, level: number}} pick その回の英雄の識別子とレベル（記録の読み方が 1〜maxLevel に収めたもの）。
  * @returns {HeroState} `{ id, level, appearances: 0 }`。
+ * @throws {Error} 表にない識別子のとき、レベルが 1〜maxLevel の整数でないとき。
  */
-export function createHeroState(config) {
-  return { id: config.startHero.id, level: config.startHero.level, appearances: 0 };
+export function createHeroState(config, pick) {
+  const spec = heroSpecOf(config, pick.id);
+  if (!Number.isInteger(pick.level) || pick.level < 1 || pick.level > spec.maxLevel) {
+    throw new Error(`heroes: 英雄のレベルは 1〜maxLevel（${spec.maxLevel}）の整数で渡してください: ${pick.level}`);
+  }
+  return { id: pick.id, level: pick.level, appearances: 0 };
 }
 
 /**

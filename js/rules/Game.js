@@ -106,9 +106,10 @@ export class Game {
    * @param {import('./rng.js').Rng} options.rng 乱数（必須。`rng.next` は `[0, 1)` の値を返す。敵の並び以外の抽選（山札・敵の行動・防御・燃える札など）に使う。再開のときは、中断データの `rng` の状態から作り直したものを渡す）
    * @param {number} options.seed 敵の並びを決める種（整数・必須。始めた日付から作られる。`rng` とは別で、並びの決定には乱数を呼ばない）
    * @param {Readonly<import('./config.js').Rules>} [options.config] ルールの設定（既定は `RULES`）
-   * @throws {Error} `rng.next` が関数でないとき、`seed` が整数でないとき
+   * @param {{id: string, level: number}} [options.hero] その回の英雄の識別子とレベル（既定は config.startHero。新しいゲームでは呼ぶ側が記録で選んでいる英雄を渡す。中断データから戻すときは渡さず、restoreGame が中断データの英雄で上書きする）
+   * @throws {Error} `rng.next` が関数でないとき、`seed` が整数でないとき、英雄が表にない・レベルが範囲外のとき
    */
-  constructor({ rng, seed, config = RULES } = {}) {
+  constructor({ rng, seed, config = RULES, hero = config.startHero } = {}) {
     if (!rng || typeof rng.next !== 'function') {
       throw new Error('Game: rng は乱数（next が関数）で渡してください');
     }
@@ -133,8 +134,8 @@ export class Game {
     this.hand = createHand(config.handSize);
     /** @type {import('./joker.js').JokerState} ジョーカーの状態（`rank` は列にあるときの決まった数字で未定・列にないときは `null`、`refills` は捨て札に行ってから山札を作り直した回数） */
     this.jokerState = createJokerState();
-    /** @type {import('./heroes.js').HeroState} その回の英雄（識別子・レベル・その回に出た回数。新しいゲームで `config.startHero` と回数 0 から） */
-    this.hero = createHeroState(config);
+    /** @type {import('./heroes.js').HeroState} その回の英雄（識別子・レベル・その回に出た回数。渡された英雄とレベル・回数 0 から） */
+    this.hero = createHeroState(config, hero);
     /** @type {import('./heroes.js').HeroTroop[]} 陣地の英雄（このターンに陣地に出た英雄。精鋭と一緒にターンの頭に空に戻る） */
     this.heroTroops = [];
     /** @type {Object<string, number>} ゲージ（`config.gauges` の順） */
