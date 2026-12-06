@@ -15,6 +15,9 @@ import { Game } from './Game.js';
 import { hasStage, actPlaceOf } from './actPlace.js';
 import { createRng, isRngState } from './rng.js';
 import { createDecks } from './piles.js';
+import { isJoker } from './card.js';
+import { isJokerState, isJokerStateConsistent } from './joker.js';
+import { isHeroState, isHeroTroops, heroTroopsFitElites } from './heroes.js';
 import { enemyTypeIds, enemySpecOf } from './enemyTypes.js';
 import { isBehaviorState } from './enemyBehaviors.js';
 import { isStrikeOrderShape } from './enemyStrike.js';
@@ -53,9 +56,10 @@ import { handSizeOf } from './upgradeBoosts.js';
  * 17: 予告の魅了（小）の人数 `beguile` を足したとき 16 から上げた。
  * 18: ACT の区切りを足し、ステージの番号を ACT の表の中の通しの番号に限ったとき（並びも変わった）17 から上げた。
  * 19: 3択の候補の一式に表の種類 `kind`（通常の3択・ACT バフ）を足したとき 18 から上げた。
+ * 20: ジョーカーの状態 `joker`・その回の英雄 `hero`・陣地の英雄 `heroTroops` を足し、札にジョーカー（`joker: true`）を足したとき 19 から上げた。
  * @type {number}
  */
-export const SUSPEND_VERSION = 19;
+export const SUSPEND_VERSION = 20;
 
 /**
  * 中断データ（ターンの始まり、または3択の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
@@ -84,6 +88,9 @@ export const SUSPEND_VERSION = 19;
  * @property {import('./upgrades.js').UpgradeState} upgrades 取った強化
  * @property {import('./elites.js').EliteState} elites ゲージごとの精鋭の数と上振れ（ターンの始まりはいつも 0、3択の段階は攻防のターンの値）
  * @property {import('./upgradeOffer.js').UpgradeOffer|null} upgradeOffer 3択の候補（種類 `kind` を含む。3択の段階のときだけ。それ以外は null）
+ * @property {import('./joker.js').JokerState} joker ジョーカーの状態（列にあるときの決まった数字・捨て札に行ってから山札を作り直した回数）
+ * @property {import('./heroes.js').HeroState} hero その回の英雄（識別子・レベル・出た回数）
+ * @property {import('./heroes.js').HeroTroop[]} heroTroops 陣地の英雄（ターンの始まりはいつも空、3択の段階は攻防のターンの値）
  */
 
 /**
@@ -114,12 +121,14 @@ function isIntFrom(value, min) {
 }
 
 /**
- * 値がカード（`id`・`suit`・`rank`）の形か。
+ * 値がカード（`id`・`suit`・`rank`）の形か。ふつうの札（`suit` が文字列・`rank` が整数・`joker` のキーなし）か、ジョーカー（`joker: true`・`suit`・`rank` が null）。
  * @param {unknown} value 調べる値
  * @returns {boolean} 形が合えば true
  */
 function isCardShape(value) {
-  return isPlain(value) && Number.isInteger(value.id) && typeof value.suit === 'string' && Number.isInteger(value.rank);
+  if (!isPlain(value) || !Number.isInteger(value.id)) return false;
+  if (isJoker(/** @type {any} */ (value))) return value.suit === null && value.rank === null;
+  return !('joker' in value) && typeof value.suit === 'string' && Number.isInteger(value.rank);
 }
 
 /**
@@ -228,7 +237,7 @@ const FIELDS = Object.freeze({
       value.length === config.suits.length &&
       value.every(
         (deck, i) =>
-          isPlain(deck) && deck.suit === config.suits[i] && isCardList(deck.cards) && deck.cards.every((card) => card.suit === deck.suit),
+          isPlain(deck) && deck.suit === config.suits[i] && isCardList(deck.cards) && deck.cards.every((card) => isJoker(card) || card.suit === deck.suit),
       ),
     load: (game, value) => {
       game.decks = structuredClone(/** @type {any} */ (value));
@@ -365,6 +374,27 @@ const FIELDS = Object.freeze({
       game.upgradeOffer = structuredClone(/** @type {any} */ (value));
     },
   }),
+  joker: Object.freeze({
+    save: (game) => ({ ...game.jokerState }),
+    check: (value) => isJokerState(value),
+    load: (game, value) => {
+      game.jokerState = { ...(/** @type {any} */ (value)) };
+    },
+  }),
+  hero: Object.freeze({
+    save: (game) => ({ ...game.hero }),
+    check: (value, config) => isHeroState(value, config),
+    load: (game, value) => {
+      game.hero = { ...(/** @type {any} */ (value)) };
+    },
+  }),
+  heroTroops: Object.freeze({
+    save: (game) => structuredClone(game.heroTroops),
+    check: (value, config) => isHeroTroops(value, config),
+    load: (game, value) => {
+      game.heroTroops = structuredClone(/** @type {any} */ (value));
+    },
+  }),
 });
 
 /**
@@ -396,11 +426,30 @@ function isHandConsistent(data, config) {
 }
 
 /**
+ * ジョーカーの状態が、ジョーカーの場所と合うか（決まった数字は列に、作り直しの回数は捨て札にあるときだけ。決めるのは `isJokerStateConsistent`）。
+ * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
+ * @returns {boolean} 合えば true
+ */
+function isJokerConsistent(data) {
+  return isJokerStateConsistent(data.joker, data);
+}
+
+/**
+ * 陣地の英雄が精鋭の状態に収まり、ターンの始め（'planning'）では空か。
+ * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
+ * @returns {boolean} 合えば true
+ */
+function isHeroConsistent(data) {
+  if (data.stage === 'planning' && data.heroTroops.length !== 0) return false;
+  return heroTroopsFitElites(data.heroTroops, data.elites);
+}
+
+/**
  * 全部の札（山札・捨て札・列・控え）が、今の設定で作る札とちょうど一致するか（欠け・重なり・知らない札を見つける）。
- * 札の id の決め方は書き写さず、`createDecks` で作った札と比べる。
+ * 札の id の決め方は書き写さず、`createDecks` で作った札（ジョーカーを含む）と比べる。
  * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定
- * @returns {boolean} 枚数・id・スート・数字がちょうど一致すれば true
+ * @returns {boolean} 枚数・id・スート・数字・ジョーカーかどうかがちょうど一致すれば true
  */
 function hasAllCards(data, config) {
   const reference = createDecks(config, () => 0).flatMap((deck) => deck.cards);
@@ -416,7 +465,7 @@ function hasAllCards(data, config) {
   for (const card of all) {
     const expected = byId.get(card.id);
     if (expected === undefined || seen.has(card.id)) return false;
-    if (expected.suit !== card.suit || expected.rank !== card.rank) return false;
+    if (expected.suit !== card.suit || expected.rank !== card.rank || Boolean(expected.joker) !== Boolean(card.joker)) return false;
     seen.add(card.id);
   }
   return true;
@@ -437,7 +486,7 @@ export function toSuspendData(game) {
 
 /**
  * 保存されていた値を確かめ、今の設定と合えば中断データとして返す（どんな値でも例外を投げない）。
- * 版番号・各項目の形・`actionsLeft <= actionsMax`・ステージの番号が ACT の表の中か・段階の整合・控えの長さ（強化から決まる枠の数）・全部の札の組が今の設定と合うかを見る。敵の数値などは設定と比べない。
+ * 版番号・各項目の形・`actionsLeft <= actionsMax`・ステージの番号が ACT の表の中か・段階の整合・控えの長さ（強化から決まる枠の数）・全部の札の組が今の設定と合うか・ジョーカーの状態がジョーカーの場所と合うか・陣地の英雄が精鋭の状態に収まり、ターンの始めでは空かを見る。敵の数値などは設定と比べない。
  * @param {unknown} raw 保存されていた値（`null`・配列・数・文字列・入れ子の欠けを含む）
  * @param {Readonly<import('./config.js').Rules>} [config] ルールの設定（既定は `RULES`）
  * @returns {SuspendData|null} 合えば `raw` の写し（参照を共有しない）。合わなければ `null`
@@ -454,6 +503,8 @@ export function readSuspendData(raw, config = RULES) {
     if (!isStageConsistent(data, config)) return null;
     if (!isHandConsistent(data, config)) return null;
     if (!hasAllCards(data, config)) return null;
+    if (!isJokerConsistent(data)) return null;
+    if (!isHeroConsistent(data)) return null;
     /** @type {Record<string, unknown>} */
     const result = { version: SUSPEND_VERSION };
     for (const name of Object.keys(FIELDS)) result[name] = /** @type {any} */ (data)[name];
