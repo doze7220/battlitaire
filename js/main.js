@@ -1,6 +1,6 @@
 /**
  * 責務: Engine.start の呼び出しと、レイヤーと画面の流れ（BOOT → TITLE ⇄ 遊び方、TITLE → 盤面（新規か再開）→ 決着（負け・クリア）→ 結果の画面 → 盤面（もう一度）かTITLE）を作る関数の定義を行う利用側のエントリポイント。
- * 起動の前の設定・中断データ・ベストの保存先の用意（Storage.open）と保存された設定の反映、効果音・BGM の読み込み、URL の ?debug を読んで起動設定に渡すこと、起動の直後の FPS の表示の消去、デバッグのゲームのルールの値の写し（debugRules）の保持も行う。
+ * 起動の前の設定・中断データ・ベスト・英雄の記録の保存先の用意（Storage.open）と保存された設定の反映、効果音・BGM の読み込み、URL の ?debug を読んで起動設定に渡すこと、起動の直後の FPS の表示の消去、デバッグのゲームのルールの値の写し（debugRules）の保持も行う。
  * ルール・描画・シーンの中身は書かない。Sound は直接書かず（settingsStore.js の口を呼ぶ）、日付も Math.random も読まない（dateSeed.js・playRng.js の口を呼ぶだけ）。
  */
 import { Engine, Scene, Assets, Storage } from 'oz';
@@ -23,6 +23,7 @@ import { todaySeed } from './scenes/dateSeed.js';
 import { newPlayRng } from './scenes/playRng.js';
 import { SUSPEND_DEFAULTS } from './scenes/suspendStore.js';
 import { BEST_DEFAULTS } from './scenes/bestStore.js';
+import { HERO_RECORD_DEFAULTS } from './scenes/heroStore.js';
 
 /** 解像度（縦長の画面。論理解像度 720×1280） */
 const screen = { width: 720, height: 1280 };
@@ -171,8 +172,8 @@ const config = {
   virtualPad: false,
 };
 
-// 起動の前の準備: 設定・中断データ・ベストの名前を1つの Storage に開いて保存された音量を反映し（key・version は設定のまま）、効果音と BGM を読み込み終えてから Engine.start を呼ぶ（盤面で鳴らす音が未ロードにならないようにする）
-Storage.open({ ...SETTINGS_STORAGE, defaults: { ...SETTINGS_STORAGE.defaults, ...SUSPEND_DEFAULTS, ...BEST_DEFAULTS } });
+// 起動の前の準備: 設定・中断データ・ベスト・英雄の記録の名前を1つの Storage に開いて保存された音量を反映し（key・version は設定のまま）、効果音と BGM を読み込み終えてから Engine.start を呼ぶ（盤面で鳴らす音が未ロードにならないようにする）
+Storage.open({ ...SETTINGS_STORAGE, defaults: { ...SETTINGS_STORAGE.defaults, ...SUSPEND_DEFAULTS, ...BEST_DEFAULTS, ...HERO_RECORD_DEFAULTS } });
 applySoundSettings();
 await Assets.load({ sounds: { ...SOUND_FILES, ...BGM_FILES } });
 

@@ -102,7 +102,7 @@ const OWNERS = [
     name: 'Storage',
     kind: 'word',
     pattern: /(?<![\w$])Storage(?![\w$])/g,
-    owners: ['js/main.js', 'js/scenes/settingsStore.js', 'js/scenes/suspendStore.js', 'js/scenes/bestStore.js'],
+    owners: ['js/main.js', 'js/scenes/settingsStore.js', 'js/scenes/suspendStore.js', 'js/scenes/bestStore.js', 'js/scenes/heroStore.js'],
   },
   {
     name: 'Sound',
