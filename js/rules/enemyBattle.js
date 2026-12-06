@@ -73,6 +73,7 @@ const AFTER_BATTLE = Object.freeze([
  * 乱数は 燃やす枚数 → 燃やす列 → （計算の後）兵器の次の抽選 の順に呼ぶ（当たる順・空振りは予告から引くだけで乱数を呼ばない）。
  * 入力の `enemyAction` は予告の行動の属性（`kind`・`amount`・`defense`、当たる順 `strikeOrder`＝行動が持たなければ設定の既定、空振り `evade`、石化 `petrify`、首ごとの噛む先 `bites`、全回復 `regen`）。敵の状態・設定・予告の項目・陣地のゲージから作る入力は `BATTLE_INPUTS` の表。
  * 魅了（小）の奪う兵は攻防の頭（敵が攻撃する前）の陣地のゲージで決める（表の行 `beguile`）。
+ * 英雄の守り `game.heroGuard`（`null` は守りなし）は、ゲージ・城と同じ並びで入力 `heroGuard` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。
  * 首ごとの噛む先は、攻防の頭（敵が噛む前）の陣地のゲージで全部の首を同時に `biteTargetsOf` で決める（予告の札の `Game.biteTargets()` と同じ呼び方）。首を持たない敵は `bites: null`・`regen: false` で、結果は今と同じ。入力 `enemyMaxHp` は全回復の量に使う。
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
  * @returns {EnemyBattleOutcome} 計算の結果と、攻防の後に `game.enemy` へ入れる値（城の HP と札の燃やしの反映は呼ぶ側）
@@ -100,6 +101,7 @@ export function resolveEnemyBattle(game) {
     castleMaxHp: game.castle.maxHp,
     enemyHp: game.enemy.hp,
     burns,
+    heroGuard: game.heroGuard ?? null,
   };
   for (const row of BATTLE_INPUTS) input[row.key] = row.input(game, spec, intent);
   const calc = computeBattle(input);
