@@ -1,0 +1,42 @@
+/**
+ * 責務: 英雄の一覧の窓の文字（窓のタイトル・選択中・未解放）と、英雄ごとの短い説明の行（英雄の識別子がキー）を凍結した定数で持ち、レベルの文字を作る。
+ * 英雄の名前は `RULES.heroes` の `name` を使い、ここに書かない。何も import しない。
+ */
+
+/**
+ * 英雄の一覧の窓に出す文字。
+ * @type {Readonly<{ title: string, selected: string, locked: string }>}
+ */
+export const HERO_LIST_TEXT = Object.freeze({
+  title: '英雄',
+  selected: '選択中',
+  locked: '未解放',
+});
+
+/**
+ * 英雄ごとの短い説明の行（英雄の識別子 → 行の配列）。
+ * キーは `RULES.heroes` と一致させる（`js/rules/config.js` の先頭の「足すときに書き足す所（英雄の種類）」）。1〜2行。
+ * @type {Readonly<Record<string, ReadonlyArray<string>>>}
+ */
+export const HERO_GUIDE_TEXTS = Object.freeze({
+  newbie: Object.freeze(['剣の兵として出る。出るたびに強くなる', '（伸びの上限はレベルで決まる）。']),
+});
+
+/**
+ * 英雄の説明の行を返す。表にない識別子は空の配列。
+ * @param {string} id 英雄の識別子
+ * @returns {ReadonlyArray<string>} 説明の行
+ */
+export function heroGuideLines(id) {
+  return Object.hasOwn(HERO_GUIDE_TEXTS, id) ? HERO_GUIDE_TEXTS[id] : [];
+}
+
+/**
+ * レベルの文字（例 `Lv 1 / 5`）を作る。
+ * @param {number} level 今のレベル
+ * @param {number} maxLevel レベルの上限
+ * @returns {string} レベルの文字
+ */
+export function heroLevelText(level, maxLevel) {
+  return `Lv ${level} / ${maxLevel}`;
+}
