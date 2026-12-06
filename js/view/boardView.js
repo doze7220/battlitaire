@@ -135,6 +135,8 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
   drawActionGaugeLabel(ctx, layout.actionGauge, game.actionUpgradeStatus());
 
   const bonusOf = (card) => game.cardBonus(card);
+  // ジョーカーの数字はルール層の答え（game.jokerRank()）を渡すだけ。演出の途中の数字を別に持たない。
+  const jokerRank = game.jokerRank();
 
   const eliteStatus = game.eliteStatus();
   for (let d = 0; d < layout.decks.length; d++) {
@@ -155,7 +157,7 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
     const runFrom = ui.selectedRun !== null && ui.selectedRun.column === c ? ui.selectedRun.from : null;
     const cards = burn === null ? game.columns[c] : burn.columns[c];
     drawColumn(ctx, layout.columns[c], cards, ui.placeableColumns.includes(c), runFrom, anim.hiddenCardIds,
-      burn === null ? (anim.columnYs.get(c) ?? null) : null, bonusOf);
+      burn === null ? (anim.columnYs.get(c) ?? null) : null, bonusOf, jokerRank);
     drawReleaseButton(ctx, layout.releaseButtons[c], ui.releasable[c]);
     if (marked) drawColumnMarkIcon(ctx, layout.columns[c], layout.releaseButtons[c], mark.kind);
   }
@@ -170,11 +172,11 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
     hiddenIds: anim.hiddenCardIds, bonusOf });
 
   for (const f of anim.flying) {
-    drawCardFace(ctx, f.x, f.y, f.w, f.h, f.card, bonusOf(f.card));
+    drawCardFace(ctx, f.x, f.y, f.w, f.h, f.card, bonusOf(f.card), jokerRank);
   }
   if (burn !== null) {
     for (const f of burn.flying) {
-      drawCardFace(ctx, f.x, f.y, f.w, f.h, f.card, bonusOf(f.card));
+      drawCardFace(ctx, f.x, f.y, f.w, f.h, f.card, bonusOf(f.card), jokerRank);
     }
   }
   drawReleaseOrbs(ctx, release);

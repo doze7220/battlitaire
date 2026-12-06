@@ -1,5 +1,5 @@
 /**
- * 責務: カード1枚の表・裏・めくれ（横幅を縮めた表裏）・空き枠・強調の枠・色の重ねなど、カード単位の見た目を描く。
+ * 責務: カード1枚の表（ジョーカーの札の表を含む。決まった数字は渡された値を出すだけ）・裏・めくれ（横幅を縮めた表裏）・空き枠・強調の枠・色の重ねなど、カード単位の見た目を描く。
  * 表の枠と裏はスプライト（spriteView.js）で描き、強化の量「+◯」は数字の右下に文字で描く。状態は変えず、ルール層は実行時に import しない。
  */
 
@@ -19,6 +19,11 @@ const BONUS_FONT = 'bold 16px sans-serif';
 const BONUS_COLOR = '#ff8a1f';
 const BONUS_OUTLINE_COLOR = 'rgba(20, 20, 20, 0.9)';
 const BONUS_OUTLINE_WIDTH = 3;
+/** ジョーカーの札の表の文字（左上は決まった数字つき「4 Joker」・未定なら「Joker」、中央は「Joker」）。色・大きさは試遊で決め直す値 */
+const JOKER_LABEL = 'Joker';
+const JOKER_FONT = 'bold 20px sans-serif';
+const JOKER_CENTER_FONT = 'bold 26px sans-serif';
+const JOKER_COLOR = '#7a3cc8';
 const EMPTY_STROKE = '#8a9a8a';
 const EMPTY_LINE_WIDTH = 2;
 const EMPTY_DASH = [6, 5];
@@ -49,16 +54,33 @@ export function roundRectPath(ctx, x, y, w, h, r) {
 
 /**
  * カードの表を描く。表の枠はスートごとのスプライト、その上に左上の数字と中央のスートの絵を重ねる。
+ * ジョーカーの札（`card.joker === true`。札の形を読むだけ）は、ジョーカーの表の枠・左上の「Joker」（決まった数字があれば「4 Joker」）・中央の「Joker」を描く（+◯ は描かない）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {number} x 左端
  * @param {number} y 上端
  * @param {number} w 幅
  * @param {number} h 高さ
  * @param {import('../rules/card.js').Card} card 描くカード
- * @param {number} [bonus] 強化の量（札の +◯）。1 以上なら数字の右下にオレンジの「+◯」を重ねる。0 なら何も足さない
+ * @param {number} [bonus] 強化の量（札の +◯）。1 以上なら数字の右下にオレンジの「+◯」を重ねる。0 なら何も足さない（ジョーカーでは使わない）
+ * @param {number|null} [jokerRank] ジョーカーの決まった数字（ルール層の `game.jokerRank()` をそのまま渡す。未定・ジョーカーでない札では null。ふつうの札では使わない）
  * @returns {void}
  */
-export function drawCardFace(ctx, x, y, w, h, card, bonus = 0) {
+export function drawCardFace(ctx, x, y, w, h, card, bonus = 0, jokerRank = null) {
+  if (card.joker === true) {
+    drawSpriteStretched(ctx, SPRITE_IDS.cardFrontJoker, x, y, w, h);
+    ctx.save();
+    ctx.fillStyle = JOKER_COLOR;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = JOKER_FONT;
+    ctx.fillText(jokerRank === null ? JOKER_LABEL : `${jokerRank} ${JOKER_LABEL}`, x + RANK_OFFSET_X, y + RANK_OFFSET_Y);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = JOKER_CENTER_FONT;
+    ctx.fillText(JOKER_LABEL, x + w / 2, y + h / 2);
+    ctx.restore();
+    return;
+  }
   const look = suitLook(card.suit);
   drawSpriteStretched(ctx, look.frame, x, y, w, h);
 
