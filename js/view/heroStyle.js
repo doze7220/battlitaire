@@ -19,6 +19,8 @@ import { SPRITE_IDS } from './spriteView.js';
  */
 export const HERO_LOOKS = Object.freeze({
   newbie: Object.freeze({ body: SPRITE_IDS.newbie, orbColor: '#ffd84a' }),
+  saint: Object.freeze({ body: SPRITE_IDS.saint, orbColor: '#bff4ff' }),
+  berserker: Object.freeze({ body: SPRITE_IDS.berserker, orbColor: '#ff5a4a' }),
 });
 
 /**
