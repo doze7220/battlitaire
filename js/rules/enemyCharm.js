@@ -50,7 +50,8 @@ export function charmMarkOf(intent, columns, config, boost) {
 /**
  * 放つ結果（`adjustRelease` に通した後の値）から、ゲージごとに魅了で敵についた兵（人数＋精鋭の上振れ）を数える（乱数は呼ばない）。
  * 数えるのはここだけ。ゲージ・精鋭の状態には足さない（呼ぶ側 `Game.releaseColumn` が `toEnemy` のときの結果の `charmed` に入れるだけ）。
- * @param {{ gains: Object<string, number>, draw: { extra: Object<string, number> } }} kept `adjustRelease` の戻り値の `gains`・`draw`
+ * 放った英雄（`kept.heroes`）は剣の兵として敵につく（各英雄の強さをそのゲージに足す）。
+ * @param {{ gains: Object<string, number>, draw: { extra: Object<string, number> }, heroes?: ReadonlyArray<{ gauge: string, power: number }> }} kept `adjustRelease` の戻り値の `gains`・`draw`・`heroes`（任意）
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定
  * @returns {CharmTroops} `config.gauges` の各ゲージの人数（0 も入る）
  */
@@ -58,6 +59,9 @@ export function charmedTroopsOf(kept, config) {
   const troops = {};
   for (const gauge of config.gauges) {
     troops[gauge] = (kept.gains[gauge] ?? 0) + (kept.draw.extra[gauge] ?? 0);
+  }
+  for (const hero of kept.heroes ?? []) {
+    troops[hero.gauge] = (troops[hero.gauge] ?? 0) + hero.power;
   }
   return troops;
 }

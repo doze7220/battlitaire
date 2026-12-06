@@ -17,12 +17,12 @@ import { keepRelease, thawStone } from './enemyStone.js';
 /**
  * 放つ結果の補正の表（敵の仕組みが、放った兵を減らす分）。各行 `{ key, adjust }` の `key` は `game.enemy` の項目名、
  * `adjust` は `(game, spec, calc, kept) => { kept, value }`。`value` は `game.enemy[key]` に入れる値。
- * `kept` は `{ gains, draw, vanished }`。書いた順に通し、前の行の `kept` を受ける（初めは `{ gains: calc.gains, draw: 精鋭の抽選の結果, vanished: null }`）。
+ * `kept` は `{ gains, draw, heroes, vanished }`（`heroes` は放った英雄。消える仕組みが外す）。書いた順に通し、前の行の `kept` を受ける（初めは `{ gains: calc.gains, draw: 精鋭の抽選の結果, heroes: 放った英雄, vanished: null }`）。
  * その仕組みを持たない敵では、受けた `kept` をそのまま返す（補正なし）。どの行も乱数を呼ばず、`game` を書き換えない。
- * 行: 1. `stone`（石像。`keepRelease`。`game.enemy.stone ?? null` で受ける。`gains`・`draw` は消えた分を引いた値、`vanished` は消えた量）。
+ * 行: 1. `stone`（石像。`keepRelease`。`game.enemy.stone ?? null` で受ける。`gains`・`draw` は消えた分を引いた値、`heroes` は消えなかった英雄、`vanished` は消えた量）。
  * @type {ReadonlyArray<Readonly<{
  *   key: string,
- *   adjust: (game: import('./Game.js').Game, spec: object, calc: object, kept: { gains: Object<string, number>, draw: import('./elites.js').EliteDraw, vanished: object|null }) => { kept: { gains: Object<string, number>, draw: import('./elites.js').EliteDraw, vanished: object|null }, value: unknown },
+ *   adjust: (game: import('./Game.js').Game, spec: object, calc: object, kept: { gains: Object<string, number>, draw: import('./elites.js').EliteDraw, heroes: import('./heroes.js').HeroRelease[], vanished: object|null }) => { kept: { gains: Object<string, number>, draw: import('./elites.js').EliteDraw, heroes: import('./heroes.js').HeroRelease[], vanished: object|null }, value: unknown },
  * }>>}
  */
 const RELEASE_ADJUSTS = Object.freeze([
@@ -30,7 +30,7 @@ const RELEASE_ADJUSTS = Object.freeze([
     key: 'stone',
     adjust: (game, spec, calc, kept) => {
       const out = keepRelease(game.enemy.stone ?? null, calc, kept, game.config);
-      return { kept: { gains: out.gains, draw: out.draw, vanished: out.vanished }, value: out.stone };
+      return { kept: { gains: out.gains, draw: out.draw, heroes: out.heroes, vanished: out.vanished }, value: out.stone };
     },
   }),
 ]);
@@ -62,19 +62,20 @@ const TURN_START_TROOPS = Object.freeze([
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
  * @param {{ segments: Array<object>, gains: Object<string, number>, allSuits: object|null }} calc `computeRelease` の結果
  * @param {import('./elites.js').EliteDraw} draw 精鋭の抽選の結果
- * @returns {{ gains: Object<string, number>, draw: import('./elites.js').EliteDraw, vanished: object|null, enemy: Object<string, unknown> }}
- *   `gains`・`draw` は補正の後（ゲージと精鋭の状態へ足す値）、`vanished` は消えた兵の量（なければ `null`。形は `enemyStone.js` の `VanishedTroops`）、`enemy` は `game.enemy` に入れる値（`key` → `value`）
+ * @param {import('./heroes.js').HeroRelease[]} [heroes] 放った英雄（`releaseHeroes` の `troops`。なければ空）
+ * @returns {{ gains: Object<string, number>, draw: import('./elites.js').EliteDraw, heroes: import('./heroes.js').HeroRelease[], vanished: object|null, enemy: Object<string, unknown> }}
+ *   `gains`・`draw` は補正の後（ゲージと精鋭の状態へ足す値）、`heroes` は補正の後に残った英雄（陣地へ足す。魅了では敵につく）、`vanished` は消えた兵の量（なければ `null`。形は `enemyStone.js` の `VanishedTroops`）、`enemy` は `game.enemy` に入れる値（`key` → `value`）
  */
-export function adjustRelease(game, calc, draw) {
+export function adjustRelease(game, calc, draw, heroes = []) {
   const spec = enemySpecOf(game.config, game.enemy.typeId);
-  let kept = { gains: calc.gains, draw, vanished: null };
+  let kept = { gains: calc.gains, draw, heroes, vanished: null };
   const enemy = {};
   for (const row of RELEASE_ADJUSTS) {
     const out = row.adjust(game, spec, calc, kept);
     kept = out.kept;
     enemy[row.key] = out.value;
   }
-  return { gains: kept.gains, draw: kept.draw, vanished: kept.vanished, enemy };
+  return { gains: kept.gains, draw: kept.draw, heroes: kept.heroes, vanished: kept.vanished, enemy };
 }
 
 /**
