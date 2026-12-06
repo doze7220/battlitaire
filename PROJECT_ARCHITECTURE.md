@@ -35,20 +35,18 @@
 *   スプライト: `assets/sprites/` を import するのは `js/view/spriteView.js`。`oz` の `CanvasCache` を使うのは `js/view/troopBakes.js`。
 *   当たり判定: `js/view/layout.js` の `hitTest`・`titleHitTest`・`turnHitTest`・`howToHitTest`、`resultLayout.js`、`upgradeChoiceLayout.js`（`Engine.addButton` は使わない）。
 *   調整値: ルールは `js/rules/config.js` の `RULES`。演出の時間は `js/anim/animConfig.js`・`bannerConfig.js`・`lineupIntroConfig.js`・`battleAnimConfig.js`（敵ごとの速さ・駆け寄り・飛び方は `js/looks/`）。
-*   攻防の結果: `js/rules/battle.js` の `computeBattle`（呼ぶのは `enemyBattle.js` の `resolveEnemyBattle`）。攻防の計算で使う当たる順（既定 `RULES.strikeOrder`）・空振りの判定・受け止めの量は `js/rules/enemyStrike.js`。
-*   ステージの加算は `js/rules/stageBonus.js`。激昂の倍率は `js/rules/enemyRage.js`（予告の量にかけるのは `enemyIntent.js`、兵器の威力は `enemySiege.js`）。束の補正の式は `js/rules/release.js`。敵の行動の形は `js/rules/enemyActions.js`。
-*   敵の仕組みの呼び合わせ: `js/rules/enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` の表（`Game.js` に書かない。魅了だけは `Game.js` の `charmMarked`）。
-*   陣地の兵のターンをまたぐ持ち越し（石像）・放った兵が消える数・石の盾が砕ける量・ターンの頭に解ける量: `js/rules/enemyStone.js`（呼ぶのは `enemyBattle.js`・`enemyCamp.js` の表の行・`Game.js`・`suspendData.js`）。精鋭1体ずつのポイントの割り振りは `js/rules/enemyRaise.js` の `elitePointsOf`。
-*   放った兵が敵につく量（魅了）と、その量から決まる予告: `js/rules/enemyCharm.js`（呼ぶのは `Game.js`・`enemyTurn.js` の表の行・`suspendData.js`・`enemyBeguile.js`）。
-*   攻防の頭に陣地の兵を奪う量（魅了（小））と、奪う人数の抽選: `js/rules/enemyBeguile.js`（呼ぶのは `lure.js`・`enemyBattle.js` の表の行・`suspendData.js`・`debugIntents.js`）。
-*   ACT の区切り（通しのステージの番号から何 ACT の何ステージか・ボスのステージか・最後の ACT か）とクリアの決着: `js/rules/actPlace.js`（呼ぶのは `starDraw.js`・`stageOrder.js`・`actLineup.js`・`Game.js`・`debugControls.js`・`debugLineup.js`・`suspendData.js`・`js/scenes/TitleScene.js`）。
+*   攻防の結果: `js/rules/battle.js` の `computeBattle`。当たる順（既定 `RULES.strikeOrder`）・空振りの判定・受け止めの量は `js/rules/enemyStrike.js`。
+*   ステージの加算は `js/rules/stageBonus.js`。激昂の倍率は `js/rules/enemyRage.js`。束の補正の式は `js/rules/release.js`。敵の行動の形は `js/rules/enemyActions.js`。
+*   敵の仕組みの呼び合わせ: `js/rules/enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` の表（`Game.js` に書かない。例外は魅了の `charmMarked`）。
+*   石像の仕組み: `js/rules/enemyStone.js`。精鋭1体ずつのポイントの割り振りは `js/rules/enemyRaise.js` の `elitePointsOf`。
+*   魅了（放った兵が敵につく量と予告）: `js/rules/enemyCharm.js`。魅了（小）（陣地の兵を奪う量と人数の抽選）: `js/rules/enemyBeguile.js`。
+*   ACT の区切りとクリアの決着: `js/rules/actPlace.js`。始まりの場面に並べる ACT の敵とボスまでの数: `js/rules/actLineup.js`。
 *   ACT ごとの背景: 表は `js/looks/battleStageLooks.js` の `backdrops`、引く・共通の倍率は `js/view/actBackdrop.js`。
-*   始まりの場面に並べる ACT の敵（ステージごとの敵・ボスか・倒したか・今か）とボスまでの数: `js/rules/actLineup.js`（呼ぶのは `Game.js`）。
-*   3択の表の種類（敵を倒した後に通常の3択か ACT バフか）・修理の札を出すか・候補の抽選: `js/rules/upgradeOffer.js`（呼ぶのは `Game.js`・`suspendData.js`）。
-*   デバッグの状態の書き換え: `js/rules/debugControls.js`・`debugRules.js`（呼ぶのは `js/scenes/boardDebug.js`）。
-*   首の数・首ごとの噛む先・受け止めた量の首ごとへの割り振りと城の分・敵の HP を戻す量（全回復）: `js/rules/enemyHeads.js`（呼ぶのは `battle.js`・`enemyBattle.js`・`Game.js`・`suspendData.js`）。
-*   演出のきっかけの時刻: `js/anim/battleTimeline.js`（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、全回復の段は `headShow.js` の `addRegrow`）。
-*   画面の配置の値: 敵・城・自軍の兵・予告の札は `js/looks/`。盤面のそれ以外は `js/view/layout.js`（タイトル・遊び方も同じファイル）。メニューは `menuLayout.js`、結果は `resultLayout.js`、3択は `upgradeChoiceLayout.js`、合図は `bannerLayout.js`、始まりの場面は `lineupIntroLayout.js`、放つ演出は `releaseLayout.js`、魅了は `charmLayout.js`。
+*   3択の表の種類・修理の札・候補の抽選: `js/rules/upgradeOffer.js`。
+*   デバッグの状態の書き換え: `js/rules/debugControls.js`・`debugRules.js`。
+*   首の仕組み（首ごとの噛む先と受け止めの割り振り・全回復）: `js/rules/enemyHeads.js`。
+*   演出のきっかけの時刻: `js/anim/battleTimeline.js`（例外: 兵器に当たる段は `siegeShow.js` の `addSiegeHit`、全回復の段は `headShow.js` の `addRegrow`）。
+*   画面の配置の値: 敵・城・自軍の兵・予告の札は `js/looks/`。画面ごとの配置は `js/view/` の `layout.js`（盤面・タイトル・遊び方）と `*Layout.js`。
 
 ## 3. ソースの引き方
 *   全ファイルの先頭の責務定義を並べて読む（Git Bash）: `for f in $(git ls-files 'js/*.js'); do echo "== $f"; sed -n '0,/\*\//p' "$f"; done`
