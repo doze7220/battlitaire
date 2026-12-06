@@ -30,7 +30,7 @@
 *   プレイ用の乱数: `Math.random` を呼ぶのは `js/scenes/playRng.js` の `newPlayRng`。状態を戻せる乱数の計算は `js/rules/rng.js`。
 *   日付: 端末の日付を読むのは `js/scenes/dateSeed.js` の `todaySeed`。
 *   URL・デバッグの入口: URL を読むのは `js/main.js` の `isDebugQuery`。ほかは `Engine.debug` を読む。
-*   保存: `Storage` を呼ぶのは `js/main.js`（`Storage.open`）と `js/scenes/settingsStore.js`・`suspendStore.js`・`bestStore.js`。中断データの形は `js/rules/suspendData.js`、ベストの形は `js/rules/bestScores.js`。
+*   保存: `Storage` を呼ぶのは `js/main.js`（`Storage.open`）と `js/scenes/settingsStore.js`・`suspendStore.js`・`bestStore.js`・`heroStore.js`。中断データの形は `js/rules/suspendData.js`、ベストの形は `js/rules/bestScores.js`、英雄の記録の形・読み方・書き換えは `js/rules/heroRecord.js`（ほかで書かない）。
 *   音: `Sound` を呼ぶのは `js/scenes/soundCues.js`・`bgmCues.js`。音の名前・音量・曲の表は `js/audio/soundConfig.js`。
 *   スプライト: `assets/sprites/` を import するのは `js/view/spriteView.js`。`oz` の `CanvasCache` を使うのは `js/view/troopBakes.js`。
 *   当たり判定: `js/view/layout.js` の `hitTest`・`titleHitTest`・`turnHitTest`・`howToHitTest`、`resultLayout.js`、`upgradeChoiceLayout.js`（`Engine.addButton` は使わない）。
