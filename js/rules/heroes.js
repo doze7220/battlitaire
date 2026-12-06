@@ -1,4 +1,4 @@
-/** 英雄の種類の表（`RULES.heroes`）を引くこと・型ごとの効き方の表 `HERO_TYPES`・その回の英雄の状態と強さ・放った札から出る英雄を求める。
+/** 英雄の種類の表（`RULES.heroes`）を引くこと・型（発動の時点）の表 `HERO_TYPES` と効き目の表 `HERO_EFFECTS`・その回の英雄の状態と強さ・放った札から出る英雄と効き目（守り・付け替え）・守りの修理の量を求める。
  * 放った札の順の区切りと英雄の並び（演出の玉の順）・陣地の英雄の精鋭への足し方とポイントの引き方・形の確かめも持つ（純粋関数。ルール層。乱数は呼ばない）。
  * 英雄の識別子で分岐しない（種類は表を引く）。import は `./card.js` の `isJoker` だけ。
  */
@@ -28,11 +28,43 @@ import { isJoker } from './card.js';
  */
 
 /**
- * 放った札の順の区切りと英雄の並びの1つ。
+ * 放った札の順の区切り・英雄・兵を出さない効き目の玉の並びの1つ。
  * @typedef {Object} ReleasePart
- * @property {'segment'|'hero'} type 区切りか英雄か。
- * @property {number} index `segments` か `heroes` の番号。
- * @property {string} gauge 飛ぶ先のゲージの識別子。
+ * @property {'segment'|'hero'|'effect'} type 区切りか英雄か、兵を出さない効き目の玉か。
+ * @property {number} index `segments`・`troops`・`effects` の番号。
+ * @property {string|null} gauge 飛ぶ先のゲージの識別子（`null` は城。`'effect'` だけ）。
+ */
+
+/**
+ * 城に掛かる守り（そのターンの敵の攻撃を全て防ぎ、防いだ量の一部で城を修理する）。
+ * @typedef {Object} HeroGuard
+ * @property {string} heroId 英雄の識別子。
+ * @property {number} repairPercent 防いだ量のうち城の修理に回す百分率。
+ */
+
+/**
+ * 束の兵の付け替え先と上乗せ。
+ * @typedef {Object} HeroReshape
+ * @property {string} heroId 英雄の識別子。
+ * @property {string} gauge 付け替え先のゲージの識別子。
+ * @property {number} percent 区切りごとの量に上乗せする百分率。
+ */
+
+/**
+ * 効き目の口が返す結果（1枚のジョーカー分）。
+ * @typedef {Object} HeroEffectResult
+ * @property {HeroTroop|null} troop 出る兵（なければ `null`）。
+ * @property {HeroGuard|null} guard 城の守り（なければ `null`）。
+ * @property {HeroReshape|null} reshape 束の兵の付け替え（なければ `null`）。
+ * @property {string|null} gauge 兵を出さない効き目の玉の飛ぶ先（`null` は城）。
+ */
+
+/**
+ * 放った結果の兵を出さない効き目の玉。
+ * @typedef {Object} HeroEffectRelease
+ * @property {string} heroId 英雄の識別子。
+ * @property {number} cardIndex 放った札の並びの中の、ジョーカーの札の位置。
+ * @property {string|null} gauge 飛ぶ先のゲージの識別子（`null` は城）。
  */
 
 /**
@@ -56,21 +88,89 @@ export function heroPowerOf(spec, hero) {
 }
 
 /**
- * 型ごとの効き方の表（型の識別子 → 効き方）。
- * 英雄の型を足すときはここへ1行（`config.js` の先頭の「足すときに書き足す所（英雄の種類）」）。今は使わない型の中身は作らない。
+ * レベルごとの値の並びからそのレベルの値を引く（`values[min(レベル, 長さ) − 1]`。並びが短いときは最後の値、なければ 0）。
+ * @param {readonly number[]|undefined} values レベルごとの値の並び（添字 0 がレベル 1）。
+ * @param {number} level レベル（1 以上）。
+ * @returns {number} そのレベルの値。
+ */
+export function levelValueOf(values, level) {
+  if (!values) return 0;
+  return values[Math.min(level, values.length) - 1] ?? 0;
+}
+
+/**
+ * 守りの修理の量を求める。`min(room, floor(blocked × guard.repairPercent / 100))`。
+ * 守りの修理の量を求めるのはここだけ（`battle.js` の `computeBattle` が防いだ量と残りの HP を渡す。画面・演出は出来事の量を読むだけ）。
+ * @param {HeroGuard} guard 城に掛かる守り。
+ * @param {number} blocked 防いだ量の合計。
+ * @param {number} room 城の最大 HP までの残り。
+ * @returns {number} 修理の量（0 以上）。
+ */
+export function guardRepairOf(guard, blocked, room) {
+  return Math.max(0, Math.min(room, Math.floor((blocked * guard.repairPercent) / 100)));
+}
+
+/**
+ * 型（発動の時点）の表（型の識別子 → `{ hook }`）。`hook` はその型の英雄が効き目の表 `HERO_EFFECTS` で引く口の名前。
+ * 型を足すときはここへ1行（`config.js` の先頭の「足すときに書き足す所（英雄の種類）」）と、使う効き目の行にその口。
  * 行き先 `after` は今は `'discard'` だけで、放ったジョーカーは `Game.releaseColumn` でほかの札と一緒に捨て札へ行く。
- * `release`: 放つと効く型。`releaseTroop(spec, hero)` が出る兵（`HeroTroop`）を返す。
- * @type {Readonly<Object<string, Readonly<{ releaseTroop: (spec: Readonly<import('./config.js').HeroSpec>, hero: HeroState) => (HeroTroop|null) }>>>}
+ * `release`: 放つと効く型。放った束のジョーカー1枚ごとに効き目の `release` の口を引く（束のほかの札の兵は変えない）。
+ * `mix`: 束に混ぜて放つと効く型。同じく `mix` の口を引く（その束から出る兵を変える）。
+ * @type {Readonly<Object<string, Readonly<{ hook: string }>>>}
  */
 export const HERO_TYPES = Object.freeze({
-  release: Object.freeze({
-    releaseTroop: (spec, hero) => ({
-      heroId: hero.id,
+  release: Object.freeze({ hook: 'release' }),
+  mix: Object.freeze({ hook: 'mix' }),
+});
+
+/**
+ * 効き目の表（効き目の識別子 → 口の名前 → `(spec, hero) => HeroEffectResult`）。
+ * 効き目を足すときはここへ1行（口ごとに `HeroEffectResult` を返す。兵・守り・付け替えのほかの結果を返すときは `Game.releaseColumn`・攻防・演出の見直しが要る）。
+ * `troop`（口 `release`）: 兵が1体出る。`guard`（口 `release`）: そのターンの敵の攻撃を全て防ぐ（玉は城へ飛ぶ）。`berserk`（口 `mix`）: 束の兵を付け替えて上乗せする。
+ * @type {Readonly<Object<string, Readonly<Object<string, (spec: Readonly<import('./config.js').HeroSpec>, hero: HeroState) => HeroEffectResult>>>>}
+ */
+export const HERO_EFFECTS = Object.freeze({
+  troop: Object.freeze({
+    release: (spec, hero) => ({
+      troop: { heroId: hero.id, gauge: spec.unit, power: heroPowerOf(spec, hero) },
+      guard: null,
+      reshape: null,
       gauge: spec.unit,
-      power: heroPowerOf(spec, hero),
+    }),
+  }),
+  guard: Object.freeze({
+    release: (spec, hero) => ({
+      troop: null,
+      guard: { heroId: hero.id, repairPercent: levelValueOf(spec.repairPercents, hero.level) },
+      reshape: null,
+      gauge: null,
+    }),
+  }),
+  berserk: Object.freeze({
+    mix: (spec, hero) => ({
+      troop: null,
+      guard: null,
+      reshape: { heroId: hero.id, gauge: spec.unit, percent: levelValueOf(spec.bonusPercents, hero.level) },
+      gauge: spec.unit,
     }),
   }),
 });
+
+/**
+ * 英雄の種類から効き目の口の関数を引く（`spec.type` → `HERO_TYPES` の `hook` → `HERO_EFFECTS[spec.effect][hook]`）。英雄の識別子では分岐しない。
+ * @param {Readonly<import('./config.js').HeroSpec>} spec 英雄の種類の設定。
+ * @returns {(spec: Readonly<import('./config.js').HeroSpec>, hero: HeroState) => HeroEffectResult} 効き目の口の関数。
+ * @throws {Error} 表にない型・効き目のとき、効き目が型の口を持たないとき。
+ */
+function effectHookOf(spec) {
+  const type = Object.hasOwn(HERO_TYPES, spec.type) ? HERO_TYPES[spec.type] : undefined;
+  if (!type) throw new Error(`heroes: 知らない英雄の型 ${spec.type}`);
+  const effect = Object.hasOwn(HERO_EFFECTS, spec.effect) ? HERO_EFFECTS[spec.effect] : undefined;
+  if (!effect) throw new Error(`heroes: 知らない英雄の効き目 ${spec.effect}`);
+  const hook = Object.hasOwn(effect, type.hook) ? effect[type.hook] : undefined;
+  if (!hook) throw new Error(`heroes: 型 ${spec.type} の口 ${type.hook} を効き目 ${spec.effect} が持たない`);
+  return hook;
+}
 
 /**
  * 英雄の識別子から種類の設定を引く。
@@ -101,39 +201,58 @@ export function createHeroState(config, pick) {
 }
 
 /**
- * 放った札の中のジョーカー1枚ごとに、型の効き方を引いて出る英雄を求める。
- * 強さは出る前の回数で決まる（1回目は回数 0）。出た数だけ `appearances` を足す。乱数は呼ばない。
+ * 放った札の中のジョーカー1枚ごとに、型の口で効き目を引いて出る英雄と効き目を求める。
+ * 強さは出る前の回数で決まる（1回目は回数 0）。何かが残ったジョーカーの数だけ `appearances` を足す。乱数は呼ばない。
+ * 魅了（`toEnemy` が真）では守り・付け替えを捨てて兵だけを残す（聖女・狂戦士は何も起きない）。
  * @param {HeroState} hero その回の英雄の状態（書き換えない）。
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
  * @param {HeroConfig} config 設定。
- * @returns {{ troops: HeroRelease[], hero: HeroState }} 出た英雄の並びと新しい英雄の状態（出なければ同じオブジェクト）。
+ * @param {boolean} [toEnemy] 魅了で敵につくときは `true`。
+ * @returns {{ troops: HeroRelease[], effects: HeroEffectRelease[], guard: HeroGuard|null, reshape: HeroReshape|null, hero: HeroState }}
+ *   出た英雄の並び・兵を出さない効き目の玉の並び・その放つで最後に出た守りと付け替え（なければ `null`）・新しい英雄の状態（何も出なければ同じオブジェクト）。
  */
-export function releaseHeroes(hero, cards, config) {
+export function releaseHeroes(hero, cards, config, toEnemy = false) {
   const spec = heroSpecOf(config, hero.id);
-  const type = Object.hasOwn(HERO_TYPES, spec.type) ? HERO_TYPES[spec.type] : undefined;
-  if (!type) throw new Error(`heroes: 知らない英雄の型 ${spec.type}`);
+  const hook = effectHookOf(spec);
   /** @type {HeroRelease[]} */
   const troops = [];
+  /** @type {HeroEffectRelease[]} */
+  const effects = [];
+  /** @type {HeroGuard|null} */
+  let guard = null;
+  /** @type {HeroReshape|null} */
+  let reshape = null;
   let current = hero;
   cards.forEach((card, cardIndex) => {
     if (!isJoker(card)) return;
-    const troop = type.releaseTroop(spec, current);
-    if (!troop) return;
-    troops.push({ ...troop, cardIndex });
+    const result = hook(spec, current);
+    const troop = result.troop;
+    const kept = toEnemy ? null : result.guard;
+    const reshaped = toEnemy ? null : result.reshape;
+    if (troop) {
+      troops.push({ ...troop, cardIndex });
+    } else if (kept || reshaped) {
+      effects.push({ heroId: hero.id, cardIndex, gauge: result.gauge });
+    } else {
+      return;
+    }
+    if (kept) guard = kept;
+    if (reshaped) reshape = reshaped;
     current = { ...current, appearances: current.appearances + 1 };
   });
-  return { troops, hero: current };
+  return { troops, effects, guard, reshape, hero: current };
 }
 
 /**
- * 放った札の順に、区切りの最初の札と英雄の札を並べる（演出が玉の並びに使う。演出は数え直さない）。
- * 区切りは `segments[s].count` 枚ずつ数えて進み、英雄の出ないジョーカーは飛ばす。
+ * 放った札の順に、区切りの最初の札・英雄の札・兵を出さない効き目の玉の札を並べる（演出が玉の並びに使う。演出は数え直さない）。
+ * 区切りは `segments[s].count` 枚ずつ数えて進み、兵も効き目も残らなかったジョーカー（魅了の聖女・狂戦士など）は飛ばす。
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
  * @param {Array<{ gauge: string, count: number }>} segments 区切りの並び（`computeRelease` の結果）。
  * @param {HeroRelease[]} troops 出た英雄の並び。
- * @returns {ReleasePart[]} 放った札の順の区切りと英雄。
+ * @param {HeroEffectRelease[]} [effects] 兵を出さない効き目の玉の並び。
+ * @returns {ReleasePart[]} 放った札の順の区切りと英雄と効き目の玉。
  */
-export function releaseSequenceOf(cards, segments, troops) {
+export function releaseSequenceOf(cards, segments, troops, effects = []) {
   /** @type {ReleasePart[]} */
   const parts = [];
   let s = -1;
@@ -141,7 +260,12 @@ export function releaseSequenceOf(cards, segments, troops) {
   cards.forEach((card, i) => {
     if (isJoker(card)) {
       const k = troops.findIndex((troop) => troop.cardIndex === i);
-      if (k >= 0) parts.push({ type: 'hero', index: k, gauge: troops[k].gauge });
+      if (k >= 0) {
+        parts.push({ type: 'hero', index: k, gauge: troops[k].gauge });
+        return;
+      }
+      const e = effects.findIndex((effect) => effect.cardIndex === i);
+      if (e >= 0) parts.push({ type: 'effect', index: e, gauge: effects[e].gauge });
       return;
     }
     if (remaining === 0) {
