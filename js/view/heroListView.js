@@ -70,6 +70,9 @@ export function drawHeroRow(ctx, rect, row) {
     ctx.strokeStyle = row.unlocked ? BORDER_COLOR : LOCKED_BORDER_COLOR;
     ctx.lineWidth = BORDER_WIDTH;
   }
+  // 枠は線の太さの半分だけ内側に寄せ、外側半分が領域の切り取りで欠けないようにする
+  const lw = ctx.lineWidth;
+  roundRectPath(ctx, rect.x + lw / 2, rect.y + lw / 2, rect.w - lw, rect.h - lw, Math.max(0, ROW_RADIUS - lw / 2));
   ctx.stroke();
 
   // 体の絵

@@ -319,9 +319,9 @@ const TITLE_BUTTON_H = 120;
 const TITLE_BUTTON_RATIO = 0.56;
 /** 「はじめる」ボタンの文字の左右の余白 */
 const TITLE_BUTTON_PAD_X = 24;
-/** タイトル画面の「はじめる」と「遊び方」の間のすき間 */
+/** タイトル画面のボタンどうしの縦のすき間（再開・はじめる・英雄・遊び方・設定） */
 const TITLE_HOWTO_GAP = 32;
-/** タイトル画面の「遊び方」ボタンの高さ */
+/** タイトル画面の縁だけのボタン（英雄・遊び方・設定）の高さ */
 const TITLE_HOWTO_H = 96;
 /** タイトル画面の「再開」ボタンの高さ（「再開」と、その下の STAGE・TURN の2行が入る） */
 const TITLE_RESUME_H = 140;
