@@ -3,18 +3,21 @@
  * 種類ごとの分岐は効き方の表に任せ、ここは表の口を引いて足すだけ。乱数は渡されたものだけを使う。
  */
 
+import { isJoker } from './card.js';
 import { effectOf } from './upgradeEffects.js';
 import { upgradeIds, upgradeSpecOf, upgradeTakenOf } from './upgrades.js';
 
 /**
  * 札の +◯（全種類の `cardBonus` の合計）。札そのものは書き換えない。
  * 札の +◯ は「そのスートの札に取った量 + その数字の札に取った量」。並べるための数字（置けるか）と束の補正の枚数の数え方は変えない。
+ * ジョーカーには +◯ が乗らない（0 を返す）。
  * @param {{ upgrades: Object }} config ルールの設定
  * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
- * @param {{ suit: string, rank: number }} card 札
+ * @param {{ suit: string|null, rank: number|null }} card 札
  * @returns {number} 札の +◯
  */
 export function cardBonusOf(config, state, card) {
+  if (isJoker(card)) return 0;
   let total = 0;
   for (const id of upgradeIds(config)) {
     const spec = upgradeSpecOf(config, id);
