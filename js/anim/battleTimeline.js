@@ -1,6 +1,6 @@
 /**
  * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
- * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）。描画も状態の変更も行わない。待っていた自軍の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と首の時間割）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。
+ * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）。描画も状態の変更も行わない。待っていた自軍の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と首の時間割）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。守りで防いだ段の止まる位置と守りの修理の段も置く。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -245,15 +245,30 @@ function dropEnemyHpByHits(state, amount, hits, t) {
 }
 
 /**
+ * 城への当たりの位置と城の HP の減る量を決める。守りで防いだ段（`step.guarded` が真）は守りのドームの縁で止まり、城の HP の表示は減らない（量 0）。
+ * そうでなければ城に当たる位置で、段の量だけ減る。位置は名簿の配置（`state.roster.layout`）から読むだけ。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {import('./battleSteps.js').BattleStep} step 段
+ * @returns {{hitX: number, hitArea: import('../view/layout.js').TroopLayout['castleHitArea'], hpDrop: number}} 当たる x・当たりの範囲・城の HP の表示が減る量
+ */
+function castleTargetOf(state, step) {
+  const layout = state.roster.layout;
+  if (step.guarded === true) return { hitX: layout.guardHitX, hitArea: layout.guardHitArea, hpDrop: 0 };
+  return { hitX: layout.castleHitX, hitArea: layout.castleHitArea, hpDrop: step.amount };
+}
+
+/**
  * 敵の側の兵が城に当たる位置へ進んで落ち（炎は消え）、城の HP の表示が減る段。進む時間はその敵の `moveScale` 倍。
+ * 守りで防いだ段はドームの縁で止まり、城の HP の表示は減らない。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）
  * @returns {number} 段の長さ（ms）
  */
 function addCastleHit(state, step, t) {
-  const arrivals = chargeTo(state.roster, step.kind ?? 'enemy', Infinity, state.roster.layout.castleHitX, t, BATTLE_ANIM.hitMoveMs * enemyPace(state.typeId).moveScale);
-  return dropHp(state, 'castle', step.amount, arrivals, t);
+  const { hitX, hpDrop } = castleTargetOf(state, step);
+  const arrivals = chargeTo(state.roster, step.kind ?? 'enemy', Infinity, hitX, t, BATTLE_ANIM.hitMoveMs * enemyPace(state.typeId).moveScale);
+  return dropHp(state, 'castle', hpDrop, arrivals, t);
 }
 
 /**
@@ -372,14 +387,16 @@ function addStrikeIntercept(state, step, t) {
 
 /**
  * 飛ぶもののない打撃で、城の当たりの範囲にヒットマークが1つずつ出て、城の HP の表示が減る段。きっかけは最初の打撃の時刻。
+ * 守りで防いだ段はドームの縁の範囲にヒットマークが出て、城の HP の表示は減らない。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）
  * @returns {number} 段の長さ（ms）
  */
 function addStrikeCastle(state, step, t) {
-  const times = strikeCastle(state.hitMarks, state.roster.layout.castleHitArea, step.amount, t);
-  return dropHp(state, 'castle', step.amount, times, t);
+  const { hitArea, hpDrop } = castleTargetOf(state, step);
+  const times = strikeCastle(state.hitMarks, hitArea, step.amount, t);
+  return dropHp(state, 'castle', hpDrop, times, t);
 }
 
 /**
@@ -465,14 +482,31 @@ function addRegrowStep(state, step, t) {
 
 /**
  * 攻城兵器が撃つ段。石が城へ飛んで着いた時刻から、城の HP の表示値が量だけ減る（`dropHp`。きっかけは着いた時刻）。
+ * 守りで防いだ段は石がドームの縁の範囲へ飛んでそこで止まり、城の HP の表示は減らない。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）
  * @returns {number} 段の長さ（ms）
  */
 function addSiegeFireStep(state, step, t) {
-  const arrival = addSiegeFire(state.siege, state.hitMarks, state.roster.layout.castleHitArea, t);
-  return dropHp(state, 'castle', step.amount, [arrival], t);
+  const { hitArea, hpDrop } = castleTargetOf(state, step);
+  const arrival = addSiegeFire(state.siege, state.hitMarks, hitArea, t);
+  return dropHp(state, 'castle', hpDrop, [arrival], t);
+}
+
+/**
+ * 守りの修理の段。城の HP の表示が段の始めから `BATTLE_ANIM.hpMs` かけて量だけ増える（兵は城へ入らない）。きっかけは段の始め。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {import('./battleSteps.js').BattleStep} step 段（`amount` は修理の量）
+ * @param {number} t 開始時刻（ms）
+ * @returns {number} 段の長さ（ms。`hpMs`）
+ */
+function addGuardRepair(state, step, t) {
+  const to = state.castleShown + step.amount;
+  state.castleChanges.push(createHpChange({ from: state.castleShown, to, start: t, duration: BATTLE_ANIM.hpMs }));
+  state.castleShown = to;
+  state.cueTimes.push(t);
+  return BATTLE_ANIM.hpMs;
 }
 
 /**
@@ -514,6 +548,7 @@ const STEP_BUILDERS = {
   stoneCrack: (state, step, t) => crackStones(state.roster, step.gauge, step.amount, t),
   beguile: addBeguile,
   heal: addHeal,
+  guardRepair: addGuardRepair,
   burn: addBurn,
   charge: addCharge,
   dash: addDash,

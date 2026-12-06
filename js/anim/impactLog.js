@@ -1,6 +1,6 @@
 /**
  * 攻防の当たり（時刻・位置・種類・大きな一撃か・段の番号・減る量）を、段ごとに終わり方が決まった兵・傷ついた兵の当たり・ヒットマークから、
- * 段の種類ごとの表で記録する。時刻の式は持たず（名簿・打撃の時刻を写す）、描画も状態の変更も行わない。
+ * 段の種類ごとの表（守りで防いだ段は守りの段の表）で記録する。時刻の式は持たず（名簿・打撃の時刻を写す）、描画も状態の変更も行わない。
  */
 
 /**
@@ -206,6 +206,18 @@ function recordStrikeCastle(c) {
 }
 
 /**
+ * その段で足されたヒットマーク（`c.watch.marksFrom` から後）すべてを、マークの位置・時刻で `hit`（量 1）にする（守りで防いだ打撃・兵器の石の当たり）。
+ * @param {RuleContext} c 引数
+ * @returns {void}
+ */
+function recordMarkHits(c) {
+  const marks = c.watch.marks;
+  for (let i = c.watch.marksFrom; i < marks.time.length; i++) {
+    addImpact(c.log, marks.x[i], marks.y[i], marks.time[i], IMPACT_KINDS.hit, c.heavy, c.index);
+  }
+}
+
+/**
  * 終わった兵（修理の兵）すべてを `repair` にする（常に大きな一撃ではない。傷ついた当たりは数えない）。
  * @param {RuleContext} c 引数
  * @returns {void}
@@ -232,6 +244,16 @@ const IMPACT_RULES = Object.freeze({
   siegeFire: recordSiegeFire,
   strikeCastle: recordStrikeCastle,
   heal: recordRepair,
+});
+
+/**
+ * 守りで防いだ段（段の `guarded` が真）用の記録の表。城の被害（`castleDamage`）は出さず、当たりをすべて `hit` にする。表にない段は何も記録しない。
+ * @type {Readonly<Object<string, (c: RuleContext) => void>>}
+ */
+const GUARDED_IMPACT_RULES = Object.freeze({
+  castleHit: recordAllHit,
+  strikeCastle: recordMarkHits,
+  siegeFire: recordMarkHits,
 });
 
 /**
@@ -263,7 +285,7 @@ function collectEvents(watch) {
 /**
  * 段を組み立てた後に呼び、その段の当たりを記録する。その段で終わり方が決まった兵（写しの時点で未決定だった兵と、段で足された兵のうち
  * `end` のあるもの）と、段で傷ついた兵の当たり（`woundHits` の増えた分）を、時刻の昇順（同じなら傷ついた当たりが先、次に名簿の順）に並べて、
- * 段の種類ごとの表で記録する。傷のない兵だけなら終わり方の時刻の昇順（同じなら名簿の順）。
+ * 段の種類ごとの表で記録する。守りで防いだ段（`step.guarded === true`）は守りの段の表 `GUARDED_IMPACT_RULES` で引く（城の被害の数字 `castleDamage` は出ない）。傷のない兵だけなら終わり方の時刻の昇順（同じなら名簿の順）。
  * @param {ImpactLog} log 記録
  * @param {StepWatch} watch `watchStep` の戻り値
  * @param {import('./battleSteps.js').BattleStep} step 組み立てた段
@@ -272,7 +294,7 @@ function collectEvents(watch) {
  * @returns {void}
  */
 export function recordStepImpacts(log, watch, step, index, bodyStyle) {
-  const rule = IMPACT_RULES[step.type];
+  const rule = (step.guarded === true ? GUARDED_IMPACT_RULES : IMPACT_RULES)[step.type];
   if (rule === undefined) return;
   rule({ log, watch, events: collectEvents(watch), step, index, heavy: step.heavy === true ? 1 : 0, bodyStyle });
 }

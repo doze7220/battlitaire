@@ -53,6 +53,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {import('../rules/combatants.js').EnemyAction} intent 予告の札に出す予告（魅了（小）で吸い込む弾が着いた後は、足した後の量 `after` に置き換えた予告。それ以外は `result.enemyAction` そのまま）
  * @property {import('./beguileShow.js').BeguileLook|null} beguile 魅了（小）の弾と「魅了！」の見た目（魅了（小）の段がなければ null。位置は view が求める）
  * @property {number} markScale 怒りマークの脈打ちの倍率（演出の時計から求める。ヒットストップの間は時計と一緒に止まる。1 で等倍）
+ * @property {{heroId: string, repairPercent: number}|null} castleGuard 城の守り（攻防の前の写し `before.castleGuard` をそのまま渡す。演出が終わったら null。守りがなければ・古い写しなら null。守りの印は読むだけ）
  * @property {boolean} finished 演出が終わったか
  */
 
@@ -261,6 +262,7 @@ export class BattleDirector {
       intent: this.intentLook(),
       beguile: this.beguileLook(),
       markScale: rageMarkScale(this.clock),
+      castleGuard: finished ? null : this.before.castleGuard ?? null,
       finished,
     };
   }
