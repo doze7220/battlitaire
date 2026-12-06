@@ -11,17 +11,19 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @property {*} card 札（描画側が表の札として描く）。
  * @property {{x:number,y:number,w:number,h:number}} rect 放つ前の列での札の矩形。
  * @property {number} convertAt 玉に変わる時刻（時計の値）。
- * @property {number} segment 属する区切りの番号。
+ * @property {number} segment 属する玉の番号（`ReleaseOrbs.segments` の添字。放った札の順の区切りと英雄の並びの番号）。
  */
 
 /**
- * 区切り1つ（大きい玉1つ）の記録。
+ * 区切り1つ・英雄1体（大きい玉1つ）の記録。
  * @typedef {Object} OrbSegment
- * @property {string} suit スート。
+ * @property {{type: 'segment'|'hero', index: number}} part 結果の何か（`ReleasePart` の `type`・`index`。`segments`・`heroes` の番号）。
+ * @property {{id: string, power: number}|null} hero 英雄の玉なら英雄の識別子と強さ。区切りの玉は null。
+ * @property {string|null} suit スート（英雄の玉は null）。
  * @property {string} gauge 加算先のゲージ。
- * @property {number} sum 札の合計。
- * @property {number} bonus 足す量。
- * @property {number} amount 加算量。
+ * @property {number} sum 札の合計（英雄の玉は 0）。
+ * @property {number} bonus 足す量（英雄の玉は 0）。
+ * @property {number} amount 加算量（英雄の玉は着く人数 1）。
  * @property {{x:number,y:number}} point 合体する位置（玉の中心）。
  * @property {{x:number,y:number}} target 飛ぶ先（玉の中心）。
  * @property {number} gatherAt 小さい玉が全部集まる時刻。
@@ -35,7 +37,7 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * 1回の放つの玉の記録。
  * @typedef {Object} ReleaseOrbs
  * @property {OrbCard[]} cards 放った札。列の下から順。
- * @property {OrbSegment[]} segments 区切り。下の区切りから順。
+ * @property {OrbSegment[]} segments 玉。放った札の順の区切りと英雄（`ReleaseResult.sequence` の順）。
  * @property {number} smallSize 小さい玉の直径。
  * @property {number} bigSize 大きい玉の直径。
  * @property {number} burstSize 弾け切ったときの直径。
@@ -59,7 +61,8 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
 /**
  * 玉の見た目。
  * @typedef {Object} OrbLook
- * @property {string} suit スート（色を決める）。
+ * @property {string|null} suit スート（色を決める。英雄の玉は null）。
+ * @property {string|null} hero 英雄の識別子（英雄の玉の色を決める。区切りの玉は null）。
  * @property {number} x 中心 x。
  * @property {number} y 中心 y。
  * @property {number} size 直径。
@@ -72,6 +75,7 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @property {number} sum 札の合計。
  * @property {number} bonus 足す量。
  * @property {number} amount 加算量。
+ * @property {number|null} heroPower 英雄の玉の強さ（区切りの玉は null）。
  * @property {number} x 玉の中心 x。
  * @property {number} y 玉の中心 y。
  * @property {number} gap 玉の半径（玉から文字までの間の基準）。
@@ -116,14 +120,27 @@ export function flyPoint(from, to, rise, u) {
 }
 
 /**
- * 1回の放つの玉の記録を組み立てる。
- * @param {Array<{suit:string, gauge:string, cards:Array<*>, sum:number, bonus:number, amount:number}>} segments 放った結果の区切り（下の区切りから順）。
+ * 1回の放つの玉の記録を組み立てる。玉は `release.sequence`（放った札の順の区切りと英雄）の順に作る。
+ * 区切りの玉は `release.segments[part.index]`、英雄の玉は `release.heroes[part.index]` を読むだけ（英雄の強さ・人数を数え直さない）。
+ * 英雄の玉は、ジョーカーの札1枚が玉に変わり（`cards: [release.cards[hero.cardIndex]]`）、`suit: null`・`sum: 0`・`bonus: 0`・`amount: 1`・`hero: {id, power}` になる。
+ * 札の矩形は札の並びの番号（`release.cards.indexOf(card)`）で引く（ジョーカーが区切りの間にあっても位置がずれない）。玉に変わる時刻の順は今の `k`。
+ * 玉の合体する位置・飛ぶ先は `geometry` の `mergePoints[s]`・`targets[s]`（`s` は `sequence` の番号）。
+ * @param {{cards: Array<*>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number}>, sequence: Array<{type: 'segment'|'hero', index: number, gauge: string}>}} release 放った結果（`ReleaseResult` の `cards`・`segments`・`heroes`・`sequence`）
  * @param {{cardRects:Array<{x:number,y:number,w:number,h:number}>, mergePoints:Array<{x:number,y:number}>, targets:Array<{x:number,y:number}>, smallSize:number, bigSize:number, burstSize:number, arcRise:number, labelDir:number}} geometry 放つ演出の配置。
  * @param {number} t0 放った時計の値。
  * @returns {ReleaseOrbs} 玉の記録。
  */
-export function createReleaseOrbs(segments, geometry, t0) {
-  const total = segments.reduce((n, s) => n + s.cards.length, 0);
+export function createReleaseOrbs(release, geometry, t0) {
+  const heroes = release.heroes ?? [];
+  const parts = release.sequence.map((part) => {
+    if (part.type === 'hero') {
+      const hero = heroes[part.index];
+      return { part, hero, seg: null, cards: [release.cards[hero.cardIndex]] };
+    }
+    const seg = release.segments[part.index];
+    return { part, hero: null, seg, cards: seg.cards };
+  });
+  const total = parts.reduce((n, p) => n + p.cards.length, 0);
   const stagger = total <= 1
     ? 0
     : Math.min(ANIM_TIMING.orbConvertStaggerMs, ANIM_TIMING.orbConvertMaxMs / (total - 1));
@@ -135,10 +152,10 @@ export function createReleaseOrbs(segments, geometry, t0) {
   const chainTimes = [];
   let k = 0;
   let lastConvert = t0;
-  segments.forEach((seg, s) => {
-    seg.cards.forEach((card) => {
+  parts.forEach((p, s) => {
+    p.cards.forEach((card) => {
       const convertAt = t0 + ANIM_TIMING.orbStartDelayMs + k * stagger;
-      cards.push({ card, rect: geometry.cardRects[k], convertAt, segment: s });
+      cards.push({ card, rect: geometry.cardRects[release.cards.indexOf(card)], convertAt, segment: s });
       chainTimes.push(convertAt);
       lastConvert = convertAt;
       k += 1;
@@ -147,12 +164,7 @@ export function createReleaseOrbs(segments, geometry, t0) {
     const mergeEnd = gatherAt + ANIM_TIMING.orbMergeMs;
     const flyStart = mergeEnd + ANIM_TIMING.orbFormulaMs;
     const arriveAt = flyStart + ANIM_TIMING.orbFlyMs;
-    segs.push({
-      suit: seg.suit,
-      gauge: seg.gauge,
-      sum: seg.sum,
-      bonus: seg.bonus,
-      amount: seg.amount,
+    const timing = {
       point: geometry.mergePoints[s],
       target: geometry.targets[s],
       gatherAt,
@@ -160,7 +172,31 @@ export function createReleaseOrbs(segments, geometry, t0) {
       flyStart,
       arriveAt,
       burstEnd: arriveAt + ANIM_TIMING.orbBurstMs,
-    });
+    };
+    const partRef = { type: p.part.type, index: p.part.index };
+    if (p.hero !== null) {
+      segs.push({
+        part: partRef,
+        hero: { id: p.hero.heroId, power: p.hero.power },
+        suit: null,
+        gauge: p.part.gauge,
+        sum: 0,
+        bonus: 0,
+        amount: 1,
+        ...timing,
+      });
+    } else {
+      segs.push({
+        part: partRef,
+        hero: null,
+        suit: p.seg.suit,
+        gauge: p.seg.gauge,
+        sum: p.seg.sum,
+        bonus: p.seg.bonus,
+        amount: p.seg.amount,
+        ...timing,
+      });
+    }
   });
   const holdUntil = cards.length > 0 ? cards[cards.length - 1].convertAt : t0;
   const endTime = segs.length > 0 ? segs[segs.length - 1].burstEnd : t0;
@@ -196,6 +232,7 @@ export function sampleReleaseOrbs(orbs, clock, out) {
       const cy = oc.rect.y + oc.rect.h / 2;
       out.orbs.push({
         suit: seg.suit,
+        hero: seg.hero === null ? null : seg.hero.id,
         x: lerp(cx, seg.point.x, e),
         y: lerp(cy, seg.point.y, e),
         size: orbs.smallSize,
@@ -208,13 +245,14 @@ export function sampleReleaseOrbs(orbs, clock, out) {
     if (clock < seg.gatherAt || clock >= seg.burstEnd) continue;
     if (clock < seg.mergeEnd) {
       const p = easeOutCubic(progress(clock, seg.gatherAt, ANIM_TIMING.orbMergeMs));
-      out.orbs.push({ suit: seg.suit, x: point.x, y: point.y, size: lerp(orbs.smallSize, orbs.bigSize, p), alpha: 1 });
+      out.orbs.push({ suit: seg.suit, hero: seg.hero === null ? null : seg.hero.id, x: point.x, y: point.y, size: lerp(orbs.smallSize, orbs.bigSize, p), alpha: 1 });
     } else if (clock < seg.flyStart) {
-      out.orbs.push({ suit: seg.suit, x: point.x, y: point.y, size: orbs.bigSize, alpha: 1 });
+      out.orbs.push({ suit: seg.suit, hero: seg.hero === null ? null : seg.hero.id, x: point.x, y: point.y, size: orbs.bigSize, alpha: 1 });
       out.formulas.push({
         sum: seg.sum,
         bonus: seg.bonus,
         amount: seg.amount,
+        heroPower: seg.hero === null ? null : seg.hero.power,
         x: point.x,
         y: point.y,
         gap: orbs.bigSize / 2,
@@ -222,10 +260,10 @@ export function sampleReleaseOrbs(orbs, clock, out) {
       });
     } else if (clock < seg.arriveAt) {
       const p = flyPoint(point, target, orbs.arcRise, progress(clock, seg.flyStart, ANIM_TIMING.orbFlyMs));
-      out.orbs.push({ suit: seg.suit, x: p.x, y: p.y, size: orbs.bigSize, alpha: 1 });
+      out.orbs.push({ suit: seg.suit, hero: seg.hero === null ? null : seg.hero.id, x: p.x, y: p.y, size: orbs.bigSize, alpha: 1 });
     } else {
       const p = progress(clock, seg.arriveAt, ANIM_TIMING.orbBurstMs);
-      out.orbs.push({ suit: seg.suit, x: target.x, y: target.y, size: lerp(orbs.bigSize, orbs.burstSize, p), alpha: 1 - p });
+      out.orbs.push({ suit: seg.suit, hero: seg.hero === null ? null : seg.hero.id, x: target.x, y: target.y, size: lerp(orbs.bigSize, orbs.burstSize, p), alpha: 1 - p });
     }
   }
 }

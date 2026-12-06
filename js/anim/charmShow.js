@@ -43,7 +43,7 @@ export class CharmShow {
   }
 
   /**
-   * 魅了で放った結果の札を止めて待つ。玉の記録は時計 0 で作り、`start` まで時計を進めない（札は元の矩形のまま描かれる）。
+   * 魅了で放った結果の札を止めて待つ。玉の記録（区切りと英雄の玉。`release.sequence` の順）は時計 0 で作り、`start` まで時計を進めない（札は元の矩形のまま描かれる）。
    * 前の演出が残っていれば捨てて作り直す。
    * 4スートそろいの基準の時刻は `ReleaseShow.start` と同じく最後の区切りの記録の `flyStart`（`release.allSuits` が null なら作らない）。
    * @param {import('../rules/planningResults.js').ReleaseResult} release 魅了で放った結果（`NextPhaseResult.charm.release`）
@@ -53,7 +53,7 @@ export class CharmShow {
   hold(release, geometry) {
     this.clock = 0;
     this.prevClock = 0;
-    const orbs = createReleaseOrbs(release.segments, geometry, 0);
+    const orbs = createReleaseOrbs(release, geometry, 0);
     this.orbs = orbs;
     this.chainCues = orbs.chainTimes.map((time, i) => ({ time, ordinal: i + 1 }));
     let end = orbs.endTime;
@@ -142,6 +142,7 @@ export class CharmShow {
   /**
    * 描画用の見た目の値を作る。状態は変えない。待っていない・動いていない（`hold` されていない・終わった）ときは null（待つ弾は呼ぶ側が常に描く）。
    * `idleReady` は待つ側のゲージごとに、そのゲージへ飛ぶ玉（区切りの玉・4スートそろいの玉。記録の `gauge` で見分ける）の弾け終わる時刻 `burstEnd` がすべて過ぎていれば真（記録の値を比べるだけ）。
+   * 待つ側の玉の判定は、英雄の玉も含めて玉の記録の `gauge` で見分ける（英雄の玉は英雄のゲージ＝剣へ飛ぶ）。
    * @returns {CharmLook|null}
    */
   look() {

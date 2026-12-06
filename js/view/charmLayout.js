@@ -86,7 +86,7 @@ export function charmIdleSpots(battleLayout, typeId, idle) {
 
 /**
  * 魅了の放つ演出の配置を求める。
- * `releaseGeometry` の札の矩形・合体する位置・4スートそろいの文字と玉の現れる位置をそのまま使い、飛ぶ先（区切りの `targets` はその区切りの `gauge`、4スートそろいの `allSuits.targets` はその玉の `gauge`）だけを置き換える。
+ * `releaseGeometry` の札の矩形・合体する位置・4スートそろいの文字と玉の現れる位置をそのまま使い、飛ぶ先（玉の `targets` は `release.sequence` の順（放った札の順の区切りと英雄）の各 `gauge`、4スートそろいの `allSuits.targets` はその玉の `gauge`）だけを置き換える。
  * そのゲージが `split.absorbed` のキーなら敵の絵の矩形の中心（吸い込む）、`split.idle` のキーなら敵の後ろのそのゲージの先頭の待つ場所（待つ）。
  * @param {import('./layout.js').Layout} layout 画面の配置
  * @param {import('../rules/planningResults.js').ReleaseResult} release 魅了で放った結果（`NextPhaseResult.charm.release`）
@@ -117,13 +117,13 @@ export function charmGeometry(layout, release, typeId, split, coinGauge) {
     layout,
     release.columnIndex,
     release.cards.length,
-    release.segments.map((s) => s.gauge),
+    release.sequence.map((p) => p.gauge),
     coinGauge,
     bonusGauges,
   );
   return {
     ...base,
-    targets: release.segments.map((s) => targetOf(s.gauge)),
+    targets: release.sequence.map((p) => targetOf(p.gauge)),
     allSuits: base.allSuits === null ? null : { ...base.allSuits, targets: bonusGauges.map(targetOf) },
     idleGauges,
   };

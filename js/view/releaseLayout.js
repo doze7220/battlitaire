@@ -62,7 +62,7 @@ function centerOf(r) {
  * @param {import('./layout.js').Layout} layout 画面の配置
  * @param {number} columnIndex 放った列の番号
  * @param {number} cardCount 放った札の枚数
- * @param {string[]} segmentGauges 区切りごとのゲージ名（下の区切りから順）
+ * @param {string[]} segmentGauges 玉ごとのゲージ（放った札の順の区切りと英雄。`ReleaseResult.sequence` の `gauge`）
  * @param {string} coinGauge 金貨のゲージの識別子（陣地のない区切りのうち、最上部の金貨のゲージへ飛ぶもの）
  * @param {string[]} [bonusGauges] 4スートそろいの玉ごとのゲージ名（そろわないときは空。省くと空）
  * @returns {ReleaseGeometry} 放つ演出の配置

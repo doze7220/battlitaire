@@ -1,10 +1,11 @@
 /**
- * 放つ演出の見た目（玉に変わる前の札・スートの色の光の玉・弾ける玉・区切りの式の文字・4スートそろいの文字・消える兵の「−N」の印）を描く。
+ * 放つ演出の見た目（玉に変わる前の札・スートの色（英雄の玉は英雄の色）の光の玉・弾ける玉・区切りの式（英雄の玉は「英雄 N」）の文字・4スートそろいの文字・消える兵の「−N」の印）を描く。
  * 状態は変えず、ルール層・anim は実行時に import しない。
  */
 import { drawCardFace } from './cardView.js';
 import { suitLook } from './suitStyle.js';
-import { releaseFormulaText, allSuitsText, vanishCountText } from './battleText.js';
+import { heroLook } from './heroStyle.js';
+import { releaseFormulaText, heroFormulaText, allSuitsText, vanishCountText } from './battleText.js';
 
 /** 玉の中心の色（白に近い色）。 */
 const ORB_CORE_COLOR = '#fffbe8';
@@ -49,10 +50,10 @@ export function drawReleaseCards(ctx, cards, bonusOf = () => 0) {
 }
 
 /**
- * 玉（スートの色の光）と、区切りの式の文字を描く。
+ * 玉（スートの色の光。英雄の玉は英雄の色）と、区切りの式の文字（英雄の玉は「英雄 N」）を描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {{orbs: {suit: string, x: number, y: number, size: number, alpha: number}[],
- *   formulas: {sum: number, bonus: number, amount: number, x: number, y: number, gap: number, dir: number}[],
+ * @param {{orbs: {suit: string|null, hero?: string|null, x: number, y: number, size: number, alpha: number}[],
+ *   formulas: {sum: number, bonus: number, amount: number, heroPower?: number|null, x: number, y: number, gap: number, dir: number}[],
  *   labels: {suitCount: number, amount: number, x: number, y: number, maxW: number, scale: number, alpha: number}[],
  *   vanishes?: {x: number, y: number, amount: number, alpha: number}[]}} look
  *   描く見た目（ReleaseLook のうち orbs と formulas と labels と vanishes。vanishes は消える兵の「−N」の印で、省く・空なら何も描かない）
@@ -65,7 +66,7 @@ export function drawReleaseOrbs(ctx, look) {
     ctx.globalAlpha = o.alpha;
     const grad = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, r);
     grad.addColorStop(0, ORB_CORE_COLOR);
-    grad.addColorStop(ORB_COLOR_STOP, suitLook(o.suit).color);
+    grad.addColorStop(ORB_COLOR_STOP, (o.hero ?? null) !== null ? heroLook(o.hero).orbColor : suitLook(o.suit).color);
     grad.addColorStop(1, ORB_EDGE_COLOR);
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -82,7 +83,7 @@ export function drawReleaseOrbs(ctx, look) {
     ctx.lineWidth = FORMULA_STROKE_W;
     ctx.strokeStyle = FORMULA_STROKE;
     ctx.fillStyle = FORMULA_COLOR;
-    const text = releaseFormulaText(f.sum, f.bonus, f.amount);
+    const text = (f.heroPower ?? null) !== null ? heroFormulaText(f.heroPower) : releaseFormulaText(f.sum, f.bonus, f.amount);
     const tx = f.x + f.dir * (f.gap + FORMULA_PAD);
     ctx.strokeText(text, tx, f.y);
     ctx.fillText(text, tx, f.y);

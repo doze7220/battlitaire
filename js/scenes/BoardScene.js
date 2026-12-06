@@ -214,7 +214,7 @@ export class BoardScene extends Scene {
 
   /**
    * 段取りの操作の結果を、盤面の動き（札の移動・めくれ・詰め直し）と、放つ結果なら放つ演出へ渡す（タップと、ひとりでに放つの共通）。
-   * 放つ結果なら、放つ演出の配置（releaseGeometry）へ、金貨のゲージの識別子（config.muscleConversion.gauge）と4スートそろいの玉のゲージの識別子（allSuits の各 gauge）を渡す。
+   * 放つ結果なら、放つ演出の配置（releaseGeometry）へ、玉ごとのゲージ（`result.sequence` の `gauge`。区切りと英雄）・金貨のゲージの識別子（config.muscleConversion.gauge）と4スートそろいの玉のゲージの識別子（allSuits の各 gauge）を渡す。
    * @param {import('../rules/planningResults.js').PlanningResult} result 操作の結果
    * @param {import('../anim/planningMotion.js').BoardSnapshot} before 操作の前の盤面の写し
    * @returns {void}
@@ -229,7 +229,7 @@ export class BoardScene extends Scene {
           this.layout,
           result.columnIndex,
           result.cards.length,
-          result.segments.map((s) => s.gauge),
+          result.sequence.map((p) => p.gauge),
           game.config.muscleConversion.gauge,
           result.allSuits === null ? [] : result.allSuits.parts.map((p) => p.gauge),
         ),

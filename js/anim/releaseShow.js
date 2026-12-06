@@ -62,20 +62,29 @@ export class ReleaseShow {
    * 石像で消えた兵は結果の `vanished`（`segments[i]`・`allSuits[j]` の `people`・`elites`）を読むだけで、数え直さない。
    * 玉に着かせる兵は放った量 `amount` から消えた人数 `people` を引き、精鋭は `elites` から消えた精鋭 `elites` を引く。玉・式・4スートそろいの文字は放った量のまま。
    * 消えた分が 1 以上なら、玉の着く位置に灰色の「−N」の印を出す（`vanishMarkMs`）。`vanished` が `null`・省略なら今と同じ。
-   * @param {{segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string}>}|null), elites?: *, vanished?: ({segments: Array<{people: number, elites: number}>, allSuits: Array<{people: number, elites: number}>}|null)}} result 放った結果（`ReleaseResult`）
+   * 玉は結果の `sequence`（放った札の順の区切りと英雄）の順で、`seg.part.type` で分ける。区切りは `seg.part.index` の番号で `elites`・`vanished` を読み、
+   * 英雄は `result.heroes[seg.part.index]` を読んで、消えていれば `lost = { people: 1, elites: 1 }`、着く兵は精鋭1体・ポイントは英雄の強さ・英雄の印を付ける。英雄の強さ・消えたかは結果の `heroes` を読むだけで、数え直さない。
+   * @param {{cards: Array<*>, sequence: Array<{type: 'segment'|'hero', index: number, gauge: string}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number, vanished: boolean}>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string}>}|null), elites?: *, vanished?: ({segments: Array<{people: number, elites: number}>, allSuits: Array<{people: number, elites: number}>}|null)}} result 放った結果（`ReleaseResult`）
    * @param {import('../view/releaseLayout.js').ReleaseGeometry} geometry 放つ演出の配置
    * @returns {void}
    */
   start(result, geometry) {
-    const orbs = createReleaseOrbs(result.segments, geometry, this.clock);
+    const orbs = createReleaseOrbs(result, geometry, this.clock);
     this.releases.push(orbs);
     orbs.chainTimes.forEach((time, i) => this.chainCues.push({ time, ordinal: i + 1 }));
     this.chainCues.sort((a, b) => a.time - b.time);
     let end = Math.max(this.endTime, orbs.endTime);
     const elites = result.elites ?? null;
     const vanished = result.vanished ?? null;
-    orbs.segments.forEach((seg, i) => {
+    orbs.segments.forEach((seg) => {
+      if (seg.part.type === 'hero') {
+        const hero = (result.heroes ?? [])[seg.part.index];
+        const heroLost = hero.vanished ? { people: 1, elites: 1 } : null;
+        end = Math.max(end, this.arrive(seg, 1, hero.power, heroLost, hero.heroId));
+        return;
+      }
       if (seg.amount <= 0) return;
+      const i = seg.part.index;
       const lost = vanished === null ? null : vanished.segments[i] ?? null;
       const n = elites === null ? 0 : elites.segments[i] ?? 0;
       const points = elites === null ? 1 : elites.points[seg.gauge] ?? 1;
@@ -107,15 +116,16 @@ export class ReleaseShow {
    * @param {number} elites 放った量 `amount` のうち、精鋭の数（消える前）
    * @param {number} points 精鋭1体のポイント
    * @param {{people: number, elites: number}|null} lost 消えた人数と、そのうちの精鋭（なければ null）
+   * @param {string|null} [hero] 英雄の玉なら英雄の識別子（省くと null。`addArrival` へ渡す）
    * @returns {number} 数え上げ・兵の到着・印が終わる時刻
    */
-  arrive(orb, elites, points, lost) {
+  arrive(orb, elites, points, lost, hero = null) {
     const people = lost === null ? 0 : lost.people;
     const arriving = orb.amount - people;
     let end = orb.arriveAt;
     if (arriving > 0) {
       const n = lost === null ? elites : elites - lost.elites;
-      end = this.addArrival(orb.gauge, arriving, orb.target, orb.arriveAt, n, points);
+      end = this.addArrival(orb.gauge, arriving, orb.target, orb.arriveAt, n, points, hero);
     }
     if (people > 0) {
       this.vanishMarks.push({ x: orb.target.x, y: orb.target.y, amount: people, at: orb.arriveAt });
@@ -134,13 +144,14 @@ export class ReleaseShow {
    * @param {number} arriveAt 玉が着く時刻
    * @param {number} [elites] 着く amount 体のうち、精鋭の数（省くと 0。自軍の兵のゲージだけ）
    * @param {number} [points] 精鋭1体のポイント（省くと 1）
+   * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ `camp.land` へ渡し、足す最後の1体が英雄になる）
    * @returns {number} 数え上げ・兵の到着が終わる時刻
    */
-  addArrival(gauge, amount, target, arriveAt, elites = 0, points = 1) {
+  addArrival(gauge, amount, target, arriveAt, elites = 0, points = 1, hero = null) {
     let duration;
     let extra = 0;
     if (OWN_KINDS.includes(gauge)) {
-      const last = this.camp.land(gauge, amount, target.x, target.y, arriveAt, elites, points);
+      const last = this.camp.land(gauge, amount, target.x, target.y, arriveAt, elites, points, hero);
       duration = last - arriveAt;
       extra = elites * (points - 1);
     } else {
@@ -205,7 +216,7 @@ export class ReleaseShow {
 
   /**
    * 段取りの間に待っている精鋭の、種類ごとの番号と1体のポイント（攻防の時間割へ引き継ぐ）。
-   * @returns {{attack: Array<{index: number, points: number}>, defense: Array<{index: number, points: number}>, heal: Array<{index: number, points: number}>}}
+   * @returns {{attack: Array<{index: number, points: number, hero: (string|null)}>, defense: Array<{index: number, points: number, hero: (string|null)}>, heal: Array<{index: number, points: number, hero: (string|null)}>}}
    */
   waitingElites() {
     return this.camp.eliteUnits();
