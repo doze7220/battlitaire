@@ -5,7 +5,7 @@
 import { Engine } from 'oz';
 import { addRuleSliders } from './debugRuleSliders.js';
 import { createDebugLayout, DEBUG_FPS_POSITION } from '../view/debugLayout.js';
-import { DEBUG_TEXT, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText } from '../view/debugText.js';
+import { DEBUG_TEXT, jokerDeckText, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText } from '../view/debugText.js';
 import { upgradeTextOf } from '../view/upgradeText.js';
 import { troopBakesEnabled, setTroopBakesEnabled } from '../view/troopBakes.js';
 
@@ -95,6 +95,7 @@ function addHpControls(area, { value, buttons, label, target, setHp }) {
  * 最後にルールの値の並び（debugRuleSliders.js）を足す。
  * ステージの表示は `debugStageText(debug.stagePlace())`、ACT のボタンの段は「ACT −1」「ACT +1」「ボスへ」で、ステージのボタンは今の ACT の中で動く。「始まりの場面を出す」は `debug.replayLineup()` の後に窓を閉じる。
  * 兵の数の見出しは、兵が動いている間は変えられないと知らせる文字になる。先の並びの一覧の1行は `lineupRowText(debug.stageLineupRow(i))` の文字で、描くたびに読むだけ。
+ * ジョーカーの段（見出しと、山札の並びの順にスートごとの「〜へ」ボタン。押すと `debug.putJokerOnDeck(d)`）は強化の段の下・FPS のチェックボックスの上に足す。
  * 敵の選択肢の列は、敵の数に応じた段ごとに足す。強化の「{名前} を取る（今 N 回）」は強化の一覧から組み立てる（種類を足しても書き足さない）。
  * `Engine.fpsVisible`・`Engine.fpsPosition` への代入は FPS のチェックボックスの `write` の中だけ（ほかに `js/main.js` が起動の直後に `fpsVisible` を消す）。
  * @param {object} debug 盤面のデバッグの口（BoardDebug）
@@ -103,7 +104,7 @@ function addHpControls(area, { value, buttons, label, target, setHp }) {
  * @returns {void}
  */
 function buildDebugTab(debug, tab, close) {
-  const layout = createDebugLayout(debug.enemyChoices().length, debug.upgradeIds().length);
+  const layout = createDebugLayout(debug.enemyChoices().length, debug.upgradeIds().length, debug.deckSuits().length);
   const area = tab.addScroll(layout.area);
 
   area.addValue({
@@ -286,6 +287,15 @@ function buildDebugTab(debug, tab, close) {
       ...layout.upgradeAddButtons[i],
       label: () => upgradeAddText(upgradeTextOf(id).name, debug.upgradeCount(id)),
       onPress: () => debug.addUpgrade(id),
+    });
+  });
+
+  area.addValue({ ...layout.jokerLabel, label: DEBUG_TEXT.joker, read: () => '' });
+  debug.deckSuits().forEach((suit, d) => {
+    area.addButton({
+      ...layout.jokerButtons[d],
+      label: jokerDeckText(suit),
+      onPress: () => debug.putJokerOnDeck(d),
     });
   });
 

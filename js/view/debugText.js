@@ -1,6 +1,6 @@
 /**
  * 責務: DEBUG タブの文字を凍結した定数で持ち、ステージの表示・ACT とステージを移るボタン・始まりの場面を出すボタン・次の行動の選択肢・HP・FPS・
- * 強化のボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
+ * 強化のボタン・ジョーカーのボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
  */
 
 /**
@@ -12,7 +12,7 @@
  *   castleHp: string, enemyHp: string, hpToOne: string, hpToFull: string,
  *   childToZero: string, parentToZero: string, minionClear: string, stockClear: string,
  *   siegeSpawn: string, siegeFire: string, siegeHpOne: string,
- *   upgrades: string, upgradeOffer: string, actBuffOffer: string, upgradeClear: string,
+ *   upgrades: string, upgradeOffer: string, actBuffOffer: string, upgradeClear: string, joker: string,
  *   fpsVisible: string, fps: string, bakedDrawing: string,
  *   rulesReset: string, lineup: string, lineupCurrent: string, lineupOther: string, lineupBoss: string
  * }>}
@@ -46,6 +46,7 @@ export const DEBUG_TEXT = Object.freeze({
   upgradeOffer: '3択を出す',
   actBuffOffer: 'ACT バフを出す',
   upgradeClear: '強化をすべて外す',
+  joker: 'ジョーカー（山札・捨て札にあるとき、選んだ山札の一番上へ）',
   fpsVisible: 'FPS を表示',
   fps: 'FPS',
   bakedDrawing: '焼き付けで描く',
@@ -69,6 +70,26 @@ export function lineupRowText(row) {
   const starText = row.star === null ? DEBUG_TEXT.lineupBoss : `★${row.star}`;
   const base = `${row.current ? DEBUG_TEXT.lineupCurrent : DEBUG_TEXT.lineupOther} ACT${row.act}-${row.actStage}（${row.stageNumber}）　${starText}　${row.name}`;
   return row.bag ? `${base}　袋${row.bag.number}の${row.bag.slot}番目` : base;
+}
+
+/**
+ * ジョーカーを山札の一番上へ移すボタンの文字を、山札のスートの識別子から引く表（凍結）。
+ * @type {Readonly<Record<string, string>>}
+ */
+export const JOKER_DECK_TEXT = Object.freeze({
+  sword: '剣へ',
+  shield: '盾へ',
+  potion: 'ハンマーへ',
+  muscle: '金貨へ',
+});
+
+/**
+ * ジョーカーを山札の一番上へ移すボタンの文字にする。
+ * @param {string} suit 山札のスートの識別子
+ * @returns {string} 表にあればその文字、なければ識別子そのもの
+ */
+export function jokerDeckText(suit) {
+  return JOKER_DECK_TEXT[suit] ?? suit;
 }
 
 /**

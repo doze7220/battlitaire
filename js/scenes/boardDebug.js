@@ -30,6 +30,7 @@ import {
   clearAllUpgrades,
   openUpgradeChoice,
   openActBuff,
+  putJokerOnDeck,
 } from '../rules/debugControls.js';
 import {
   ruleGroups,
@@ -447,5 +448,21 @@ export class BoardDebug {
    */
   openActBuff() {
     return openActBuff(this.game);
+  }
+
+  /**
+   * 山札のスートの識別子の並び（山札の並びの順。ジョーカーのボタンの並び）。
+   * @returns {string[]} スートの識別子の並び
+   */
+  deckSuits() {
+    return this.game.decks.map((deck) => deck.suit);
+  }
+
+  /**
+   * ジョーカーを選んだ山札の一番上へ移す（条件はルール層が決める。見た目は描くときにルール層を読んで合うので anim は呼ばない）。
+   * @param {number} d 山札の番号
+   */
+  putJokerOnDeck(d) {
+    putJokerOnDeck(this.game, d);
   }
 }
