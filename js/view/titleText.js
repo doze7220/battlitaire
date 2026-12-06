@@ -1,5 +1,5 @@
 /**
- * 責務: タイトル画面に出す文字（ゲーム名・ボタン「再開」「はじめる」「遊び方」「設定」の文字、「再開」の下の ACT・STAGE・TURN の文字、3択の段階の ACT N / STAGE M・見出し（強化を選ぶ・ACT バフを選ぶ）の文字）を作る。
+ * 責務: タイトル画面に出す文字（ゲーム名・ボタン「再開」「はじめる」「英雄」「遊び方」「設定」の文字、「再開」の下の ACT・STAGE・TURN の文字、3択の段階の ACT N / STAGE M・見出し（強化を選ぶ・ACT バフを選ぶ）の文字）を作る。
  * 攻防・決着の文字は battleText.js に置き、ここには混ぜない。
  */
 
@@ -7,12 +7,13 @@ import { UPGRADE_HEADING_TEXTS } from './upgradeText.js';
 
 /**
  * タイトル画面の文字のまとめ。
- * @type {Readonly<{ gameName: string, resume: string, start: string, howTo: string, settings: string }>}
+ * @type {Readonly<{ gameName: string, resume: string, start: string, heroes: string, howTo: string, settings: string }>}
  */
 export const TITLE_TEXT = Object.freeze({
   gameName: 'バトリティア',
   resume: '再開',
   start: 'はじめる',
+  heroes: '英雄',
   howTo: '遊び方',
   settings: '設定',
 });

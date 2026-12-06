@@ -13,6 +13,7 @@ import { BoardScene } from './scenes/BoardScene.js';
 import { ResultScene } from './scenes/ResultScene.js';
 import { HowToScene } from './scenes/HowToScene.js';
 import { MenuScene } from './scenes/MenuScene.js';
+import { HeroListScene } from './scenes/HeroListScene.js';
 import { createMenuTabs } from './scenes/menuTabs.js';
 import { createUpgradeTab } from './scenes/upgradeTab.js';
 import { createEnemyInfoTab } from './scenes/enemyInfoTab.js';
@@ -115,6 +116,14 @@ function createMenu() {
 }
 
 /**
+ * 英雄の一覧の窓のシーンを作る。タイトル画面の「英雄」で積む。開くたびに新しい窓。
+ * @returns {Scene} 新しい英雄の一覧のシーン
+ */
+function createHeroList() {
+  return new HeroListScene({ layer: 'main' });
+}
+
+/**
  * 盤面のメニューの窓のシーンを作る（設定・強化・敵情報・クレジット。開くたびに新しい窓。デバッグでないふつうの盤面が使う）。
  * 窓の見た目は boardLook: true で MENU_LOOK。
  * @param {import('./scenes/boardDebug.js').BoardMenuTarget} target 盤面の部品（game・battleLayout を使う）
@@ -135,7 +144,7 @@ function createDebugMenu(target) {
 }
 
 /**
- * タイトル画面のシーンを作る。進む先は盤面のシーンを作る関数・再開する盤面のシーンを作る関数（createResumedBoard）と遊び方の画面のシーンを作る関数、「設定」で積むメニューのシーンを作る関数。
+ * タイトル画面のシーンを作る。進む先は盤面のシーンを作る関数・再開する盤面のシーンを作る関数（createResumedBoard）と遊び方の画面のシーンを作る関数、「設定」で積むメニューのシーンを作る関数、「英雄」で積む英雄の一覧のシーンを作る関数。
  * @returns {Scene} 新しいタイトル画面のシーン
  */
 function createTitle() {
@@ -146,6 +155,7 @@ function createTitle() {
     resume: createResumedBoard,
     howTo: createHowTo,
     menu: createMenu,
+    heroes: createHeroList,
   });
 }
 
@@ -160,7 +170,7 @@ function createBoot() {
 /**
  * Engine.start に渡す設定。tickRate は書かない（既定の 60）。
  * layers: 奥から 'main'、いちばん手前に「DEBUG MODE」のレイヤー（デバッグのときだけ描かれる）。
- * scene: 最初の画面は BOOT。BOOT の next はタイトル画面を作る関数、タイトル画面の next は盤面を作る関数、resume は中断データから再開する盤面を作る関数（createResumedBoard）、howTo は遊び方の画面を作る関数（遊び方の画面の back はタイトル画面を作る関数）で、盤面のシーンには結果の画面を作る関数とメニューの窓を作る関数を渡す（決着（負け・クリア）すると結果の画面が積まれ、「タイトルへ」で TITLE へ戻り、BOOT へは戻らない。メニューの窓はタイトル画面の「設定」と盤面の TURN の区画から開く）。
+ * scene: 最初の画面は BOOT。BOOT の next はタイトル画面を作る関数、タイトル画面の next は盤面を作る関数、resume は中断データから再開する盤面を作る関数（createResumedBoard）、howTo は遊び方の画面を作る関数（遊び方の画面の back はタイトル画面を作る関数）で、盤面のシーンには結果の画面を作る関数とメニューの窓を作る関数を渡す（決着（負け・クリア）すると結果の画面が積まれ、「タイトルへ」で TITLE へ戻り、BOOT へは戻らない。メニューの窓はタイトル画面の「設定」と盤面の TURN の区画から開く。英雄の一覧の窓はタイトル画面の「英雄」から開く）。
  * debug: URL に ?debug があるか（isDebugQuery。URL を読むのはここだけ）。真のとき、盤面はデバッグのゲーム（DEBUG タブ付き）になる。
  * virtualPad: バーチャルパッドを使うなら true。false にすると表示も画像の読み込みもしない（今は使わないので false）。
  * @type {{canvas: HTMLCanvasElement, width: number, height: number, layers: string[], scene: Scene, debug: boolean, virtualPad?: boolean}}

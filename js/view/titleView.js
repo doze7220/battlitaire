@@ -1,5 +1,5 @@
 /**
- * 責務: タイトル画面（暗い背景・ゲーム名・中断データがあるときの「再開」ボタン・「はじめる」ボタン・縁だけの「遊び方」「設定」ボタン）を描く。
+ * 責務: タイトル画面（暗い背景・ゲーム名・中断データがあるときの「再開」ボタン・「はじめる」ボタン・縁だけの「英雄」「遊び方」「設定」ボタン）を描く。
  * 状態は変えず、座標は配置（TitleLayout）からだけ読む。
  */
 
@@ -42,14 +42,14 @@ const HOWTO_FONT = 'bold 40px sans-serif';
 const HOWTO_TEXT_COLOR = '#bfe8cf';
 
 /**
- * タイトル画面（背景・ゲーム名・中断データがあるときの「再開」ボタン・「はじめる」ボタン・縁だけの「遊び方」「設定」ボタン）を描く。
+ * タイトル画面（背景・ゲーム名・中断データがあるときの「再開」ボタン・「はじめる」ボタン・縁だけの「英雄」「遊び方」「設定」ボタン）を描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').TitleLayout} titleLayout タイトル画面の配置
  * @param {{ act: number, actStage: number, battleTurn: number, offerKind: string|null }|null} resumePlace 「再開」の下に出す場所（offerKind は3択の段階なら3択の表の種類、そうでなければ null。中断データがないときは null。配置の resumeButton があるときだけ描く）
  * @returns {void}
  */
 export function drawTitle(ctx, titleLayout, resumePlace) {
-  const { screen, title, startButton: b, howToButton: h, settingsButton: s } = titleLayout;
+  const { screen, title, startButton: b, heroButton: g, howToButton: h, settingsButton: s } = titleLayout;
   ctx.save();
   ctx.fillStyle = BACKGROUND_FILL;
   ctx.fillRect(0, 0, screen.width, screen.height);
@@ -91,6 +91,15 @@ export function drawTitle(ctx, titleLayout, resumePlace) {
   ctx.font = BUTTON_FONT;
   ctx.fillStyle = BUTTON_TEXT_COLOR;
   ctx.fillText(TITLE_TEXT.start, b.x + b.w / 2, b.y + b.h / 2, titleLayout.startTextMaxW);
+
+  roundRectPath(ctx, g.x, g.y, g.w, g.h, BUTTON_RADIUS);
+  ctx.lineWidth = HOWTO_LINE_WIDTH;
+  ctx.strokeStyle = HOWTO_STROKE;
+  ctx.stroke();
+
+  ctx.font = HOWTO_FONT;
+  ctx.fillStyle = HOWTO_TEXT_COLOR;
+  ctx.fillText(TITLE_TEXT.heroes, g.x + g.w / 2, g.y + g.h / 2, titleLayout.startTextMaxW);
 
   roundRectPath(ctx, h.x, h.y, h.w, h.h, BUTTON_RADIUS);
   ctx.lineWidth = HOWTO_LINE_WIDTH;

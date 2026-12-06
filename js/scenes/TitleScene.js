@@ -1,5 +1,5 @@
 /**
- * 責務: タイトル画面のシーン。「再開」（中断データがあるときだけ。下に再開の場所の文字）・「はじめる」・Enter・Space で盤面へ、「遊び方」で遊び方の画面へ進み、「設定」でメニューの窓を積む
+ * 責務: タイトル画面のシーン。「再開」（中断データがあるときだけ。下に再開の場所の文字）・「はじめる」・Enter・Space で盤面へ、「遊び方」で遊び方の画面へ進み、「設定」でメニューの窓を、「英雄」で英雄の一覧の窓を積む
  * （ボタンはこのシーンで押して離したとき）。描くのは titleView.js。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
  * タイトルの曲を流し、盤面へ進むときは曲を止めてスタートの音を鳴らす（音は bgmCues.js・soundCues.js 経由）。中断データは init で1回だけ読む（suspendStore.js）。
  */
@@ -21,14 +21,15 @@ import { actPlaceOf } from '../rules/actPlace.js';
  * @property {(suspend: import('../rules/suspendData.js').SuspendData) => Scene} resume 中断データから再開する盤面のシーンを作る関数（「再開」で進むときに呼ぶ）
  * @property {() => Scene} howTo 遊び方の画面のシーンを作る関数（「遊び方」ボタンで進むときに呼ぶ）
  * @property {() => Scene} menu メニューの窓のシーンを作る関数（「設定」ボタンで積むときに呼ぶ）
+ * @property {() => Scene} heroes 英雄の一覧の窓のシーンを作る関数（「英雄」ボタンで積むときに呼ぶ）
  */
 
-/** タイトル画面（ゲーム名と「再開」（中断データがあるときだけ）「はじめる」「遊び方」「設定」ボタン）。「はじめる」か Enter・Space で盤面へ（中断データがあるときの Enter・Space と「再開」は再開）、「遊び方」で遊び方の画面へ進み、「設定」でメニューの窓を積む */
+/** タイトル画面（ゲーム名と「再開」（中断データがあるときだけ）「はじめる」「英雄」「遊び方」「設定」ボタン）。「はじめる」か Enter・Space で盤面へ（中断データがあるときの Enter・Space と「再開」は再開）、「遊び方」で遊び方の画面へ進み、「設定」でメニューの窓を、「英雄」で英雄の一覧の窓を積む */
 export class TitleScene extends Scene {
   /**
    * @param {TitleOptions} options オプション
    */
-  constructor({ screen, layer, next, resume, howTo, menu }) {
+  constructor({ screen, layer, next, resume, howTo, menu, heroes }) {
     super();
     /** @type {{ width: number, height: number }} 解像度 */
     this.screen = screen;
@@ -42,11 +43,13 @@ export class TitleScene extends Scene {
     this.howTo = howTo;
     /** @type {() => Scene} メニューの窓のシーンを作る関数 */
     this.menu = menu;
+    /** @type {() => Scene} 英雄の一覧の窓のシーンを作る関数 */
+    this.heroes = heroes;
     /** @type {import('../view/layout.js').TitleLayout | null} タイトル画面の配置 */
     this.layout = null;
     /** @type {import('../rules/suspendData.js').SuspendData | null} 中断データ（init で1回だけ読む。なければ null） */
     this.suspend = null;
-    /** @type {('resume'|'start'|'howTo'|'settings'|null)} このシーンで押したボタン（前の画面で押した 'up' では進まないため） */
+    /** @type {('resume'|'start'|'heroes'|'howTo'|'settings'|null)} このシーンで押したボタン（前の画面で押した 'up' では進まないため） */
     this.pressed = null;
   }
 
@@ -91,7 +94,7 @@ export class TitleScene extends Scene {
   }
 
   /**
-   * 押したボタンと同じボタンの中で離したとき、そのボタンの働き（再開／スタートの音を鳴らして盤面へ／遊び方の画面へ／メニューの窓を積む）で進む。「設定」で積んでもタイトルの曲は途切れない。
+   * 押したボタンと同じボタンの中で離したとき、そのボタンの働き（再開／スタートの音を鳴らして盤面へ／遊び方の画面へ／メニューの窓を積む／英雄の一覧の窓を積む）で進む。「設定」「英雄」で積んでもタイトルの曲は途切れない。
    * @param {{ type: string, x: number, y: number }} pointer ポインタ入力
    * @returns {void}
    */
@@ -106,6 +109,7 @@ export class TitleScene extends Scene {
       else if (button === 'start') this.startGame();
       else if (button === 'howTo') Engine.changeScene(this.howTo());
       else if (button === 'settings') Engine.pushScene(this.menu());
+      else if (button === 'heroes') Engine.pushScene(this.heroes());
     }
   }
 

@@ -156,13 +156,14 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {{ width: number, height: number }} screen 画面の大きさ（背景を塗る範囲）
  * @property {{ x: number, y: number, maxW: number }} title ゲーム名の中心と最大の幅
  * @property {Rect} startButton 「はじめる」ボタンの矩形
- * @property {Rect} howToButton 「遊び方」ボタンの矩形
+ * @property {Rect} heroButton 「英雄」ボタンの矩形（「はじめる」の下、「遊び方」の上）
+ * @property {Rect} howToButton 「遊び方」ボタンの矩形（「英雄」の下）
  * @property {Rect} settingsButton 「設定」ボタンの矩形（「遊び方」の下）
  * @property {Rect|null} resumeButton 「再開」ボタンの矩形（「はじめる」の上。中断データがないときは null）
  * @property {number|null} resumeTextY 「再開」の文字の中心 y（ボタンがないときは null）
  * @property {number|null} resumePlaceY 「再開」の下の STAGE・TURN の文字の中心 y（ボタンがないときは null）
- * @property {number} startTextMaxW ボタン（再開・はじめる・遊び方・設定）の文字の最大の幅
- * @property {function(number, number): ('resume'|'start'|'howTo'|'settings'|null)} titleHitTest 座標から、ボタンに当たったものを返す（'resume' は「再開」ボタンがあるときだけ）
+ * @property {number} startTextMaxW ボタン（再開・はじめる・英雄・遊び方・設定）の文字の最大の幅
+ * @property {function(number, number): ('resume'|'start'|'heroes'|'howTo'|'settings'|null)} titleHitTest 座標から、ボタンに当たったものを返す（'resume' は「再開」ボタンがあるときだけ）
  */
 
 /**
@@ -314,8 +315,8 @@ const TITLE_TEXT_RATIO = 0.36;
 const TITLE_BUTTON_W = 360;
 /** タイトル画面の「はじめる」ボタンの高さ */
 const TITLE_BUTTON_H = 120;
-/** タイトル画面の「はじめる」ボタンの上端 y の、画面の高さに対する割合 */
-const TITLE_BUTTON_RATIO = 0.58;
+/** タイトル画面の「はじめる」ボタンの上端 y の、画面の高さに対する割合（はじめる・英雄・遊び方・設定の4つが画面に収まる値） */
+const TITLE_BUTTON_RATIO = 0.56;
 /** 「はじめる」ボタンの文字の左右の余白 */
 const TITLE_BUTTON_PAD_X = 24;
 /** タイトル画面の「はじめる」と「遊び方」の間のすき間 */
@@ -926,9 +927,16 @@ export function createTitleLayout(screen, hasResume) {
     h: TITLE_BUTTON_H,
   };
 
-  const howToButton = {
+  const heroButton = {
     x: startButton.x,
     y: startButton.y + startButton.h + TITLE_HOWTO_GAP,
+    w: TITLE_BUTTON_W,
+    h: TITLE_HOWTO_H,
+  };
+
+  const howToButton = {
+    x: startButton.x,
+    y: heroButton.y + heroButton.h + TITLE_HOWTO_GAP,
     w: TITLE_BUTTON_W,
     h: TITLE_HOWTO_H,
   };
@@ -953,11 +961,12 @@ export function createTitleLayout(screen, hasResume) {
    * 座標から、タイトル画面のボタンに当たったものを返す。
    * @param {number} x x 座標
    * @param {number} y y 座標
-   * @returns {'resume'|'start'|'howTo'|'settings'|null} 当たったもの。なければ null
+   * @returns {'resume'|'start'|'heroes'|'howTo'|'settings'|null} 当たったもの。なければ null
    */
   function titleHitTest(x, y) {
     if (resumeButton !== null && inRect(resumeButton, x, y)) return 'resume';
     if (inRect(startButton, x, y)) return 'start';
+    if (inRect(heroButton, x, y)) return 'heroes';
     if (inRect(howToButton, x, y)) return 'howTo';
     return inRect(settingsButton, x, y) ? 'settings' : null;
   }
@@ -966,6 +975,7 @@ export function createTitleLayout(screen, hasResume) {
     screen,
     title: { x: W / 2, y: H * TITLE_TEXT_RATIO, maxW: W - SIDE_MARGIN * 2 },
     startButton,
+    heroButton,
     howToButton,
     settingsButton,
     resumeButton,
