@@ -45,7 +45,7 @@ export class CharmShow {
   /**
    * 魅了で放った結果の札を止めて待つ。玉の記録（区切りと英雄の玉。`release.sequence` の順）は時計 0 で作り、`start` まで時計を進めない（札は元の矩形のまま描かれる）。
    * 前の演出が残っていれば捨てて作り直す。
-   * 4スートそろいの基準の時刻は `ReleaseShow.start` と同じく最後の区切りの記録の `flyStart`（`release.allSuits` が null なら作らない）。
+   * 4スートそろいの基準の時刻は `ReleaseShow.start` と同じく最後の玉（区切りか英雄）の記録の `flyStart`（`release.allSuits` が null なら作らない）。
    * @param {import('../rules/planningResults.js').ReleaseResult} release 魅了で放った結果（`NextPhaseResult.charm.release`）
    * @param {import('../view/charmLayout.js').CharmGeometry} geometry 魅了の放つ演出の配置（シーンが `charmGeometry` で求めて渡す）
    * @returns {void}

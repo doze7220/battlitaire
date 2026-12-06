@@ -180,8 +180,7 @@ function spreadOf(n, staggerMs, maxMs) {
 
 /**
  * 種類の前からの並びを並べ替える（自軍は「ふつうの兵 → 精鋭 → 英雄」の順で、それぞれ家の x の大きい順、敵の側は小さい順、同じなら番号順）。
- * 使われるのは前からなので、精鋭はふつうの兵が全員使われた後になり、英雄は最後に使われる（倒れる）。
- * 英雄は最後に使われる（ルール層の `campElitePointsOf`・`keepRelease` と同じ順）。
+ * 使われるのは前からなので、精鋭はふつうの兵が全員使われた後になり、英雄は最後に使われる（倒れる。ルール層の `campElitePointsOf`・`keepRelease` と同じ順）。
  * @param {import('./troopMotion.js').TroopUnit[]} list 並べ替える並び（その場で並べ替える）
  * @param {string} kind 種類
  * @returns {void}

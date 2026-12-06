@@ -44,7 +44,7 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @property {number} arcRise 飛ぶ弧の持ち上がり。
  * @property {number} labelDir 式を出す向き（1 = 玉の右、-1 = 左）。
  * @property {number} holdUntil 最後の札が玉に変わる時刻。
- * @property {number} endTime 最後の区切りの弾け終わる時刻。
+ * @property {number} endTime 最後の玉（区切りか英雄）の弾け終わる時刻。
  * @property {number[]} chainTimes 札が玉に変わる時刻（昇順。添字+1 が何枚目か）。
  */
 

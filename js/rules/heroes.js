@@ -104,7 +104,7 @@ export function createHeroState(config) {
  */
 export function releaseHeroes(hero, cards, config) {
   const spec = heroSpecOf(config, hero.id);
-  const type = HERO_TYPES[spec.type];
+  const type = Object.hasOwn(HERO_TYPES, spec.type) ? HERO_TYPES[spec.type] : undefined;
   if (!type) throw new Error(`heroes: 知らない英雄の型 ${spec.type}`);
   /** @type {HeroRelease[]} */
   const troops = [];

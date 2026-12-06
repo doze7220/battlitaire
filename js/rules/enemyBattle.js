@@ -28,14 +28,14 @@ import { heroPowersByGauge } from './heroes.js';
  * 予告の量・当たる順のように攻防の計算がそのまま使う行動の属性（`kind`・`amount`・`defense`・`strikeOrder`・`evade`・`petrify`）はこの表の行にせず、`resolveEnemyBattle` の `enemyAction` に入れる。
  * 予告の項目から作る仕組みの入力（行 `minions` の子の数、行 `beguile` の魅了（小）で奪う兵）は表の行にする（行 `beguile` は予告の項目 `beguile` と陣地のゲージから作る）。
  * どの行も乱数を呼ばない。
- * 行: 1. `enemyParts`（親子の HP と当たる順。`battlePartsOf`）／2. `minions`（予告の子の数）／3. `split`（設定の `split`）／4. `raise`（亡者の自軍の兵。`raiseTroopsOf`。陣地の英雄のポイント `heroPowersByGauge(game.heroTroops ?? [])` も渡す）／5. `siege`（攻城兵器。`siegeBattleInput`）／6. `stone`（石の盾のポイント。`stoneBattleInput`。`game.enemy.stone ?? null` で受ける）／7. `beguile`（魅了（小）で奪う兵と足す量。`beguileBattleInput`。予告が `beguile` を持たなければ `null`）。
+ * 行: 1. `enemyParts`（親子の HP と当たる順。`battlePartsOf`）／2. `minions`（予告の子の数）／3. `split`（設定の `split`）／4. `raise`（亡者の自軍の兵。`raiseTroopsOf`。陣地の英雄のポイント `heroPowersByGauge(game.heroTroops)` も渡す）／5. `siege`（攻城兵器。`siegeBattleInput`）／6. `stone`（石の盾のポイント。`stoneBattleInput`。`game.enemy.stone ?? null` で受ける）／7. `beguile`（魅了（小）で奪う兵と足す量。`beguileBattleInput`。予告が `beguile` を持たなければ `null`）。
  * @type {ReadonlyArray<Readonly<{ key: string, input: (game: import('./Game.js').Game, spec: object, intent: import('./combatants.js').EnemyIntent) => unknown }>>}
  */
 const BATTLE_INPUTS = Object.freeze([
   Object.freeze({ key: 'enemyParts', input: (game, spec, intent) => battlePartsOf(spec, game.enemy.parts, intent.kind) }),
   Object.freeze({ key: 'minions', input: (game, spec, intent) => intent.minions ?? 0 }),
   Object.freeze({ key: 'split', input: (game, spec) => spec.split ?? null }),
-  Object.freeze({ key: 'raise', input: (game, spec) => raiseTroopsOf(spec, game.gauges, game.elites, heroPowersByGauge(game.heroTroops ?? [])) }),
+  Object.freeze({ key: 'raise', input: (game, spec) => raiseTroopsOf(spec, game.gauges, game.elites, heroPowersByGauge(game.heroTroops)) }),
   Object.freeze({
     key: 'siege',
     input: (game, spec) => siegeBattleInput(spec, game.enemy.siege ?? null, game.battleTurn, game.config.rage),

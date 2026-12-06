@@ -43,7 +43,7 @@ export function campElitePointsOf(troops) {
 }
 
 /**
- * 精鋭1体ずつのポイントの並びを、精鋭の数と上振れから割り振って返す（亡者・石像が使う。割り振りの式はここだけ）。
+ * 精鋭1体ずつのポイントの並びを、精鋭の数と上振れから割り振って返す（`campElitePointsOf` が使う。割り振りの式はここだけ）。
  * 1体のポイントは `1 + floor(extra / count)`。割り切れないとき（DEBUG でターンの途中に能力を変えたときだけ）は、
  * 余り `extra % count` 体が +1（後ろの精鋭）。
  * 例: `elitePointsOf(2, 4)` は `[3, 3]`、`elitePointsOf(3, 4)` は `[2, 2, 3]`、`elitePointsOf(0, 0)` は `[]`。
