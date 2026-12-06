@@ -1,11 +1,13 @@
 /**
  * 責務: DEBUG タブ（MenuTab）を作り、領域の部品を盤面のデバッグの口（BoardDebug）と FPS の表示につなぐ。
- * ステージの表示（ACT N / STAGE M）の下に ACT のボタンの段とステージのボタン・始まりの場面を出すボタン、その下に先の並びの一覧、強化の段・FPS の下に焼き付けで描くかのチェックボックス（troopBakes.js の設定）とルールの値の並びを足す。ルール層は import しない。
+ * ステージの表示（ACT N / STAGE M）の下に ACT のボタンの段とステージのボタン・始まりの場面を出すボタン、その下に先の並びの一覧、強化の段・英雄の段（英雄の記録の口 heroStore.js につなぐ。その回の英雄は変えない）・FPS の下に焼き付けで描くかのチェックボックス（troopBakes.js の設定）とルールの値の並びを足す。ルール層は import しない。
  */
 import { Engine } from 'oz';
 import { addRuleSliders } from './debugRuleSliders.js';
+import { recordedHeroRows, setRecordedHeroUnlocked, setRecordedHeroLevel, unlockAllRecordedHeroes } from './heroStore.js';
 import { createDebugLayout, DEBUG_FPS_POSITION } from '../view/debugLayout.js';
-import { DEBUG_TEXT, jokerDeckText, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText } from '../view/debugText.js';
+import { heroLevelText } from '../view/heroText.js';
+import { DEBUG_TEXT, debugHeroRowText, jokerDeckText, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText } from '../view/debugText.js';
 import { upgradeTextOf } from '../view/upgradeText.js';
 import { troopBakesEnabled, setTroopBakesEnabled } from '../view/troopBakes.js';
 
@@ -96,6 +98,8 @@ function addHpControls(area, { value, buttons, label, target, setHp }) {
  * ステージの表示は `debugStageText(debug.stagePlace())`、ACT のボタンの段は「ACT −1」「ACT +1」「ボスへ」で、ステージのボタンは今の ACT の中で動く。「始まりの場面を出す」は `debug.replayLineup()` の後に窓を閉じる。
  * 兵の数の見出しは、兵が動いている間は変えられないと知らせる文字になる。先の並びの一覧の1行は `lineupRowText(debug.stageLineupRow(i))` の文字で、描くたびに読むだけ。
  * ジョーカーの段（見出しと、山札の並びの順にスートごとの「〜へ」ボタン。押すと `debug.putJokerOnDeck(d)`）は強化の段の下・FPS のチェックボックスの上に足す。
+ * 英雄の段（見出し・「全部解放」・英雄ごとの状態の行と「解放する／未解放にする」「Lv −」「Lv ＋」）はジョーカーの段の下・FPS のチェックボックスの上に足す。
+ * 変えるのは英雄の記録だけ（次のプレイから効く。その回の英雄 `game.hero` は変えない。デバッグなので保存しない）。初めの英雄は未解放にできない（押せない）。
  * 敵の選択肢の列は、敵の数に応じた段ごとに足す。強化の「{名前} を取る（今 N 回）」は強化の一覧から組み立てる（種類を足しても書き足さない）。
  * `Engine.fpsVisible`・`Engine.fpsPosition` への代入は FPS のチェックボックスの `write` の中だけ（ほかに `js/main.js` が起動の直後に `fpsVisible` を消す）。
  * @param {object} debug 盤面のデバッグの口（BoardDebug）
@@ -104,7 +108,8 @@ function addHpControls(area, { value, buttons, label, target, setHp }) {
  * @returns {void}
  */
 function buildDebugTab(debug, tab, close) {
-  const layout = createDebugLayout(debug.enemyChoices().length, debug.upgradeIds().length, debug.deckSuits().length);
+  const heroIds = recordedHeroRows().map((row) => row.id);
+  const layout = createDebugLayout(debug.enemyChoices().length, debug.upgradeIds().length, debug.deckSuits().length, heroIds.length);
   const area = tab.addScroll(layout.area);
 
   area.addValue({
@@ -296,6 +301,44 @@ function buildDebugTab(debug, tab, close) {
       ...layout.jokerButtons[d],
       label: jokerDeckText(suit),
       onPress: () => debug.putJokerOnDeck(d),
+    });
+  });
+
+  area.addValue({ ...layout.heroLabel, label: DEBUG_TEXT.heroes, read: () => '' });
+  area.addButton({
+    ...layout.heroUnlockAll,
+    label: DEBUG_TEXT.heroUnlockAll,
+    onPress: () => unlockAllRecordedHeroes(),
+  });
+  heroIds.forEach((id, i) => {
+    const rowOf = () => recordedHeroRows().find((r) => r.id === id);
+    const heroRect = layout.heroRows[i];
+    area.addValue({
+      ...heroRect.label,
+      label: () => {
+        const row = rowOf();
+        return debugHeroRowText(row.name, row.unlocked, heroLevelText(row.level, row.maxLevel));
+      },
+      read: () => '',
+    });
+    area.addButton({
+      ...heroRect.toggle,
+      label: () => (rowOf().unlocked ? DEBUG_TEXT.heroLock : DEBUG_TEXT.heroUnlock),
+      enabled: () => {
+        const row = rowOf();
+        return row.lockable || !row.unlocked;
+      },
+      onPress: () => setRecordedHeroUnlocked(id, !rowOf().unlocked),
+    });
+    area.addButton({
+      ...heroRect.levelDown,
+      label: DEBUG_TEXT.heroLevelDown,
+      onPress: () => setRecordedHeroLevel(id, rowOf().level - 1),
+    });
+    area.addButton({
+      ...heroRect.levelUp,
+      label: DEBUG_TEXT.heroLevelUp,
+      onPress: () => setRecordedHeroLevel(id, rowOf().level + 1),
     });
   });
 

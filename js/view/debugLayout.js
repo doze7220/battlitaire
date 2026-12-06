@@ -1,6 +1,6 @@
 /**
  * 責務: DEBUG タブのスクロールする領域と中の部品（焼き付けのチェックボックスを含む）の位置・大きさ、FPS の表示の隅を
- * 値で持ち、敵・強化・山札の数から配置を、ルールの値の並びの矩形を項目の数から求める。座標は論理座標。import は menuLayout.js の MENU_LAYOUT だけ。
+ * 値で持ち、敵・強化・山札・英雄の数から配置を、ルールの値の並びの矩形を項目の数から求める。座標は論理座標。import は menuLayout.js の MENU_LAYOUT だけ。
  */
 import { MENU_LAYOUT } from './menuLayout.js';
 
@@ -94,6 +94,8 @@ const ENEMY_COLS = 2;
  * `lineupLabel`・`lineupRows`（`LINEUP_ROWS` 行・行の間は空けない・全幅）はその下の先の並びの一覧で、
  * 敵の見出し以降はその分だけ下がる。
  * `jokerLabel`・`jokerButtons`（ジョーカーを山札の一番上へ移す。山札の数ぶんを1段に等分の幅で並べる）は強化の段の下・FPS のチェックボックスの上で、FPS 以降はその分下がる。
+ * `heroLabel`・`heroUnlockAll`（全部解放。半分の幅）・`heroRows`（英雄ごとに `label`＝全幅の状態の行、その下に `toggle`・`levelDown`・`levelUp`＝3等分の幅のボタン）は
+ * ジョーカーの段の下・FPS のチェックボックスの上で、FPS 以降は英雄の段の分だけ下がる。
  * `ruleTop` はルールの値の並びの始まりの y。強化の段は FPS のチェックボックスの上。
  * @typedef {Readonly<{
  *   area: Readonly<{ x: number, y: number, width: number, height: number }>,
@@ -114,19 +116,22 @@ const ENEMY_COLS = 2;
  *   upgradeLabel: object, upgradeButtons: Readonly<{ offer: object, clear: object, actBuff: object }>,
  *   upgradeAddButtons: ReadonlyArray<object>,
  *   jokerLabel: object, jokerButtons: ReadonlyArray<object>,
+ *   heroLabel: object, heroUnlockAll: object,
+ *   heroRows: ReadonlyArray<Readonly<{ label: object, toggle: object, levelDown: object, levelUp: object }>>,
  *   fpsCheckbox: object, fpsValue: object, bakeCheckbox: object,
  *   ruleTop: number
  * }>} DebugLayout
  */
 
 /**
- * 敵の数・強化の種類の数・山札の数から、DEBUG タブの配置を求める（敵の切り替えの段の数・強化の「取る」の段の数で、その下の y が変わる）。
+ * 敵の数・強化の種類の数・山札の数・英雄の数から、DEBUG タブの配置を求める（敵の切り替えの段の数・強化の「取る」の段の数・英雄の行の数で、その下の y が変わる）。
  * @param {number} enemyCount 敵の種類の数
  * @param {number} upgradeCount 強化の種類の数
  * @param {number} deckCount 山札の数（ジョーカーのボタンの数）
+ * @param {number} heroCount 英雄の種類の数（英雄の行の数）
  * @returns {DebugLayout} 配置
  */
-export function createDebugLayout(enemyCount, upgradeCount, deckCount) {
+export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroCount) {
   const rowCount = Math.max(1, Math.ceil(enemyCount / ENEMY_COLS));
   const enemyRows = [];
   for (let r = 0; r < rowCount; r += 1) {
@@ -193,8 +198,31 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount) {
   for (let i = 0; i < deckCount; i += 1) {
     jokerButtons.push(rect(jokerButtonsY, BUTTON_H, i * (jokerW + BUTTON_GAP), jokerW));
   }
+  /** 英雄の見出しの y（ジョーカーのボタンの下）。 */
+  const heroLabelY = jokerButtonsY + BUTTON_H + GAP;
+  /** 全部解放のボタンの y（見出しのすぐ下）。 */
+  const heroUnlockAllY = heroLabelY + LABEL_H;
+  /** 英雄の最初の行の上端の y。 */
+  const heroRowsY = heroUnlockAllY + BUTTON_H + GAP;
+  /** 英雄の1行（状態の行とその下のボタン）の高さ＋間。 */
+  const heroRowPitch = LABEL_H + BUTTON_H + GAP;
+  const heroRows = [];
+  for (let i = 0; i < heroCount; i += 1) {
+    const top = heroRowsY + i * heroRowPitch;
+    const buttonsY = top + LABEL_H;
+    heroRows.push(Object.freeze({
+      label: rect(top, LABEL_H),
+      toggle: rect(buttonsY, BUTTON_H, 0, THIRD_W),
+      levelDown: rect(buttonsY, BUTTON_H, THIRD_W + BUTTON_GAP, THIRD_W),
+      levelUp: rect(buttonsY, BUTTON_H, (THIRD_W + BUTTON_GAP) * 2, THIRD_W),
+    }));
+  }
+  /** 英雄の段の終わりの y（英雄がなければ「全部解放」の下）。 */
+  const heroEndY = heroCount > 0
+    ? heroRowsY + (heroCount - 1) * heroRowPitch + LABEL_H + BUTTON_H
+    : heroUnlockAllY + BUTTON_H;
   /** FPS のチェックボックスの y。 */
-  const fpsCheckY = jokerButtonsY + BUTTON_H + GAP;
+  const fpsCheckY = heroEndY + GAP;
   /** FPS の値の y。 */
   const fpsValueY = fpsCheckY + CHECK_H + GAP;
   /** 「焼き付けで描く」のチェックボックスの y（FPS の値のすぐ下）。 */
@@ -260,6 +288,9 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount) {
     upgradeAddButtons: Object.freeze(upgradeAddButtons),
     jokerLabel: rect(jokerLabelY, LABEL_H),
     jokerButtons: Object.freeze(jokerButtons),
+    heroLabel: rect(heroLabelY, LABEL_H),
+    heroUnlockAll: rect(heroUnlockAllY, BUTTON_H, 0, HALF_W),
+    heroRows: Object.freeze(heroRows),
     fpsCheckbox: rect(fpsCheckY, CHECK_H),
     fpsValue: rect(fpsValueY, LABEL_H),
     bakeCheckbox: rect(bakeCheckY, CHECK_H),
