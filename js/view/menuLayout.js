@@ -37,7 +37,7 @@ const CREDIT_AREA_H = INNER_H - BODY_Y - BOTTOM_MARGIN;
 const CREDIT_LINE_W = ITEM_W - 12;
 /** クレジットの行の間隔（行 i の y = pitch x i）。試遊で決め直す値。 @type {number} */
 const CREDIT_PITCH = 80;
-/** 敵情報タブの絵の幅（領域の中の上の中央に置く。絵はあとのタスクで置く）。試遊で決め直す値。 @type {number} */
+/** 敵情報タブの絵の幅（領域の中の上の中央に置く）。試遊で決め直す値。 @type {number} */
 const ENEMY_PORTRAIT_W = 280;
 /** 敵情報タブの絵の高さ。試遊で決め直す値。 @type {number} */
 const ENEMY_PORTRAIT_H = 240;
@@ -73,6 +73,8 @@ const ENEMY_GUIDE_PITCH = 52;
  *   upgradeArea: MenuRect,
  *   upgradeLine: Readonly<{ width: number, height: number, pitch: number }>,
  *   enemyInfoArea: MenuRect,
+ *   enemyPortrait: MenuRect,
+ *   enemyPortraitHorde: Readonly<{ size: number, dx: ReadonlyArray<number>, dy: ReadonlyArray<number> }>,
  *   enemyStatusLine: Readonly<{ width: number, height: number, pitch: number, top: number }>,
  *   enemyGuideLine: Readonly<{ width: number, height: number, pitch: number, gap: number }>
  * }>}
@@ -96,6 +98,9 @@ export const MENU_LAYOUT = Object.freeze({
   upgradeLine: Object.freeze({ width: CREDIT_LINE_W, height: LABEL_H, pitch: CREDIT_PITCH }),
   // 「敵情報」タブも強化・クレジットと同じ領域。下の2つの y は領域の中身の左上が原点（スクロールの位置は含まない）
   enemyInfoArea: Object.freeze({ x: MARGIN, y: BODY_Y, width: ITEM_W, height: CREDIT_AREA_H }),
+  // 絵の矩形（領域の中身の原点から。上の中央）と、群れの敵の兵の並び（enemyPortrait.js の HordeLayout の形）
+  enemyPortrait: Object.freeze({ x: (CREDIT_LINE_W - ENEMY_PORTRAIT_W) / 2, y: 0, width: ENEMY_PORTRAIT_W, height: ENEMY_PORTRAIT_H }),
+  enemyPortraitHorde: Object.freeze({ size: 88, dx: Object.freeze([-56, 56, 0]), dy: Object.freeze([-28, -28, 0]) }),
   enemyStatusLine: Object.freeze({ width: CREDIT_LINE_W, height: ENEMY_STATUS_H, pitch: ENEMY_STATUS_PITCH, top: ENEMY_STATUS_TOP }),
   enemyGuideLine: Object.freeze({ width: CREDIT_LINE_W, height: ENEMY_GUIDE_H, pitch: ENEMY_GUIDE_PITCH, gap: ENEMY_GUIDE_GAP }),
 });
