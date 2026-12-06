@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・持ち越した溜めの操作・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す）と問い合わせ。
+ * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・持ち越した溜めの操作・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す・ジョーカーを山札の一番上へ）と問い合わせ。
  * 段取り中だけ効き、行動の回数は使わない（ルール層）。
  */
 
@@ -12,6 +12,8 @@ import { carriesDefense } from './enemyStock.js';
 import { hasSiege, spawnSiegeEngine } from './enemySiege.js';
 import { stageNumberAt } from './actPlace.js';
 import { clearEliteOf } from './elites.js';
+import { moveJokerToDeckTop } from './jokerDeck.js';
+import { withoutHeroTroopsOf } from './heroes.js';
 import { upgradeIds, takeUpgrade, clearUpgrades, fixedUpgradeValue, isUpgradeCapped, takenUpgradeList } from './upgrades.js';
 
 /**
@@ -34,7 +36,7 @@ export function troopGaugeIds(config) {
 
 /**
  * 兵のゲージの値を指定した数にする。段取り中で、兵のゲージで、0 以上の整数のときだけ。
- * 上限はここでは決めない。行動の回数は使わない。そのゲージの精鋭はなくなる（値はすべて人数になる）。
+ * 上限はここでは決めない。行動の回数は使わない。そのゲージの精鋭はなくなる（値はすべて人数になる）。そのゲージの陣地の英雄もなくなる。
  * 今の値のままにしたときは何も変わらず、精鋭も消えない。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {string} gauge ゲージの識別子
@@ -48,6 +50,24 @@ export function setTroopGauge(game, gauge, count) {
   if (game.gauges[gauge] === count) return false;
   game.gauges[gauge] = count;
   game.elites = clearEliteOf(game.elites, gauge);
+  game.heroTroops = withoutHeroTroopsOf(game.heroTroops, gauge);
+  return true;
+}
+
+/**
+ * ジョーカーを選んだ山札の一番上へ移す。段取り中で、山札の番号が 0 以上・山札の数未満の整数のときだけ。
+ * 移し方は `moveJokerToDeckTop`（列・控えにある・もう選んだ山札の一番上なら何もしない）。行動の回数は使わない。
+ * ジョーカーが抜けて空になった山札は、次の操作の作り直しまで空のまま。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @param {number} d 山札の番号
+ * @returns {boolean} 移したら true（条件外・何もしないなら false）
+ */
+export function putJokerOnDeck(game, d) {
+  if (!isPlanning(game)) return false;
+  if (!Number.isInteger(d) || d < 0 || d >= game.decks.length) return false;
+  const next = moveJokerToDeckTop(game.decks, game.discard, game.jokerState, d);
+  if (next === null) return false;
+  game.jokerState = next;
   return true;
 }
 
