@@ -57,11 +57,12 @@ export class CampTroops {
    * @param {number} t 兵が飛び出し始める時刻（ms）
    * @param {number} [elites] 足す count 体のうち、後ろの何体を精鋭にするか（省くと 0）
    * @param {number} [points] 精鋭1体のポイント（省くと 1）
+   * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ、足す最後の1体が英雄の印・強さの数字（`points`）・英雄の大きさを持つ）
    * @returns {number} 全員が家に着く時刻（ms。count が 0 以下なら t）
    */
-  land(kind, count, x, y, t, elites = 0, points = 1) {
+  land(kind, count, x, y, t, elites = 0, points = 1, hero = null) {
     if (count <= 0) return t;
-    const end = landTroops(this.roster, kind, count, x, y, t, BATTLE_ANIM.landMs, elites, points);
+    const end = landTroops(this.roster, kind, count, x, y, t, BATTLE_ANIM.landMs, elites, points, hero);
     this.swarm = new TroopSwarm(this.roster.units);
     this.settledAt = Math.max(this.settledAt, end);
     this.dirty = true;
@@ -90,7 +91,7 @@ export class CampTroops {
 
   /**
    * 種類の兵の数を、玉を飛ばさずその場で count 体にそろえる（足りなければ家にすぐ現し、多ければ番号の大きい方から消す）。
-   * まずその種類の精鋭の印を消し（すべてふつうの兵になる）、それから数をそろえる。
+   * まずその種類の精鋭の印と英雄の印を消し（すべてふつうの兵になる）、それから数をそろえる。
    * 変えたとき（精鋭を消したときを含む）は入れ物を作り直し、今の時計で見た目を書き込む。
    * DEBUG タブ用。
    * @param {string} kind 兵の種類（'attack' | 'defense' | 'heal'）
@@ -230,14 +231,14 @@ export class CampTroops {
 
   /**
    * 待っている兵のうち、精鋭の番号と1体のポイント（種類ごと。番号の昇順）。
-   * 攻防の時間割へ引き継ぐ（`waitingElites`）。
-   * @returns {{attack: Array<{index: number, points: number}>, defense: Array<{index: number, points: number}>, heal: Array<{index: number, points: number}>}}
+   * 攻防の時間割へ引き継ぐ（`waitingElites`）。英雄は `hero`（英雄の識別子。英雄でなければ null）を持つ。
+   * @returns {{attack: Array<{index: number, points: number, hero: string|null}>, defense: Array<{index: number, points: number, hero: string|null}>, heal: Array<{index: number, points: number, hero: string|null}>}}
    */
   eliteUnits() {
     const out = { attack: [], defense: [], heal: [] };
     for (const kind of OWN_KINDS) {
       for (const unit of this.roster.ranked[kind] ?? []) {
-        if (unit.elite) out[kind].push({ index: unit.index, points: unit.points });
+        if (unit.elite) out[kind].push({ index: unit.index, points: unit.points, hero: unit.hero });
       }
       out[kind].sort((a, b) => a.index - b.index);
     }

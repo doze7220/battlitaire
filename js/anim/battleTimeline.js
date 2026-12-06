@@ -537,7 +537,8 @@ const STEP_BUILDERS = {
  * @param {import('../view/layout.js').Layout} boardLayout 盤面の配置（燃える札の位置と、敵の体・敵の側の兵の出る位置 battle に使う）
  * @param {{attack: number, defense: number, heal: number}} waiting 段取りの間に待っていた兵の数（家の番号は 0 から数−1。`before` の値 − 精鋭の上振れと同じでなければ Error）
  * @param {{attack: number, defense: number, heal: number}} [waitingAuto] 待っていた兵のうち自動兵士の数（番号 0 から数−1 に印を付ける。見た目だけの印。省くと印なし）
- * @param {{attack: Array<{index: number, points: number}>, defense: Array<{index: number, points: number}>, heal: Array<{index: number, points: number}>}} [waitingElites] 待っていた精鋭（番号と1体のポイント。
+ * @param {{attack: Array<{index: number, points: number, hero?: string|null}>, defense: Array<{index: number, points: number, hero?: string|null}>, heal: Array<{index: number, points: number, hero?: string|null}>}} [waitingElites] 待っていた精鋭（番号と1体のポイント。
+ *   任意の `hero`（英雄の識別子）がある兵は、`markEliteTroops` で英雄の印・強さの数字・英雄の大きさも付く。
  *   種類ごとに `before.elites` の数・上振れ（Σ(points − 1)）と合わなければ Error。省くと空の並び3つ）
  * @returns {BattleTimeline} 時間割
  */

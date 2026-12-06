@@ -1,6 +1,6 @@
 /**
  * 責務: 状態は変えず、兵（攻撃・防御・修理の兵と石像、敵兵・敵の守り・HP の群れの兵・子（子スライム）・シールド・炎）を1体ずつ描き、城・敵の絵の足元の y で奥・手前に分けて描く（下の帯の子と、帯で並ぶ群れの手前の範囲の兵は絵の手前の層）こと。
- * 見た目と大きさごとの焼き付けの一覧を作り、焼き付けがあればそれで描く（描き分けは drawTroop の1か所。自動兵士は薄いオレンジの体・精鋭は青い体）。ルール層・anim は実行時に import しない。
+ * 見た目と大きさごとの焼き付けの一覧を作り、焼き付けがあればそれで描く（描き分けは drawTroop の1か所。自動兵士は薄いオレンジの体・精鋭は青い体・英雄は英雄ごとの体（drawTroop の引数 hero）と頭の上の強さの数字）。ルール層・anim は実行時に import しない。
  */
 
 import { SPRITE_IDS, drawTroopFigure, drawSpriteCentered, troopFigureBakeBounds } from './spriteView.js';
@@ -10,6 +10,8 @@ import { ELITE_BODY_COLOR } from './eliteStyle.js';
 import { HORDE_SKINS, hordeSkinOf } from './hordeSkins.js';
 import { MINION_SKINS, minionSkinOf } from './minionSkins.js';
 import { isMinionInFront } from './minionPlaces.js';
+import { heroLook, HERO_POWER_LABEL } from './heroStyle.js';
+import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 
 /** 持ち物の大きさの、体の直径に対する割合。 */
 const ITEM_SIZE_RATIO = 0.7;
@@ -316,10 +318,11 @@ export function createTroopBakes(battleLayout) {
  * @param {boolean} [wounded=false] 傷ついた姿で描くか（傾いて暗い。焼き付けがあればそれを貼る。傾き tilt は傷の傾きに重ねる）
  * @param {boolean} [auto=false] 自動兵士の薄いオレンジの姿で描くか（autoTint の見た目で、wounded が偽のときだけ効く。焼き付けがあればそれを貼る）
  * @param {boolean} [elite=false] 精鋭の青い姿で描くか（eliteTint の見た目で効く。auto が立てば自動兵士が先。焼き付けがあれば貼る。wounded が真のときは傷ついた姿に青い塗りを重ねて直接描く。石像は青みの灰色）
+ * @param {string|null} [hero=null] 英雄の識別子（英雄の兵だけ。null でなければ体を英雄ごとの絵（`heroLook(hero).body`）に差し替え、持ち物は種類のまま。英雄の大きさの焼き付けはないので焼き付けは使わず直接描く。自動兵士・精鋭の塗りはかからない）
  * @returns {void}
  * @throws {Error} 未知の種類のとき
  */
-export function drawTroop(ctx, kind, x, footY, size, tilt, alpha, scaleX, scaleY, enemyTypeId = null, wounded = false, auto = false, elite = false) {
+export function drawTroop(ctx, kind, x, footY, size, tilt, alpha, scaleX, scaleY, enemyTypeId = null, wounded = false, auto = false, elite = false, hero = null) {
   let look = Object.prototype.hasOwnProperty.call(TROOP_LOOKS, kind) ? TROOP_LOOKS[kind] : undefined;
   if (look === undefined) throw new Error(`未知の兵の種類: ${kind}`);
   if (look.horde === true) {
@@ -329,11 +332,12 @@ export function drawTroop(ctx, kind, x, footY, size, tilt, alpha, scaleX, scaleY
     const skin = minionSkinOf(enemyTypeId);
     if (skin !== null) look = skin;
   }
+  if (hero !== null) look = { body: heroLook(hero).body, item: look.item, bake: look.bake };
   const tinted = auto && !wounded && look.autoTint === true;
   const eliteTinted = elite && !auto && !wounded && look.eliteTint === true;
   const woundedElite = elite && wounded && look.eliteTint === true;
   const bakeId = wounded ? woundedBake(look.bake) : tinted ? autoBake(look.bake) : eliteTinted ? eliteBake(look.bake) : look.bake;
-  const bake = woundedElite ? null : findTroopBake(bakeId, size);
+  const bake = woundedElite || hero !== null ? null : findTroopBake(bakeId, size);
   ctx.save();
   ctx.globalAlpha = alpha;
   if (bake !== null) {
@@ -393,6 +397,7 @@ const OVER_FIGURE_KINDS = Object.freeze(new Set(['shield', 'flame']));
  * 帯で並ぶ群れの手前の兵は、`hordeFront` が null でなく、sortY が depthY より小さく、絵の手前に描く種類でなく、`isMinionInFront(hordeFront, sortY[i], x[i])` が真の兵（いま地面の上の足元の y が手前の範囲の上端以上で、x が絵の左端以上に立っている兵。種類によらない）。これも層 `'minionFront'`。
  * 奥の兵は sortY が depthY より小さく、絵の手前に描く種類でなく、絵の手前の子でも帯の群れの手前の兵でもない兵。手前の兵は奥の兵でも絵の手前の層の兵でもない兵（`minionFront`・`hordeFront` が null なら今と同じ奥・手前）。
  * 名簿の自動兵士・精鋭の印（`auto`・`elite`）は、`drawTroop` の引数 `auto`・`elite` へ渡す。
+ * 名簿の英雄の識別子（`hero`。なければ null）は `drawTroop` の引数 `hero` へ渡し、英雄の兵には続けて頭の上に強さの数字（名簿の `heroPower`）を描く（文字だけ `drawHeroPower`）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('../anim/troopSwarm.js').TroopSwarmLook} troops 名簿の見た目
  * @param {number} size 兵の大きさ（直径。兵ごとの大きさが 0 のときに使う）
@@ -407,6 +412,8 @@ const OVER_FIGURE_KINDS = Object.freeze(new Set(['shield', 'flame']));
 export function drawTroopSwarm(ctx, troops, size, layer = 'all', depthY = 0, enemyTypeId = null, minionFront = null, hordeFront = null) {
   if (layer !== 'all' && layer !== 'back' && layer !== 'minionFront' && layer !== 'front') throw new Error(`未知の層: ${layer}`);
   const { count, kinds, order, visible, sortY, homeY, x, footY, tilt, alpha, size: sizes, scaleX, scaleY, wounded, auto, elite } = troops;
+  const heroes = troops.hero ?? null;
+  const heroPowers = troops.heroPower ?? null;
   for (let n = 0; n < count; n++) {
     const i = order[n];
     if (visible[i] === 0) continue;
@@ -423,6 +430,35 @@ export function drawTroopSwarm(ctx, troops, size, layer = 'all', depthY = 0, ene
       const own = inFront ? 'minionFront' : isBack ? 'back' : 'front';
       if (own !== layer) continue;
     }
-    drawTroop(ctx, kinds[i], x[i], footY[i], sizes[i] > 0 ? sizes[i] : size, tilt[i], alpha[i], scaleX[i], scaleY[i], enemyTypeId, wounded[i] === 1, auto[i] === 1, elite[i] === 1);
+    const drawSize = sizes[i] > 0 ? sizes[i] : size;
+    const heroId = heroes === null ? null : (heroes[i] ?? null);
+    drawTroop(ctx, kinds[i], x[i], footY[i], drawSize, tilt[i], alpha[i], scaleX[i], scaleY[i], enemyTypeId, wounded[i] === 1, auto[i] === 1, elite[i] === 1, heroId);
+    if (heroId !== null) drawHeroPower(ctx, heroPowers === null ? 0 : heroPowers[i], x[i], footY[i] - drawSize * scaleY[i] - BATTLE_STAGE_LOOKS.heroPowerLabel.gap, alpha[i]);
   }
+}
+
+/**
+ * 英雄の頭の上に強さの数字の文字だけを描く（体は `drawTroop`。配置と文字の大きさは `BATTLE_STAGE_LOOKS.heroPowerLabel`、色・縁取りは `HERO_POWER_LABEL`）。
+ * @param {CanvasRenderingContext2D} ctx 描画先
+ * @param {number} power 強さ（数字に出す値）
+ * @param {number} x 文字の中心 x
+ * @param {number} topY 頭の上の y（文字の下端）
+ * @param {number} alpha 濃さ（0〜1。兵と同じ）
+ * @returns {void}
+ */
+function drawHeroPower(ctx, power, x, topY, alpha) {
+  const label = BATTLE_STAGE_LOOKS.heroPowerLabel;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `bold ${label.size}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = HERO_POWER_LABEL.strokeWidth;
+  ctx.strokeStyle = HERO_POWER_LABEL.stroke;
+  ctx.fillStyle = HERO_POWER_LABEL.color;
+  const text = String(power);
+  ctx.strokeText(text, x, topY);
+  ctx.fillText(text, x, topY);
+  ctx.restore();
 }

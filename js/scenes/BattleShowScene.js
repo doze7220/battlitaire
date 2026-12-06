@@ -29,7 +29,7 @@ import { drawActionGaugeLabel } from '../view/actionGaugeView.js';
  * @property {() => Scene} createUpgradeChoice 3択の画面のシーンを作る関数（敵を倒した後のタップで積む）
  * @property {{attack: number, defense: number, heal: number}} waiting 段取りの間に陣地で待っていた兵の数（時間割へ引き継ぐ）
  * @property {{attack: number, defense: number, heal: number}} [waitingAuto] 待っていた兵のうち自動兵士の印のある数（時間割へ引き継ぐ。見た目だけ。省略は 0・0・0）
- * @property {{attack: Array<{index: number, points: number}>, defense: Array<{index: number, points: number}>, heal: Array<{index: number, points: number}>}} [waitingElites] 待っていた精鋭（番号と1体のポイント。時間割へ引き継ぐ。省略は空の並び3つ）
+ * @property {{attack: Array<{index: number, points: number, hero?: string|null}>, defense: Array<{index: number, points: number, hero?: string|null}>, heal: Array<{index: number, points: number, hero?: string|null}>}} [waitingElites] 待っていた精鋭（番号と1体のポイント。時間割へ引き継ぐ。英雄は `hero`（英雄の識別子）を持つ（`campTroops.js` の `eliteUnits()` の値をそのまま時間割へ引き継ぐ）。省略は空の並び3つ）
  * @property {((next: import('../rules/Game.js').NextPhaseResult) => void)|null} [onNextPhase] 次のフェーズへ進めて保存した後・この演出のシーンを外す前に呼ぶ関数（盤面のシーンが `next.charm` の魅了の演出を準備するために使う。省略は null＝呼ばない）
  */
 
