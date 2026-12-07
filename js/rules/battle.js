@@ -1,7 +1,7 @@
 /**
  * 責務: 攻防（敵の攻撃・防御・振りかぶり、当たる順の受け止め・城の被害・札が燃える・空振り・敵への攻撃・回復・決着。首ごとの噛みつきの受け止めと敵の全回復も）の出来事の並びと結果を求める純粋な計算。
  * 親子の敵では、敵へのダメージを親と子に分けて出し、攻防の後の親と子の HP を返す。攻城兵器の敵では、剣を敵の防御 → 兵器 → 本体の順に当て、修理の後に兵器が撃つ。
- * 子（次のターンに持ち越す攻撃のユニット）を持つ敵では、襲う子をふつうの攻撃に上乗せ（子が先）し、生まれる子の数（亡者の敵は死んだ兵の人数を足す）を返す。英雄の守り（敵の攻撃と兵器の一撃を防ぎ、防いだ量の一部で修理）も扱う。
+ * 子（次のターンに持ち越す攻撃のユニット）を持つ敵では、襲う子をふつうの攻撃に上乗せ（子が先）し、生まれる子の数（亡者の敵は死んだ兵の人数を足す）を返す。英雄の守り（敵の攻撃と兵器の一撃を防ぎ、防いだ量の一部で修理）と城の弓兵（剣の兵の後に剣として当たる）も扱う。
  */
 
 import { guardRepairOf } from './heroes.js';
@@ -33,6 +33,7 @@ import { absorbBites, regenAmountOf } from './enemyHeads.js';
  * @property {{ shield: import('./enemyRaise.js').TroopPoints, sword: import('./enemyRaise.js').TroopPoints }|null} [raise] 盾・剣の兵のポイントの形（省く・null は亡者を作らない敵。あれば死んだ盾の兵・剣の兵の人数を数えて出来事に出す）
  * @property {import('./enemyBeguile.js').BeguileTaken|null} [beguile] 魅了（小）で攻防の頭に奪われる兵と敵に足す量（省く・null は魅了（小）なし。あれば自軍の各ゲージの量から奪われたゲージのポイントを引き、敵の攻撃・防御に `added` を足す（加算・激昂の倍率はかけない）。`enemyAction.kind` が攻撃のときだけ。石化・首ごとの量・子・亡者・石の盾とは組み合わせない）
  * @property {import('./heroes.js').HeroGuard|null} [heroGuard] 英雄の守り（省く・null は守りなし。あれば敵の攻撃・襲う子・兵器の一撃を受け止めずに防ぎ（盾・剣・修理の兵は減らず、石の盾は砕けず、城の被害もない）、防いだ量の一部で城を修理する。毒・魅了・札が燃えること・石化は今のまま）
+ * @property {import('./heroes.js').HeroArcher|null} [archer] 城の弓兵（省く・null は弓兵なし。あれば剣の兵の受け止めの後に、その剣 `power` を剣として足して敵へ当てる。剣のゲージの兵ではないので、魅了（小）で奪われず・石化で 0 にならず・当たる順の受け止めに入らず・英雄の守りがあってもそのまま攻撃する。当たる順は剣の兵が先・弓兵が後。亡者にならない。空振りの行動では剣の兵と同じく空振りする）
  */
 
 /**
@@ -42,8 +43,9 @@ import { absorbBites, regenAmountOf } from './enemyHeads.js';
  * `siegeHit`（兵器に当たった剣の量）は `enemyBlock` の後に、`siegeBreak`（兵器が壊れた。量 0）は兵器の HP が当たりで 0 になったときだけ `siegeHit` の直後に入る。
  * `siegeFire`（兵器が城に与えた被害の量）は修理の後に撃つとき必ず入り、城の HP が 0 になれば続けて `lose` が入る（本体を倒した・兵器を壊した攻防では撃たない）。
  * `enemyWindup`（敵の振りかぶり）・`enemyGuard`（敵の防御だけの行動）は量 0 で必ず入る（防御の量は続く `enemyDefend`）。`enemyDefeat` は敵の HP が 0 になったとき（量 0）に入る。
- * `enemyBlock` の量は自軍の攻撃の量と敵の防御の量の小さい方。
- * `petrify`（石化。項目 `amounts`）は石化の行動のとき敵の行動・敵の防御の直後に必ず1つ入る（兵が 0 でも入る）。石化の攻防では自軍の剣・盾・修理を 0 として計算するので、`block`・`enemyBlock`・`enemyDamage`・`heal` は入らない。
+ * `enemyBlock` の量は自軍の攻撃の量（城の弓兵の矢を含む）と敵の防御の量の小さい方。`siegeHit`・`enemyDamage`・`swordMiss` の量も弓兵の矢を含む。
+ * `archerShot`（城の弓兵の矢の量）は入力 `archer` の剣が 1 以上で城が落ちなかったとき、`cardBurn` の後・`swordMiss` の前に入る（空振りの行動でも入る）。
+ * `petrify`（石化。項目 `amounts`）は石化の行動のとき敵の行動・敵の防御の直後に必ず1つ入る（兵が 0 でも入る）。石化の攻防では自軍の剣・盾・修理を 0 として計算するので、`block`・`heal` は入らず、弓兵がいなければ `enemyBlock`・`enemyDamage` も入らない（弓兵は石にならない）。
  * `stoneCrack`（砕けた石の盾のポイント。`gauge`・量）は入力 `stone` があり攻撃の合計が 1 以上のとき、受け止め（`block`・`intercept`）の後・城の被害の前に入る（量は min(攻撃の合計, 石の盾のポイント)）。
  * `enemyAttack` は、首ごとの量を持つ行動のときだけ項目 `bites`（`absorbBites` の `heads` の写し。首ごとの噛む先・量・受け止めた量・城へ行った量）を持つ。
  * `enemyRegen`（全回復で増えた敵の HP）は、全回復の行動で城が落ちず敵も倒れなかったとき、並びの最後に入る（城が落ちた攻防・倒した攻防では入らない）。
@@ -52,7 +54,7 @@ import { absorbBites, regenAmountOf } from './enemyHeads.js';
  * `guarded`（防いだ量。`minions` は子の分）は守りがあり攻撃の合計が 1 以上のとき受け止めの位置に入る（`block`・`intercept`・`stoneCrack`・`castleDamage` は入らない）。量は盾などで受け止める前の量（兵器は威力。城の HP で頭打ちにしない）。
  * 兵器が撃つ攻防では `siegeFire` の代わりに `siege: true` の `guarded` が入る（量 1 以上のとき）。`guardRepair`（修理した量）は 1 以上のとき兵器の後・`enemyRegen` の前に入る。
  * @typedef {Object} BattleEvent
- * @property {'guarded'|'guardRepair'|'beguile'|'enemyAttack'|'enemyDefend'|'enemyWindup'|'enemyGuard'|'block'|'intercept'|'swordMiss'|'castleDamage'|'cardBurn'|'enemyBlock'|'enemyDamage'|'enemyDefeat'|'heal'|'lose'|'minionAttack'|'minionSpawn'|'siegeHit'|'siegeBreak'|'siegeFire'|'petrify'|'stoneCrack'|'enemyRegen'} type 出来事の種類
+ * @property {'guarded'|'guardRepair'|'beguile'|'enemyAttack'|'enemyDefend'|'enemyWindup'|'enemyGuard'|'block'|'intercept'|'swordMiss'|'archerShot'|'castleDamage'|'cardBurn'|'enemyBlock'|'enemyDamage'|'enemyDefeat'|'heal'|'lose'|'minionAttack'|'minionSpawn'|'siegeHit'|'siegeBreak'|'siegeFire'|'petrify'|'stoneCrack'|'enemyRegen'} type 出来事の種類
  * @property {Object<string, import('./enemyBeguile.js').BeguileTroop>} [troops] 奪われた兵（`beguile` のときだけ。入力の値）
  * @property {{ amount: number, defense: number }} [added] 敵の攻撃・防御に足した量（`beguile` のときだけ。入力の値）
  * @property {number} amount 量（`enemyWindup`・`enemyGuard`・`lose`・`enemyDefeat`・`petrify` は 0。`enemyRegen` は増えた HP。`cardBurn` は燃えた枚数。`stoneCrack` は砕けたポイント）
@@ -79,7 +81,7 @@ import { absorbBites, regenAmountOf } from './enemyHeads.js';
  * @property {import('./enemyParts.js').EnemyParts|null} enemyParts 攻防の後の親と子の HP（城が落ちた攻防は入力のまま。親子でない敵は null）
  * @property {number} minions 攻防の後の子の数（その攻防で生まれた数と、亡者の敵では亡者になった兵の人数。倒した・城が落ちた攻防・生まれない敵は 0）
  * @property {import('./enemySiege.js').SiegeBattleResult|null} siege 攻防の後の兵器の HP と撃ったか（入力の `siege` がなければ null。敵の攻撃で城が落ちた攻防は入力のまま・撃っていない）
- * @property {number} strikingAttack 敵に当たりに行けた剣の量（入力の攻撃から、当たる順の受け止めで倒れた剣と、空振りの剣を除いた量。石化の攻防では 0。ふつうの敵では入力の攻撃と同じ。城が落ちた攻防も同じ式の値）
+ * @property {number} strikingAttack 敵に当たりに行けた剣の量（入力の攻撃から、当たる順の受け止めで倒れた剣と、空振りの剣を除いた量に、城の弓兵の矢（入力の `archer` の剣。空振りでは 0）を足した量。石化の攻防では弓兵の矢だけ。弓兵がいないふつうの敵では入力の攻撃と同じ。城が落ちた攻防も同じ式の値）
  */
 
 /**
@@ -97,11 +99,13 @@ import { absorbBites, regenAmountOf } from './enemyHeads.js';
  * 全回復（入力の `enemyAction.regen`）は、修理・兵器の後に城が落ちず敵が倒れていないとき、敵の HP を最大 HP まで戻し、出来事 `enemyRegen` を最後に入れる。
  * 空振りの行動（入力の `evade`）では、受け止めの後に残った剣が 1 以上なら `swordMiss` を入れ、敵の防御での相殺・兵器への攻撃・敵への攻撃・撃破は起きない（修理と兵器の砲撃は今のとおり）。
  * 魅了（小）（入力の `beguile`）は攻防の頭に陣地の兵を奪う。奪われたゲージのポイントを自軍の剣・盾・修理から引き、`added` を敵の攻撃・防御に足す（足した後の量で以降の計算に乗る。加算・激昂の倍率はかけない）。`enemyAction.kind` が攻撃でなければ Error。
- * 順序: 魅了（小）（あれば）→ 敵の行動（攻撃か振りかぶりか防御だけ）→ 敵の防御（量があれば）→ 石化（石化の行動のとき）→ 襲う子（あれば。ふつうの攻撃に上乗せし、盾の兵・城には子が先）→ 当たる順の受け止め → 石の盾が砕ける（石像があるとき）→ 城の被害（0なら負け）→ 札が燃える → （空振りなら空振り。でなければ）敵の防御での相殺 → 兵器への攻撃（あれば。壊れたら壊れた出来事）→ 敵への攻撃（防御と兵器に当たった残り）
+ * 順序: 魅了（小）（あれば）→ 敵の行動（攻撃か振りかぶりか防御だけ）→ 敵の防御（量があれば）→ 石化（石化の行動のとき）→ 襲う子（あれば。ふつうの攻撃に上乗せし、盾の兵・城には子が先）→ 当たる順の受け止め → 石の盾が砕ける（石像があるとき）→ 城の被害（0なら負け）→ 札が燃える → 城の弓兵の矢（あれば） → （空振りなら空振り。でなければ）敵の防御での相殺 → 兵器への攻撃（あれば。壊れたら壊れた出来事）→ 敵への攻撃（防御と兵器に当たった残り）
  * （0になったら撃破の出来事を入れて続ける。倒さず子を持つ敵なら生まれた子の出来事が続く）→ 回復 → 兵器が撃つ（撃つときだけ。城の HP が 0 になれば負け）→ 守りの修理（守りがあるとき）→ 全回復。
  * 英雄の守り（入力の `heroGuard`）があるときは、当たる順の受け止めを呼ばず（盾・剣・修理の兵は減らない）、石の盾も砕けず、城の被害も起きない。攻撃の合計（敵の攻撃 + 襲う子）が 1 以上なら `guarded` を入れる。
  * 兵器が撃つ攻防では城の HP を減らさず、威力を防いだ量として `siege: true` の `guarded` を入れる（`siege.fired` は真）。防いだ量の合計（頭打ちにしない）から `guardRepairOf` で修理の量（城の最大 HP までに収める）を求め、1 以上なら城の HP に足して `guardRepair` を入れる。
  * 守りがないときの道・式・出来事は今のまま。
+ * 城の弓兵（入力の `archer`）は剣の兵の受け止めの後に剣として足す（`swordAttack = 空振りでなければ 剣の兵の残り + 矢`）。敵の防御での相殺・兵器・本体は剣の兵と矢を合わせた量で求める（出来事の量も合わせた量。当たる順は剣の兵が先・矢が後）。
+ * 亡者の数え（入力の `raise`）の剣の兵の死は剣の兵の分だけで数え、弓兵は亡者にならない。弓兵がいない（矢が 0）ときの道・式・出来事は今のまま。
  * @param {BattleInput} input 攻防の入力
  * @returns {BattleCalc} 計算結果
  */
@@ -183,7 +187,9 @@ export function computeBattle(input) {
   if (cracked > 0) events.push({ type: 'stoneCrack', gauge: stoneInput.gauge, amount: cracked });
   const remainAttack = attack - absorb.taken.attack;
   const remainHeal = heal - absorb.taken.heal;
-  const swordAttack = enemyAction.evade ? 0 : remainAttack;
+  const archerPower = input.archer?.power ?? 0;
+  const swordTroops = enemyAction.evade ? 0 : remainAttack;
+  const swordAttack = enemyAction.evade ? 0 : remainAttack + archerPower;
 
   castleHp -= damage;
   if (damage > 0) events.push({ type: 'castleDamage', amount: damage, ...(minions > 0 ? { minions: share.damage } : {}) });
@@ -201,7 +207,9 @@ export function computeBattle(input) {
   const burned = burns.slice();
   if (burned.length > 0) events.push({ type: 'cardBurn', amount: burned.length, burns: burned.slice() });
 
-  if (enemyAction.evade && remainAttack > 0) events.push({ type: 'swordMiss', amount: remainAttack });
+  if (archerPower > 0) events.push({ type: 'archerShot', amount: archerPower });
+
+  if (enemyAction.evade && remainAttack + archerPower > 0) events.push({ type: 'swordMiss', amount: remainAttack + archerPower });
 
   const enemyBlocked = Math.min(swordAttack, enemyDefense);
   /** @type {BattleEvent|null} */
@@ -241,7 +249,7 @@ export function computeBattle(input) {
   if (raise) {
     const byMinions = enemyDefeated ? 0 : troopDeaths(raise.shield, share.blocked);
     const byStrike = enemyDefeated ? 0 : troopDeaths(raise.shield, blocked) - byMinions;
-    const bySword = enemyDefeated ? 0 : troopDeaths(raise.sword, enemyBlocked);
+    const bySword = enemyDefeated ? 0 : troopDeaths(raise.sword, Math.min(enemyBlocked, swordTroops));
     if (blockEvent) {
       blockEvent.raisedByMinions = byMinions;
       blockEvent.raised = byStrike;
