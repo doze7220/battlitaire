@@ -1,4 +1,4 @@
-/** ルールの調整値（スート・数字の範囲・数字の一周・列の数・控えの枠の数・行動回数・束の補正（足す量）の係数、城の数値、敵の種類ごとの数値（名前・最大 HP・1体のポイント（任意）・防御（張る確率と量の幅）・行動の決まり（毎ターン攻撃と防御・毎ターン攻撃だけ（防御しない）・周期の攻撃・吸い込んでからのブレス（爪・ブレス・燃やす札の枚数・吸い込む確率）・溜めてからの大攻撃・攻撃か防御のどちらか・混乱の周期（強い攻撃か厚い守り・列の印）・親と子（猪の親子。子の攻撃・守る・突進・怒りを溜める・大突進）・防御を溜めて体当たり（ゴーレム。防御を取る量・間隔・回数）・飛び立ってから強襲（グリフォン。ふつう・隙の攻撃の量・強襲の量と当たる順・最初の飛び立つのターン・次の飛び立つまでのターン）・目が光ってから石化の視線（バジリスク。ふつう・目が光るの攻撃の量・最初の目が光るのターン・視線の後のふつうのターン数）・首ごとに噛む先を持ち一斉に襲う（ヒュドラ。噛みつき・一斉攻撃の首1本の量・準備の防御・最初の構えのターン・一斉攻撃の後の噛みつきのターン数・準備のターン数）・歌い出してから魅了（セイレーン `lure`。歌い出す・魅了・魅了（小）の確率と人数）。首を持つ敵は `heads`（首ごとの狙い）。陣地の兵を石像にする敵は石化 `petrify`（石像が続く攻防の回数・砕けるゲージ）。ターンをまたいで防御を持ち越す敵は `carryDefense: true`。親と子の HP の分け方と当たる順 `brood`・分裂（子が生まれる割合）`split`・並びの組の鍵 `motion`・死んだ自軍の兵を亡者（子）にする `raise`・攻城兵器（侵略軍。兵器の HP・威力・最初の兵器のターン・次の兵器までのターン・撃つまでのターン）`siege` も敵の設定に持つ）と攻撃・防御の量の幅）、ACT の表（ステージ数・★の抽選・ボス）、★ごとの並びの決まり（並び方・最初の1体）、ステージごとの敵の加算量（章ごと）、力こぶの換算、激昂（長引いた戦闘で敵の攻撃が上がる倍率）、4スートそろいの加算量、3択の表（通常の3択・ACT バフごとの枠の重み・候補の数・修理の札を出すか）・城の修理の割合・強化の種類ごとの設定（城・カード・特別の強化）、点の項目の設定、英雄の種類の表（名前・型・効き目・行き先・レベルの上限と、効き目が使う値（出るユニット・強さの決まり・修理の割合・上乗せの割合・金貨の量・弓兵の剣））と英雄の記録の初め（初めて遊ぶときに解放済みで選ばれている英雄とレベル）・ジョーカーの戻る確率）を1か所に集める設定ファイル。 */
+/** ルールの調整値（スート・数字の範囲・数字の一周・列の数・控えの枠の数・行動回数・束の補正（足す量）の係数、城の数値、敵の種類ごとの数値（名前・最大 HP・1体のポイント（任意）・防御（張る確率と量の幅）・行動の決まり（毎ターン攻撃と防御・毎ターン攻撃だけ（防御しない）・周期の攻撃・吸い込んでからのブレス（爪・ブレス・燃やす札の枚数・吸い込む確率）・溜めてからの大攻撃・攻撃か防御のどちらか・混乱の周期（強い攻撃か厚い守り・列の印）・親と子（猪の親子。子の攻撃・守る・突進・怒りを溜める・大突進）・防御を溜めて体当たり（ゴーレム。防御を取る量・間隔・回数）・飛び立ってから強襲（グリフォン。ふつう・隙の攻撃の量・強襲の量と当たる順・最初の飛び立つのターン・次の飛び立つまでのターン）・目が光ってから石化の視線（バジリスク。ふつう・目が光るの攻撃の量・最初の目が光るのターン・視線の後のふつうのターン数）・首ごとに噛む先を持ち一斉に襲う（ヒュドラ。噛みつき・一斉攻撃の首1本の量・準備の防御・最初の構えのターン・一斉攻撃の後の噛みつきのターン数・準備のターン数）・歌い出してから魅了（セイレーン `lure`。歌い出す・魅了・魅了（小）の確率と人数）。首を持つ敵は `heads`（首ごとの狙い）。陣地の兵を石像にする敵は石化 `petrify`（石像が続く攻防の回数・砕けるゲージ）。ターンをまたいで防御を持ち越す敵は `carryDefense: true`。親と子の HP の分け方と当たる順 `brood`・分裂（子が生まれる割合）`split`・並びの組の鍵 `motion`・死んだ自軍の兵を亡者（子）にする `raise`・攻城兵器（侵略軍。兵器の HP・威力・最初の兵器のターン・次の兵器までのターン・撃つまでのターン）`siege`・ボスごとの ACT バフの英雄の枠の表 `offerHeroes` も敵の設定に持つ）と攻撃・防御の量の幅）、ACT の表（ステージ数・★の抽選・ボス）、★ごとの並びの決まり（並び方・最初の1体）、ステージごとの敵の加算量（章ごと）、力こぶの換算、激昂（長引いた戦闘で敵の攻撃が上がる倍率）、4スートそろいの加算量、3択の表（通常の3択・ACT バフごとの枠の重み・候補の数・修理の札を出すか・英雄の枠を出すか）・城の修理の割合・強化の種類ごとの設定（城・カード・特別の強化）、点の項目の設定、英雄の種類の表（名前・型・効き目・行き先・レベルの上限と、効き目が使う値（出るユニット・強さの決まり・修理の割合・上乗せの割合・金貨の量・弓兵の剣））と英雄の記録の初め（初めて遊ぶときに解放済みで選ばれている英雄とレベル）・ジョーカーの戻る確率）を1か所に集める設定ファイル。 */
 /**
  * 足すときに書き足す所（敵の種類）:
  * 敵の種類は識別子で引く表に1行ずつ足す（敵の種類の識別子で分岐する if は書かない）。
@@ -22,7 +22,7 @@
  *   - 最初に出る敵を変えるときは、`starOrders` のその★の行の `first` を変える（`enemies` にあり、★が同じ敵であること。違えば Error）。
  *   - ★の種類（★4 など）を足すときは、`starOrders` にその★の1行（項目は `StarOrderSpec` を参照）と、使う ACT の `acts[i].stars.draws` に1行（項目は `StarDrawSpec` を参照）と、`js/view/debugText.js` の `RULE_ITEM_TEXT` に項目名 `riseStar{★}` の1行（DEBUG の上がる量の項目は設定から組み立てる）と、`scoreItems.strong.byStar` にその★の1行（表にない★の点は `ScoreItemsSpec` の `strong` を参照）。どの★の敵もいない設定は、その★が当たったステージで Error。
  * - ボスを足すとき:
- *   - `enemies` に `boss: true`・★なしの1行（★の抽選・袋には入らない）と、ACT の表 `acts[i].boss` にその識別子。
+ *   - `enemies` に `boss: true`・★なしの1行（★の抽選・袋には入らない）と、ACT の表 `acts[i].boss` にその識別子。ACT バフの英雄の枠に英雄を出すなら、その行に `offerHeroes`（`heroes` の識別子の並び。意味は `EnemySpec` の `offerHeroes`）。
  *   - 絵・見え方・音はほかの敵と同じ行（スプライト・`ENEMY_LOOKS`・`ENEMY_ATTACK_SE`）。強敵の点は `scoreItems.strong.boss`。行動の決まりを差し替えるときは、その行の `behavior` だけ（新しい行動の決まりなら上のルール層の行に従う）。
  * - 絵:
  *   - 絵の敵・群れの敵とも、`js/view/spriteView.js` の `SPRITE_IDS` と絵の範囲の表（`SPRITE_TABLE`）と `assets/sprites/` のスプライトが要る（`js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
@@ -117,7 +117,8 @@
  */
 /**
  * 足すときに書き足す所（3択の表の種類）:
- * - 3択の候補の表は `upgradeOffers` の行（`normal`・`actBuff`）で、表の種類で分岐する if は書かない。抽選は `js/rules/upgradeOffer.js` の `drawUpgradeChoices` が表だけを替えて同じ手続きで引く。どの場面でどの表を出すかは `defeatOfferKind`（敵を倒した後）と DEBUG の操作（`js/rules/debugControls.js`）。
+ * - 3択の候補の表は `upgradeOffers` の行（`normal`・`actBuff`）で、表の種類で分岐する if は書かない。抽選の入口は `js/rules/upgradeOffer.js` の `drawUpgradeOffer` で、強化は `drawUpgradeChoices` が表だけを替えて同じ手続きで引く。
+ * - 英雄の枠を出す表は `heroSlot: true`（枠の抽選・札の並びは `js/rules/upgradeOffer.js` の `drawHeroCard`・`offerCardsOf`。出す英雄はボスの行の `offerHeroes`）。`choiceCount` は英雄の枠を含む札の数。どの場面でどの表を出すかは `defeatOfferKind`（敵を倒した後）と DEBUG の操作（`js/rules/debugControls.js`）。
  * - ACT バフの中身を差し替えるとき: `upgradeOffers.actBuff` の `slots`・`choiceCount`・`repair` を直す。ACT バフだけの強化は、新しい枠を `upgradeOffers.actBuff.slots` にだけ書き（ほかの表に書かなければ通常の3択に出ない）、その枠に `upgrades` の行を足す（行の足し方は「強化の種類」の段）。ACT バフから通常の枠を外すときは `actBuff.slots` からその枠を消す。
  * - 表の種類を足すとき: `upgradeOffers` に1行、`js/view/upgradeText.js` の `UPGRADE_HEADING_TEXTS`（見出しとタイトルの「再開」の下の文字）と `js/view/upgradeChoiceView.js` の `CHOICE_LOOKS`（暗幕・札の縁・見出しの色）に同じ識別子で1行、出す場面を `defeatOfferKind` か DEBUG の操作に書く。候補の一式に種類を保存するので、識別子を変える・消すときは `js/rules/suspendData.js` の `SUSPEND_VERSION` を上げる。
  */
@@ -135,6 +136,7 @@
  * 足すときに書き足す所（英雄の種類）:
  * 英雄の種類は識別子で引く表に1行ずつ足す（英雄の識別子で分岐する if は書かない）。
  * - `js/rules/config.js` の `heroes` に1行（名前・型 `type`・効き目 `effect`・行き先 `after`・レベルの上限 `maxLevel` と、効き目が使う値（`troop`: `unit`・`power`、`guard`: `repairPercents`、`berserk`: `unit`・`bonusPercents`、`income`: `gauge`・`incomeAmounts`、`archer`: `archerPowers`）。意味は `HeroSpec`）。
+ * - ACT バフの英雄の枠に出すときは、ボスの行（`enemies` の `boss: true` の行）の `offerHeroes` に識別子を書く。
  * - 型が新しいときは `js/rules/heroes.js` の `HERO_TYPES` に1行（その型が引く効き目の口の名前と、効く間ジョーカーがある場所 `resides`）と、使う効き目の行（`HERO_EFFECTS`）にその口。効き目が新しいときは `HERO_EFFECTS` に1行（放つ型の口は `HeroEffectResult` を返す。兵・守り・付け替えのほかの結果を返すときは `Game.releaseColumn`・攻防・演出の見直しが要る。常駐の型（`HERO_TYPES` の `resides` が `null` でない型）の口 `reside` は `HeroResidence` を返す。金貨・弓兵のほかの結果を返すときは `Game` の常駐の問い合わせ（`heroIncome`・`castleArcher`）・攻防・演出の見直しが要る）。今ある型・効き目の英雄なら `heroes.js` は要らない。
  * - 兵を出さない効き目の玉の飛ぶ先は効き目の結果の `gauge`（`null` は城）。
  * - 行き先が `'discard'` でないときは `js/rules/Game.js` の `releaseColumn`（放った札を捨て札へ移す所）を見直す。
@@ -299,6 +301,7 @@
  * @property {boolean} [raise] 亡者の設定（任意。`true` の敵だけ、敵の攻撃で死んだ盾の兵・敵の防御で死んだ剣の兵が、死んだ人数だけ次のターンに襲う子（亡者）になる）。
  * @property {Readonly<EnemyPetrifySpec>} [petrify] 石化の設定（任意。書かなければ石化しない）。
  * @property {Readonly<EnemyHeadsSpec>} [heads] 首の設定（任意。書かなければ首を持たない）。
+ * @property {readonly string[]} [offerHeroes] ボスの行だけ。ACT バフの英雄の枠に出る英雄の表（`heroes` の識別子の並び。書かなければ英雄の枠は出ない）。引くのは `upgradeOffer.js` の `offerHeroIdsOf` だけ。
  */
 
 /**
@@ -350,8 +353,9 @@
  * 3択の表1つ（種類ごとの行）。
  * @typedef {Object} UpgradeOfferSpec
  * @property {Readonly<Object<string, number>>} slots 枠の識別子から枠の重みへの対応（書いた順が枠の並び。書いていない枠の強化はその表には出ない）。
- * @property {number} choiceCount 候補の数。
+ * @property {number} choiceCount 札の数（英雄の枠を含む。修理の札は含まない）。
  * @property {boolean} repair 城の修理の札を出すか。
+ * @property {boolean} heroSlot 英雄の枠を一番上に1枚出すか（出すときは強化の数が `choiceCount - 1`）。
  */
 
 /**
@@ -706,10 +710,11 @@ export const RULES = Object.freeze({
         }),
       }),
     }),
-    /** ボス: `boss: true` で★を持たず、★の抽選・袋に入らない。ACT の表の `boss` から出る。ハリボテは行動 `assault`・防御なし（次の Phase で `behavior` を差し替える）。 */
+    /** ボス: `boss: true` で★を持たず、★の抽選・袋に入らない。ACT の表の `boss` から出る。ハリボテは行動 `assault`・防御なし（次の Phase で `behavior` を差し替える）。`offerHeroes` は倒した後の ACT バフの英雄の枠に出る英雄の表。 */
     emperor: Object.freeze({
       name: '皇帝（ハリボテ）',
       boss: true,
+      offerHeroes: Object.freeze(['newbie', 'saint', 'berserker']),
       maxHp: 100,
       behavior: Object.freeze({
         type: 'assault',
@@ -719,6 +724,7 @@ export const RULES = Object.freeze({
     blackKnight: Object.freeze({
       name: '黒騎士（ハリボテ）',
       boss: true,
+      offerHeroes: Object.freeze(['merchant', 'elf']),
       maxHp: 150,
       behavior: Object.freeze({
         type: 'assault',
@@ -728,6 +734,7 @@ export const RULES = Object.freeze({
     demonLord: Object.freeze({
       name: '魔王（ハリボテ）',
       boss: true,
+      offerHeroes: Object.freeze(['merchant', 'elf']),
       maxHp: 200,
       behavior: Object.freeze({
         type: 'assault',
@@ -790,11 +797,13 @@ export const RULES = Object.freeze({
       slots: Object.freeze({ castle: 1, troop: 1, card: 1, special: 0.5 }),
       choiceCount: 3,
       repair: true,
+      heroSlot: false,
     }),
     actBuff: Object.freeze({
       slots: Object.freeze({ castle: 1, troop: 1, card: 1, special: 0.5 }),
       choiceCount: 3,
       repair: false,
+      heroSlot: true,
     }),
   }),
   castleRepairPercent: 30,
