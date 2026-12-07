@@ -1,5 +1,5 @@
 /**
- * 責務: 英雄の一覧の窓の文字（窓のタイトル・選択中・未解放）と、英雄ごとの短い説明の行（英雄の識別子がキー）を凍結した定数で持ち、レベルの文字を作る。
+ * 責務: 英雄の一覧の窓の文字（窓のタイトル・選択中・未解放）と、英雄ごとの短い説明の行（英雄の識別子がキー）を凍結した定数で持ち、レベルの文字（名前を前に付けた文字も）を作る。
  * 英雄の名前は `RULES.heroes` の `name` を使い、ここに書かない。何も import しない。
  */
 
@@ -43,4 +43,15 @@ export function heroGuideLines(id) {
  */
 export function heroLevelText(level, maxLevel) {
   return `Lv ${level} / ${maxLevel}`;
+}
+
+/**
+ * 名前を前に付けたレベルの文字（例 `エルフ Lv 2 / 5`）を作る。名前は `RULES.heroes` の `name` を呼ぶ側が渡す。
+ * @param {string} name 英雄の名前
+ * @param {number} level 今のレベル
+ * @param {number} maxLevel レベルの上限
+ * @returns {string} 名前とレベルの文字
+ */
+export function heroNameLevelText(name, level, maxLevel) {
+  return `${name} ${heroLevelText(level, maxLevel)}`;
 }
