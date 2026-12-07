@@ -1,10 +1,11 @@
 /**
- * 責務: 3択の画面（暗幕・表の種類ごとの見出しと色・候補と、出すときは修理の札）を描く。ゲームを読んで描く文字の組み立て（model）も持つ。
+ * 責務: 3択の画面（暗幕・表の種類ごとの見出しと色・候補（英雄の枠を含む）と、出すときは修理の札）を描く。ゲームを読んで描く文字の組み立て（model）も持つ。
  * 状態は変えず、ルール層・anim は実行時に import しない（型の参照だけ）。
  */
 
 import { roundRectPath } from './cardView.js';
-import { UPGRADE_HEADING_TEXTS, UPGRADE_SLOT_TEXT, upgradeTextOf, repairChoiceText } from './upgradeText.js';
+import { UPGRADE_HEADING_TEXTS, UPGRADE_SLOT_TEXT, HERO_SLOT_TEXT, upgradeTextOf, repairChoiceText, heroChoiceText } from './upgradeText.js';
+import { heroGuideLines } from './heroText.js';
 
 /**
  * 3択の画面の見え方（暗幕・札の縁・見出しの色）。
@@ -55,9 +56,16 @@ const FLASH_COLOR = '255, 255, 255';
 
 /**
  * ゲームを読んで 3択の画面の描く内容を作る（状態は変えない。前後の値は game の preview を並べるだけ）。
+ * 札の並びは `game.offerCards()` の順（`'hero'` は英雄の枠、番号は強化、`'repair'` は修理の札で `repair` に入れる）。
+ * 英雄の枠の札は上限・次のレベルを数え直さず、`heroCard` の値を並べるだけ。
  * @param {{
- *   config: { upgrades: Object<string, { slot: string }> },
- *   upgradeOffer: { kind: string, choices: Array<{ id: string, value: number }> },
+ *   config: { upgrades: Object<string, { slot: string }>, heroes: Object<string, { name: string }> },
+ *   upgradeOffer: {
+ *     kind: string,
+ *     choices: Array<{ id: string, value: number }>,
+ *     heroCard: { id: string, raise: string, level: number, nextLevel: number }|null,
+ *   },
+ *   offerCards: () => Array<'hero'|'repair'|number>,
  *   upgradePreview: (id: string, value: number) => import('./upgradeText.js').UpgradePreviewLike,
  *   offersRepair: () => boolean,
  *   repairPreview: () => { amount: number, before: number, after: number },
@@ -65,11 +73,20 @@ const FLASH_COLOR = '255, 255, 255';
  * @returns {UpgradeChoiceModel} 描く内容
  */
 export function upgradeChoiceModel(game) {
-  const cards = game.upgradeOffer.choices.map((c) => {
-    const text = upgradeTextOf(c.id).choice(c.value, game.upgradePreview(c.id, c.value));
-    const slot = game.config.upgrades[c.id].slot;
-    return { slot: UPGRADE_SLOT_TEXT[slot] ?? slot, title: text.title, titleAccent: text.titleAccent ?? '', detail: text.detail };
-  });
+  const cards = game.offerCards()
+    .filter((entry) => entry !== 'repair')
+    .map((entry) => {
+      if (entry === 'hero') {
+        const hero = game.upgradeOffer.heroCard;
+        const name = game.config.heroes[hero.id].name;
+        const text = heroChoiceText(hero, name, heroGuideLines(hero.id)[0] ?? '');
+        return { slot: HERO_SLOT_TEXT, title: text.title, titleAccent: '', detail: text.detail };
+      }
+      const c = game.upgradeOffer.choices[entry];
+      const text = upgradeTextOf(c.id).choice(c.value, game.upgradePreview(c.id, c.value));
+      const slot = game.config.upgrades[c.id].slot;
+      return { slot: UPGRADE_SLOT_TEXT[slot] ?? slot, title: text.title, titleAccent: text.titleAccent ?? '', detail: text.detail };
+    });
   return {
     kind: game.upgradeOffer.kind,
     cards,

@@ -1,5 +1,5 @@
 /**
- * 3択の画面・「強化」タブの文字（表の種類ごとの見出し・枠の名前・強化の種類ごとの文字の表・修理の文字・取っていないときの文字）を持つ。
+ * 3択の画面・「強化」タブの文字（表の種類ごとの見出し・枠の名前・強化の種類ごとの文字の表・修理の文字・英雄の枠の札の文字・取っていないときの文字）を持つ。
  * 何も import せず、値を並べるだけで前後の値の計算はしない（前後の値はルール層の preview が返す）。
  */
 
@@ -227,6 +227,30 @@ export function upgradeTextOf(id) {
  */
 export function repairChoiceText(preview) {
   return { title: `城を修理 +${preview.amount}`, detail: `HP ${preview.before} → ${preview.after}` };
+}
+
+/** 英雄の枠の札の枠の名前（強化の枠 `UPGRADE_SLOT_TEXT` と同じ位置に描く）。 */
+export const HERO_SLOT_TEXT = '英雄';
+
+/**
+ * 英雄の枠の札の `raise`（解放・レベル上げ）→ 見出しを作る関数。
+ * キー `unlock`・`level` は `rules/heroRecord.js` の `HERO_RAISE_STEPS` のキーと一致させる（足すときは両方に足す）。
+ * @type {Readonly<Record<string, (name: string, level: number, nextLevel: number) => string>>}
+ */
+export const HERO_RAISE_TITLES = Object.freeze({
+  unlock: (name) => `${name}を解放`,
+  level: (name, level, nextLevel) => `${name} Lv${level} → Lv${nextLevel}`,
+});
+
+/**
+ * 英雄の枠の札の文字。上限・次のレベルは数え直さず、札（`heroCard`）の値を並べるだけ。
+ * @param {{ raise: string, level: number, nextLevel: number }} card 英雄の枠の札（ルール層の HeroCard）
+ * @param {string} name 英雄の名前
+ * @param {string} guide 英雄の説明（1行）
+ * @returns {ChoiceText} 見出しと説明
+ */
+export function heroChoiceText(card, name, guide) {
+  return { title: HERO_RAISE_TITLES[card.raise](name, card.level, card.nextLevel), detail: guide };
 }
 
 /**
