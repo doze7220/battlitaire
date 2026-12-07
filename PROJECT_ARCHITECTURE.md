@@ -44,7 +44,7 @@
 *   魅了（放った兵が敵につく量と予告）: `js/rules/enemyCharm.js`。魅了（小）（陣地の兵を奪う量と人数の抽選）: `js/rules/enemyBeguile.js`。
 *   ACT の区切りとクリアの決着: `js/rules/actPlace.js`。始まりの場面に並べる ACT の敵とボスまでの数: `js/rules/actLineup.js`。
 *   ACT ごとの背景: 表は `js/looks/battleStageLooks.js` の `backdrops`、引く・共通の倍率は `js/view/actBackdrop.js`。
-*   3択の表の種類・修理の札・候補の抽選: `js/rules/upgradeOffer.js`。
+*   3択の表の種類・修理の札・英雄の枠（ボスの表を引く・出すか・出す英雄）・候補の抽選と札の並び: `js/rules/upgradeOffer.js`。
 *   デバッグの状態の書き換え: `js/rules/debugControls.js`・`debugRules.js`。
 *   首の仕組み（首ごとの噛む先と受け止めの割り振り・全回復）: `js/rules/enemyHeads.js`。
 *   演出のきっかけの時刻: `js/anim/battleTimeline.js`（例外: 兵器に当たる段は `siegeShow.js` の `addSiegeHit`、全回復の段は `headShow.js` の `addRegrow`）。
