@@ -288,7 +288,7 @@ export function heroArcherOf(hero, place, config) {
  * 放った札の中のジョーカー1枚ごとに、型の口で効き目を引いて出る英雄と効き目を求める。
  * 常駐の型（型の行の `resides` が `null` でない）の英雄は、放っても何も出ない（兵も効き目の玉も出さず、出た回数も数えない）。
  * 強さは出る前の回数で決まる（1回目は回数 0）。何かが残ったジョーカーの数だけ `appearances` を足す。乱数は呼ばない。
- * 魅了（`toEnemy` が真）では守り・付け替えを捨てて兵だけを残す（聖女・狂戦士は何も起きない）。
+ * 魅了（`toEnemy` が真）では守り・付け替えを捨てて兵だけを残す（守り・付け替えの効き目の英雄は何も起きない）。
  * @param {HeroState} hero その回の英雄の状態（書き換えない）。
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
  * @param {HeroConfig} config 設定。
@@ -331,7 +331,7 @@ export function releaseHeroes(hero, cards, config, toEnemy = false) {
 
 /**
  * 放った札の順に、区切りの最初の札・英雄の札・兵を出さない効き目の玉の札を並べる（演出が玉の並びに使う。演出は数え直さない）。
- * 区切りは `segments[s].count` 枚ずつ数えて進み、兵も効き目も残らなかったジョーカー（魅了の聖女・狂戦士など）は飛ばす。
+ * 区切りは `segments[s].count` 枚ずつ数えて進み、兵も効き目も残らなかったジョーカー（魅了で守り・付け替えが捨てられた英雄や、放っても何も出ない常駐の型の英雄など）は飛ばす。
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
  * @param {Array<{ gauge: string, count: number }>} segments 区切りの並び（`computeRelease` の結果）。
  * @param {HeroRelease[]} troops 出た英雄の並び。
