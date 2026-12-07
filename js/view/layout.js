@@ -1,7 +1,7 @@
 /**
  * 責務: 盤面（戦闘の段・最上部のゲージ・行動のゲージの帯・ソリティアの段）とタイトル画面・遊び方の画面の画面配置を一手に持ち、座標から「何に当たるか」を求める。
  * 敵・城・兵の見え方と予告の札の値は js/looks/ から読み、敵ごとの配置の組み立ては enemyFigures.js・hordePlaces.js・minionPlaces.js・siegePlaces.js に任せる。
- * ルール層は import せず、数の情報は引数で受け取る。状態は変えない。絵の縦横比は spriteView.js から、背景の倍率は actBackdrop.js から得る。campSlots.js は R2 列の式を味方の兵と共有するため import する。
+ * ルール層は import せず、数の情報は引数で受け取る。状態は変えない。絵の縦横比は spriteView.js から、背景の倍率は actBackdrop.js から得る。campSlots.js は R2 列の式を味方の兵と共有するため import する。英雄の説明の窓の配置の組み立ては heroTipLayout.js に任せる。
  */
 
 import { INTENT_CELL, SPRITE_IDS, spriteScaledRect } from './spriteView.js';
@@ -13,6 +13,7 @@ import { createSiegePlaces } from './siegePlaces.js';
 import { createFigureBands, createMinionPlaces, isMinionInFront } from './minionPlaces.js';
 import { handSlotRects } from './handLayout.js';
 import { createDefeatLayout } from './defeatLayout.js';
+import { createHeroTipLayout } from './heroTipLayout.js';
 import { scaledTopLeft } from './figureScale.js';
 import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 import { INTENT_LOOKS } from '../looks/intentLooks.js';
@@ -201,6 +202,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {Rect[]} releaseButtons 放つボタンの領域
  * @property {ActionGaugeLayout} actionGauge 行動のゲージの帯とブロックと帯の上のラベル
  * @property {BattleLayout} battle 最上段（戦闘）
+ * @property {import('./heroTipLayout.js').HeroTipLayout} heroTip 英雄の説明の窓の配置（山札の裏の札の重なりの場所の上。当たり判定には入れない）
  * @property {function(number, number): Rect[]} columnCardRects 列の番号と枚数から、下から順の各カードの矩形（長い列の詰めを含む）
  * @property {function(number, number, number[]=, number=): (Hit|null)} hitTest 座標（と列ごとのカードの枚数・控えの枠の数）から当たったものを返す（山札は表の札の矩形と重なりの場所を合わせた矩形で当たる）
  * @property {function(number, number): boolean} turnHitTest 座標が最上部の「TURN」の区画の押せる範囲（`topGauges.turnHit`。右端・下端は含まない）に入るか（`hitTest` には混ぜない）
@@ -942,7 +944,7 @@ export function createLayout({ screen, deckCount, columnCount, actionBlockCount,
     return inRect(battle.topGauges.turnHit, x, y);
   }
 
-  return { screen, sections, card: { w: cardW, h: cardH }, decks, deckStack: Object.freeze({ step: DECK_STACK_STEP, maxCards: DECK_STACK_MAX }), discard, columns, hand, releaseButtons, actionGauge, battle, columnCardRects, hitTest, turnHitTest };
+  return { screen, sections, card: { w: cardW, h: cardH }, decks, deckStack: Object.freeze({ step: DECK_STACK_STEP, maxCards: DECK_STACK_MAX }), discard, columns, hand, releaseButtons, actionGauge, battle, heroTip: createHeroTipLayout(W, stackTop), columnCardRects, hitTest, turnHitTest };
 }
 
 /**
