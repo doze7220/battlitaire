@@ -524,11 +524,13 @@ export function openUpgradeChoice(game) {
 /**
  * ACT バフを出す（選ぶと今の段取りへ戻る。ステージは進まない）。段取り中だけ。候補は今のプレイ用の乱数で引く。
  * 中断データには残らない（行き先が段取りなので、保存されても `isStageConsistent` で捨てられる）。
+ * 英雄の枠は今のステージの ACT のボスの表から出る（ACT3 なら魔王）。`heroRaises` は DEBUG タブが記録から作って渡す。
  * @param {import('./Game.js').Game} game ゲーム
+ * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} [heroRaises] 英雄ごとの、選んだら記録がどう変わるか（渡さなければ英雄の枠は出ない）
  * @returns {boolean} 3択の段階（ACT バフ）にしたら true
  */
-export function openActBuff(game) {
+export function openActBuff(game, heroRaises = {}) {
   if (!isPlanning(game)) return false;
-  game.offerUpgrades('actBuff', 'planning');
+  game.offerUpgrades('actBuff', 'planning', heroRaises);
   return true;
 }
