@@ -439,6 +439,7 @@ export function drawTroopSwarm(ctx, troops, size, layer = 'all', depthY = 0, ene
 
 /**
  * 英雄の頭の上に強さの数字の文字だけを描く（体は `drawTroop`。配置と文字の大きさは `BATTLE_STAGE_LOOKS.heroPowerLabel`、色・縁取りは `HERO_POWER_LABEL`）。
+ * 名簿の英雄（`drawTroopSwarm`）と城の弓兵（`castleArcherView.js` の `drawCastleArcher`）が呼ぶ。英雄の強さの数字の描き方はここだけ。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {number} power 強さ（数字に出す値）
  * @param {number} x 文字の中心 x
@@ -446,7 +447,7 @@ export function drawTroopSwarm(ctx, troops, size, layer = 'all', depthY = 0, ene
  * @param {number} alpha 濃さ（0〜1。兵と同じ）
  * @returns {void}
  */
-function drawHeroPower(ctx, power, x, topY, alpha) {
+export function drawHeroPower(ctx, power, x, topY, alpha) {
   const label = BATTLE_STAGE_LOOKS.heroPowerLabel;
   ctx.save();
   ctx.globalAlpha = alpha;
