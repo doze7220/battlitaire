@@ -41,7 +41,7 @@ import { stageBonusOf } from './stageBonus.js';
 import { unitPointsOf } from './unitPoints.js';
 import { computePhaseStart } from './phase.js';
 import { createGameStats, tallyBattle, addRelease, addDefeat } from './gameStats.js';
-import { createBattleRecord, recordRelease, recordBattle } from './battleRecord.js';
+import { createBattleRecord, recordRelease, recordBattle, countedSegmentsOf } from './battleRecord.js';
 import { scoreDefeat } from './score.js';
 import {
   createUpgradeState,
@@ -771,7 +771,7 @@ export class Game {
   /**
    * 列のカードをすべて放つ本体（条件は呼ぶ側が確かめる）。`spendAction` が偽なら行動を使わない（ほかは自分で放つのと同じ）。
    * `toEnemy` が真（魅了）なら、`recordRelease`・`addRelease`（戦闘の記録・最長の束）を呼ばず、ゲージ・`elites` に足さない。放つ計算・精鋭の抽選（乱数）・補正・捨て札・山札の補充（乱数）は同じ道で、敵についた兵（`charmedTroopsOf`）を結果の `charmed` に入れる。偽なら結果に `charmed` のキーは付かない（今と同じ）。
-   * 順は、英雄の数え（`releaseHeroes`。放つたびに数え、ここで強さを数え直さない。効き目の付け替え・守りも。魅了では兵だけ）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま）→ 記録 → 精鋭の抽選 → 補正（石像で英雄も消える）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 捨て札・行動 → 山札の作り直しとジョーカーの戻る抽選（`refillDecks`）。放ったジョーカーはほかの札と一緒に捨て札へ行く。
+   * 順は、英雄の数え（`releaseHeroes`。放つたびに数え、ここで強さを数え直さない。効き目の付け替え・守りも。魅了では兵だけ）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま）→ 精鋭の抽選 → 補正（石像で英雄も消える）→ 記録（石像で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 捨て札・行動 → 山札の作り直しとジョーカーの戻る抽選（`refillDecks`）。放ったジョーカーはほかの札と一緒に捨て札へ行く。
    * 精鋭の抽選の後に `adjustRelease` を呼び、石像がある間は放った兵が消える（消えた分はゲージ・`elites` に足さない）。結果の `gains`・`segments`・`allSuits`・`elites` は消える前の放った量のまま、消えた量は `vanished` に出す（石像がなければ `vanished` は `null` で、結果は今と同じ）。
    * @param {number} c 列の番号
    * @param {boolean} spendAction 行動を 1 使うか
@@ -791,10 +791,6 @@ export class Game {
       this.config,
     );
     const { segments, gains, allSuits } = calc;
-    if (!toEnemy) {
-      this.battleRecord = recordRelease(this.battleRecord, segments);
-      this.stats = addRelease(this.stats, segments);
-    }
     // 精鋭の抽選は、放つ量が決まった後・山札の補充の前（確率 0 のゲージは乱数を呼ばない）
     const elites = drawElites(calc, this.eliteStatus(), this.random);
     // 抽選の後に、敵の仕組みで補正する（石像がある間に放った兵が消える。乱数は呼ばない）
@@ -802,6 +798,10 @@ export class Game {
     // 陣地へ足す英雄の値（求めるのは `heroes.js` の `campHeroesOf`。ここは入れるだけ）
     const camp = campHeroesOf(appeared.troops, kept.heroes, kept.vanished?.heroes ?? null);
     if (!toEnemy) {
+      // 記録は補正の後（数える区切りを選ぶのは battleRecord.js。石像で兵が全員消えた区切りは数えない）
+      const counted = countedSegmentsOf(segments, kept.vanished);
+      this.battleRecord = recordRelease(this.battleRecord, counted);
+      this.stats = addRelease(this.stats, counted);
       for (const gauge of Object.keys(kept.gains)) {
         this.gauges[gauge] = (this.gauges[gauge] ?? 0) + kept.gains[gauge] + (kept.draw.extra[gauge] ?? 0);
       }

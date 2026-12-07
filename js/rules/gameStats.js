@@ -23,7 +23,7 @@ import { longestSegmentOf } from './battleRecord.js';
  * @property {Object<string, ScoreItemTotal>} items 点の項目の識別子 → 合計点と取った回数（`config.scoreItems` の全項目）
  * @property {Array<{ typeId: string, stageNumber: number }>} defeated 倒した敵の並び（倒した順）
  * @property {number} maxHit 最大の一撃（1回の攻防で敵に向かった自軍の攻撃の量から敵の防御で相殺された量を引いたもの）
- * @property {number} longestCombo 一番長いコンボ（放った区切りの枚数の最大。ゲーム全体）
+ * @property {number} longestCombo 一番長いコンボ（記録に数える区切り（`countedSegmentsOf` で選んだ並び。石像で兵が全員消えた区切りを除く）の枚数の最大。ゲーム全体）
  */
 
 /**
@@ -74,7 +74,7 @@ export function tallyBattle(stats, events, attack) {
 /**
  * 放ったときの区切りを足した新しい記録を返す（引数は書き換えない）。
  * @param {GameStats} stats 足す前の記録
- * @param {ReadonlyArray<{count: number}>} segments 放った区切りの並び
+ * @param {ReadonlyArray<{count: number}>} segments 記録に数える区切りの並び（`countedSegmentsOf` で選んだ並び。石像で兵が全員消えた区切りを除く）
  * @returns {GameStats} `longestCombo` を更新した新しい記録
  */
 export function addRelease(stats, segments) {

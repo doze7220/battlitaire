@@ -1,5 +1,5 @@
 /**
- * 責務: 今の敵との戦闘の記録（使ったターン数・城が被害を受けたか・放った一番長い区切りの枚数）の生成・足し・形の確かめ（純粋）。
+ * 責務: 今の敵との戦闘の記録（使ったターン数・城が被害を受けたか・放った一番長い区切りの枚数）の生成・足し・形の確かめ、記録に数える区切りの選び方（純粋）。
  * 点の項目の判定そのものは持たない（`score.js` の計算の表が読む戦闘の事実だけを持つ）。
  */
 
@@ -14,7 +14,7 @@ const CASTLE_DAMAGE_EVENTS = new Set(['castleDamage', 'siegeFire']);
  * @typedef {Object} BattleRecord
  * @property {number} turns 使ったターン数（攻防を解決した回数）。
  * @property {boolean} castleDamaged 城が1度でも被害を受けたか（一度 true になったら戻らない）。
- * @property {number} longestRun その戦闘で放った一番長い区切りの枚数。
+ * @property {number} longestRun その戦闘で放った一番長い区切りの枚数（記録に数える区切り（`countedSegmentsOf` で選んだ並び）だけで求める）。
  */
 
 /**
@@ -37,9 +37,22 @@ export function longestSegmentOf(segments) {
 }
 
 /**
- * 放ったときの区切りを記録に足す（引数は書き換えない）。
+ * 記録に数える区切りを選ぶ（記録に数える区切りを決めるのはここだけ。引数は書き換えない）。
+ * 石像のせいで兵が全員消えた区切り（消えた人数（精鋭を含む）が放った人数 `amount` 以上）を除く。1人でも残れば数える。
+ * `vanished` が `null`（石像がない・消える数が 0）なら `segments` をそのまま返す。4スートそろいは区切りに入らない。
+ * @param {ReadonlyArray<{count: number, amount: number}>} segments 放った区切りの並び
+ * @param {import('./enemyStone.js').VanishedTroops|null} vanished 石像で消えた兵（なければ `null`）
+ * @returns {ReadonlyArray<{count: number, amount: number}>} 記録に数える区切りの並び
+ */
+export function countedSegmentsOf(segments, vanished) {
+  if (vanished === null) return segments;
+  return segments.filter((segment, i) => (vanished.segments[i]?.people ?? 0) < segment.amount);
+}
+
+/**
+ * 放ったときの区切りを記録に足す（引数は書き換えない。計算は渡された並びの最大だけ）。
  * @param {BattleRecord} record 今の記録
- * @param {ReadonlyArray<{count: number}>} segments 放った区切りの並び
+ * @param {ReadonlyArray<{count: number}>} segments 記録に数える区切りの並び（`countedSegmentsOf` で選んだ並び）
  * @returns {BattleRecord} `longestRun` を更新した新しい記録
  */
 export function recordRelease(record, segments) {
