@@ -4,7 +4,7 @@
  */
 import { Engine } from 'oz';
 import { addRuleSliders } from './debugRuleSliders.js';
-import { recordedHeroRows, setRecordedHeroUnlocked, setRecordedHeroLevel, unlockAllRecordedHeroes } from './heroStore.js';
+import { recordedHeroRows, recordedHeroRaises, setRecordedHeroUnlocked, setRecordedHeroLevel, unlockAllRecordedHeroes } from './heroStore.js';
 import { createDebugLayout, DEBUG_FPS_POSITION } from '../view/debugLayout.js';
 import { heroLevelText } from '../view/heroText.js';
 import { DEBUG_TEXT, debugHeroRowText, jokerDeckText, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText } from '../view/debugText.js';
@@ -284,7 +284,7 @@ function buildDebugTab(debug, tab, close) {
     ...layout.upgradeButtons.actBuff,
     label: DEBUG_TEXT.actBuffOffer,
     onPress: () => {
-      if (debug.openActBuff()) close();
+      if (debug.openActBuff(recordedHeroRaises())) close();
     },
   });
   debug.upgradeIds().forEach((id, i) => {

@@ -1,9 +1,10 @@
 /**
  * 責務: 3択の画面のシーン。時計を進め、入りきった後の1タップで札を選び、反応が終わったらルール層の選ぶ操作を呼んで外れること。
- * 次のステージへ進んだときは、その最初のターンの始まりを中断データとして保存する（デバッグでは保存されない）。ゲームの状態は選ぶ操作でしか変えない。
+ * 英雄の枠を選んだときは英雄の記録に残し（heroStore.js）、次のステージへ進んだときは最初のターンの始まりを中断データとして保存する（デバッグでは保存されない）。ゲームの状態は選ぶ操作でしか変えない。
  */
 import { Engine, Scene } from 'oz';
 import { saveSuspend } from './suspendStore.js';
+import { raiseRecordedHero } from './heroStore.js';
 import { UpgradeChoiceShow } from '../anim/upgradeChoiceShow.js';
 import { createUpgradeChoiceLayout, upgradeChoiceHitTest } from '../view/upgradeChoiceLayout.js';
 import { drawUpgradeChoice, upgradeChoiceModel } from '../view/upgradeChoiceView.js';
@@ -37,11 +38,12 @@ export class UpgradeChoiceScene extends Scene {
   }
 
   /**
-   * 配置と動きを作る（候補の数は game.upgradeOffer から。画面の大きさは盤面の配置の screen から）。
+   * 配置と動きを作る（札の数は game.offerCards() の修理以外の数で、画面のモデルが並べる数と同じ。修理の札の有無は game.offersRepair()。画面の大きさは盤面の配置の screen から）。
    * @returns {void}
    */
   init() {
-    const count = this.game.upgradeOffer.choices.length;
+    const cards = this.game.offerCards();
+    const count = cards.filter((card) => card !== 'repair').length;
     const repair = this.game.offersRepair();
     this.choiceLayout = createUpgradeChoiceLayout(this.layout.screen, count, repair);
     this.show = new UpgradeChoiceShow(count + (repair ? 1 : 0));
@@ -60,14 +62,16 @@ export class UpgradeChoiceScene extends Scene {
 
   /**
    * 選んだ札でルール層の選ぶ操作を呼び、次のステージへ進んだら中断データを保存して、このシーンを外す（1回だけ）。
-   * 札の番号が候補の数なら修理（修理の札がなければその番号の札はない）。
+   * 札の番号と選ぶ値の対応は `game.offerCards()` の並び（ここで数え直さない）。
+   * 英雄の記録に書くのは、選ぶ操作が確定したこの1回だけ（結果の `heroCard` の英雄を `raiseRecordedHero`。中断データの保存より前。その回のジョーカーは変えない）。
    * @returns {void}
    */
   finish() {
     this.finished = true;
     const index = this.show.chosenIndex();
-    const choice = index === this.game.upgradeOffer.choices.length ? 'repair' : index;
+    const choice = this.game.offerCards()[index];
     const result = this.game.chooseUpgrade(choice);
+    if (result !== null && result.heroCard) raiseRecordedHero(result.heroCard.id);
     if (result !== null && result.nextPhase !== null) saveSuspend(this.game);
     Engine.popScene();
   }

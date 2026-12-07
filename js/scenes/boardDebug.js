@@ -444,10 +444,11 @@ export class BoardDebug {
 
   /**
    * ACT バフを出す。
+   * @param {Object<string, import('../rules/heroRecord.js').HeroRaise|null>} heroRaises 英雄ごとの、選んだら記録がどう変わるかの写し（そのまま渡す）
    * @returns {boolean} 3択の段階（ACT バフ）にしたら true（窓を閉じる合図）
    */
-  openActBuff() {
-    return openActBuff(this.game);
+  openActBuff(heroRaises) {
+    return openActBuff(this.game, heroRaises);
   }
 
   /**

@@ -6,6 +6,7 @@
 import { Engine, Scene } from 'oz';
 import { saveSuspend, clearSuspend } from './suspendStore.js';
 import { recordBestScores } from './bestStore.js';
+import { recordedHeroRaises } from './heroStore.js';
 import { playBattleCueSe, playOutcomeSe } from './soundCues.js';
 import { stopBgmOnKnockout } from './bgmCues.js';
 import { battleSpeedRate } from './settingsStore.js';
@@ -129,11 +130,12 @@ export class BattleShowScene extends Scene {
   /**
    * 敵を倒した後のタップの道。3択を始め（候補を決める）、3択の段階を中断データとして保存してから、この演出のシーンを外して3択の画面を積む（同じ入力の中で続けて呼ぶ。BGM は止まったまま）。
    * ボスの後は通常の3択の代わりに ACT バフになる（どちらかはルール層の `beginUpgradeChoice` が決め、ここでは数え直さない）。
+   * 英雄の枠に出る英雄は3択を始める時点の英雄の記録で決まる（写し `recordedHeroRaises()` を渡すだけで、ここでは数え直さない）。
    * 3択を始められなければ何もしない。
    * @returns {void}
    */
   goToUpgradeChoice() {
-    if (this.game.beginUpgradeChoice() === null) return;
+    if (this.game.beginUpgradeChoice(recordedHeroRaises()) === null) return;
     saveSuspend(this.game);
     Engine.popScene();
     Engine.pushScene(this.createUpgradeChoice());
