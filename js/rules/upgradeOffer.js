@@ -1,7 +1,10 @@
 /**
- * 3択の候補の表（種類ごと）の引き方、敵を倒した後にどの表で出すか、修理の札を出すか、候補の抽選（枠 → 枠の中の強化 → 足りなければ埋める → 値。`after`・`requires` の条件つき）と、候補の形の確かめ（ルール層。渡された乱数だけを使う）。
+ * 3択の候補の表（種類ごと）の引き方、敵を倒した後にどの表で出すか、修理の札を出すか、候補の抽選（枠 → 枠の中の強化 → 足りなければ埋める → 値。`after`・`requires` の条件つき）と、英雄の枠（ボスの表の引き方・出すか・出す英雄）と札の並び、候補の形の確かめ（ルール層。渡された乱数だけを使う）。
  */
 
+import { enemySpecOf } from './enemyTypes.js';
+import { heroSpecOf } from './heroes.js';
+import { HERO_RAISE_STEPS } from './heroRecord.js';
 import { effectOf } from './upgradeEffects.js';
 import { upgradeIds, upgradeSpecOf, upgradeTakenOf, isUpgradeCapped } from './upgrades.js';
 
@@ -13,10 +16,20 @@ import { upgradeIds, upgradeSpecOf, upgradeTakenOf, isUpgradeCapped } from './up
  */
 
 /**
+ * 英雄の枠の札（`HeroRaise` に英雄の識別子を足した形）。
+ * @typedef {Object} HeroCard
+ * @property {string} id 英雄の識別子（設定 `heroes` のキー）。
+ * @property {'unlock'|'level'} raise 解放か、レベル上げか。
+ * @property {number} level 今のレベル。
+ * @property {number} nextLevel 上げた後のレベル。
+ */
+
+/**
  * 3択の候補の一式。
  * @typedef {Object} UpgradeOffer
  * @property {string} kind 表の種類（設定 `upgradeOffers` のキー。`'normal'`＝通常の3択、`'actBuff'`＝ACT バフ）。画面はこれを読んで見出し・色を引く。
- * @property {UpgradeChoice[]} choices 候補（同じ強化は2つ出ない）。
+ * @property {HeroCard|null} heroCard 英雄の枠の札（一番上。出さないときは null）。
+ * @property {UpgradeChoice[]} choices 強化の候補（同じ強化は2つ出ない。英雄の枠があれば `choiceCount − 1` 個まで）。
  * @property {'stage'|'planning'} next 選んだ後の行き先（'stage'＝次のステージ、'planning'＝今の段取りへ戻る）。敵を倒した後は 'stage'、DEBUG の「3択を出す」は 'planning'。
  */
 
@@ -45,13 +58,79 @@ export function offerSpecOf(config, kind) {
 }
 
 /**
- * 城の修理の札を出すかを答える。出すかを決めるのはここだけ。表の `repair` が真なら出す。候補が0のときは、選べる札がない場面を作らないため、表によらず出す（画面・シーンの道を変えずに済む）。
+ * 城の修理の札を出すかを答える。出すかを決めるのはここだけ。表の `repair` が真なら出す。強化も英雄の枠もないときは、選べる札がない場面を作らないため、表によらず出す（画面・シーンの道を変えずに済む）。
  * @param {{ upgradeOffers: Object<string, import('./config.js').UpgradeOfferSpec> }} config ルールの設定
  * @param {UpgradeOffer} offer 3択の候補の一式
  * @returns {boolean} 修理の札を出すなら true
  */
 export function offerHasRepair(config, offer) {
-  return offer.choices.length === 0 || offerSpecOf(config, offer.kind).repair;
+  return (offer.choices.length === 0 && !offer.heroCard) || offerSpecOf(config, offer.kind).repair;
+}
+
+/**
+ * ボスの英雄の表（ACT バフの英雄の枠に出る英雄の識別子の並び）を引く。ボスの英雄の表を引くのはここだけ。ACT の番号・ボスの識別子で分岐しない。
+ * 今のステージの ACT の行の `boss` → 敵の行の `offerHeroes`（書かないボスは空）。
+ * @param {{ acts: ReadonlyArray<{boss: string}>, enemies: Object }} config ルールの設定
+ * @param {import('./actPlace.js').ActPlace} place 今のステージの ACT の中の位置
+ * @returns {ReadonlyArray<string>} 英雄の識別子の並び
+ */
+export function offerHeroIdsOf(config, place) {
+  return enemySpecOf(config, config.acts[place.actIndex].boss).offerHeroes ?? [];
+}
+
+/**
+ * 英雄の枠の札を引く。英雄の枠を出すか・出す英雄を選ぶのはここだけ。
+ * 表の行の `heroSlot` が偽なら null。ボスの表の識別子を `heroSpecOf` に通し（表にない識別子は Error）、`heroRaises` に上げる中身がある（null でない）英雄だけを候補にする。上限の英雄（`heroRaises` が null・ない）は候補にしない。
+ * 候補は等しい確率（解放済みか未解放かで重みを変えない）で1人選ぶ。候補がない・表が英雄の枠を出さないときは乱数を呼ばない（候補があれば1回）。
+ * @param {{ acts: ReadonlyArray<{boss: string}>, enemies: Object, heroes: Object, upgradeOffers: Object<string, import('./config.js').UpgradeOfferSpec> }} config ルールの設定
+ * @param {string} kind 表の種類
+ * @param {import('./actPlace.js').ActPlace} place 今のステージの ACT の中の位置
+ * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} heroRaises 英雄ごとの、選んだら記録がどう変わるか
+ * @param {() => number} random 0以上1未満を返す乱数の関数
+ * @returns {HeroCard|null} 英雄の枠の札（出さないときは null）
+ * @throws {Error} ボスの表に `heroes` にない識別子があるとき（英雄の枠を引くとき）
+ */
+export function drawHeroCard(config, kind, place, heroRaises, random) {
+  if (!offerSpecOf(config, kind).heroSlot) return null;
+  const ids = offerHeroIdsOf(config, place);
+  for (const id of ids) heroSpecOf(config, id);
+  const pool = ids.filter((id) => (heroRaises[id] ?? null) !== null);
+  if (pool.length === 0) return null;
+  const id = pool[pickWeighted(pool.map(() => 1), random)];
+  return { id, ...heroRaises[id] };
+}
+
+/**
+ * 3択の候補の一式を引く。乱数の順は 英雄の枠 → 強化。英雄の枠があれば強化は `choiceCount − 1` 個。
+ * @param {{ upgrades: Object, upgradeOffers: Object<string, import('./config.js').UpgradeOfferSpec>, acts: ReadonlyArray<{boss: string}>, enemies: Object, heroes: Object }} config ルールの設定
+ * @param {string} kind 表の種類
+ * @param {'stage'|'planning'} next 選んだ後の行き先
+ * @param {import('./actPlace.js').ActPlace} place 今のステージの ACT の中の位置
+ * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
+ * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} heroRaises 英雄ごとの、選んだら記録がどう変わるか
+ * @param {() => number} random 0以上1未満を返す乱数の関数
+ * @returns {UpgradeOffer} 候補の一式
+ */
+export function drawUpgradeOffer(config, kind, next, place, state, heroRaises, random) {
+  const heroCard = drawHeroCard(config, kind, place, heroRaises, random);
+  const count = offerSpecOf(config, kind).choiceCount - (heroCard ? 1 : 0);
+  return { kind, heroCard, choices: drawUpgradeChoices(config, kind, state, random, count), next };
+}
+
+/**
+ * 札の並び（上から）を決める。札の並びを決めるのはここだけ（画面・シーンは数え直さない）。
+ * 英雄の枠があれば `'hero'`、続いて強化の番号 0〜、修理の札を出すなら最後に `'repair'`。値は `Game.chooseUpgrade` にそのまま渡す値。
+ * @param {{ upgradeOffers: Object<string, import('./config.js').UpgradeOfferSpec> }} config ルールの設定
+ * @param {UpgradeOffer} offer 3択の候補の一式
+ * @returns {Array<'hero'|number|'repair'>} 札の並び
+ */
+export function offerCardsOf(config, offer) {
+  /** @type {Array<'hero'|number|'repair'>} */
+  const cards = [];
+  if (offer.heroCard) cards.push('hero');
+  offer.choices.forEach((_, i) => cards.push(i));
+  if (offerHasRepair(config, offer)) cards.push('repair');
+  return cards;
 }
 
 /**
@@ -76,15 +155,17 @@ export function pickWeighted(weights, random) {
  * 強化の種類は設定 `upgrades` の `slot` で枠に属し、枠の重みと候補の数は表の種類 `kind` の行（`offerSpecOf` で引く `slots`・`choiceCount`。表の種類で分岐する if は書かない）。出せる強化のある枠（重み 0 でない）から、重みで枠を重ならないように最大 `choiceCount` 個選び（`pickWeighted`）、それぞれの枠の中から重みで強化を1つ選ぶ。
  * 枠が `choiceCount` 個に満たないときは、
  * 候補の枠（重みが 0 より大きく出せる強化がある枠）に属する、まだ選ばれていない出せる強化から重みで埋める（枠は選び直さない。重み 0 の枠の強化は出ない）。出せる強化が足りなければ候補は少なくなる（なければ空）。
- * 値（`roll`）には取った記録も渡す。
+ * 値（`roll`）には取った記録も渡す。`count`（引く強化の数）を省くと表の `choiceCount`（英雄の枠があるときは呼ぶ側が `choiceCount − 1` を渡す）。
  * @param {{ upgrades: Object, upgradeOffers: Object<string, import('./config.js').UpgradeOfferSpec> }} config ルールの設定
  * @param {string} kind 表の種類（設定 `upgradeOffers` のキー）
  * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
  * @param {() => number} random 0以上1未満を返す乱数の関数
- * @returns {UpgradeChoice[]} 候補（0〜その表の `choiceCount` 個。同じ強化は重ならない）
+ * @param {number} [count] 引く強化の数（省くと表の `choiceCount`）
+ * @returns {UpgradeChoice[]} 候補（0〜`count` 個。同じ強化は重ならない）
  */
-export function drawUpgradeChoices(config, kind, state, random) {
-  const { slots: slotWeights, choiceCount: n } = offerSpecOf(config, kind);
+export function drawUpgradeChoices(config, kind, state, random, count) {
+  const { slots: slotWeights, choiceCount } = offerSpecOf(config, kind);
+  const n = count ?? choiceCount;
   const offerable = upgradeIds(config).filter((id) => {
     const spec = upgradeSpecOf(config, id);
     if (spec.weight <= 0 || !effectOf(spec).canOffer(spec, upgradeTakenOf(state, id))) return false;
@@ -122,17 +203,34 @@ export function drawUpgradeChoices(config, kind, state, random) {
 }
 
 /**
- * 値が3択の候補の一式の形か確かめる（例外を投げない）。
+ * 値が英雄の枠の札の形か確かめる（例外を投げない）。識別子が `config.heroes` にある・`raise` が `HERO_RAISE_STEPS` のキー・`level` が 1〜`maxLevel` の整数・`nextLevel === level + HERO_RAISE_STEPS[raise]` かつ `maxLevel` 以下。
  * @param {unknown} value 確かめる値
- * @param {{ upgrades: Object, upgradeOffers: Object<string, import('./config.js').UpgradeOfferSpec> }} config ルールの設定
+ * @param {{ heroes: Object }} config ルールの設定
+ * @returns {boolean} 形が合えば true
+ */
+export function isHeroCard(value, config) {
+  if (typeof value !== 'object' || value === null) return false;
+  if (typeof value.id !== 'string' || !Object.hasOwn(config.heroes, value.id)) return false;
+  if (typeof value.raise !== 'string' || !Object.hasOwn(HERO_RAISE_STEPS, value.raise)) return false;
+  const max = config.heroes[value.id].maxLevel;
+  if (!Number.isInteger(value.level) || value.level < 1 || value.level > max) return false;
+  return value.nextLevel === value.level + HERO_RAISE_STEPS[value.raise] && value.nextLevel <= max;
+}
+
+/**
+ * 値が3択の候補の一式の形か確かめる（例外を投げない）。英雄の枠は null か `isHeroCard`（表の `heroSlot` が偽なのにあれば偽）。
+ * @param {unknown} value 確かめる値
+ * @param {{ upgrades: Object, heroes: Object, upgradeOffers: Object<string, import('./config.js').UpgradeOfferSpec> }} config ルールの設定
  * @returns {boolean} 形が合えば true
  */
 export function isUpgradeOffer(value, config) {
   if (typeof value !== 'object' || value === null) return false;
   if (typeof value.kind !== 'string' || !Object.hasOwn(config.upgradeOffers, value.kind)) return false;
   if (value.next !== 'stage' && value.next !== 'planning') return false;
+  const spec = config.upgradeOffers[value.kind];
+  if (value.heroCard !== null && (!spec.heroSlot || !isHeroCard(value.heroCard, config))) return false;
   const choices = value.choices;
-  if (!Array.isArray(choices) || choices.length > config.upgradeOffers[value.kind].choiceCount) return false;
+  if (!Array.isArray(choices) || choices.length > spec.choiceCount - (value.heroCard ? 1 : 0)) return false;
   const seen = new Set();
   for (const c of choices) {
     if (typeof c !== 'object' || c === null) return false;
