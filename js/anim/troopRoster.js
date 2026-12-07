@@ -1,5 +1,5 @@
 /**
- * 兵1体ずつの名簿を作り（自動兵士・精鋭・英雄の印を付けることを含む）、段ごとに兵へ脚と終わり方を割り当てる
+ * 兵1体ずつの名簿を作り（自動兵士・精鋭・英雄の印を付けること、城の弓兵の兵を足すことを含む）、段ごとに兵へ脚と終わり方を割り当てる
  * （出す・置く・行進・当たる（敵の HP を減らす当たりの記録・当たって残る剣を含む）・相打ち・前からポイントを使って落とす・城へ入る・右へ帰す・家へ跳ばす（後ろの精鋭を含む）・段取りの間の名簿から消す・精鋭の印を消す・石像の分の家の下駄を持つ・自軍の家の位置を引く）。
  * 前から遅らせる式と、兵ごとのずれ（troopJitter.js）の足し方はここだけに置く。乱数は使わない。
  */
@@ -179,8 +179,9 @@ function spreadOf(n, staggerMs, maxMs) {
 }
 
 /**
- * 種類の前からの並びを並べ替える（自軍は「ふつうの兵 → 精鋭 → 英雄」の順で、それぞれ家の x の大きい順、敵の側は小さい順、同じなら番号順）。
+ * 種類の前からの並びを並べ替える（自軍は「ふつうの兵 → 精鋭 → 英雄 → 城の弓兵の兵」の順で、それぞれ家の x の大きい順、敵の側は小さい順、同じなら番号順）。
  * 使われるのは前からなので、精鋭はふつうの兵が全員使われた後になり、英雄は最後に使われる（倒れる。ルール層の `campElitePointsOf`・`keepRelease` と同じ順）。
+ * 城の弓兵の兵（`archer`）は英雄よりさらに後ろで、矢は剣の兵（英雄を含む）の後に当たる。
  * @param {import('./troopMotion.js').TroopUnit[]} list 並べ替える並び（その場で並べ替える）
  * @param {string} kind 種類
  * @returns {void}
@@ -188,7 +189,7 @@ function spreadOf(n, staggerMs, maxMs) {
 function sortRanked(list, kind) {
   const own = OWN_KINDS.includes(kind);
   const sign = own ? -1 : 1;
-  const rankOf = (u) => (u.hero !== null ? 2 : u.elite ? 1 : 0);
+  const rankOf = (u) => (u.archer ? 3 : u.hero !== null ? 2 : u.elite ? 1 : 0);
   list.sort((a, b) => (own ? rankOf(a) - rankOf(b) : 0) || sign * (a.homeX - b.homeX) || a.index - b.index);
 }
 
@@ -311,6 +312,32 @@ export function markEliteTroops(roster, kind, elites) {
     }
   }
   sortRanked(list, kind);
+}
+
+/**
+ * 城の弓兵の兵を、種類 `attack` の名簿に1体足す（精鋭・英雄の印と英雄の大きさを持ち、ポイントは弓兵の剣。`archer` の印を持つ）。
+ * 家は `home`（`layout.archerHome`。陣地の家ではなく、下駄 `homeBase` も足さない）。番号は `attack` の今いる兵の続き。
+ * 英雄の印を持つので、前からの並びでは英雄と同じく後ろに回り、さらに `archer` の印で英雄より後ろ（最後に使われる）になる。矢は剣の兵（英雄を含む）の後に当たる。
+ * 人数の表示の元（`rosterPointDrops`・`rosterEndTimes`）には数えない。石化・魅了（小）・亡者の兵の選びからも除く（`petrifyTroops`・`buildBeguileTrack`・`watchRaise`）。
+ * @param {TroopRoster} roster 名簿（その場で書き換える）
+ * @param {{x: number, y: number}} home 弓兵の家の足元の位置（`layout.archerHome`）
+ * @param {string} heroId 英雄の識別子（絵と強さの数字に使う）
+ * @param {number} power 弓兵の剣（ポイント。強さの数字）
+ * @param {number} t 現れる時刻（ms。すぐ現れる）
+ * @returns {void}
+ */
+export function spawnArcher(roster, home, heroId, power, t) {
+  const list = roster.ranked.attack || (roster.ranked.attack = []);
+  const unit = createTroopUnit('attack', list.length, home.x, home.y, t, 0);
+  unit.size = roster.layout.heroSize;
+  unit.elite = true;
+  unit.points = power;
+  unit.hero = heroId;
+  unit.heroPower = power;
+  unit.archer = true;
+  roster.units.push(unit);
+  list.push(unit);
+  sortRanked(list, 'attack');
 }
 
 /**
@@ -868,6 +895,7 @@ export function rosterEndTime(roster) {
  * 当たって残りのポイントを使い切り、後で城へ帰った兵（`end.points` が 0 以下。ほかの終わり方の兵は 1 以上）は、
  * 終わり方の時刻の代わりに、ポイントを使い切った当たり（最後の `woundHits`）の時刻を返す（人数がその当たりの時刻に減る）。
  * 上振れ「ポイント − 人数」が当たりの間に下がらないため。
+ * 城の弓兵の兵（`archer`）は数えない（人数の表示は剣のゲージの兵のまま）。
  * @param {TroopRoster} roster 名簿
  * @param {string} kind 種類
  * @returns {number[]} 時刻（ms）の昇順
@@ -876,7 +904,7 @@ export function rosterEndTimes(roster, kind) {
   const list = roster.ranked[kind] || [];
   const times = [];
   for (const unit of list) {
-    if (unit.end === null) continue;
+    if (unit.archer || unit.end === null) continue;
     const hits = unit.woundHits;
     times.push(unit.end.points <= 0 && hits.length > 0 ? hits[hits.length - 1].time : unit.end.time);
   }
@@ -885,6 +913,7 @@ export function rosterEndTimes(roster, kind) {
 
 /**
  * ある種類の兵のポイントが減る時刻と量の並び（傷ついた当たりの `woundHits` の `points` と、終わり方の `end.points`）。人数の表示値の元。
+ * 城の弓兵の兵（`archer`）は数えない（人数の表示は剣のゲージの兵のまま）。
  * @param {TroopRoster} roster 名簿
  * @param {string} kind 種類
  * @returns {Array<{time: number, points: number}>} 時刻（ms）の昇順
@@ -893,6 +922,7 @@ export function rosterPointDrops(roster, kind) {
   const list = roster.ranked[kind] || [];
   const drops = [];
   for (const unit of list) {
+    if (unit.archer) continue;
     for (const hit of unit.woundHits) drops.push({ time: hit.time, points: hit.points });
     if (unit.end !== null) drops.push({ time: unit.end.time, points: unit.end.points });
   }
@@ -902,6 +932,7 @@ export function rosterPointDrops(roster, kind) {
 /**
  * まだ終わっていない kind の兵のうち、家の x が一番前の兵（自軍は家の x の最大、敵の側は最小。同じなら番号の小さい方）の、いまいる x を返す。
  * 精鋭は前からの並びで後ろへ回るので、並びの先頭ではなく家の位置で決める。
+ * 城の弓兵の兵（`archer`）は数えない（陣地の兵ではないため）。
  * @param {TroopRoster} roster 名簿
  * @param {string} kind 種類
  * @returns {number|null} 一番前の兵の x（終わっていない兵がいなければ null）
@@ -910,6 +941,7 @@ export function frontTroopX(roster, kind) {
   const sign = OWN_KINDS.includes(kind) ? -1 : 1;
   let front = null;
   for (const unit of activeOf(roster, kind)) {
+    if (unit.archer) continue;
     if (front === null || sign * (unit.homeX - front.homeX) < 0 || (unit.homeX === front.homeX && unit.index < front.index)) {
       front = unit;
     }

@@ -74,6 +74,7 @@ export function turnStartHeld(gains, stoneView) {
  * 段の始め `t` から `petrifyDelayMs` に、生きた兵を「その場で消える」終わり方にし（人数の表示は終わり方のポイントで減る）、
  * 同じ家（兵の `homeX`・`homeY`）・同じ大きさに石像の兵を置いて `stoneAppearMs` で濃くする。石像の兵は、ふつうの兵（ポイント 1）→ 精鋭（ポイントの昇順）の順に置く（前から砕ける順）。
  * 石になる量は出来事 `petrify` の `amounts`（ゲージごとのポイント）で、ここでは決め直さない。名簿の生きた兵のポイントの合計が `amounts` と違えば Error にする（照合だけ）。
+ * 城の弓兵の兵（`archer`）は生きた兵に数えない（石にならず、終わり方も付けない。合計の照合にも入れない）。
  * 同じ名簿に2回呼ぶと石像が重なる（1回が前提）。DEBUG で石像がすでにあるときに視線が来ると、新しい石像は古い石像の後ろに並ぶ（生きた兵の家のまま）。
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿（その場で書き換える）
  * @param {{ attack: number, defense: number, heal: number }} amounts 出来事 `petrify` の `amounts`（石になるポイント）
@@ -84,7 +85,7 @@ export function turnStartHeld(gains, stoneView) {
 export function petrifyTroops(roster, amounts, t) {
   const at = t + BATTLE_ANIM.petrifyDelayMs;
   for (const gauge of OWN_KINDS) {
-    const living = (roster.ranked[gauge] ?? []).filter((unit) => unit.end === null);
+    const living = (roster.ranked[gauge] ?? []).filter((unit) => unit.end === null && !unit.archer);
     const total = living.reduce((sum, unit) => sum + unit.points, 0);
     if (total !== (amounts[gauge] ?? 0)) {
       throw new Error(`petrifyTroops: 生きた兵のポイント ${gauge}=${total} が石になる量 ${amounts[gauge] ?? 0} と違います`);

@@ -28,6 +28,7 @@ export const RAISE_VICTIMS = Object.freeze({
 
 /**
  * 段の組み立ての前に呼び、段が亡者に変わる兵を持つなら、その種類のまだ終わり方の決まっていない兵の並びを写す（名簿は変えない）。
+ * 城の弓兵の兵（`archer`）は写さない（弓兵は亡者にならない）。
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @returns {RaiseWatch|null} 写し（段の `raised` が 1 以上で、段の種類が `RAISE_VICTIMS` にあるときだけ。なければ null）
@@ -37,7 +38,7 @@ export function watchRaise(roster, step) {
   if (!Object.prototype.hasOwnProperty.call(RAISE_VICTIMS, step.type)) return null;
   const kind = RAISE_VICTIMS[step.type];
   const list = roster.ranked[kind] || [];
-  return { kind, open: list.filter((unit) => unit.end === null) };
+  return { kind, open: list.filter((unit) => unit.end === null && !unit.archer) };
 }
 
 /**
