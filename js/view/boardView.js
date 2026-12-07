@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面全体の描画の取りまとめ（背景・戦闘の段（段取りの間の兵と怒りマークを渡す）・人数の表示（石像の人数を含む）・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡す）・行動のゲージの帯とラベル・山札・捨て札・列・控え・放つボタンの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
+ * 責務: 盤面全体の描画の取りまとめ（背景・戦闘の段（段取りの間の兵と怒りマークを渡す）・人数の表示（石像の人数を含む）・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡し、金貨の「+N」の印も渡す）・行動のゲージの帯とラベル・山札・捨て札・列・控え・放つボタンの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
  * 札が燃える段は、渡された見た目の値で列・捨て札の枚数・明滅と札の上の炎・飛ぶ札を差し替える。印の列の染め・印・「混乱！」も描く。状態は読むだけで変えず、ルールの判定は行わない。
  */
 
@@ -77,7 +77,7 @@ function siegeValues(game, arrival) {
 }
 
 /**
- * 最上部のゲージに渡す値を作る（金貨は放つ演出の表示値。玉が着くまで増えない）。
+ * 最上部のゲージに渡す値を作る（金貨は放つ演出の表示値。玉が着くまで増えない。ターンの頭の金貨の「+N」の印 `release.coinIncome` もそのまま渡す）。
  * 兵器が落ちて現れる（`siegeArrival.js`）まで、兵器のゲージは出さない。
  * @param {import('../rules/Game.js').Game} game ゲームの状態（読み取り専用）
  * @param {import('../anim/releaseShow.js').ReleaseLook} release 放つ演出の見た目の値
@@ -95,6 +95,7 @@ function topGaugeValues(game, release, siege) {
     siege: siege !== null && isSiegeBodyShown(siege) ? { hp: siege.hp, maxHp: siege.maxHp } : null,
     coins: release.gaugeValues[conv.gauge] ?? game.gauges[conv.gauge] ?? 0,
     coinConversion: conv,
+    coinIncome: release.coinIncome,
   };
 }
 

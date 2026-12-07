@@ -1,5 +1,5 @@
 /**
- * 責務: 画面の最上部のゲージ（城と敵の HP・敵の名前とレベルと「激昂」・「TURN」の区画と戦闘ごとのターン番号・金貨・攻城兵器の HP ゲージ）を描く。
+ * 責務: 画面の最上部のゲージ（城と敵の HP・敵の名前とレベルと「激昂」・「TURN」の区画と戦闘ごとのターン番号・金貨とターンの頭の金貨の「+N」の印・攻城兵器の HP ゲージ）を描く。
  * 状態は変えず、値は呼ぶ側から受け取る。ルール層・anim は実行時に import しない。
  */
 
@@ -17,6 +17,7 @@ import { enemyLabelText, rageLabelText, siegeGaugeText } from './battleText.js';
  * @property {{ hp: number, maxHp: number }|null} [siege] 攻城兵器の HP（表示値）と最大 HP（兵器がなければ null か省く。あるときだけ敵の名前の行の下にゲージと文字を描く。ゲージの空の部分は敵の HP ゲージと同じ色で左端が根元、文字は右詰め）
  * @property {number} coins 金貨の表示値
  * @property {{ per: number, maxBonus: number }} coinConversion 金貨の換算（満タン = per。1 ブロック＝金貨 1 枚）
+ * @property {{ amount: number, alpha: number, rise: number }|null} [coinIncome] ターンの頭の金貨の「+N」の印（`amount` は足した量、`alpha` は濃さ、`rise` は浮いた高さ（px））。null か省くと描かない
  */
 
 /** @type {string} フェーズの見出しの文字。 */
@@ -84,6 +85,13 @@ const COIN_EMPTY_COLOR = 'rgba(0, 0, 0, 0.45)';
 const BADGE_COLOR = '#e02424';
 /** @type {string} 金貨のバッジの縁の色。 */
 const BADGE_EDGE_COLOR = '#5a0d0d';
+
+/** @type {string} 金貨の「+N」の印のフォント（試遊で決め直す）。 */
+const COIN_INCOME_FONT = 'bold 22px sans-serif';
+/** @type {number} 金貨の「+N」の印の縁取りの線の太さ。 */
+const COIN_INCOME_STROKE_WIDTH = 5;
+/** @type {number} 金貨の「+N」の印の中心と、金貨のゲージの根元のブロックの上端との間（px。試遊で決め直す）。 */
+const COIN_INCOME_GAP = 14;
 
 /**
  * 値を 0〜1 に収める。
@@ -232,6 +240,25 @@ function drawCoinGauge(ctx, topLayout, coins, conv) {
 }
 
 /**
+ * ターンの頭の金貨の「+N」の印を、金貨のゲージの根元のブロック（`coinBlocks[0]`。右端）の右上に描く。浮いた分 `rise` だけ上へ、`alpha` で薄くする。
+ * @param {CanvasRenderingContext2D} ctx 描画先
+ * @param {import('./layout.js').TopGaugeLayout} topLayout 最上部のゲージの配置
+ * @param {{ amount: number, alpha: number, rise: number }} mark 印の値
+ * @returns {void}
+ */
+function drawCoinIncomeMark(ctx, topLayout, mark) {
+  const root = topLayout.coinBlocks[0];
+  if (root === undefined) return;
+  ctx.save();
+  ctx.globalAlpha = clamp01(mark.alpha);
+  drawOutlinedText(
+    ctx, `+${mark.amount}`, root.x + root.w, root.y - COIN_INCOME_GAP - mark.rise, 'right', COIN_INCOME_FONT,
+    COIN_OVER_COLOR, COIN_INCOME_STROKE_WIDTH,
+  );
+  ctx.restore();
+}
+
+/**
  * 「TURN」の区画（角丸の塗りと枠）を描く。文字より先に呼ぶ。
  * 押せるボタンの見た目。
  * @param {CanvasRenderingContext2D} ctx 描画先
@@ -262,6 +289,7 @@ export function drawTopGauges(ctx, topLayout, values) {
   drawHpBar(ctx, topLayout.castleBar, hpRatio(values.castle.hp, values.castle.maxHp), true, CASTLE_COLOR);
   drawHpBar(ctx, topLayout.enemyBar, hpRatio(values.enemy.hp, values.enemy.maxHp), false, ENEMY_COLOR);
   drawCoinGauge(ctx, topLayout, values.coins, values.coinConversion);
+  if (values.coinIncome !== undefined && values.coinIncome !== null) drawCoinIncomeMark(ctx, topLayout, values.coinIncome);
   drawOutlinedText(ctx, String(values.castle.hp), topLayout.castleValue.x, topLayout.castleValue.y, 'left', HP_FONT);
   drawOutlinedText(ctx, String(values.enemy.hp), topLayout.enemyValue.x, topLayout.enemyValue.y, 'right', HP_FONT);
   drawOutlinedText(ctx, PHASE_LABEL, topLayout.phaseLabel.x, topLayout.phaseLabel.y, 'center', PHASE_LABEL_FONT);

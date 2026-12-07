@@ -1,5 +1,5 @@
 /**
- * 攻防の演出の設定（段・兵の動き・亡者が待つ場所へ歩く時間・弾かれて落ちる距離・燃える札・段取りの間・自動兵士と攻城兵器の現れ方・崩れ方・石像が解ける・消える兵の印・石像が現れる時間・視線で石になる・石の盾が砕ける時間・石の飛び方・敵の側の兵・打撃・ヒットマークの時間と大きさ、
+ * 攻防の演出の設定（段・兵の動き・亡者が待つ場所へ歩く時間・弾かれて落ちる距離・燃える札・段取りの間・自動兵士と攻城兵器の現れ方・崩れ方・石像が解ける・消える兵の印・ターンの頭の金貨の「+N」の印・石像が現れる時間・視線で石になる・石の盾が砕ける時間・石の飛び方・敵の側の兵・打撃・ヒットマークの時間と大きさ、
  * 兵ごとの動きのずれ・攻撃の兵が当たる間隔、攻防のエフェクトの値・呼吸の深さと速さ・敵の絵の呼吸の深さと速さ、首の落ちる・伸びる・生える・首ごとの数字の時間と量、魅了の待つ弾が散る時間、魅了（小）の文字と弾の時間）を1か所に凍結して持つ。これらの数値は、ほかのファイルに書かない。
  */
 
@@ -42,6 +42,8 @@
  * @property {number} stoneThawMs 石像が解けるとき、石像が消えて同じ家に生きた兵が濃くなって現れるまでの時間（ms）。試遊で決め直す。
  * @property {number} vanishMarkMs 放った兵が消えるときの灰色の「−N」の印が、浮いて消えるまでの時間（ms）。試遊で決め直す。
  * @property {number} vanishMarkRise 「−N」の印が浮き上がる高さ（px）。試遊で決め直す。
+ * @property {number} coinIncomeMarkMs ターンの頭の金貨の「+N」の印（商人など常駐の英雄が足した量）が、浮いて消えるまでの時間（ms）。試遊で決め直す。
+ * @property {number} coinIncomeMarkRise 金貨の「+N」の印が浮き上がる高さ（px）。試遊で決め直す。
  * @property {number} stoneAppearMs 視線で兵が石像になるとき、石像が濃くなって現れる時間（ms）。試遊で決め直す。
  * @property {number} petrifyDelayMs 視線の段の始めから、陣地の生きた兵が消えて石像が現れ始めるまでの間（ms）。試遊で決め直す。
  * @property {number} petrifyAfterMs 石像が現れ始めてから、視線の段が終わるまでの間（ms。`stoneAppearMs` 以上にする）。試遊で決め直す。
@@ -158,6 +160,8 @@ export const BATTLE_ANIM = Object.freeze({
   stoneThawMs: 400,
   vanishMarkMs: 600,
   vanishMarkRise: 28,
+  coinIncomeMarkMs: 900,
+  coinIncomeMarkRise: 24,
   stoneAppearMs: 300,
   petrifyDelayMs: 350,
   petrifyAfterMs: 600,

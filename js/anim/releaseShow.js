@@ -1,5 +1,5 @@
 /**
- * 放つ演出全体の管理（時計を進め、放つたびの玉の記録（4スートそろいの文字と玉を含む）と段取りの間の兵を持ち、連鎖のきっかけ・札を止めているか・動いているか・ゲージの表示値（精鋭の上振れを含む）・待っている兵の数（自動兵士の印・精鋭を含む）・描画用の見た目の値を答え、段取りの間の兵の数をその場で合わせ、自動兵士と解ける石像を陣地に現し、消える兵の「−N」の印を出す）。
+ * 放つ演出全体の管理（時計を進め、放つたびの玉の記録（4スートそろいの文字と玉を含む）と段取りの間の兵を持ち、連鎖のきっかけ・札を止めているか・動いているか・ゲージの表示値（精鋭の上振れを含む）・待っている兵の数（自動兵士の印・精鋭を含む）・描画用の見た目の値を答え、段取りの間の兵の数をその場で合わせ、自動兵士と解ける石像を陣地に現し、消える兵の「−N」の印と、ターンの頭の商人の金貨の「+N」の印を出す）。
  * 消える数・解ける兵はルール層の結果（`vanished`）・状態（`stoneTroops()`）を読むだけで数え直さない。描画せず、ゲームの状態に触れない。
  */
 
@@ -22,6 +22,7 @@ import { BATTLE_ANIM } from './battleAnimConfig.js';
  * @property {Object<string, number>} gaugeValues まだ数えていない分のあるゲージだけの表示値（人数 + 上振れ）
  * @property {Object<string, number>} extraValues まだ数えていない上振れのあるゲージだけの上振れの表示値
  * @property {{x: number, y: number, amount: number, alpha: number}[]} vanishes 消える兵の灰色の「−N」の印（`amount` は消えた人数。浮きながら薄くなる）
+ * @property {{amount: number, alpha: number, rise: number}|null} coinIncome ターンの頭に常駐の英雄が足した金貨の「+N」の印（`amount` は足した量、`rise` は浮いた高さ（px）。浮きながら薄くなる。なければ null）
  * @property {import('./campTroops.js').CampCounts} stoneCounts この時計でまだ終わっていない石像の数（ゲージごと。人数の表示の「石N」）
  * @property {boolean} castleOrbPending 城へ飛ぶ効き目の玉（`gauge` が `null`）がまだ城に着いていないか（守りの印を出す時点の判断に使う）
  */
@@ -53,6 +54,8 @@ export class ReleaseShow {
     this.camp = new CampTroops(troopLayout, stoneView);
     /** @type {{x: number, y: number, amount: number, at: number}[]} 消える兵の「−N」の印（出る位置・消えた人数・出る時刻） */
     this.vanishMarks = [];
+    /** @type {{amount: number, at: number}|null} ターンの頭の金貨の「+N」の印（足した量・出る時刻。なければ null。`endTime` を延ばさない） */
+    this.coinIncomeMark = null;
     /** @type {number} すべてが終わる時刻（ms） */
     this.endTime = 0;
     /** @type {number} 城へ飛ぶ効き目の玉が城に着く時刻（ms。なければ 0） */
@@ -186,6 +189,7 @@ export class ReleaseShow {
     this.counts = this.counts.filter((c) => gaugeCountEnd(c) > this.clock);
     this.extraCounts = this.extraCounts.filter((c) => gaugeCountEnd(c) > this.clock);
     this.vanishMarks = this.vanishMarks.filter((m) => m.at + BATTLE_ANIM.vanishMarkMs > this.clock);
+    if (this.coinIncomeMark !== null && this.coinIncomeMark.at + BATTLE_ANIM.coinIncomeMarkMs <= this.clock) this.coinIncomeMark = null;
   }
 
   /**
@@ -274,11 +278,13 @@ export class ReleaseShow {
    * 石像の値の状態が `'thawed'` なら、先に `camp.thaw`（石像が消え、同じ家に生きた兵が現れる）を呼び、
    * 人数の表示を解ける時間で 0 から数え上げる（ポイントは `stoneView.troops[g].points`、上振れは `extra`。精鋭の並びから求め直さない）。
    * その後に `landAuto` で自動兵士を現す（家の番号は解けた兵の続き）。石像がない・`'stone'` のときは `landAuto` と同じ。
+   * 金貨の量 `coinIncome`（常駐の英雄がターンの頭に足した金貨。`Game.heroIncome()` の金貨のゲージの量）が 1 以上なら、今の時計で金貨の「+N」の印の記録を持つ（`view` の `coinIncome`）。印は `isBusy`・`endTime` を延ばさない（操作を止めない）。
    * @param {Object<string, number>} gains 自動兵士の種類ごとの足す数（`Game.autoTroopGains()` の値）
    * @param {import('../rules/enemyStone.js').StoneView|null} [stoneView] 石像の値（`game.stoneTroops()`）
+   * @param {number} [coinIncome] ターンの頭に足した金貨の量（省くと 0。0 以下なら印を出さない）
    * @returns {void}
    */
-  startTurn(gains, stoneView = null) {
+  startTurn(gains, stoneView = null, coinIncome = 0) {
     if (stoneView !== null && stoneView.state === 'thawed') {
       const done = this.camp.thaw(stoneView, this.clock);
       for (const gauge of Object.keys(stoneView.troops)) {
@@ -292,6 +298,7 @@ export class ReleaseShow {
       this.endTime = Math.max(this.endTime, done);
     }
     this.landAuto(gains);
+    if (coinIncome > 0) this.coinIncomeMark = { amount: coinIncome, at: this.clock };
   }
 
   /**
@@ -346,9 +353,15 @@ export class ReleaseShow {
       if (u < 0 || u >= 1) continue;
       vanishes.push({ x: m.x, y: m.y - BATTLE_ANIM.vanishMarkRise * u, amount: m.amount, alpha: 1 - u });
     }
+    /** @type {{amount: number, alpha: number, rise: number}|null} */
+    let coinIncome = null;
+    if (this.coinIncomeMark !== null) {
+      const u = (this.clock - this.coinIncomeMark.at) / BATTLE_ANIM.coinIncomeMarkMs;
+      if (u >= 0 && u < 1) coinIncome = { amount: this.coinIncomeMark.amount, alpha: 1 - u, rise: BATTLE_ANIM.coinIncomeMarkRise * u };
+    }
     return {
       cards: out.cards, orbs: out.orbs, formulas: out.formulas, labels: out.labels, troops: this.camp.look(), gaugeValues, extraValues,
-      vanishes, stoneCounts: this.camp.stoneCounts(this.clock), castleOrbPending: this.clock < this.castleOrbAt,
+      vanishes, coinIncome, stoneCounts: this.camp.stoneCounts(this.clock), castleOrbPending: this.clock < this.castleOrbAt,
     };
   }
 }
