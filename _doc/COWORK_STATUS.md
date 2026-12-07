@@ -80,6 +80,8 @@
   * （注意・英雄の一覧）テストプレイは OK だったが、次は初期のまま: タイトルに「英雄」ボタンを足して4つのボタンを収めるため、ボタン全体の縦の位置を少し上げた（`js/view/layout.js` の `TITLE_BUTTON_RATIO` 0.58 → 0.56）／英雄の一覧の窓（`js/scenes/HeroListScene.js`・`js/view/heroListView.js`・`heroListLayout.js`）の行の高さ・絵の大きさ・選択中の枠・押したときの光り方・説明の文字の大きさ／DEBUG タブの英雄の段（ジョーカーの段の下。FPS 以降が下へずれた）。英雄の記録は `js/rules/heroRecord.js`（形の版 `HERO_RECORD_VERSION`）と `js/scenes/heroStore.js`。
   * （発注者の作業・仮の絵）聖女 `assets/sprites/unit_saint.js` と狂戦士 `assets/sprites/unit_berserker.js`（12-03。どちらも `unit_solder.js` の写し。今は英雄の一覧の絵だけに使う）は仮の絵。描き直して上書きする。
   * （注意・聖女と狂戦士）テストプレイは OK だったが、次は初期のまま: 聖女の守りのドーム（城を包む印。敵の攻撃は縁で止まる）の大きさ・止まる位置・当たりの光／聖女の修理では効果音が鳴らない（新しい効果音を足さない決まり）／守りのターンはヒュドラの首が伸びない／狂戦士では4スートそろいの分も剣の陣地へ行くが上乗せはしない（区切りでないため。直すなら `release.js` の `reshapeRelease`）・金貨の区切りも剣になる／上乗せの式の文字「18 +2 = 20 → 24」／魅了で敵につく束の聖女・狂戦士のジョーカーは玉にならず消える。修理の割合・上乗せの割合は `RULES.heroes` の初期値。
+  * （発注者の作業・仮の絵）商人 `assets/sprites/unit_merchant.js` とエルフ `assets/sprites/unit_elf.js`（12-04。どちらも `unit_solder.js` の写し。英雄の一覧の絵と、エルフは城の弓兵の絵に使う）は仮の絵。描き直して上書きする。
+  * （注意・商人とエルフ）テストプレイは OK だったが、次は初期のまま: 商人の「+N」の金貨の表示の位置・時間・色（`js/view/topGaugeView.js` の `COIN_INCOME_GAP` ほか、約 0.9 秒）／続きから再開したターンでも「+N」がもう一度出る／城の弓兵の位置（`js/looks/battleStageLooks.js` の `castle.archer`）／弓兵の矢は攻防の頭で決まり、その攻防でエルフが燃えても矢は飛ぶ／弓兵は剣の兵の一人として城の上から描き、前に出た兵の位置（`frontTroopX`）にも数える／石化の攻防でも矢の当たりが出る／英雄5人の一覧の窓と DEBUG タブの収まり／`js/rules/Game.js`（`releaseColumn`）・`js/rules/release.js`（`reshapeRelease`）・`js/rules/enemyStock.js` の説明文に、狂戦士の名前の例や矢を含む量を「剣」と呼ぶ書き方が残る。商人の金貨 +1〜+5、エルフの弓兵の剣 2〜6 は `RULES.heroes` の初期値。
 * **B. テストプレイ・操作感の確認待ち**
   * (なし)
 
