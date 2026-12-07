@@ -1,7 +1,10 @@
 /**
  * 責務: 盤面の選択の状態（山札・控え・束）と、タップに応じた選択の遷移・ルール層の操作の呼び出し、
- * 選択から表示用の値（BoardUi）を作ること。ルールの判定は書かず、game の問い合わせと操作を呼ぶだけ。選択中の山札・控えの枠・束など、画面の操作の途中の状態はルール層の状態に入れず、シーンが持つ。
+ * 選択から表示用の値（BoardUi。英雄の説明の窓を出すかとその中身を含む）を作ること。ルールの判定は書かず、game の問い合わせと操作（ジョーカーの見分け card.js の isJoker も）を呼ぶだけ。選択中の山札・控えの枠・束など、画面の操作の途中の状態はルール層の状態に入れず、シーンが持つ。
  */
+
+import { isJoker } from '../rules/card.js';
+import { heroGuideLines, heroNameLevelText } from '../view/heroText.js';
 
 /**
  * 盤面の選択の状態。選択なしは null。
@@ -120,6 +123,7 @@ function tapRelease(game, selection, column) {
 
 /**
  * 選択とルール層の問い合わせから、盤面の描画用の値を作る（状態は変えない）。
+ * 英雄の説明の窓の値（`heroTip`）は `heroTipFor` で作る。
  * @param {import('../rules/Game.js').Game} game ゲーム
  * @param {BoardSelection} selection 今の選択
  * @returns {import('../view/boardView.js').BoardUi} 描画用の値
@@ -146,5 +150,26 @@ export function boardUiFor(game, selection) {
     selectedHandSlot: hand,
     selectedRun: run !== null ? { column: run.column, from: run.from } : null,
     releasable: game.columns.map((_, c) => game.canRelease(c)),
+    heroTip: heroTipFor(game, selection),
+  };
+}
+
+/**
+ * 英雄の説明の窓の値を作る（窓を出すかの判定と窓に出す値を作るのはここだけ）。窓の状態は持たず、選択の状態とルール層の問い合わせから毎回求める。
+ * 出すのは、山札を選んでいて、その山札を選べて（段取りの間・行動が残る）、一番上の札がジョーカーのときだけ。控え・列の選択では出さない。
+ * レベルはその回のジョーカーのレベル（`game.hero`。英雄の記録ではない）。英雄の識別子で分岐しない。
+ * @param {import('../rules/Game.js').Game} game ゲーム
+ * @param {BoardSelection} selection 今の選択
+ * @returns {import('../view/heroTipView.js').HeroTip|null} 窓の値（出さないときは null）
+ */
+function heroTipFor(game, selection) {
+  if (selection === null || selection.kind !== 'deck') return null;
+  if (!game.canSelectDeck(selection.index)) return null;
+  const top = game.visibleCards(selection.index)[0];
+  if (top === undefined || !isJoker(top)) return null;
+  const spec = game.config.heroes[game.hero.id];
+  return {
+    title: heroNameLevelText(spec.name, game.hero.level, spec.maxLevel),
+    lines: heroGuideLines(game.hero.id),
   };
 }
