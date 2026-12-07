@@ -1,5 +1,5 @@
 /** 英雄の種類の表（`RULES.heroes`）を引くこと・型（発動の時点）の表 `HERO_TYPES` と効き目の表 `HERO_EFFECTS`・その回の英雄の状態と強さ・放った札から出る英雄と効き目（守り・付け替え）・守りの修理の量を求める。
- * 放った札の順の区切りと英雄・効き目の並び（演出の玉の順）・陣地の英雄の精鋭への足し方とポイントの引き方・形の確かめも持つ（純粋関数。ルール層。乱数は呼ばない）。
+ * 常駐の型の判定と常駐の量（ターンの頭に足す量・城の弓兵）・放った札の順の区切りと英雄・効き目の並び・陣地の英雄の精鋭への足し方とポイントの引き方・形の確かめも持つ（純粋関数。ルール層。乱数は呼ばない）。
  * 英雄の識別子で分岐しない（種類は表を引く）。import は `./card.js` の `isJoker` だけ。
  */
 
@@ -60,6 +60,20 @@ import { isJoker } from './card.js';
  */
 
 /**
+ * 城の弓兵（列に常駐する英雄。攻防で剣として攻撃する）。
+ * @typedef {Object} HeroArcher
+ * @property {string} heroId 英雄の識別子。
+ * @property {number} power 弓兵の剣の量。
+ */
+
+/**
+ * 常駐の口 `reside` が返す結果（常駐の型の英雄1体分）。
+ * @typedef {Object} HeroResidence
+ * @property {{gauge: string, amount: number}|null} income ターンの頭にゲージへ足す量（なければ `null`）。
+ * @property {HeroArcher|null} archer 城の弓兵（なければ `null`）。
+ */
+
+/**
  * 放った結果の兵を出さない効き目の玉。
  * @typedef {Object} HeroEffectRelease
  * @property {string} heroId 英雄の識別子。
@@ -111,23 +125,29 @@ export function guardRepairOf(guard, blocked, room) {
 }
 
 /**
- * 型（発動の時点）の表（型の識別子 → `{ hook }`）。`hook` はその型の英雄が効き目の表 `HERO_EFFECTS` で引く口の名前。
+ * 型（発動の時点）の表（型の識別子 → `{ hook, resides }`）。`hook` はその型の英雄が効き目の表 `HERO_EFFECTS` で引く口の名前。
+ * `resides` はその型の英雄が効く間ジョーカーがあるべき場所（`joker.js` の `jokerPlaceOf` が返す場所の名前 `'hand'`・`'column'`）で、`null` は放つ時点で効く型。
  * 型を足すときはここへ1行（`config.js` の先頭の「足すときに書き足す所（英雄の種類）」）と、使う効き目の行にその口。
  * 行き先 `after` は今は `'discard'` だけで、放ったジョーカーは `Game.releaseColumn` でほかの札と一緒に捨て札へ行く。
  * `release`: 放つと効く型。放った束のジョーカー1枚ごとに効き目の `release` の口を引く（束のほかの札の兵は変えない）。
  * `mix`: 束に混ぜて放つと効く型。同じく `mix` の口を引く（その束から出る兵を変える）。
- * @type {Readonly<Object<string, Readonly<{ hook: string }>>>}
+ * `hand`: 控えに常駐する型。控えにジョーカーがある間、効き目の `reside` の口を引く（放つ計算では効かない）。
+ * `column`: 列に常駐する型。列にジョーカーがある間、効き目の `reside` の口を引く（放つ計算では効かない）。
+ * @type {Readonly<Object<string, Readonly<{ hook: string, resides: string|null }>>>}
  */
 export const HERO_TYPES = Object.freeze({
-  release: Object.freeze({ hook: 'release' }),
-  mix: Object.freeze({ hook: 'mix' }),
+  release: Object.freeze({ hook: 'release', resides: null }),
+  mix: Object.freeze({ hook: 'mix', resides: null }),
+  hand: Object.freeze({ hook: 'reside', resides: 'hand' }),
+  column: Object.freeze({ hook: 'reside', resides: 'column' }),
 });
 
 /**
- * 効き目の表（効き目の識別子 → 口の名前 → `(spec, hero) => HeroEffectResult`）。
- * 効き目を足すときはここへ1行（口ごとに `HeroEffectResult` を返す。兵・守り・付け替えのほかの結果を返すときは `Game.releaseColumn`・攻防・演出の見直しが要る）。
+ * 効き目の表（効き目の識別子 → 口の名前 → `(spec, hero) => 結果`）。放つ型の口（`release`・`mix`）は `HeroEffectResult`、口 `reside` は `HeroResidence` を返す。
+ * 効き目を足すときはここへ1行（兵・守り・付け替え・金貨・弓兵のほかの結果を返すときは `Game.releaseColumn`・`Game` の常駐の問い合わせ・攻防・演出の見直しが要る）。
  * `troop`（口 `release`）: 兵が1体出る。`guard`（口 `release`）: そのターンの敵の攻撃を全て防ぐ（玉は城へ飛ぶ）。`berserk`（口 `mix`）: 束の兵を付け替えて上乗せする。
- * @type {Readonly<Object<string, Readonly<Object<string, (spec: Readonly<import('./config.js').HeroSpec>, hero: HeroState) => HeroEffectResult>>>>}
+ * `income`（口 `reside`）: 控えにある間、ターンの頭にゲージへ量を足す。`archer`（口 `reside`）: 列にある間、城の弓兵が攻防で剣として攻撃する。
+ * @type {Readonly<Object<string, Readonly<Object<string, (spec: Readonly<import('./config.js').HeroSpec>, hero: HeroState) => any>>>>}
  */
 export const HERO_EFFECTS = Object.freeze({
   troop: Object.freeze({
@@ -154,17 +174,40 @@ export const HERO_EFFECTS = Object.freeze({
       gauge: spec.unit,
     }),
   }),
+  income: Object.freeze({
+    reside: (spec, hero) => ({
+      income: { gauge: spec.gauge, amount: levelValueOf(spec.incomeAmounts, hero.level) },
+      archer: null,
+    }),
+  }),
+  archer: Object.freeze({
+    reside: (spec, hero) => ({
+      income: null,
+      archer: { heroId: hero.id, power: levelValueOf(spec.archerPowers, hero.level) },
+    }),
+  }),
 });
+
+/**
+ * 英雄の種類から型の行を引く（`spec.type` → `HERO_TYPES`）。
+ * @param {Readonly<import('./config.js').HeroSpec>} spec 英雄の種類の設定。
+ * @returns {Readonly<{ hook: string, resides: string|null }>} 型の行。
+ * @throws {Error} 表にない型のとき。
+ */
+function typeOf(spec) {
+  const type = Object.hasOwn(HERO_TYPES, spec.type) ? HERO_TYPES[spec.type] : undefined;
+  if (!type) throw new Error(`heroes: 知らない英雄の型 ${spec.type}`);
+  return type;
+}
 
 /**
  * 英雄の種類から効き目の口の関数を引く（`spec.type` → `HERO_TYPES` の `hook` → `HERO_EFFECTS[spec.effect][hook]`）。英雄の識別子では分岐しない。
  * @param {Readonly<import('./config.js').HeroSpec>} spec 英雄の種類の設定。
- * @returns {(spec: Readonly<import('./config.js').HeroSpec>, hero: HeroState) => HeroEffectResult} 効き目の口の関数。
+ * @returns {(spec: Readonly<import('./config.js').HeroSpec>, hero: HeroState) => any} 効き目の口の関数（放つ型は `HeroEffectResult`、常駐の型は `HeroResidence` を返す）。
  * @throws {Error} 表にない型・効き目のとき、効き目が型の口を持たないとき。
  */
 function effectHookOf(spec) {
-  const type = Object.hasOwn(HERO_TYPES, spec.type) ? HERO_TYPES[spec.type] : undefined;
-  if (!type) throw new Error(`heroes: 知らない英雄の型 ${spec.type}`);
+  const type = typeOf(spec);
   const effect = Object.hasOwn(HERO_EFFECTS, spec.effect) ? HERO_EFFECTS[spec.effect] : undefined;
   if (!effect) throw new Error(`heroes: 知らない英雄の効き目 ${spec.effect}`);
   const hook = Object.hasOwn(effect, type.hook) ? effect[type.hook] : undefined;
@@ -201,7 +244,49 @@ export function createHeroState(config, pick) {
 }
 
 /**
+ * 常駐の型の英雄の常駐の結果を求める。型の行の `resides` が `null`（放つ型）か `place` と違えば `null`、同じなら口 `reside` の結果。
+ * 常駐しているか（ジョーカーが型の場所にあるか）を決めるのはここだけ。英雄の識別子では分岐しない。
+ * @param {HeroState} hero その回の英雄の状態。
+ * @param {string|null} place ジョーカーの場所（`joker.js` の `jokerPlaceOf` の値）。
+ * @param {HeroConfig} config 設定。
+ * @returns {HeroResidence|null} 常駐の結果（常駐していなければ `null`）。
+ */
+function residenceOf(hero, place, config) {
+  const spec = heroSpecOf(config, hero.id);
+  const { resides } = typeOf(spec);
+  if (resides === null || resides !== place) return null;
+  return effectHookOf(spec)(spec, hero);
+}
+
+/**
+ * ターンの頭にゲージへ足す常駐の量を求める。金貨の量を求めるのはここだけ（`Game.heroIncome` が呼ぶ。画面・演出は読むだけ）。
+ * @param {HeroState} hero その回の英雄の状態。
+ * @param {string|null} place ジョーカーの場所（`joker.js` の `jokerPlaceOf` の値。`'deck'|'discard'|'column'|'hand'|null`）。
+ * @param {HeroConfig} config 設定。
+ * @returns {Object<string, number>} ゲージ → 足す量。常駐の量があり 1 以上のときだけ `{ [gauge]: amount }`、なければ `{}`。
+ */
+export function heroTurnGainsOf(hero, place, config) {
+  const income = residenceOf(hero, place, config)?.income;
+  if (!income || income.amount < 1) return {};
+  return { [income.gauge]: income.amount };
+}
+
+/**
+ * 城の弓兵を求める。弓兵の剣の量を求めるのはここだけ（`Game.castleArcher` が呼ぶ。攻防・画面・演出は読むだけ）。
+ * @param {HeroState} hero その回の英雄の状態。
+ * @param {string|null} place ジョーカーの場所（`joker.js` の `jokerPlaceOf` の値。`'deck'|'discard'|'column'|'hand'|null`）。
+ * @param {HeroConfig} config 設定。
+ * @returns {HeroArcher|null} 弓兵（常駐していて剣が 1 以上のときだけ。なければ `null`）。
+ */
+export function heroArcherOf(hero, place, config) {
+  const archer = residenceOf(hero, place, config)?.archer;
+  if (!archer || archer.power < 1) return null;
+  return archer;
+}
+
+/**
  * 放った札の中のジョーカー1枚ごとに、型の口で効き目を引いて出る英雄と効き目を求める。
+ * 常駐の型（型の行の `resides` が `null` でない）の英雄は、放っても何も出ない（兵も効き目の玉も出さず、出た回数も数えない）。
  * 強さは出る前の回数で決まる（1回目は回数 0）。何かが残ったジョーカーの数だけ `appearances` を足す。乱数は呼ばない。
  * 魅了（`toEnemy` が真）では守り・付け替えを捨てて兵だけを残す（聖女・狂戦士は何も起きない）。
  * @param {HeroState} hero その回の英雄の状態（書き換えない）。
@@ -213,6 +298,7 @@ export function createHeroState(config, pick) {
  */
 export function releaseHeroes(hero, cards, config, toEnemy = false) {
   const spec = heroSpecOf(config, hero.id);
+  if (typeOf(spec).resides !== null) return { troops: [], effects: [], guard: null, reshape: null, hero };
   const hook = effectHookOf(spec);
   /** @type {HeroRelease[]} */
   const troops = [];
