@@ -22,6 +22,8 @@ export const HERO_GUIDE_TEXTS = Object.freeze({
   newbie: Object.freeze(['剣の兵として出る。出るたびに強くなる', '（伸びの上限はレベルで決まる）。']),
   saint: Object.freeze(['放ったターン、敵の攻撃を全て防ぐ。', 'レベルが上がると、防いだ量の一部で城を修理する。']),
   berserker: Object.freeze(['混ぜた束の兵がすべて剣になる。', 'レベルが上がると、剣の量が増える。']),
+  merchant: Object.freeze(['控えに置いている間、毎ターン金貨が増える。', 'レベルが上がると、増える金貨が多くなる。']),
+  elf: Object.freeze(['列に置いている間、城の弓兵が毎ターン剣で攻撃する（倒されない）。', 'レベルが上がると、攻撃が強くなる。']),
 });
 
 /**
