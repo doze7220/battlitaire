@@ -38,6 +38,7 @@
  * @property {Array<import('./heroes.js').HeroRelease & { vanished: boolean }>} heroes 放った英雄（ジョーカー1枚につき1体。強さ・ゲージ・札の位置・石像で消えたか。英雄が出なければ空）
  * @property {import('./heroes.js').HeroEffectRelease[]} effects 兵を出さない英雄の効き目の玉（兵を出さない効き目の英雄のジョーカー1枚につき1つ。`gauge` が `null` なら城へ飛ぶ）。魅了・効き目がなければ空
  * @property {import('./heroes.js').ReleasePart[]} sequence 放った札の順の区切り（`segments`）・英雄（`heroes`）・効き目（`effects`）の玉の並び。放つ演出の玉の順
+ * @property {{ cardIndex: number, slotIndex: number }|null} returned 控えに戻った英雄の札（放った札の並びの位置 `cardIndex` と、入った控えの枠の番号 `slotIndex`。戻らなければ null。戻った札は捨て札に入らず、控えでロックされる。魅了では null）
  * @property {number} actionsLeft 操作後の残り行動回数
  * @property {import('./piles.js').Refill[]} refills 操作後に起きた補充
  * @property {import('./enemyCharm.js').CharmTroops} [charmed] 魅了で放った結果だけが持つ、敵についた兵（ゲージごとの人数＋精鋭の上振れ。`charmedTroopsOf` の値）。この放つはゲージ・精鋭に足さず、最長の束・結果の記録にも入れない。ふつうの放つは持たない
