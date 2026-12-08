@@ -54,7 +54,7 @@ import { absorbBites, regenAmountOf } from './enemyHeads.js';
  * `beguile`（魅了（小）。項目 `troops`・`added`。量 0）は入力 `beguile` があるとき並びの先頭に1つ入る（入力の写し）。続く `enemyAttack`・`enemyDefend` の量は `added` を足した後の量。
  * `guarded`（防いだ量。`minions` は子の分）は守りがあり攻撃の合計が 1 以上のとき受け止めの位置に入る（`block`・`intercept`・`stoneCrack`・`castleDamage` は入らない）。量は盾などで受け止める前の量（兵器は威力。城の HP で頭打ちにしない）。
  * 兵器が撃つ攻防では `siegeFire` の代わりに `siege: true` の `guarded` が入る（量 1 以上のとき）。`guardRepair`（修理した量）は 1 以上のとき兵器の後・`enemyRegen` の前に入る。
- * `firstStrike`（先制。量 0）は入力 `firstStrike` があるとき、敵の行動・敵の防御・石化の直後に1つだけ入る（演出が先制の順を見分ける印）。先制の攻防では続けて `archerShot`・`swordMiss`・`enemyBlock`・`siegeHit`・`siegeBreak`・`enemyDamage`・`minionSpawn`・`enemyDefeat` が並び、倒せなかったときだけ `minionAttack`・`block`・`intercept`・`guarded`・`stoneCrack`・`castleDamage`・`cardBurn` が続く（倒した攻防では入らない）。`enemyAttack`・`enemyDefend` は倒した攻防でも頭に入る（予告の量。当たらない）。城が落ちた先制の攻防では、これらの後に `lose` が入る（`enemyBlock` の `raised` は 0）。
+ * `firstStrike`（先制。量 0）は入力 `firstStrike` があるとき、敵の行動・敵の防御・石化の直後に1つだけ入る（演出が先制の順を見分ける印）。先制の攻防では続けて `archerShot`・`swordMiss`・`enemyBlock`・`siegeHit`・`siegeBreak`・`enemyDamage`・`minionSpawn`・`enemyDefeat` が並び、倒せなかったときだけ `minionAttack`・`block`・`intercept`・`guarded`・`stoneCrack`・`castleDamage`・`cardBurn` が続く（倒した攻防では入らない）。`enemyAttack`・`enemyDefend` は倒した攻防でも頭に入る（予告の量。当たらない）。城が落ちた先制の攻防では `cardBurn` は並ばず、`minionAttack`・`block`・`intercept`・`guarded`・`stoneCrack`・`castleDamage` までの後に `lose` が入る（`enemyBlock` の `raised` は 0）。
  * @typedef {Object} BattleEvent
  * @property {'guarded'|'guardRepair'|'beguile'|'enemyAttack'|'enemyDefend'|'enemyWindup'|'enemyGuard'|'block'|'intercept'|'swordMiss'|'archerShot'|'castleDamage'|'cardBurn'|'enemyBlock'|'enemyDamage'|'enemyDefeat'|'heal'|'lose'|'minionAttack'|'minionSpawn'|'siegeHit'|'siegeBreak'|'siegeFire'|'petrify'|'stoneCrack'|'enemyRegen'|'firstStrike'} type 出来事の種類
  * @property {Object<string, import('./enemyBeguile.js').BeguileTroop>} [troops] 奪われた兵（`beguile` のときだけ。入力の値）
@@ -99,7 +99,7 @@ import { absorbBites, regenAmountOf } from './enemyHeads.js';
  * 受け止められた剣・修理はその分だけ減り、残りだけがあとの敵への攻撃・回復に使われる。盾が並びになければ使われない。子の分・亡者は盾の受け止めで数える（当たる順に盾以外を持つ行動との組み合わせは今はない）。
  * 首ごとの量を持つ行動（入力の `enemyAction.bites`）は、`absorbStrike` の代わりに `absorbBites` で受け止め、出来事 `enemyAttack` に `bites` を付ける（受け止めた後の `block`・`intercept`・城の被害・残りの剣と修理の求め方は同じ）。
  * 全回復（入力の `enemyAction.regen`）は、修理・兵器の後に城が落ちず敵が倒れていないとき、敵の HP を最大 HP まで戻し、出来事 `enemyRegen` を最後に入れる。
- * 空振りの行動（入力の `evade`）では、受け止めの後に残った剣が 1 以上なら `swordMiss` を入れ、敵の防御での相殺・兵器への攻撃・敵への攻撃・撃破は起きない（修理と兵器の砲撃は今のとおり）。
+ * 空振りの行動（入力の `evade`）では、受け止めの後に残った剣（先制の攻防では受け止めの前の剣）が 1 以上なら `swordMiss` を入れ、敵の防御での相殺・兵器への攻撃・敵への攻撃・撃破は起きない（修理と兵器の砲撃は今のとおり）。
  * 魅了（小）（入力の `beguile`）は攻防の頭に陣地の兵を奪う。奪われたゲージのポイントを自軍の剣・盾・修理から引き、`added` を敵の攻撃・防御に足す（足した後の量で以降の計算に乗る。加算・激昂の倍率はかけない）。`enemyAction.kind` が攻撃でなければ Error。
  * 順序: 魅了（小）（あれば）→ 敵の行動（攻撃か振りかぶりか防御だけ）→ 敵の防御（量があれば）→ 石化（石化の行動のとき）→ 襲う子（あれば。ふつうの攻撃に上乗せし、盾の兵・城には子が先）→ 当たる順の受け止め → 石の盾が砕ける（石像があるとき）→ 城の被害（0なら負け）→ 札が燃える → 城の弓兵の矢（あれば） → （空振りなら空振り。でなければ）敵の防御での相殺 → 兵器への攻撃（あれば。壊れたら壊れた出来事）→ 敵への攻撃（防御と兵器に当たった残り）
  * （0になったら撃破の出来事を入れて続ける。倒さず子を持つ敵なら生まれた子の出来事が続く）→ 回復 → 兵器が撃つ（撃つときだけ。城の HP が 0 になれば負け）→ 守りの修理（守りがあるとき）→ 全回復。
