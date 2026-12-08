@@ -1,4 +1,4 @@
-/** ルールの調整値（スート・数字の範囲・数字の一周・列の数・控えの枠の数・行動回数・束の補正（足す量）の係数、城の数値、敵の種類ごとの数値（名前・最大 HP・1体のポイント（任意）・防御（張る確率と量の幅）・行動の決まり（毎ターン攻撃と防御・毎ターン攻撃だけ（防御しない）・周期の攻撃・吸い込んでからのブレス（爪・ブレス・燃やす札の枚数・吸い込む確率）・溜めてからの大攻撃・攻撃か防御のどちらか・混乱の周期（強い攻撃か厚い守り・列の印）・親と子（猪の親子。子の攻撃・守る・突進・怒りを溜める・大突進）・防御を溜めて体当たり（ゴーレム。防御を取る量・間隔・回数）・飛び立ってから強襲（グリフォン。ふつう・隙の攻撃の量・強襲の量と当たる順・最初の飛び立つのターン・次の飛び立つまでのターン）・目が光ってから石化の視線（バジリスク。ふつう・目が光るの攻撃の量・最初の目が光るのターン・視線の後のふつうのターン数）・首ごとに噛む先を持ち一斉に襲う（ヒュドラ。噛みつき・一斉攻撃の首1本の量・準備の防御・最初の構えのターン・一斉攻撃の後の噛みつきのターン数・準備のターン数）・歌い出してから魅了（セイレーン `lure`。歌い出す・魅了・魅了（小）の確率と人数）。首を持つ敵は `heads`（首ごとの狙い）。陣地の兵を石像にする敵は石化 `petrify`（石像が続く攻防の回数・砕けるゲージ）。ターンをまたいで防御を持ち越す敵は `carryDefense: true`。親と子の HP の分け方と当たる順 `brood`・分裂（子が生まれる割合）`split`・並びの組の鍵 `motion`・死んだ自軍の兵を亡者（子）にする `raise`・攻城兵器（侵略軍。兵器の HP・威力・最初の兵器のターン・次の兵器までのターン・撃つまでのターン）`siege`・ボスごとの ACT バフの英雄の枠の表 `offerHeroes` も敵の設定に持つ）と攻撃・防御の量の幅）、ACT の表（ステージ数・★の抽選・ボス）、★ごとの並びの決まり（並び方・最初の1体）、ステージごとの敵の加算量（章ごと）、力こぶの換算、激昂（長引いた戦闘で敵の攻撃が上がる倍率）、4スートそろいの加算量、3択の表（通常の3択・ACT バフごとの枠の重み・候補の数・修理の札を出すか・英雄の枠を出すか）・城の修理の割合・強化の種類ごとの設定（城・カード・特別の強化）、点の項目の設定、英雄の種類の表（名前・型・効き目・行き先・レベルの上限と、効き目が使う値（出るユニット・強さの決まり・修理の割合・上乗せの割合・金貨の量・弓兵の剣））と英雄の記録の初め（初めて遊ぶときに解放済みで選ばれている英雄とレベル）・ジョーカーの戻る確率）を1か所に集める設定ファイル。 */
+/** ルールの調整値（スート・数字の範囲・数字の一周・列の数・控えの枠の数・行動回数・束の補正（足す量）の係数、城の数値、敵の種類ごとの数値（名前・最大 HP・1体のポイント（任意）・防御（張る確率と量の幅）・行動の決まり（毎ターン攻撃と防御・毎ターン攻撃だけ（防御しない）・周期の攻撃・吸い込んでからのブレス（爪・ブレス・燃やす札の枚数・吸い込む確率）・溜めてからの大攻撃・攻撃か防御のどちらか・混乱の周期（強い攻撃か厚い守り・列の印）・親と子（猪の親子。子の攻撃・守る・突進・怒りを溜める・大突進）・防御を溜めて体当たり（ゴーレム。防御を取る量・間隔・回数）・飛び立ってから強襲（グリフォン。ふつう・隙の攻撃の量・強襲の量と当たる順・最初の飛び立つのターン・次の飛び立つまでのターン）・目が光ってから石化の視線（バジリスク。ふつう・目が光るの攻撃の量・最初の目が光るのターン・視線の後のふつうのターン数）・首ごとに噛む先を持ち一斉に襲う（ヒュドラ。噛みつき・一斉攻撃の首1本の量・準備の防御・最初の構えのターン・一斉攻撃の後の噛みつきのターン数・準備のターン数）・歌い出してから魅了（セイレーン `lure`。歌い出す・魅了・魅了（小）の確率と人数）。首を持つ敵は `heads`（首ごとの狙い）。陣地の兵を石像にする敵は石化 `petrify`（石像が続く攻防の回数・砕けるゲージ）。ターンをまたいで防御を持ち越す敵は `carryDefense: true`。親と子の HP の分け方と当たる順 `brood`・分裂（子が生まれる割合）`split`・並びの組の鍵 `motion`・死んだ自軍の兵を亡者（子）にする `raise`・攻城兵器（侵略軍。兵器の HP・威力・最初の兵器のターン・次の兵器までのターン・撃つまでのターン）`siege`・ボスごとの ACT バフの英雄の枠の表 `offerHeroes` も敵の設定に持つ）と攻撃・防御の量の幅）、ACT の表（ステージ数・★の抽選・ボス）、★ごとの並びの決まり（並び方・最初の1体）、ステージごとの敵の加算量（章ごと）、力こぶの換算、激昂（長引いた戦闘で敵の攻撃が上がる倍率）、4スートそろいの加算量、3択の表（通常の3択・ACT バフごとの枠の重み・候補の数・修理の札を出すか・英雄の枠を出すか）・城の修理の割合・強化の種類ごとの設定（城・カード・特別の強化）、点の項目の設定、英雄の種類の表（名前・型・効き目・行き先・レベルの上限と、効き目が使う値（出るユニット・強さの決まり・修理の割合・上乗せの割合・金貨の量・弓兵の剣・騎兵の剣））と英雄の記録の初め（初めて遊ぶときに解放済みで選ばれている英雄とレベル）・ジョーカーの戻る確率）を1か所に集める設定ファイル。 */
 /**
  * 足すときに書き足す所（敵の種類）:
  * 敵の種類は識別子で引く表に1行ずつ足す（敵の種類の識別子で分岐する if は書かない）。
@@ -135,13 +135,13 @@
 /**
  * 足すときに書き足す所（英雄の種類）:
  * 英雄の種類は識別子で引く表に1行ずつ足す（英雄の識別子で分岐する if は書かない）。
- * - `js/rules/config.js` の `heroes` に1行（名前・型 `type`・効き目 `effect`・行き先 `after`・レベルの上限 `maxLevel` と、効き目が使う値（`troop`: `unit`・`power`、`guard`: `repairPercents`、`berserk`: `unit`・`bonusPercents`、`income`: `gauge`・`incomeAmounts`、`archer`: `archerPowers`）。意味は `HeroSpec`）。
+ * - `js/rules/config.js` の `heroes` に1行（名前・型 `type`・効き目 `effect`・行き先 `after`・レベルの上限 `maxLevel` と、効き目が使う値（`troop`: `unit`・`power`、`guard`: `repairPercents`、`berserk`: `unit`・`bonusPercents`、`income`: `gauge`・`incomeAmounts`、`archer`: `archerPowers`、`vanguard`: `unit`・`vanguardPowers`）。意味は `HeroSpec`）。
  * - ACT バフの英雄の枠に出すときは、ボスの行（`enemies` の `boss: true` の行）の `offerHeroes` に識別子を書く。
- * - 型が新しいときは `js/rules/heroes.js` の `HERO_TYPES` に1行（その型が引く効き目の口の名前と、効く間ジョーカーがある場所 `resides`）と、使う効き目の行（`HERO_EFFECTS`）にその口。効き目が新しいときは `HERO_EFFECTS` に1行（放つ型の口は `HeroEffectResult` を返す。兵・守り・付け替えのほかの結果を返すときは `Game.releaseColumn`・攻防・演出の見直しが要る。常駐の型（`HERO_TYPES` の `resides` が `null` でない型）の口 `reside` は `HeroResidence` を返す。金貨・弓兵のほかの結果を返すときは `Game` の常駐の問い合わせ（`heroIncome`・`castleArcher`）・攻防・演出の見直しが要る）。今ある型・効き目の英雄なら `heroes.js` は要らない。
+ * - 型が新しいときは `js/rules/heroes.js` の `HERO_TYPES` に1行（その型が引く効き目の口の名前と、効く間ジョーカーがある場所 `resides`）と、使う効き目の行（`HERO_EFFECTS`）にその口。効き目が新しいときは `HERO_EFFECTS` に1行（放つ型の口は `HeroEffectResult` を返す。兵・守り・付け替え・先制のほかの結果を返すときは `Game.releaseColumn`・攻防・演出の見直しが要る。常駐の型（`HERO_TYPES` の `resides` が `null` でない型）の口 `reside` は `HeroResidence` を返す。金貨・弓兵のほかの結果を返すときは `Game` の常駐の問い合わせ（`heroIncome`・`castleArcher`）・攻防・演出の見直しが要る）。今ある型・効き目の英雄なら `heroes.js` は要らない。
  * - 兵を出さない効き目の玉の飛ぶ先は効き目の結果の `gauge`（`null` は城）。
  * - 行き先が `'discard'` でないときは `js/rules/Game.js` の `releaseColumn`（放った札を捨て札へ移す所）を見直す。
  * - 絵: `assets/sprites/` に英雄の体の絵、`js/view/spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE`（先頭の「足すときに書き足す所（スプライト）」）、`js/view/heroStyle.js` の `HERO_LOOKS` に1行（体の絵・玉の色）。
- * - 中断データ: 英雄を足すだけでは `SUSPEND_VERSION` は上げない（`hero`・`heroTroops` の確かめは `heroes` の表から引く。守り `Game.heroGuard` は攻防までの値で保存しない）。
+ * - 中断データ: 英雄を足すだけでは `SUSPEND_VERSION` は上げない（`hero`・`heroTroops` の確かめは `heroes` の表から引く。守り `Game.heroGuard`・先制 `Game.heroFirstStrike` は攻防までの値で保存しない）。
  * - 英雄の記録: 英雄を足すだけでは `js/rules/heroRecord.js` の `HERO_RECORD_VERSION` は上げない（足した英雄は未解放・レベル 1 で読まれる）。どの英雄がジョーカーとして入るかは記録の選んでいる英雄（初めは `startHero`）。
  * - 一覧の説明の文: `js/view/heroText.js` の `HERO_GUIDE_TEXTS` に1行（キーは英雄の識別子。1〜2行）。タイトルの英雄の一覧と DEBUG の英雄の段は表から並べるので書き足さない。
  */
@@ -400,16 +400,17 @@
  * @typedef {Object} HeroSpec
  * @property {string} name 英雄の名前。
  * @property {string} type 型（`js/rules/heroes.js` の `HERO_TYPES` のキー。`'release'`＝放つと効く、`'mix'`＝束に混ぜて放つと効く、`'hand'`＝控えに常駐する、`'column'`＝列に常駐する）。
- * @property {string} effect 効き目（`js/rules/heroes.js` の `HERO_EFFECTS` のキー。`'troop'`＝兵が1体出る、`'guard'`＝そのターンの敵の攻撃を全て防ぐ、`'berserk'`＝束の兵を付け替えて上乗せする、`'income'`＝控えにある間ターンの頭にゲージへ足す、`'archer'`＝列にある間城の弓兵が攻防で剣として攻撃する）。
+ * @property {string} effect 効き目（`js/rules/heroes.js` の `HERO_EFFECTS` のキー。`'troop'`＝兵が1体出る、`'guard'`＝そのターンの敵の攻撃を全て防ぐ、`'berserk'`＝束の兵を付け替えて上乗せする、`'income'`＝控えにある間ターンの頭にゲージへ足す、`'archer'`＝列にある間城の弓兵が攻防で剣として攻撃する、`'vanguard'`＝兵が1体出て（強さはレベルで決まる）そのターンの攻防が先制になる）。
  * @property {string} after 放った後の行き先（今は `'discard'`＝ほかの札と一緒に捨て札へ）。
  * @property {number} maxLevel レベルの上限。
- * @property {string} [unit] 出る・付け替えるゲージの識別子（`troop`・`berserk` が使う。今は `'attack'`＝剣の兵）。
+ * @property {string} [unit] 出る・付け替えるゲージの識別子（`troop`・`berserk`・`vanguard` が使う。`'attack'`＝剣の兵、`'defense'`＝盾の兵）。
  * @property {Readonly<HeroPowerSpec>} [power] 強さの決まり（`troop` だけ）。
  * @property {readonly number[]} [repairPercents] 防いだ量のうち城を修理する百分率のレベルごとの並び（`guard` だけ。添字 0 がレベル 1、並びより大きいレベルは最後の値）。
  * @property {readonly number[]} [bonusPercents] 区切りごとの量に上乗せする百分率のレベルごとの並び（`berserk` だけ。引き方は `repairPercents` と同じ）。
  * @property {string} [gauge] ターンの頭に足すゲージの識別子（`income` だけ。今は `'muscle'`＝力こぶ（金貨））。
  * @property {readonly number[]} [incomeAmounts] ターンの頭に足す量のレベルごとの並び（`income` だけ。引き方は `repairPercents` と同じ）。
  * @property {readonly number[]} [archerPowers] 城の弓兵の剣のレベルごとの並び（`archer` だけ。引き方は `repairPercents` と同じ）。
+ * @property {readonly number[]} [vanguardPowers] 出る兵の強さ（騎兵の剣）のレベルごとの並び（`vanguard` だけ。引き方は `repairPercents` と同じ）。
  */
 
 /**
@@ -714,7 +715,7 @@ export const RULES = Object.freeze({
     emperor: Object.freeze({
       name: '皇帝（ハリボテ）',
       boss: true,
-      offerHeroes: Object.freeze(['newbie', 'saint', 'berserker']),
+      offerHeroes: Object.freeze(['newbie', 'saint', 'berserker', 'paladin']),
       maxHp: 100,
       behavior: Object.freeze({
         type: 'assault',
@@ -724,7 +725,7 @@ export const RULES = Object.freeze({
     blackKnight: Object.freeze({
       name: '黒騎士（ハリボテ）',
       boss: true,
-      offerHeroes: Object.freeze(['merchant', 'elf']),
+      offerHeroes: Object.freeze(['merchant', 'elf', 'cavalry']),
       maxHp: 150,
       behavior: Object.freeze({
         type: 'assault',
@@ -734,7 +735,7 @@ export const RULES = Object.freeze({
     demonLord: Object.freeze({
       name: '魔王（ハリボテ）',
       boss: true,
-      offerHeroes: Object.freeze(['merchant', 'elf']),
+      offerHeroes: Object.freeze(['merchant', 'elf', 'cavalry']),
       maxHp: 200,
       behavior: Object.freeze({
         type: 'assault',
@@ -969,6 +970,26 @@ export const RULES = Object.freeze({
       effect: 'archer',
       after: 'discard',
       archerPowers: Object.freeze([2, 3, 4, 5, 6]),
+      maxLevel: 5,
+    }),
+    /** 騎兵: 放つと剣の兵として出て（強さはレベルで決まり、出るたびに伸びない）、そのターンの攻防ではこちらの攻撃が先に当たる（剣の強さの並びは試遊で決め直す値）。 */
+    cavalry: Object.freeze({
+      name: '騎兵',
+      type: 'release',
+      effect: 'vanguard',
+      unit: 'attack',
+      after: 'discard',
+      vanguardPowers: Object.freeze([7, 8, 9, 10, 11]),
+      maxLevel: 5,
+    }),
+    /** 聖騎士: 混ぜて放った束から出る兵をすべて盾にし、区切りごとの量に上乗せする（上乗せの割合の並びは試遊で決め直す値）。 */
+    paladin: Object.freeze({
+      name: '聖騎士',
+      type: 'mix',
+      effect: 'berserk',
+      after: 'discard',
+      unit: 'defense',
+      bonusPercents: Object.freeze([0, 10, 20, 30, 40]),
       maxLevel: 5,
     }),
   }),
