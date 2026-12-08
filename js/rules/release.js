@@ -1,6 +1,6 @@
 /**
  * 責務: 列のカードから「放ったときのゲージの加算量」を求める純粋な計算（状態は変えない。強化の足し分を受ける）。
- * 同じスートが続く区切りごとに足す量と加算量を出し、4スートそろい（全スート）の足す量も求める。束の補正の式もここに置く（式は `scaledReleaseBonus`・`bundleBonus` の1か所）。ジョーカーは区切りを切り、加算しない。束の兵の付け替えと上乗せ（`reshapeRelease`）も持つ。
+ * 同じスートが続く区切りごとに足す量と加算量を出し、4スートそろい（全スート）の足す量も求める。束の補正の式もここに置く（式は `scaledReleaseBonus`・`bundleBonus` の1か所）。ジョーカーは区切りを切り（つなぐスートを渡されたときはそのスートの1枚として区切りに数える）、合計に足さない。束の兵の付け替えと上乗せ（`reshapeRelease`）も持つ。
  */
 
 import { isJoker } from './card.js';
@@ -10,9 +10,9 @@ import { isJoker } from './card.js';
  * @typedef {Object} ReleaseSegment
  * @property {string} suit 区切りのスート
  * @property {string} gauge 加算先のゲージの識別子（`config.suitGauge` による）
- * @property {import('./card.js').Card[]} cards 区切りに含まれるカード（列の下から順）
- * @property {number} sum 区切りの数字の合計（強化の札の +◯ を含む）
- * @property {number} count 区切りの枚数
+ * @property {import('./card.js').Card[]} cards 区切りに含まれるふつうの札（列の下から順。つないだジョーカーは入れない＝ジョーカーだけの区切りは空）
+ * @property {number} sum 区切りの数字の合計（強化の札の +◯ を含む。つないだジョーカーは足さない）
+ * @property {number} count 区切りの枚数（つないだジョーカーを含む）
  * @property {number} bonus 足す量（`min(max, perCard × (count - 1))`）
  * @property {number} amount 加算量（`sum + bonus`。付け替えた区切りは上乗せ後の `base + boost`）
  * @property {{ base: number, boost: number }} [reshaped] 付け替えた区切りだけ。`base` は上乗せ前の加算量（`sum + bonus`）、`boost` は上乗せの量。`gauge` は付け替え先
@@ -90,13 +90,17 @@ function computeAllSuits(cards, config, extra) {
  * 列のカード（下から順）から、区切りごとの足す量・加算量とゲージごとの加算量を求める。
  * 引数は書き換えない。
  * ジョーカーは区切りを切り、合計・枚数・束の補正・ゲージに入らない（剣 → Joker → 剣 は剣1枚の区切りが2つ）。
- * 4スートそろいの判定にも数えない（スートを持たない）。区切りでのジョーカーの扱いを決めるのはここだけ。
+ * つなぐスートを渡されたときは、ジョーカーをそのスートの札1枚として区切りに数える（同じスートの区切りにつながり、枚数と束の補正に入る。
+ * 数字の合計・札の +◯ には入らない。ほかのスートの札とは区切りが切れ、ジョーカーだけの区切り（`cards` 空・枚数 1・合計 0）になる。
+ * 例: 修理・修理・Joker・修理 は修理4枚の区切り、剣・Joker・剣 は剣1枚・修理（Joker だけ）・剣1枚）。
+ * 4スートそろいの判定にはどちらも数えない（スートを持たない）。区切りでのジョーカーの扱いを決めるのはここだけ。
  * @param {import('./card.js').Card[]} cards 列のカード（[0] が一番下）
  * @param {{ suits: readonly string[], gauges: readonly string[], suitGauge: Object<string, string>, releaseBonus: { perCard: number, max: number }, allSuitsBonus: number }} config ルールの設定
  * @param {ReleaseBoost} [boost] 強化の足し分（札の +◯・束の補正の段・4スートそろいの足し分。省くと足し分なし）
+ * @param {string|null} [linkSuit] ジョーカーをつなぐスート（英雄の種類の表の値。`heroes.js` の `heroLinkSuitOf` が引き、`Game.releaseColumn` が渡す。省く・`null` はつながない）
  * @returns {ReleaseCalc} 計算結果
  */
-export function computeRelease(cards, config, boost = NO_RELEASE_BOOST) {
+export function computeRelease(cards, config, boost = NO_RELEASE_BOOST, linkSuit = null) {
   /** @type {ReleaseSegment[]} */
   const segments = [];
   /** @type {ReleaseSegment|null} */
@@ -104,7 +108,23 @@ export function computeRelease(cards, config, boost = NO_RELEASE_BOOST) {
 
   for (const card of cards) {
     if (isJoker(card)) {
-      current = null;
+      if (linkSuit === null) {
+        current = null;
+        continue;
+      }
+      if (current === null || current.suit !== linkSuit) {
+        current = {
+          suit: linkSuit,
+          gauge: config.suitGauge[linkSuit],
+          cards: [],
+          sum: 0,
+          count: 0,
+          bonus: 0,
+          amount: 0,
+        };
+        segments.push(current);
+      }
+      current.count += 1;
       continue;
     }
     if (current === null || current.suit !== card.suit) {
