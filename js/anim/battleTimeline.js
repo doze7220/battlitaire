@@ -568,6 +568,7 @@ const STEP_BUILDERS = {
  * `parallel` の段は直前の段と同じ時刻に始め、時計を進めない。使われなかった兵は最後の段（`parallel` の段を含む）の終わりから帰る。
  * 散る弾の元 `idleOrbs` に人数があるときだけ、ほかのすべてが終わった時刻（それまでの `endTime`）から散る段（長さ `charmScatterMs`）を足して `endTime` を延ばし、時間割の `charmScatter` に開始と長さを入れる（ないときは今と同じ時間割）。
  * 散る弾の元は時間割の `idleOrbs`（`before.charmIdle` か、魅了（小）の段の待つ弾 `beguile.idle`。両方が人数を持てば Error）。魅了（小）の段（`beguile`）があれば、その記録を時間割の `beguile` に入れる。
+ * 待っていた子の確かめ（`checkWaitingMinions`）には、攻防の前の先制（`before.firstStrike`）も渡す。
  * @param {import('./battleSteps.js').BattleStep[]} steps 段の並び
  * @param {import('./battleSteps.js').BattleSnapshot} before 攻防の前の値
  * @param {import('../view/layout.js').TroopLayout} troopLayout 兵の配置
@@ -625,7 +626,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
   state.body = createEnemyBody(state.roster, boardLayout.battle, before.enemyTypeId, before.enemyHp, before.enemyDefense, before.enemyMaxHp, before.enemyUnit, before.enemyParts);
   state.siege = createSiegeBody(boardLayout.battle, before.enemyTypeId, before.siege ?? null);
   placeWaitingMinions(state.roster, before.enemyMinions);
-  checkWaitingMinions(steps, before.enemyMinions);
+  checkWaitingMinions(steps, before.enemyMinions, (before.firstStrike ?? null) !== null);
   /** @type {TimedStep[]} */
   const timed = [];
   let t = 0;

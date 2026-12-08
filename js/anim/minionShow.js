@@ -52,13 +52,16 @@ export function placeWaitingMinions(roster, count) {
 /**
  * 待っていた子の数と、段の並びの子の行進の量が合うか確かめる（写しと出来事の食い違いを早く見つける）。
  * 行進の段がなければ量は 0 とみなす。
+ * 確かめを省くのは先制の攻防で行進の段がないとき（先制で敵を倒した攻防。子は襲わず、待っていた子は待つ場所に残る）だけ。先制でない攻防は今までどおり確かめる。
  * @param {import('./battleSteps.js').BattleStep[]} steps 段の並び
  * @param {number} count 待っていた子の数
+ * @param {boolean} firstStrike 先制の攻防なら true
  * @returns {void}
  * @throws {Error} 行進の量が count と違うとき
  */
-export function checkWaitingMinions(steps, count) {
+export function checkWaitingMinions(steps, count, firstStrike) {
   const march = steps.find((s) => s.type === 'minionMarch');
+  if (firstStrike && march === undefined) return;
   const amount = march !== undefined ? march.amount : 0;
   if (amount !== count) {
     throw new Error(`buildBattleTimeline: 待っていた子の数 ${count} が襲う子の数 ${amount} と違います`);
