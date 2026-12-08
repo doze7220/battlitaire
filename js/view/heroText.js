@@ -28,6 +28,8 @@ export const HERO_GUIDE_TEXTS = Object.freeze({
   paladin: Object.freeze(['混ぜた束の兵がすべて盾になる。', 'レベルが上がると、盾の量が増える。']),
   warder: Object.freeze(['列に置いている間、毎ターン城に結界が張られ、敵の攻撃を受け止める。', 'レベルが上がると、結界が厚くなる。']),
   foreman: Object.freeze(['列に置いている間、毎ターン城を直す。放つと修理の兵として出る。', 'レベルが上がると、直す量と兵の強さが増える。']),
+  prophet: Object.freeze(['控えに置いている間、山札を選ぶかマウスを乗せると', '2枚目が見える。レベルが上がると4枚目まで見える。']),
+  martialArtist: Object.freeze(['剣の兵として出る。ときどき、次のターンに控えへ戻る。', 'レベルが上がると、戻りやすくなる。']),
 });
 
 /**
