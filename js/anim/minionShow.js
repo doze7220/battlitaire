@@ -10,6 +10,7 @@ import { enterTroops, marchSquad, spawnTroops } from './troopRoster.js';
  * 出来事の並びから、襲う子の段（行進・盾の兵との相打ち・城への当たり）を作る。`minionAttack` がなければ空。
  * 相打ちの量は `block.minions`、城への当たりの量は `castleDamage.minions`（どちらも 0 のときは段を作らない）。
  * 守りで防いだ攻防（出来事 `guarded`。`siege` が真でないもの）の `minions` が 1 以上なら、`castleHit`（`kind: 'minion'`・`guarded: true`）を足す（守りのドームの縁で止まる子。城の HP は減らない）。
+ * 結界が受け止めた子（出来事 `barrier`（`siege` が真でないもの）の `minions`）が 1 以上なら、城への当たりの前に結界の縁で止まる `castleHit`（`guarded: true`・`barrier`）を足す。
  * 相打ちの段には、`block.raisedByMinions`（亡者との相打ちで亡者になる人数）があれば `raised` としてそのまま写す。
  * @param {Array<{type: string, amount: number, minions?: number, raisedByMinions?: number, siege?: boolean}>} events 攻防の出来事の並び（`BattleResult.events`）
  * @returns {import('./battleSteps.js').BattleStep[]} 子の段の並び（`minionMarch`・`block`・`castleHit`。段の種類 `block`・`castleHit` の `kind` は 'minion'）
@@ -27,6 +28,9 @@ export function minionAttackSteps(events) {
     const raised = block !== undefined && block.raisedByMinions !== undefined ? { raised: block.raisedByMinions } : {};
     steps.push({ type: 'block', amount: blocked, kind: 'minion', ...raised });
   }
+  const barrier = events.find((e) => e.type === 'barrier' && e.siege !== true);
+  const barrierMinions = barrier !== undefined ? (barrier.minions ?? 0) : 0;
+  if (barrierMinions > 0) steps.push({ type: 'castleHit', amount: barrierMinions, kind: 'minion', guarded: true, barrier: barrierMinions });
   if (damage > 0) steps.push({ type: 'castleHit', amount: damage, kind: 'minion' });
   const guarded = events.find((e) => e.type === 'guarded' && e.siege !== true);
   const guardedMinions = guarded !== undefined ? (guarded.minions ?? 0) : 0;

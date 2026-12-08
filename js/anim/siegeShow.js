@@ -50,8 +50,9 @@ import { isHeavySiegeFire } from './enemyShows.js';
 /**
  * 出来事から兵器の段を作る。`siegeHit` は量 0 でなければ `{ type: 'siegeHit', amount }`（出来事の並びに `siegeBreak` があれば `breaks: true` も）、
  * `siegeFire` は量 0 でなければ `{ type: 'siegeFire', amount, heavy }`。守りで防いだ兵器の出来事（`guarded` で `siege` が真）も量 1 以上なら `{ type: 'siegeFire', amount, heavy, guarded: true }`（石は守りのドームの縁へ飛び、城の HP は減らない）。`siegeBreak`（段を作らない）・量 0 は空の並び。
+ * 結界が兵器の一撃を受け止めた攻防（出来事 `barrier` で `siege` が真。その量を `B` とする）は `siegeFire` の段に写す: 城の被害が 0 で `B` が 1 以上なら `{ type: 'siegeFire', amount: B, heavy, guarded: true, barrier: B }`（石は結界の縁で止まる）、城の被害が 1 以上なら今の段に `barrier: B` を足す（`B` が 0 なら足さない）。`barrier` 自身は `siege` を問わず空の並びを返す（`siege` が真でない結界の段は、呼び出し元の `battleSteps.js` が作る前提）。
  * @param {{type: string, amount: number, siege?: boolean}} event 出来事
- * @param {Array<{type: string, amount: number}>} events 攻防の出来事の並び全体（`siegeBreak` の有無を読む）
+ * @param {Array<{type: string, amount: number, siege?: boolean}>} events 攻防の出来事の並び全体（`siegeBreak` の有無を読む）
  * @returns {Array<import('./battleSteps.js').BattleStep>|null} 兵器の出来事なら段の並び（作らないなら空）、そうでなければ null
  */
 export function siegeStepsOf(event, events) {
@@ -61,9 +62,12 @@ export function siegeStepsOf(event, events) {
     return [breaks ? { type: 'siegeHit', amount: event.amount, breaks: true } : { type: 'siegeHit', amount: event.amount }];
   }
   if (event.type === 'siegeFire') {
-    if (event.amount <= 0) return [];
-    return [{ type: 'siegeFire', amount: event.amount, heavy: isHeavySiegeFire() }];
+    const shielded = events.find((e) => e.type === 'barrier' && e.siege === true)?.amount ?? 0;
+    if (event.amount <= 0 && shielded <= 0) return [];
+    if (event.amount <= 0) return [{ type: 'siegeFire', amount: shielded, heavy: isHeavySiegeFire(), guarded: true, barrier: shielded }];
+    return [shielded > 0 ? { type: 'siegeFire', amount: event.amount, heavy: isHeavySiegeFire(), barrier: shielded } : { type: 'siegeFire', amount: event.amount, heavy: isHeavySiegeFire() }];
   }
+  if (event.type === 'barrier') return [];
   if (event.type === 'guarded' && event.siege === true) {
     if (event.amount <= 0) return [];
     return [{ type: 'siegeFire', amount: event.amount, heavy: isHeavySiegeFire(), guarded: true }];
