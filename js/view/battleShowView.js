@@ -78,6 +78,7 @@ function drawDefeat(ctx, battleLayout, defeat, tally) {
  * 戦闘の段へは、敵の HP に演出の HP の表示値（`look.enemyHp`）と最大 HP を、予告に `look.intent`（魅了（小）がなければ `result.enemyAction` そのもの。吸い込む弾が着いた後は足した後の量）を渡す。ヒットマークは戦闘の段の中の兵の上に描く。
  * 予告の札の石像の消える数「−N」（`look.vanish`）と人数の表示の石像の人数（`look.stoneCounts`）、首の姿勢（`look.heads`）と予告の札の噛む先（`look.bites`）と魅了の待つ弾・散る弾（`look.charm`。なければ null）は、演出の見た目の値をそのまま渡す（数え直さない）。
  * 城の守りの印は、演出の見た目の値（`look.castleGuard`。演出が終わるまで攻防の前の守り）をそのまま戦闘の段へ渡す。
+ * 城の結界の印は、演出の見た目の値（`look.castleBarrier`。結界が受け止めるたびに量が減る）をそのまま戦闘の段へ渡す。
  * 最上部のゲージは戦闘の段の中のほかの表示より手前に、敵を倒したときの案内の暗幕の下に描き、人数の表示とともに揺れ（`look.stage.shakeX`・`shakeY`）では揺らさない。
  * 最上部の HP ゲージと数字は演出の HP の表示値（`look.enemyHp`・`look.castleHp`）で縮み・減る（城の HP は修理で増える）。
  * @param {CanvasRenderingContext2D} ctx 描画先
@@ -118,6 +119,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
     charm: look.charm === null ? null : { idle: look.charm.idle, idleReady: null, intentHidden: false, scatter: look.charm.scatter },
     beguile: look.beguile,
     castleGuard: look.castleGuard,
+    castleBarrier: look.castleBarrier,
   });
   const figures = battleLayout.enemyFigures;
   if (Object.prototype.hasOwnProperty.call(figures, game.enemy.typeId)) {
