@@ -1,5 +1,5 @@
 /**
- * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
+ * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・城の結界の表示値の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
  * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と首の時間割）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。守りで防いだ段の止まる位置と守りの修理の段も置く。
  */
 
@@ -7,6 +7,7 @@ import { BATTLE_ANIM } from './battleAnimConfig.js';
 import { createHpChange } from './hpTrack.js';
 import { burnCardOffsets, burnStepDuration, createBurnTracks } from './burnTrack.js';
 import {
+  chargePoints,
   chargeTo,
   clashPairs,
   createTroopRoster,
@@ -52,6 +53,7 @@ import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
  * @property {import('./stoneShow.js').StoneCounter} stoneCounter 石像の人数の表示値の元（`sampleStoneCounts` で時計から引く。石像がなければ全部 0）
  * @property {import('./hpTrack.js').HpChange[]} castleHpChanges 城の HP の表示値の変化
  * @property {import('./hpTrack.js').HpChange[]} enemyHpChanges 敵の HP の表示値の変化
+ * @property {import('./hpTrack.js').HpChange[]} barrierChanges 城の結界の表示値の変化（結界の段の当たりで減る。結界がなければ空）
  * @property {import('./burnTrack.js').BurnTrack[]} burns 燃える札の記録（なければ空）
  * @property {import('./enemyBody.js').EnemyBody} body 敵の体（群れ・シールド・倒れる絵）の記録
  * @property {import('./siegeShow.js').SiegeBody} siege 攻城兵器の体の記録（兵器がなければ `present: false` の空の記録）
@@ -62,6 +64,7 @@ import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
  * @property {import('./beguileShow.js').BeguileTrack|null} beguile 魅了（小）の演出の記録（段 `beguile` があるときだけ。なければ null）
  * @property {Object<string, {count: number, suit: (string|null)}>|null} idleOrbs 散る段で散る弾の元（攻防の前に待つ魅了の弾 `before.charmIdle` か、魅了（小）の待つ弾 `beguile.idle`。人数が 1 以上のゲージがなければ null）
  * @property {number} castleHpStart 城の HP の表示値の初期値
+ * @property {number} barrierStart 城の結界の表示値の初期値（`before.barrier?.amount ?? 0`）
  * @property {number} enemyHpStart 敵の HP の表示値の初期値
  * @property {number} endTime 演出の終わりの時刻（ms。エフェクトが消える時刻を含む）。段がなければ 0
  */
@@ -74,6 +77,8 @@ import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
  * @property {import('./hpTrack.js').HpChange[]} enemyChanges 敵の HP の変化
  * @property {number} castleShown 城の HP の今の表示値
  * @property {number} enemyShown 敵の HP の今の表示値
+ * @property {import('./hpTrack.js').HpChange[]} barrierChanges 城の結界の表示値の変化
+ * @property {number} barrierShown 城の結界の今の表示値
  * @property {import('./burnTrack.js').BurnTrack[]} burns 燃える札の記録
  * @property {import('./enemyBody.js').EnemyBody|null} body 敵の体（名簿の用意の後に作る）
  * @property {import('./siegeShow.js').SiegeBody|null} siege 攻城兵器の体（名簿の用意の後に作る）
@@ -193,6 +198,23 @@ function addClash(state, kind, amount, t) {
 }
 
 /**
+ * 城の結界の表示値が、当たりの時刻の並びで量だけ減る変化を足す。最初の時刻から最後の時刻まで（下限 hpMs）で減る。
+ * 量が 0 以下なら何もしない。きっかけは足さない（音は段の当たりのきっかけのまま）。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {number} amount 減る量
+ * @param {number[]} times 当たった時刻（ms）の昇順（呼ぶ側は当たりの時刻を必ず渡す）
+ * @returns {void}
+ */
+function dropBarrier(state, amount, times) {
+  if (amount <= 0) return;
+  const first = times.length > 0 ? times[0] : 0;
+  const last = times.length > 0 ? times[times.length - 1] : first;
+  const to = state.barrierShown - amount;
+  state.barrierChanges.push(createHpChange({ from: state.barrierShown, to, start: first, duration: Math.max(BATTLE_ANIM.hpMs, last - first) }));
+  state.barrierShown = to;
+}
+
+/**
  * 当たった時刻の並びから、HP の表示が減る変化を足す（城・敵で共通）。最初の時刻から最後の時刻まで（下限 hpMs）で減る。
  * きっかけは最初の時刻。
  * @param {BuildState} state 組み立て中の状態
@@ -248,6 +270,7 @@ function dropEnemyHpByHits(state, amount, hits, t) {
 /**
  * 城への当たりの位置と城の HP の減る量を決める。守りで防いだ段（`step.guarded` が真）は守りのドームの縁で止まり、城の HP の表示は減らない（量 0）。
  * そうでなければ城に当たる位置で、段の量だけ減る。位置は名簿の配置（`state.roster.layout`）から読むだけ。
+ * 結界の段も `guarded` が付くので守りのドームの縁で止まる（結界の印は同じ楕円）。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @returns {{hitX: number, hitArea: import('../view/layout.js').TroopLayout['castleHitArea'], hpDrop: number}} 当たる x・当たりの範囲・城の HP の表示が減る量
@@ -261,6 +284,8 @@ function castleTargetOf(state, step) {
 /**
  * 敵の側の兵が城に当たる位置へ進んで落ち（炎は消え）、城の HP の表示が減る段。進む時間はその敵の `moveScale` 倍。
  * 守りで防いだ段はドームの縁で止まり、城の HP の表示は減らない。
+ * 結界の段（`step.barrier` が 1 以上）は、敵の側の兵を全員ではなく `step.amount` のポイントだけ結界の縁へ進め（境目の兵は傷ついて残る）、
+ * 当たりの時刻で結界の表示値をその量だけ減らす（`dropBarrier`）。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）
@@ -268,7 +293,13 @@ function castleTargetOf(state, step) {
  */
 function addCastleHit(state, step, t) {
   const { hitX, hpDrop } = castleTargetOf(state, step);
-  const arrivals = chargeTo(state.roster, step.kind ?? 'enemy', Infinity, hitX, t, BATTLE_ANIM.hitMoveMs * enemyPace(state.typeId).moveScale);
+  const moveMs = BATTLE_ANIM.hitMoveMs * enemyPace(state.typeId).moveScale;
+  const kind = step.kind ?? 'enemy';
+  const arrivals =
+    (step.barrier ?? 0) >= 1
+      ? chargePoints(state.roster, kind, step.amount, hitX, t, moveMs).map((hit) => hit.time)
+      : chargeTo(state.roster, kind, Infinity, hitX, t, moveMs);
+  dropBarrier(state, step.barrier ?? 0, arrivals);
   return dropHp(state, 'castle', hpDrop, arrivals, t);
 }
 
@@ -388,7 +419,7 @@ function addStrikeIntercept(state, step, t) {
 
 /**
  * 飛ぶもののない打撃で、城の当たりの範囲にヒットマークが1つずつ出て、城の HP の表示が減る段。きっかけは最初の打撃の時刻。
- * 守りで防いだ段はドームの縁の範囲にヒットマークが出て、城の HP の表示は減らない。
+ * 守りで防いだ段はドームの縁の範囲にヒットマークが出て、城の HP の表示は減らない。結界の段（`step.barrier` が 1 以上）は打撃の時刻で結界の表示値も減らす。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）
@@ -397,6 +428,7 @@ function addStrikeIntercept(state, step, t) {
 function addStrikeCastle(state, step, t) {
   const { hitArea, hpDrop } = castleTargetOf(state, step);
   const times = strikeCastle(state.hitMarks, hitArea, step.amount, t);
+  dropBarrier(state, step.barrier ?? 0, times);
   return dropHp(state, 'castle', hpDrop, times, t);
 }
 
@@ -483,7 +515,7 @@ function addRegrowStep(state, step, t) {
 
 /**
  * 攻城兵器が撃つ段。石が城へ飛んで着いた時刻から、城の HP の表示値が量だけ減る（`dropHp`。きっかけは着いた時刻）。
- * 守りで防いだ段は石がドームの縁の範囲へ飛んでそこで止まり、城の HP の表示は減らない。
+ * 守りで防いだ段は石がドームの縁の範囲へ飛んでそこで止まり、城の HP の表示は減らない。結界の段（`step.barrier` が 1 以上）は着いた時刻で結界の表示値も減らす。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）
@@ -492,6 +524,7 @@ function addRegrowStep(state, step, t) {
 function addSiegeFireStep(state, step, t) {
   const { hitArea, hpDrop } = castleTargetOf(state, step);
   const arrival = addSiegeFire(state.siege, state.hitMarks, hitArea, t);
+  dropBarrier(state, step.barrier ?? 0, [arrival]);
   return dropHp(state, 'castle', hpDrop, [arrival], t);
 }
 
@@ -568,6 +601,7 @@ const STEP_BUILDERS = {
  * `parallel` の段は直前の段と同じ時刻に始め、時計を進めない。使われなかった兵は最後の段（`parallel` の段を含む）の終わりから帰る。
  * 散る弾の元 `idleOrbs` に人数があるときだけ、ほかのすべてが終わった時刻（それまでの `endTime`）から散る段（長さ `charmScatterMs`）を足して `endTime` を延ばし、時間割の `charmScatter` に開始と長さを入れる（ないときは今と同じ時間割）。
  * 散る弾の元は時間割の `idleOrbs`（`before.charmIdle` か、魅了（小）の段の待つ弾 `beguile.idle`。両方が人数を持てば Error）。魅了（小）の段（`beguile`）があれば、その記録を時間割の `beguile` に入れる。
+ * 攻防の前に城の結界があれば（`before.barrier`）、結界の表示値の初期値 `barrierStart` とし、結界の段の当たりで減る変化を `barrierChanges` に入れる（なければ 0 と空）。
  * 待っていた子の確かめ（`checkWaitingMinions`）には、攻防の前の先制（`before.firstStrike`）も渡す。
  * @param {import('./battleSteps.js').BattleStep[]} steps 段の並び
  * @param {import('./battleSteps.js').BattleSnapshot} before 攻防の前の値
@@ -588,6 +622,8 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     enemyChanges: [],
     castleShown: before.castleHp,
     enemyShown: before.enemyHp,
+    barrierChanges: [],
+    barrierShown: before.barrier?.amount ?? 0,
     burns: [],
     body: null,
     siege: null,
@@ -675,6 +711,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     stoneCounter: createStoneCounter(state.roster),
     castleHpChanges: state.castleChanges,
     enemyHpChanges: state.enemyChanges,
+    barrierChanges: state.barrierChanges,
     burns: state.burns,
     body: state.body,
     siege: state.siege,
@@ -685,6 +722,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     beguile: state.beguile,
     idleOrbs,
     castleHpStart: before.castleHp,
+    barrierStart: before.barrier?.amount ?? 0,
     enemyHpStart: before.enemyHp,
     endTime,
   };
