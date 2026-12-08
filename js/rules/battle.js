@@ -155,95 +155,37 @@ export function computeBattle(input) {
   if (petrifying) events.push({ type: 'petrify', amount: 0, amounts: { attack: input.attack, defense: input.defense, heal: input.heal } });
 
   const minions = input.minions ?? 0;
-  if (minions > 0) events.push({ type: 'minionAttack', amount: minions });
-
   const total = enemyAttack + minions;
   const pools = { attack, defense, heal };
   const heroGuard = input.heroGuard ?? null;
-  const absorb = heroGuard !== null
-    ? { taken: { attack: 0, defense: 0, heal: 0 }, rest: 0, steps: [] }
-    : enemyAction.bites ? absorbBites(enemyAction.bites, pools) : absorbStrike(enemyAction.strikeOrder, pools, total);
-  if (enemyAction.bites && heroGuard === null) attackEvent.bites = absorb.heads;
-  const blocked = absorb.taken.defense;
-  const damage = Math.min(absorb.rest, castleHp);
-  const share = minionShares(minions, blocked, damage);
-  /** @type {BattleEvent|null} */
-  let blockEvent = null;
-  for (const step of absorb.steps) {
-    if (step.gauge === 'defense') {
-      blockEvent = { type: 'block', amount: step.amount, ...(minions > 0 ? { minions: share.blocked } : {}) };
-      events.push(blockEvent);
-    } else {
-      events.push({ type: 'intercept', gauge: step.gauge, amount: step.amount });
-    }
-  }
-  let guardedTotal = 0;
-  if (heroGuard !== null && total > 0) {
-    guardedTotal = total;
-    events.push({ type: 'guarded', amount: total, ...(minions > 0 ? { minions } : {}) });
-  }
-  const stoneInput = input.stone ?? null;
-  const cracked = stoneInput === null || heroGuard !== null ? 0 : Math.min(total, stoneInput.points);
-  if (cracked > 0) events.push({ type: 'stoneCrack', gauge: stoneInput.gauge, amount: cracked });
+  const archerPower = input.archer?.power ?? 0;
+  const raise = input.raise ?? null;
+
+  const taken = takeEnemyStrike({
+    events, enemyAction, attackEvent, pools, total, minions, heroGuard, stone: input.stone ?? null, castleHp,
+  });
+  const { absorb, blocked, damage, share, blockEvent } = taken;
+  let { guardedTotal } = taken;
   const remainAttack = attack - absorb.taken.attack;
   const remainHeal = heal - absorb.taken.heal;
-  const archerPower = input.archer?.power ?? 0;
-  const swordTroops = enemyAction.evade ? 0 : remainAttack;
-  const swordAttack = enemyAction.evade ? 0 : remainAttack + archerPower;
 
   castleHp -= damage;
-  if (damage > 0) events.push({ type: 'castleDamage', amount: damage, ...(minions > 0 ? { minions: share.damage } : {}) });
-
-  const raise = input.raise ?? null;
   if (castleHp === 0) {
-    if (raise && blockEvent) {
-      blockEvent.raisedByMinions = 0;
-      blockEvent.raised = 0;
-    }
-    events.push({ type: 'lose', amount: 0 });
-    return { events, castleHp, enemyHp, enemyDefeated: false, outcome: 'lose', burned: [], enemyParts: partsBefore, minions: 0, siege: siegeInput === null ? null : { hp: siegeInput.hp, fired: false }, strikingAttack: swordAttack };
+    return lostBattle({
+      events, raise, blockEvent, enemyBlockEvent: null, castleHp, enemyHp,
+      enemyParts: partsBefore, siege: siegeInput === null ? null : { hp: siegeInput.hp, fired: false },
+      strikingAttack: enemyAction.evade ? 0 : remainAttack + archerPower,
+    });
   }
 
   const burned = burns.slice();
   if (burned.length > 0) events.push({ type: 'cardBurn', amount: burned.length, burns: burned.slice() });
 
-  if (archerPower > 0) events.push({ type: 'archerShot', amount: archerPower });
-
-  if (enemyAction.evade && remainAttack + archerPower > 0) events.push({ type: 'swordMiss', amount: remainAttack + archerPower });
-
-  const enemyBlocked = Math.min(swordAttack, enemyDefense);
-  /** @type {BattleEvent|null} */
-  let enemyBlockEvent = null;
-  if (enemyBlocked > 0) {
-    enemyBlockEvent = { type: 'enemyBlock', amount: enemyBlocked };
-    events.push(enemyBlockEvent);
-  }
-
-  const siegeHit = siegeHitOf(siegeInput, swordAttack - enemyBlocked);
-  const siegeHp = siegeInput === null ? 0 : siegeInput.hp - siegeHit;
-  if (siegeHit > 0) events.push({ type: 'siegeHit', amount: siegeHit });
-  if (siegeHit > 0 && siegeHp === 0) events.push({ type: 'siegeBreak', amount: 0 });
-
-  const dealt = Math.min(swordAttack - enemyBlocked - siegeHit, enemyHp);
-  enemyHp -= dealt;
-  let partsAfter = partsBefore;
-  if (dealt > 0) {
-    if (battleParts) {
-      const split = splitPartDamage(battleParts, dealt);
-      partsAfter = split.after;
-      events.push({ type: 'enemyDamage', amount: dealt, parts: split.damages });
-    } else {
-      events.push({ type: 'enemyDamage', amount: dealt });
-    }
-  }
-
-  const born = enemyHp > 0 ? minionBirths(input.split, dealt) : 0;
-  if (born > 0) events.push({ type: 'minionSpawn', amount: born });
-
-  const enemyDefeated = enemyHp === 0;
-  if (enemyDefeated) {
-    events.push({ type: 'enemyDefeat', amount: 0 });
-  }
+  const strike = strikeEnemy({
+    events, swordRemain: remainAttack, archerPower, evade: enemyAction.evade, enemyDefense, siegeInput, enemyHp, battleParts, partsBefore, split: input.split,
+  });
+  const { swordTroops, enemyBlocked, enemyBlockEvent, siegeHp, born, enemyDefeated, partsAfter } = strike;
+  enemyHp = strike.enemyHp;
 
   let raisedTotal = 0;
   if (raise) {
@@ -292,6 +234,109 @@ export function computeBattle(input) {
   return {
     events, castleHp, enemyHp, enemyDefeated, outcome, burned, enemyParts: partsAfter, minions: born + raisedTotal,
     siege: siegeInput === null ? null : { hp: siegeHp, fired: siegeFire !== null },
-    strikingAttack: swordAttack,
+    strikingAttack: strike.swordAttack,
   };
+}
+
+/**
+ * 敵の攻撃の側（襲う子 → 当たる順の受け止め → 守り → 石の盾 → 城の被害）の出来事を `events` へ足し、受け止めの結果を返す内部の関数。
+ * 城の HP は減らさない（受け取った城の HP で頭打ちにした被害 `damage` を返し、減らすのは呼ぶ側）。
+ * 出来事の順: `minionAttack`（子が 1 以上）→ `block`・`intercept`（受け止めの順）→ `guarded`（守りがあり攻撃の合計が 1 以上）→ `stoneCrack` → `castleDamage`。
+ * 首ごとの量を持つ行動で守りがないときは `attackEvent.bites` に首ごとの結果を付ける。
+ * @param {{ events: BattleEvent[], enemyAction: BattleInput['enemyAction'], attackEvent: BattleEvent|null, pools: { attack: number, defense: number, heal: number }, total: number, minions: number, heroGuard: import('./heroes.js').HeroGuard|null, stone: BattleInput['stone']|null, castleHp: number }} args 出来事の並び（書き足す）・敵の行動・敵の行動の出来事・受け止める自軍のゲージ・攻撃の合計（敵の攻撃 + 子）・襲う子の数・英雄の守り・石の盾・その時点の城の HP
+ * @returns {{ absorb: any, blocked: number, damage: number, share: { blocked: number, damage: number }, blockEvent: BattleEvent|null, guardedTotal: number }} 受け止めの結果・盾が受け止めた量・城の被害・子の分の内訳・`block` の出来事（なければ null）・守りが防いだ量
+ */
+function takeEnemyStrike({ events, enemyAction, attackEvent, pools, total, minions, heroGuard, stone, castleHp }) {
+  if (minions > 0) events.push({ type: 'minionAttack', amount: minions });
+  const absorb = heroGuard !== null
+    ? { taken: { attack: 0, defense: 0, heal: 0 }, rest: 0, steps: [] }
+    : enemyAction.bites ? absorbBites(enemyAction.bites, pools) : absorbStrike(enemyAction.strikeOrder, pools, total);
+  if (enemyAction.bites && heroGuard === null) attackEvent.bites = absorb.heads;
+  const blocked = absorb.taken.defense;
+  const damage = Math.min(absorb.rest, castleHp);
+  const share = minionShares(minions, blocked, damage);
+  /** @type {BattleEvent|null} */
+  let blockEvent = null;
+  for (const step of absorb.steps) {
+    if (step.gauge === 'defense') {
+      blockEvent = { type: 'block', amount: step.amount, ...(minions > 0 ? { minions: share.blocked } : {}) };
+      events.push(blockEvent);
+    } else {
+      events.push({ type: 'intercept', gauge: step.gauge, amount: step.amount });
+    }
+  }
+  let guardedTotal = 0;
+  if (heroGuard !== null && total > 0) {
+    guardedTotal = total;
+    events.push({ type: 'guarded', amount: total, ...(minions > 0 ? { minions } : {}) });
+  }
+  const cracked = stone === null || heroGuard !== null ? 0 : Math.min(total, stone.points);
+  if (cracked > 0) events.push({ type: 'stoneCrack', gauge: stone.gauge, amount: cracked });
+  if (damage > 0) events.push({ type: 'castleDamage', amount: damage, ...(minions > 0 ? { minions: share.damage } : {}) });
+  return { absorb, blocked, damage, share, blockEvent, guardedTotal };
+}
+
+/**
+ * 自軍の剣が敵へ当たる側（矢 → 空振り → 敵の防御での相殺 → 兵器 → 本体 → 子が生まれる → 撃破）の出来事を `events` へ足し、結果を返す内部の関数。
+ * 空振りの行動では剣の兵と矢を 0 にして当てない（`swordMiss` だけ入る）。
+ * 出来事の順: `archerShot` → `swordMiss` → `enemyBlock` → `siegeHit` → `siegeBreak` → `enemyDamage`（親子なら `parts`）→ `minionSpawn` → `enemyDefeat`。
+ * @param {{ events: BattleEvent[], swordRemain: number, archerPower: number, evade: boolean, enemyDefense: number, siegeInput: import('./enemySiege.js').SiegeBattleInput|null, enemyHp: number, battleParts: import('./enemyParts.js').BattleParts|null, partsBefore: { parent: number, child: number }|null, split: { percent: number }|null|undefined }} args 出来事の並び（書き足す）・空振りで 0 にする前の剣の兵の残り・矢の量・空振りか・敵の防御・兵器の入力・敵の HP・親子の入力・攻防の前の親と子の HP・分裂の設定
+ * @returns {{ swordTroops: number, swordAttack: number, enemyBlocked: number, enemyBlockEvent: BattleEvent|null, siegeHit: number, siegeHp: number, dealt: number, enemyHp: number, partsAfter: any, born: number, enemyDefeated: boolean }} 当たった剣の兵（空振りは 0）・矢を足した量・相殺した量・`enemyBlock` の出来事（なければ null）・兵器に当たった量・兵器の HP・敵に当たった量・攻防の後の敵の HP・攻防の後の親と子の HP・生まれた子の数・倒したか
+ */
+function strikeEnemy({ events, swordRemain, archerPower, evade, enemyDefense, siegeInput, enemyHp, battleParts, partsBefore, split }) {
+  const swordTroops = evade ? 0 : swordRemain;
+  const swordAttack = evade ? 0 : swordRemain + archerPower;
+  if (archerPower > 0) events.push({ type: 'archerShot', amount: archerPower });
+
+  if (evade && swordRemain + archerPower > 0) events.push({ type: 'swordMiss', amount: swordRemain + archerPower });
+
+  const enemyBlocked = Math.min(swordAttack, enemyDefense);
+  /** @type {BattleEvent|null} */
+  let enemyBlockEvent = null;
+  if (enemyBlocked > 0) {
+    enemyBlockEvent = { type: 'enemyBlock', amount: enemyBlocked };
+    events.push(enemyBlockEvent);
+  }
+
+  const siegeHit = siegeHitOf(siegeInput, swordAttack - enemyBlocked);
+  const siegeHp = siegeInput === null ? 0 : siegeInput.hp - siegeHit;
+  if (siegeHit > 0) events.push({ type: 'siegeHit', amount: siegeHit });
+  if (siegeHit > 0 && siegeHp === 0) events.push({ type: 'siegeBreak', amount: 0 });
+
+  const dealt = Math.min(swordAttack - enemyBlocked - siegeHit, enemyHp);
+  const enemyHpAfter = enemyHp - dealt;
+  let partsAfter = partsBefore;
+  if (dealt > 0) {
+    if (battleParts) {
+      const splitDamage = splitPartDamage(battleParts, dealt);
+      partsAfter = splitDamage.after;
+      events.push({ type: 'enemyDamage', amount: dealt, parts: splitDamage.damages });
+    } else {
+      events.push({ type: 'enemyDamage', amount: dealt });
+    }
+  }
+
+  const born = enemyHpAfter > 0 ? minionBirths(split, dealt) : 0;
+  if (born > 0) events.push({ type: 'minionSpawn', amount: born });
+
+  const enemyDefeated = enemyHpAfter === 0;
+  if (enemyDefeated) events.push({ type: 'enemyDefeat', amount: 0 });
+
+  return { swordTroops, swordAttack, enemyBlocked, enemyBlockEvent, siegeHit, siegeHp, dealt, enemyHp: enemyHpAfter, partsAfter, born, enemyDefeated };
+}
+
+/**
+ * 城が落ちたときの結果を作る内部の関数。亡者の入力があれば `block`（と `enemyBlock`）の亡者の数を 0 にし、出来事 `lose` を足す。
+ * 亡者の数えの 0 埋め・`lose` の出来事・結果の値だけを持ち、敵の HP・親子・兵器の HP・`strikingAttack` は渡された「その時点の値」をそのまま結果にする。
+ * @param {{ events: BattleEvent[], raise: BattleInput['raise']|null, blockEvent: BattleEvent|null, enemyBlockEvent: BattleEvent|null, castleHp: number, enemyHp: number, enemyParts: import('./enemyParts.js').EnemyParts|{ parent: number, child: number }|null, siege: import('./enemySiege.js').SiegeBattleResult|null, strikingAttack: number }} args 出来事の並び（書き足す）・亡者の入力・`block` と `enemyBlock` の出来事（なければ null）・城の HP・敵の HP・親と子の HP・兵器の結果・敵に当たりに行けた剣の量
+ * @returns {BattleCalc} 城が落ちた攻防の結果
+ */
+function lostBattle({ events, raise, blockEvent, enemyBlockEvent, castleHp, enemyHp, enemyParts, siege, strikingAttack }) {
+  if (raise && blockEvent) {
+    blockEvent.raisedByMinions = 0;
+    blockEvent.raised = 0;
+  }
+  if (raise && enemyBlockEvent) enemyBlockEvent.raised = 0;
+  events.push({ type: 'lose', amount: 0 });
+  return { events, castleHp, enemyHp, enemyDefeated: false, outcome: 'lose', burned: [], enemyParts, minions: 0, siege, strikingAttack };
 }
