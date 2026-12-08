@@ -717,9 +717,9 @@ export class Game {
   }
 
   /**
-   * 列のカードをすべて放ち、ゲージに加算して捨て札に移す。条件を満たさなければ何もしない。
+   * 列のカードをすべて放ち、ゲージに加算して捨て札に移す（ジョーカーが控えに戻るときは、その札だけ控えの空いた枠へ移す。`heroAfter.js` の `sendReleasedCards`）。条件を満たさなければ何もしない。
    * 放つ量が決まった後・山札の補充の前に精鋭を抽選し（確率 0 のゲージは乱数を呼ばない）、ゲージには人数に精鋭の上振れを足し、`elites` の状態にも足す。
-   * 精鋭の抽選の後は、補正（`enemyCamp.js` の `adjustRelease`。石像がある間に放った兵が消える。石像がなければ何も変わらない）→ ゲージ → `elites`（`addElites`）→ 捨て札・行動 → 山札の補充の順。
+   * 精鋭の抽選の後は、補正（`enemyCamp.js` の `adjustRelease`。石像がある間に放った兵が消える。石像がなければ何も変わらない）→ ゲージ → `elites`（`addElites`）→ 捨て札（または控えへ戻る札）・行動 → 山札の補充の順。
  * 自分で放つ操作（`release`）は魅了の道（`toEnemy`）を通らない。
    * @param {number} c 列の番号
    * @returns {import('./planningResults.js').ReleaseResult|null} 結果。放てなければ `null`
