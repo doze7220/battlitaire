@@ -35,6 +35,8 @@ const BURN_FLASH_COLOR = '#ff3b1f';
  * @property {{ column: number, from: number }|null} selectedRun 選択中の束（なければ null）
  * @property {boolean[]} releasable 列ごとの「放つ」が押せるか
  * @property {import('./heroTipView.js').HeroTip|null} heroTip 英雄の説明の窓の値（山札の一番上のジョーカーを選んでいる間だけ。なければ null で描かない）
+ * @property {import('../rules/card.js').Card[][]} peekCards 山札ごとの持ち上げて見せる札（見せない山札は空の配列）
+ * @property {number[]} lockedHandSlots ロックされた控えの枠の番号
  */
 
 /**
@@ -105,6 +107,7 @@ function topGaugeValues(game, release, siege) {
  * 盤面全体を描く（背景 → 戦闘の段（奥の兵・城・敵・手前の兵・予告の順） → 人数の表示（石像の人数 `release.stoneCounts` も渡す。3択の間は描かない） → 最上部のゲージ → 行動のゲージの帯 → 行動のゲージのラベル → 山札・捨て札 → 列と放つボタン → 燃える札の明滅 → 玉に変わる前の札 → 控え → 英雄の説明の窓（`ui.heroTip` があるとき） → 動いているカード（燃えて飛ぶ札を含む） → 玉と式 → 「混乱！」の順）。印の列（game.columnMark()。済んでいない印だけ）は、列の染めを札の奥に、印を放つボタンの手前に描く。札には game.cardBonus の値（札の +◯）を、行動のゲージのラベルには game.actionUpgradeStatus() の値（右の強化の表示）を、山札には game.eliteStatus() の値（左下の精鋭の角の表示。スートのゲージごとの状態）を渡して描く。game は読むだけで、何も書き換えない。
  * 魅了の見た目（`charm`）は2か所に分けて描く。札・玉・式・4スートそろいの文字は今の放つ演出と同じ位置（札は玉に変わる前の札の直後、飛ぶ弾の光の縁と玉と式は玉と式の直後）で描き、戦闘の段へは待つ弾と予告を隠すかだけを渡す（札・玉・式は戦闘の段の中では描かない）。
  * 戦闘の段へ、今のステージの ACT の行の番号（`actIndex: game.actPlace().actIndex`。背景を選ぶ）と、ルール層の敵の1体のポイント（`unitPoints: game.enemyUnitPoints()`）と、首ごとの噛む先（`bites: game.biteTargets()`。放つと陣地が変わるので毎回求める）と、首の姿勢（`heads: restHeadPoses(game.enemyHeads())`。首の数はルール層の値を読むだけ）も渡す。城の守りの印（`castleGuard`）は、聖女の玉が城に着くまで（`release.castleOrbPending`）は渡さず、着いてからルール層の答え `game.castleGuard()` をそのまま渡す。城の弓兵（`castleArcher: game.castleArcher()`）はルール層の答えをそのまま渡す（攻防の演出の描画は別で、渡さない）。城の結界（`castleBarrier: game.castleBarrier()`）はルール層の答えをそのまま渡す。
+ * 山札には持ち上げて見せる札（`ui.peekCards`）と持ち上がりの割合（`peekLift`）を、控えにはロックされた枠（`ui.lockedHandSlots`）を渡す。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').Layout} layout 画面の配置
  * @param {import('../rules/Game.js').Game} game ゲームの状態（読み取り専用）
@@ -118,9 +121,10 @@ function topGaugeValues(game, release, siege) {
  * @param {import('../anim/siegeArrival.js').SiegeArrivalLook|null} [siegeArrival] 段取りの間の攻城兵器の現れる動きの見た目（戦闘の段へ渡す。なければ null で見えて・ずれなし。兵器がなければ使わない）
  * @param {import('./rageMarkView.js').RageMarkPick|null} [rageMark] 敵の左上に出す怒りマーク（種類と付ける体。脈打ちの倍率は idle.markScale を合わせて戦闘の段へ渡す。なければ null で描かない）
  * @param {{ look: import('../anim/charmShow.js').CharmLook|null, idle: Object<string, {count: number, suit: (string|null)}>|null }|null} [charm] 魅了の見た目（`look`: `CharmShow.look()`。演出がなければ null。`idle`: 待つ弾 = `game.charmedTroops()?.idle`。なければ null。省く・null は魅了なしで今と同じ描画）
+ * @param {Map<number, number>|null} [peekLift] 山札の番号 → 持ち上がりの割合（`DeckPeek.look()`。省く・null は持ち上げなし）
  * @returns {void}
  */
-export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idle = null, entrance = null, markCall = null, siegeArrival = null, rageMark = null, charm = null) {
+export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idle = null, entrance = null, markCall = null, siegeArrival = null, rageMark = null, charm = null, peekLift = null) {
   ctx.save();
   ctx.fillStyle = BACKGROUND_COLOR;
   ctx.fillRect(0, 0, layout.screen.width, layout.screen.height);
@@ -150,6 +154,7 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
       flip: anim.deckFlips.get(d) ?? null,
       bonusOf,
       elite: eliteStatus[game.config.suitGauge[game.decks[d].suit]] ?? null,
+      peek: ui.peekCards[d].length > 0 ? { cards: ui.peekCards[d], lift: peekLift?.get(d) ?? 0 } : null,
     });
   }
   drawDiscard(ctx, layout.discard, game.discard.length, anim.discardPending + (burn === null ? 0 : burn.discardPending));
@@ -173,7 +178,7 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
   drawReleaseCards(ctx, release.cards, bonusOf);
   if (charmLook !== null) drawReleaseCards(ctx, charmLook.cards, bonusOf);
   drawHand(ctx, layout.hand, game.hand, { selectedSlot: ui.selectedHandSlot, holdSlots: ui.holdSlots,
-    hiddenIds: anim.hiddenCardIds, bonusOf });
+    hiddenIds: anim.hiddenCardIds, bonusOf, lockedSlots: ui.lockedHandSlots });
   if (ui.heroTip !== null) drawHeroTip(ctx, layout.heroTip, ui.heroTip);
 
   for (const f of anim.flying) {

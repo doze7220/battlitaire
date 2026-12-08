@@ -1,6 +1,6 @@
 /**
  * 責務: 山札（一番上の表またはめくれ・その上に重ねる裏の札の重なり・選択枠・「捨てる」表示）と捨て札（着いていない分を除く枚数）の見た目を描く。
- * 山札の左下に精鋭の確率と能力を出す。状態は変えず、ルール層は実行時に import しない。
+ * 山札の左下に精鋭の確率と能力を出す。予言者の常駐で持ち上げた2枚目以降（表向き）も描く。状態は変えず、ルール層は実行時に import しない。
  */
 
 import { drawCardBack, drawCardFace, drawCardFlip, drawEmptySlot, drawHighlight, roundRectPath } from './cardView.js';
@@ -40,12 +40,13 @@ const BAND_COLOR = '#ffffff';
  * @property {{ scaleX: number, faceUp: boolean }|null} [flip] めくれ中の見た目（null か未指定なら普通の表）
  * @property {(card: import('../rules/card.js').Card) => number} [bonusOf] 札 → 札の +◯（未指定なら 0 を返す）
  * @property {{ percent: number, power: number, capped: boolean, raised: boolean }|null} [elite] そのスートの精鋭の状態（null か未指定、または percent が 0 なら出さない）
+ * @property {{ cards: import('../rules/card.js').Card[], lift: number }|null} [peek] 持ち上げて見せる札（先頭が2枚目。ルール層の `game.peekCards` の答え）と持ち上がりの割合（0〜1。`DeckPeek.look()`）。null か未指定なら持ち上げない
  */
 
 /**
  * 山札を描く。見えるカードの先頭を表で描き、その上へ裏の札を重ねて残りの枚数を見せる。空なら空き枠と「空」（重なりは描かない）。左下には精鋭の角の表示（elite があり percent が 0 でないとき）を出す。
- * 描く順は「裏の札の重なり → 表の札（めくれ）／空き枠 → 精鋭の角 → 選択枠 → 「捨てる」の帯」。
- * 裏の札は遠い札から手前の札の順に、`stack.step` ずつ上へずらして描く（表の札が一番手前）。渡された値は読むだけで書き換えない。
+ * 描く順は「裏の札の重なり → 持ち上げた札 → 表の札（めくれ）／空き枠 → 精鋭の角 → 選択枠 → 「捨てる」の帯」。
+ * 裏の札は遠い札から手前の札の順に、`stack.step` ずつ上へずらして描く（表の札が一番手前）。持ち上げた札（`peek`）は遠い札から手前の札の順に、k 枚目（1 から）を `stack.peekStep × k × lift` だけ上へずらして表向きに描く（`lift` が 0 なら表の札の後ろに隠れる）。渡された値は読むだけで書き換えない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{ x: number, y: number, w: number, h: number }} rect 山札の表の札の矩形（裏の札の重なりはこの上へ伸びる）
  * @param {import('../rules/card.js').Card[]} visibleCards 見えるカード（先頭が一番上）
@@ -54,13 +55,19 @@ const BAND_COLOR = '#ffffff';
  * @param {DeckViewState} state 表示用の状態
  * @returns {void}
  */
-export function drawDeck(ctx, rect, visibleCards, hiddenCount, stack, { selected, discardMode, flip, bonusOf = () => 0, elite = null }) {
+export function drawDeck(ctx, rect, visibleCards, hiddenCount, stack, { selected, discardMode, flip, bonusOf = () => 0, elite = null, peek = null }) {
   const { x, y, w, h } = rect;
   if (visibleCards.length === 0) {
     drawEmptySlot(ctx, x, y, w, h, EMPTY_LABEL);
   } else {
     const backs = Math.min(Math.max(0, hiddenCount), stack.maxCards);
     for (let k = backs; k >= 1; k--) drawCardBack(ctx, x, y - stack.step * k, w, h);
+    if (peek !== null && peek.cards.length > 0) {
+      for (let k = peek.cards.length; k >= 1; k--) {
+        const card = peek.cards[k - 1];
+        drawCardFace(ctx, x, y - stack.peekStep * k * peek.lift, w, h, card, bonusOf(card));
+      }
+    }
     const bonus = bonusOf(visibleCards[0]);
     if (flip) drawCardFlip(ctx, x, y, w, h, visibleCards[0], flip.scaleX, flip.faceUp, bonus);
     else drawCardFace(ctx, x, y, w, h, visibleCards[0], bonus);

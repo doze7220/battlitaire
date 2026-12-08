@@ -80,6 +80,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @typedef {Object} DeckStackLayout
  * @property {number} step 裏の札の重ねのずらし幅（表の札の上へ1枚ごとに上へずらす px）
  * @property {number} maxCards 裏の札を重ねて描く最大の枚数（重なりの場所の高さ = step × maxCards）
+ * @property {number} peekStep 持ち上げた札（山札の2枚目以降）を1枚ごとに上へずらす px
  */
 
 /**
@@ -290,6 +291,8 @@ const SOLITAIRE_PAD_BOTTOM = 12;
 const DECK_STACK_STEP = 16;
 /** 山札の裏の札を重ねて描く最大の枚数。重なりの場所の高さ（`DECK_STACK_STEP` × この枚数）を決める値。山札の札が増えても、重なりの場所はこの枚数分のままで、これより多く残っていてもこの枚数までしか描かない。試遊で決め直す。 */
 const DECK_STACK_MAX = 9;
+/** 予言者の常駐で持ち上げた札（山札の2枚目以降）を、表の札の上へ1枚ごとに上へずらす量。左上の数字とスートが読めるよう、列の重ねのずらし幅の初期値と同じ値。持ち上げる枚数 × この値が重なりの場所の高さ（`DECK_STACK_STEP` × `DECK_STACK_MAX`）に収まる値にする（今は最大3枚 × 36 = 108 ≤ 144）。試遊で決め直す。 */
+const DECK_PEEK_STEP = 36;
 /** 上の行のカード（山札の表の札・捨て札・控え）の下端と列の上端の間隔 */
 const ROW_GAP_Y = 12;
 /** 放つボタンの高さ */
@@ -944,7 +947,7 @@ export function createLayout({ screen, deckCount, columnCount, actionBlockCount,
     return inRect(battle.topGauges.turnHit, x, y);
   }
 
-  return { screen, sections, card: { w: cardW, h: cardH }, decks, deckStack: Object.freeze({ step: DECK_STACK_STEP, maxCards: DECK_STACK_MAX }), discard, columns, hand, releaseButtons, actionGauge, battle, heroTip: createHeroTipLayout(W, stackTop), columnCardRects, hitTest, turnHitTest };
+  return { screen, sections, card: { w: cardW, h: cardH }, decks, deckStack: Object.freeze({ step: DECK_STACK_STEP, maxCards: DECK_STACK_MAX, peekStep: DECK_PEEK_STEP }), discard, columns, hand, releaseButtons, actionGauge, battle, heroTip: createHeroTipLayout(W, stackTop), columnCardRects, hitTest, turnHitTest };
 }
 
 /**
