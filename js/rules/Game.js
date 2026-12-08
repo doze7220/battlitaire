@@ -1,6 +1,6 @@
 /**
  * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・その回の英雄と陣地の英雄・英雄の守りと先制）の保持と、問い合わせ・操作（置く・捨てる・放つ・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ）の提供。
- * ジョーカーの数字は `joker.js`、戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵の量も。`Game` は問い合わせ `heroIncome`・`castleArcher` でジョーカーの場所を渡して聞くだけ）は `heroes.js` に任せる。
+ * ジョーカーの数字は `joker.js`、戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` でジョーカーの場所を渡して聞くだけ）は `heroes.js` に任せる。
  * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js` に任せる。`suspendData.js` は import しない。
  */
 
@@ -16,7 +16,7 @@ import {
   jokerPlaceOf,
 } from './joker.js';
 import { returnJoker, hiddenCountOf } from './jokerDeck.js';
-import { createHeroState, releaseHeroes, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf } from './heroes.js';
+import { createHeroState, releaseHeroes, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroLinkSuitOf } from './heroes.js';
 import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
 import { computeRelease, reshapeRelease } from './release.js';
 import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.js';
@@ -771,9 +771,25 @@ export class Game {
   }
 
   /**
+   * 列に常駐する英雄の、城の結界。状態は変えない（画面・攻防・演出はこれを読むだけ。量は `heroes.js` の `heroBarrierOf` が求める）。
+   * @returns {import('./heroes.js').HeroBarrier|null} 城の結界。なければ `null`
+   */
+  castleBarrier() {
+    return heroBarrierOf(this.hero, jokerPlaceOf(this), this.config);
+  }
+
+  /**
+   * 列に常駐する英雄が攻防で城を直す量。状態は変えない（量は `heroes.js` の `heroMendOf` が求める）。
+   * @returns {import('./heroes.js').HeroMend|null} 城を直す量。なければ `null`
+   */
+  castleMend() {
+    return heroMendOf(this.hero, jokerPlaceOf(this), this.config);
+  }
+
+  /**
    * 列のカードをすべて放つ本体（条件は呼ぶ側が確かめる）。`spendAction` が偽なら行動を使わない（ほかは自分で放つのと同じ）。
    * `toEnemy` が真（魅了）なら、`recordRelease`・`addRelease`（戦闘の記録・最長の束）を呼ばず、ゲージ・`elites` に足さない。放つ計算・精鋭の抽選（乱数）・補正・捨て札・山札の補充（乱数）は同じ道で、敵についた兵（`charmedTroopsOf`）を結果の `charmed` に入れる。偽なら結果に `charmed` のキーは付かない（今と同じ）。
-   * 順は、英雄の数え（`releaseHeroes`。放つたびに数え、ここで強さを数え直さない。効き目の付け替え・守り・先制も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま）→ 精鋭の抽選 → 補正（石像で英雄も消える）→ 記録（石像で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 捨て札・行動 → 山札の作り直しとジョーカーの戻る抽選（`refillDecks`）。放ったジョーカーはほかの札と一緒に捨て札へ行く。
+   * 順は、英雄の数え（`releaseHeroes`。放つたびに数え、ここで強さを数え直さない。効き目の付け替え・守り・先制も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま）→ 精鋭の抽選 → 補正（石像で英雄も消える）→ 記録（石像で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 捨て札・行動 → 山札の作り直しとジョーカーの戻る抽選（`refillDecks`）。放ったジョーカーはほかの札と一緒に捨て札へ行く。放つ計算にはその回の英雄のつなぐスート（`heroLinkSuitOf`）を渡す（区切りの扱いは `computeRelease`）。
    * 精鋭の抽選の後に `adjustRelease` を呼び、石像がある間は放った兵が消える（消えた分はゲージ・`elites` に足さない）。結果の `gains`・`segments`・`allSuits`・`elites` は消える前の放った量のまま、消えた量は `vanished` に出す（石像がなければ `vanished` は `null` で、結果は今と同じ）。
    * @param {number} c 列の番号
    * @param {boolean} spendAction 行動を 1 使うか
@@ -789,7 +805,7 @@ export class Game {
     if (appeared.guard) this.heroGuard = appeared.guard;
     if (appeared.firstStrike) this.heroFirstStrike = appeared.firstStrike;
     const calc = reshapeRelease(
-      computeRelease(cards, this.config, releaseBoostOf(this.config, this.upgrades)),
+      computeRelease(cards, this.config, releaseBoostOf(this.config, this.upgrades), heroLinkSuitOf(this.hero, this.config)),
       appeared.reshape,
       this.config,
     );

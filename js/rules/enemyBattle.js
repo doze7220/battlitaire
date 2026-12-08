@@ -75,6 +75,7 @@ const AFTER_BATTLE = Object.freeze([
  * 魅了（小）の奪う兵は攻防の頭（敵が攻撃する前）の陣地のゲージで決める（表の行 `beguile`）。
  * 英雄の守り `game.heroGuard`（`null` は守りなし）は、ゲージ・城と同じ並びで入力 `heroGuard` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。
  * 英雄の先制 `game.heroFirstStrike`（`null` は先制でない）も、ゲージ・城と同じ並びで入力 `firstStrike` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。
+ * 城の結界 `game.castleBarrier()`・城を直す量 `game.castleMend()`（`null` はなし）も、城の弓兵と同じく入力 `barrier`・`mend` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない。攻防の頭の列で決まる）。
  * 城の弓兵 `game.castleArcher()`（`null` は弓兵なし）も、ゲージ・城と同じ並びで入力 `archer` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。攻防の頭（敵が攻撃する前）の列で決める（この攻防の敵の行動でエルフが燃えても、その攻防の矢は飛ぶ）。
  * 首ごとの噛む先は、攻防の頭（敵が噛む前）の陣地のゲージで全部の首を同時に `biteTargetsOf` で決める（予告の札の `Game.biteTargets()` と同じ呼び方）。首を持たない敵は `bites: null`・`regen: false` で、結果は今と同じ。入力 `enemyMaxHp` は全回復の量に使う。
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
@@ -106,6 +107,8 @@ export function resolveEnemyBattle(game) {
     heroGuard: game.heroGuard ?? null,
     firstStrike: game.heroFirstStrike ?? null,
     archer: game.castleArcher(),
+    barrier: game.castleBarrier(),
+    mend: game.castleMend(),
   };
   for (const row of BATTLE_INPUTS) input[row.key] = row.input(game, spec, intent);
   const calc = computeBattle(input);
