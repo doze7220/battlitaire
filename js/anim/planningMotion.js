@@ -1,5 +1,5 @@
 /**
- * 責務: 操作前後の盤面の写しと段取りの操作の結果から、動き（カードの移動・山札のめくれ・長い列の詰め直し）を組み立てる。放った札は releaseShow.js が見せる。
+ * 責務: 操作前後の盤面の写しと段取りの操作の結果から、動き（カードの移動・山札のめくれ・長い列の詰め直し）を組み立てる。放った札は releaseShow.js が見せる（控えに戻る英雄の札の移動はここで組み立てる）。
  * ルール層は import せず、描画も状態の変更も行わない。
  */
 
@@ -44,6 +44,7 @@ export function snapshotBoard(game) {
  * 置く・控えから置く・束を移すで長い列の詰めが変わるときは、動くカードが着いた後（`cardMoveMs` の後）から
  * 列にもとからあったカードが新しい位置へ動く詰め直し（`settles`）を足す。
  * 束を移すときは移す元の列も同じ時刻から。攻防の演出中の燃える札では詰め直しは起きない。
+ * 放つ結果で控えに戻った札（`result.returned`）があれば、放つ前の列の位置から操作後の控えの枠へ、`heroReturnDelayMs` の遅れの後に動く移動を足す（移動の間は控えのその札を隠す）。
  * @param {import('../rules/planningResults.js').PlanningResult} result 操作の結果
  * @param {BoardSnapshot} before 操作前の写し
  * @param {BoardSnapshot} after 操作後の写し
@@ -123,6 +124,15 @@ export function buildPlanningMotion(result, before, after, layout) {
     case 'release':
       // 列の札をすべて放ち列が空になるので、残るカードがなく詰め直しは起きない（作らない）
       // 放った札は releaseShow.js が玉で見せる（ここでは補充のめくれだけを後の共通の処理で足す）
+      {
+        // 控えに戻った英雄の札は、放つ前の列の位置から控えの枠へ動く（玉と兵は releaseShow.js が今のまま見せる）
+        const back = result.returned ?? null;
+        if (back !== null) {
+          const c = result.columnIndex;
+          const from = layout.columnCardRects(c, before.columnLengths[c])[back.cardIndex];
+          addTween(result.cards[back.cardIndex], from, layout.hand.slotsFor(after.handSize)[back.slotIndex], 'hand', ANIM_TIMING.heroReturnDelayMs);
+        }
+      }
       break;
     default:
       return motion;

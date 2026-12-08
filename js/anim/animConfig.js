@@ -1,6 +1,6 @@
 /**
  * 演出の時間の設定（カードの移動・めくれ・めくれの待ち・長い列の詰め直し・放つときの玉（玉に変わる・
- * 上る・合体・式・飛ぶ・弾ける）・4スートそろいの文字と玉・金貨の数字が増える時間・「混乱！」の文字の時間と出始めの倍率）を1か所に凍結して持つ。演出の時間の数値は、ほかのファイルに書かない。
+ * 上る・合体・式・飛ぶ・弾ける）・4スートそろいの文字と玉・金貨の数字が増える時間・「混乱！」の文字の時間と出始めの倍率・山札の持ち上がり・控えに戻る札の動き始め）を1か所に凍結して持つ。演出の時間の数値は、ほかのファイルに書かない。
  */
 
 /**
@@ -27,6 +27,8 @@
  * @property {number} markCallMs 「混乱！」の文字を出している全体の時間（ms）。試遊で決め直す。
  * @property {number} markCallPopMs 「混乱！」の文字が出始めの倍率から 1 へ縮む時間（ms）。試遊で決め直す。
  * @property {number} markCallFadeMs 「混乱！」の文字が消える（濃さ 1→0）時間（ms。出している時間の終わりの部分）。試遊で決め直す。
+ * @property {number} deckPeekMs 予言者の常駐で山札の2枚目以降が持ち上がる時間（ms。戻るときは動きなし）。試遊で決め直す。
+ * @property {number} heroReturnDelayMs 放ってから、控えに戻る英雄の札が控えへ動き始めるまでの間（ms）。試遊で決め直す。
  * @property {number} markCallPopScale 「混乱！」の文字の出始めの倍率（時間ではなく倍率）。試遊で決め直す。
  */
 
@@ -56,5 +58,7 @@ export const ANIM_TIMING = Object.freeze({
   markCallMs: 900,
   markCallPopMs: 150,
   markCallFadeMs: 250,
+  deckPeekMs: 160,
+  heroReturnDelayMs: 120,
   markCallPopScale: 1.4,
 });
