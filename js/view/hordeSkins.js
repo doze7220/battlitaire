@@ -5,6 +5,7 @@
 /**
  * 足すときに書き足す所（群れの兵の絵の項目）:
  * - 項目を足すときは、見え方の `HordeLook`（`js/looks/enemyLooks.js`）・群れの敵の見え方の値・`js/view/hordeSkins.js` の `HORDE_SKIN_ROLES` の並びを足す。
+ * - 新しい項目を描く兵の種類は、`js/view/troopView.js` の `TROOP_LOOKS` に行を足し、その行の `horde` に項目名を書く（行がないと絵として使われない）。
  */
 
 import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
