@@ -14,7 +14,7 @@ import { ResultScene } from './scenes/ResultScene.js';
 import { HowToScene } from './scenes/HowToScene.js';
 import { MenuScene } from './scenes/MenuScene.js';
 import { HeroListScene } from './scenes/HeroListScene.js';
-import { createMenuTabs } from './scenes/menuTabs.js';
+import { createMenuTabs, createBoardMenuTabs } from './scenes/menuTabs.js';
 import { createUpgradeTab } from './scenes/upgradeTab.js';
 import { createEnemyInfoTab } from './scenes/enemyInfoTab.js';
 import { BoardDebug } from './scenes/boardDebug.js';
@@ -107,7 +107,7 @@ function createHowTo() {
 }
 
 /**
- * メニューの窓のシーンを作る（標準のタブの一覧で組み立てる。開くたびに新しい窓）。タイトル画面のメニュー（強化タブなし。盤面のメニューは createBoardMenu・createDebugMenu を使う）。
+ * メニューの窓のシーンを作る（標準のタブの一覧で組み立てる。開くたびに新しい窓）。タイトル画面のメニュー（設定・クレジット。盤面のメニューは createBoardMenu・createDebugMenu を使う）。
  * 窓の見た目は標準（boardLook を渡さない）。
  * @returns {Scene} 新しいメニューのシーン
  */
@@ -124,23 +124,23 @@ function createHeroList() {
 }
 
 /**
- * 盤面のメニューの窓のシーンを作る（設定・強化・敵情報・クレジット。開くたびに新しい窓。デバッグでないふつうの盤面が使う）。
+ * 盤面のメニューの窓のシーンを作る（敵情報・強化・設定。開くたびに新しい窓。デバッグでないふつうの盤面が使う）。
  * 窓の見た目は boardLook: true で MENU_LOOK。
  * @param {import('./scenes/boardDebug.js').BoardMenuTarget} target 盤面の部品（game・battleLayout を使う）
  * @returns {Scene} 新しいメニューのシーン
  */
 function createBoardMenu(target) {
-  return new MenuScene({ layer: 'main', tabs: createMenuTabs([createUpgradeTab(target.game), createEnemyInfoTab(target.game, target.battleLayout)]), boardLook: true });
+  return new MenuScene({ layer: 'main', tabs: createBoardMenuTabs([createEnemyInfoTab(target.game, target.battleLayout), createUpgradeTab(target.game)]), boardLook: true });
 }
 
 /**
- * DEBUG タブ付きのメニューの窓のシーンを作る（標準のタブの一覧の後ろに DEBUG タブを足す。並びは 設定・強化・敵情報・クレジット・DEBUG。開くたびに新しい窓。デバッグのゲームの盤面だけが使う）。
+ * DEBUG タブ付きのメニューの窓のシーンを作る（盤面のタブの一覧の後ろに DEBUG タブを足す。並びは 敵情報・強化・設定・DEBUG。開くたびに新しい窓。デバッグのゲームの盤面だけが使う）。
  * 窓の見た目は boardLook: true で MENU_LOOK。
  * @param {import('./scenes/boardDebug.js').BoardMenuTarget} target 盤面の部品（game・battleLayout・releaseShow・charmShow・flow）
  * @returns {Scene} 新しいメニューのシーン
  */
 function createDebugMenu(target) {
-  return new MenuScene({ layer: 'main', tabs: [...createMenuTabs([createUpgradeTab(target.game), createEnemyInfoTab(target.game, target.battleLayout)]), createDebugTab(new BoardDebug(target))], boardLook: true });
+  return new MenuScene({ layer: 'main', tabs: [...createBoardMenuTabs([createEnemyInfoTab(target.game, target.battleLayout), createUpgradeTab(target.game)]), createDebugTab(new BoardDebug(target))], boardLook: true });
 }
 
 /**
