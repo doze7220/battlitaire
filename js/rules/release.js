@@ -1,6 +1,6 @@
 /**
  * 責務: 列のカードから「放ったときのゲージの加算量」を求める純粋な計算（状態は変えない。強化の足し分を受ける）。
- * 同じスートが続く区切りごとに足す量と加算量を出し、4スートそろい（全スート）の足す量も求める。束の補正の式もここに置く（式は `scaledReleaseBonus`・`bundleBonus` の1か所）。ジョーカーは区切りを切り（つなぐスートを渡されたときはそのスートの1枚として区切りに数える）、合計に足さない。束の兵の付け替えと上乗せ（`reshapeRelease`）も持つ。
+ * 同じスートが続く区切りごとに足す量と加算量を出し、4スートそろい（全スート）の足す量も求める。束の補正の式もここに置く（式は `scaledReleaseBonus`・`bundleBonus` の1か所）。ジョーカーは区切りを切り（つなぐスートを渡されたときはそのスートの1枚として区切りに数える）、合計に足さない。束の兵の付け替えと上乗せ（`reshapeRelease`）、札ごとの合計と内訳（加算量の札ごとの割り振り。`columnCardTotals`）も持つ。
  */
 
 import { isJoker } from './card.js';
@@ -87,13 +87,78 @@ function computeAllSuits(cards, config, extra) {
 }
 
 /**
+ * 区切り1つの組み立て結果（列の中の位置で持つ）。
+ * @typedef {Object} CardRun
+ * @property {string} suit 区切りのスート
+ * @property {number[]} members 区切りに数える札の列の中の位置（下から順。つないだジョーカーを含む）
+ */
+
+/**
+ * 列のカード（下から順）を区切りに分ける。区切りの扱い（ジョーカーで切る・つなぐ）を決めるのはここだけ。
+ * ジョーカーは区切りを切る（剣 → Joker → 剣 は剣1枚の区切りが2つ。ジョーカーはどの区切りにも入らない）。
+ * つなぐスートを渡されたときは、ジョーカーをそのスートの札1枚として区切りに数える（同じスートの区切りにつながる。
+ * ほかのスートの札とは区切りが切れ、ジョーカーだけの区切りになる）。スートが変われば区切りを切る。
+ * 例: 修理・修理・Joker・修理 は修理4枚の区切り、剣・Joker・剣 は剣1枚・修理（Joker だけ）・剣1枚。
+ * 引数は書き換えない。
+ * @param {import('./card.js').Card[]} cards 列のカード（[0] が一番下）
+ * @param {string|null} linkSuit ジョーカーをつなぐスート。`null` はつながない
+ * @returns {CardRun[]} 区切りの並び（列の下から順）
+ */
+function runsOf(cards, linkSuit) {
+  /** @type {CardRun[]} */
+  const runs = [];
+  /** @type {CardRun|null} */
+  let current = null;
+
+  cards.forEach((card, index) => {
+    if (isJoker(card)) {
+      if (linkSuit === null) {
+        current = null;
+        return;
+      }
+      if (current === null || current.suit !== linkSuit) {
+        current = { suit: linkSuit, members: [] };
+        runs.push(current);
+      }
+      current.members.push(index);
+      return;
+    }
+    if (current === null || current.suit !== card.suit) {
+      current = { suit: card.suit, members: [] };
+      runs.push(current);
+    }
+    current.members.push(index);
+  });
+  return runs;
+}
+
+/**
+ * 数字の札1枚の合計と内訳（札の上に出す値）。
+ * @typedef {Object} CardTotal
+ * @property {number} base 元の数字（card.rank）
+ * @property {number} upgrade カード強化（札の +◯。boost.cardBonus(card)）
+ * @property {number} combo コンボ数値（束の補正の割り振り + 4スートそろいの割り振り。列にない札は 0）
+ * @property {number} total 合計（base + upgrade + combo）
+ */
+
+/**
+ * 数字の札1枚の値（コンボ数値なし）。数字の札だけを受ける（ジョーカーの扱いは持たない）。
+ * @param {import('./card.js').Card} card 数字の札
+ * @param {ReleaseBoost} boost 強化の足し分（札の +◯ を使う）
+ * @returns {CardTotal} `{ base: card.rank, upgrade: 札の +◯, combo: 0, total: base + upgrade }`
+ */
+export function looseCardTotal(card, boost) {
+  const base = card.rank;
+  const upgrade = boost.cardBonus(card);
+  return { base, upgrade, combo: 0, total: base + upgrade };
+}
+
+/**
  * 列のカード（下から順）から、区切りごとの足す量・加算量とゲージごとの加算量を求める。
  * 引数は書き換えない。
- * ジョーカーは区切りを切り、合計・枚数・束の補正・ゲージに入らない（剣 → Joker → 剣 は剣1枚の区切りが2つ）。
- * つなぐスートを渡されたときは、ジョーカーをそのスートの札1枚として区切りに数える（同じスートの区切りにつながり、枚数と束の補正に入る。
- * 数字の合計・札の +◯ には入らない。ほかのスートの札とは区切りが切れ、ジョーカーだけの区切り（`cards` 空・枚数 1・合計 0）になる。
- * 例: 修理・修理・Joker・修理 は修理4枚の区切り、剣・Joker・剣 は剣1枚・修理（Joker だけ）・剣1枚）。
- * 4スートそろいの判定にはどちらも数えない（スートを持たない）。区切りでのジョーカーの扱いを決めるのはここだけ。
+ * 区切りの組み立て（ジョーカーで切る・つなぐ）は `runsOf` に任せる。ジョーカーは合計・札の +◯ に入らない
+ * （つないだジョーカーは枚数と束の補正に入る。ジョーカーだけの区切りは `cards` 空・枚数 1・合計 0）。
+ * 4スートそろいの判定にはどちらも数えない（スートを持たない）。
  * @param {import('./card.js').Card[]} cards 列のカード（[0] が一番下）
  * @param {{ suits: readonly string[], gauges: readonly string[], suitGauge: Object<string, string>, releaseBonus: { perCard: number, max: number }, allSuitsBonus: number }} config ルールの設定
  * @param {ReleaseBoost} [boost] 強化の足し分（札の +◯・束の補正の段・4スートそろいの足し分。省くと足し分なし）
@@ -102,47 +167,25 @@ function computeAllSuits(cards, config, extra) {
  */
 export function computeRelease(cards, config, boost = NO_RELEASE_BOOST, linkSuit = null) {
   /** @type {ReleaseSegment[]} */
-  const segments = [];
-  /** @type {ReleaseSegment|null} */
-  let current = null;
-
-  for (const card of cards) {
-    if (isJoker(card)) {
-      if (linkSuit === null) {
-        current = null;
-        continue;
-      }
-      if (current === null || current.suit !== linkSuit) {
-        current = {
-          suit: linkSuit,
-          gauge: config.suitGauge[linkSuit],
-          cards: [],
-          sum: 0,
-          count: 0,
-          bonus: 0,
-          amount: 0,
-        };
-        segments.push(current);
-      }
-      current.count += 1;
-      continue;
+  const segments = runsOf(cards, linkSuit).map((run) => {
+    /** @type {ReleaseSegment} */
+    const seg = {
+      suit: run.suit,
+      gauge: config.suitGauge[run.suit],
+      cards: [],
+      sum: 0,
+      count: run.members.length,
+      bonus: 0,
+      amount: 0,
+    };
+    for (const index of run.members) {
+      const card = cards[index];
+      if (isJoker(card)) continue;
+      seg.cards.push(card);
+      seg.sum += looseCardTotal(card, boost).total;
     }
-    if (current === null || current.suit !== card.suit) {
-      current = {
-        suit: card.suit,
-        gauge: config.suitGauge[card.suit],
-        cards: [],
-        sum: 0,
-        count: 0,
-        bonus: 0,
-        amount: 0,
-      };
-      segments.push(current);
-    }
-    current.cards.push(card);
-    current.sum += card.rank + boost.cardBonus(card);
-    current.count += 1;
-  }
+    return seg;
+  });
 
   /** @type {Object<string, number>} */
   const gains = {};
@@ -165,6 +208,72 @@ export function computeRelease(cards, config, boost = NO_RELEASE_BOOST, linkSuit
   }
 
   return { segments, gains, allSuits };
+}
+
+/**
+ * 区切りの束の補正を、区切りの下から k 番目ごとの分け前に分ける。
+ * k 番目の分け前は `bundleBonus(k + 1, bonus) − bundleBonus(k, bonus)`（k = 0 は `bundleBonus(1, bonus)`）。和は `bundleBonus(count, bonus)` に等しい。
+ * @param {number} count 区切りの枚数（つないだジョーカーを含む）
+ * @param {{ perCard: number, max: number }} bonus 束の補正の係数（段を掛けた後）
+ * @returns {number[]} 長さ `count` の分け前（下から順）
+ */
+function bundleShares(count, bonus) {
+  const shares = [];
+  for (let k = 0; k < count; k++) {
+    shares.push(k === 0 ? bundleBonus(1, bonus) : bundleBonus(k + 1, bonus) - bundleBonus(k, bonus));
+  }
+  return shares;
+}
+
+/**
+ * 列のカード（下から順）から、数字の札ごとの合計と内訳（コンボ数値の割り振り）を求める。引数は書き換えない。
+ * コンボ数値 = 束の補正の分け前 + 4スートそろいの割り振り。
+ * 束の補正は、区切り（`runsOf`）の下から2枚目から1枚ごとに `bundleShares` の分け前が付く（`bundleBonus` を呼ぶだけで式は書き写さない）。
+ * k 番目がつないだジョーカーなら、分け前は同じ区切りのそれより上の最も近い数字の札、なければ下の最も近い数字の札に足す。
+ * 区切りに数字の札がない（ジョーカーだけの区切り）ときはどこにも足さない（ジョーカーは1枚なので枚数 1・補正 0で、和の決まりは崩れない）。
+ * 4スートそろい（`computeAllSuits`）は、スートごとに列の下から最初のそのスートの札に `amount` を足す。
+ * 和の決まり: 列の数字の札の `total` の和 = `computeRelease` の `segments` の `amount` の和 + `allSuits.amount × allSuits.parts.length`
+ * （`reshapeRelease` の上乗せ・英雄の兵・石像で消える兵・精鋭の上振れは入れない）。
+ * @param {import('./card.js').Card[]} cards 列のカード（[0] が一番下）
+ * @param {{ suits: readonly string[], gauges: readonly string[], suitGauge: Object<string, string>, releaseBonus: { perCard: number, max: number }, allSuitsBonus: number }} config ルールの設定
+ * @param {ReleaseBoost} [boost] 強化の足し分（省くと足し分なし）
+ * @param {string|null} [linkSuit] ジョーカーをつなぐスート（`computeRelease` と同じ）
+ * @returns {Array<CardTotal|null>} `cards` と同じ長さ。ジョーカーの位置は `null`
+ */
+export function columnCardTotals(cards, config, boost = NO_RELEASE_BOOST, linkSuit = null) {
+  const totals = cards.map((card) => (isJoker(card) ? null : looseCardTotal(card, boost)));
+
+  const bonus = scaledReleaseBonus(config.releaseBonus, boost.comboSteps);
+  for (const run of runsOf(cards, linkSuit)) {
+    const shares = bundleShares(run.members.length, bonus);
+    run.members.forEach((index, k) => {
+      let target = null;
+      if (totals[index] !== null) {
+        target = totals[index];
+      } else {
+        for (let j = k + 1; j < run.members.length && target === null; j++) {
+          target = totals[run.members[j]];
+        }
+        for (let j = k - 1; j >= 0 && target === null; j--) {
+          target = totals[run.members[j]];
+        }
+      }
+      if (target !== null) target.combo += shares[k];
+    });
+  }
+
+  const allSuits = computeAllSuits(cards, config, boost.allSuitsExtra);
+  if (allSuits !== null) {
+    for (const part of allSuits.parts) {
+      const first = cards.findIndex((card) => card.suit === part.suit);
+      if (first >= 0 && totals[first] !== null) totals[first].combo += allSuits.amount;
+    }
+  }
+
+  for (const t of totals) {
+    if (t !== null) t.total = t.base + t.upgrade + t.combo;
+  }
+  return totals;
 }
 
 /**
