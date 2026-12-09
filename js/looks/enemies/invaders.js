@@ -23,9 +23,10 @@ export const invadersLook = Object.freeze({
   siege: Object.freeze({
     sprite: 'catapult',
     cx: 556,
+    width: 100.1,
     height: 96,
-    hit: 0.15,
-    shot: Object.freeze({ x: 0.15, y: 0.1 }),
+    hit: 0.85,
+    shot: Object.freeze({ x: 0.85, y: 0.1 }),
     intentDy: 14,
   }),
   show: Object.freeze({

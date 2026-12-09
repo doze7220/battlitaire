@@ -90,10 +90,11 @@ import { demonLordLook } from './enemies/demonLord.js';
  * 攻城兵器の絵の配置（兵器を持つ敵だけが持つ。null なのに兵器を持つ敵を描くと Error（`siegeView.js`））。試遊で決め直す。
  * @typedef {Object} SiegeLook
  * @property {string} sprite スプライトの識別子（`SPRITE_IDS` の値の文字）
- * @property {number} cx 絵の中心の x
- * @property {number} height 絵の高さ
- * @property {number} hit 剣が当たって止まる x の、絵の矩形の幅に対する割合（左端から）
- * @property {{ x: number, y: number }} shot 石が出る位置の、絵の矩形に対する割合（x は左端から、y は上端から）
+ * @property {number} cx 足元（基準点）の x（体の枠の中央）
+ * @property {number} width 体の枠の幅（足元を下端の中央に置いた矩形の幅。絵の大きさには使わない）
+ * @property {number} height 体の枠の高さ（絵の大きさには使わない）
+ * @property {number} hit 剣が当たって止まる x の、体の枠の幅に対する割合（右向きの絵の座標で、左端から。敵の側で左右が入れ替わる）
+ * @property {{ x: number, y: number }} shot 石が出る位置の、体の枠に対する割合（右向きの絵の座標。x は左端から、y は上端から。x は敵の側で左右が入れ替わる）
  * @property {number} intentDy 最上部の兵器の HP ゲージの行の分だけ、予告の札を下げる量（px）
  */
 

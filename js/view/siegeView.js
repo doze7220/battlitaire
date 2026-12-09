@@ -3,7 +3,7 @@
  * 状態は変えず、ルール層・anim は実行時に import しない。
  */
 
-import { drawSpriteFit } from './spriteView.js';
+import { drawUnit } from './spriteView.js';
 
 /** 飛ぶ石の半径（px）。試遊で決め直す。 */
 const STONE_RADIUS = 10;
@@ -38,7 +38,7 @@ export function isSiegeBodyShown(siege) {
 /**
  * 兵器の絵を描く。`siege` が null なら何もしない。`entrance` が null でなく見えないなら描かず、横のずれ（dx）があれば一緒にずらす。
  * 兵器が落ちて現れる（`siegeArrival.js`）まで、兵器の絵は描かない。
- * `body` が null は「見えて・ずれなし」。描くのは敵の種類の配置（`battleLayout.siegePlaces`）の絵で、足元を軸に tilt だけ傾け、dy だけ下げ、濃さ alpha で描く。
+ * `body` が null は「見えて・ずれなし」。描くのは敵の種類の配置（`battleLayout.siegePlaces`）の絵で、足元（`foot`）へ移して tilt だけ傾け、dy だけ下げ、濃さ alpha をかけた後に、`drawUnit` で決まりの倍率・足元で描く（敵の側の反転は `drawUnit` がかける）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置（siegePlaces を読む）
  * @param {string} typeId 敵の種類の識別子（配置の表の行を選ぶ。行がなければ Error）
@@ -54,16 +54,16 @@ export function drawSiegeEngine(ctx, battleLayout, typeId, siege, entrance) {
   }
   if (!isSiegeBodyShown(siege)) return;
   const body = siege.body;
-  const rect = battleLayout.siegePlaces[typeId].rect;
+  const place = battleLayout.siegePlaces[typeId];
   const dx = entrance !== null ? entrance.dx : 0;
   const dy = body !== null ? body.dy : 0;
   const tilt = body !== null ? body.tilt : 0;
   const alpha = body !== null ? body.alpha : 1;
   ctx.save();
-  ctx.translate(rect.x + rect.w / 2 + dx, rect.y + rect.h + dy);
+  ctx.translate(place.foot.x + dx, place.foot.y + dy);
   if (tilt !== 0) ctx.rotate(tilt);
   ctx.globalAlpha *= alpha;
-  drawSpriteFit(ctx, battleLayout.siegePlaces[typeId].sprite, { x: -rect.w / 2, y: -rect.h, w: rect.w, h: rect.h });
+  drawUnit(ctx, place.sprite, 0, 0, place.side);
   ctx.restore();
 }
 
