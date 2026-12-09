@@ -3,7 +3,7 @@
  * 状態は変えず、ルール層・anim は実行時に import しない。
  */
 
-import { drawSpriteFit, spriteFitRect } from './spriteView.js';
+import { drawUnit, sidePointX } from './spriteView.js';
 import { biteTakenText, biteCastleText } from './battleText.js';
 import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 
@@ -33,7 +33,7 @@ const LABEL_LINE_PAD = 2;
  * @typedef {Object} HeadPose
  * @property {number} alpha 不透明度（0 なら描かない）
  * @property {number} scale 付け根を中心にした大きさ（生えるときの 0 → 1）
- * @property {number} reach 左へ伸びた割合（0〜1。`figure.heads.reach` px を掛ける）
+ * @property {number} reach 前（右向きの絵で右。敵の側で描くと画面の左）へ伸びた割合（0〜1。`figure.heads.reach` px を掛ける）
  * @property {number} drop 下がった量（px）
  * @property {number} tilt 付け根を中心にした傾き（ラジアン）
  * @property {HeadLabelPose|null} label 首ごとの数字（出していない間は null）
@@ -81,17 +81,17 @@ export function drawFigureHeads(ctx, figure, poses) {
     if (!(pose.alpha > 0)) continue;
     const spot = heads.spots[i];
     ctx.save();
-    ctx.translate(spot.x - pose.reach * heads.reach, spot.y + pose.drop);
+    ctx.translate(sidePointX(spot.x, figure.side, pose.reach * heads.reach), spot.y + pose.drop);
     ctx.rotate(pose.tilt);
     ctx.scale(pose.scale, pose.scale);
     ctx.globalAlpha *= pose.alpha;
-    drawSpriteFit(ctx, heads.sprite, spriteFitRect(heads.sprite, 0, 0, heads.height));
+    drawUnit(ctx, heads.sprite, 0, 0, figure.side);
     ctx.restore();
   }
 }
 
 /**
- * 首ごとの数字を描く。`label` が null でない首ごとに、首の先（付け根から `reach` × `figure.heads.reach` px 左、首の高さの分だけ上）の上へ、
+ * 首ごとの数字を描く。`label` が null でない首ごとに、首の先（付け根から前〔右向きの絵で右。敵の側で描くと画面の左〕へ `reach` × `figure.heads.reach` px〔`sidePointX` で陣営の向きにする〕、首の高さの分だけ上）の上へ、
  * 「城 -N」（`castle` が 1 以上のとき。下の行）と「受け止め N」（`taken` が 1 以上のとき。その上の行）を描く。
  * `rise` と `row × headLabel.gap` の分だけ上へずらし、不透明度は `label.alpha`。値は `label` の `taken`・`castle`（出来事 `enemyAttack.bites` の写し）をそのまま文字にし、足し引きしない。
  * 文字が伸び縮みしないよう、呼ぶ側は姿勢の伸び縮みの外（胴体と同じずれだけ）で呼ぶ。`label` を持つ首がなければ何も描かない（ctx に触れない）。
@@ -125,7 +125,7 @@ export function drawHeadLabels(ctx, figure, poses) {
       saved = true;
     }
     const spot = heads.spots[i];
-    const x = spot.x - pose.reach * heads.reach;
+    const x = sidePointX(spot.x, figure.side, pose.reach * heads.reach);
     const baseY = spot.y + pose.drop - heads.height - label.rise - label.row * gap;
     ctx.globalAlpha = label.alpha;
     for (let k = 0; k < lines.length; k++) {

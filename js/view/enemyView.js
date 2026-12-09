@@ -6,7 +6,7 @@
 import { drawTroop } from './troopView.js';
 import { splitPoints, isWoundedBody } from './bodyPoints.js';
 import { isHordeEnemy } from './hordeSkins.js';
-import { drawSpriteFit } from './spriteView.js';
+import { drawUnit } from './spriteView.js';
 import { bodyScale, scaledShieldArea } from './figureScale.js';
 import { hordeHpOf, figureHpOf } from './bodyHp.js';
 import { drawShieldCount } from './shieldCountView.js';
@@ -114,7 +114,7 @@ function drawShieldMark(ctx, rect) {
  * @param {{ count: number, scaleX: Float64Array, scaleY: Float64Array, figure: { tilt: number, scaleX: number, scaleY: number } }|null} [idle] 段取りの間の待機の伸び縮み（EnemyIdleLook。絵は足元を軸に、群れは1体ずつ。null か省くと伸び縮みなし。シールドマークは伸び縮みしない）
  * @param {import('../anim/enemyEntrance.js').EnemyEntranceLook|null} [entrance] 段取りの間の敵の入りの見た目（visible が偽なら描かない、dx は右へのずれ px。攻防の演出中は使わない。null か省くと常に見えてずれなし）
  * @param {number} [unitPoints=1] 敵の1体のポイント（群れの体の数・傷ついた体を決める。1 なら今と同じ）
- * @param {ReadonlyArray<import('./headView.js').HeadPose>|null} [heads] 首の姿勢（首の番号の順。首を持つ敵だけ。null か省くと首を描かない）。首は絵（`drawSpriteFit`）の直後に、絵と同じ変換（切り抜き・ずれ・姿勢）の中で描き、シールドマークは首の後。首ごとの数字は文字が伸び縮みしないよう姿勢の外（絵のずれ・入りのずれは同じ）で、段取りの間はシールドマークの後に描く
+ * @param {ReadonlyArray<import('./headView.js').HeadPose>|null} [heads] 首の姿勢（首の番号の順。首を持つ敵だけ。null か省くと首を描かない）。首は絵（`drawUnit`。足元を決まりの倍率で描き、敵の側は左右反転）の直後に、絵と同じ変換（切り抜き・ずれ・姿勢）の中で描き、シールドマークは首の後。首ごとの数字は文字が伸び縮みしないよう姿勢の外（絵のずれ・入りのずれは同じ）で、段取りの間はシールドマークの後に描く
  * @returns {void}
  */
 export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = null, idle = null, entrance = null, unitPoints = 1, heads = null) {
@@ -132,7 +132,7 @@ export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = 
       const withHeads = heads !== null && fig.heads !== null;
       if (withHeads) ctx.save();
       applyFootPose(ctx, fig.rect, pose === null ? NO_POSE : pose, scale);
-      drawSpriteFit(ctx, fig.sprite, fig.rect);
+      drawUnit(ctx, fig.sprite, fig.foot.x, fig.foot.y, fig.side);
       if (withHeads) {
         drawFigureHeads(ctx, fig, heads);
         ctx.restore();
@@ -155,7 +155,7 @@ export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = 
     const fig = battleLayout.enemyFigures[enemy.typeId];
     ctx.save();
     applyFootPose(ctx, fig.rect, idle === null ? NO_POSE : idle.figure, scale);
-    drawSpriteFit(ctx, fig.sprite, fig.rect);
+    drawUnit(ctx, fig.sprite, fig.foot.x, fig.foot.y, fig.side);
     if (heads !== null) drawFigureHeads(ctx, fig, heads);
     ctx.restore();
   }
