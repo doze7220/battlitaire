@@ -44,7 +44,7 @@ const JOKER_ART_H_RATIO = 0.5;
 const JOKER_LEVEL_FONT = 'bold 16px sans-serif';
 const JOKER_LEVEL_OFFSET_X = 8;
 const JOKER_LEVEL_OFFSET_Y = 6;
-/** ジョーカーの札の表の文字（左上は決まった数字つき「4 Joker」・未定なら「Joker」、中央は「Joker」）。色・大きさは試遊で決め直す値 */
+/** ジョーカーの札の表の文字（左上は決まった数字つき「4 Joker」・未定なら「Joker」、中央は英雄の絵がないときだけ「Joker」）。色（右下の「Lv◯」にも使う）・大きさは試遊で決め直す値 */
 const JOKER_LABEL = 'Joker';
 const JOKER_FONT = 'bold 20px sans-serif';
 const JOKER_CENTER_FONT = 'bold 26px sans-serif';
