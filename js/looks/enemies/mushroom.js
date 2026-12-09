@@ -4,7 +4,7 @@
  */
 
 /**
- * 毒キノコの見え方（絵の敵。予告の札は絵の上端の `gap` 上に置く）。
+ * 毒キノコの見え方（絵の敵）。
  * @type {import('../enemyLooks.js').EnemyLook}
  */
 export const mushroomLook = Object.freeze({
