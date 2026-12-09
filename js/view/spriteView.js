@@ -364,7 +364,7 @@ export const SIDES = Object.freeze({ own: 'own', enemy: 'enemy' });
 
 /**
  * 陣営 → 向きの符号（自軍 1・敵 −1）を求める。陣営から符号を求めるのはここだけ。
- * 左右反転して描くのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする（`drawTroop` の反転は別タスクで足す）。
+ * 左右反転して描くのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする（`drawTroop` は陣営から `unitFacing` で向きを引き、足元へ移して傾き・伸び縮みをかけた後に反転する）。
  * @param {string} side SIDES の値
  * @returns {number} 自軍 1・敵 −1
  * @throws {Error} 陣営が SIDES の値でないとき
@@ -571,7 +571,7 @@ function unitRange(e) {
 /**
  * ユニットの絵を、基準点（足元）を (footX, footY) に置き、決まりの倍率で描く（戦闘の段で描く入口）。
  * 敵の側なら足元の縦の線を軸に左右反転する。表の範囲・bounds は大きさに使わない。
- * 左右反転して描くのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする（`drawTroop` の反転は別タスクで足す）。
+ * 左右反転して描くのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする（`drawTroop` は陣営から `unitFacing` で向きを引き、足元へ移して傾き・伸び縮みをかけた後に反転する）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {string} id SPRITE_IDS の値（ユニットの絵）
  * @param {number} footX 足元の x
@@ -616,7 +616,7 @@ export function unitFitPlacement(id, rect, side) {
 /**
  * ユニットの絵を、絵の実際の範囲（bounds。なければ種類のキャンバスの範囲）で rect に収めて描く（戦闘の段以外の枠に収める入口）。
  * 縦横比を保ち、横は中央・縦は下端そろえ。敵の側なら足元の縦の線を軸に左右反転する。
- * 左右反転して描くのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、ほかの描く所は陣営を渡すだけにする（`drawTroop` の反転は別タスクで足す）。
+ * 左右反転して描くのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、ほかの描く所は陣営を渡すだけにする（`drawTroop` は陣営から `unitFacing` で向きを引き、足元へ移して傾き・伸び縮みをかけた後に反転する）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {string} id SPRITE_IDS の値（ユニットの絵）
  * @param {Rect} rect 絵を収める矩形
@@ -716,7 +716,9 @@ export function drawDigits(ctx, value, cx, cy, scale) {
 }
 
 /**
- * 兵1体（体の絵＋持ち物の絵）を、足元を (x, footY) にそろえて描く。tilt が 0 でなければ足元を軸に傾ける。
+ * 右向きの兵1体（体の絵＋持ち物の絵）を組み立て、足元を (x, footY) にそろえて描く。tilt が 0 でなければ足元を軸に傾ける。
+ * 体がユニットの絵（isUnitSprite）なら、足元を原点に決まりの倍率（unitScaleOf）で描き、size は使わない。ユニットの絵でない体（シールド・炎）は size に合わせて描く。持ち物は体の直径の割合（itemSize など）で描く。
+ * 陣営の反転はしない（`troopView.js` の `drawTroop` が足元で反転してから、x・footY を 0 にして呼ぶ）。
  * 兵1体ごとにオブジェクトを作らないよう、引数は位置で受ける。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {string} bodyId 体の絵の識別子（SPRITE_IDS の値）
@@ -737,7 +739,11 @@ export function drawTroopFigure(ctx, bodyId, itemId, x, footY, size, tilt, itemS
   ctx.translate(x, footY);
   if (tilt !== 0) ctx.rotate(tilt);
   if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
-  drawSpriteCentered(ctx, bodyId, 0, -size / 2, size);
+  if (isUnitSprite(bodyId)) {
+    drawUnit(ctx, bodyId, 0, 0, SIDES.own);
+  } else {
+    drawSpriteCentered(ctx, bodyId, 0, -size / 2, size);
+  }
   if (itemId !== null) {
     drawSpriteCentered(ctx, itemId, itemDX, -size / 2 + itemDY, itemSize);
   }
@@ -791,7 +797,8 @@ function bakePartRange(id, cx, cy, size) {
 /**
  * 兵1体（体＋持ち物）を drawTroopFigure(ctx, bodyId, itemId, 0, 0, size, 0, itemSize, itemDX, itemDY, 1, 1) で描いたときの、
  * 焼き付ける範囲（線の太さを含む。足元が原点の論理 px）を求める。四方に BAKE_EDGE_PAD の余白を足す。
- * 描く位置・大きさは表の範囲のまま。スプライトの bounds は焼き付ける範囲にだけ使う。
+ * 体がユニットの絵なら、体の範囲は「ユニットの絵の範囲（bounds。なければ種類のキャンバスの範囲）× unitScaleOf」（足元が原点）。
+ * ユニットの絵でない体と持ち物は、描く位置・大きさは表の範囲のまま、スプライトの bounds は焼き付ける範囲にだけ使う。
  * @param {string} bodyId 体の絵の識別子（SPRITE_IDS の値）
  * @param {string|null} itemId 持ち物の絵の識別子（null なら体だけ）
  * @param {number} size 体の直径（長い方の辺）
@@ -801,7 +808,14 @@ function bakePartRange(id, cx, cy, size) {
  * @returns {{minX: number, minY: number, maxX: number, maxY: number}} 焼き付ける範囲
  */
 export function troopFigureBakeBounds(bodyId, itemId, size, itemSize, itemDX, itemDY) {
-  const r = bakePartRange(bodyId, 0, -size / 2, size);
+  let r;
+  if (isUnitSprite(bodyId)) {
+    const u = unitRange(lookupUnit(bodyId));
+    const s = unitScaleOf(bodyId);
+    r = { minX: u.minX * s, minY: u.minY * s, maxX: u.maxX * s, maxY: u.maxY * s };
+  } else {
+    r = bakePartRange(bodyId, 0, -size / 2, size);
+  }
   if (itemId !== null) {
     const t = bakePartRange(itemId, itemDX, -size / 2 + itemDY, itemSize);
     r.minX = Math.min(r.minX, t.minX);

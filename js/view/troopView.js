@@ -3,7 +3,7 @@
  * 見た目と大きさごとの焼き付けの一覧を作り、焼き付けがあればそれで描く（描き分けは drawTroop の1か所。自動兵士は薄いオレンジの体・精鋭は青い体・英雄は英雄ごとの体（drawTroop の引数 hero）と頭の上の強さの数字）。ルール層・anim は実行時に import しない。
  */
 
-import { SPRITE_IDS, drawTroopFigure, drawSpriteCentered, troopFigureBakeBounds } from './spriteView.js';
+import { SPRITE_IDS, SIDES, unitFacing, drawTroopFigure, drawSpriteCentered, troopFigureBakeBounds } from './spriteView.js';
 import { gaugeSprite } from './suitStyle.js';
 import { openTroopBakes, findTroopBake } from './troopBakes.js';
 import { ELITE_BODY_COLOR } from './eliteStyle.js';
@@ -37,6 +37,7 @@ const STONE_ELITE_TINT = '#7f8da3';
  * @typedef {Object} TroopLook
  * @property {string} body 体の絵
  * @property {string|null} item 持ち物の絵
+ * @property {string} [side] 陣営（`SIDES` の値。drawTroop が体がユニットの絵のときだけ、敵の側なら足元で左右反転する。群れ・子の絵の表の行は持たず、兵の種類の行の値を使う）
  * @property {string} bake 焼き付けの識別子（同じ見た目の種類は1枚を共有する）
  * @property {boolean} [horde] 群れの敵の兵の種類か（真なら drawTroop の enemyTypeId の群れの絵で描く。この項目の体・持ち物は絵を引けないときの既定）
  * @property {boolean} [minion] 子（次のターンに持ち越す攻撃のユニット）の兵の種類か（真なら drawTroop の enemyTypeId の子の絵で描く。この項目の体は絵を引けないときの既定）
@@ -53,19 +54,19 @@ const STONE_ELITE_TINT = '#7f8da3';
  * @type {Readonly<Object<string, TroopLook>>}
  */
 const TROOP_LOOKS = Object.freeze({
-  attack: Object.freeze({ body: SPRITE_IDS.soldier, item: gaugeSprite('attack'), bake: 'attack', autoTint: true, eliteTint: true }),
-  defense: Object.freeze({ body: SPRITE_IDS.soldier, item: gaugeSprite('defense'), bake: 'defense', autoTint: true, eliteTint: true }),
-  heal: Object.freeze({ body: SPRITE_IDS.soldier, item: gaugeSprite('heal'), bake: 'heal', autoTint: true, eliteTint: true }),
-  enemy: Object.freeze({ body: SPRITE_IDS.goblin, item: null, bake: 'goblin', horde: true }),
-  enemyGuard: Object.freeze({ body: SPRITE_IDS.goblin, item: null, bake: 'goblin', horde: true }),
-  goblin: Object.freeze({ body: SPRITE_IDS.goblin, item: null, bake: 'goblin', horde: true }),
-  minion: Object.freeze({ body: SPRITE_IDS.slimeChild, item: null, bake: 'slimeChild', minion: true }),
-  minionBorn: Object.freeze({ body: SPRITE_IDS.slimeChild, item: null, bake: 'slimeChild', minion: true }),
-  shield: Object.freeze({ body: SPRITE_IDS.shield, item: null, bake: 'shield' }),
-  flame: Object.freeze({ body: SPRITE_IDS.fire, item: null, bake: 'flame' }),
-  attackStone: Object.freeze({ body: SPRITE_IDS.soldier, item: gaugeSprite('attack'), bake: 'attackStone', stone: true, eliteTint: true }),
-  defenseStone: Object.freeze({ body: SPRITE_IDS.soldier, item: gaugeSprite('defense'), bake: 'defenseStone', stone: true, eliteTint: true }),
-  healStone: Object.freeze({ body: SPRITE_IDS.soldier, item: gaugeSprite('heal'), bake: 'healStone', stone: true, eliteTint: true }),
+  attack: Object.freeze({ body: SPRITE_IDS.soldier, item: gaugeSprite('attack'), bake: 'attack', autoTint: true, eliteTint: true, side: SIDES.own }),
+  defense: Object.freeze({ body: SPRITE_IDS.soldier, item: gaugeSprite('defense'), bake: 'defense', autoTint: true, eliteTint: true, side: SIDES.own }),
+  heal: Object.freeze({ body: SPRITE_IDS.soldier, item: gaugeSprite('heal'), bake: 'heal', autoTint: true, eliteTint: true, side: SIDES.own }),
+  enemy: Object.freeze({ body: SPRITE_IDS.goblin, item: null, bake: 'goblin', horde: true, side: SIDES.enemy }),
+  enemyGuard: Object.freeze({ body: SPRITE_IDS.goblin, item: null, bake: 'goblin', horde: true, side: SIDES.enemy }),
+  goblin: Object.freeze({ body: SPRITE_IDS.goblin, item: null, bake: 'goblin', horde: true, side: SIDES.enemy }),
+  minion: Object.freeze({ body: SPRITE_IDS.slimeChild, item: null, bake: 'slimeChild', minion: true, side: SIDES.enemy }),
+  minionBorn: Object.freeze({ body: SPRITE_IDS.slimeChild, item: null, bake: 'slimeChild', minion: true, side: SIDES.enemy }),
+  shield: Object.freeze({ body: SPRITE_IDS.shield, item: null, bake: 'shield', side: SIDES.enemy }),
+  flame: Object.freeze({ body: SPRITE_IDS.fire, item: null, bake: 'flame', side: SIDES.enemy }),
+  attackStone: Object.freeze({ body: SPRITE_IDS.soldier, item: gaugeSprite('attack'), bake: 'attackStone', stone: true, eliteTint: true, side: SIDES.own }),
+  defenseStone: Object.freeze({ body: SPRITE_IDS.soldier, item: gaugeSprite('defense'), bake: 'defenseStone', stone: true, eliteTint: true, side: SIDES.own }),
+  healStone: Object.freeze({ body: SPRITE_IDS.soldier, item: gaugeSprite('heal'), bake: 'healStone', stone: true, eliteTint: true, side: SIDES.own }),
 });
 
 /**
@@ -305,6 +306,8 @@ export function createTroopBakes(battleLayout) {
 /**
  * 兵1体を描く。位置・大きさは引数で受ける（兵1体ごとにオブジェクトを作らないため）。
  * 焼き付けがあれば（findTroopBake）その画像を足元を軸に傾け・伸ばして貼り、なければスプライトを直接描く（描き分けはここ1か所。見た目は同じ）。
+ * 敵の側の兵の左右反転はここ1か所（`spriteView.js` の `drawUnit`・`drawUnitFit` と並ぶ、反転する3か所の1つ）。陣営は群れ・子・英雄の絵に差し替える前の `TROOP_LOOKS[kind].side`、向きは `unitFacing(look.body, side)`（体がユニットの絵でないシールド・炎は反転しない）。
+ * どの描き方でも「足元へ移す → 傾き → 伸び縮み → 向きが −1 なら `ctx.scale(-1, 1)`」の後に絵を描くので、反転は傾き・伸び縮みの後。焼き付けの中の傷の傾き・持ち物のずれ・色の円は絵と一緒に反転する（焼き付けは陣営で分けない）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {string} kind 兵の種類（'attack'・'defense'・'heal'・'enemy'・'enemyGuard'・'goblin'・'minion'・'minionBorn'・'shield'・'flame'・'attackStone'・'defenseStone'・'healStone'）
  * @param {number} x 足元の中心 x
@@ -325,6 +328,7 @@ export function createTroopBakes(battleLayout) {
 export function drawTroop(ctx, kind, x, footY, size, tilt, alpha, scaleX, scaleY, enemyTypeId = null, wounded = false, auto = false, elite = false, hero = null) {
   let look = Object.prototype.hasOwnProperty.call(TROOP_LOOKS, kind) ? TROOP_LOOKS[kind] : undefined;
   if (look === undefined) throw new Error(`未知の兵の種類: ${kind}`);
+  const side = look.side;
   if (look.horde === true) {
     const skin = hordeSkinOf(enemyTypeId);
     if (skin !== null) look = skin;
@@ -338,48 +342,25 @@ export function drawTroop(ctx, kind, x, footY, size, tilt, alpha, scaleX, scaleY
   const woundedElite = elite && wounded && look.eliteTint === true;
   const bakeId = wounded ? woundedBake(look.bake) : tinted ? autoBake(look.bake) : eliteTinted ? eliteBake(look.bake) : look.bake;
   const bake = woundedElite || hero !== null ? null : findTroopBake(bakeId, size);
+  const facing = unitFacing(look.body, side);
   ctx.save();
   ctx.globalAlpha = alpha;
+  ctx.translate(x, footY);
+  if (tilt !== 0) ctx.rotate(tilt);
+  if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
+  if (facing === -1) ctx.scale(-1, 1);
   if (bake !== null) {
-    ctx.translate(x, footY);
-    if (tilt !== 0) ctx.rotate(tilt);
-    if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
     bake.draw(ctx);
   } else if (wounded) {
-    ctx.translate(x, footY);
-    if (tilt !== 0) ctx.rotate(tilt);
-    if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
     drawWoundedFigure(ctx, look, size, woundedElite ? eliteColorOf(look) : look.stone === true ? STONE_TINT : null);
   } else if (tinted) {
-    ctx.translate(x, footY);
-    if (tilt !== 0) ctx.rotate(tilt);
-    if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
     drawTintedFigure(ctx, look, size, AUTO_BODY_COLOR);
   } else if (eliteTinted) {
-    ctx.translate(x, footY);
-    if (tilt !== 0) ctx.rotate(tilt);
-    if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
     drawTintedFigure(ctx, look, size, eliteColorOf(look));
   } else if (look.stone === true) {
-    ctx.translate(x, footY);
-    if (tilt !== 0) ctx.rotate(tilt);
-    if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
     drawStoneFigure(ctx, look, size);
   } else {
-    drawTroopFigure(
-      ctx,
-      look.body,
-      look.item,
-      x,
-      footY,
-      size,
-      tilt,
-      size * ITEM_SIZE_RATIO,
-      size * ITEM_DX_RATIO,
-      size * ITEM_DY_RATIO,
-      scaleX,
-      scaleY,
-    );
+    drawTroopFigure(ctx, look.body, look.item, 0, 0, size, 0, size * ITEM_SIZE_RATIO, size * ITEM_DX_RATIO, size * ITEM_DY_RATIO, 1, 1);
   }
   ctx.restore();
 }
