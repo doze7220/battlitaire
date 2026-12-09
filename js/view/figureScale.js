@@ -1,7 +1,7 @@
 /**
- * 絵の敵の体の大きさ（HP → 倍率）と、大きさに合わせた当たる位置・シールドの範囲・縮んだ体の左上・予告の札の高さを求める純粋関数を持つ。
+ * 絵の敵の体の大きさ（HP → 倍率）と、大きさに合わせた当たる位置・シールドの範囲・縮んだ体の左上を求める純粋関数を持つ。
  * 何も import せず、状態は変えない（足元＝体の枠の下端の中央を軸に縮む）。
- * 時間で進まず、`enemyBody.js`（anim）・`intentView.js` などが使う。
+ * 時間で進まず、`enemyBody.js`（anim）・`enemyView.js`・`rageMarkView.js`・`layout.js` が使う。
  */
 
 /**
@@ -9,8 +9,6 @@
  * @typedef {Object} ScaleFigure
  * @property {{ x: number, y: number, w: number, h: number }} rect 体の枠（足元が下端の中央）
  * @property {{ x: number, y: number, w: number, h: number }|null} shieldArea シールドマークを並べる矩形（なければ null）
- * @property {{ x: number, y: number }} intent 予告の札の上端の基準
- * @property {boolean} intentFollowsBody 予告の札が体の縮みについて下がるか（偽なら札の高さは変えない）
  */
 
 /**
@@ -62,15 +60,4 @@ export function scaledShieldArea(figure, scale) {
 export function scaledTopLeft(figure, scale) {
   const footY = figure.rect.y + figure.rect.h;
   return { x: scaledX(figure, figure.rect.x, scale), y: footY + (figure.rect.y - footY) * scale };
-}
-
-/**
- * 予告の札の上端の y を、体の縮みに合わせて下げる（`intentFollowsBody` が真なら `intent.y + rect.h × (1 − scale)`、偽なら `intent.y` のまま）。
- * @param {ScaleFigure} figure 絵の配置
- * @param {number} scale 体の倍率
- * @returns {number} 札の上端の y
- */
-export function scaledIntentY(figure, scale) {
-  if (!figure.intentFollowsBody) return figure.intent.y;
-  return figure.intent.y + figure.rect.h * (1 - scale);
 }

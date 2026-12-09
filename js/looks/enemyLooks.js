@@ -24,9 +24,9 @@ import { blackKnightLook } from './enemies/blackKnight.js';
 import { demonLordLook } from './enemies/demonLord.js';
 
 /**
- * 絵で描く敵の絵の設定（絵・体の枠・持ち上げ・シールド・当たる位置・口・予告の札・シールドの印・縮み・首 `heads`）。
+ * 絵で描く敵の絵の設定（絵・体の枠・持ち上げ・シールド・当たる位置・口・シールドの印・縮み・首 `heads`）。
  * 体の枠は、足元を下端の中央に置いた幅 `width`・高さ `height` の矩形（画面の px。絵の大きさには使わない。絵の大きさは決まりの倍率で決まる）。
- * 点（`shield`・`hit`・`mouth`・`intent.x`・`shieldCount`・`heads.spots`）は、右向きに描いた絵の座標で、体の枠に対する割合（x は左端から、y は上端から）で持つ。
+ * 点（`shield`・`hit`・`mouth`・`shieldCount`・`heads.spots`）は、右向きに描いた絵の座標で、体の枠に対する割合（x は左端から、y は上端から）で持つ。
  * 敵の側で描くと `enemyFigures.js` が左右を入れ替える。`lift` は絵の足元を地面（groundY）から持ち上げる量（px。0 なら足元が地面。試遊で決め直す）。
  * 全部の絵の敵で `width`・`lift`・`shieldMax`・`shieldCount` を必ず書く。
  * @typedef {Object} FigureLook
@@ -37,8 +37,6 @@ import { demonLordLook } from './enemies/demonLord.js';
  * @property {{ cx: number, cy: number, w: number, h: number }|null} shield シールドマークを並べる矩形（右向きの絵の座標で、体の枠に対する割合。cx・cy は中心、w・h は幅・高さ。シールドを張らない敵は null）
  * @property {number} hit 攻撃の兵が当たって止まる x の、右向きの絵の座標での体の枠の幅に対する割合（左端から。試遊で決め直す）
  * @property {{ x: number, y: number }|null} mouth 炎が出る位置の、右向きの絵の座標での体の枠に対する割合（口のない敵は null。試遊で決め直す）
- * @property {{ x: number, gap: number|null }} intent 予告の札の置き場所。`x` は札の中心の x の、右向きの絵の座標での体の枠の幅に対する割合（試遊で決め直す）。
- *   `gap` は体の枠の上端と札の下端の間（px）。`gap` が null の札の下端は左上の人数の表示の枠の下端にそろえ、体が縮んでも下がらない
  * @property {number|null} shieldMax シールドの印の上限（null は上限なし。防御がこれを越えても印はこの数で止まる）
  * @property {{ x: number, y: number }|null} shieldCount シールドの残りの数の数字の位置の、右向きの絵の座標での体の枠に対する割合（x は数字の左端、y は中心。敵の側では右揃えで、揃えの端は左右が入れ替わる。null は数字を出さない。試遊で決め直す）
  * @property {number} minScale HP が 0 に近いときの体の倍率（1 なら縮まない）

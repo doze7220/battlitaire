@@ -16,7 +16,6 @@ export const demonLordLook = Object.freeze({
     shield: Object.freeze({ cx: 0.53, cy: 0.49, w: 0.6, h: 0.3 }),
     hit: 0.85,
     mouth: null,
-    intent: Object.freeze({ x: 0.75, gap: null }),
     shieldMax: null,
     shieldCount: null,
     minScale: 1,

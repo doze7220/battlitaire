@@ -16,7 +16,6 @@ export const blackKnightLook = Object.freeze({
     shield: Object.freeze({ cx: 0.59, cy: 0.39, w: 0.7, h: 0.3 }),
     hit: 0.85,
     mouth: null,
-    intent: Object.freeze({ x: 0.68, gap: null }),
     shieldMax: null,
     shieldCount: null,
     minScale: 1,

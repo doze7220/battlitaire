@@ -16,7 +16,6 @@ export const golemLook = Object.freeze({
     shield: Object.freeze({ cx: 0.59, cy: 0.39, w: 0.7, h: 0.3 }),
     hit: 0.85,
     mouth: null,
-    intent: Object.freeze({ x: 0.68, gap: null }),
     shieldMax: 10,
     shieldCount: Object.freeze({ x: 1.03, y: 0.39 }),
     minScale: 1,

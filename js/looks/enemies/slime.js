@@ -16,7 +16,6 @@ export const slimeLook = Object.freeze({
     shield: Object.freeze({ cx: 0.5, cy: 0.55, w: 0.75, h: 0.5 }),
     hit: 0.88,
     mouth: null,
-    intent: Object.freeze({ x: 0.5, gap: null }),
     shieldMax: null,
     shieldCount: null,
     minScale: 0.5,

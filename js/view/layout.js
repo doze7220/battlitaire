@@ -159,7 +159,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {Rect} castleArcher 城の弓兵の絵の矩形（凍結。大きさは兵の大きさ `troops.size`（四方）、下端が足元 `troops.archerHome`。段取りの間に `castleArcherView.js` が描く）
  * @property {Object<string, import('./enemyFigures.js').EnemyFigure>} enemyFigures 敵の種類の識別子 → 敵の絵の配置（凍結。絵を持たない敵は含まれない）
  * @property {TopGaugeLayout} topGauges 画面の最上部のゲージ（城と敵の HP・敵の名前とレベル・戦闘ごとの TURN の番号・金貨）の配置
- * @property {import('./enemyFigures.js').IntentSpot} enemyIntent 絵を持たない敵（群れの敵）の予告の札の上端の基準（中央。右端からはみ出すときは intentView.js が左へ寄せる。札の下端は人数の表示の枠の下端にそろう）
+ * @property {{ x: number, y: number }} enemyIntent 絵を持たない敵（群れの敵）の予告の札の上端の基準（中央。右端からはみ出すときは intentView.js が左へ寄せる。札の下端は人数の表示の枠の下端にそろう）
  * @property {IntentBadgeLayout} intentBadge 予告の札の大きさと数え下ろしの文字の配置
  * @property {IntentPanelLayout} intentPanel 敵の予告の枠の置き場所と大きさ（右上で左上の人数の表示と左右対称・同じ高さ。敵の位置・絵の動きによらない）
  * @property {TroopLayout} troops 兵の配置
@@ -495,7 +495,7 @@ function createTopGaugeLayout(width, coinBlockCount) {
  * 怒りマークの大きさ（`rageMark.size`）と中心（rageMarkCenter。群れの敵は群れの体が入る範囲の左上を作るときに1回だけ求める）も持つ。
  * この関数が読む見え方は城・兵の共通の値（`BATTLE_STAGE_LOOKS`。js/looks/battleStageLooks.js）と予告の札の共通の値（`INTENT_LOOKS`。js/looks/intentLooks.js）だけ。敵ごとの見え方（`ENEMY_LOOKS`）は `createEnemyFigures` ほかが読んで組み立て、この関数は
  * `createEnemyFigures`・`createDefeatLayout`（敵を倒したときの案内の配置）・`createSiegePlaces`・`createMinionPlaces`・`createFigureBands`・`createHordePlaces` を呼ぶだけ。
- * 絵の敵の `intent` も `enemyIntent` と同じ基準（札の上端・中央）で置く。結果の画面の配置は resultLayout.js が持つ。
+ * 結果の画面の配置は resultLayout.js が持つ。
  * @param {number} width 画面の幅
  * @param {number} coinBlockCount 金貨のゲージのブロックの数
  * @returns {BattleLayout} 戦闘の段の配置
@@ -545,16 +545,12 @@ function createBattleLayout(width, coinBlockCount) {
     countdownDy: intentBadgeH + intentCountdown.gapY + intentCountdown.lineH / 2,
     countdownMaxW: intentCountdown.maxW,
   };
-  /** 予告の札の上端の y（札の下端を人数の表示の枠の下端にそろえる。絵の敵のうち gap が null の敵（巨人・ファイアドレイク）と群れの敵では同じ高さ。gap を持つ背の低い絵の敵は体の枠の上端から決める） */
-  const intentTop = counterBox.y + counterBox.h - intentBadge.h;
   const enemyFigures = createEnemyFigures({
     groundY,
     centerX: enemyLook.cx,
     maxHeight: groundY - (enemyLook.figureTopPad + enemyLook.figureTopBox),
-    intentTop,
-    badgeH: intentBadge.h,
   });
-  const enemyIntent = { x: enemyLook.hordeAreaX.x + enemyLook.hordeAreaX.w - enemyLook.hordeIntentDx, y: intentTop };
+  const enemyIntent = { x: enemyLook.hordeAreaX.x + enemyLook.hordeAreaX.w - enemyLook.hordeIntentDx, y: counterBox.y + counterBox.h - intentBadge.h };
   const intentPanel = Object.freeze({
     right: width - SIDE_MARGIN,
     left: width - SIDE_MARGIN - TROOP_COUNTER_W,
