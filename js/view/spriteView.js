@@ -11,7 +11,7 @@
  * - 基準点（原点）は絵の足元ではなく体の中ほどにあり、地面に立たせるときは絵の範囲の下端（`maxY`）を足元にそろえる。
  * - 描き直して差し替えるときの表の値の合わせ方は、`SPRITE_TABLE` のコメントを参照。
  * - カードの表の枠・裏、ロゴ・数字、予告の絵を描くときの約束は、`CARD_ART_RANGE`・`LOGO_TABLE`・`DIGIT_SPRITES`・`DIGIT_CELL`・`INTENT_CELL` のコメントを参照。
- * - `assets/sprites/` にあるが、まだゲームで使っていない（ここで import していない）もの: `unit_goblin_attack.js`・`unit_goblin_defence.js`・`unit_solder_hammer.js`・`unit_solder_shield.js`・`unit_solder_sword.js`（構えの絵）。
+ * - `assets/sprites/` にあるが、まだゲームで使っていない（ここで import していない）もの: `unit_goblin_sword.js`・`unit_goblin_shield.js`・`unit_soldier_hammer.js`・`unit_soldier_shield.js`・`unit_soldier_sword.js`（構えの絵）。
  */
 
 import backgroundAft from 'assets/sprites/background_aft.js';
@@ -32,18 +32,18 @@ import unitGriffon from 'assets/sprites/unit_griffon.js';
 import unitEmperor from 'assets/sprites/unit_emperor.js';
 import unitBlackKnight from 'assets/sprites/unit_black_knight.js';
 import unitDemonLord from 'assets/sprites/unit_demon_lord.js';
-import unitSolder from 'assets/sprites/unit_solder.js';
-import unitNewbie from 'assets/sprites/unit_newbie.js';
-import unitSaint from 'assets/sprites/unit_saint.js';
-import unitBerserker from 'assets/sprites/unit_berserker.js';
-import unitMerchant from 'assets/sprites/unit_merchant.js';
-import unitElf from 'assets/sprites/unit_elf.js';
-import unitCavalry from 'assets/sprites/unit_cavalry.js';
-import unitPaladin from 'assets/sprites/unit_paladin.js';
-import unitWarder from 'assets/sprites/unit_warder.js';
-import unitForeman from 'assets/sprites/unit_foreman.js';
-import unitProphet from 'assets/sprites/unit_prophet.js';
-import unitMartialArtist from 'assets/sprites/unit_martial_artist.js';
+import unitSoldier from 'assets/sprites/unit_soldier.js';
+import unitHeroNewbie from 'assets/sprites/unit_hero_newbie.js';
+import unitHeroSaint from 'assets/sprites/unit_hero_saint.js';
+import unitHeroBerserker from 'assets/sprites/unit_hero_berserker.js';
+import unitHeroMerchant from 'assets/sprites/unit_hero_merchant.js';
+import unitHeroElf from 'assets/sprites/unit_hero_elf.js';
+import unitHeroCavalry from 'assets/sprites/unit_hero_cavalry.js';
+import unitHeroPaladin from 'assets/sprites/unit_hero_paladin.js';
+import unitHeroWarder from 'assets/sprites/unit_hero_warder.js';
+import unitHeroForeman from 'assets/sprites/unit_hero_foreman.js';
+import unitHeroProphet from 'assets/sprites/unit_hero_prophet.js';
+import unitHeroMartialArtist from 'assets/sprites/unit_hero_martial_artist.js';
 import unitInvader from 'assets/sprites/unit_invader.js';
 import unitCatapult from 'assets/sprites/unit_catapult.js';
 import unitGoblin from 'assets/sprites/unit_goblin.js';
@@ -100,7 +100,7 @@ import intentBreath from 'assets/sprites/intent_breath.js';
 /**
  * スプライトの識別子（呼ぶ側はこの定数で絵を指す）。
  * `backgroundAft`・`backgroundEvg`・`backgroundNgt` は ACT ごとの戦闘の段の背景（昼・夕方・夜）、`sword`・`shield`・`hammer`・`gold` はスートの絵（カードの真ん中・兵の持ち物・ゲージ）、`fire` はブレスの炎・燃える札の炎、`hit` はヒットマーク。
- * `soldier` は自軍の兵の体。`newbie`・`saint`・`berserker`・`merchant`・`elf`・`cavalry`・`paladin`・`warder`・`foreman`・`prophet`・`martialArtist` などの英雄の体は、`js/view/heroStyle.js` の英雄の見た目の表から引かれる（今は `unit_solder.js` の写し）。
+ * `soldier` は自軍の兵の体。`newbie`・`saint`・`berserker`・`merchant`・`elf`・`cavalry`・`paladin`・`warder`・`foreman`・`prophet`・`martialArtist` などの英雄の体は、`js/view/heroStyle.js` の英雄の見た目の表から引かれる（今は `unit_soldier.js` の写し）。
  * `cardFront*` はスートごとのカードの表の枠（4つ）、`cardFrontJoker` はジョーカーの札の表の枠（今は `card_front_sword.js` の写しで、ファイルの先頭のコメントは写しの元のまま）、`cardBack` はカードの裏。カードの表の枠・裏は手で書いた仮のスプライト（`source` を持ち、OZ Vector Editor の「開く」で開ける）。
  * @type {Readonly<{backgroundAft: string, backgroundEvg: string, backgroundNgt: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, basilisk: string, hydra: string, hydraHead: string, siren: string, firedrake: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, soldier: string, newbie: string, saint: string, berserker: string, merchant: string, elf: string, cavalry: string, paladin: string, warder: string, foreman: string, prophet: string, martialArtist: string, invader: string, catapult: string, goblin: string, ogre: string, skeleton: string, wolf: string, boar: string, uribo: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardFrontJoker: string, cardBack: string}>}
  */
@@ -207,18 +207,18 @@ const SPRITE_TABLE = Object.freeze({
   [SPRITE_IDS.emperor]: Object.freeze({ sprite: unitEmperor, minX: -113, maxX: 160, minY: -153, maxY: 243 }),
   [SPRITE_IDS.blackKnight]: Object.freeze({ sprite: unitBlackKnight, minX: -113, maxX: 160, minY: -153, maxY: 243 }),
   [SPRITE_IDS.demonLord]: Object.freeze({ sprite: unitDemonLord, minX: -150, maxX: 168, minY: -196, maxY: 200 }),
-  [SPRITE_IDS.soldier]: Object.freeze({ sprite: unitSolder, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
-  [SPRITE_IDS.newbie]: Object.freeze({ sprite: unitNewbie, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
-  [SPRITE_IDS.saint]: Object.freeze({ sprite: unitSaint, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
-  [SPRITE_IDS.berserker]: Object.freeze({ sprite: unitBerserker, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
-  [SPRITE_IDS.merchant]: Object.freeze({ sprite: unitMerchant, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
-  [SPRITE_IDS.elf]: Object.freeze({ sprite: unitElf, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
-  [SPRITE_IDS.cavalry]: Object.freeze({ sprite: unitCavalry, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
-  [SPRITE_IDS.paladin]: Object.freeze({ sprite: unitPaladin, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
-  [SPRITE_IDS.warder]: Object.freeze({ sprite: unitWarder, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
-  [SPRITE_IDS.foreman]: Object.freeze({ sprite: unitForeman, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
-  [SPRITE_IDS.prophet]: Object.freeze({ sprite: unitProphet, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
-  [SPRITE_IDS.martialArtist]: Object.freeze({ sprite: unitMartialArtist, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
+  [SPRITE_IDS.soldier]: Object.freeze({ sprite: unitSoldier, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
+  [SPRITE_IDS.newbie]: Object.freeze({ sprite: unitHeroNewbie, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
+  [SPRITE_IDS.saint]: Object.freeze({ sprite: unitHeroSaint, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
+  [SPRITE_IDS.berserker]: Object.freeze({ sprite: unitHeroBerserker, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
+  [SPRITE_IDS.merchant]: Object.freeze({ sprite: unitHeroMerchant, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
+  [SPRITE_IDS.elf]: Object.freeze({ sprite: unitHeroElf, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
+  [SPRITE_IDS.cavalry]: Object.freeze({ sprite: unitHeroCavalry, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
+  [SPRITE_IDS.paladin]: Object.freeze({ sprite: unitHeroPaladin, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
+  [SPRITE_IDS.warder]: Object.freeze({ sprite: unitHeroWarder, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
+  [SPRITE_IDS.foreman]: Object.freeze({ sprite: unitHeroForeman, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
+  [SPRITE_IDS.prophet]: Object.freeze({ sprite: unitHeroProphet, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
+  [SPRITE_IDS.martialArtist]: Object.freeze({ sprite: unitHeroMartialArtist, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
   [SPRITE_IDS.invader]: Object.freeze({ sprite: unitInvader, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
   [SPRITE_IDS.catapult]: Object.freeze({ sprite: unitCatapult, minX: -78, maxX: 70, minY: -74, maxY: 68 }),
   [SPRITE_IDS.goblin]: Object.freeze({ sprite: unitGoblin, minX: -99, maxX: 99, minY: -98, maxY: 98 }),
