@@ -130,6 +130,25 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  */
 
 /**
+ * 敵の予告の枠の置き場所と大きさ（右上。左上の人数の表示と左右対称で同じ高さ。敵の位置・絵の動きによらない）。
+ * @typedef {Object} IntentPanelLayout
+ * @property {number} right 1枚目の枠の右端の x（段の右端。画面の幅から左右の余白を引いた値）
+ * @property {number} left 枠を並べてよい左端の x（人数の表示の枠と左右対称。これより左に出る枠は次の段へ回す）
+ * @property {number} top 1段目の枠の上端の y（人数の表示の枠と同じ高さ）
+ * @property {number} h 枠の高さ（人数の表示の枠と同じ）
+ * @property {number} padX 枠の左右の余白（人数の表示と同じ）
+ * @property {number} iconW 絵の大きさ（四方。人数の表示と同じ）
+ * @property {number} gap 絵と文字の間（人数の表示と同じ）
+ * @property {number} sideGap 同じ枠の中の側と側の間（攻撃の側と防御の側）
+ * @property {number} cardGap 枠と枠の間
+ * @property {number} noteDy 枠の上端から札の下の文字の板の上端までの距離
+ * @property {number} noteH 札の下の文字の板の高さ
+ * @property {number} notePadX 札の下の文字の板の左右の余白
+ * @property {number} noteMaxW 札の下の文字の最大の幅
+ * @property {number} rowStep 段と段の上端の間（枠の下の文字の板の場所をいつも取る）
+ */
+
+/**
  * 最上段（戦闘）の配置。クオータービュー（斜め上から見下ろした地面。地面は回さず、左に城、右に敵。
  * 兵の陣地は右から防御 → 城 → 攻撃 → 修理の並び）。
  * @typedef {Object} BattleLayout
@@ -142,6 +161,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {TopGaugeLayout} topGauges 画面の最上部のゲージ（城と敵の HP・敵の名前とレベル・戦闘ごとの TURN の番号・金貨）の配置
  * @property {import('./enemyFigures.js').IntentSpot} enemyIntent 絵を持たない敵（群れの敵）の予告の札の上端の基準（中央。右端からはみ出すときは intentView.js が左へ寄せる。札の下端は人数の表示の枠の下端にそろう）
  * @property {IntentBadgeLayout} intentBadge 予告の札の大きさと数え下ろしの文字の配置
+ * @property {IntentPanelLayout} intentPanel 敵の予告の枠の置き場所と大きさ（右上で左上の人数の表示と左右対称・同じ高さ。敵の位置・絵の動きによらない）
  * @property {TroopLayout} troops 兵の配置
  * @property {{ box: Rect, iconSize: number, items: Array<{ iconX: number, iconY: number, textX: number, textY: number }> }} troopCounter 人数の表示の配置（枠・アイコンの大きさ・攻撃・防御・修理の順の各項目のアイコン中心と文字の左端・中心 y）
  * @property {import('./defeatLayout.js').DefeatLayout} defeat 敵を倒したときの案内の配置（「〜を倒した！」・内訳の格子・合計・「タップで次へ」の位置。`defeatLayout.js` の `createDefeatLayout`）
@@ -303,17 +323,17 @@ const COLUMN_BOTTOM_GAP = 16;
 /** 長い列で、重ね幅を保って残す上からの枚数 */
 const COLUMN_KEEP_TOP = 3;
 
-/** 人数の表示の枠の高さ。 */
+/** 人数の表示の枠の高さ（右上の敵の予告の枠も同じ値を使う）。 */
 const BOX_H = 40;
 /** 最上部のゲージの下端と人数の表示の枠の上端の間。試遊で決め直す。 */
 const TROOP_COUNTER_GAP_Y = 6;
-/** 人数の表示の枠の幅（数 3桁 + 精鋭の上振れ「+99」が項目に収まる幅。右端は x 298。TURN の見た目の区画（turnBox）とは重ならない。押せる範囲 turnHit（x 210〜330・y 0〜88）とは一部重なるが、人数の表示は押せない部品）。試遊で決め直す。 */
+/** 人数の表示の枠の幅（数 3桁 + 精鋭の上振れ「+99」が項目に収まる幅。右端は x 298。TURN の見た目の区画（turnBox）とは重ならない。押せる範囲 turnHit（x 210〜330・y 0〜88）とは一部重なるが、人数の表示は押せない部品）。試遊で決め直す。右上の敵の予告の枠の並べてよい左端（intentPanel.left）もこの値から求める。 */
 const TROOP_COUNTER_W = 278;
-/** 人数の表示のアイコンの大きさ */
+/** 人数の表示のアイコンの大きさ（右上の敵の予告の枠も同じ値を使う） */
 const TROOP_COUNTER_ICON = 24;
-/** 人数の表示の枠の左右の余白。試遊で決め直す。 */
+/** 人数の表示の枠の左右の余白（右上の敵の予告の枠も同じ値を使う）。試遊で決め直す。 */
 const TROOP_COUNTER_PAD_X = 6;
-/** 人数の表示のアイコンと文字の間隔 */
+/** 人数の表示のアイコンと文字の間隔（右上の敵の予告の枠も同じ値を使う） */
 const TROOP_COUNTER_TEXT_GAP = 4;
 /** 人数の表示の項目の数（攻撃・防御・修理） */
 const TROOP_COUNTER_ITEMS = 3;
@@ -473,7 +493,7 @@ function createTopGaugeLayout(width, coinBlockCount) {
  * 城の枠（足元を下端の中央に置く幅 `castle.width`・高さ `castle.height` の矩形）は背景（全部の ACT の背景に共通の範囲。`backdropFitScale`）と同じ倍率で、足元の x を `castle.cx`、y を段の下端から `castle.bottomMargin`×倍率 上に置く。
  * 絵の敵の絵の中心は `enemy.cx`、群れの敵の群れは種類ごとの範囲（標準は `enemy.hordeAreaX`。大きさの違う敵は見え方の `horde.place`。帯で並ぶ敵は親の絵の上下の帯）。
  * 怒りマークの大きさ（`rageMark.size`）と中心（rageMarkCenter。群れの敵は群れの体が入る範囲の左上を作るときに1回だけ求める）も持つ。
- * この関数が読む見え方は城・兵の共通の値（`BATTLE_STAGE_LOOKS`。js/looks/battleStageLooks.js）だけ。敵ごとの見え方（`ENEMY_LOOKS`）は `createEnemyFigures` ほかが読んで組み立て、この関数は
+ * この関数が読む見え方は城・兵の共通の値（`BATTLE_STAGE_LOOKS`。js/looks/battleStageLooks.js）と予告の札の共通の値（`INTENT_LOOKS`。js/looks/intentLooks.js）だけ。敵ごとの見え方（`ENEMY_LOOKS`）は `createEnemyFigures` ほかが読んで組み立て、この関数は
  * `createEnemyFigures`・`createDefeatLayout`（敵を倒したときの案内の配置）・`createSiegePlaces`・`createMinionPlaces`・`createFigureBands`・`createHordePlaces` を呼ぶだけ。
  * 絵の敵の `intent` も `enemyIntent` と同じ基準（札の上端・中央）で置く。結果の画面の配置は resultLayout.js が持つ。
  * @param {number} width 画面の幅
@@ -535,6 +555,22 @@ function createBattleLayout(width, coinBlockCount) {
     badgeH: intentBadge.h,
   });
   const enemyIntent = { x: enemyLook.hordeAreaX.x + enemyLook.hordeAreaX.w - enemyLook.hordeIntentDx, y: intentTop };
+  const intentPanel = Object.freeze({
+    right: width - SIDE_MARGIN,
+    left: width - SIDE_MARGIN - TROOP_COUNTER_W,
+    top: counterBox.y,
+    h: BOX_H,
+    padX: TROOP_COUNTER_PAD_X,
+    iconW: TROOP_COUNTER_ICON,
+    gap: TROOP_COUNTER_TEXT_GAP,
+    sideGap: intentLook.sideGapX,
+    cardGap: intentLook.cardGapX,
+    noteDy: BOX_H + intentCountdown.gapY,
+    noteH: intentCountdown.plateH,
+    notePadX: intentCountdown.platePadX,
+    noteMaxW: intentCountdown.maxW,
+    rowStep: BOX_H + intentCountdown.gapY + intentCountdown.plateH + intentLook.rowGapY,
+  });
 
   const campTop = groundY - fieldH;
   const campH = fieldH;
@@ -792,6 +828,7 @@ function createBattleLayout(width, coinBlockCount) {
     enemyFigures,
     enemyIntent,
     intentBadge,
+    intentPanel,
     troops,
     troopCounter,
     defeat: createDefeatLayout(area, SIDE_MARGIN),
