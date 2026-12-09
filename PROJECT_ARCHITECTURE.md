@@ -19,7 +19,7 @@
 *   `js/main.js`: 起動とシーンを作る関数。import: `oz`・`js/scenes/`・`js/rules/`・`js/audio/`。
 *   `js/rules/`: ルール層（状態・操作・計算・設定）。import は `js/rules/` の中だけ。`js/rules/behaviors/` は行動の決まりの種類ごとの実装。
 *   `js/scenes/`: シーンとその補助（入力・段階の管理・保存・音のきっかけ）。import: `oz`・`js/rules/`・`js/view/`・`js/anim/`・`js/audio/`。
-*   `js/looks/`: 敵・城・自軍の兵の見え方と予告の札の値（表示の設定。敵の種類ごとの `enemies/` とその一覧、戦闘の段と予告の札の共通の値）。import は `js/looks/` の中だけ。import してよいのは `js/view/`・`js/anim/`。
+*   `js/looks/`: 敵・城・自軍の兵の見え方と予告の札の値（表示の設定。敵の種類ごとの `enemies/` とその一覧、戦闘の段と予告の札の共通の値、人数の表示と予告の枠の共通の値）。import は `js/looks/` の中だけ。import してよいのは `js/view/`・`js/anim/`。
 *   `js/view/`: 描き方・画面の配置・当たり判定。import は `js/view/` の中と `js/looks/` だけ（例外: `spriteView.js`・`troopBakes.js`（2章を参照））。`js/rules/`・`js/anim/` は JSDoc の型の参照だけ。
 *   `js/anim/`: 時間で進む見た目の動き。import は `js/anim/` の中と `js/looks/` だけ（例外: `js/view/campSlots.js`・`bodyPoints.js`・`figureScale.js`）。ほかは JSDoc の型の参照だけ。
 *   `js/audio/`: 音の設定の値（何も import しない）。`js/ui/`: バーチャルパッド（使わない）。import: `oz`。
@@ -49,7 +49,8 @@
 *   デバッグの状態の書き換え: `js/rules/debugControls.js`・`debugRules.js`。
 *   首の仕組み（首ごとの噛む先と受け止めの割り振り・全回復）: `js/rules/enemyHeads.js`。
 *   演出のきっかけの時刻: `js/anim/battleTimeline.js`（例外: 兵器に当たる段は `siegeShow.js` の `addSiegeHit`、全回復の段は `headShow.js` の `addRegrow`）。
-*   画面の配置の値: 敵・城・自軍の兵・予告の札は `js/looks/`。画面ごとの配置は `js/view/` の `layout.js`（盤面・タイトル・遊び方）と `*Layout.js`。
+*   画面の配置の値: 敵・城・自軍の兵の置き場所と予告の札の中の間は `js/looks/`。画面ごとの配置（予告の札の置き場所を含む）は `js/view/` の `layout.js`（盤面・タイトル・遊び方）と `*Layout.js`。
+*   人数の表示と敵の予告の枠の見た目（枠の塗り・角の丸み・数字のフォントと色）: `js/looks/hudBoxLooks.js`（ほかで書かない）。
 
 ## 3. ソースの引き方
 *   全ファイルの先頭の責務定義を並べて読む（Git Bash）: `for f in $(git ls-files 'js/*.js'); do echo "== $f"; sed -n '0,/\*\//p' "$f"; done`
