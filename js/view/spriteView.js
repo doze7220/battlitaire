@@ -380,7 +380,8 @@ const INTENT_TABLE = Object.freeze({
 /**
  * 予告の絵を描くときの約束の枠（エディタで予告の絵を描く大きさ）。
  * 原点 (0, 0) が枠の中心で、幅40×高さ40（x -20〜20、y -20〜20）の枠の中に描く。
- * ゲームはエディタの px をそのまま（倍率 1）描く。bounds は読まない。layout.js が札の大きさを求めるのに使う。
+ * 既定ではエディタの px をそのまま（倍率 1）描く（`drawIntentIcon` の size の既定、遊び方の絵 howToArt.js）。bounds は読まない。
+ * 大きさを変えて描くときは `drawIntentIcon` の size を渡す（倍率は size / w）。
  * 味方の兵の剣・盾の絵と見分けやすい色と形にする。
  * @type {Readonly<{w: number, h: number}>}
  */
@@ -716,20 +717,24 @@ export function drawLogo(ctx, id, cx, cy, scale) {
 }
 
 /**
- * 予告の絵を、原点を中心 (cx, cy) に置き、倍率 1 で描く。
+ * 予告の絵を、原点を中心 (cx, cy) に置き、1辺 size の枠に収まる倍率（size / INTENT_CELL.w）で描く。
+ * size を省くと INTENT_CELL.w（倍率 1）で描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {string} id INTENT_IDS の値
  * @param {number} cx 絵の中心の x
  * @param {number} cy 絵の中心の y
+ * @param {number} [size] 描く枠の1辺の px（省くと INTENT_CELL.w）
  * @returns {void}
  * @throws {Error} 未知の識別子のとき
  */
-export function drawIntentIcon(ctx, id, cx, cy) {
+export function drawIntentIcon(ctx, id, cx, cy, size = INTENT_CELL.w) {
   if (!Object.prototype.hasOwnProperty.call(INTENT_TABLE, id)) {
     throw new Error(`spriteView: 未知の予告の絵の識別子です: ${id}`);
   }
+  const k = size / INTENT_CELL.w;
   ctx.save();
   ctx.translate(cx, cy);
+  ctx.scale(k, k);
   INTENT_TABLE[id].draw(ctx);
   ctx.restore();
 }
