@@ -23,7 +23,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * 絵の draw は 'intent'（予告の絵。id は INTENT_IDS の値の文字）・'sprite'（スプライト。id は SPRITE_IDS の値の文字）・'mark'（列の印の絵。id は印の種類）。
  * id が null なら「？」を出す。side は絵の陣営（`SIDES` の値）。ユニットの絵（子・兵器・城）は敵の側なら左右反転して描かれる（子・兵器は `SIDES.enemy`、ほかは `SIDES.own`）。ユニットの絵でない物では使わない。
  * 文字の style は 'amount'（量の数字）・'name'（印の名前）・'label'（量の代わりの文字）・'gain'（溜めの「+量」）。
- * @typedef {{ type: 'icon', draw: 'intent'|'sprite'|'mark', id: string|null, side: string } |{ type: 'text', text: string, style: 'amount'|'name'|'label'|'gain' }} IntentPiece
+ * @typedef {{ type: 'icon', draw: 'intent'|'sprite'|'mark', id: string|null, side: string } | { type: 'text', text: string, style: 'amount'|'name'|'label'|'gain' }} IntentPiece
  */
 
 /**
