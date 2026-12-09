@@ -16,10 +16,11 @@ import {
   jokerPlaceOf,
 } from './joker.js';
 import { returnJoker, hiddenCountOf } from './jokerDeck.js';
-import { createHeroState, releaseHeroes, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitOf } from './heroes.js';
+import { createHeroState, releaseHeroes, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitOf, jokerHeroOf } from './heroes.js';
 import { sendReleasedCards, isLockedSlot, lockedSlotsOf } from './heroAfter.js';
 import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
-import { computeRelease, reshapeRelease } from './release.js';
+import { computeRelease, reshapeRelease, columnCardTotals, looseCardTotal } from './release.js';
+import { isJoker } from './card.js';
 import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.js';
 import { cardBonusOf, releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
@@ -614,6 +615,43 @@ export class Game {
    */
   cardBonus(card) {
     return cardBonusOf(this.config, this.upgrades, card);
+  }
+
+  /**
+   * 全部の列の数字の札ごとの合計と内訳（札の上に出す値）。放つ計算（`releaseColumn` の `computeRelease`）と同じ強化の足し分（`releaseBoostOf`）とつなぐスート（`heroLinkSuitOf`）を渡すので、放つ計算と食い違わない。
+   * 状態は変えず、乱数は呼ばない。画面は答えを読むだけで、足し算・割り振りを数え直さない。
+   * @returns {Map<number, import('./release.js').CardTotal>} 数字の札の id → 合計と内訳（ジョーカーは入らない）
+   */
+  cardTotals() {
+    const boost = releaseBoostOf(this.config, this.upgrades);
+    const linkSuit = heroLinkSuitOf(this.hero, this.config);
+    /** @type {Map<number, import('./release.js').CardTotal>} */
+    const totals = new Map();
+    for (const column of this.columns) {
+      const row = columnCardTotals(column, this.config, boost, linkSuit);
+      column.forEach((card, i) => {
+        const total = row[i];
+        if (total) totals.set(card.id, total);
+      });
+    }
+    return totals;
+  }
+
+  /**
+   * 列にない札（山札・控え・捨て札・持ち上げた札・動いている札など）の合計と内訳（元の数字 + カード強化。コンボ数値は 0）。ジョーカーの見分けは `card.js` の `isJoker` だけで行う。状態は変えない。
+   * @param {import('./card.js').Card} card 札
+   * @returns {import('./release.js').CardTotal|null} 数字の札の合計と内訳（ジョーカーは `null`）
+   */
+  cardTotal(card) {
+    return isJoker(card) ? null : looseCardTotal(card, releaseBoostOf(this.config, this.upgrades));
+  }
+
+  /**
+   * ジョーカーの札に出す英雄の値（識別子・レベル・今放ったときに出る兵の強さ）。強さは `heroes.js` の `jokerHeroOf` が求める。状態は変えず、乱数は呼ばない。
+   * @returns {import('./heroes.js').JokerHero} 英雄の値
+   */
+  jokerHero() {
+    return jokerHeroOf(this.hero, this.config);
   }
 
   /**

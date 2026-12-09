@@ -1,4 +1,4 @@
-/** 英雄の種類の表（`RULES.heroes`）を引くこと・型（発動の時点）の表 `HERO_TYPES` と効き目の表 `HERO_EFFECTS`・その回の英雄の状態と強さ・放った札から出る英雄と効き目（守り・付け替え・先制。常駐の型が放ったときに出る兵も）・守りの修理の量・放つ計算でジョーカーをつなぐスートを求める。
+/** 英雄の種類の表（`RULES.heroes`）を引くこと・型（発動の時点）の表 `HERO_TYPES` と効き目の表 `HERO_EFFECTS`・その回の英雄の状態と強さ・放った札から出る英雄と効き目（守り・付け替え・先制。常駐の型が放ったときに出る兵も）・守りの修理の量・放つ計算でジョーカーをつなぐスート・ジョーカーの札に出す英雄の値を求める。
  * 常駐の型の判定と常駐の量（ターンの頭に足す量・城の弓兵・城の結界・城を直す量・山札の見える枚数）・放ったジョーカーが控えに戻る確率・放った札の順の区切りと英雄・効き目の並び・陣地の英雄の精鋭への足し方とポイントの引き方・形の確かめも持つ（純粋関数。ルール層。乱数は呼ばない）。
  * 英雄の識別子で分岐しない（種類は表を引く）。import は `./card.js` の `isJoker` だけ。
  */
@@ -444,6 +444,28 @@ export function heroPeekCountOf(hero, place, config) {
  */
 export function heroLinkSuitOf(hero, config) {
   return heroSpecOf(config, hero.id).linkSuit ?? null;
+}
+
+/**
+ * ジョーカーの札に出す英雄の値。
+ * @typedef {Object} JokerHero
+ * @property {string} heroId 英雄の識別子
+ * @property {number} level レベル
+ * @property {number|null} power 今放ったときに出る英雄の兵の強さ（兵が出ない英雄は null）
+ */
+
+/**
+ * ジョーカーの札に出す英雄の値を求める。強さは `releaseHeroes` が今放った1枚目のジョーカーに使うのと同じ口（`releaseHookOf`）・同じ状態（`hero`）で引くので、強さを数え直さない。
+ * 口がない・結果に兵（`troop`）がない英雄は `power` が `null`。乱数は呼ばない・状態は変えない。英雄の識別子で分岐しない。
+ * @param {HeroState} hero その回の英雄の状態（書き換えない）。
+ * @param {HeroConfig} config 設定。
+ * @returns {JokerHero} 英雄の識別子・レベル・強さ。
+ */
+export function jokerHeroOf(hero, config) {
+  const spec = heroSpecOf(config, hero.id);
+  const hook = releaseHookOf(spec);
+  const troop = hook === null ? null : hook(spec, hero).troop;
+  return { heroId: hero.id, level: hero.level, power: troop ? troop.power : null };
 }
 
 /**
