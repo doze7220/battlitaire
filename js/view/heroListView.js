@@ -3,7 +3,7 @@
  * 状態は変えず、渡された行（HeroRecordRow の形）・矩形と、配置（heroListLayout.js）・文字（heroText.js）・見た目の表（heroStyle.js）だけから描く。ルール層は JSDoc の型の参照だけ。
  */
 import { MENU_LOOK } from './menuLook.js';
-import { drawSpriteFit } from './spriteView.js';
+import { drawUnitFit, SIDES } from './spriteView.js';
 import { heroLook } from './heroStyle.js';
 import { roundRectPath } from './cardView.js';
 import { HERO_LIST_TEXT, heroGuideLines, heroLevelText } from './heroText.js';
@@ -78,12 +78,13 @@ export function drawHeroRow(ctx, rect, row) {
   // 体の絵
   ctx.save();
   if (!row.unlocked) ctx.globalAlpha = LOCKED_ALPHA;
-  drawSpriteFit(ctx, heroLook(row.id).body, {
+  // 絵の実際の範囲を矩形に収めて描く（英雄は自軍の側なので反転しない）
+  drawUnitFit(ctx, heroLook(row.id).body, {
     x: rect.x + L.body.x,
     y: rect.y + L.body.y,
     w: L.body.width,
     h: L.body.height,
-  });
+  }, SIDES.own);
   ctx.restore();
 
   // 文字
