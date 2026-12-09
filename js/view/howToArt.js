@@ -8,13 +8,15 @@ import {
   LOGO_IDS,
   INTENT_IDS,
   INTENT_CELL,
-  spriteFitRect,
-  drawSpriteFit,
+  SIDES,
+  drawUnitFit,
+  unitFitRect,
   drawLogo,
   drawIntentIcon,
 } from './spriteView.js';
 import { drawCardFace, roundRectPath } from './cardView.js';
 import { drawTroop } from './troopView.js';
+import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 
 /**
  * 絵の飾りの札。ルール層の札ではない（id は負の数）。
@@ -93,7 +95,7 @@ const INTENT_PLATE = Object.freeze({
 });
 
 /**
- * 兵を描く（傾き 0・濃さ 1・伸び縮み 1）。大きさが盤面と違うので直接描かれる。
+ * 兵を描く（傾き 0・濃さ 1・伸び縮み 1）。盤面と同じ大きさ（`troops.size`）で描いてから足元を軸に遊び方の大きさへ縮めるので、焼き付けがあればそれが貼られる。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {string} kind 兵の種類
  * @param {number} x 足元の中心 x
@@ -102,7 +104,13 @@ const INTENT_PLATE = Object.freeze({
  * @returns {void}
  */
 function drawPlainTroop(ctx, kind, x, footY, size) {
-  drawTroop(ctx, kind, x, footY, size, 0, 1, 1, 1);
+  const base = BATTLE_STAGE_LOOKS.troops.size;
+  const k = size / base;
+  ctx.save();
+  ctx.translate(x, footY);
+  ctx.scale(k, k);
+  drawTroop(ctx, kind, 0, 0, base, 0, 1, 1, 1);
+  ctx.restore();
 }
 
 /**
@@ -114,13 +122,13 @@ function drawPlainTroop(ctx, kind, x, footY, size) {
 function drawWelcome(ctx, rect) {
   ctx.save();
   const footY = rect.y + rect.h * WELCOME.footY;
-  const castleRect = spriteFitRect(SPRITE_IDS.castle, rect.x + rect.w * WELCOME.castleX, footY, rect.h * WELCOME.castleH);
-  drawSpriteFit(ctx, SPRITE_IDS.castle, castleRect);
+  const castleRect = unitFitRect(SPRITE_IDS.castle, rect.x + rect.w * WELCOME.castleX, footY, rect.h * WELCOME.castleH);
+  drawUnitFit(ctx, SPRITE_IDS.castle, castleRect, SIDES.own);
   for (let i = 0; i < WELCOME.troopKinds.length; i += 1) {
     drawPlainTroop(ctx, WELCOME.troopKinds[i], rect.x + rect.w * WELCOME.troopXs[i], footY, rect.h * WELCOME.troopSize);
   }
-  const dragonRect = spriteFitRect(SPRITE_IDS.dragon, rect.x + rect.w * WELCOME.dragonX, footY, rect.h * WELCOME.dragonH);
-  drawSpriteFit(ctx, SPRITE_IDS.dragon, dragonRect);
+  const dragonRect = unitFitRect(SPRITE_IDS.dragon, rect.x + rect.w * WELCOME.dragonX, footY, rect.h * WELCOME.dragonH);
+  drawUnitFit(ctx, SPRITE_IDS.dragon, dragonRect, SIDES.enemy);
   ctx.restore();
 }
 
@@ -193,8 +201,8 @@ function drawBattle(ctx, rect) {
     drawPlainTroop(ctx, BATTLE.troopKinds[i], rect.x + rect.w * BATTLE.troopXs[i], footY, rect.h * BATTLE.troopSize);
   }
   const giantX = rect.x + rect.w * BATTLE.giantX;
-  const giantRect = spriteFitRect(SPRITE_IDS.giant, giantX, footY, rect.h * BATTLE.giantH);
-  drawSpriteFit(ctx, SPRITE_IDS.giant, giantRect);
+  const giantRect = unitFitRect(SPRITE_IDS.giant, giantX, footY, rect.h * BATTLE.giantH);
+  drawUnitFit(ctx, SPRITE_IDS.giant, giantRect, SIDES.enemy);
   drawIntentPlate(ctx, giantX, giantRect.y);
   ctx.restore();
 }
