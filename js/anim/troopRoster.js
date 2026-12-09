@@ -288,7 +288,7 @@ export function spawnTroops(roster, kind, count, t, appearMs, auto = false) {
 
 /**
  * 種類 kind の兵のうち、指定の番号の兵に精鋭の印と精鋭のポイントを入れ、前からの並びを並べ直す（ふつうの兵 → 精鋭 → 英雄）。
- * 要素に英雄の識別子 `hero` があれば、その兵は英雄の印（`hero`・`heroPower`＝ポイント）と英雄の大きさ（`layout.heroSize`）も持つ。
+ * 要素に英雄の識別子 `hero` があれば、その兵は英雄の印（`hero`・`heroPower`＝ポイント）も持つ（大きさは兵と同じ）。
  * 動き・時刻は変えない（作った直後の、まだ脚と終わり方のない名簿に使う）。
  * @param {TroopRoster} roster 名簿（その場で書き換える）
  * @param {string} kind 種類
@@ -307,7 +307,6 @@ export function markEliteTroops(roster, kind, elites) {
       if (e.hero !== undefined && e.hero !== null) {
         unit.hero = e.hero;
         unit.heroPower = e.points;
-        unit.size = roster.layout.heroSize;
       }
     }
   }
@@ -315,7 +314,7 @@ export function markEliteTroops(roster, kind, elites) {
 }
 
 /**
- * 城の弓兵の兵を、種類 `attack` の名簿に1体足す（精鋭・英雄の印と英雄の大きさを持ち、ポイントは弓兵の剣。`archer` の印を持つ）。
+ * 城の弓兵の兵を、種類 `attack` の名簿に1体足す（精鋭・英雄の印を持ち、大きさは兵と同じで、ポイントは弓兵の剣。`archer` の印を持つ）。
  * 家は `home`（`layout.archerHome`。陣地の家ではなく、下駄 `homeBase` も足さない）。番号は `attack` の今いる兵の続き。
  * 英雄の印を持つので、前からの並びでは英雄と同じく後ろに回り、さらに `archer` の印で英雄より後ろ（最後に使われる）になる。矢は剣の兵（英雄を含む）の後に当たる。
  * 人数の表示の元（`rosterPointDrops`・`rosterEndTimes`）には数えない。石化・魅了（小）・亡者の兵の選びからも除く（`petrifyTroops`・`buildBeguileTrack`・`watchRaise`）。
@@ -329,7 +328,6 @@ export function markEliteTroops(roster, kind, elites) {
 export function spawnArcher(roster, home, heroId, power, t) {
   const list = roster.ranked.attack || (roster.ranked.attack = []);
   const unit = createTroopUnit('attack', list.length, home.x, home.y, t, 0);
-  unit.size = roster.layout.heroSize;
   unit.elite = true;
   unit.points = power;
   unit.hero = heroId;
@@ -385,7 +383,7 @@ export function removeTroops(roster, kind, count) {
  * @param {number} moveMs 家へ跳ぶ時間（ms）
  * @param {number} [elites] 足す count 体のうち、後ろの（番号の大きい方の）何体を精鋭にするか（省くと 0。count を超えない）
  * @param {number} [elitePoints] 精鋭1体のポイント（省くと 1。精鋭がいるときは 2 以上）
- * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ、足す最後の1体（精鋭）が英雄の印・強さの数字（`elitePoints`）・英雄の大きさを持つ）
+ * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ、足す最後の1体（精鋭）が英雄の印・強さの数字（`elitePoints`）を持つ）
  * @returns {number} 全員が家に着く時刻（ms。count が 0 以下なら t）
  * @throws {Error} 未知の種類のとき
  */
@@ -438,7 +436,7 @@ export function clearEliteTroops(roster, kind) {
  * @param {number} spread 動きの長さのばらつきの幅（割合。0 ならずれなし）
  * @param {number} [elites] 足す count 体のうち後ろの何体を精鋭にするか（省くと 0。`bodies` を渡すときは使わない）
  * @param {number} [elitePoints] 精鋭1体のポイント（省くと 1）
- * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ、足す最後の1体（精鋭）に英雄の印・強さの数字（`elitePoints`）・英雄の大きさを入れる）
+ * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ、足す最後の1体（精鋭）に英雄の印・強さの数字（`elitePoints`）を入れる）
  * @returns {number} 全員が家に着く時刻（ms。全員の「t＋遅れ＋長さ」の最大。count が 0 以下なら t）
  * @throws {Error} 未知の種類のとき
  */
@@ -471,7 +469,6 @@ function jumpTroops(name, roster, kind, count, bodies, fromX, fromY, t, moveMs, 
       if (hero !== null && i === n - 1) {
         unit.hero = hero;
         unit.heroPower = elitePoints;
-        unit.size = roster.layout.heroSize;
       }
     }
     addTroopLeg(unit, start, home.x, home.y, ms);

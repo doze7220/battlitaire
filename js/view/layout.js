@@ -94,7 +94,6 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * 戦闘の段での兵の配置。陣地は兵の足元の中心が入る矩形で、兵1体の大きさ・当たる位置・落ちて消える y を持つ。
  * @typedef {Object} TroopLayout
  * @property {number} size 兵の大きさ（直径）
- * @property {number} heroSize 英雄の描く大きさ（直径。`size` × `BATTLE_STAGE_LOOKS.troops.heroScale`）
  * @property {{ attack: Rect, defense: Rect, heal: Rect, enemy: Rect, enemyGuard: Rect, flame: Rect }} camps 役割ごとの陣地（enemy＝群れの敵の攻撃の兵、enemyGuard＝群れの敵の守りの兵、flame＝ブレスの炎）
  * @property {Object<string, Rect[]>} campBands 陣地の名前 → 帯の並び（帯を持つ陣地の家は `bandSlot` で決まる。帯を持つ陣地は `camps` に持たない。minion＝子の待つ場所の上下の帯で、子を持つ敵との攻防だけ）
  * @property {number} blockStepX 相打ちの相手が前へ踏み出す距離
@@ -138,7 +137,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {number} groundY 敵の絵の足元の y（地面の下端。兵を奥と手前に分けて描く境目）
  * @property {Rect} castle 城の絵の矩形
  * @property {{ cx: number, baseY: number, rx: number, ry: number }} castleGuard 城の守りのドームの楕円（凍結。`cx` は城の絵の中心の x、`baseY` は城の絵の下端、`rx`・`ry` は横・縦の半径。上半分を描く。描く側（守りの印）と動く側（防いだ段の当たりの位置 `troops.guardHitX`・`guardHitArea`）が同じ値を読む）
- * @property {Rect} castleArcher 城の弓兵の絵の矩形（凍結。大きさは `troops.heroSize`、下端が足元 `troops.archerHome`。段取りの間に `castleArcherView.js` が描く）
+ * @property {Rect} castleArcher 城の弓兵の絵の矩形（凍結。大きさは兵の大きさ `troops.size`（四方）、下端が足元 `troops.archerHome`。段取りの間に `castleArcherView.js` が描く）
  * @property {Object<string, import('./enemyFigures.js').EnemyFigure>} enemyFigures 敵の種類の識別子 → 敵の絵の配置（凍結。絵を持たない敵は含まれない）
  * @property {TopGaugeLayout} topGauges 画面の最上部のゲージ（城と敵の HP・敵の名前とレベル・戦闘ごとの TURN の番号・金貨）の配置
  * @property {import('./enemyFigures.js').IntentSpot} enemyIntent 絵を持たない敵（群れの敵）の予告の札の上端の基準（中央。右端からはみ出すときは intentView.js が左へ寄せる。札の下端は人数の表示の枠の下端にそろう）
@@ -559,12 +558,11 @@ function createBattleLayout(width, coinBlockCount) {
     x: castle.x + castle.w * castleLook.archer.dx,
     y: castle.y + castle.h * castleLook.archer.dy,
   });
-  const heroSize = troopSize * troopLook.heroScale;
   const castleArcher = Object.freeze({
-    x: archerHome.x - heroSize / 2,
-    y: archerHome.y - heroSize,
-    w: heroSize,
-    h: heroSize,
+    x: archerHome.x - troopSize / 2,
+    y: archerHome.y - troopSize,
+    w: troopSize,
+    h: troopSize,
   });
   const castleHitArea = {
     x: castle.x + castle.w * castleLook.hitArea.x,
@@ -575,7 +573,6 @@ function createBattleLayout(width, coinBlockCount) {
   /** @type {TroopLayout} */
   const troops = {
     size: troopSize,
-    heroSize,
     archerHome,
     camps: {
       attack: campRect(troopLook.campsX.attack),
