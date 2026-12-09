@@ -37,10 +37,10 @@
 *   当たり判定: `js/view/layout.js` の `hitTest`・`titleHitTest`・`turnHitTest`・`howToHitTest`、`resultLayout.js`、`upgradeChoiceLayout.js`（`Engine.addButton` は使わない）。
 *   調整値: ルールは `js/rules/config.js` の `RULES`。演出の時間は `js/anim/animConfig.js`・`bannerConfig.js`・`lineupIntroConfig.js`・`battleAnimConfig.js`（敵ごとの速さ・駆け寄り・飛び方は `js/looks/`）。
 *   攻防の結果: `js/rules/battle.js` の `computeBattle`。当たる順（既定 `RULES.strikeOrder`）・空振りの判定・受け止めの量は `js/rules/enemyStrike.js`。
-*   ステージの加算は `js/rules/stageBonus.js`。激昂の倍率は `js/rules/enemyRage.js`。束の補正の式は `js/rules/release.js`。敵の行動の形は `js/rules/enemyActions.js`。
+*   ステージの加算は `js/rules/stageBonus.js`。激昂の倍率は `js/rules/enemyRage.js`。束の補正の式と、札ごとの合計・内訳（束の補正・4スートそろいの札への割り振り）は `js/rules/release.js`（ほかで書かない）。敵の行動の形は `js/rules/enemyActions.js`。
 *   敵の仕組みの呼び合わせ: `js/rules/enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` の表（`Game.js` に書かない。例外は魅了の `charmMarked`）。
 *   石像の仕組み: `js/rules/enemyStone.js`。精鋭1体ずつのポイントの割り振りは `js/rules/enemyRaise.js` の `elitePointsOf`（英雄を含む陣地の精鋭の割り振りの入口は `campElitePointsOf`）。
-*   ジョーカー: 札がジョーカーかの見分けは `js/rules/card.js` の `isJoker`、置ける列・決まった数字・束のつながりは `js/rules/joker.js`、山札に入れる・山札へ戻る抽選・山札の残りの枚数は `js/rules/jokerDeck.js`、放つ計算で区切りを切る・つなぐのは `js/rules/release.js` の `computeRelease`（ほかで書かない）。
+*   ジョーカー: 札がジョーカーかの見分けは `js/rules/card.js` の `isJoker`、置ける列・決まった数字・束のつながりは `js/rules/joker.js`、山札に入れる・山札へ戻る抽選・山札の残りの枚数は `js/rules/jokerDeck.js`、区切りを切る・つなぐのは `js/rules/release.js`（ほかで書かない）。
 *   英雄: 種類の表は `RULES.heroes`、型と効き目の表・常駐の判定とその量（ターンの頭の金貨・城の弓兵の剣・城の結界・城を直す量・山札の見える枚数）・守りの修理の量・控えに戻る確率は `js/rules/heroes.js`、放った後の行き先の表・控えに戻る抽選・控えのロックは `js/rules/heroAfter.js`、束の兵の付け替えと上乗せは `js/rules/release.js` の `reshapeRelease`（ほかで書かない）。
 *   魅了（放った兵が敵につく量と予告）: `js/rules/enemyCharm.js`。魅了（小）（陣地の兵を奪う量と人数の抽選）: `js/rules/enemyBeguile.js`。
 *   ACT の区切りとクリアの決着: `js/rules/actPlace.js`。始まりの場面に並べる ACT の敵とボスまでの数: `js/rules/actLineup.js`。
