@@ -8,6 +8,7 @@ import { drawSpriteCentered } from './spriteView.js';
 import { gaugeSprite } from './suitStyle.js';
 import { ELITE_ACCENT_COLOR } from './eliteStyle.js';
 import { stoneCountText } from './battleText.js';
+import { HUD_BOX_LOOKS } from '../looks/hudBoxLooks.js';
 
 /**
  * 人数を表示する役割の順（攻撃・防御・修理）。
@@ -15,14 +16,6 @@ import { stoneCountText } from './battleText.js';
  */
 export const ROLE_ORDER = Object.freeze(['attack', 'defense', 'heal']);
 
-/** 枠の塗りの色 */
-const BOX_FILL = 'rgba(20, 24, 36, 0.6)';
-/** 枠の角の半径 */
-const BOX_RADIUS = 8;
-/** 人数の文字のフォント */
-const COUNT_FONT = 'bold 20px sans-serif';
-/** 人数の文字の色 */
-const COUNT_COLOR = '#ffffff';
 /** 上振れ「+◯」のフォント（数の約半分の大きさ） */
 const EXTRA_FONT = 'bold 11px sans-serif';
 /** 数の右端と「+◯」の左端の間隔 */
@@ -52,11 +45,11 @@ const NO_EXTRAS = Object.freeze({ attack: 0, defense: 0, heal: 0 });
 export function drawTroopCounter(ctx, counterLayout, counts, extras = NO_EXTRAS, stones = null) {
   const { box, iconSize, items } = counterLayout;
   ctx.save();
-  roundRectPath(ctx, box.x, box.y, box.w, box.h, BOX_RADIUS);
-  ctx.fillStyle = BOX_FILL;
+  roundRectPath(ctx, box.x, box.y, box.w, box.h, HUD_BOX_LOOKS.radius);
+  ctx.fillStyle = HUD_BOX_LOOKS.fill;
   ctx.fill();
-  ctx.font = COUNT_FONT;
-  ctx.fillStyle = COUNT_COLOR;
+  ctx.font = HUD_BOX_LOOKS.font;
+  ctx.fillStyle = HUD_BOX_LOOKS.color;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   for (let i = 0; i < ROLE_ORDER.length; i += 1) {
@@ -67,26 +60,26 @@ export function drawTroopCounter(ctx, counterLayout, counts, extras = NO_EXTRAS,
     const extra = extras[role] ?? 0;
     const text = String(counts[role]);
     if (extra > 0) {
-      ctx.font = COUNT_FONT;
+      ctx.font = HUD_BOX_LOOKS.font;
       ctx.fillStyle = ELITE_ACCENT_COLOR;
       ctx.fillText(text, item.textX, item.textY);
       const textW = ctx.measureText(text).width;
       ctx.font = EXTRA_FONT;
       ctx.fillText(`+${extra}`, item.textX + textW + EXTRA_GAP_X, item.textY + EXTRA_DY);
-      ctx.font = COUNT_FONT;
-      ctx.fillStyle = COUNT_COLOR;
+      ctx.font = HUD_BOX_LOOKS.font;
+      ctx.fillStyle = HUD_BOX_LOOKS.color;
     } else {
       ctx.fillText(text, item.textX, item.textY);
     }
     const stone = stones === null ? 0 : (stones[role] ?? 0);
     if (stone > 0) {
-      ctx.font = COUNT_FONT;
+      ctx.font = HUD_BOX_LOOKS.font;
       const textW = ctx.measureText(text).width;
       ctx.font = STONE_FONT;
       ctx.fillStyle = STONE_COLOR;
       ctx.fillText(stoneCountText(stone), item.textX + textW + EXTRA_GAP_X, item.textY + STONE_DY);
-      ctx.font = COUNT_FONT;
-      ctx.fillStyle = COUNT_COLOR;
+      ctx.font = HUD_BOX_LOOKS.font;
+      ctx.fillStyle = HUD_BOX_LOOKS.color;
     }
   }
   ctx.restore();
