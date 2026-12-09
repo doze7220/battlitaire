@@ -108,6 +108,7 @@ function topGaugeValues(game, release, siege) {
  * 魅了の見た目（`charm`）は2か所に分けて描く。札・玉・式・4スートそろいの文字は今の放つ演出と同じ位置（札は玉に変わる前の札の直後、飛ぶ弾の光の縁と玉と式は玉と式の直後）で描き、戦闘の段へは待つ弾と予告を隠すかだけを渡す（札・玉・式は戦闘の段の中では描かない）。
  * 戦闘の段へ、今のステージの ACT の行の番号（`actIndex: game.actPlace().actIndex`。背景を選ぶ）と、ルール層の敵の1体のポイント（`unitPoints: game.enemyUnitPoints()`）と、首ごとの噛む先（`bites: game.biteTargets()`。放つと陣地が変わるので毎回求める）と、首の姿勢（`heads: restHeadPoses(game.enemyHeads())`。首の数はルール層の値を読むだけ）も渡す。城の守りの印（`castleGuard`）は、聖女の玉が城に着くまで（`release.castleOrbPending`）は渡さず、着いてからルール層の答え `game.castleGuard()` をそのまま渡す。城の弓兵（`castleArcher: game.castleArcher()`）はルール層の答えをそのまま渡す（攻防の演出の描画は別で、渡さない）。城の結界（`castleBarrier: game.castleBarrier()`）はルール層の答えをそのまま渡す。
  * 山札には持ち上げて見せる札（`ui.peekCards`）と持ち上がりの割合（`peekLift`）を、控えにはロックされた枠（`ui.lockedHandSlots`）を渡す。
+ * 山札（持ち上げた札を含む）は、持ち上げた札が重なりの場所より上（行動のゲージの帯・戦闘の段）にかかるので、戦闘の段・最上部のゲージ・行動のゲージの帯より後に描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').Layout} layout 画面の配置
  * @param {import('../rules/Game.js').Game} game ゲームの状態（読み取り専用）
