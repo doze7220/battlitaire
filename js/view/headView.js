@@ -3,7 +3,7 @@
  * 状態は変えず、ルール層・anim は実行時に import しない。
  */
 
-import { drawUnit, sidePointX } from './spriteView.js';
+import { drawUnit, sidePointX, unitScaleOf } from './spriteView.js';
 import { biteTakenText, biteCastleText } from './battleText.js';
 import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 
@@ -139,21 +139,20 @@ export function drawHeadLabels(ctx, figure, poses) {
 }
 
 /**
- * 3択・結果の画面の絵に、全部の首（`figure.heads.spots` の数）を描く。胴体を `rect` に収めて描くのと同じ変換（倍率と、横は中央・縦は下端そろえ）で、休んでいる姿勢の首を描く。
- * 呼ぶ側は、同じ `rect` に胴体の絵を描いた後に呼ぶ。`figure.heads` が null なら何もしない。
+ * 3択・結果の画面の絵に、全部の首（`figure.heads.spots` の数）を描く。胴体を枠に収めて描いたときの足元の位置と倍率（`unitFitPlacement` の結果）に、段の座標の足元（`figure.foot`）を合わせて、休んでいる姿勢の首を描く。
+ * 呼ぶ側は、同じ枠に胴体の絵を描いた後に呼ぶ。`figure.heads` が null なら何もしない。左右反転は `drawFigureHeads` が呼ぶ `drawUnit` の中で行い、ここでは反転しない。
  * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {import('./enemyFigures.js').EnemyFigure} figure 敵の絵の配置（段の座標。`rect` は段での胴体の絵の矩形）
- * @param {{ x: number, y: number, w: number, h: number }} rect 胴体の絵を収めた矩形（画面の座標）
+ * @param {import('./enemyFigures.js').EnemyFigure} figure 敵の絵の配置（段の座標）
+ * @param {{ footX: number, footY: number, scale: number }} placement 胴体の絵の足元の画面の位置と、エディタの px に対する倍率（`unitFitPlacement` の結果）
  * @returns {void}
  */
-export function drawPortraitHeads(ctx, figure, rect) {
+export function drawPortraitHeads(ctx, figure, placement) {
   if (figure.heads === null) return;
-  const k = Math.min(rect.w / figure.rect.w, rect.h / figure.rect.h);
-  const left = rect.x + (rect.w - figure.rect.w * k) / 2;
-  const top = rect.y + rect.h - figure.rect.h * k;
+  const k = placement.scale / unitScaleOf(figure.sprite);
   ctx.save();
-  ctx.translate(left - figure.rect.x * k, top - figure.rect.y * k);
+  ctx.translate(placement.footX, placement.footY);
   ctx.scale(k, k);
+  ctx.translate(-figure.foot.x, -figure.foot.y);
   drawFigureHeads(ctx, figure, restHeadPoses({ count: figure.heads.spots.length, total: figure.heads.spots.length }));
   ctx.restore();
 }

@@ -3,7 +3,7 @@
  * 状態は変えず、ルール層・anim は import しない。
  */
 
-import { drawSpriteFit, drawTroopFigure } from './spriteView.js';
+import { SIDES, drawUnitFit, unitFitPlacement } from './spriteView.js';
 import { hordeSkinOf } from './hordeSkins.js';
 import { drawPortraitHeads } from './headView.js';
 
@@ -38,7 +38,20 @@ const BROOD_PORTRAIT = Object.freeze({
 });
 
 /**
- * 敵の絵を描く（群れの絵と絵の両方を持つ敵は親の絵の手前に子を3体、群れの敵は体の絵を horde の数だけ、絵の敵は矩形に収めて1枚（首を持つ敵は全部の首も重ねる）。どれでもなければ描かない）。
+ * 群れの兵・子の体の絵を、足元 (footX, footY)・大きさ size の正方形（下端の中央が足元）に、絵の実際の範囲で収めて敵の側で描く（持ち物は描かない）。
+ * @param {CanvasRenderingContext2D} ctx 描画先
+ * @param {string} body 体の絵の識別子
+ * @param {number} footX 足元の x
+ * @param {number} footY 足元の y
+ * @param {number} size 正方形の一辺（体の大きさ）
+ * @returns {void}
+ */
+function drawYoung(ctx, body, footX, footY, size) {
+  drawUnitFit(ctx, body, { x: footX - size / 2, y: footY - size, w: size, h: size }, SIDES.enemy);
+}
+
+/**
+ * 敵の絵を描く（群れの絵と絵の両方を持つ敵は親の絵の手前に子を3体、群れの敵は体の絵を horde の数だけ、絵の敵は絵の実際の範囲で矩形に収めて1枚（首を持つ敵は全部の首も重ねる）。敵の側なので左右反転して描く。どれでもなければ描かない）。
  * 表にない種類（組み込みの名前を含む）は描かない。
  * 始まりの場面のアイコン・結果の画面・メニューの敵情報タブが共有する。
  * @param {CanvasRenderingContext2D} ctx 描画先
@@ -56,10 +69,10 @@ export function drawEnemyPortrait(ctx, battleLayout, typeId, rect, horde) {
   if (skin !== null && figure !== null) {
     const pw = rect.w * BROOD_PORTRAIT.parentScale;
     const ph = rect.h * BROOD_PORTRAIT.parentScale;
-    drawSpriteFit(ctx, figure.sprite, { x: rect.x + rect.w - pw, y: rect.y + rect.h - ph, w: pw, h: ph });
+    drawUnitFit(ctx, figure.sprite, { x: rect.x + rect.w - pw, y: rect.y + rect.h - ph, w: pw, h: ph }, figure.side);
     const size = rect.h * BROOD_PORTRAIT.youngSize;
     for (const p of BROOD_PORTRAIT.young) {
-      drawTroopFigure(ctx, skin.body, skin.item, rect.x + rect.w * p.x, rect.y + rect.h * p.y, size, 0, 0, 0, 0, 1, 1);
+      drawYoung(ctx, skin.body, rect.x + rect.w * p.x, rect.y + rect.h * p.y, size);
     }
     return;
   }
@@ -67,12 +80,12 @@ export function drawEnemyPortrait(ctx, battleLayout, typeId, rect, horde) {
     const cx = rect.x + rect.w / 2;
     const foot = rect.y + rect.h;
     for (let i = 0; i < horde.dx.length; i++) {
-      drawTroopFigure(ctx, skin.body, skin.item, cx + horde.dx[i], foot + horde.dy[i], horde.size, 0, 0, 0, 0, 1, 1);
+      drawYoung(ctx, skin.body, cx + horde.dx[i], foot + horde.dy[i], horde.size);
     }
     return;
   }
   if (figure !== null) {
-    drawSpriteFit(ctx, figure.sprite, rect);
-    drawPortraitHeads(ctx, figure, rect);
+    drawUnitFit(ctx, figure.sprite, rect, figure.side);
+    drawPortraitHeads(ctx, figure, unitFitPlacement(figure.sprite, rect, figure.side));
   }
 }
