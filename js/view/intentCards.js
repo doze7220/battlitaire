@@ -11,6 +11,7 @@
 
 import { intentAmountText, intentBadgeLabel, intentOmenLabel, regenLabelText, regenCountText, vanishCountText, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
 import { intentParts } from './intentParts.js';
+import { SIDES } from './spriteView.js';
 import { gaugeSprite, biteTargetSprite } from './suitStyle.js';
 import { markLookOf } from './markLooks.js';
 import { isSiegeBodyShown } from './siegeView.js';
@@ -20,8 +21,9 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
 /**
  * 札の中身の1つ。絵か文字。
  * 絵の draw は 'intent'（予告の絵。id は INTENT_IDS の値の文字）・'sprite'（スプライト。id は SPRITE_IDS の値の文字）・'mark'（列の印の絵。id は印の種類）。
- * id が null なら「？」を出す。文字の style は 'amount'（量の数字）・'name'（印の名前）・'label'（量の代わりの文字）・'gain'（溜めの「+量」）。
- * @typedef {{ type: 'icon', draw: 'intent'|'sprite'|'mark', id: string|null } | { type: 'text', text: string, style: 'amount'|'name'|'label'|'gain' }} IntentPiece
+ * id が null なら「？」を出す。side は絵の陣営（`SIDES` の値）。ユニットの絵（子・兵器・城）は敵の側なら左右反転して描かれる（子・兵器は `SIDES.enemy`、ほかは `SIDES.own`）。ユニットの絵でない物では使わない。
+ * 文字の style は 'amount'（量の数字）・'name'（印の名前）・'label'（量の代わりの文字）・'gain'（溜めの「+量」）。
+ * @typedef {{ type: 'icon', draw: 'intent'|'sprite'|'mark', id: string|null, side: string } |{ type: 'text', text: string, style: 'amount'|'name'|'label'|'gain' }} IntentPiece
  */
 
 /**
@@ -58,10 +60,11 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * 絵の物を作る。
  * @param {'intent'|'sprite'|'mark'} draw 絵の描き方
  * @param {string|null} id 絵の識別子（null は「？」）
+ * @param {string} [side=SIDES.own] 絵の陣営（`SIDES` の値。ユニットの絵を敵の側で反転して描くための印）
  * @returns {IntentPiece} 絵
  */
-function icon(draw, id) {
-  return { type: 'icon', draw, id };
+function icon(draw, id, side = SIDES.own) {
+  return { type: 'icon', draw, id, side };
 }
 
 /**
@@ -131,7 +134,7 @@ const PART_BUILDERS = Object.freeze({
   /** 子の数。敵の見え方の子の絵（なければ「？」）と数。前に出た部分があれば「+」でつなぐ。 */
   minions: ({ action, parts, look }) => {
     if (!parts.minions) return null;
-    const group = [icon('sprite', look.minion !== null ? look.minion.skin.body : null), text(intentMinionText(action), 'amount')];
+    const group = [icon('sprite', look.minion !== null ? look.minion.skin.body : null, SIDES.enemy), text(intentMinionText(action), 'amount')];
     return { tone: INTENT_LOOKS.tones.plain, group, note: null, join: true };
   },
   /** 列の印。印の種類の色の札（表にない印はふつうの札）、印の絵と名前。 */
@@ -168,7 +171,7 @@ const PART_BUILDERS = Object.freeze({
     const fires = siege.turnsLeft === 0;
     return {
       tone: fires ? INTENT_LOOKS.tones.emphasis : INTENT_LOOKS.tones.plain,
-      group: [icon('sprite', look.siege !== null ? look.siege.sprite : null), text(siegePowerText(siege.power), 'amount')],
+      group: [icon('sprite', look.siege !== null ? look.siege.sprite : null, SIDES.enemy), text(siegePowerText(siege.power), 'amount')],
       note: { text: siegeFuseText(siege.turnsLeft), align: 'right', now: fires },
       join: false,
     };

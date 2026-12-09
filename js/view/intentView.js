@@ -6,7 +6,7 @@
 import { roundRectPath } from './cardView.js';
 import { unknownIntentText } from './battleText.js';
 import { intentCardsOf } from './intentCards.js';
-import { drawIntentIcon, drawSpriteCentered } from './spriteView.js';
+import { drawIntentIcon, drawSpriteCentered, isUnitSprite, drawUnitFit } from './spriteView.js';
 import { drawMarkIcon } from './markLooks.js';
 import { bodyScale, scaledIntentY } from './figureScale.js';
 import { INTENT_LOOKS } from '../looks/intentLooks.js';
@@ -54,7 +54,7 @@ function pieceTextStyle(style, tone) {
 /**
  * 予告の札の部品。札の列（intentCardsOf の結果）を受けて、全部の札を並べて描く。
  * 札の列全体を合計の幅で中央にそろえ、右端からはみ出すときは左へ寄せる（札の間は badge.minionGap＝INTENT_LOOKS.badge.cardGapX。「+」は battleText.js の intentMinionJoinText）。
- * 印の絵は markLooks.js の drawMarkIcon（表にない印は「？」）、札の色は札の列が持つ。cards が空なら何もしない。引数は書き換えない。ctx の設定は内部で save／restore に囲む。
+ * 印の絵は markLooks.js の drawMarkIcon（表にない印は「？」）、スプライトの絵のうちユニットの絵（子・兵器・城）は絵の実際の範囲を iconW の正方形に収め（縦は下端そろえ）、絵の部品の side が敵の側なら反転して描く（drawUnitFit）、札の色は札の列が持つ。cards が空なら何もしない。引数は書き換えない。ctx の設定は内部で save／restore に囲む。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./intentCards.js').IntentCard[]} cards 左から並べる札
  * @param {{ badge: import('./layout.js').IntentBadgeLayout, x: number, y: number, right: number }} place badge: 札の大きさ、x: 札の列の中心の基準の x、y: 札の上端の y、right: 段の右端の x
@@ -118,7 +118,11 @@ export function drawIntentCards(ctx, cards, place) {
             ctx.restore();
           } else {
             ctx.save();
-            drawSpriteCentered(ctx, piece.id, cx, cy, badge.iconW);
+            if (isUnitSprite(piece.id)) {
+              drawUnitFit(ctx, piece.id, { x: cx - badge.iconW / 2, y: cy - badge.iconW / 2, w: badge.iconW, h: badge.iconW }, piece.side);
+            } else {
+              drawSpriteCentered(ctx, piece.id, cx, cy, badge.iconW);
+            }
             ctx.restore();
           }
         } else {
