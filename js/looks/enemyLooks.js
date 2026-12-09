@@ -74,7 +74,9 @@ import { demonLordLook } from './enemies/demonLord.js';
 /**
  * 群れで描く敵の見え方。絵 `skin` と大きさ・並ぶ場所 `place` は同じ区切りに持つ。
  * @typedef {Object} HordeLook
- * @property {SkinLook} skin 群れの兵の絵
+ * @property {SkinLook} skin HP の群れ（兵の種類 goblin。敵の本体として並ぶ兵）の絵
+ * @property {SkinLook} attackSkin 攻撃の兵（兵の種類 enemy）の絵
+ * @property {SkinLook} guardSkin 守りの兵（兵の種類 enemyGuard）の絵
  * @property {HordePlaceLook|null} place 大きさと並ぶ場所（null は標準の大きさと範囲）
  */
 

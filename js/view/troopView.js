@@ -5,7 +5,7 @@
 
 import { SPRITE_IDS, SIDES, unitFacing, drawTroopFigure, troopFigureBakeBounds } from './spriteView.js';
 import { openTroopBakes, findTroopBake } from './troopBakes.js';
-import { HORDE_SKINS, hordeSkinOf } from './hordeSkins.js';
+import { HORDE_SKINS, HORDE_SKIN_ROLES, hordeSkinOf } from './hordeSkins.js';
 import { MINION_SKINS, minionSkinOf } from './minionSkins.js';
 import { isMinionInFront } from './minionPlaces.js';
 import { heroLook, HERO_POWER_LABEL } from './heroStyle.js';
@@ -28,7 +28,7 @@ const STONE_TINT = 'rgba(128, 128, 128, 0.72)';
  * @property {string} body 体の絵
  * @property {string} [side] 陣営（`SIDES` の値。drawTroop が体がユニットの絵のときだけ、敵の側なら足元で左右反転する。群れ・子の絵の表の行は持たず、兵の種類の行の値を使う）
  * @property {string} bake 焼き付けの識別子（同じ見た目の種類は1枚を共有する）
- * @property {boolean} [horde] 群れの敵の兵の種類か（真なら drawTroop の enemyTypeId の群れの絵で描く。この項目の体は絵を引けないときの既定）
+ * @property {string} [horde] 群れの敵の兵の種類か（`HORDE_SKIN_ROLES` の値を持つ行だけ。群れの絵のどの項目（skin・attackSkin・guardSkin）で描くか。drawTroop の enemyTypeId の群れの絵を引く。この項目の体は絵を引けないときの既定）
  * @property {boolean} [minion] 子（次のターンに持ち越す攻撃のユニット）の兵の種類か（真なら drawTroop の enemyTypeId の子の絵で描く。この項目の体は絵を引けないときの既定）
  * @property {Readonly<TroopLook>} [eliteLook] 精鋭の見た目（持つ行だけ、drawTroop の elite が効く。自軍の兵・石像。`side` は持たず元の行の値を使う。体は精鋭の絵）
  * @property {boolean} [autoTint] 自動兵士の薄いオレンジの姿を持つか（真の見た目だけ、drawTroop の auto が効く。自軍の兵）
@@ -36,7 +36,8 @@ const STONE_TINT = 'rgba(128, 128, 128, 0.72)';
  */
 
 /**
- * 兵の種類 → 見た目の表。自軍は剣・盾・修理の構えの絵、敵の側（enemy・enemyGuard・goblin＝HP の群れ）は群れの敵の絵（既定はゴブリンの緑の丸。敵の種類ごとの絵は見え方の `horde.skin` から作る hordeSkins.js）、
+ * 兵の種類 → 見た目の表。自軍は剣・盾・修理の構えの絵、敵の側は群れの敵の絵（enemy＝攻撃の兵は `attackSkin`・enemyGuard＝守りの兵は `guardSkin`・goblin＝HP の群れは `skin`。行の `horde` がどの項目かを持つ。
+ * 敵の種類ごとの絵は見え方の `horde` から作る hordeSkins.js。行の体は絵を引けないときの既定で、攻撃の兵・守りの兵はゴブリンの構えの絵、HP の群れは今のゴブリンの体）、
  * minion・minionBorn は子を持つ敵の子（待っている・襲う子と、その攻防で生まれた子。敵の種類ごとの絵は見え方の `minion.skin` から作る minionSkins.js）、
  * shield はシールドを張る絵の敵（巨人・ファイアドレイク・スライム）のシールド（盾の絵）、flame はブレスの炎（炎の絵）、
  * attackStone・defenseStone・healStone は陣地に残る石像（体は自軍の同じゲージの兵と同じ構えの絵で、灰色を重ねる）。
@@ -47,9 +48,9 @@ const TROOP_LOOKS = Object.freeze({
   attack: Object.freeze({ body: SPRITE_IDS.soldierSword, bake: 'attack', autoTint: true, eliteLook: Object.freeze({ body: SPRITE_IDS.soldierSwordElite, bake: 'attackElite', autoTint: true }), side: SIDES.own }),
   defense: Object.freeze({ body: SPRITE_IDS.soldierShield, bake: 'defense', autoTint: true, eliteLook: Object.freeze({ body: SPRITE_IDS.soldierShieldElite, bake: 'defenseElite', autoTint: true }), side: SIDES.own }),
   heal: Object.freeze({ body: SPRITE_IDS.soldierHammer, bake: 'heal', autoTint: true, eliteLook: Object.freeze({ body: SPRITE_IDS.soldierHammerElite, bake: 'healElite', autoTint: true }), side: SIDES.own }),
-  enemy: Object.freeze({ body: SPRITE_IDS.goblin, bake: 'goblin', horde: true, side: SIDES.enemy }),
-  enemyGuard: Object.freeze({ body: SPRITE_IDS.goblin, bake: 'goblin', horde: true, side: SIDES.enemy }),
-  goblin: Object.freeze({ body: SPRITE_IDS.goblin, bake: 'goblin', horde: true, side: SIDES.enemy }),
+  enemy: Object.freeze({ body: SPRITE_IDS.goblinSword, bake: 'goblinSword', horde: 'attackSkin', side: SIDES.enemy }),
+  enemyGuard: Object.freeze({ body: SPRITE_IDS.goblinShield, bake: 'goblinShield', horde: 'guardSkin', side: SIDES.enemy }),
+  goblin: Object.freeze({ body: SPRITE_IDS.goblin, bake: 'goblin', horde: 'skin', side: SIDES.enemy }),
   minion: Object.freeze({ body: SPRITE_IDS.slimeChild, bake: 'slimeChild', minion: true, side: SIDES.enemy }),
   minionBorn: Object.freeze({ body: SPRITE_IDS.slimeChild, bake: 'slimeChild', minion: true, side: SIDES.enemy }),
   shield: Object.freeze({ body: SPRITE_IDS.shield, bake: 'shield', side: SIDES.enemy }),
@@ -194,7 +195,7 @@ function bakeSizes(bake, battleLayout) {
 
 /**
  * 兵の焼き付けの入れ物を作る。見た目（兵の種類の表と群れの敵の絵の表。焼き付けの識別子）ごとに、大きさごとに1枚、足元を原点に今の大きさ・傾き 0・伸び縮み 1 で描いた絵を焼き付ける。
- * 群れの敵の絵は、その敵の種類の体の大きさ（hordePlaces）でも焼き付け、傷ついた絵（`:wounded`。傷の傾きを含む）も1枚ずつ焼き付ける。
+ * 群れの敵の絵（HP の群れ・攻撃の兵・守りの兵の3つ）は、その敵の種類の体の大きさ（hordePlaces）でも焼き付け、傷ついた絵（`:wounded`。傷の傾きを含む）も1枚ずつ焼き付ける。
  * 子の絵（minionSkins）は、その敵の種類の子の大きさ（minionPlaces）で1枚焼き付ける（子は傷つかないので傷ついた絵はなし）。
  * 精鋭の見た目（`TROOP_LOOKS` の行の `eliteLook`）は、自分の焼き付けの識別子（`attackElite` など）で1段目に一緒に焼き付ける。
  * 自軍の兵と精鋭の見た目（autoTint の見た目）は、自動兵士の薄いオレンジの絵（`:auto`）も配置の兵の大きさで1枚ずつ焼き付ける。
@@ -237,7 +238,11 @@ export function createTroopBakes(battleLayout) {
     troopLooks.push(look);
     if (look.eliteLook !== undefined) troopLooks.push(look.eliteLook);
   }
-  const looks = [...troopLooks, ...Object.values(HORDE_SKINS)];
+  const hordeLooks = [];
+  for (const set of Object.values(HORDE_SKINS)) {
+    for (const role of HORDE_SKIN_ROLES) hordeLooks.push(set[role]);
+  }
+  const looks = [...troopLooks, ...hordeLooks];
   const seen = new Set();
   for (const look of looks) {
     if (seen.has(look.bake)) continue;
@@ -247,8 +252,10 @@ export function createTroopBakes(battleLayout) {
   for (const typeId of Object.keys(HORDE_SKINS)) {
     const place = battleLayout.hordePlaces[typeId];
     if (place === undefined) throw new Error(`群れの敵の大きさと並ぶ場所の行がありません: ${typeId}`);
-    add(HORDE_SKINS[typeId], place.size, false);
-    add(HORDE_SKINS[typeId], place.size, true);
+    for (const role of HORDE_SKIN_ROLES) {
+      add(HORDE_SKINS[typeId][role], place.size, false);
+      add(HORDE_SKINS[typeId][role], place.size, true);
+    }
   }
   for (const typeId of Object.keys(MINION_SKINS)) {
     const place = battleLayout.minionPlaces[typeId];
@@ -276,7 +283,7 @@ export function createTroopBakes(battleLayout) {
  * @param {number} alpha 濃さ（0〜1）
  * @param {number} scaleX 横の伸び縮み（1 で元の大きさ。足元が軸）
  * @param {number} scaleY 縦の伸び縮み（1 で元の大きさ。足元が軸）
- * @param {string|null} [enemyTypeId=null] 敵の種類の識別子（群れの敵の兵の種類 enemy・enemyGuard・goblin と子の種類 minion・minionBorn だけが見る。null・表にない種類は、群れの敵の兵なら既定のゴブリンの絵、子の種類なら既定の `slimeChild` の体。ほかの種類は見ない）
+ * @param {string|null} [enemyTypeId=null] 敵の種類の識別子（群れの敵の兵の種類 enemy・enemyGuard・goblin と子の種類 minion・minionBorn だけが見る。群れの兵の種類ごとに、攻撃の兵・守りの兵・HP の群れの絵を引く。null・表にない種類は、群れの敵の兵なら行の既定のゴブリンの絵（攻撃の兵・守りの兵はゴブリンの構えの絵）、子の種類なら既定の `slimeChild` の体。ほかの種類は見ない）
  * @param {boolean} [wounded=false] 傷ついた姿で描くか（傾いて暗い。焼き付けがあればそれを貼る。傾き tilt は傷の傾きに重ねる）
  * @param {boolean} [auto=false] 自動兵士の薄いオレンジの姿で描くか（autoTint の見た目で、wounded が偽のときだけ効く。焼き付けがあればそれを貼る）
  * @param {boolean} [elite=false] 精鋭の絵で描くか（eliteLook を持つ行だけ精鋭の絵にする。自動兵士の薄いオレンジ・石像の灰色・傷ついた姿はその上にかかる）
@@ -288,8 +295,8 @@ export function drawTroop(ctx, kind, x, footY, size, tilt, alpha, scaleX, scaleY
   let look = Object.prototype.hasOwnProperty.call(TROOP_LOOKS, kind) ? TROOP_LOOKS[kind] : undefined;
   if (look === undefined) throw new Error(`未知の兵の種類: ${kind}`);
   const side = look.side;
-  if (look.horde === true) {
-    const skin = hordeSkinOf(enemyTypeId);
+  if (look.horde !== undefined) {
+    const skin = hordeSkinOf(enemyTypeId, look.horde);
     if (skin !== null) look = skin;
   } else if (look.minion === true) {
     const skin = minionSkinOf(enemyTypeId);

@@ -11,6 +11,8 @@ export const skeletonsLook = Object.freeze({
   figure: null,
   horde: Object.freeze({
     skin: Object.freeze({ body: 'skeleton', bake: 'skeleton' }),
+    attackSkin: Object.freeze({ body: 'skeletonSword', bake: 'skeletonSword' }),
+    guardSkin: Object.freeze({ body: 'skeletonShield', bake: 'skeletonShield' }),
     place: null,
   }),
   minion: null,

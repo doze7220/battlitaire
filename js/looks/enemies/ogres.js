@@ -11,6 +11,8 @@ export const ogresLook = Object.freeze({
   figure: null,
   horde: Object.freeze({
     skin: Object.freeze({ body: 'ogre', bake: 'ogre' }),
+    attackSkin: Object.freeze({ body: 'ogreSword', bake: 'ogreSword' }),
+    guardSkin: Object.freeze({ body: 'ogreShield', bake: 'ogreShield' }),
     place: Object.freeze({
       size: 48,
       bands: false,

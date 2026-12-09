@@ -23,6 +23,8 @@ export const boarLook = Object.freeze({
   }),
   horde: Object.freeze({
     skin: Object.freeze({ body: 'uribo', bake: 'uribo' }),
+    attackSkin: Object.freeze({ body: 'uriboSword', bake: 'uriboSword' }),
+    guardSkin: Object.freeze({ body: 'uriboShield', bake: 'uriboShield' }),
     place: Object.freeze({
       size: 24,
       bands: true,

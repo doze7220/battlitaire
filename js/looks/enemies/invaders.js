@@ -11,6 +11,8 @@ export const invadersLook = Object.freeze({
   figure: null,
   horde: Object.freeze({
     skin: Object.freeze({ body: 'invader', bake: 'invader' }),
+    attackSkin: Object.freeze({ body: 'invaderSword', bake: 'invaderSword' }),
+    guardSkin: Object.freeze({ body: 'invaderShield', bake: 'invaderShield' }),
     place: Object.freeze({
       size: 24,
       bands: false,
