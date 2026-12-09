@@ -69,7 +69,7 @@
  *   - `enemies` の行に `siege`（`hp`・`power`・`firstTurn`・`interval`・`fuse`）を書く。行動の決まりは要らない（どの行動の決まりの敵にも付けられる。例は `enemies` の `invaders` の行）。
  *   - 攻防・中断データ・DEBUG の項目とボタンは設定から決まる（`hasSiege`）ので、`battle.js`・`Game.js`・`suspendData.js` は書き足さない（兵器の行は `enemyTurn.js` の `TURN_ADVANCES`・`enemyBattle.js` の `BATTLE_INPUTS`／`AFTER_BATTLE` の `siege` の行にあり、設定から決まる）。DEBUG のルールの値の項目（兵器の項目）は `debugRuleItems.js` の `siegeItems` が設定から組み立てる。
  *   - 兵器の絵が新しいときは、`js/view/spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE` と `assets/sprites/`（手順は `js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
- *   - 見え方は `siege`（絵・中心 x・高さ・当たる位置・石の出る位置・予告の札を下げる量 `intentDy`。`null` なのに兵器を持つ敵を描くと Error）。群れの敵なら `horde.place` で兵器の場所を空けるように群れの範囲と陣地を決める。`show` はふつうの敵と同じ（兵器の撃つ段は `js/anim/enemyShows.js` の `SIEGE_SHOW` で全敵共通）。
+ *   - 見え方は `siege`（絵・中心 x・高さ・当たる位置・石の出る位置。`null` なのに兵器を持つ敵を描くと Error）。群れの敵なら `horde.place` で兵器の場所を空けるように群れの範囲と陣地を決める。`show` はふつうの敵と同じ（兵器の撃つ段は `js/anim/enemyShows.js` の `SIEGE_SHOW` で全敵共通）。
  *   - 音: `js/scenes/soundCues.js` の `BATTLE_CUE_SE`（`siegeHit`・`siegeFire`）は全敵共通で、敵ごとの行は要らない。
  *   - 中断データ: 兵器の状態 `siege` の形の確かめは `enemySiege.js` の `isSiegeShape`。兵器を持つ敵を足すだけでは `SUSPEND_VERSION` は上げない。
  * - 敵の攻撃が当たる順（城より前に受け止める自軍のゲージの並び）・空振りを持つ行動を足すとき（例は `enemies` の `griffon` の行。行動の決まりが新しいときは上のルール層の行に従う）:

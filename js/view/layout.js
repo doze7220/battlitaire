@@ -4,7 +4,7 @@
  * ルール層は import せず、数の情報は引数で受け取る。状態は変えない。背景の倍率は actBackdrop.js から得る。campSlots.js は R2 列の式を味方の兵と共有するため import する。英雄の説明の窓の配置の組み立ては heroTipLayout.js に任せる。
  */
 
-import { INTENT_CELL, sidePointX } from './spriteView.js';
+import { sidePointX } from './spriteView.js';
 import { backdropFitScale } from './actBackdrop.js';
 import { bandSlot, campSlot } from './campSlots.js';
 import { createEnemyFigures } from './enemyFigures.js';
@@ -116,20 +116,6 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  */
 
 /**
- * 予告の札の大きさと、その下の数え下ろしの文字の配置。
- * @typedef {Object} IntentBadgeLayout
- * @property {number} h 札（板）の高さ
- * @property {number} padX 板の左右の余白
- * @property {number} iconW 予告の絵の幅
- * @property {number} gap 絵と量の数字の間（値は INTENT_LOOKS.badge.gapX）
- * @property {number} sideGap 同じ札の中の側と側の間（攻撃の側と防御の側）
- * @property {number} minionGap 札と札の間（どの敵の札の列でも）
- * @property {number} edge 札と画面の右端（段の右端）の間
- * @property {number} countdownDy 札の上端から数え下ろしの文字の中心 y までの距離
- * @property {number} countdownMaxW 数え下ろしの文字の最大の幅
- */
-
-/**
  * 敵の予告の枠の置き場所と大きさ（右上。左上の人数の表示と左右対称で同じ高さ。敵の位置・絵の動きによらない）。
  * @typedef {Object} IntentPanelLayout
  * @property {number} right 1枚目の枠の右端の x（段の右端。画面の幅から左右の余白を引いた値）
@@ -159,8 +145,6 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {Rect} castleArcher 城の弓兵の絵の矩形（凍結。大きさは兵の大きさ `troops.size`（四方）、下端が足元 `troops.archerHome`。段取りの間に `castleArcherView.js` が描く）
  * @property {Object<string, import('./enemyFigures.js').EnemyFigure>} enemyFigures 敵の種類の識別子 → 敵の絵の配置（凍結。絵を持たない敵は含まれない）
  * @property {TopGaugeLayout} topGauges 画面の最上部のゲージ（城と敵の HP・敵の名前とレベル・戦闘ごとの TURN の番号・金貨）の配置
- * @property {{ x: number, y: number }} enemyIntent 絵を持たない敵（群れの敵）の予告の札の上端の基準（中央。右端からはみ出すときは intentView.js が左へ寄せる。札の下端は人数の表示の枠の下端にそろう）
- * @property {IntentBadgeLayout} intentBadge 予告の札の大きさと数え下ろしの文字の配置
  * @property {IntentPanelLayout} intentPanel 敵の予告の枠の置き場所と大きさ（右上で左上の人数の表示と左右対称・同じ高さ。敵の位置・絵の動きによらない）
  * @property {TroopLayout} troops 兵の配置
  * @property {{ box: Rect, iconSize: number, items: Array<{ iconX: number, iconY: number, textX: number, textY: number }> }} troopCounter 人数の表示の配置（枠・アイコンの大きさ・攻撃・防御・修理の順の各項目のアイコン中心と文字の左端・中心 y）
@@ -533,24 +517,11 @@ function createBattleLayout(width, coinBlockCount) {
   const troopCounter = { box: counterBox, iconSize: TROOP_COUNTER_ICON, items: counterItems };
   const intentLook = INTENT_LOOKS.badge;
   const intentCountdown = INTENT_LOOKS.countdown;
-  const intentBadgeH = INTENT_CELL.h + intentLook.padY * 2;
-  const intentBadge = {
-    h: intentBadgeH,
-    padX: intentLook.padX,
-    iconW: INTENT_CELL.w,
-    gap: intentLook.gapX,
-    sideGap: intentLook.sideGapX,
-    minionGap: intentLook.cardGapX,
-    edge: intentLook.edgeX,
-    countdownDy: intentBadgeH + intentCountdown.gapY + intentCountdown.lineH / 2,
-    countdownMaxW: intentCountdown.maxW,
-  };
   const enemyFigures = createEnemyFigures({
     groundY,
     centerX: enemyLook.cx,
     maxHeight: groundY - (enemyLook.figureTopPad + enemyLook.figureTopBox),
   });
-  const enemyIntent = { x: enemyLook.hordeAreaX.x + enemyLook.hordeAreaX.w - enemyLook.hordeIntentDx, y: counterBox.y + counterBox.h - intentBadge.h };
   const intentPanel = Object.freeze({
     right: width - SIDE_MARGIN,
     left: width - SIDE_MARGIN - TROOP_COUNTER_W,
@@ -822,8 +793,6 @@ function createBattleLayout(width, coinBlockCount) {
     castleArcher,
     topGauges: createTopGaugeLayout(width, coinBlockCount),
     enemyFigures,
-    enemyIntent,
-    intentBadge,
     intentPanel,
     troops,
     troopCounter,

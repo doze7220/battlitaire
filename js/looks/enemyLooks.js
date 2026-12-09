@@ -94,7 +94,6 @@ import { demonLordLook } from './enemies/demonLord.js';
  * @property {number} height 体の枠の高さ（絵の大きさには使わない）
  * @property {number} hit 剣が当たって止まる x の、体の枠の幅に対する割合（右向きの絵の座標で、左端から。敵の側で左右が入れ替わる）
  * @property {{ x: number, y: number }} shot 石が出る位置の、体の枠に対する割合（右向きの絵の座標。x は左端から、y は上端から。x は敵の側で左右が入れ替わる）
- * @property {number} intentDy 最上部の兵器の HP ゲージの行の分だけ、予告の札を下げる量（px）
  */
 
 /**
