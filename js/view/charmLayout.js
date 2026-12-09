@@ -4,6 +4,7 @@
  */
 
 import { releaseGeometry } from './releaseLayout.js';
+import { sidePointX } from './spriteView.js';
 import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 
 /**
@@ -19,35 +20,36 @@ import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 
 /**
  * 待つ側のゲージの、弾の並び（`k` 番目）の待つ場所を求める。
- * 先頭（`k` = 0）は敵の絵の矩形に対する比（`BATTLE_STAGE_LOOKS.charm.spotX`・`spotY`）の位置で、ゲージの番号 `row` ごとに上へ `rowGap`、同じゲージの弾は左へずれる。
+ * 先頭（`k` = 0）は右向きの絵の体の枠に対する比（`BATTLE_STAGE_LOOKS.charm.spotX`・`spotY`。後ろ＝左）の位置で、ゲージの番号 `row` ごとに上へ `rowGap`、同じゲージの弾は前（右向きの絵で右。敵の側で描くと画面の左）へずれる。x は `sidePointX` で陣営の向きにする。
  * 弾の間隔は、`count` が 1 以下なら 0、それ以外は `min(orbGap, rowWidth / (count - 1))`（何個でも先頭から `rowWidth` の内側に収まり、多いときは重なって並ぶ）。
- * @param {import('./enemyFigures.js').Rect} rect 魅了した敵の絵の矩形
+ * @param {import('./enemyFigures.js').EnemyFigure} fig 魅了した敵の絵の配置（体の枠 `rect`・足元 `foot`・陣営 `side`）
  * @param {number} row 待つ側のゲージの並びの番号（0 始まり）
  * @param {number} k そのゲージの弾の番号（0 始まり）
  * @param {number} count そのゲージの弾の数
  * @returns {IdleSpot} 待つ場所
  */
-function idleSpot(rect, row, k, count) {
+function idleSpot(fig, row, k, count) {
+  const rect = fig.rect;
   const look = BATTLE_STAGE_LOOKS.charm;
   const gap = count <= 1 ? 0 : Math.min(look.orbGap, look.rowWidth / (count - 1));
   return {
-    x: rect.x + rect.w * look.spotX - k * gap,
+    x: sidePointX(fig.foot.x, fig.side, (look.spotX - 0.5) * rect.w + k * gap),
     y: rect.y + rect.h * look.spotY - row * look.rowGap,
   };
 }
 
 /**
- * 魅了した敵の絵の矩形を返す。
+ * 魅了した敵の絵の配置を返す。
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置
  * @param {string} typeId 魅了した敵の種類の識別子
- * @returns {import('./enemyFigures.js').Rect} 絵の矩形
+ * @returns {import('./enemyFigures.js').EnemyFigure} 絵の配置
  * @throws {Error} 敵の絵の行がないとき
  */
-function figureRectOf(battleLayout, typeId) {
+function figureOf(battleLayout, typeId) {
   if (!Object.prototype.hasOwnProperty.call(battleLayout.enemyFigures, typeId)) {
     throw new Error(`charmLayout: 敵の絵の行がありません: ${typeId}`);
   }
-  return battleLayout.enemyFigures[typeId].rect;
+  return battleLayout.enemyFigures[typeId];
 }
 
 /**
@@ -58,7 +60,7 @@ function figureRectOf(battleLayout, typeId) {
  * @throws {Error} 敵の絵の行がないとき
  */
 export function charmAbsorbSpot(battleLayout, typeId) {
-  const rect = figureRectOf(battleLayout, typeId);
+  const rect = figureOf(battleLayout, typeId).rect;
   return { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
 }
 
@@ -72,13 +74,13 @@ export function charmAbsorbSpot(battleLayout, typeId) {
  * @throws {Error} 敵の絵の行がないとき
  */
 export function charmIdleSpots(battleLayout, typeId, idle) {
-  const rect = figureRectOf(battleLayout, typeId);
+  const fig = figureOf(battleLayout, typeId);
   /** @type {Object<string, IdleSpot[]>} */
   const out = {};
   Object.keys(idle).forEach((gauge, row) => {
     const spots = [];
     const count = idle[gauge].count;
-    for (let k = 0; k < count; k++) spots.push(idleSpot(rect, row, k, count));
+    for (let k = 0; k < count; k++) spots.push(idleSpot(fig, row, k, count));
     out[gauge] = spots;
   });
   return out;
@@ -97,7 +99,7 @@ export function charmIdleSpots(battleLayout, typeId, idle) {
  * @throws {Error} 飛ぶ先のゲージが `split` の `absorbed` にも `idle` にもないとき・敵の絵の行がないとき
  */
 export function charmGeometry(layout, release, typeId, split, coinGauge) {
-  const rect = figureRectOf(layout.battle, typeId);
+  const fig = figureOf(layout.battle, typeId);
   const idleGauges = Object.keys(split.idle);
   /**
    * ゲージごとの飛ぶ先を返す。
@@ -110,7 +112,7 @@ export function charmGeometry(layout, release, typeId, split, coinGauge) {
     }
     const row = idleGauges.indexOf(gauge);
     if (row < 0) throw new Error(`charmGeometry: 吸い込むでも待つでもないゲージ ${gauge}`);
-    return idleSpot(rect, row, 0, 1);
+    return idleSpot(fig, row, 0, 1);
   };
   const bonusGauges = release.allSuits === null ? [] : release.allSuits.parts.map((p) => p.gauge);
   const base = releaseGeometry(

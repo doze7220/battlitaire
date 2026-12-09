@@ -4,7 +4,7 @@
  * ルール層は import せず、数の情報は引数で受け取る。状態は変えない。絵の縦横比は spriteView.js から、背景の倍率は actBackdrop.js から得る。campSlots.js は R2 列の式を味方の兵と共有するため import する。英雄の説明の窓の配置の組み立ては heroTipLayout.js に任せる。
  */
 
-import { INTENT_CELL, SPRITE_IDS, spriteScaledRect } from './spriteView.js';
+import { INTENT_CELL, SPRITE_IDS, spriteScaledRect, sidePointX } from './spriteView.js';
 import { backdropFitScale } from './actBackdrop.js';
 import { bandSlot, campSlot } from './campSlots.js';
 import { createEnemyFigures } from './enemyFigures.js';
@@ -153,7 +153,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {function(string, number): Array<{ x: number, footY: number, size: number, front: boolean }>} minionSlots 子を持つ敵（識別子）の子 count 匹の並び（番号の順。x は中心、footY は足元の y、size は子の大きさ、front は絵の手前に描くか。上下の帯の家（偶数番が上・奇数番が下）で、番号だけで決まり数によらない。count が 0 以下なら空。表にない識別子は Error）
  * @property {function(string): TroopLayout} troopsFor その敵（識別子）との攻防で使う兵の配置（群れの配置も子の陣地も持たない敵・標準の敵は `troops` そのもの。子を持つ敵は子の陣地 `campBands.minion` と大きさを足した写し）
  * @property {number} rageMarkSize 怒りマークの大きさ（四方 px。`BATTLE_STAGE_LOOKS.rageMark.size`）
- * @property {function(string, ('figure'|'horde'), number): ({ x: number, y: number }|null)} rageMarkCenter 怒りマークの中心（敵の種類の識別子・付ける体・体の倍率から。`'figure'` は縮んだ絵の矩形の左上、`'horde'` は群れの体が入る範囲の左上（体の数によらない）に `BATTLE_STAGE_LOOKS.rageMark.inset` を足した点。その体の行がなければ null。毎回新しいオブジェクト）
+ * @property {function(string, ('figure'|'horde'), number): ({ x: number, y: number }|null)} rageMarkCenter 怒りマークの中心（敵の種類の識別子・付ける体・体の倍率から。`'figure'` は縮んだ体の枠の前の上の角（右向きの絵の右上。敵の側で画面の左上）から内側へ、`'horde'` は群れの体が入る範囲の左上（体の数によらない）に `BATTLE_STAGE_LOOKS.rageMark.inset` を足した点。その体の行がなければ null。毎回新しいオブジェクト）
  */
 
 /**
@@ -523,7 +523,7 @@ function createBattleLayout(width, coinBlockCount) {
     countdownDy: intentBadgeH + intentCountdown.gapY + intentCountdown.lineH / 2,
     countdownMaxW: intentCountdown.maxW,
   };
-  /** 予告の札の上端の y（札の下端を人数の表示の枠の下端にそろえる。絵の敵のうち gap が null の敵（巨人・ファイアドレイク）と群れの敵では同じ高さ。gap を持つ背の低い絵の敵は絵の上端から決める） */
+  /** 予告の札の上端の y（札の下端を人数の表示の枠の下端にそろえる。絵の敵のうち gap が null の敵（巨人・ファイアドレイク）と群れの敵では同じ高さ。gap を持つ背の低い絵の敵は体の枠の上端から決める） */
   const intentTop = counterBox.y + counterBox.h - intentBadge.h;
   const enemyFigures = createEnemyFigures({
     groundY,
@@ -760,7 +760,7 @@ function createBattleLayout(width, coinBlockCount) {
   const hordeCorners = Object.freeze(hordeCornerTable);
 
   /**
-   * 怒りマークの中心を求める。絵の体は縮んだ絵の矩形の左上、群れの体は群れの体が入る範囲の左上に、`rageMark.inset` を足す。
+   * 怒りマークの中心を求める。絵の体は縮んだ体の枠の前の上の角（右向きの絵の右上。敵の側で描くと画面の左上）から内側（後ろ・下）へ、群れの体は群れの体が入る範囲の左上に、`rageMark.inset` を足す。
    * @param {string} typeId 敵の種類の識別子
    * @param {'figure'|'horde'} body 付ける体
    * @param {number} scale 絵の体の倍率（'horde' では使わない）
@@ -769,8 +769,11 @@ function createBattleLayout(width, coinBlockCount) {
   function rageMarkCenter(typeId, body, scale) {
     if (body === 'figure') {
       if (!Object.prototype.hasOwnProperty.call(enemyFigures, typeId)) return null;
-      const corner = scaledTopLeft(enemyFigures[typeId], scale);
-      return { x: corner.x + rageMark.inset.x, y: corner.y + rageMark.inset.y };
+      const fig = enemyFigures[typeId];
+      return {
+        x: sidePointX(fig.foot.x, fig.side, (fig.rect.w / 2) * scale - rageMark.inset.x),
+        y: scaledTopLeft(fig, scale).y + rageMark.inset.y,
+      };
     }
     if (!Object.prototype.hasOwnProperty.call(hordeCorners, typeId)) return null;
     const corner = hordeCorners[typeId];
