@@ -1,10 +1,10 @@
 /**
  * 責務: 盤面（戦闘の段・最上部のゲージ・行動のゲージの帯・ソリティアの段）とタイトル画面・遊び方の画面の画面配置を一手に持ち、座標から「何に当たるか」を求める。
  * 敵・城・兵の見え方と予告の札の値は js/looks/ から読み、敵ごとの配置の組み立ては enemyFigures.js・hordePlaces.js・minionPlaces.js・siegePlaces.js に任せる。
- * ルール層は import せず、数の情報は引数で受け取る。状態は変えない。絵の縦横比は spriteView.js から、背景の倍率は actBackdrop.js から得る。campSlots.js は R2 列の式を味方の兵と共有するため import する。英雄の説明の窓の配置の組み立ては heroTipLayout.js に任せる。
+ * ルール層は import せず、数の情報は引数で受け取る。状態は変えない。背景の倍率は actBackdrop.js から得る。campSlots.js は R2 列の式を味方の兵と共有するため import する。英雄の説明の窓の配置の組み立ては heroTipLayout.js に任せる。
  */
 
-import { INTENT_CELL, SPRITE_IDS, spriteScaledRect, sidePointX } from './spriteView.js';
+import { INTENT_CELL, sidePointX } from './spriteView.js';
 import { backdropFitScale } from './actBackdrop.js';
 import { bandSlot, campSlot } from './campSlots.js';
 import { createEnemyFigures } from './enemyFigures.js';
@@ -106,10 +106,10 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {number} contactBottom 兵が城・敵に当たる・城に入るときの足元の y の下端（兵の足元の範囲の中央から `BATTLE_STAGE_LOOKS.troops.contactHalfH` 下。陣地での高さの割合のまま、この範囲へ縮めて当てる）
  * @property {number} castleHitX 城に当たる位置の x（城の右端の少し内側）
  * @property {number} offscreenX 敵の側の兵が現れる・帰る画面の外の x（段の右端 + 兵の大きさ。大きな体の敵は、その大きさ）
- * @property {Rect} castleHitArea 城の打撃のヒットマークを出す範囲（城の絵の矩形の内側）
+ * @property {Rect} castleHitArea 城の打撃のヒットマークを出す範囲（城の枠の内側）
  * @property {number} guardHitX 守りのドームの右の縁の x（兵が当たる高さの中央 `(contactTop + contactBottom) / 2` での楕円の縁。守りで防いだ敵の兵が止まる位置）
  * @property {Rect} guardHitArea 守りのドームの縁の当たりの範囲（防いだ打撃のヒットマーク・兵器の石が着く所。`castleHitArea` と同じ高さで、右端が `guardHitX`）
- * @property {{ x: number, y: number }} archerHome 城の弓兵の足元の点（凍結。城の絵の矩形と `BATTLE_STAGE_LOOKS.castle.archer` で決まる。攻防の名簿の弓兵の兵の家。`BattleLayout.castleArcher` の下端中央）
+ * @property {{ x: number, y: number }} archerHome 城の弓兵の足元の点（凍結。城の枠と `BATTLE_STAGE_LOOKS.castle.archer` で決まる。攻防の名簿の弓兵の兵の家。`BattleLayout.castleArcher` の下端中央）
  * @property {number} castleEntryX 修理の兵・帰る兵が城に入って消える位置の x（城の中心）
  * @property {number} fallOutY 落ちる兵の足元がこれより下に来たら消える y（描く大きさが `size` より大きい兵は、その差だけ下へ延ばす）
  * @property {Object<string, number>} kindSizes 兵の種類 → 描く大きさ（直径。表にない種類・標準は空で、配置の兵の大きさのまま。子を持つ敵との攻防だけ minion・minionBorn）
@@ -135,8 +135,8 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @typedef {Object} BattleLayout
  * @property {Rect} area 段全体
  * @property {number} groundY 敵の絵の足元の y（地面の下端。兵を奥と手前に分けて描く境目）
- * @property {Rect} castle 城の絵の矩形
- * @property {{ cx: number, baseY: number, rx: number, ry: number }} castleGuard 城の守りのドームの楕円（凍結。`cx` は城の絵の中心の x、`baseY` は城の絵の下端、`rx`・`ry` は横・縦の半径。上半分を描く。描く側（守りの印）と動く側（防いだ段の当たりの位置 `troops.guardHitX`・`guardHitArea`）が同じ値を読む）
+ * @property {Rect} castle 城の枠（足元を下端の中央に置く矩形）
+ * @property {{ cx: number, baseY: number, rx: number, ry: number }} castleGuard 城の守りのドームの楕円（凍結。`cx` は城の枠の中心の x、`baseY` は城の枠の下端、`rx`・`ry` は横・縦の半径。上半分を描く。描く側（守りの印）と動く側（防いだ段の当たりの位置 `troops.guardHitX`・`guardHitArea`）が同じ値を読む）
  * @property {Rect} castleArcher 城の弓兵の絵の矩形（凍結。大きさは兵の大きさ `troops.size`（四方）、下端が足元 `troops.archerHome`。段取りの間に `castleArcherView.js` が描く）
  * @property {Object<string, import('./enemyFigures.js').EnemyFigure>} enemyFigures 敵の種類の識別子 → 敵の絵の配置（凍結。絵を持たない敵は含まれない）
  * @property {TopGaugeLayout} topGauges 画面の最上部のゲージ（城と敵の HP・敵の名前とレベル・戦闘ごとの TURN の番号・金貨）の配置
@@ -470,7 +470,7 @@ function createTopGaugeLayout(width, coinBlockCount) {
 /**
  * 最上段（戦闘）の配置を作る。地面の下端（groundY）は段の下端から `BATTLE_STAGE_LOOKS.ground.offset` 上、敵の絵はその上に足元をそろえて立つ。
  * 兵の足元の範囲は groundY から `troops.fieldH` 上まで。
- * 城の絵は背景（全部の ACT の背景に共通の範囲。`backdropFitScale`）と同じ倍率で、中心の x を `castle.cx`、下端を段の下端から `castle.bottomMargin`×倍率 上に置く。
+ * 城の枠（足元を下端の中央に置く幅 `castle.width`・高さ `castle.height` の矩形）は背景（全部の ACT の背景に共通の範囲。`backdropFitScale`）と同じ倍率で、足元の x を `castle.cx`、y を段の下端から `castle.bottomMargin`×倍率 上に置く。
  * 絵の敵の絵の中心は `enemy.cx`、群れの敵の群れは種類ごとの範囲（標準は `enemy.hordeAreaX`。大きさの違う敵は見え方の `horde.place`。帯で並ぶ敵は親の絵の上下の帯）。
  * 怒りマークの大きさ（`rageMark.size`）と中心（rageMarkCenter。群れの敵は群れの体が入る範囲の左上を作るときに1回だけ求める）も持つ。
  * この関数が読む見え方は城・兵の共通の値（`BATTLE_STAGE_LOOKS`。js/looks/battleStageLooks.js）だけ。敵ごとの見え方（`ENEMY_LOOKS`）は `createEnemyFigures` ほかが読んで組み立て、この関数は
@@ -487,12 +487,14 @@ function createBattleLayout(width, coinBlockCount) {
   const groundY = BATTLE_H - groundLook.offset;
   const area = { x: 0, y: 0, w: width, h: BATTLE_H };
   const backgroundScale = backdropFitScale(area);
-  const castle = spriteScaledRect(
-    SPRITE_IDS.castle,
-    castleLook.cx,
-    BATTLE_H - castleLook.bottomMargin * backgroundScale,
-    backgroundScale,
-  );
+  const castleFootX = castleLook.cx;
+  const castleFootY = BATTLE_H - castleLook.bottomMargin * backgroundScale;
+  const castle = {
+    x: castleFootX - (castleLook.width * backgroundScale) / 2,
+    y: castleFootY - castleLook.height * backgroundScale,
+    w: castleLook.width * backgroundScale,
+    h: castleLook.height * backgroundScale,
+  };
   /** 標準の群れの敵（ゴブリン・骸骨）の群れの足元の中心が入る範囲 */
   const hordeArea = { x: enemyLook.hordeAreaX.x, y: groundY - fieldH, w: enemyLook.hordeAreaX.w, h: fieldH };
   const counterBox = { x: SIDE_MARGIN, y: TOP_GAUGES_BOTTOM + TROOP_COUNTER_GAP_Y, w: TROOP_COUNTER_W, h: BOX_H };
