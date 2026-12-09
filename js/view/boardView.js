@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面全体の描画の取りまとめ（背景・戦闘の段（段取りの間の兵・怒りマーク・城の弓兵を渡す）・人数の表示（石像の人数を含む）・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡し、金貨の「+N」の印も渡す）・行動のゲージの帯とラベル・山札・捨て札・列・控え・英雄の説明の窓・放つボタンの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
+ * 責務: 盤面全体の描画の取りまとめ（背景・戦闘の段（段取りの間の兵・怒りマーク・城の弓兵を渡す）・人数の表示（石像の人数を含む）・敵の予告（右上の枠）・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡し、金貨の「+N」の印も渡す）・行動のゲージの帯とラベル・山札・捨て札・列・控え・英雄の説明の窓・放つボタンの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
  * 札が燃える段は、渡された見た目の値で列・捨て札の枚数・明滅と札の上の炎・飛ぶ札を差し替える。印の列の染め・印・「混乱！」も描く。状態は読むだけで変えず、ルールの判定は行わない。
  */
 
@@ -9,6 +9,7 @@ import { drawColumn, drawReleaseButton } from './columnView.js';
 import { drawHand } from './handView.js';
 import { drawHeroTip } from './heroTipView.js';
 import { drawBattleStage } from './battleStageView.js';
+import { drawEnemyIntent } from './intentView.js';
 import { restHeadPoses } from './headView.js';
 import { drawTopGauges } from './topGaugeView.js';
 import { isSiegeBodyShown } from './siegeView.js';
@@ -104,9 +105,9 @@ function topGaugeValues(game, release, siege) {
 }
 
 /**
- * 盤面全体を描く（背景 → 戦闘の段（奥の兵・城・敵・手前の兵・予告の順） → 人数の表示（石像の人数 `release.stoneCounts` も渡す。3択の間は描かない） → 最上部のゲージ → 行動のゲージの帯 → 行動のゲージのラベル → 山札・捨て札 → 列と放つボタン → 燃える札の明滅 → 玉に変わる前の札 → 控え → 英雄の説明の窓（`ui.heroTip` があるとき） → 動いているカード（燃えて飛ぶ札を含む） → 玉と式 → 「混乱！」の順）。印の列（game.columnMark()。済んでいない印だけ）は、列の染めを札の奥に、印を放つボタンの手前に描く。札には game.cardTotals()・game.cardTotal(card)・game.jokerHero()・game.jokerRank() の答えから作った「札の表に出す値」（列の札は列の合計、山札・控え・玉に変わる前の札は元の数字 + カード強化、ジョーカーの札は英雄の絵・レベル・強さ。足し算はしない）を、行動のゲージのラベルには game.actionUpgradeStatus() の値（右の強化の表示）を、山札には game.eliteStatus() の値（左下の精鋭の角の表示。スートのゲージごとの状態）を渡して描く。game は読むだけで、何も書き換えない。
- * 魅了の見た目（`charm`）は2か所に分けて描く。札・玉・式・4スートそろいの文字は今の放つ演出と同じ位置（札は玉に変わる前の札の直後、飛ぶ弾の光の縁と玉と式は玉と式の直後）で描き、戦闘の段へは待つ弾と予告を隠すかだけを渡す（札・玉・式は戦闘の段の中では描かない）。
- * 戦闘の段へ、今のステージの ACT の行の番号（`actIndex: game.actPlace().actIndex`。背景を選ぶ）と、ルール層の敵の1体のポイント（`unitPoints: game.enemyUnitPoints()`）と、首ごとの噛む先（`bites: game.biteTargets()`。放つと陣地が変わるので毎回求める）と、首の姿勢（`heads: restHeadPoses(game.enemyHeads())`。首の数はルール層の値を読むだけ）も渡す。城の守りの印（`castleGuard`）は、聖女の玉が城に着くまで（`release.castleOrbPending`）は渡さず、着いてからルール層の答え `game.castleGuard()` をそのまま渡す。城の弓兵（`castleArcher: game.castleArcher()`）はルール層の答えをそのまま渡す（攻防の演出の描画は別で、渡さない）。城の結界（`castleBarrier: game.castleBarrier()`）はルール層の答えをそのまま渡す。
+ * 盤面全体を描く（背景 → 戦闘の段（奥の兵・城・敵・手前の兵の順） → 人数の表示（石像の人数 `release.stoneCounts` も渡す。3択の間は描かない） → 敵の予告（人数の表示の直後。右上の決まった場所に描く。魅了の待ち・動きの間（`charmLook.intentHidden`）は描かない。3択の間も描く） → 最上部のゲージ → 行動のゲージの帯 → 行動のゲージのラベル → 山札・捨て札 → 列と放つボタン → 燃える札の明滅 → 玉に変わる前の札 → 控え → 英雄の説明の窓（`ui.heroTip` があるとき） → 動いているカード（燃えて飛ぶ札を含む） → 玉と式 → 「混乱！」の順）。印の列（game.columnMark()。済んでいない印だけ）は、列の染めを札の奥に、印を放つボタンの手前に描く。札には game.cardTotals()・game.cardTotal(card)・game.jokerHero()・game.jokerRank() の答えから作った「札の表に出す値」（列の札は列の合計、山札・控え・玉に変わる前の札は元の数字 + カード強化、ジョーカーの札は英雄の絵・レベル・強さ。足し算はしない）を、行動のゲージのラベルには game.actionUpgradeStatus() の値（右の強化の表示）を、山札には game.eliteStatus() の値（左下の精鋭の角の表示。スートのゲージごとの状態）を渡して描く。game は読むだけで、何も書き換えない。
+ * 魅了の見た目（`charm`）は2か所に分けて描く。札・玉・式・4スートそろいの文字は今の放つ演出と同じ位置（札は玉に変わる前の札の直後、飛ぶ弾の光の縁と玉と式は玉と式の直後）で描き、戦闘の段へは待つ弾だけを渡す（札・玉・式は戦闘の段の中では描かない）。
+ * 戦闘の段へ、今のステージの ACT の行の番号（`actIndex: game.actPlace().actIndex`。背景を選ぶ）と、ルール層の敵の1体のポイント（`unitPoints: game.enemyUnitPoints()`）と、首の姿勢（`heads: restHeadPoses(game.enemyHeads())`。首の数はルール層の値を読むだけ）も渡す。首ごとの噛む先（`game.biteTargets()`。放つと陣地が変わるので毎回求める）は予告に渡す。城の守りの印（`castleGuard`）は、聖女の玉が城に着くまで（`release.castleOrbPending`）は渡さず、着いてからルール層の答え `game.castleGuard()` をそのまま渡す。城の弓兵（`castleArcher: game.castleArcher()`）はルール層の答えをそのまま渡す（攻防の演出の描画は別で、渡さない）。城の結界（`castleBarrier: game.castleBarrier()`）はルール層の答えをそのまま渡す。
  * 山札には持ち上げて見せる札（`ui.peekCards`）と持ち上がりの割合（`peekLift`）を、控えにはロックされた枠（`ui.lockedHandSlots`）を渡す。
  * 山札（持ち上げた札を含む）は、持ち上げた札が重なりの場所より上（行動のゲージの帯・戦闘の段）にかかるので、戦闘の段・最上部のゲージ・行動のゲージの帯より後に描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
@@ -117,7 +118,7 @@ function topGaugeValues(game, release, siege) {
  * @param {import('../anim/releaseShow.js').ReleaseLook} release 放つ演出の見た目の値（段取りの間の兵・ゲージの表示値・玉に変わる前の札・玉と式。読むだけ）
  * @param {import('../anim/burnTrack.js').BurnBoardLook|null} [burn] 札が燃える段の盤面の見た目（なければ null でルール層の盤面をそのまま描く）
  * @param {import('../anim/enemyIdle.js').EnemyIdleLook|null} [idle] 段取りの間の敵の待機の伸び縮みの見た目（戦闘の段へ渡す。なければ null）
- * @param {import('../anim/enemyEntrance.js').EnemyEntranceLook|null} [entrance] 段取りの間の敵の入りの見た目（見えるか・横のずれ。戦闘の段へ渡す。なければ null）
+ * @param {import('../anim/enemyEntrance.js').EnemyEntranceLook|null} [entrance] 段取りの間の敵の入りの見た目（見えるか・横のずれ。戦闘の段へ渡す。予告へは見えるかだけを渡し、横のずれは使わない。なければ null）
  * @param {import('../anim/markCallShow.js').MarkCallLook|null} [markCall] 「混乱！」の見た目の値（なければ null で描かない）
  * @param {import('../anim/siegeArrival.js').SiegeArrivalLook|null} [siegeArrival] 段取りの間の攻城兵器の現れる動きの見た目（戦闘の段へ渡す。なければ null で見えて・ずれなし。兵器がなければ使わない）
  * @param {import('./rageMarkView.js').RageMarkPick|null} [rageMark] 敵の左上に出す怒りマーク（種類と付ける体。脈打ちの倍率は idle.markScale を合わせて戦闘の段へ渡す。なければ null で描かない）
@@ -134,12 +135,13 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
 
   const siege = siegeValues(game, siegeArrival);
   const charmLook = charm === null ? null : charm.look;
-  drawBattleStage(ctx, layout.battle, { enemy: game.enemy, actIndex: game.actPlace().actIndex, countdown: game.attackCountdown(), idle, entrance, troops: release.troops, unitPoints: game.enemyUnitPoints(), siege, vanish: game.stoneTroops()?.vanish ?? null, bites: game.biteTargets(), heads: restHeadPoses(game.enemyHeads()),
+  drawBattleStage(ctx, layout.battle, { enemy: game.enemy, actIndex: game.actPlace().actIndex, idle, entrance, troops: release.troops, unitPoints: game.enemyUnitPoints(), siege, heads: restHeadPoses(game.enemyHeads()),
     rageMark: rageMark === null ? null : { kind: rageMark.kind, body: rageMark.body, scale: idle === null ? 1 : idle.markScale },
-    charm: charm === null ? null : { idle: charm.idle, idleReady: charmLook === null ? null : charmLook.idleReady, intentHidden: charmLook !== null && charmLook.intentHidden },
+    charm: charm === null ? null : { idle: charm.idle, idleReady: charmLook === null ? null : charmLook.idleReady },
     castleGuard: release.castleOrbPending ? null : game.castleGuard(), castleArcher: game.castleArcher(), castleBarrier: game.castleBarrier() });
 
   if (!game.isChoosingUpgrade()) drawTroopCounter(ctx, layout.battle.troopCounter, troopCounts(game, release), troopExtras(game, release), release.stoneCounts);
+  if (charmLook === null || !charmLook.intentHidden) drawEnemyIntent(ctx, layout.battle.intentPanel, game.enemy, game.attackCountdown(), entrance, siege, game.stoneTroops()?.vanish ?? null, game.biteTargets());
   drawTopGauges(ctx, layout.battle.topGauges, topGaugeValues(game, release, siege));
   drawActionGauge(ctx, layout.actionGauge, game.actionsLeft);
   drawActionGaugeLabel(ctx, layout.actionGauge, game.actionUpgradeStatus());
