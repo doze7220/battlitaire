@@ -1,5 +1,5 @@
 /**
- * 責務: 列の印の種類ごとの見た目の表（列の染め・縁・予告の札の塗り・縁・印の絵の色と描き方）と、印の絵（渦巻き・♫。図形で描く）の描画。
+ * 責務: 列の印の種類ごとの見た目の表（列の染め・縁・「混乱！」の呼びの縁取りの色・印の絵の色と描き方）と、印の絵（渦巻き・♫。図形で描く）の描画。
  * 状態は変えず、ルール層・anim は import しない。
  */
 
@@ -8,8 +8,7 @@
  * @typedef {Object} MarkLook
  * @property {string} tint 列の領域を染める色（カードより奥に描く。薄い色）
  * @property {string} edge 列の領域の縁の色
- * @property {string} badgeFill 予告の札の塗りの色
- * @property {string} badgeStroke 予告の札の縁の色
+ * @property {string} badgeFill ひとりでに放つときの呼びの文字の縁取りの色
  * @property {string} iconFill 放つ矢印の上の印の丸の塗りの色
  * @property {string} iconColor 印の絵の線の色
  * @property {string} icon 印の絵の名前（`MARK_ICONS` のキー）
@@ -24,7 +23,6 @@ export const MARK_LOOKS = Object.freeze({
     tint: 'rgba(168, 85, 247, 0.22)',
     edge: 'rgba(196, 140, 255, 0.85)',
     badgeFill: 'rgba(91, 33, 182, 0.92)',
-    badgeStroke: '#e9d5ff',
     iconFill: 'rgba(91, 33, 182, 0.95)',
     iconColor: '#f5e9ff',
     icon: 'swirl',
@@ -33,7 +31,6 @@ export const MARK_LOOKS = Object.freeze({
     tint: 'rgba(96, 165, 250, 0.22)',
     edge: 'rgba(244, 143, 177, 0.85)',
     badgeFill: 'rgba(30, 64, 175, 0.92)',
-    badgeStroke: '#fbcfe8',
     iconFill: 'rgba(30, 64, 175, 0.95)',
     iconColor: '#fde4f1',
     icon: 'note',
