@@ -3,7 +3,7 @@
  * 山札の左下に精鋭の確率と能力を出す。予言者の常駐で持ち上げた2枚目以降（表向き）も描く。状態は変えず、ルール層は実行時に import しない。
  */
 
-import { drawCardBack, drawCardFace, drawCardFlip, drawEmptySlot, drawHighlight, roundRectPath } from './cardView.js';
+import { NO_FACE, drawCardBack, drawCardFace, drawCardFlip, drawEmptySlot, drawHighlight, roundRectPath } from './cardView.js';
 import { ELITE_BODY_COLOR, ELITE_ACCENT_COLOR } from './eliteStyle.js';
 
 const ELITE_FONT = 'bold 12px sans-serif';
@@ -38,7 +38,7 @@ const BAND_COLOR = '#ffffff';
  * @property {boolean} selected 選択中か
  * @property {boolean} discardMode 「捨てる」の帯を出すか
  * @property {{ scaleX: number, faceUp: boolean }|null} [flip] めくれ中の見た目（null か未指定なら普通の表）
- * @property {(card: import('../rules/card.js').Card) => number} [bonusOf] 札 → 札の +◯（未指定なら 0 を返す）
+ * @property {(card: import('../rules/card.js').Card) => import('./cardView.js').CardFaceValues} [faceOf] 札 → 札の表に出す値（未指定なら NO_FACE を返す）
  * @property {{ percent: number, power: number, capped: boolean, raised: boolean }|null} [elite] そのスートの精鋭の状態（null か未指定、または percent が 0 なら出さない）
  * @property {{ cards: import('../rules/card.js').Card[], lift: number }|null} [peek] 持ち上げて見せる札（先頭が2枚目。ルール層の `game.peekCards` の答え）と持ち上がりの割合（0〜1。`DeckPeek.look()`）。null か未指定なら持ち上げない
  */
@@ -55,7 +55,7 @@ const BAND_COLOR = '#ffffff';
  * @param {DeckViewState} state 表示用の状態
  * @returns {void}
  */
-export function drawDeck(ctx, rect, visibleCards, hiddenCount, stack, { selected, discardMode, flip, bonusOf = () => 0, elite = null, peek = null }) {
+export function drawDeck(ctx, rect, visibleCards, hiddenCount, stack, { selected, discardMode, flip, faceOf = () => NO_FACE, elite = null, peek = null }) {
   const { x, y, w, h } = rect;
   if (visibleCards.length === 0) {
     drawEmptySlot(ctx, x, y, w, h, EMPTY_LABEL);
@@ -65,12 +65,12 @@ export function drawDeck(ctx, rect, visibleCards, hiddenCount, stack, { selected
     if (peek !== null && peek.cards.length > 0) {
       for (let k = peek.cards.length; k >= 1; k--) {
         const card = peek.cards[k - 1];
-        drawCardFace(ctx, x, y - stack.peekStep * k * peek.lift, w, h, card, bonusOf(card));
+        drawCardFace(ctx, x, y - stack.peekStep * k * peek.lift, w, h, card, faceOf(card));
       }
     }
-    const bonus = bonusOf(visibleCards[0]);
-    if (flip) drawCardFlip(ctx, x, y, w, h, visibleCards[0], flip.scaleX, flip.faceUp, bonus);
-    else drawCardFace(ctx, x, y, w, h, visibleCards[0], bonus);
+    const face = faceOf(visibleCards[0]);
+    if (flip) drawCardFlip(ctx, x, y, w, h, visibleCards[0], flip.scaleX, flip.faceUp, face);
+    else drawCardFace(ctx, x, y, w, h, visibleCards[0], face);
   }
   if (elite !== null && elite.percent > 0) drawEliteCorner(ctx, rect, elite);
   if (selected) drawHighlight(ctx, x, y, w, h, SELECT_COLOR);

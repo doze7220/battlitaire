@@ -3,7 +3,7 @@
  * ロックされた枠の札を暗くする描画も持つ。状態は変えず、ルール層は実行時に import しない。
  */
 
-import { drawCardFace, drawCardTint, drawEmptySlot, drawHighlight } from './cardView.js';
+import { NO_FACE, drawCardFace, drawCardTint, drawEmptySlot, drawHighlight } from './cardView.js';
 
 const EMPTY_LABEL = '控え';
 const SELECT_COLOR = '#ffd84a';
@@ -18,7 +18,7 @@ const LOCK_TINT_ALPHA = 0.55;
  * @property {number|null} selectedSlot 選択中の控えの枠の番号（なければ null）
  * @property {number[]} holdSlots 山札のカードを入れられる枠の番号
  * @property {Set<number>} [hiddenIds] 描かないカードの ID（動いている最中のカード。そのカードの枠は空き枠として描く。未指定なら隠さない）
- * @property {(card: import('../rules/card.js').Card) => number} [bonusOf] 札 → 札の +◯（未指定なら 0 を返す）
+ * @property {(card: import('../rules/card.js').Card) => import('./cardView.js').CardFaceValues} [faceOf] 札 → 札の表に出す値（未指定なら NO_FACE）
  * @property {number[]} [lockedSlots] ロックされた枠の番号（その枠の札を暗く描く。未指定なら暗くしない）
  */
 
@@ -40,7 +40,7 @@ export function drawHand(ctx, handLayout, hand, state) {
       drawEmptySlot(ctx, x, y, w, h, EMPTY_LABEL);
       if (state.holdSlots.includes(s)) drawHighlight(ctx, x, y, w, h, HOLDABLE_COLOR);
     } else {
-      drawCardFace(ctx, x, y, w, h, card, state.bonusOf ? state.bonusOf(card) : 0);
+      drawCardFace(ctx, x, y, w, h, card, state.faceOf ? state.faceOf(card) : NO_FACE);
       if (state.lockedSlots?.includes(s)) drawCardTint(ctx, x, y, w, h, LOCK_TINT_COLOR, LOCK_TINT_ALPHA);
       if (state.selectedSlot === s) drawHighlight(ctx, x, y, w, h, SELECT_COLOR);
     }

@@ -2,7 +2,7 @@
  * 放つ演出の見た目（玉に変わる前の札・スートの色（英雄の玉は英雄の色。効き目の玉は式なし）の光の玉・弾ける玉・区切りの式（英雄の玉は「英雄 N」、上乗せは「→ N」）の文字・4スートそろいの文字・消える兵の「−N」の印）を描く。
  * 状態は変えず、ルール層・anim は実行時に import しない。
  */
-import { drawCardFace } from './cardView.js';
+import { NO_FACE, drawCardFace } from './cardView.js';
 import { suitLook } from './suitStyle.js';
 import { heroLook } from './heroStyle.js';
 import { releaseFormulaText, heroFormulaText, allSuitsText, vanishCountText } from './battleText.js';
@@ -40,12 +40,12 @@ const VANISH_COLOR = '#b8b8b8';
  * 玉に変わる前の札を元の矩形のまま表で描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{card: *, x: number, y: number, w: number, h: number}[]} cards 描く札（OrbCardLook の配列）
- * @param {(card: import('../rules/card.js').Card) => number} [bonusOf] 札 → 札の +◯（既定は 0 を返す）
+ * @param {(card: import('../rules/card.js').Card) => import('./cardView.js').CardFaceValues} [faceOf] 札 → 札の表に出す値（既定は NO_FACE を返す）
  * @returns {void}
  */
-export function drawReleaseCards(ctx, cards, bonusOf = () => 0) {
+export function drawReleaseCards(ctx, cards, faceOf = () => NO_FACE) {
   for (const c of cards) {
-    drawCardFace(ctx, c.x, c.y, c.w, c.h, c.card, bonusOf(c.card));
+    drawCardFace(ctx, c.x, c.y, c.w, c.h, c.card, faceOf(c.card));
   }
 }
 
