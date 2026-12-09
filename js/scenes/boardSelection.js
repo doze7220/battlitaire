@@ -1,6 +1,6 @@
 /**
  * 責務: 盤面の選択の状態（山札・控え・束）と、タップに応じた選択の遷移・ルール層の操作の呼び出し、
- * 選択（とシーンが持つマウスを乗せている山札）から持ち上げて見せる山札を選び、表示用の値（BoardUi。英雄の説明の窓を出すかとその中身を含む）を作ること。ルールの判定は書かず、game の問い合わせと操作（ジョーカーの見分け card.js の isJoker も）を呼ぶだけ。選択中の山札・控えの枠・束など、画面の操作の途中の状態はルール層の状態に入れず、シーンが持つ。
+ * 選択から持ち上げて見せる山札を選び、表示用の値（BoardUi。英雄の説明の窓を出すかとその中身を含む）を作ること。ルールの判定は書かず、game の問い合わせと操作（ジョーカーの見分け card.js の isJoker も）を呼ぶだけ。選択中の山札・控えの枠・束など、画面の操作の途中の状態はルール層の状態に入れず、シーンが持つ。
  */
 
 import { isJoker } from '../rules/card.js';
@@ -122,20 +122,14 @@ function tapRelease(game, selection, column) {
 }
 
 /**
- * 持ち上げて見せる山札の番号を求める（選んでいる山札と、マウスを乗せている山札のうち、ルール層が見せる札を返すもの。見せる札を決めるのはルール層の `game.peekCards` で、ここは読むだけ）。
+ * 持ち上げて見せる山札の番号を求める（選んでいる山札のうち、ルール層が見せる札を返すもの。予告を出すかは選択の状態だけで決める。見せる札を決めるのはルール層の `game.peekCards` で、ここは読むだけ）。
  * @param {import('../rules/Game.js').Game} game ゲーム
  * @param {BoardSelection} selection 今の選択
- * @param {number|null} hoverDeck マウスを乗せている山札の番号（シーンが持つ。なければ null）
- * @returns {number[]} 持ち上げて見せる山札の番号（重複なし）
+ * @returns {number[]} 持ち上げて見せる山札の番号（選んでいる山札が見せる札を持つときだけ、その1つ。なければ空）
  */
-export function peekDecksFor(game, selection, hoverDeck) {
-  const selected = selection !== null && selection.kind === 'deck' ? selection.index : null;
-  const decks = [];
-  for (const d of [selected, hoverDeck]) {
-    if (d === null || decks.includes(d)) continue;
-    if (game.peekCards(d).length > 0) decks.push(d);
-  }
-  return decks;
+export function peekDecksFor(game, selection) {
+  if (selection === null || selection.kind !== 'deck') return [];
+  return game.peekCards(selection.index).length > 0 ? [selection.index] : [];
 }
 
 /**
@@ -144,11 +138,10 @@ export function peekDecksFor(game, selection, hoverDeck) {
  * 持ち上げて見せる札（`peekCards`）は `peekDecksFor` の山札だけ、ロックされた控えの枠（`lockedHandSlots`）はルール層の答えをそのまま渡す。
  * @param {import('../rules/Game.js').Game} game ゲーム
  * @param {BoardSelection} selection 今の選択
- * @param {number|null} [hoverDeck] マウスを乗せている山札の番号（シーンが持つ。省略・なければ null）
  * @returns {import('../view/boardView.js').BoardUi} 描画用の値
  */
-export function boardUiFor(game, selection, hoverDeck = null) {
-  const peekDecks = peekDecksFor(game, selection, hoverDeck);
+export function boardUiFor(game, selection) {
+  const peekDecks = peekDecksFor(game, selection);
   const deck = selection !== null && selection.kind === 'deck' ? selection.index : null;
   const hand = selection !== null && selection.kind === 'hand' ? selection.index : null;
   const run = selection !== null && selection.kind === 'run' ? selection : null;

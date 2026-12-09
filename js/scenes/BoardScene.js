@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面のシーン。入力を受けてルール層の操作を呼び、選択の状態とマウスを乗せている山札（入力の状態）を持ち（扱いは boardSelection.js）、山札の2枚目以降が持ち上がる動き（DeckPeek）を進め、札の合計が変わった合図（TotalFlash）を進めて光りを盤面へ渡し、view を呼んで盤面と合図を描くこと。
+ * 責務: 盤面のシーン。入力を受けてルール層の操作を呼び、選択の状態を持ち（扱いは boardSelection.js）、山札の2枚目以降が持ち上がる動き（DeckPeek）を進め、札の合計が変わった合図（TotalFlash）を進めて光りを盤面へ渡し、view を呼んで盤面と合図を描くこと。
  * 操作の結果を anim に渡して時間を進め、行動を使い切った後に印の列の束をひとりでに放たせ、段階の管理（boardFlow.js）を進めて、TURN の表示で（石像が解けるターンは解ける見せ方に続けて）自動兵士を陣地に現し・商人など常駐の英雄が足した金貨の「+N」の印を出し（攻城兵器が出たターンは兵器の現れる動きも始め）、BATTLE! が終わったら攻防に入り待っていた兵の数（自動兵士の印の数・待っている精鋭を含む）を演出のシーンへ渡し、新しいゲームの始まりを中断データに保存し、中断データがあればそのターンの始まりへ戻して始めること。
  * 魅了の演出（CharmShow）を持ち、攻防の演出のシーンの onNextPhase で札を止め、TURN の表示の後に始め、その間は盤面の操作を受けず、見た目と待つ弾の値を盤面へ渡すこと。敵の左上の怒りマークを出すかと色を選んで盤面へ渡し（rageMarkPick.js）、3択の段階なら3択の画面を、ステージの始まりなら始まりの場面を積み、操作・連鎖のきっかけで効果音を鳴らし（soundCues.js）、積んだ演出のシーンから札が燃える段の盤面を読んで描き、TURN の区画でメニューの窓を積み、兵の焼き付けを init で作り destroy で手放すこと。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
  */
@@ -102,10 +102,6 @@ export class BoardScene extends Scene {
     this.flow = null;
     /** @type {import('../view/troopBakes.js').TroopBakeSet|null} 兵の焼き付けの入れ物（init で作り destroy で手放す） */
     this.troopBakes = null;
-    /** @type {number|null} マウスを乗せている山札の番号（押さずにマウスを動かした 'move' で決まり、'down'・'up' で消す。入力の状態なのでシーンが持ち、ルール層・描画には持たせない。なければ null） */
-    this.hoverDeck = null;
-    /** @type {boolean} ポインタを押しているか（押したまま動かす 'move' を、マウスを乗せている山札に数えないため） */
-    this.pointerPressed = false;
     /** @type {DeckPeek|null} 山札の2枚目以降が持ち上がる動き（init で作る） */
     this.deckPeek = null;
     /** @type {TotalFlash|null} 合計が変わった札の右上の数字を光らせる時計（init で作る） */
@@ -143,8 +139,6 @@ export class BoardScene extends Scene {
     this.charmShow = new CharmShow();
     this.deckPeek = new DeckPeek();
     this.totalFlash = new TotalFlash();
-    this.hoverDeck = null;
-    this.pointerPressed = false;
     this.enemyIdle = new EnemyIdle();
     this.markCall = new MarkCallShow();
     this.siegeArrival = new SiegeArrival();
@@ -184,7 +178,7 @@ export class BoardScene extends Scene {
       return;
     }
     this.animator.update(dt);
-    this.deckPeek.update(dt, peekDecksFor(this.game, this.selection, this.hoverDeck));
+    this.deckPeek.update(dt, peekDecksFor(this.game, this.selection));
     this.totalFlash.update(dt);
     this.releaseShow.update(dt);
     this.charmShow.update(dt);
@@ -310,28 +304,7 @@ export class BoardScene extends Scene {
   }
 
   /**
-   * マウスを乗せている山札を入力から決める（状態はこのシーンの `hoverDeck`・`pointerPressed` だけ変える。ルール層の操作は呼ばない）。
-   * 押さずに動かした 'move'（マウス）で決まり、'down'・'up' で消す。最前面のシーンが替わった直後は 'down' のない 'move'・'up' が届くことがある（`oz/ENGINE_API.md`）ので、タッチでも 'move' で入ることがあるが、指を離した 'up' で消す。
-   * ただし 'up' が届かない道（余白から指を滑らせて入ったとき。`oz/ENGINE_API.md` 入力の章）では、次のタップの 'down' まで残ることがある（エンジンはマウスとタッチの区別を渡さない。マウスは次に動かせばまた入る）。
-   * 'down' で別のシーン（メニューの窓）を積むときは、その押下の 'up' が積んだシーンに届いて盤面のシーンには届かないので、積む前に `onPointer` が `pointerPressed` と `hoverDeck` を戻す（戻さないと盤面へ戻った後も押していることになり、'move' が無視され続ける）。
-   * @param {{ type: string, x: number, y: number }} pointer ポインタ入力
-   * @returns {void}
-   */
-  trackHover(pointer) {
-    if (pointer.type === 'down') {
-      this.pointerPressed = true;
-      this.hoverDeck = null;
-    } else if (pointer.type === 'up') {
-      this.pointerPressed = false;
-      this.hoverDeck = null;
-    } else if (pointer.type === 'move' && !this.pointerPressed) {
-      const hit = this.layout.hitTest(pointer.x, pointer.y, this.game.columns.map((col) => col.length), this.game.hand.length);
-      this.hoverDeck = hit !== null && hit.kind === 'deck' ? hit.index : null;
-    }
-  }
-
-  /**
-   * 最初に、マウスを乗せている山札を決める（trackHover。どの入力でも）。そのあと押したとき（'down'）だけ処理する。最初に、TURN の区画（段階の管理の canOpenMenu が真で layout.turnHitTest に当たる）なら盤面の部品（game・releaseShow・charmShow・flow）を渡してメニューの窓を積んで戻る（積む前に pointerPressed を偽・hoverDeck を null に戻す。その押下を離す 'up' はメニューのシーンが受け取り、盤面のシーンには届かないため。選択・盤面の操作・ルール層の操作には触れない。札が動いている間でも開ける）。
+   * 押したとき（'down'）だけ処理する。最初に、TURN の区画（段階の管理の canOpenMenu が真で layout.turnHitTest に当たる）なら盤面の部品（game・releaseShow・charmShow・flow）を渡してメニューの窓を積んで戻る（選択・盤面の操作・ルール層の操作には触れない。札が動いている間でも開ける）。
    * 操作の前に札の合計の写し（snapshotTotals）を取り、操作の結果と一緒に showPlanningResult へ渡す。
    * 次に、札の動き・山札のめくれ・玉に変わる前の札が残っている間は無視する。
    * 魅了の演出が待っている・動いている間は何もしない（段取りの操作を受けない）。
@@ -343,12 +316,8 @@ export class BoardScene extends Scene {
    * @returns {void}
    */
   onPointer(pointer) {
-    this.trackHover(pointer);
     if (pointer.type !== 'down') return;
     if (this.flow.canOpenMenu(this.game) && this.layout.turnHitTest(pointer.x, pointer.y)) {
-      // メニューを閉じる 'up' はメニューのシーンが受け取り、ここへは届かないので、押している状態を先に戻す
-      this.pointerPressed = false;
-      this.hoverDeck = null;
       Engine.pushScene(this.createMenu({ game: this.game, releaseShow: this.releaseShow, charmShow: this.charmShow, flow: this.flow, battleLayout: this.layout.battle }));
       return;
     }
@@ -393,7 +362,7 @@ export class BoardScene extends Scene {
     const game = this.game;
     const burn = this.battleShow === null ? null : this.battleShow.boardLook();
     const held = this.flow.isTurnStartPending(game) ? turnStartHeld(game.autoTroopGains(), game.stoneTroops()) : null;
-    drawBoard(ctx, this.layout, game, boardUiFor(game, this.selection, this.hoverDeck), this.animator.view(), this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null }, this.deckPeek.look(), this.totalFlash.look());
+    drawBoard(ctx, this.layout, game, boardUiFor(game, this.selection), this.animator.view(), this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null }, this.deckPeek.look(), this.totalFlash.look());
     drawBanner(ctx, this.bannerLayout, this.flow.bannerLook(), {
       turn: game.battleTurn,
       enemyTypeId: game.enemy.typeId,
