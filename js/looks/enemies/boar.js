@@ -22,7 +22,7 @@ export const boarLook = Object.freeze({
     minScale: 1,
   }),
   horde: Object.freeze({
-    skin: Object.freeze({ body: 'uribo', item: null, bake: 'uribo' }),
+    skin: Object.freeze({ body: 'uribo', bake: 'uribo' }),
     place: Object.freeze({
       size: 24,
       bands: true,

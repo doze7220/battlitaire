@@ -58,7 +58,6 @@ import { demonLordLook } from './enemies/demonLord.js';
  * 群れ・子の兵1体の絵。
  * @typedef {Object} SkinLook
  * @property {string} body 体の絵（`SPRITE_IDS` の値の文字）
- * @property {string|null} item 持ち物の絵（なければ null）
  * @property {string} bake 焼き付けの識別子（同じ絵の種類は1枚を共有する）
  */
 

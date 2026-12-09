@@ -10,7 +10,7 @@
 export const wolfLook = Object.freeze({
   figure: null,
   horde: Object.freeze({
-    skin: Object.freeze({ body: 'wolf', item: null, bake: 'wolf' }),
+    skin: Object.freeze({ body: 'wolf', bake: 'wolf' }),
     place: Object.freeze({
       size: 24,
       bands: false,

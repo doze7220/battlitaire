@@ -23,7 +23,7 @@ export const necromancerLook = Object.freeze({
   }),
   horde: null,
   minion: Object.freeze({
-    skin: Object.freeze({ body: 'undead', item: null, bake: 'undead' }),
+    skin: Object.freeze({ body: 'undead', bake: 'undead' }),
     size: 24,
   }),
   siege: null,

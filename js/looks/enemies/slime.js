@@ -23,7 +23,7 @@ export const slimeLook = Object.freeze({
   }),
   horde: null,
   minion: Object.freeze({
-    skin: Object.freeze({ body: 'slimeChild', item: null, bake: 'slimeChild' }),
+    skin: Object.freeze({ body: 'slimeChild', bake: 'slimeChild' }),
     size: 24,
   }),
   siege: null,

@@ -233,7 +233,7 @@ const CARD_ART_RANGE = Object.freeze({ minX: -50, maxX: 50, minY: -70, maxY: 70 
 /**
  * 識別子 → 絵の行の凍結した表。
  * ユニットの絵の行は `sprite` と `unitSize`（大きさの種類）だけで、範囲の値を持たない。戦闘の段では決まりの倍率（UNIT_SCALE）・足元で描き、大きさに範囲を使わない。枠に収める所と焼き付ける範囲では、絵の実際の範囲（bounds。ないときは種類のキャンバスの範囲）を読む。
- * ユニットでない絵（背景・スートの絵・炎・ヒットマーク・カードの枠・裏）の行は範囲（minX〜maxY）つきで、範囲で描く関数が表の範囲を使う。スプライトの bounds は大きさに使わない（ただし兵1体の焼き付けに入るユニットでない絵（持ち物・シールド・炎）は、焼き付ける範囲を求めるときだけ表の範囲と bounds を合わせて使う）。
+ * ユニットでない絵（背景・スートの絵・炎・ヒットマーク・カードの枠・裏）の行は範囲（minX〜maxY）つきで、範囲で描く関数が表の範囲を使う。スプライトの bounds は大きさに使わない（ただし兵1体の焼き付けに入るユニットでない絵（シールド・炎）は、焼き付ける範囲を求めるときだけ表の範囲と bounds を合わせて使う）。
  * スプライトを描き直して差し替えるときは、ユニットの絵なら行はそのまま（絵のキャンバスを種類の大きさにそろえる）、ユニットでない絵なら表の範囲を新しい絵に合わせ直す。
  * @type {Readonly<Record<string, Readonly<SpriteEntry>>>}
  */
@@ -759,25 +759,21 @@ export function drawDigits(ctx, value, cx, cy, scale) {
 }
 
 /**
- * 右向きの兵1体（体の絵＋持ち物の絵）を組み立て、足元を (x, footY) にそろえて描く。tilt が 0 でなければ足元を軸に傾ける。
- * 体がユニットの絵（isUnitSprite）なら、足元を原点に決まりの倍率（unitScaleOf）で描き、size は使わない。ユニットの絵でない体（シールド・炎）は size に合わせて描く。持ち物は体の直径の割合（itemSize など）で描く。
+ * 右向きの兵1体（体の絵）を組み立て、足元を (x, footY) にそろえて描く。tilt が 0 でなければ足元を軸に傾ける。
+ * 体がユニットの絵（isUnitSprite）なら、足元を原点に決まりの倍率（unitScaleOf）で描き、size は使わない。ユニットの絵でない体（シールド・炎）は size に合わせて描く。
  * 陣営の反転はしない（`troopView.js` の `drawTroop` が足元で反転してから、x・footY を 0 にして呼ぶ）。
  * 兵1体ごとにオブジェクトを作らないよう、引数は位置で受ける。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {string} bodyId 体の絵の識別子（SPRITE_IDS の値）
- * @param {string|null} itemId 持ち物の絵の識別子（null なら描かない）
  * @param {number} x 足元の x
  * @param {number} footY 足元の y
  * @param {number} size 体の直径（長い方の辺）
  * @param {number} tilt 傾き（rad。足元を軸）
- * @param {number} itemSize 持ち物の大きさ（長い方の辺）
- * @param {number} itemDX 持ち物の中心の x のずれ（体の中心から。前＝右が正）
- * @param {number} itemDY 持ち物の中心の y のずれ（体の中心から。下が正）
  * @param {number} scaleX 横の伸び縮み（1 で元の大きさ。足元が軸）
  * @param {number} scaleY 縦の伸び縮み（1 で元の大きさ。足元が軸）
  * @returns {void}
  */
-export function drawTroopFigure(ctx, bodyId, itemId, x, footY, size, tilt, itemSize, itemDX, itemDY, scaleX, scaleY) {
+export function drawTroopFigure(ctx, bodyId, x, footY, size, tilt, scaleX, scaleY) {
   ctx.save();
   ctx.translate(x, footY);
   if (tilt !== 0) ctx.rotate(tilt);
@@ -786,9 +782,6 @@ export function drawTroopFigure(ctx, bodyId, itemId, x, footY, size, tilt, itemS
     drawUnit(ctx, bodyId, 0, 0, SIDES.own);
   } else {
     drawSpriteCentered(ctx, bodyId, 0, -size / 2, size);
-  }
-  if (itemId !== null) {
-    drawSpriteCentered(ctx, itemId, itemDX, -size / 2 + itemDY, itemSize);
   }
   ctx.restore();
 }
@@ -838,19 +831,15 @@ function bakePartRange(id, cx, cy, size) {
 }
 
 /**
- * 兵1体（体＋持ち物）を drawTroopFigure(ctx, bodyId, itemId, 0, 0, size, 0, itemSize, itemDX, itemDY, 1, 1) で描いたときの、
+ * 兵1体（体の絵）を drawTroopFigure(ctx, bodyId, 0, 0, size, 0, 1, 1) で描いたときの、
  * 焼き付ける範囲（線の太さを含む。足元が原点の論理 px）を求める。四方に BAKE_EDGE_PAD の余白を足す。
  * 体がユニットの絵なら、体の範囲は「ユニットの絵の範囲（bounds。なければ種類のキャンバスの範囲）× unitScaleOf」（足元が原点）。
- * ユニットの絵でない体と持ち物は、描く位置・大きさは表の範囲のまま、スプライトの bounds は焼き付ける範囲にだけ使う。
+ * ユニットの絵でない体（シールド・炎）は、描く位置・大きさは表の範囲のまま、スプライトの bounds は焼き付ける範囲にだけ使う。
  * @param {string} bodyId 体の絵の識別子（SPRITE_IDS の値）
- * @param {string|null} itemId 持ち物の絵の識別子（null なら体だけ）
  * @param {number} size 体の直径（長い方の辺）
- * @param {number} itemSize 持ち物の大きさ（長い方の辺）
- * @param {number} itemDX 持ち物の中心の x のずれ
- * @param {number} itemDY 持ち物の中心の y のずれ（下が正）
  * @returns {{minX: number, minY: number, maxX: number, maxY: number}} 焼き付ける範囲
  */
-export function troopFigureBakeBounds(bodyId, itemId, size, itemSize, itemDX, itemDY) {
+export function troopFigureBakeBounds(bodyId, size) {
   let r;
   if (isUnitSprite(bodyId)) {
     const u = unitRange(lookupUnit(bodyId));
@@ -858,13 +847,6 @@ export function troopFigureBakeBounds(bodyId, itemId, size, itemSize, itemDX, it
     r = { minX: u.minX * s, minY: u.minY * s, maxX: u.maxX * s, maxY: u.maxY * s };
   } else {
     r = bakePartRange(bodyId, 0, -size / 2, size);
-  }
-  if (itemId !== null) {
-    const t = bakePartRange(itemId, itemDX, -size / 2 + itemDY, itemSize);
-    r.minX = Math.min(r.minX, t.minX);
-    r.minY = Math.min(r.minY, t.minY);
-    r.maxX = Math.max(r.maxX, t.maxX);
-    r.maxY = Math.max(r.maxY, t.maxY);
   }
   return {
     minX: r.minX - BAKE_EDGE_PAD,

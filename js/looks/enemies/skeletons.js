@@ -10,7 +10,7 @@
 export const skeletonsLook = Object.freeze({
   figure: null,
   horde: Object.freeze({
-    skin: Object.freeze({ body: 'skeleton', item: null, bake: 'skeleton' }),
+    skin: Object.freeze({ body: 'skeleton', bake: 'skeleton' }),
     place: null,
   }),
   minion: null,
