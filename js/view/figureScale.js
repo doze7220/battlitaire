@@ -1,13 +1,13 @@
 /**
  * 絵の敵の体の大きさ（HP → 倍率）と、大きさに合わせた当たる位置・シールドの範囲・縮んだ体の左上・予告の札の高さを求める純粋関数を持つ。
- * 何も import せず、状態は変えない（足元＝絵の矩形の下端の中央を軸に縮む）。
+ * 何も import せず、状態は変えない（足元＝体の枠の下端の中央を軸に縮む）。
  * 時間で進まず、`enemyBody.js`（anim）・`intentView.js` などが使う。
  */
 
 /**
  * 絵の配置のうち、倍率の計算に読む項目。
  * @typedef {Object} ScaleFigure
- * @property {{ x: number, y: number, w: number, h: number }} rect 絵の矩形（足元が下端）
+ * @property {{ x: number, y: number, w: number, h: number }} rect 体の枠（足元が下端の中央）
  * @property {{ x: number, y: number, w: number, h: number }|null} shieldArea シールドマークを並べる矩形（なければ null）
  * @property {{ x: number, y: number }} intent 予告の札の上端の基準
  * @property {boolean} intentFollowsBody 予告の札が体の縮みについて下がるか（偽なら札の高さは変えない）
@@ -54,7 +54,7 @@ export function scaledShieldArea(figure, scale) {
 }
 
 /**
- * 足元（矩形の下端の中央）を軸に体の倍率で縮めた絵の矩形の、左上の角を返す（倍率 1 なら `rect.x`・`rect.y`。怒りマークの位置の基準）。
+ * 足元（体の枠の下端の中央）を軸に体の倍率で縮めた体の枠の、左上の角を返す（倍率 1 なら `rect.x`・`rect.y`。怒りマークの位置の基準）。
  * @param {ScaleFigure} figure 絵の配置
  * @param {number} scale 体の倍率
  * @returns {{ x: number, y: number }} 縮めた矩形の左上

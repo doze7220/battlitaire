@@ -10,12 +10,13 @@
 export const necromancerLook = Object.freeze({
   figure: Object.freeze({
     sprite: 'necromancer',
+    width: 110.3,
     height: 160,
     lift: 0,
-    shield: Object.freeze({ cx: 0.41, cy: 0.39, w: 0.7, h: 0.3 }),
-    hit: 0.15,
+    shield: Object.freeze({ cx: 0.59, cy: 0.39, w: 0.7, h: 0.3 }),
+    hit: 0.85,
     mouth: null,
-    intent: Object.freeze({ x: 0.32, gap: null }),
+    intent: Object.freeze({ x: 0.68, gap: null }),
     shieldMax: null,
     shieldCount: null,
     minScale: 1,

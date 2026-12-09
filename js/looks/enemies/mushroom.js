@@ -10,10 +10,11 @@
 export const mushroomLook = Object.freeze({
   figure: Object.freeze({
     sprite: 'mushroom',
+    width: 150.5,
     height: 120,
     lift: 0,
     shield: Object.freeze({ cx: 0.5, cy: 0.55, w: 0.75, h: 0.5 }),
-    hit: 0.12,
+    hit: 0.88,
     mouth: null,
     intent: Object.freeze({ x: 0.5, gap: 30 }),
     shieldMax: null,

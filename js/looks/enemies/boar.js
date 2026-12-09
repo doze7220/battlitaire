@@ -10,10 +10,11 @@
 export const boarLook = Object.freeze({
   figure: Object.freeze({
     sprite: 'boar',
+    width: 136.0,
     height: 100,
     lift: 45,
-    shield: Object.freeze({ cx: 0.35, cy: 0.55, w: 0.55, h: 0.6 }),
-    hit: 0.12,
+    shield: Object.freeze({ cx: 0.65, cy: 0.55, w: 0.55, h: 0.6 }),
+    hit: 0.88,
     mouth: null,
     intent: Object.freeze({ x: 0.5, gap: null }),
     shieldMax: null,

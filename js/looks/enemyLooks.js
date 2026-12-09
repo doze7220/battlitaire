@@ -24,20 +24,23 @@ import { blackKnightLook } from './enemies/blackKnight.js';
 import { demonLordLook } from './enemies/demonLord.js';
 
 /**
- * 絵で描く敵の絵の設定（絵・高さ・持ち上げ・シールド・当たる位置・口・予告の札・シールドの印・縮み・首 `heads`）。
- * 高さ `height` は絵の高さ、`lift` は絵の足元を地面（groundY）から持ち上げる量（px。0 なら足元が地面。試遊で決め直す）。
- * 全部の絵の敵で `lift`・`shieldMax`・`shieldCount` を必ず書く。
+ * 絵で描く敵の絵の設定（絵・体の枠・持ち上げ・シールド・当たる位置・口・予告の札・シールドの印・縮み・首 `heads`）。
+ * 体の枠は、足元を下端の中央に置いた幅 `width`・高さ `height` の矩形（画面の px。絵の大きさには使わない。絵の大きさは決まりの倍率で決まる）。
+ * 点（`shield`・`hit`・`mouth`・`intent.x`・`shieldCount`・`heads.spots`）は、右向きに描いた絵の座標で、体の枠に対する割合（x は左端から、y は上端から）で持つ。
+ * 敵の側で描くと `enemyFigures.js` が左右を入れ替える。`lift` は絵の足元を地面（groundY）から持ち上げる量（px。0 なら足元が地面。試遊で決め直す）。
+ * 全部の絵の敵で `width`・`lift`・`shieldMax`・`shieldCount` を必ず書く。
  * @typedef {Object} FigureLook
  * @property {string} sprite スプライトの識別子（`SPRITE_IDS` の値の文字）
- * @property {number} height 絵の高さ
+ * @property {number} width 体の枠の幅（画面の px）
+ * @property {number} height 体の枠の高さ（画面の px。絵の大きさには使わない）
  * @property {number} lift 絵の足元を地面から持ち上げる量（px。0 なら足元が地面。試遊で決め直す）
- * @property {{ cx: number, cy: number, w: number, h: number }|null} shield シールドマークを並べる矩形（絵の矩形に対する割合。cx・cy は中心、w・h は幅・高さ。シールドを張らない敵は null）
- * @property {number} hit 攻撃の兵が当たって止まる x の、絵の矩形の幅に対する割合（左端から。試遊で決め直す）
- * @property {{ x: number, y: number }|null} mouth 炎が出る位置の、絵の矩形に対する割合（口のない敵は null。試遊で決め直す）
- * @property {{ x: number, gap: number|null }} intent 予告の札の置き場所。`x` は札の中心の x の、絵の矩形に対する割合（試遊で決め直す）。
- *   `gap` は絵の上端と札の下端の間（px）。`gap` が null の札の下端は左上の人数の表示の枠の下端にそろえ、体が縮んでも下がらない
+ * @property {{ cx: number, cy: number, w: number, h: number }|null} shield シールドマークを並べる矩形（右向きの絵の座標で、体の枠に対する割合。cx・cy は中心、w・h は幅・高さ。シールドを張らない敵は null）
+ * @property {number} hit 攻撃の兵が当たって止まる x の、右向きの絵の座標での体の枠の幅に対する割合（左端から。試遊で決め直す）
+ * @property {{ x: number, y: number }|null} mouth 炎が出る位置の、右向きの絵の座標での体の枠に対する割合（口のない敵は null。試遊で決め直す）
+ * @property {{ x: number, gap: number|null }} intent 予告の札の置き場所。`x` は札の中心の x の、右向きの絵の座標での体の枠の幅に対する割合（試遊で決め直す）。
+ *   `gap` は体の枠の上端と札の下端の間（px）。`gap` が null の札の下端は左上の人数の表示の枠の下端にそろえ、体が縮んでも下がらない
  * @property {number|null} shieldMax シールドの印の上限（null は上限なし。防御がこれを越えても印はこの数で止まる）
- * @property {{ x: number, y: number }|null} shieldCount シールドの残りの数の数字の位置の、絵の矩形に対する割合（x は数字の右端、y は中心。null は数字を出さない。試遊で決め直す）
+ * @property {{ x: number, y: number }|null} shieldCount シールドの残りの数の数字の位置の、右向きの絵の座標での体の枠に対する割合（x は数字の左端、y は中心。敵の側では右揃えで、揃えの端は左右が入れ替わる。null は数字を出さない。試遊で決め直す）
  * @property {number} minScale HP が 0 に近いときの体の倍率（1 なら縮まない）
  * @property {HeadsLook} [heads] 首の絵と置き場所（任意。書かない敵は首を持たない。持つ敵（ヒュドラ）だけが書く）
  */
@@ -45,10 +48,10 @@ import { demonLordLook } from './enemies/demonLord.js';
 /**
  * 首を持つ敵の、首の絵と置き場所（`FigureLook.heads`）。首の本数と見える数はルール層の値（`enemyHeads()`）で決まり、ここは見た目だけを持つ。値は試遊で決め直す。
  * @typedef {Object} HeadsLook
- * @property {string} sprite 首のスプライトの識別子（`SPRITE_IDS` の値の文字。付け根は絵の下端の中央、頭は左向き）
- * @property {number} height 首の絵の高さ（px）
- * @property {number} reach 噛むときに首が左へ伸びる量（px）
- * @property {ReadonlyArray<{ x: number, y: number }>} spots 首の付け根の位置（首の番号の順。絵の矩形に対する割合。x は左端から、y は上端から）
+ * @property {string} sprite 首のスプライトの識別子（`SPRITE_IDS` の値の文字。付け根は絵の基準点（足元）、頭は右向き）
+ * @property {number} height 首ごとの数字を出す高さ（px。首の絵の大きさには使わない）
+ * @property {number} reach 噛むときに首が前（右向きの絵で右）へ伸びる量（px）
+ * @property {ReadonlyArray<{ x: number, y: number }>} spots 首の付け根の位置（首の番号の順。右向きの絵の座標で、体の枠に対する割合。x は左端から、y は上端から）
  */
 
 /**

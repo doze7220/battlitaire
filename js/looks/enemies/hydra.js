@@ -5,19 +5,20 @@
 
 /**
  * ヒュドラの見え方（絵の敵。攻撃は打撃で駆け寄らない。首を最大4本、胴体の絵の上に重ねて描く）。
- * `figure.heads.spots` は首の番号の順（盾・剣・修理・城の首）の付け根の位置（絵の矩形に対する割合）。
+ * `figure.heads.spots` は首の番号の順（盾・剣・修理・城の首）の付け根の位置（右向きの絵の座標で、体の枠に対する割合）。
  * 予告の札の `bites` は首ごとの噛む先と量、`omen` は構えの次の行動の文字、`regen` は全回復の準備の文字。値はすべて初期値で、試遊で決め直す。
  * @type {import('../enemyLooks.js').EnemyLook}
  */
 export const hydraLook = Object.freeze({
   figure: Object.freeze({
     sprite: 'hydra',
+    width: 160.6,
     height: 200,
     lift: 0,
-    shield: Object.freeze({ cx: 0.47, cy: 0.49, w: 0.6, h: 0.3 }),
-    hit: 0.15,
+    shield: Object.freeze({ cx: 0.53, cy: 0.49, w: 0.6, h: 0.3 }),
+    hit: 0.85,
     mouth: null,
-    intent: Object.freeze({ x: 0.25, gap: null }),
+    intent: Object.freeze({ x: 0.75, gap: null }),
     shieldMax: null,
     shieldCount: null,
     minScale: 1,
@@ -26,10 +27,10 @@ export const hydraLook = Object.freeze({
       height: 80,
       reach: 40,
       spots: Object.freeze([
-        Object.freeze({ x: 0.20, y: 0.40 }),
-        Object.freeze({ x: 0.32, y: 0.30 }),
-        Object.freeze({ x: 0.44, y: 0.22 }),
-        Object.freeze({ x: 0.56, y: 0.16 }),
+        Object.freeze({ x: 0.8, y: 0.40 }),
+        Object.freeze({ x: 0.68, y: 0.30 }),
+        Object.freeze({ x: 0.56, y: 0.22 }),
+        Object.freeze({ x: 0.44, y: 0.16 }),
       ]),
     }),
   }),

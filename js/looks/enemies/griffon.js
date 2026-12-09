@@ -11,12 +11,13 @@
 export const griffonLook = Object.freeze({
   figure: Object.freeze({
     sprite: 'griffon',
+    width: 160.6,
     height: 200,
     lift: 0,
-    shield: Object.freeze({ cx: 0.47, cy: 0.49, w: 0.6, h: 0.3 }),
-    hit: 0.15,
+    shield: Object.freeze({ cx: 0.53, cy: 0.49, w: 0.6, h: 0.3 }),
+    hit: 0.85,
     mouth: null,
-    intent: Object.freeze({ x: 0.25, gap: null }),
+    intent: Object.freeze({ x: 0.75, gap: null }),
     shieldMax: null,
     shieldCount: null,
     minScale: 1,
