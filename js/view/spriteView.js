@@ -9,7 +9,7 @@
  * - ユニットでない絵（背景・スートの絵・炎・ヒットマーク・カードの枠・裏）: 同じく置いて import し、`SPRITE_IDS` と `SPRITE_TABLE` に範囲（minX〜maxY）つきの1行。範囲は `drawSpriteFit`・`drawSpriteCentered`・`drawSpriteStretched`・`spriteFitScale` が使う（ユニットの絵を渡すと Error）。
  * - 戦闘の段の背景の絵を足す・差し替えるときは、上の1行に加えて `js/looks/battleStageLooks.js` の `backdrops` に1行（どの ACT で使うかは行の順）。背景の絵はどれも同じ範囲（今は x −360〜360・y −260〜100）で描く（城の位置の倍率を背景に共通の範囲から求めるため。違うと `js/view/actBackdrop.js` の `backdropFitScale` が Error）。
  * - ユニットの絵の決まり: 絵は右向きに描く（絵の右側が前）。向きは描くときの陣営（`SIDES`）で決まり、自軍の側はそのまま、敵の側は描く関数が足元の縦の線を軸に左右反転する。反転するのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする。
- * - 大きさの種類と倍率: 倍率 `UNIT_SCALE`（画面の px ＝ エディタの px × 0.5）は種類によらず同じ。種類ごとのキャンバスの大きさと基準点の下の余白は `UNIT_SIZE_TABLE`。倍率を変える絵は `UNIT_SCALE_EXCEPTIONS`（今は空）に書く。基準点 (0, 0) は足元（キャンバスの横の中央、下に余白）。線の太さは「エディタの太さ × 倍率」が画面の太さ。
+ * - 大きさの種類と倍率: 倍率 `UNIT_SCALE`（画面の px ＝ エディタの px × 0.5）は種類によらず同じ。種類ごとのキャンバスの大きさと基準点の下の余白は `UNIT_SIZE_TABLE`。倍率を変える絵は `UNIT_SCALE_EXCEPTIONS`（今は空）に書く。基準点（エディタの座標の原点 (0, 0)）は足元＝キャラの左右の中心で地面に接する点で、ゲームはこの点をフィールドの立ち位置に合わせて置く。キャンバスの大きさ・下の余白は絵を描くときの目安で、ゲームは置く位置・大きさに使わない（はみ出した分もそのまま出る。キャンバスの範囲を使うのは、`bounds` を持たない絵の、枠に収める範囲と焼き付ける範囲の代わりだけ）。線の太さは「エディタの太さ × 倍率」が画面の太さ。
  * - 戦闘の段の大きさには表の範囲・`bounds` を使わず決まりの倍率で描く。枠に収める所（`drawUnitFit`・`unitFitRect`）は絵の実際の範囲（`bounds`。ないときは種類のキャンバスの範囲）で収めるので、絵の外に余計な点や線を置かない。
  * - 絵の上の点（当たる位置・口・シールドの並べ先・首の付け根など）は右向きの絵の座標で持つ（持つ所は `js/looks/enemyLooks.js` の型）。画面の位置にするときは `sidePointX` で陣営の向きに入れ替える。
  * - ファイル名: ユニットの絵は `unit_<名前>.js`（城は `unit_castle.js`）、英雄は `unit_hero_<名前>.js`、自軍の兵は `unit_soldier.js`・種類ごとの絵は `unit_soldier_<種類>.js`・精鋭は `unit_soldier_<種類>_elite.js`、敵の群れの兵の種類ごとの絵は `unit_<敵>_<種類>.js`。種類の名前は剣 `sword`・盾 `shield`・修理 `hammer`。（`_doc/SPRITE_RULES.md` に発注者向けのメモもある。）
@@ -214,11 +214,11 @@ export const SPRITE_IDS = Object.freeze({
  */
 
 /**
- * ユニットの絵の大きさの種類ごとの決まり（エディタの px）。
+ * ユニットの絵の大きさの種類ごとの決まり（エディタの px）。絵を描くときの目安で、ゲームは絵を置く位置・大きさに使わない。
  * @typedef {object} UnitSizeSpec
  * @property {number} canvasW キャンバスの幅
  * @property {number} canvasH キャンバスの高さ
- * @property {number} footPad 基準点 (0, 0)（足元）の下の余白
+ * @property {number} footPad 基準点（足元。キャラの左右の中心で地面に接する点）の下の余白
  */
 
 /**
@@ -234,7 +234,7 @@ const CARD_ART_RANGE = Object.freeze({ minX: -50, maxX: 50, minY: -70, maxY: 70 
  * 識別子 → 絵の行の凍結した表。
  * ユニットの絵の行は `sprite` と `unitSize`（大きさの種類）だけで、範囲の値を持たない。戦闘の段では決まりの倍率（UNIT_SCALE）・足元で描き、大きさに範囲を使わない。枠に収める所と焼き付ける範囲では、絵の実際の範囲（bounds。ないときは種類のキャンバスの範囲）を読む。
  * ユニットでない絵（背景・スートの絵・炎・ヒットマーク・カードの枠・裏）の行は範囲（minX〜maxY）つきで、範囲で描く関数が表の範囲を使う。スプライトの bounds は大きさに使わない（ただし兵1体の焼き付けに入るユニットでない絵（シールド・炎）は、焼き付ける範囲を求めるときだけ表の範囲と bounds を合わせて使う）。
- * スプライトを描き直して差し替えるときは、ユニットの絵なら行はそのまま（絵のキャンバスを種類の大きさにそろえる）、ユニットでない絵なら表の範囲を新しい絵に合わせ直す。
+ * スプライトを描き直して差し替えるときは、ユニットの絵なら行はそのまま（基準点を足元に置いて描く。キャンバスの大きさは種類の目安）、ユニットでない絵なら表の範囲を新しい絵に合わせ直す。
  * @type {Readonly<Record<string, Readonly<SpriteEntry>>>}
  */
 const SPRITE_TABLE = Object.freeze({
@@ -396,7 +396,7 @@ export const UNIT_SCALE = 0.5;
 
 /**
  * ユニットの絵の大きさの種類（`small`・`medium`・`large`・`castle`）→ キャンバスの大きさと基準点の下の余白（エディタの px）の凍結した表。
- * 基準点 (0, 0)（足元）はキャンバスの横の中央に置き、下に footPad の余白を持つ（キャンバスは x −canvasW/2〜canvasW/2・y −(canvasH − footPad)〜footPad）。
+ * 絵を描くときの目安のキャンバス。基準点（足元）を横の中央に置き、下に footPad の余白を取る（キャンバスは x −canvasW/2〜canvasW/2・y −(canvasH − footPad)〜footPad）。ゲームは絵を置く位置・大きさに使わず、はみ出して描いた分もそのまま画面に出る。
  * コードでは、`bounds` のない（手で書いたつなぎの）スプライトの、枠に収める範囲と焼き付ける範囲の代わりにだけ使う。値は後で変えられる。
  * @type {Readonly<Record<string, Readonly<UnitSizeSpec>>>}
  */
@@ -613,7 +613,7 @@ function unitRange(e) {
 }
 
 /**
- * ユニットの絵を、基準点（足元）を (footX, footY) に置き、決まりの倍率で描く（戦闘の段で描く入口）。
+ * ユニットの絵を、基準点（足元。キャラの左右の中心で地面に接する点。フィールドの立ち位置）を (footX, footY) に置き、決まりの倍率で描く（戦闘の段で描く入口）。
  * 敵の側なら足元の縦の線を軸に左右反転する。表の範囲・bounds は大きさに使わない。
  * 左右反転して描くのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする（`drawTroop` は陣営から `unitFacing` で向きを引き、足元へ移して傾き・伸び縮みをかけた後に反転する）。
  * @param {CanvasRenderingContext2D} ctx 描画先
