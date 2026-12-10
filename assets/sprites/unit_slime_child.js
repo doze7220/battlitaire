@@ -5,48 +5,48 @@
  */
 const spriteData = {
   "format": "oz-vector-editor-sprite",
-  "formatVersion": 5,
+  "formatVersion": 7,
   "bounds": {
-    "minX": -189.50000000000003,
-    "minY": -138.5,
-    "maxX": 199.49999999999994,
-    "maxY": 140.5
+    "minX": -37.00000000000001,
+    "minY": -43,
+    "maxX": 37.00000000000002,
+    "maxY": 6.9999999999999964
   },
   "elements": [
     {
       "kind": "bezierPath",
       "points": [
         {
-          "x": 185.99639522676165,
-          "y": 49.86933147573957
+          "x": -33.99932286027568,
+          "y": -9.467259583601034
         },
         {
-          "x": 164.2962515800797,
-          "y": 85.80138588856276
+          "x": -29.923052782998397,
+          "y": -3.1934088131080927
         },
         {
-          "x": 94.54578985860205,
-          "y": 121.73344030138595
+          "x": -16.820756106035745,
+          "y": 3.080441957384849
         },
         {
-          "x": -40.305102802921425,
-          "y": 121.73344030138595
+          "x": 8.510350802758737,
+          "y": 3.080441957384849
         },
         {
-          "x": -165.8559339015812,
-          "y": 73.8240344176217
+          "x": 32.094484821291516,
+          "y": -5.284692403272402
         },
         {
-          "x": -168.9559544225358,
-          "y": 40.28745029898671
+          "x": 32.676809118045426,
+          "y": -11.140286455732479
         },
         {
-          "x": -1.5548462909893956,
-          "y": -125
+          "x": 1.2312970933350442,
+          "y": -40
         },
         {
-          "x": 165.846261840557,
-          "y": 40.28745029898671
+          "x": -30.214214931375352,
+          "y": -11.140286455732479
         }
       ],
       "closed": true,
@@ -54,197 +54,245 @@ const spriteData = {
         {
           "kind": "cubic",
           "control1": {
-            "x": 185.73806018334878,
-            "y": 57.45498740733558
+            "x": -33.950795835546174,
+            "y": -8.142779976496968
           },
           "control2": {
-            "x": 179.53801914143963,
-            "y": 73.8240344176217
+            "x": -32.78614724203838,
+            "y": -5.284692403272402
           }
         },
         {
           "kind": "cubic",
           "control1": {
-            "x": 149.0544840187198,
-            "y": 97.77873735950382
+            "x": -27.059958323958412,
+            "y": -1.1021252229437835
           },
           "control2": {
-            "x": 128.64601558910223,
-            "y": 115.74476456591542
+            "x": -23.2263233703286,
+            "y": 2.0348001623026875
           }
         },
         {
           "kind": "cubic",
           "control1": {
-            "x": 60.44556412810186,
-            "y": 127.72211603685649
+            "x": -10.415188841742875,
+            "y": 4.126083752466997
           },
           "control2": {
-            "x": 3.095184490442449,
-            "y": 129.71834128201334
+            "x": 0.35781064820419317,
+            "y": 4.474631017494389
           }
         },
         {
           "kind": "cubic",
           "control1": {
-            "x": -83.7053900962853,
-            "y": 113.74853932075858
+            "x": 16.66289095731328,
+            "y": 1.6862528972752955
           },
           "control2": {
-            "x": -144.41412529831214,
-            "y": 87.39836608468825
+            "x": 28.06674176874374,
+            "y": -2.9145710010861876
           }
         },
         {
           "kind": "cubic",
           "control1": {
-            "x": -187.29774250485028,
-            "y": 60.249702750555166
+            "x": 36.12222787383929,
+            "y": -7.65481380545863
           },
           "control2": {
-            "x": -167.92261424888426,
-            "y": 51.46631167186504
+            "x": 32.48270101912745,
+            "y": -9.18842177157913
           }
         },
         {
           "kind": "cubic",
           "control1": {
-            "x": -168.9559544225358,
-            "y": -50.998287839558884
+            "x": 32.676809118045426,
+            "y": -27.079066130716626
           },
           "control2": {
-            "x": -94.00792541681811,
-            "y": -125
+            "x": 18.59817383520341,
+            "y": -40
           }
         },
         {
           "kind": "cubic",
           "control1": {
-            "x": 90.89823283483932,
-            "y": -125
+            "x": -16.13557964853335,
+            "y": -40
           },
           "control2": {
-            "x": 165.846261840557,
-            "y": -50.998287839558884
+            "x": -30.214214931375352,
+            "y": -27.079066130716626
           }
         },
         {
           "kind": "cubic",
           "control1": {
-            "x": 172.56297296929188,
-            "y": 43.48141069123766
+            "x": -31.47591757434212,
+            "y": -10.582610831688669
           },
           "control2": {
-            "x": 186.25473027017452,
-            "y": 42.28367554414356
+            "x": -34.047849885005164,
+            "y": -10.791739190705101
           }
         }
       ],
       "strokeColor": "#050505",
-      "strokeWidth": 27,
+      "strokeWidth": 6,
       "fillColor": "#6ec6ee"
     },
     {
       "kind": "ellipse",
-      "x": 72.4359021882967,
-      "y": -30.096118353714736,
-      "radiusX": 45.0241432652127,
-      "radiusY": 38.66190944978056,
+      "x": -12.667517538133083,
+      "y": -23.429480982394637,
+      "radiusX": 8.457573873023378,
+      "radiusY": 6.750492126152167,
       "rotation": 0,
       "startAngle": 0,
       "endAngle": 6.283185307179586,
       "closed": true,
       "strokeColor": "#000000",
-      "strokeWidth": 12,
+      "strokeWidth": 6,
       "fillColor": "#dff4ff"
     }
   ],
   "source": {
     "format": "oz-vector-editor",
-    "version": 5,
+    "version": 8,
     "shapes": [
       {
         "type": "path",
         "id": "shape-321",
         "points": [
           {
-            "x": 185.99639522676165,
-            "y": 49.86933147573957
+            "x": -33.99932286027568,
+            "y": -9.467259583601034
           },
           {
-            "x": 164.2962515800797,
-            "y": 85.80138588856276
+            "x": -29.923052782998397,
+            "y": -3.1934088131080927
           },
           {
-            "x": 94.54578985860205,
-            "y": 121.73344030138595
+            "x": -16.820756106035745,
+            "y": 3.080441957384849
           },
           {
-            "x": -40.305102802921425,
-            "y": 121.73344030138595
+            "x": 8.510350802758737,
+            "y": 3.080441957384849
           },
           {
-            "x": -165.8559339015812,
-            "y": 73.8240344176217
+            "x": 32.094484821291516,
+            "y": -5.284692403272402
           },
           {
-            "x": -168.9559544225358,
-            "y": 40.28745029898671
+            "x": 32.676809118045426,
+            "y": -11.140286455732479
           },
           {
-            "x": -1.5548462909893956,
-            "y": -125
+            "x": 1.2312970933350442,
+            "y": -40
           },
           {
-            "x": 165.846261840557,
-            "y": 40.28745029898671
+            "x": -30.214214931375352,
+            "y": -11.140286455732479
           }
         ],
         "closed": true,
         "segments": [
           {
-            "kind": "smooth"
-          },
-          {
-            "kind": "smooth"
-          },
-          {
-            "kind": "smooth"
-          },
-          {
-            "kind": "smooth"
-          },
-          {
-            "kind": "smooth"
-          },
-          {
             "kind": "bezier",
             "control1": {
-              "x": -168.9559544225358,
-              "y": -50.998287839558884
+              "x": -33.950795835546174,
+              "y": -8.142779976496968
             },
             "control2": {
-              "x": -94.00792541681811,
-              "y": -125
+              "x": -32.78614724203838,
+              "y": -5.284692403272402
             }
           },
           {
             "kind": "bezier",
             "control1": {
-              "x": 90.89823283483932,
-              "y": -125
+              "x": -27.059958323958412,
+              "y": -1.1021252229437835
             },
             "control2": {
-              "x": 165.846261840557,
-              "y": -50.998287839558884
+              "x": -23.2263233703286,
+              "y": 2.0348001623026875
             }
           },
           {
-            "kind": "smooth"
+            "kind": "bezier",
+            "control1": {
+              "x": -10.415188841742875,
+              "y": 4.126083752466997
+            },
+            "control2": {
+              "x": 0.35781064820419317,
+              "y": 4.474631017494389
+            }
+          },
+          {
+            "kind": "bezier",
+            "control1": {
+              "x": 16.66289095731328,
+              "y": 1.6862528972752955
+            },
+            "control2": {
+              "x": 28.06674176874374,
+              "y": -2.9145710010861876
+            }
+          },
+          {
+            "kind": "bezier",
+            "control1": {
+              "x": 36.12222787383929,
+              "y": -7.65481380545863
+            },
+            "control2": {
+              "x": 32.48270101912745,
+              "y": -9.18842177157913
+            }
+          },
+          {
+            "kind": "bezier",
+            "control1": {
+              "x": 32.676809118045426,
+              "y": -27.079066130716626
+            },
+            "control2": {
+              "x": 18.59817383520341,
+              "y": -40
+            }
+          },
+          {
+            "kind": "bezier",
+            "control1": {
+              "x": -16.13557964853335,
+              "y": -40
+            },
+            "control2": {
+              "x": -30.214214931375352,
+              "y": -27.079066130716626
+            }
+          },
+          {
+            "kind": "bezier",
+            "control1": {
+              "x": -31.47591757434212,
+              "y": -10.582610831688669
+            },
+            "control2": {
+              "x": -34.047849885005164,
+              "y": -10.791739190705101
+            }
           }
         ],
         "strokeColor": "#050505",
-        "strokeWidth": 27,
+        "strokeWidth": 6,
         "fillColor": "#6ec6ee",
         "name": "弧 1",
         "visible": true,
@@ -255,28 +303,28 @@ const spriteData = {
         "id": "shape-2",
         "points": [
           {
-            "x": 72.4359021882967,
-            "y": -30.096118353714736
+            "x": -12.667517538133083,
+            "y": -23.429480982394637
           },
           {
-            "x": 117.4600454535094,
-            "y": -30.096118353714736
+            "x": -21.12509141115646,
+            "y": -23.429480982394637
           },
           {
-            "x": 72.4359021882967,
-            "y": -68.7580278034953
+            "x": -12.667517538133083,
+            "y": -30.179973108546804
           },
           {
-            "x": 117.4600454535094,
-            "y": -30.096118353714736
+            "x": -21.12509141115646,
+            "y": -23.429480982394637
           },
           {
-            "x": 117.4600454535094,
-            "y": -30.096118353714736
+            "x": -21.12509141115646,
+            "y": -23.429480982394637
           }
         ],
         "strokeColor": "#000000",
-        "strokeWidth": 12,
+        "strokeWidth": 6,
         "fillColor": "#dff4ff",
         "name": "円 1",
         "visible": true,
@@ -287,6 +335,8 @@ const spriteData = {
 };
 
 const DEFAULT_STROKE_WIDTH = 2;
+const STROKE_CLIP_EXTENT = 1000000;
+const LAYER_MARGIN = 4;
 
 /**
  * スプライトを ctx へ描く。ctx の現在の変換の上に、原点(0, 0)を基準に描く。呼び出し前後で ctx の状態は変わらない。
@@ -299,11 +349,24 @@ function draw(ctx) {
         ctx.lineJoin = 'miter';
         ctx.miterLimit = 10;
         ctx.setLineDash([]);
-        for (const element of spriteData.elements) {
-            drawElement(ctx, element);
-        }
+        drawElements(ctx, spriteData.elements);
     } finally {
         ctx.restore();
+    }
+}
+
+/**
+ * 描画要素の並びを順に描く。要素ごとに不透明度（resolveOpacity）をかけて drawElement で描く。
+ * group 要素の中の elements も同じ関数で描く（入れ子）。elements が配列でなければ何もしない。
+ * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト
+ * @param {Array<Object>} elements - 描画要素の並び
+ */
+function drawElements(ctx, elements) {
+    if (!Array.isArray(elements)) {
+        return;
+    }
+    for (const element of elements) {
+        drawWithOpacity(ctx, resolveOpacity(element), () => readLayerBounds(element.layerBounds), (target) => drawElement(target, element));
     }
 }
 
@@ -407,12 +470,174 @@ function traceElement(ctx, element) {
 }
 
 /**
+ * compoundPath の輪郭を順に ctx へ足す（beginPath は呼ばない。全輪郭の canTrace が true のときだけ使う）。
+ * ellipse の輪郭は、前の輪郭の終点とつながる直線ができないよう、先に始点へ moveTo してから楕円を足す。
+ * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト
+ * @param {Object[]} outlines - compoundPath の輪郭（描画要素の配列）
+ */
+function traceOutlines(ctx, outlines) {
+    for (const outline of outlines) {
+        if (outline.kind === 'ellipse') {
+            const rotation = Number.isFinite(outline.rotation) ? outline.rotation : 0;
+            const ex = outline.radiusX * Math.cos(outline.startAngle);
+            const ey = outline.radiusY * Math.sin(outline.startAngle);
+            const cosR = Math.cos(rotation);
+            const sinR = Math.sin(rotation);
+            ctx.moveTo(outline.x + ex * cosR - ey * sinR, outline.y + ex * sinR + ey * cosR);
+        }
+        traceElement(ctx, outline);
+    }
+}
+
+/**
+ * 値がグラデーションとして受理できるか判定する（shapes/FillGradient.js の isFillGradient に合わせる写し）。
+ * プレーンなオブジェクトで、type が linear・radial、stops が位置0と1の2つ（color は文字列）、origin・unitX・unitY の x・y が有限の数値。
+ * @param {*} value - 判定する値
+ * @returns {boolean} 受理できるなら true
+ */
+function isFillGradient(value) {
+    const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+    const isPoint = (p) => isObject(p) && Number.isFinite(p.x) && Number.isFinite(p.y);
+    if (!isObject(value)) {
+        return false;
+    }
+    if (value.type !== 'linear' && value.type !== 'radial') {
+        return false;
+    }
+    const stops = value.stops;
+    if (!Array.isArray(stops) || stops.length !== 2) {
+        return false;
+    }
+    if (!isObject(stops[0]) || stops[0].offset !== 0 || typeof stops[0].color !== 'string') {
+        return false;
+    }
+    if (!isObject(stops[1]) || stops[1].offset !== 1 || typeof stops[1].color !== 'string') {
+        return false;
+    }
+    return isPoint(value.origin) && isPoint(value.unitX) && isPoint(value.unitY);
+}
+
+/**
+ * 描画要素1つの塗りを、今のパス（輪郭が組み立て済み）へ描く（呼ぶのは fillColor が文字列のときだけ）。
+ * shapes/FillGradient.js の fillCurrentPath・core/CompoundPathRenderer.js の drawCompoundPath と同じ並びに合わせる。
+ * - element.fillGradient が受理できない（キーなし・null を含む）: fillStyle = fillColor → fill。
+ * - 潰れた向き・範囲（a = unitX.x−origin.x, b = unitX.y−origin.y, c = unitY.x−origin.x, d = unitY.y−origin.y として a·d−b·c が 0 または有限でない）:
+ *   fillStyle = stops[0].color → fill（始まりの色の単色）。
+ * - グラデーション: save → transform(a, b, c, d, origin.x, origin.y) → 線形は createLinearGradient(0, 0, 1, 0)・円形は createRadialGradient(0, 0, 0, 0, 0, 1)
+ *   → stops の順に addColorStop（読めない色で例外が出たらその色を飛ばす）→ fillStyle = 作ったグラデーション → fill → restore。
+ * fill は evenOdd が true なら fill('evenodd')、false なら fill()。要素ごとに作るので、ゲーム側の ctx の変換・fillStyle に左右されない。
+ * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト
+ * @param {Object} element - 描画要素（fillColor が文字列）
+ * @param {boolean} evenOdd - evenodd で塗るか（compoundPath は true）
+ */
+function fillOutline(ctx, element, evenOdd) {
+    const gradient = element.fillGradient;
+    let determinant = 0;
+    const gradientAccepted = isFillGradient(gradient);
+    if (gradientAccepted) {
+        const a = gradient.unitX.x - gradient.origin.x;
+        const b = gradient.unitX.y - gradient.origin.y;
+        const c = gradient.unitY.x - gradient.origin.x;
+        const d = gradient.unitY.y - gradient.origin.y;
+        determinant = a * d - b * c;
+    }
+    if (!gradientAccepted || !Number.isFinite(determinant) || determinant === 0) {
+        ctx.fillStyle = gradientAccepted ? gradient.stops[0].color : element.fillColor;
+        if (evenOdd) {
+            ctx.fill('evenodd');
+        } else {
+            ctx.fill();
+        }
+        return;
+    }
+    const origin = gradient.origin;
+    ctx.save();
+    ctx.transform(gradient.unitX.x - origin.x, gradient.unitX.y - origin.y, gradient.unitY.x - origin.x, gradient.unitY.y - origin.y, origin.x, origin.y);
+    const fillStyle = gradient.type === 'radial'
+        ? ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+        : ctx.createLinearGradient(0, 0, 1, 0);
+    for (const stop of gradient.stops) {
+        try {
+            fillStyle.addColorStop(stop.offset, stop.color);
+        } catch (error) {
+            // 読めない色は飛ばす
+        }
+    }
+    ctx.fillStyle = fillStyle;
+    if (evenOdd) {
+        ctx.fill('evenodd');
+    } else {
+        ctx.fill();
+    }
+    ctx.restore();
+}
+
+/**
+ * 描画要素1つの線を、今のパス（輪郭が組み立て済みで、塗りも済んだ状態）へ線の位置に従って描く。
+ * element.strokePosition が 'inside' なら clip して太さの2倍の線（内側だけが残る）、'outside' なら大きな四角と輪郭の evenodd で clip して
+ * 太さの2倍の線（外側だけが残る）、それ以外（'center'・未知の値・キーなし）は輪郭の中央に太さの線を描く。
+ * 内側の clip は塗りと同じ規則（evenOdd が true なら 'evenodd'、false なら引数なし）。外側は輪郭をもう一度組み立てる retrace を1回呼ぶ。
+ * 太さは、正の有限の数値ならその値、そうでなければ DEFAULT_STROKE_WIDTH。
+ * 線の端・角は要素ごとに設定する（SpriteSerializer の resolveElementStrokeCap・resolveElementStrokeJoin と同じ読み方。
+ * strokeCap が round・square 以外（未知の値・キーなし）は butt、strokeJoin が round・bevel 以外は miter。値は shapes/StrokeCapJoin.js に合わせる）。
+ * 要素ごとに設定するので、ゲーム側の ctx の値に左右されない。lineCap・lineJoin は各並びの strokeStyle の前に設定し、
+ * 中央の線の後は butt・miter へ戻す（内側・外側は restore で戻る。miterLimit は draw の先頭の10のまま）。並びは strokeCurrentPath・drawCompoundPath とそろえる。
+ * 線は stroke() 1回で、clip は save・restore で元に戻す。
+ * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト
+ * @param {Object} element - 描画要素（strokeColor が文字列）
+ * @param {boolean} evenOdd - 内側の clip を evenodd にするか（compoundPath は true）
+ * @param {function(): void} retrace - 輪郭を beginPath なしで今のパスへ足し直す関数（外側のときだけ呼ぶ）
+ */
+function strokeOutline(ctx, element, evenOdd, retrace) {
+    const width = typeof element.strokeWidth === 'number' && Number.isFinite(element.strokeWidth) && element.strokeWidth > 0
+        ? element.strokeWidth
+        : DEFAULT_STROKE_WIDTH;
+    const cap = element.strokeCap === 'round' || element.strokeCap === 'square' ? element.strokeCap : 'butt';
+    const join = element.strokeJoin === 'round' || element.strokeJoin === 'bevel' ? element.strokeJoin : 'miter';
+    if (element.strokePosition === 'inside') {
+        ctx.save();
+        if (evenOdd) {
+            ctx.clip('evenodd');
+        } else {
+            ctx.clip();
+        }
+        ctx.lineCap = cap;
+        ctx.lineJoin = join;
+        ctx.strokeStyle = element.strokeColor;
+        ctx.lineWidth = width * 2;
+        ctx.stroke();
+        ctx.restore();
+    } else if (element.strokePosition === 'outside') {
+        ctx.save();
+        ctx.rect(-STROKE_CLIP_EXTENT, -STROKE_CLIP_EXTENT, STROKE_CLIP_EXTENT * 2, STROKE_CLIP_EXTENT * 2);
+        ctx.clip('evenodd');
+        ctx.beginPath();
+        retrace();
+        ctx.lineCap = cap;
+        ctx.lineJoin = join;
+        ctx.strokeStyle = element.strokeColor;
+        ctx.lineWidth = width * 2;
+        ctx.stroke();
+        ctx.restore();
+    } else {
+        ctx.lineCap = cap;
+        ctx.lineJoin = join;
+        ctx.strokeStyle = element.strokeColor;
+        ctx.lineWidth = width;
+        ctx.stroke();
+        ctx.lineCap = 'butt';
+        ctx.lineJoin = 'miter';
+    }
+}
+
+/**
  * 描画要素 compoundPath（複数の輪郭を持つ1つの要素）を描く（beginPath → 輪郭ごとのパス → 塗り → 線の順）。
- * 塗るのは fillColor が文字列のとき（輪郭の種類・closed を問わない。開いた輪郭も塗りでは始点と終点を結んだ形として数える）、fill('evenodd') で塗る。
+ * 塗るのは fillColor が文字列のとき（輪郭の種類・closed を問わない。開いた輪郭も塗りでは始点と終点を結んだ形として数える）、fillOutline（evenOdd は true）で塗る（単色・グラデーションとも fill('evenodd')）。
  * 線を描くのは strokeColor が文字列のときだけ。どちらも描かない要素はパスも組み立てない。
  * outlines が配列でない・空、または canTrace が false の輪郭（形の項目が足りない・未知の kind・入れ子の compoundPath）が1つでもあれば何も描かない
  * （一部だけ描くと穴が塗られた形になり、何も描かないより見た目を誤らせるため）。
- * ellipse の輪郭は、前の輪郭の終点とつながる直線ができないよう、先に始点へ moveTo してから楕円を足す。
+ * 輪郭のパスは traceOutlines で組み立てる（ellipse の輪郭の moveTo もそちら）。
+ * 線の位置（element.strokePosition）は strokeOutline で描き分ける（内側・外側の clip は evenodd。塗りと同じ規則）。
  * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト
  * @param {Object} element - compoundPath の描画要素
  */
@@ -432,40 +657,66 @@ function drawCompoundPath(ctx, element) {
         }
     }
     ctx.beginPath();
-    for (const outline of outlines) {
-        if (outline.kind === 'ellipse') {
-            const rotation = Number.isFinite(outline.rotation) ? outline.rotation : 0;
-            const ex = outline.radiusX * Math.cos(outline.startAngle);
-            const ey = outline.radiusY * Math.sin(outline.startAngle);
-            const cosR = Math.cos(rotation);
-            const sinR = Math.sin(rotation);
-            ctx.moveTo(outline.x + ex * cosR - ey * sinR, outline.y + ex * sinR + ey * cosR);
-        }
-        traceElement(ctx, outline);
-    }
+    traceOutlines(ctx, outlines);
     if (shouldFill) {
-        ctx.fillStyle = element.fillColor;
-        ctx.fill('evenodd');
+        fillOutline(ctx, element, true);
     }
     if (shouldStroke) {
-        ctx.strokeStyle = element.strokeColor;
-        ctx.lineWidth = typeof element.strokeWidth === 'number' && Number.isFinite(element.strokeWidth) && element.strokeWidth > 0
-            ? element.strokeWidth
-            : DEFAULT_STROKE_WIDTH;
-        ctx.stroke();
+        strokeOutline(ctx, element, true, () => traceOutlines(ctx, outlines));
     }
 }
 
 /**
+ * 描画要素 clip（効いている切り抜きのフォルダ1つ）を描く。base（一番下の要素1つ）を切り抜かずに drawElements でそのまま描き（不透明度・group は今の読み方）、
+ * outlines が空でない配列で全輪郭がオブジェクトかつ canTrace が true のときだけ、ctx.save() → ctx.beginPath() → traceOutlines → ctx.clip('evenodd') → drawElements(elements) → ctx.restore() の順で
+ * 輪郭の内側（evenodd）だけに elements を描く。輪郭が読めなければ base だけ描く。elements が配列でなければ drawElements は何もしない（save〜restore だけ行う）。
+ * clip は save〜restore の間だけ掛け、描いた後に残さない。opacity は持たず無視する（resolveOpacity は100）。
+ * 命令の並びはエディタの core/DrawUnitRenderer.js の drawUnit の clip の単位とそろえる（一致テストは test/io/CodeExporter.clip.test.js）。
+ * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト
+ * @param {Object} element - clip の描画要素
+ */
+function drawClip(ctx, element) {
+    if (typeof element.base === 'object' && element.base !== null) {
+        drawElements(ctx, [element.base]);
+    }
+    const outlines = element.outlines;
+    if (!Array.isArray(outlines) || outlines.length === 0) {
+        return;
+    }
+    for (const outline of outlines) {
+        if (typeof outline !== 'object' || outline === null || !canTrace(outline)) {
+            return;
+        }
+    }
+    ctx.save();
+    ctx.beginPath();
+    traceOutlines(ctx, outlines);
+    ctx.clip('evenodd');
+    drawElements(ctx, element.elements);
+    ctx.restore();
+}
+
+/**
  * 描画要素1つの塗りと線を描く（パス → 塗り → 線の順）。
+ * kind が clip の要素は drawClip で描く（切り抜きの描き方はそちらに書く）。
+ * kind が group の要素は中の elements を drawElements で描く（elements が配列でなければ何も描かない。不透明度は呼び出し側の drawWithOpacity がかける）。
  * kind が compoundPath の要素は drawCompoundPath で描く（塗りの規則はそちらに書く）。
- * ほかの要素で塗るのは、fillColor が文字列で、かつ kind が polyline・ellipse・bezierPath のいずれかで closed が true の要素だけ（fill() は引数なし）。
+ * ほかの要素で塗るのは、fillColor が文字列で、かつ kind が polyline・ellipse・bezierPath のいずれかで closed が true の要素だけ（fillOutline の evenOdd は false。fill() は引数なし）。
  * 線を描くのは strokeColor が文字列の要素だけ。どちらも描かない要素はパスも組み立てない。
+ * 線は strokeOutline で線の位置（element.strokePosition）に従って描き分ける（内側の clip は塗りと同じ引数なしの nonzero）。
  * 形の項目が足りない要素・未知の kind の要素は塗りも線も描かない。
  * @param {CanvasRenderingContext2D} ctx - 描画先の2Dコンテキスト
  * @param {Object} element - 描画要素
  */
 function drawElement(ctx, element) {
+    if (element.kind === 'clip') {
+        drawClip(ctx, element);
+        return;
+    }
+    if (element.kind === 'group') {
+        drawElements(ctx, element.elements);
+        return;
+    }
     if (element.kind === 'compoundPath') {
         drawCompoundPath(ctx, element);
         return;
@@ -482,16 +733,165 @@ function drawElement(ctx, element) {
     ctx.beginPath();
     traceElement(ctx, element);
     if (shouldFill) {
-        ctx.fillStyle = element.fillColor;
-        ctx.fill();
+        fillOutline(ctx, element, false);
     }
     if (shouldStroke) {
-        ctx.strokeStyle = element.strokeColor;
-        ctx.lineWidth = typeof element.strokeWidth === 'number' && Number.isFinite(element.strokeWidth) && element.strokeWidth > 0
-            ? element.strokeWidth
-            : DEFAULT_STROKE_WIDTH;
-        ctx.stroke();
+        strokeOutline(ctx, element, false, () => traceElement(ctx, element));
     }
+}
+
+/**
+ * 描画要素1つの不透明度（%）を返す（SpriteSerializer の resolveElementOpacity と同じ受理）。
+ * kind が compoundPath・clip の要素は持たないので100（clip の opacity は無視する。切り抜きのフォルダの不透明度は外の group で表す）。
+ * 0〜100の整数以外（キーなし・受理しない値）も100。group 要素も図形の要素と同じ読み方。
+ * @param {Object} element - 描画要素
+ * @returns {number} 不透明度（0〜100の整数）
+ */
+function resolveOpacity(element) {
+    if (element.kind === 'compoundPath' || element.kind === 'clip') {
+        return 100;
+    }
+    const value = element.opacity;
+    return Number.isInteger(value) && value >= 0 && value <= 100 ? value : 100;
+}
+
+/**
+ * 描画要素の layerBounds（その要素の線を含む外枠）が読めるときだけそのまま返す。
+ * 四つの有限の数（minX・minY・maxX・maxY）で min <= max でなければ null（落とし方で描く）。
+ * @param {*} value - 描画要素の layerBounds
+ * @returns {{minX: number, minY: number, maxX: number, maxY: number}|null} 読めた外枠。読めなければ null
+ */
+function readLayerBounds(value) {
+    if (value === null || typeof value !== 'object') {
+        return null;
+    }
+    const { minX, minY, maxX, maxY } = value;
+    if (!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) {
+        return null;
+    }
+    if (minX > maxX || minY > maxY) {
+        return null;
+    }
+    return { minX, minY, maxX, maxY };
+}
+
+/**
+ * 画面外のキャンバスを新しく作る。作れなければ null。
+ * ctx.canvas.ownerDocument.createElement('canvas') があればそれ、無ければ OffscreenCanvas。
+ * OffscreenCanvas は実行環境に無いことがあるので、typeof で有無を確かめてから参照する（無い環境で参照しても ReferenceError にならないようにするため）。
+ * グローバルの document は使わない。
+ * @param {CanvasRenderingContext2D} ctx - 描き先の2Dコンテキスト
+ * @param {number} width - 幅（画素）
+ * @param {number} height - 高さ（画素）
+ * @returns {*} 作ったキャンバス。作れなければ null
+ */
+function createLayerCanvas(ctx, width, height) {
+    try {
+        const doc = ctx.canvas && ctx.canvas.ownerDocument;
+        if (doc && typeof doc.createElement === 'function') {
+            const element = doc.createElement('canvas');
+            element.width = width;
+            element.height = height;
+            return element;
+        }
+        if (typeof OffscreenCanvas === 'function') {
+            return new OffscreenCanvas(width, height);
+        }
+    } catch (error) {
+        return null;
+    }
+    return null;
+}
+
+/**
+ * 描く物を、不透明度（%）をかけてまとめて薄く描く。線と塗りの重なりを含めて1枚の絵として薄くする。
+ * js/core/OpacityLayerRenderer.js の drawWithOpacity に合わせる写し（正本はエディタ側。一致テストで確かめる）。
+ * 決まりの要約:
+ * 1. opacity が数で opacity < 100 でなければ drawContent(ctx) だけ呼ぶ（save・globalAlpha を足さない）。
+ * 2. opacity <= 0 なら何も描かない。
+ * 3. ctx.getTransform が関数でない、または getBounds() が null なら落とし方（globalAlpha だけで薄く描く。重なりは濃くなる）。
+ * 4. 外枠の4隅を ctx.getTransform() で写し、floor・ceil と LAYER_MARGIN の余白で画素の範囲を求める（有限でなければ落とし方）。
+ * 5. 範囲を ctx.canvas の width・height（正の有限の数のとき）と重なる部分だけにする。重ならなければ何も描かない。
+ * 6. 画面外のキャンバスを毎回新しく作り（createLayerCanvas）、作れない・getContext('2d') が null なら落とし方。
+ * 7. layer.setTransform(a, b, c, d, e - x0, f - y0) → drawContent(layer)。
+ * 8. save → setTransform(1, 0, 0, 1, 0, 0) → globalAlpha = 呼ばれた時点の globalAlpha × opacity / 100 → drawImage(layer, x0, y0) → restore。
+ * @param {CanvasRenderingContext2D} ctx - 描き先の2Dコンテキスト。呼ぶ前後で変換・globalAlpha は変わらない
+ * @param {number} opacity - 不透明度（%）
+ * @param {function(): ({minX: number, minY: number, maxX: number, maxY: number}|null)} getBounds - 描く物の線を含む外枠を返す関数
+ * @param {function(CanvasRenderingContext2D): void} drawContent - 渡された2Dコンテキストへ100%で描く関数
+ */
+function drawWithOpacity(ctx, opacity, getBounds, drawContent) {
+    if (typeof opacity !== 'number' || !(opacity < 100)) {
+        drawContent(ctx);
+        return;
+    }
+    if (opacity <= 0) {
+        return;
+    }
+    const base = typeof ctx.globalAlpha === 'number' ? ctx.globalAlpha : 1;
+    const fallback = () => {
+        ctx.save();
+        ctx.globalAlpha = base * opacity / 100;
+        drawContent(ctx);
+        ctx.restore();
+    };
+    if (typeof ctx.getTransform !== 'function') {
+        fallback();
+        return;
+    }
+    const bounds = getBounds();
+    if (bounds === null) {
+        fallback();
+        return;
+    }
+    const m = ctx.getTransform();
+    const xs = [];
+    const ys = [];
+    for (const [x, y] of [[bounds.minX, bounds.minY], [bounds.maxX, bounds.minY], [bounds.minX, bounds.maxY], [bounds.maxX, bounds.maxY]]) {
+        xs.push(m.a * x + m.c * y + m.e);
+        ys.push(m.b * x + m.d * y + m.f);
+    }
+    let x0 = Math.floor(Math.min(...xs)) - LAYER_MARGIN;
+    let y0 = Math.floor(Math.min(...ys)) - LAYER_MARGIN;
+    let x1 = Math.ceil(Math.max(...xs)) + LAYER_MARGIN;
+    let y1 = Math.ceil(Math.max(...ys)) + LAYER_MARGIN;
+    if (!Number.isFinite(x0) || !Number.isFinite(y0) || !Number.isFinite(x1) || !Number.isFinite(y1)) {
+        fallback();
+        return;
+    }
+    const canvas = ctx.canvas;
+    if (canvas && Number.isFinite(canvas.width) && Number.isFinite(canvas.height)) {
+        if (canvas.width <= 0 || canvas.height <= 0) {
+            return;
+        }
+        x0 = Math.max(x0, 0);
+        y0 = Math.max(y0, 0);
+        x1 = Math.min(x1, canvas.width);
+        y1 = Math.min(y1, canvas.height);
+    }
+    if (x1 <= x0 || y1 <= y0) {
+        return;
+    }
+    const layerCanvas = createLayerCanvas(ctx, x1 - x0, y1 - y0);
+    let layer = null;
+    if (layerCanvas !== null) {
+        try {
+            layer = layerCanvas.getContext('2d') || null;
+        } catch (error) {
+            layer = null;
+        }
+    }
+    if (layer === null) {
+        fallback();
+        return;
+    }
+    layer.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0);
+    drawContent(layer);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = base * opacity / 100;
+    ctx.drawImage(layerCanvas, x0, y0);
+    ctx.restore();
 }
 
 export default { ...spriteData, draw };
