@@ -63,7 +63,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {Rect} turnBox 「TURN」と番号を囲む区画の見た目の矩形（中央にそろえる）
  * @property {Rect} turnHit 「TURN」の区画の押せる範囲（`turnBox` より広い。中央にそろえる）
  * @property {Rect} coinBar 金貨のゲージ全体（城の HP ゲージの真下。右端は城の HP ゲージと同じで根元。左は「GOLD」の欄の分だけ狭い）
- * @property {{ x: number, y: number }} coinLabel 「GOLD」のラベルの右端 x・中心 y（右寄せで描く）
+ * @property {{ x: number, y: number }} coinLabel 「GOLD」のラベルの右端 x・中心 y（中心 y は金貨のゲージの中心から `COIN_LABEL_DY` 下。右寄せで描く）
  * @property {Rect[]} coinBlocks 金貨のゲージのブロックの矩形（根元＝右端から順に `coinBlockCount` 個。0 以下なら空）
  * @property {function(number): Rect} coinBadge 根元から数えて i 番目の金貨のバッジの矩形（i がいくつでも返す）
  */
@@ -270,6 +270,8 @@ const COIN_BADGE_GAP_Y = 4;
 const COIN_LABEL_W = 52;
 /** 「GOLD」のラベルの右端と金貨のゲージの左端の間。試遊で決め直す。 */
 const COIN_LABEL_GAP_X = 6;
+/** 「GOLD」のラベルの中心を、金貨のゲージの中心から下へずらす量（px）。金貨のゲージ・城の HP の数字は動かさない。試遊で決め直す。 */
+const COIN_LABEL_DY = 2;
 /** 金貨のゲージのブロックどうしの間。試遊で決め直す。 */
 const COIN_BLOCK_GAP_X = 4;
 /** 金貨のバッジの直径。試遊で決め直す。 */
@@ -465,7 +467,7 @@ function createTopGaugeLayout(width, coinBlockCount) {
     turnBox: { x: (width - TURN_BOX_W) / 2, y: TURN_BOX_Y, w: TURN_BOX_W, h: TURN_BOX_H },
     turnHit: { x: (width - TURN_HIT_W) / 2, y: TURN_HIT_Y, w: TURN_HIT_W, h: TURN_HIT_H },
     coinBar,
-    coinLabel: { x: coinBar.x - COIN_LABEL_GAP_X, y: coinBar.y + coinBar.h / 2 },
+    coinLabel: { x: coinBar.x - COIN_LABEL_GAP_X, y: coinBar.y + coinBar.h / 2 + COIN_LABEL_DY },
     coinBlocks,
     coinBadge,
   };
