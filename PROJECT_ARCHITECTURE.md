@@ -19,7 +19,7 @@
 *   `js/main.js`: 起動とシーンを作る関数。import: `oz`・`js/scenes/`・`js/rules/`・`js/audio/`。
 *   `js/rules/`: ルール層（状態・操作・計算・設定）。import は `js/rules/` の中だけ。`js/rules/behaviors/` は行動の決まりの種類ごとの実装。
 *   `js/scenes/`: シーンとその補助（入力・段階の管理・保存・音のきっかけ）。import: `oz`・`js/rules/`・`js/view/`・`js/anim/`・`js/audio/`。
-*   `js/looks/`: 敵・城・自軍の兵の見え方と予告の札の値（表示の設定。敵の種類ごとの `enemies/` とその一覧、戦闘の段と予告の札の共通の値、人数の表示と予告の枠の共通の値）。import は `js/looks/` の中だけ。import してよいのは `js/view/`・`js/anim/`。
+*   `js/looks/`: 敵・城・自軍の兵の見え方と予告の札の値（表示の設定。敵の種類ごとの `enemies/` とその一覧と、共通の値）。import は `js/looks/` の中だけ。import してよいのは `js/view/`・`js/anim/`。
 *   `js/view/`: 描き方・画面の配置・当たり判定。import は `js/view/` の中と `js/looks/` だけ（例外: `spriteView.js`・`troopBakes.js`（2章を参照））。`js/rules/`・`js/anim/` は JSDoc の型の参照だけ。
 *   `js/anim/`: 時間で進む見た目の動き。import は `js/anim/` の中と `js/looks/` だけ（例外: `js/view/campSlots.js`・`bodyPoints.js`・`figureScale.js`）。ほかは JSDoc の型の参照だけ。
 *   `js/audio/`: 音の設定の値（何も import しない）。`js/ui/`: バーチャルパッド（使わない）。import: `oz`。
