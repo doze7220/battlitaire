@@ -38,7 +38,7 @@ OZ Vector Editor でユニット（兵・英雄・敵・子・亡者・部品・
 * 例: 画面で 2px の線にしたいときは、エディタで 4px で描く。
 
 ## 6. 兵の丸い体
-* 自軍の兵と、敵の群れの兵（子を含む）は、ゲームが体の円に色などを重ねて見せる。
+* 自軍の兵と、敵の群れの兵（子を含む）は、ゲームが体の円に色（石像の灰色・傷ついた姿の暗い色）を重ねて見せる。自動兵士（強化で毎ターン現れる兵）は専用の絵で描き、色の円は重ねない。
 * このため、兵の絵は **丸い体** を、下端が基準点に合うように描く（足元に丸い体が立つ形）。丸い体の直径は、体の大きさで決まる。
   * 体の大きさが標準（画面 24）の兵・群れの兵・子: **直径 約 48**（小のキャンバス）。
   * 精鋭: 中のキャンバスでも、丸い体は兵と同じ **直径 約 48**。精鋭らしさは体のまわり（鎧・マント・大きな武器など、中のキャンバスの余白）で出す（色の円は兵と同じ大きさで重なるため）。
@@ -51,16 +51,16 @@ OZ Vector Editor でユニット（兵・英雄・敵・子・亡者・部品・
 ## 8. ファイル名の付け方
 * ユニットは `unit_<名前>.js`。城も `unit_castle.js`。
 * 英雄は `unit_hero_<名前>.js`。
-* 自軍の兵は `unit_soldier.js`。構えの絵は `unit_soldier_<種類>.js`、精鋭は `unit_soldier_<種類>_elite.js`。
+* 自軍の兵は `unit_soldier.js`。構えの絵は `unit_soldier_<種類>.js`、自動兵士は `unit_soldier_<種類>_auto.js`、精鋭は `unit_soldier_<種類>_elite.js`。
 * 敵の群れの兵の構えの絵は `unit_<敵>_<種類>.js`（例: `unit_goblin_sword.js`）。
 * 種類の名前は、剣 `sword`・盾 `shield`・修理 `hammer`。
 
 ## 9. どの絵がどの種類か
-* **小**（32枚）: 兵（`soldier`）、自軍の構えの絵3枚（`soldier_sword`・`soldier_shield`・`soldier_hammer`）、敵の群れの兵の攻撃・守りの絵10枚（`goblin_sword`・`goblin_shield`・`wolf_sword`・`wolf_shield`・`uribo_sword`・`uribo_shield`・`skeleton_sword`・`skeleton_shield`・`invader_sword`・`invader_shield`）、英雄11人（newbie・saint・berserker・merchant・elf・cavalry・paladin・warder・foreman・prophet・martial_artist）、ゴブリン、スケルトン、亡者（undead）、侵略軍の兵（invader）、狼、うりぼう、子スライム。
+* **小**（35枚）: 兵（`soldier`）、自軍の構えの絵3枚（`soldier_sword`・`soldier_shield`・`soldier_hammer`）、自動兵士の絵3枚（`soldier_sword_auto`・`soldier_shield_auto`・`soldier_hammer_auto`）、敵の群れの兵の攻撃・守りの絵10枚（`goblin_sword`・`goblin_shield`・`wolf_sword`・`wolf_shield`・`uribo_sword`・`uribo_shield`・`skeleton_sword`・`skeleton_shield`・`invader_sword`・`invader_shield`）、英雄11人（newbie・saint・berserker・merchant・elf・cavalry・paladin・warder・foreman・prophet・martial_artist）、ゴブリン、スケルトン、亡者（undead）、侵略軍の兵（invader）、狼、うりぼう、子スライム。
 * **中**（9枚）: 攻城兵器（catapult）、オーガ、猪（親）、ヒュドラの首（hydra_head）、精鋭3枚（`soldier_sword_elite`・`soldier_shield_elite`・`soldier_hammer_elite`）、オーガの攻撃・守りの絵2枚（`ogre_sword`・`ogre_shield`）。精鋭とオーガの2枚は、今は写しのファイル（精鋭は構えの絵の写し、オーガの2枚はオーガの体の写し）を置いてあり、描き直すまでは元の絵と同じ見た目で出る。
 * **大**（14枚）: 巨人、ゴーレム、ファイアドレイク、グリフォン、バジリスク、ヒュドラ、セイレーン、ドラゴン、皇帝、黒騎士、魔王、ネクロマンサー、スライム、毒キノコ。
 * **城**（1枚）: 城（castle）。
-* 写しのファイル（13枚）: 精鋭3枚（`unit_soldier_{sword,shield,hammer}_elite.js`）、敵の兵のうちゴブリン以外の8枚（`unit_{wolf,uribo,skeleton,invader}_{sword,shield}.js`）、オーガ2枚（`unit_ogre_{sword,shield}.js`）。OZ Vector Editor で描き、同じ名前で書き出して差し替えればゲームに出る。
+* 写しのファイル（16枚）: 自動兵士3枚（`unit_soldier_{sword,shield,hammer}_auto.js`。構えの絵の写し）、精鋭3枚（`unit_soldier_{sword,shield,hammer}_elite.js`）、敵の兵のうちゴブリン以外の8枚（`unit_{wolf,uribo,skeleton,invader}_{sword,shield}.js`）、オーガ2枚（`unit_ogre_{sword,shield}.js`）。OZ Vector Editor で描き、同じ名前で書き出して差し替えればゲームに出る。
 
 ## 10. 例外
 * 倍率を 0.5 から変える絵は、今は **なし**。必要になったときは、絵ごとに例外として決める。

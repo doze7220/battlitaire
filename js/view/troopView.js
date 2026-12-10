@@ -1,6 +1,6 @@
 /**
  * 責務: 状態は変えず、兵（攻撃・防御・修理の兵と石像、敵兵・敵の守り・HP の群れの兵・子（子スライム）・シールド・炎）を1体ずつ描き、城・敵の絵の足元の y で奥・手前に分けて描く（下の帯の子と、帯で並ぶ群れの手前の範囲の兵は絵の手前の層）こと。
- * 見た目と大きさごとの焼き付けの一覧を作り、焼き付けがあればそれで描く（描き分けは drawTroop の1か所。自動兵士は薄いオレンジの体・精鋭は精鋭の絵・英雄は英雄ごとの体（drawTroop の引数 hero）と頭の上の強さの数字）。ルール層・anim は実行時に import しない。
+ * 見た目と大きさごとの焼き付けの一覧を作り、焼き付けがあればそれで描く（描き分けは drawTroop の1か所。自動兵士は自動兵士の絵・精鋭は精鋭の絵・英雄は英雄ごとの体（drawTroop の引数 hero）と頭の上の強さの数字）。ルール層・anim は実行時に import しない。
  */
 
 import { SPRITE_IDS, SIDES, unitFacing, drawTroopFigure, troopFigureBakeBounds } from './spriteView.js';
@@ -15,9 +15,7 @@ import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 const WOUND_TILT = 0.25;
 /** 傷ついた体の円に重ねる暗い色。試遊で決め直す値（ルールの値ではない）。 */
 const WOUND_SHADE = 'rgba(0, 0, 0, 0.35)';
-/** 自動兵士の体の円の内側を塗る薄いオレンジ。試遊で決め直す値（ルールの値ではない）。 */
-const AUTO_BODY_COLOR = '#ffc98a';
-/** 自動兵士の塗りの半径の、体の半径に対する割合（1 未満で体の黒い線を残す）。試遊で決め直す値（ルールの値ではない）。 */
+/** 傷ついた石像の塗りの半径の、体の半径に対する割合（1 未満で体の黒い線を残す）。試遊で決め直す値（ルールの値ではない）。 */
 const AUTO_FILL_RATIO = 0.84;
 /** 石像の体の円に重ねる灰色（体の上に半透明で重ねる）。試遊で決め直す値（ルールの値ではない）。 */
 const STONE_TINT = 'rgba(128, 128, 128, 0.72)';
@@ -31,7 +29,7 @@ const STONE_TINT = 'rgba(128, 128, 128, 0.72)';
  * @property {string} [horde] 群れの敵の兵の種類か（`HORDE_SKIN_ROLES` の値を持つ行だけ。群れの絵のどの項目（skin・attackSkin・guardSkin）で描くか。drawTroop の enemyTypeId の群れの絵を引く。この項目の体は絵を引けないときの既定）
  * @property {boolean} [minion] 子（次のターンに持ち越す攻撃のユニット）の兵の種類か（真なら drawTroop の enemyTypeId の子の絵で描く。この項目の体は絵を引けないときの既定）
  * @property {Readonly<TroopLook>} [eliteLook] 精鋭の見た目（持つ行だけ、drawTroop の elite が効く。自軍の兵・石像。`side` は持たず元の行の値を使う。体は精鋭の絵）
- * @property {boolean} [autoTint] 自動兵士の薄いオレンジの姿を持つか（真の見た目だけ、drawTroop の auto が効く。自軍の兵）
+ * @property {Readonly<TroopLook>} [autoLook] 自動兵士の見た目（持つ行だけ、drawTroop の auto が効く。自軍の兵。`side` は持たず元の行の値を使う。体は自動兵士の絵。精鋭の印が付いていても自動兵士の絵で描く）
  * @property {boolean} [stone] 石像の兵の種類か（真なら体の上に灰色 `STONE_TINT` を重ねて描く。自軍の同じゲージの兵と同じ体。精鋭の石像も同じ灰色で、精鋭の絵に重ねる）
  */
 
@@ -42,12 +40,13 @@ const STONE_TINT = 'rgba(128, 128, 128, 0.72)';
  * shield はシールドを張る絵の敵（巨人・ファイアドレイク・スライム）のシールド（盾の絵）、flame はブレスの炎（炎の絵）、
  * attackStone・defenseStone・healStone は陣地に残る石像（体は自軍の同じゲージの兵と同じ構えの絵で、灰色を重ねる）。
  * 自軍の兵と石像の行は `eliteLook`（精鋭の見た目。体は精鋭の絵。焼き付けの識別子は `attackElite` など）を持つ（石像の精鋭は精鋭の絵に同じ灰色）。
+ * 自軍の兵の行（attack・defense・heal）は `autoLook`（自動兵士の見た目。体は自動兵士の絵。焼き付けの識別子は `attackAuto` など）も持つ。
  * @type {Readonly<Object<string, TroopLook>>}
  */
 const TROOP_LOOKS = Object.freeze({
-  attack: Object.freeze({ body: SPRITE_IDS.soldierSword, bake: 'attack', autoTint: true, eliteLook: Object.freeze({ body: SPRITE_IDS.soldierSwordElite, bake: 'attackElite', autoTint: true }), side: SIDES.own }),
-  defense: Object.freeze({ body: SPRITE_IDS.soldierShield, bake: 'defense', autoTint: true, eliteLook: Object.freeze({ body: SPRITE_IDS.soldierShieldElite, bake: 'defenseElite', autoTint: true }), side: SIDES.own }),
-  heal: Object.freeze({ body: SPRITE_IDS.soldierHammer, bake: 'heal', autoTint: true, eliteLook: Object.freeze({ body: SPRITE_IDS.soldierHammerElite, bake: 'healElite', autoTint: true }), side: SIDES.own }),
+  attack: Object.freeze({ body: SPRITE_IDS.soldierSword, bake: 'attack', autoLook: Object.freeze({ body: SPRITE_IDS.soldierSwordAuto, bake: 'attackAuto' }), eliteLook: Object.freeze({ body: SPRITE_IDS.soldierSwordElite, bake: 'attackElite' }), side: SIDES.own }),
+  defense: Object.freeze({ body: SPRITE_IDS.soldierShield, bake: 'defense', autoLook: Object.freeze({ body: SPRITE_IDS.soldierShieldAuto, bake: 'defenseAuto' }), eliteLook: Object.freeze({ body: SPRITE_IDS.soldierShieldElite, bake: 'defenseElite' }), side: SIDES.own }),
+  heal: Object.freeze({ body: SPRITE_IDS.soldierHammer, bake: 'heal', autoLook: Object.freeze({ body: SPRITE_IDS.soldierHammerAuto, bake: 'healAuto' }), eliteLook: Object.freeze({ body: SPRITE_IDS.soldierHammerElite, bake: 'healElite' }), side: SIDES.own }),
   enemy: Object.freeze({ body: SPRITE_IDS.goblinSword, bake: 'goblinSword', horde: 'attackSkin', side: SIDES.enemy }),
   enemyGuard: Object.freeze({ body: SPRITE_IDS.goblinShield, bake: 'goblinShield', horde: 'guardSkin', side: SIDES.enemy }),
   goblin: Object.freeze({ body: SPRITE_IDS.goblin, bake: 'goblin', horde: 'skin', side: SIDES.enemy }),
@@ -118,34 +117,6 @@ function drawWoundedFigure(ctx, look, size, tint = null) {
 }
 
 /**
- * 自動兵士の焼き付けの識別子を返す。
- * @param {string} bake 焼き付けの識別子
- * @returns {string} 自動兵士の絵の焼き付けの識別子（`${bake}:auto`）
- */
-function autoBake(bake) {
-  return `${bake}:auto`;
-}
-
-/**
- * 体の円の内側を色で塗った自軍の兵の絵を、足元を原点に描く（自動兵士の塗り。焼き付けと直接描くときの両方がこの1つを呼ぶ）。
- * 体の絵 → 体の円（中心 (0, −size/2)・半径 size/2 × AUTO_FILL_RATIO）の color の塗り の順。ctx の状態は戻す。
- * @param {CanvasRenderingContext2D} ctx 描画先（足元が原点）
- * @param {Readonly<TroopLook>} look 見た目
- * @param {number} size 体の直径
- * @param {string} color 体の円の内側を塗る色（自動兵士は AUTO_BODY_COLOR）
- * @returns {void}
- */
-function drawTintedFigure(ctx, look, size, color) {
-  drawTroopFigure(ctx, look.body, 0, 0, size, 0, 1, 1);
-  ctx.save();
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(0, -size / 2, (size / 2) * AUTO_FILL_RATIO, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-/**
  * 焼き付ける範囲を、足元を原点に WOUND_TILT 回した外接の矩形にする。
  * @param {{minX: number, minY: number, maxX: number, maxY: number}} b 傾けない範囲
  * @returns {{minX: number, minY: number, maxX: number, maxY: number}} 傾けた範囲
@@ -198,7 +169,7 @@ function bakeSizes(bake, battleLayout) {
  * 群れの敵の絵（HP の群れ・攻撃の兵・守りの兵の3つ）は、その敵の種類の体の大きさ（hordePlaces）でも焼き付け、傷ついた絵（`:wounded`。傷の傾きを含む）も1枚ずつ焼き付ける。
  * 子の絵（minionSkins）は、その敵の種類の子の大きさ（minionPlaces）で1枚焼き付ける（子は傷つかないので傷ついた絵はなし）。
  * 精鋭の見た目（`TROOP_LOOKS` の行の `eliteLook`）は、自分の焼き付けの識別子（`attackElite` など）で1段目に一緒に焼き付ける。
- * 自軍の兵と精鋭の見た目（autoTint の見た目）は、自動兵士の薄いオレンジの絵（`:auto`）も配置の兵の大きさで1枚ずつ焼き付ける。
+ * 自動兵士の見た目（`TROOP_LOOKS` の行の `autoLook`）も、自分の焼き付けの識別子（`attackAuto` など）で1段目に一緒に焼き付ける（配置の兵の大きさで種類ごとに1枚）。
  * 石像（stone の見た目。精鋭を含む）の絵（灰色を重ねたもの）も、同じ識別子の決まりで1枚ずつ焼き付ける（傷ついた兵・石像は直接描く）。
  * 盤面のシーンの init から呼び、戻り値を destroy で dispose() する（Engine.start の後に呼ぶ）。
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置
@@ -212,10 +183,9 @@ export function createTroopBakes(battleLayout) {
    * @param {Readonly<TroopLook>} look 見た目
    * @param {number} size 体の直径
    * @param {boolean} wounded 傷ついた絵か
-   * @param {boolean} [auto=false] 自動兵士（薄いオレンジ）の絵か（wounded が偽のときだけ）
    */
-  const add = (look, size, wounded, auto = false) => {
-    const id = wounded ? woundedBake(look.bake) : auto ? autoBake(look.bake) : look.bake;
+  const add = (look, size, wounded) => {
+    const id = wounded ? woundedBake(look.bake) : look.bake;
     const key = `${id}@${size}`;
     if (done.has(key)) return;
     done.add(key);
@@ -225,11 +195,9 @@ export function createTroopBakes(battleLayout) {
       size,
       source: wounded
         ? (ctx) => drawWoundedFigure(ctx, look, size)
-        : auto
-          ? (ctx) => drawTintedFigure(ctx, look, size, AUTO_BODY_COLOR)
-          : look.stone === true
-            ? (ctx) => drawStoneFigure(ctx, look, size)
-            : (ctx) => drawTroopFigure(ctx, look.body, 0, 0, size, 0, 1, 1),
+        : look.stone === true
+          ? (ctx) => drawStoneFigure(ctx, look, size)
+          : (ctx) => drawTroopFigure(ctx, look.body, 0, 0, size, 0, 1, 1),
       bounds: wounded ? tiltedBounds(bounds) : bounds,
     });
   };
@@ -237,6 +205,7 @@ export function createTroopBakes(battleLayout) {
   for (const look of Object.values(TROOP_LOOKS)) {
     troopLooks.push(look);
     if (look.eliteLook !== undefined) troopLooks.push(look.eliteLook);
+    if (look.autoLook !== undefined) troopLooks.push(look.autoLook);
   }
   const hordeLooks = [];
   for (const set of Object.values(HORDE_SKINS)) {
@@ -262,10 +231,6 @@ export function createTroopBakes(battleLayout) {
     if (place === undefined) throw new Error(`子の大きさと待つ場所の行がありません: ${typeId}`);
     add(MINION_SKINS[typeId], place.size, false);
   }
-  for (const look of troopLooks) {
-    if (look.autoTint !== true) continue;
-    for (const size of bakeSizes(look.bake, battleLayout)) add(look, size, false, true);
-  }
   return openTroopBakes(entries);
 }
 
@@ -285,9 +250,9 @@ export function createTroopBakes(battleLayout) {
  * @param {number} scaleY 縦の伸び縮み（1 で元の大きさ。足元が軸）
  * @param {string|null} [enemyTypeId=null] 敵の種類の識別子（群れの敵の兵の種類 enemy・enemyGuard・goblin と子の種類 minion・minionBorn だけが見る。群れの兵の種類ごとに、攻撃の兵・守りの兵・HP の群れの絵を引く。null・表にない種類は、群れの敵の兵なら行の既定のゴブリンの絵（攻撃の兵・守りの兵はゴブリンの構えの絵）、子の種類なら既定の `slimeChild` の体。ほかの種類は見ない）
  * @param {boolean} [wounded=false] 傷ついた姿で描くか（傾いて暗い。焼き付けがあればそれを貼る。傾き tilt は傷の傾きに重ねる）
- * @param {boolean} [auto=false] 自動兵士の薄いオレンジの姿で描くか（autoTint の見た目で、wounded が偽のときだけ効く。焼き付けがあればそれを貼る）
- * @param {boolean} [elite=false] 精鋭の絵で描くか（eliteLook を持つ行だけ精鋭の絵にする。自動兵士の薄いオレンジ・石像の灰色・傷ついた姿はその上にかかる）
- * @param {string|null} [hero=null] 英雄の識別子（英雄の兵だけ。null でなければ体を英雄ごとの絵（`heroLook(hero).body`）に差し替える。英雄ごとの体の絵の焼き付けはない（焼き付けは兵の種類ごと）ので焼き付けは使わず直接描く。英雄の絵には自動兵士の塗りはかからない）
+ * @param {boolean} [auto=false] 自動兵士の絵で描くか（autoLook を持つ行で、wounded が偽のときだけ効く。精鋭の印も付いていれば自動兵士の絵が優先。焼き付けがあればそれを貼る。傷ついた自動兵士はふつうの傷ついた姿）
+ * @param {boolean} [elite=false] 精鋭の絵で描くか（eliteLook を持つ行だけ精鋭の絵にする。石像の灰色・傷ついた姿はその上にかかる。自動兵士の絵で描くときは使わない）
+ * @param {string|null} [hero=null] 英雄の識別子（英雄の兵だけ。null でなければ体を英雄ごとの絵（`heroLook(hero).body`）に差し替える。英雄ごとの体の絵の焼き付けはない（焼き付けは兵の種類ごと）ので焼き付けは使わず直接描く。英雄の絵には自動兵士の絵は使わない）
  * @returns {void}
  * @throws {Error} 未知の種類のとき
  */
@@ -302,10 +267,11 @@ export function drawTroop(ctx, kind, x, footY, size, tilt, alpha, scaleX, scaleY
     const skin = minionSkinOf(enemyTypeId);
     if (skin !== null) look = skin;
   }
-  if (elite && look.eliteLook !== undefined) look = look.eliteLook;
+  const autoLook = auto && !wounded ? look.autoLook : undefined;
+  if (autoLook !== undefined) look = autoLook;
+  else if (elite && look.eliteLook !== undefined) look = look.eliteLook;
   if (hero !== null) look = { body: heroLook(hero).body, bake: look.bake };
-  const tinted = auto && !wounded && look.autoTint === true;
-  const bakeId = wounded ? woundedBake(look.bake) : tinted ? autoBake(look.bake) : look.bake;
+  const bakeId = wounded ? woundedBake(look.bake) : look.bake;
   const bake = hero !== null ? null : findTroopBake(bakeId, size);
   const facing = unitFacing(look.body, side);
   ctx.save();
@@ -318,8 +284,6 @@ export function drawTroop(ctx, kind, x, footY, size, tilt, alpha, scaleX, scaleY
     bake.draw(ctx);
   } else if (wounded) {
     drawWoundedFigure(ctx, look, size, look.stone === true ? STONE_TINT : null);
-  } else if (tinted) {
-    drawTintedFigure(ctx, look, size, AUTO_BODY_COLOR);
   } else if (look.stone === true) {
     drawStoneFigure(ctx, look, size);
   } else {

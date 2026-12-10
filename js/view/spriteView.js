@@ -12,7 +12,7 @@
  * - 大きさの種類と倍率: 倍率 `UNIT_SCALE`（画面の px ＝ エディタの px × 0.5）は種類によらず同じ。種類ごとのキャンバスの大きさと基準点の下の余白は `UNIT_SIZE_TABLE`。倍率を変える絵は `UNIT_SCALE_EXCEPTIONS`（今は空）に書く。基準点（エディタの座標の原点 (0, 0)）は足元＝キャラの左右の中心で地面に接する点で、ゲームはこの点をフィールドの立ち位置に合わせて置く。キャンバスの大きさ・下の余白は絵を描くときの目安で、ゲームは置く位置・大きさに使わない（はみ出した分もそのまま出る。キャンバスの範囲を使うのは、`bounds` を持たない絵の、枠に収める範囲と焼き付ける範囲の代わりだけ）。線の太さは「エディタの太さ × 倍率」が画面の太さ。
  * - 戦闘の段の大きさには表の範囲・`bounds` を使わず決まりの倍率で描く。枠に収める所（`drawUnitFit`・`unitFitRect`）は絵の実際の範囲（`bounds`。ないときは種類のキャンバスの範囲）で収めるので、絵の外に余計な点や線を置かない。
  * - 絵の上の点（当たる位置・口・シールドの並べ先・首の付け根など）は右向きの絵の座標で持つ（持つ所は `js/looks/enemyLooks.js` の型）。画面の位置にするときは `sidePointX` で陣営の向きに入れ替える。
- * - ファイル名: ユニットの絵は `unit_<名前>.js`（城は `unit_castle.js`）、英雄は `unit_hero_<名前>.js`、自軍の兵は `unit_soldier.js`・種類ごとの絵は `unit_soldier_<種類>.js`・精鋭は `unit_soldier_<種類>_elite.js`、敵の群れの兵の種類ごとの絵は `unit_<敵>_<種類>.js`。種類の名前は剣 `sword`・盾 `shield`・修理 `hammer`。（`_doc/SPRITE_RULES.md` に発注者向けのメモもある。）
+ * - ファイル名: ユニットの絵は `unit_<名前>.js`（城は `unit_castle.js`）、英雄は `unit_hero_<名前>.js`、自軍の兵は `unit_soldier.js`・種類ごとの絵は `unit_soldier_<種類>.js`・自動兵士は `unit_soldier_<種類>_auto.js`・精鋭は `unit_soldier_<種類>_elite.js`、敵の群れの兵の種類ごとの絵は `unit_<敵>_<種類>.js`。種類の名前は剣 `sword`・盾 `shield`・修理 `hammer`。（`_doc/SPRITE_RULES.md` に発注者向けのメモもある。）
  * - スプライトは、向きを変えるために回さず、陣営の向きで描く（兵の揺れ（`drawTroopFigure` の `tilt`）と、絵の敵のための動き・待機の伸び縮み・スライムの体の大きさ（HP の割合）とへこみ（`enemyView.js` の `applyFootPose`）で、足元を軸に少し傾け・縮めるのはよい。首の落ちる傾き・生える大きさ（`headView.js`）も例外）。
  * - 群れの敵は兵1体の絵を群れで並べて描く。
  * - 描き直して差し替えるときの値の合わせ方は、`SPRITE_TABLE`・`UNIT_SIZE_TABLE` のコメントを参照。
@@ -41,6 +41,9 @@ import unitSoldier from 'assets/sprites/unit_soldier.js';
 import unitSoldierSword from 'assets/sprites/unit_soldier_sword.js';
 import unitSoldierShield from 'assets/sprites/unit_soldier_shield.js';
 import unitSoldierHammer from 'assets/sprites/unit_soldier_hammer.js';
+import unitSoldierSwordAuto from 'assets/sprites/unit_soldier_sword_auto.js';
+import unitSoldierShieldAuto from 'assets/sprites/unit_soldier_shield_auto.js';
+import unitSoldierHammerAuto from 'assets/sprites/unit_soldier_hammer_auto.js';
 import unitSoldierSwordElite from 'assets/sprites/unit_soldier_sword_elite.js';
 import unitSoldierShieldElite from 'assets/sprites/unit_soldier_shield_elite.js';
 import unitSoldierHammerElite from 'assets/sprites/unit_soldier_hammer_elite.js';
@@ -123,9 +126,9 @@ import intentBreath from 'assets/sprites/intent_breath.js';
 /**
  * スプライトの識別子（呼ぶ側はこの定数で絵を指す）。
  * `backgroundAft`・`backgroundEvg`・`backgroundNgt` は ACT ごとの戦闘の段の背景（昼・夕方・夜）、`sword`・`shield`・`hammer`・`gold` はスートの絵（カードの真ん中・ゲージ・人数の表示・予告の札）、`fire` はブレスの炎・燃える札の炎、`hit` はヒットマーク。
- * `soldier` は自軍の兵の体。種類ごとの絵は `soldierSword`・`soldierShield`・`soldierHammer`、精鋭の絵は `soldierSwordElite`・`soldierShieldElite`・`soldierHammerElite`（中の大きさ。今は種類ごとの絵の写し）。群れの敵の兵の攻撃・守りの絵は `<敵>Sword`・`<敵>Shield`（ゴブリン以外は今は体の絵の写し）。`newbie`・`saint`・`berserker`・`merchant`・`elf`・`cavalry`・`paladin`・`warder`・`foreman`・`prophet`・`martialArtist` などの英雄の体は、`js/view/heroStyle.js` の英雄の見た目の表から引かれる（今は `unit_soldier.js` の写し）。
+ * `soldier` は自軍の兵の体。種類ごとの絵は `soldierSword`・`soldierShield`・`soldierHammer`、自動兵士の絵は `soldierSwordAuto`・`soldierShieldAuto`・`soldierHammerAuto`（小の大きさ。今は種類ごとの絵の写し）、精鋭の絵は `soldierSwordElite`・`soldierShieldElite`・`soldierHammerElite`（中の大きさ。今は種類ごとの絵の写し）。群れの敵の兵の攻撃・守りの絵は `<敵>Sword`・`<敵>Shield`（ゴブリン以外は今は体の絵の写し）。`newbie`・`saint`・`berserker`・`merchant`・`elf`・`cavalry`・`paladin`・`warder`・`foreman`・`prophet`・`martialArtist` などの英雄の体は、`js/view/heroStyle.js` の英雄の見た目の表から引かれる（今は `unit_soldier.js` の写し）。
  * `cardFront*` はスートごとのカードの表の枠（4つ）、`cardFrontJoker` はジョーカーの札の表の枠（今は `card_front_sword.js` の写しで、ファイルの先頭のコメントは写しの元のまま）、`cardBack` はカードの裏。カードの表の枠・裏は手で書いた仮のスプライト（`source` を持ち、OZ Vector Editor の「開く」で開ける）。
- * @type {Readonly<{backgroundAft: string, backgroundEvg: string, backgroundNgt: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, basilisk: string, hydra: string, hydraHead: string, siren: string, firedrake: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, soldier: string, soldierSword: string, soldierShield: string, soldierHammer: string, soldierSwordElite: string, soldierShieldElite: string, soldierHammerElite: string, newbie: string, saint: string, berserker: string, merchant: string, elf: string, cavalry: string, paladin: string, warder: string, foreman: string, prophet: string, martialArtist: string, invader: string, invaderSword: string, invaderShield: string, catapult: string, goblin: string, goblinSword: string, goblinShield: string, ogre: string, ogreSword: string, ogreShield: string, skeleton: string, skeletonSword: string, skeletonShield: string, wolf: string, wolfSword: string, wolfShield: string, boar: string, uribo: string, uriboSword: string, uriboShield: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardFrontJoker: string, cardBack: string}>}
+ * @type {Readonly<{backgroundAft: string, backgroundEvg: string, backgroundNgt: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, basilisk: string, hydra: string, hydraHead: string, siren: string, firedrake: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, soldier: string, soldierSword: string, soldierShield: string, soldierHammer: string, soldierSwordAuto: string, soldierShieldAuto: string, soldierHammerAuto: string, soldierSwordElite: string, soldierShieldElite: string, soldierHammerElite: string, newbie: string, saint: string, berserker: string, merchant: string, elf: string, cavalry: string, paladin: string, warder: string, foreman: string, prophet: string, martialArtist: string, invader: string, invaderSword: string, invaderShield: string, catapult: string, goblin: string, goblinSword: string, goblinShield: string, ogre: string, ogreSword: string, ogreShield: string, skeleton: string, skeletonSword: string, skeletonShield: string, wolf: string, wolfSword: string, wolfShield: string, boar: string, uribo: string, uriboSword: string, uriboShield: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardFrontJoker: string, cardBack: string}>}
  */
 export const SPRITE_IDS = Object.freeze({
   backgroundAft: 'backgroundAft',
@@ -150,6 +153,9 @@ export const SPRITE_IDS = Object.freeze({
   soldierSword: 'soldierSword',
   soldierShield: 'soldierShield',
   soldierHammer: 'soldierHammer',
+  soldierSwordAuto: 'soldierSwordAuto',
+  soldierShieldAuto: 'soldierShieldAuto',
+  soldierHammerAuto: 'soldierHammerAuto',
   soldierSwordElite: 'soldierSwordElite',
   soldierShieldElite: 'soldierShieldElite',
   soldierHammerElite: 'soldierHammerElite',
@@ -260,6 +266,9 @@ const SPRITE_TABLE = Object.freeze({
   [SPRITE_IDS.soldierSword]: Object.freeze({ sprite: unitSoldierSword, unitSize: 'small' }),
   [SPRITE_IDS.soldierShield]: Object.freeze({ sprite: unitSoldierShield, unitSize: 'small' }),
   [SPRITE_IDS.soldierHammer]: Object.freeze({ sprite: unitSoldierHammer, unitSize: 'small' }),
+  [SPRITE_IDS.soldierSwordAuto]: Object.freeze({ sprite: unitSoldierSwordAuto, unitSize: 'small' }),
+  [SPRITE_IDS.soldierShieldAuto]: Object.freeze({ sprite: unitSoldierShieldAuto, unitSize: 'small' }),
+  [SPRITE_IDS.soldierHammerAuto]: Object.freeze({ sprite: unitSoldierHammerAuto, unitSize: 'small' }),
   [SPRITE_IDS.soldierSwordElite]: Object.freeze({ sprite: unitSoldierSwordElite, unitSize: 'medium' }),
   [SPRITE_IDS.soldierShieldElite]: Object.freeze({ sprite: unitSoldierShieldElite, unitSize: 'medium' }),
   [SPRITE_IDS.soldierHammerElite]: Object.freeze({ sprite: unitSoldierHammerElite, unitSize: 'medium' }),
