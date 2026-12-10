@@ -33,7 +33,7 @@
 *   保存: `Storage` を呼ぶのは `js/main.js`（`Storage.open`）と `js/scenes/settingsStore.js`・`suspendStore.js`・`bestStore.js`・`heroStore.js`。中断データの形は `js/rules/suspendData.js`、ベストの形は `js/rules/bestScores.js`、英雄の記録の形・読み方・書き換えは `js/rules/heroRecord.js`（ほかで書かない）。
 *   音: `Sound` を呼ぶのは `js/scenes/soundCues.js`・`bgmCues.js`。音の名前・音量・曲の表は `js/audio/soundConfig.js`。
 *   スプライト: `assets/sprites/` を import するのは `js/view/spriteView.js`。`oz` の `CanvasCache` を使うのは `js/view/troopBakes.js`。
-*   ユニットの絵の向きと大きさ: 決まり（大きさの種類・倍率・基準点の余白・例外）の表、陣営の向きの符号、絵の上の点の左右の入れ替えは `js/view/spriteView.js`。敵の側で左右反転して描くのは `spriteView.js` の `drawUnit`・`drawUnitFit` と `js/view/troopView.js` の `drawTroop` の3か所だけ（ほかは陣営を渡す）。
+*   ユニットの絵の向きと大きさ: 決まり（倍率・基準点・向き）、陣営の向きの符号、絵の上の点の左右の入れ替えは `js/view/spriteView.js`。敵の側で左右反転して描くのは `spriteView.js` の `drawUnit`・`drawUnitFit` と `js/view/troopView.js` の `drawTroop` の3か所だけ（ほかは陣営を渡す）。
 *   当たり判定: `js/view/layout.js` の `hitTest`・`titleHitTest`・`turnHitTest`・`howToHitTest`、`resultLayout.js`、`upgradeChoiceLayout.js`（`Engine.addButton` は使わない）。
 *   調整値: ルールは `js/rules/config.js` の `RULES`。演出の時間は `js/anim/animConfig.js`・`bannerConfig.js`・`lineupIntroConfig.js`・`battleAnimConfig.js`（敵ごとの速さ・駆け寄り・飛び方は `js/looks/`）。
 *   攻防の結果: `js/rules/battle.js` の `computeBattle`。当たる順（既定 `RULES.strikeOrder`）・空振りの判定・受け止めの量は `js/rules/enemyStrike.js`。
