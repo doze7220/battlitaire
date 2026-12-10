@@ -1,21 +1,21 @@
 /**
- * 責務: スプライトJSの import と識別子の表（ユニットでない絵は絵の範囲つき）、ユニットの絵の決まり（大きさの種類・倍率・基準点の余白・例外）の表と陣営の向き（反転の符号・絵の上の点の左右の入れ替え）、ロゴ・数字・予告の絵の表を持ち、draw(ctx) を呼ぶ。
+ * 責務: スプライトJSの import と識別子の表（ユニットでない絵は絵の範囲つき）、ユニットの絵の決まり（倍率・基準点・向き）と陣営の向き（反転の符号・絵の上の点の左右の入れ替え）、ロゴ・数字・予告の絵の表を持ち、draw(ctx) を呼ぶ。
  * ユニットの絵は決まりの倍率・足元で描き、敵の側は左右反転する。兵1体の焼き付ける範囲も求める。
  * assets/sprites/ を import するのはこのモジュールだけ。状態は変えず、ルール層・anim は import しない。
  */
 /**
  * 足すときに書き足す所（スプライト）:
- * - ユニットの絵（兵・英雄・敵・子・亡者・部品・攻城兵器・城）: `assets/sprites/` に置き（ファイル名は下の「ファイル名」の項の付け方）、`js/view/spriteView.js` で import し、`SPRITE_IDS` と `SPRITE_TABLE` に `sprite` と `unitSize`（`small`・`medium`・`large`・`castle`）だけの1行（範囲の値は書かない）。
+ * - ユニットの絵（兵・英雄・敵・子・亡者・部品・攻城兵器・城）: `assets/sprites/` に置き（ファイル名は下の「ファイル名」の項の付け方）、`js/view/spriteView.js` で import し、`SPRITE_IDS` と `SPRITE_TABLE` に `sprite` と `unit: true` だけの1行（範囲の値は書かない）。
  * - ユニットでない絵（背景・スートの絵・炎・ヒットマーク・カードの枠・裏）: 同じく置いて import し、`SPRITE_IDS` と `SPRITE_TABLE` に範囲（minX〜maxY）つきの1行。範囲は `drawSpriteFit`・`drawSpriteCentered`・`drawSpriteStretched`・`spriteFitScale` が使う（ユニットの絵を渡すと Error）。
  * - 戦闘の段の背景の絵を足す・差し替えるときは、上の1行に加えて `js/looks/battleStageLooks.js` の `backdrops` に1行（どの ACT で使うかは行の順）。背景の絵はどれも同じ範囲（今は x −360〜360・y −260〜100）で描く（城の位置の倍率を背景に共通の範囲から求めるため。違うと `js/view/actBackdrop.js` の `backdropFitScale` が Error）。
  * - ユニットの絵の決まり: 絵は右向きに描く（絵の右側が前）。向きは描くときの陣営（`SIDES`）で決まり、自軍の側はそのまま、敵の側は描く関数が足元の縦の線を軸に左右反転する。反転するのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする。
- * - 大きさの種類と倍率: 倍率 `UNIT_SCALE`（画面の px ＝ エディタの px × 0.5）は種類によらず同じ。種類ごとのキャンバスの大きさと基準点の下の余白は `UNIT_SIZE_TABLE`。倍率を変える絵は `UNIT_SCALE_EXCEPTIONS`（今は空）に書く。基準点（エディタの座標の原点 (0, 0)）は足元＝キャラの左右の中心で地面に接する点で、ゲームはこの点をフィールドの立ち位置に合わせて置く。キャンバスの大きさ・下の余白は絵を描くときの目安で、ゲームは置く位置・大きさに使わない（はみ出した分もそのまま出る。キャンバスの範囲を使うのは、`bounds` を持たない絵の、枠に収める範囲と焼き付ける範囲の代わりだけ）。線の太さは「エディタの太さ × 倍率」が画面の太さ。
- * - 戦闘の段の大きさには表の範囲・`bounds` を使わず決まりの倍率で描く。枠に収める所（`drawUnitFit`・`unitFitRect`）は絵の実際の範囲（`bounds`。ないときは種類のキャンバスの範囲）で収めるので、絵の外に余計な点や線を置かない。
+ * - 倍率: 倍率 `UNIT_SCALE`（画面の px ＝ エディタの px × 0.5）はどの絵も同じ。基準点（エディタの座標の原点 (0, 0)）は足元＝キャラの左右の中心で地面に接する点で、ゲームはこの点をフィールドの立ち位置に合わせて置く。
+ * - 戦闘の段の大きさには表の範囲・`bounds` を使わず決まりの倍率で描く。枠に収める所（`drawUnitFit`・`unitFitRect`）は絵の実際の範囲（`bounds`。なければ Error）で収める。
  * - 絵の上の点（当たる位置・口・シールドの並べ先・首の付け根など）は右向きの絵の座標で持つ（持つ所は `js/looks/enemyLooks.js` の型）。画面の位置にするときは `sidePointX` で陣営の向きに入れ替える。
  * - ファイル名: ユニットの絵は `unit_<名前>.js`（城は `unit_castle.js`）、英雄は `unit_hero_<名前>.js`、自軍の兵は `unit_soldier.js`・種類ごとの絵は `unit_soldier_<種類>.js`・自動兵士は `unit_soldier_<種類>_auto.js`・精鋭は `unit_soldier_<種類>_elite.js`、敵の群れの兵の種類ごとの絵は `unit_<敵>_<種類>.js`。種類の名前は剣 `sword`・盾 `shield`・修理 `hammer`。（`_doc/SPRITE_RULES.md` に発注者向けのメモもある。）
  * - スプライトは、向きを変えるために回さず、陣営の向きで描く（兵の揺れ（`drawTroopFigure` の `tilt`）と、絵の敵のための動き・待機の伸び縮み・スライムの体の大きさ（HP の割合）とへこみ（`enemyView.js` の `applyFootPose`）で、足元を軸に少し傾け・縮めるのはよい。首の落ちる傾き・生える大きさ（`headView.js`）も例外）。
  * - 群れの敵は兵1体の絵を群れで並べて描く。
- * - 描き直して差し替えるときの値の合わせ方は、`SPRITE_TABLE`・`UNIT_SIZE_TABLE` のコメントを参照。
+ * - 描き直して差し替えるときの値の合わせ方は、`SPRITE_TABLE` のコメントを参照。
  * - カードの表の枠・裏、ロゴ・数字、予告の絵を描くときの約束は、`CARD_ART_RANGE`・`LOGO_TABLE`・`DIGIT_SPRITES`・`DIGIT_CELL`・`INTENT_CELL` のコメントを参照。
  */
 
@@ -126,7 +126,7 @@ import intentBreath from 'assets/sprites/intent_breath.js';
 /**
  * スプライトの識別子（呼ぶ側はこの定数で絵を指す）。
  * `backgroundAft`・`backgroundEvg`・`backgroundNgt` は ACT ごとの戦闘の段の背景（昼・夕方・夜）、`sword`・`shield`・`hammer`・`gold` はスートの絵（カードの真ん中・ゲージ・人数の表示・予告の札）、`fire` はブレスの炎・燃える札の炎、`hit` はヒットマーク。
- * `soldier` は自軍の兵の体。種類ごとの絵は `soldierSword`・`soldierShield`・`soldierHammer`、自動兵士の絵は `soldierSwordAuto`・`soldierShieldAuto`・`soldierHammerAuto`（小の大きさ。今は種類ごとの絵の写し）、精鋭の絵は `soldierSwordElite`・`soldierShieldElite`・`soldierHammerElite`（中の大きさ。今は種類ごとの絵の写し）。群れの敵の兵の攻撃・守りの絵は `<敵>Sword`・`<敵>Shield`（ゴブリン以外は今は体の絵の写し）。`newbie`・`saint`・`berserker`・`merchant`・`elf`・`cavalry`・`paladin`・`warder`・`foreman`・`prophet`・`martialArtist` などの英雄の体は、`js/view/heroStyle.js` の英雄の見た目の表から引かれる（今は `unit_soldier.js` の写し）。
+ * `soldier` は自軍の兵の体。種類ごとの絵は `soldierSword`・`soldierShield`・`soldierHammer`、自動兵士の絵は `soldierSwordAuto`・`soldierShieldAuto`・`soldierHammerAuto`（今は種類ごとの絵の写し）、精鋭の絵は `soldierSwordElite`・`soldierShieldElite`・`soldierHammerElite`（今は種類ごとの絵の写し）。群れの敵の兵の攻撃・守りの絵は `<敵>Sword`・`<敵>Shield`（ゴブリン以外は今は体の絵の写し）。`newbie`・`saint`・`berserker`・`merchant`・`elf`・`cavalry`・`paladin`・`warder`・`foreman`・`prophet`・`martialArtist` などの英雄の体は、`js/view/heroStyle.js` の英雄の見た目の表から引かれる（今は `unit_soldier.js` の写し）。
  * `cardFront*` はスートごとのカードの表の枠（4つ）、`cardFrontJoker` はジョーカーの札の表の枠（今は `card_front_sword.js` の写しで、ファイルの先頭のコメントは写しの元のまま）、`cardBack` はカードの裏。カードの表の枠・裏は手で書いた仮のスプライト（`source` を持ち、OZ Vector Editor の「開く」で開ける）。
  * @type {Readonly<{backgroundAft: string, backgroundEvg: string, backgroundNgt: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, basilisk: string, hydra: string, hydraHead: string, siren: string, firedrake: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, soldier: string, soldierSword: string, soldierShield: string, soldierHammer: string, soldierSwordAuto: string, soldierShieldAuto: string, soldierHammerAuto: string, soldierSwordElite: string, soldierShieldElite: string, soldierHammerElite: string, newbie: string, saint: string, berserker: string, merchant: string, elf: string, cavalry: string, paladin: string, warder: string, foreman: string, prophet: string, martialArtist: string, invader: string, invaderSword: string, invaderShield: string, catapult: string, goblin: string, goblinSword: string, goblinShield: string, ogre: string, ogreSword: string, ogreShield: string, skeleton: string, skeletonSword: string, skeletonShield: string, wolf: string, wolfSword: string, wolfShield: string, boar: string, uribo: string, uriboSword: string, uriboShield: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardFrontJoker: string, cardBack: string}>}
  */
@@ -208,23 +208,15 @@ export const SPRITE_IDS = Object.freeze({
 });
 
 /**
- * 表の1行。ユニットの絵の行は `unitSize` だけを持ち範囲を持たない（戦闘の段では決まりの倍率で描き、描く位置・大きさに範囲を使わない。枠に収める所と焼き付ける範囲では絵の実際の範囲（bounds）を読む）。
+ * 表の1行。ユニットの絵の行は `unit: true` だけを持ち範囲を持たない（戦闘の段では決まりの倍率で描き、描く位置・大きさに範囲を使わない。枠に収める所と焼き付ける範囲では絵の実際の範囲（bounds）を読む）。
  * ユニットでない絵の行は範囲（minX〜maxY）だけを持ち、範囲で描く関数（drawSpriteFit など）が使う。範囲で描く関数にユニットの絵を渡すと Error。
  * @typedef {object} SpriteEntry
  * @property {{draw: function(CanvasRenderingContext2D): void, bounds?: {minX: number, minY: number, maxX: number, maxY: number}}} sprite import したスプライト
- * @property {string} [unitSize] ユニットの絵のときだけ持つ大きさの種類（UNIT_SIZE_TABLE の鍵。`small`・`medium`・`large`・`castle`）。持つ行が「ユニットの絵」（識別子で分岐しない）
+ * @property {boolean} [unit] ユニットの絵のときだけ持つ印（`true`）。持つ行が「ユニットの絵」（識別子で分岐しない）
  * @property {number} [minX] ユニットでない絵のときだけ持つ x の最小（基準点 (0, 0) から見た範囲。単位 px、y は下向き）
  * @property {number} [maxX] ユニットでない絵のときだけ持つ x の最大
  * @property {number} [minY] ユニットでない絵のときだけ持つ y の最小
  * @property {number} [maxY] ユニットでない絵のときだけ持つ y の最大
- */
-
-/**
- * ユニットの絵の大きさの種類ごとの決まり（エディタの px）。絵を描くときの目安で、ゲームは絵を置く位置・大きさに使わない。
- * @typedef {object} UnitSizeSpec
- * @property {number} canvasW キャンバスの幅
- * @property {number} canvasH キャンバスの高さ
- * @property {number} footPad 基準点（足元。キャラの左右の中心で地面に接する点）の下の余白
  */
 
 /**
@@ -238,74 +230,74 @@ const CARD_ART_RANGE = Object.freeze({ minX: -50, maxX: 50, minY: -70, maxY: 70 
 
 /**
  * 識別子 → 絵の行の凍結した表。
- * ユニットの絵の行は `sprite` と `unitSize`（大きさの種類）だけで、範囲の値を持たない。戦闘の段では決まりの倍率（UNIT_SCALE）・足元で描き、大きさに範囲を使わない。枠に収める所と焼き付ける範囲では、絵の実際の範囲（bounds。ないときは種類のキャンバスの範囲）を読む。
+ * ユニットの絵の行は `sprite` と `unit: true` だけで、範囲の値を持たない。戦闘の段では決まりの倍率（UNIT_SCALE）・足元で描き、大きさに範囲を使わない。枠に収める所と焼き付ける範囲では、絵の実際の範囲（bounds。ないときは Error）を読む。
  * ユニットでない絵（背景・スートの絵・炎・ヒットマーク・カードの枠・裏）の行は範囲（minX〜maxY）つきで、範囲で描く関数が表の範囲を使う。スプライトの bounds は大きさに使わない（ただし兵1体の焼き付けに入るユニットでない絵（シールド・炎）は、焼き付ける範囲を求めるときだけ表の範囲と bounds を合わせて使う）。
- * スプライトを描き直して差し替えるときは、ユニットの絵なら行はそのまま（基準点を足元に置いて描く。キャンバスの大きさは種類の目安）、ユニットでない絵なら表の範囲を新しい絵に合わせ直す。
+ * スプライトを描き直して差し替えるときは、ユニットの絵なら行はそのまま（基準点を足元に置いて描く）、ユニットでない絵なら表の範囲を新しい絵に合わせ直す。
  * @type {Readonly<Record<string, Readonly<SpriteEntry>>>}
  */
 const SPRITE_TABLE = Object.freeze({
   [SPRITE_IDS.backgroundAft]: Object.freeze({ sprite: backgroundAft, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
   [SPRITE_IDS.backgroundEvg]: Object.freeze({ sprite: backgroundEvg, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
   [SPRITE_IDS.backgroundNgt]: Object.freeze({ sprite: backgroundNgt, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
-  [SPRITE_IDS.castle]: Object.freeze({ sprite: unitCastle, unitSize: 'castle' }),
-  [SPRITE_IDS.giant]: Object.freeze({ sprite: unitGiant, unitSize: 'large' }),
-  [SPRITE_IDS.golem]: Object.freeze({ sprite: unitGolem, unitSize: 'large' }),
-  [SPRITE_IDS.necromancer]: Object.freeze({ sprite: unitNecromancer, unitSize: 'large' }),
-  [SPRITE_IDS.undead]: Object.freeze({ sprite: unitUndead, unitSize: 'small' }),
-  [SPRITE_IDS.dragon]: Object.freeze({ sprite: unitDragon, unitSize: 'large' }),
-  [SPRITE_IDS.basilisk]: Object.freeze({ sprite: unitBasilisk, unitSize: 'large' }),
-  [SPRITE_IDS.hydra]: Object.freeze({ sprite: unitHydra, unitSize: 'large' }),
-  [SPRITE_IDS.hydraHead]: Object.freeze({ sprite: unitHydraHead, unitSize: 'medium' }),
-  [SPRITE_IDS.siren]: Object.freeze({ sprite: unitSiren, unitSize: 'large' }),
-  [SPRITE_IDS.firedrake]: Object.freeze({ sprite: unitFiredrake, unitSize: 'large' }),
-  [SPRITE_IDS.griffon]: Object.freeze({ sprite: unitGriffon, unitSize: 'large' }),
-  [SPRITE_IDS.emperor]: Object.freeze({ sprite: unitEmperor, unitSize: 'large' }),
-  [SPRITE_IDS.blackKnight]: Object.freeze({ sprite: unitBlackKnight, unitSize: 'large' }),
-  [SPRITE_IDS.demonLord]: Object.freeze({ sprite: unitDemonLord, unitSize: 'large' }),
-  [SPRITE_IDS.soldier]: Object.freeze({ sprite: unitSoldier, unitSize: 'small' }),
-  [SPRITE_IDS.soldierSword]: Object.freeze({ sprite: unitSoldierSword, unitSize: 'small' }),
-  [SPRITE_IDS.soldierShield]: Object.freeze({ sprite: unitSoldierShield, unitSize: 'small' }),
-  [SPRITE_IDS.soldierHammer]: Object.freeze({ sprite: unitSoldierHammer, unitSize: 'small' }),
-  [SPRITE_IDS.soldierSwordAuto]: Object.freeze({ sprite: unitSoldierSwordAuto, unitSize: 'small' }),
-  [SPRITE_IDS.soldierShieldAuto]: Object.freeze({ sprite: unitSoldierShieldAuto, unitSize: 'small' }),
-  [SPRITE_IDS.soldierHammerAuto]: Object.freeze({ sprite: unitSoldierHammerAuto, unitSize: 'small' }),
-  [SPRITE_IDS.soldierSwordElite]: Object.freeze({ sprite: unitSoldierSwordElite, unitSize: 'medium' }),
-  [SPRITE_IDS.soldierShieldElite]: Object.freeze({ sprite: unitSoldierShieldElite, unitSize: 'medium' }),
-  [SPRITE_IDS.soldierHammerElite]: Object.freeze({ sprite: unitSoldierHammerElite, unitSize: 'medium' }),
-  [SPRITE_IDS.newbie]: Object.freeze({ sprite: unitHeroNewbie, unitSize: 'small' }),
-  [SPRITE_IDS.saint]: Object.freeze({ sprite: unitHeroSaint, unitSize: 'small' }),
-  [SPRITE_IDS.berserker]: Object.freeze({ sprite: unitHeroBerserker, unitSize: 'small' }),
-  [SPRITE_IDS.merchant]: Object.freeze({ sprite: unitHeroMerchant, unitSize: 'small' }),
-  [SPRITE_IDS.elf]: Object.freeze({ sprite: unitHeroElf, unitSize: 'small' }),
-  [SPRITE_IDS.cavalry]: Object.freeze({ sprite: unitHeroCavalry, unitSize: 'small' }),
-  [SPRITE_IDS.paladin]: Object.freeze({ sprite: unitHeroPaladin, unitSize: 'small' }),
-  [SPRITE_IDS.warder]: Object.freeze({ sprite: unitHeroWarder, unitSize: 'small' }),
-  [SPRITE_IDS.foreman]: Object.freeze({ sprite: unitHeroForeman, unitSize: 'small' }),
-  [SPRITE_IDS.prophet]: Object.freeze({ sprite: unitHeroProphet, unitSize: 'small' }),
-  [SPRITE_IDS.martialArtist]: Object.freeze({ sprite: unitHeroMartialArtist, unitSize: 'small' }),
-  [SPRITE_IDS.invader]: Object.freeze({ sprite: unitInvader, unitSize: 'small' }),
-  [SPRITE_IDS.invaderSword]: Object.freeze({ sprite: unitInvaderSword, unitSize: 'small' }),
-  [SPRITE_IDS.invaderShield]: Object.freeze({ sprite: unitInvaderShield, unitSize: 'small' }),
-  [SPRITE_IDS.catapult]: Object.freeze({ sprite: unitCatapult, unitSize: 'medium' }),
-  [SPRITE_IDS.goblin]: Object.freeze({ sprite: unitGoblin, unitSize: 'small' }),
-  [SPRITE_IDS.goblinSword]: Object.freeze({ sprite: unitGoblinSword, unitSize: 'small' }),
-  [SPRITE_IDS.goblinShield]: Object.freeze({ sprite: unitGoblinShield, unitSize: 'small' }),
-  [SPRITE_IDS.skeleton]: Object.freeze({ sprite: unitSkeleton, unitSize: 'small' }),
-  [SPRITE_IDS.skeletonSword]: Object.freeze({ sprite: unitSkeletonSword, unitSize: 'small' }),
-  [SPRITE_IDS.skeletonShield]: Object.freeze({ sprite: unitSkeletonShield, unitSize: 'small' }),
-  [SPRITE_IDS.ogre]: Object.freeze({ sprite: unitOgre, unitSize: 'medium' }),
-  [SPRITE_IDS.ogreSword]: Object.freeze({ sprite: unitOgreSword, unitSize: 'medium' }),
-  [SPRITE_IDS.ogreShield]: Object.freeze({ sprite: unitOgreShield, unitSize: 'medium' }),
-  [SPRITE_IDS.wolf]: Object.freeze({ sprite: unitWolf, unitSize: 'small' }),
-  [SPRITE_IDS.wolfSword]: Object.freeze({ sprite: unitWolfSword, unitSize: 'small' }),
-  [SPRITE_IDS.wolfShield]: Object.freeze({ sprite: unitWolfShield, unitSize: 'small' }),
-  [SPRITE_IDS.boar]: Object.freeze({ sprite: unitBoar, unitSize: 'medium' }),
-  [SPRITE_IDS.uribo]: Object.freeze({ sprite: unitUribo, unitSize: 'small' }),
-  [SPRITE_IDS.uriboSword]: Object.freeze({ sprite: unitUriboSword, unitSize: 'small' }),
-  [SPRITE_IDS.uriboShield]: Object.freeze({ sprite: unitUriboShield, unitSize: 'small' }),
-  [SPRITE_IDS.slime]: Object.freeze({ sprite: unitSlime, unitSize: 'large' }),
-  [SPRITE_IDS.slimeChild]: Object.freeze({ sprite: unitSlimeChild, unitSize: 'small' }),
-  [SPRITE_IDS.mushroom]: Object.freeze({ sprite: unitMushroom, unitSize: 'large' }),
+  [SPRITE_IDS.castle]: Object.freeze({ sprite: unitCastle, unit: true }),
+  [SPRITE_IDS.giant]: Object.freeze({ sprite: unitGiant, unit: true }),
+  [SPRITE_IDS.golem]: Object.freeze({ sprite: unitGolem, unit: true }),
+  [SPRITE_IDS.necromancer]: Object.freeze({ sprite: unitNecromancer, unit: true }),
+  [SPRITE_IDS.undead]: Object.freeze({ sprite: unitUndead, unit: true }),
+  [SPRITE_IDS.dragon]: Object.freeze({ sprite: unitDragon, unit: true }),
+  [SPRITE_IDS.basilisk]: Object.freeze({ sprite: unitBasilisk, unit: true }),
+  [SPRITE_IDS.hydra]: Object.freeze({ sprite: unitHydra, unit: true }),
+  [SPRITE_IDS.hydraHead]: Object.freeze({ sprite: unitHydraHead, unit: true }),
+  [SPRITE_IDS.siren]: Object.freeze({ sprite: unitSiren, unit: true }),
+  [SPRITE_IDS.firedrake]: Object.freeze({ sprite: unitFiredrake, unit: true }),
+  [SPRITE_IDS.griffon]: Object.freeze({ sprite: unitGriffon, unit: true }),
+  [SPRITE_IDS.emperor]: Object.freeze({ sprite: unitEmperor, unit: true }),
+  [SPRITE_IDS.blackKnight]: Object.freeze({ sprite: unitBlackKnight, unit: true }),
+  [SPRITE_IDS.demonLord]: Object.freeze({ sprite: unitDemonLord, unit: true }),
+  [SPRITE_IDS.soldier]: Object.freeze({ sprite: unitSoldier, unit: true }),
+  [SPRITE_IDS.soldierSword]: Object.freeze({ sprite: unitSoldierSword, unit: true }),
+  [SPRITE_IDS.soldierShield]: Object.freeze({ sprite: unitSoldierShield, unit: true }),
+  [SPRITE_IDS.soldierHammer]: Object.freeze({ sprite: unitSoldierHammer, unit: true }),
+  [SPRITE_IDS.soldierSwordAuto]: Object.freeze({ sprite: unitSoldierSwordAuto, unit: true }),
+  [SPRITE_IDS.soldierShieldAuto]: Object.freeze({ sprite: unitSoldierShieldAuto, unit: true }),
+  [SPRITE_IDS.soldierHammerAuto]: Object.freeze({ sprite: unitSoldierHammerAuto, unit: true }),
+  [SPRITE_IDS.soldierSwordElite]: Object.freeze({ sprite: unitSoldierSwordElite, unit: true }),
+  [SPRITE_IDS.soldierShieldElite]: Object.freeze({ sprite: unitSoldierShieldElite, unit: true }),
+  [SPRITE_IDS.soldierHammerElite]: Object.freeze({ sprite: unitSoldierHammerElite, unit: true }),
+  [SPRITE_IDS.newbie]: Object.freeze({ sprite: unitHeroNewbie, unit: true }),
+  [SPRITE_IDS.saint]: Object.freeze({ sprite: unitHeroSaint, unit: true }),
+  [SPRITE_IDS.berserker]: Object.freeze({ sprite: unitHeroBerserker, unit: true }),
+  [SPRITE_IDS.merchant]: Object.freeze({ sprite: unitHeroMerchant, unit: true }),
+  [SPRITE_IDS.elf]: Object.freeze({ sprite: unitHeroElf, unit: true }),
+  [SPRITE_IDS.cavalry]: Object.freeze({ sprite: unitHeroCavalry, unit: true }),
+  [SPRITE_IDS.paladin]: Object.freeze({ sprite: unitHeroPaladin, unit: true }),
+  [SPRITE_IDS.warder]: Object.freeze({ sprite: unitHeroWarder, unit: true }),
+  [SPRITE_IDS.foreman]: Object.freeze({ sprite: unitHeroForeman, unit: true }),
+  [SPRITE_IDS.prophet]: Object.freeze({ sprite: unitHeroProphet, unit: true }),
+  [SPRITE_IDS.martialArtist]: Object.freeze({ sprite: unitHeroMartialArtist, unit: true }),
+  [SPRITE_IDS.invader]: Object.freeze({ sprite: unitInvader, unit: true }),
+  [SPRITE_IDS.invaderSword]: Object.freeze({ sprite: unitInvaderSword, unit: true }),
+  [SPRITE_IDS.invaderShield]: Object.freeze({ sprite: unitInvaderShield, unit: true }),
+  [SPRITE_IDS.catapult]: Object.freeze({ sprite: unitCatapult, unit: true }),
+  [SPRITE_IDS.goblin]: Object.freeze({ sprite: unitGoblin, unit: true }),
+  [SPRITE_IDS.goblinSword]: Object.freeze({ sprite: unitGoblinSword, unit: true }),
+  [SPRITE_IDS.goblinShield]: Object.freeze({ sprite: unitGoblinShield, unit: true }),
+  [SPRITE_IDS.skeleton]: Object.freeze({ sprite: unitSkeleton, unit: true }),
+  [SPRITE_IDS.skeletonSword]: Object.freeze({ sprite: unitSkeletonSword, unit: true }),
+  [SPRITE_IDS.skeletonShield]: Object.freeze({ sprite: unitSkeletonShield, unit: true }),
+  [SPRITE_IDS.ogre]: Object.freeze({ sprite: unitOgre, unit: true }),
+  [SPRITE_IDS.ogreSword]: Object.freeze({ sprite: unitOgreSword, unit: true }),
+  [SPRITE_IDS.ogreShield]: Object.freeze({ sprite: unitOgreShield, unit: true }),
+  [SPRITE_IDS.wolf]: Object.freeze({ sprite: unitWolf, unit: true }),
+  [SPRITE_IDS.wolfSword]: Object.freeze({ sprite: unitWolfSword, unit: true }),
+  [SPRITE_IDS.wolfShield]: Object.freeze({ sprite: unitWolfShield, unit: true }),
+  [SPRITE_IDS.boar]: Object.freeze({ sprite: unitBoar, unit: true }),
+  [SPRITE_IDS.uribo]: Object.freeze({ sprite: unitUribo, unit: true }),
+  [SPRITE_IDS.uriboSword]: Object.freeze({ sprite: unitUriboSword, unit: true }),
+  [SPRITE_IDS.uriboShield]: Object.freeze({ sprite: unitUriboShield, unit: true }),
+  [SPRITE_IDS.slime]: Object.freeze({ sprite: unitSlime, unit: true }),
+  [SPRITE_IDS.slimeChild]: Object.freeze({ sprite: unitSlimeChild, unit: true }),
+  [SPRITE_IDS.mushroom]: Object.freeze({ sprite: unitMushroom, unit: true }),
   [SPRITE_IDS.sword]: Object.freeze({ sprite: suitSword, minX: -39.5, maxX: 40.5, minY: -100.5, maxY: 99.5 }),
   [SPRITE_IDS.shield]: Object.freeze({ sprite: suitShield, minX: -80.5, maxX: 80.5, minY: -100.5, maxY: 100.5 }),
   [SPRITE_IDS.hammer]: Object.freeze({ sprite: suitHammer, minX: -60.5, maxX: 60.5, minY: -90.5, maxY: 90.5 }),
@@ -397,31 +389,11 @@ const INTENT_TABLE = Object.freeze({
 export const INTENT_CELL = Object.freeze({ w: 40, h: 40 });
 
 /**
- * ユニットの絵の倍率（画面の px ＝ エディタの px × この値）。大きさの種類によらず同じ。
+ * ユニットの絵の倍率（画面の px ＝ エディタの px × この値）。どの絵も同じ。
  * 一時的な大きさの変化（HP で縮む・呼吸・駆け寄り・へこみなど）はこの倍率の上にかける。
  * @type {number}
  */
 export const UNIT_SCALE = 0.5;
-
-/**
- * ユニットの絵の大きさの種類（`small`・`medium`・`large`・`castle`）→ キャンバスの大きさと基準点の下の余白（エディタの px）の凍結した表。
- * 絵を描くときの目安のキャンバス。基準点（足元）を横の中央に置き、下に footPad の余白を取る（キャンバスは x −canvasW/2〜canvasW/2・y −(canvasH − footPad)〜footPad）。ゲームは絵を置く位置・大きさに使わず、はみ出して描いた分もそのまま画面に出る。
- * コードでは、`bounds` のない（手で書いたつなぎの）スプライトの、枠に収める範囲と焼き付ける範囲の代わりにだけ使う。値は後で変えられる。
- * @type {Readonly<Record<string, Readonly<UnitSizeSpec>>>}
- */
-export const UNIT_SIZE_TABLE = Object.freeze({
-  small: Object.freeze({ canvasW: 100, canvasH: 100, footPad: 10 }),
-  medium: Object.freeze({ canvasW: 300, canvasH: 300, footPad: 20 }),
-  large: Object.freeze({ canvasW: 600, canvasH: 600, footPad: 30 }),
-  castle: Object.freeze({ canvasW: 400, canvasH: 700, footPad: 30 }),
-});
-
-/**
- * 絵の識別子 → 倍率の例外の凍結した表。今は空。
- * 例外は「種類の倍率（UNIT_SCALE）と違う大きさで描く絵」だけを書く。HP で縮む・呼吸などの一時的な大きさの変化は例外ではない（描く側がかける）。
- * @type {Readonly<Record<string, number>>}
- */
-export const UNIT_SCALE_EXCEPTIONS = Object.freeze({});
 
 /**
  * 陣営（描くときの向きを決める）。`own` は自軍の側（絵をそのまま描く）、`enemy` は敵の側（足元の縦の線を軸に左右反転して描く）。
@@ -464,7 +436,7 @@ function lookupSprite(id) {
  */
 function lookupRanged(id) {
   const e = lookupSprite(id);
-  if (e.unitSize !== undefined || !Number.isFinite(e.minX) || !Number.isFinite(e.maxX)
+  if (e.unit !== undefined || !Number.isFinite(e.minX) || !Number.isFinite(e.maxX)
     || !Number.isFinite(e.minY) || !Number.isFinite(e.maxY)) {
     throw new Error(`spriteView: ユニットの絵は範囲で描けません（drawUnit・drawUnitFit を使う）: ${id}`);
   }
@@ -546,38 +518,38 @@ export function drawSpriteStretched(ctx, id, x, y, w, h) {
 }
 
 /**
- * ユニットの絵かどうか（`unitSize` を持つか）を返す。識別子で分岐せず、表の列で決める。未知の識別子は Error。
+ * ユニットの絵かどうか（`unit` の印を持つか）を返す。識別子で分岐せず、表の列で決める。未知の識別子は Error。
  * @param {string} id SPRITE_IDS の値
  * @returns {boolean} ユニットの絵なら true
  * @throws {Error} 未知の識別子のとき
  */
 export function isUnitSprite(id) {
-  return lookupSprite(id).unitSize !== undefined;
+  return lookupSprite(id).unit === true;
 }
 
 /**
- * ユニットの絵の行を引く（`unitSize` を持つ行）。ユニットの絵でなければ Error。
+ * ユニットの絵の行を引く（`unit` の印を持つ行）。ユニットの絵でなければ Error。
  * @param {string} id SPRITE_IDS の値
  * @returns {Readonly<SpriteEntry>} 表の項目
  * @throws {Error} 未知の識別子、またはユニットの絵でないとき
  */
 function lookupUnit(id) {
   const e = lookupSprite(id);
-  if (e.unitSize === undefined || !Object.prototype.hasOwnProperty.call(UNIT_SIZE_TABLE, e.unitSize)) {
+  if (e.unit !== true) {
     throw new Error(`spriteView: ユニットの絵ではありません: ${id}`);
   }
   return e;
 }
 
 /**
- * ユニットの絵を描く倍率（画面の px ＝ エディタの px × 倍率）を返す。例外の表にあればその値、なければ UNIT_SCALE。
+ * ユニットの絵を描く倍率（画面の px ＝ エディタの px × 倍率）を返す。ユニットの絵かどうかを確かめたうえで、どの絵も UNIT_SCALE。
  * @param {string} id SPRITE_IDS の値（ユニットの絵）
  * @returns {number} 倍率
  * @throws {Error} 未知の識別子、またはユニットの絵でないとき
  */
 export function unitScaleOf(id) {
   lookupUnit(id);
-  return Object.prototype.hasOwnProperty.call(UNIT_SCALE_EXCEPTIONS, id) ? UNIT_SCALE_EXCEPTIONS[id] : UNIT_SCALE;
+  return UNIT_SCALE;
 }
 
 /**
@@ -607,18 +579,19 @@ export function sidePointX(baseX, side, dx) {
 }
 
 /**
- * ユニットの絵の範囲（足元が原点のエディタの座標）を返す。スプライトの bounds が4つの有限の数を持てばそれ、なければ種類のキャンバスの範囲。
- * @param {Readonly<SpriteEntry>} e ユニットの絵の項目（unitSize を持つ）
+ * ユニットの絵の範囲（足元が原点のエディタの座標）を返す。スプライトの bounds が4つの有限の数を持てばそれ、なければ識別子つきの Error。
+ * @param {string} id SPRITE_IDS の値（ユニットの絵。Error の識別子の表示に使う）
+ * @param {Readonly<SpriteEntry>} e ユニットの絵の項目（unit: true を持つ）
  * @returns {{minX: number, minY: number, maxX: number, maxY: number}} 範囲
+ * @throws {Error} bounds が4つの有限の数を持たないとき
  */
-function unitRange(e) {
+function unitRange(id, e) {
   const b = e.sprite.bounds;
   const ok = b !== null && typeof b === 'object'
     && Number.isFinite(b.minX) && Number.isFinite(b.minY)
     && Number.isFinite(b.maxX) && Number.isFinite(b.maxY);
-  if (ok) return { minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY };
-  const u = UNIT_SIZE_TABLE[e.unitSize];
-  return { minX: -u.canvasW / 2, minY: -(u.canvasH - u.footPad), maxX: u.canvasW / 2, maxY: u.footPad };
+  if (!ok) throw new Error(`spriteView: ユニットの絵が bounds を持ちません: ${id}`);
+  return { minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY };
 }
 
 /**
@@ -656,7 +629,7 @@ export function drawUnit(ctx, id, footX, footY, side) {
 export function unitFitPlacement(id, rect, side) {
   const e = lookupUnit(id);
   const sign = facingSign(side);
-  const r = unitRange(e);
+  const r = unitRange(id, e);
   const bw = r.maxX - r.minX;
   const bh = r.maxY - r.minY;
   const scale = Math.min(rect.w / bw, rect.h / bh);
@@ -667,7 +640,7 @@ export function unitFitPlacement(id, rect, side) {
 }
 
 /**
- * ユニットの絵を、絵の実際の範囲（bounds。なければ種類のキャンバスの範囲）で rect に収めて描く（戦闘の段以外の枠に収める入口）。
+ * ユニットの絵を、絵の実際の範囲（bounds。なければ Error）で rect に収めて描く（戦闘の段以外の枠に収める入口）。
  * 縦横比を保ち、横は中央・縦は下端そろえ。敵の側なら足元の縦の線を軸に左右反転する。
  * 左右反転して描くのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、ほかの描く所は陣営を渡すだけにする（`drawTroop` は陣営から `unitFacing` で向きを引き、足元へ移して傾き・伸び縮みをかけた後に反転する）。
  * @param {CanvasRenderingContext2D} ctx 描画先
@@ -698,7 +671,7 @@ export function drawUnitFit(ctx, id, rect, side) {
  * @throws {Error} 未知の識別子、またはユニットの絵でないとき
  */
 export function unitFitRect(id, centerX, bottomY, height) {
-  const r = unitRange(lookupUnit(id));
+  const r = unitRange(id, lookupUnit(id));
   const w = height * (r.maxX - r.minX) / (r.maxY - r.minY);
   return { x: centerX - w / 2, y: bottomY - height, w, h: height };
 }
@@ -847,7 +820,7 @@ function bakePartRange(id, cx, cy, size) {
 /**
  * 兵1体（体の絵）を drawTroopFigure(ctx, bodyId, 0, 0, size, 0, 1, 1) で描いたときの、
  * 焼き付ける範囲（線の太さを含む。足元が原点の論理 px）を求める。四方に BAKE_EDGE_PAD の余白を足す。
- * 体がユニットの絵なら、体の範囲は「ユニットの絵の範囲（bounds。なければ種類のキャンバスの範囲）× unitScaleOf」（足元が原点）。
+ * 体がユニットの絵なら、体の範囲は「ユニットの絵の範囲（bounds。なければ Error）× unitScaleOf」（足元が原点）。
  * ユニットの絵でない体（シールド・炎）は、描く位置・大きさは表の範囲のまま、スプライトの bounds は焼き付ける範囲にだけ使う。
  * @param {string} bodyId 体の絵の識別子（SPRITE_IDS の値）
  * @param {number} size 体の直径（長い方の辺）
@@ -856,7 +829,7 @@ function bakePartRange(id, cx, cy, size) {
 export function troopFigureBakeBounds(bodyId, size) {
   let r;
   if (isUnitSprite(bodyId)) {
-    const u = unitRange(lookupUnit(bodyId));
+    const u = unitRange(bodyId, lookupUnit(bodyId));
     const s = unitScaleOf(bodyId);
     r = { minX: u.minX * s, minY: u.minY * s, maxX: u.maxX * s, maxY: u.maxY * s };
   } else {
