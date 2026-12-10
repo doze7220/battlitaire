@@ -55,7 +55,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {{ x: number, y: number }} castleValue 城の HP の数字の左端・中心 y
  * @property {{ x: number, y: number }} enemyValue 敵の HP の数字の右端・中心 y
  * @property {{ x: number, y: number, maxW: number }} enemyName 敵の名前とレベルの左端・中心 y・最大の幅（敵の HP ゲージの下）
- * @property {Rect} siegeBar 攻城兵器の HP ゲージ（敵の名前の行の下の行。左端が根元。兵器があるときだけ描く）
+ * @property {Rect} siegeBar 攻城兵器の HP ゲージ（右上の敵の予告の下。`createBattleLayout` が `BattleLayout.intentBottom` から `SIEGE_GAUGE_GAP_Y` 下を渡す。左端が根元。兵器があるときだけ描く）
  * @property {{ x: number, y: number }} siegeText 攻城兵器の HP の文字の右端・中心 y（右詰め）
  * @property {{ x: number, y: number }} rage 「激昂」の文字の右端・中心 y（敵の HP ゲージの下）
  * @property {{ x: number, y: number }} phaseLabel 「PHASE」の中心
@@ -146,6 +146,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {Object<string, import('./enemyFigures.js').EnemyFigure>} enemyFigures 敵の種類の識別子 → 敵の絵の配置（凍結。絵を持たない敵は含まれない）
  * @property {TopGaugeLayout} topGauges 画面の最上部のゲージ（城と敵の HP・敵の名前とレベル・戦闘ごとの TURN の番号・金貨）の配置
  * @property {IntentPanelLayout} intentPanel 敵の予告の枠の置き場所と大きさ（右上で左上の人数の表示と左右対称・同じ高さ。敵の位置・絵の動きによらない）
+ * @property {number} intentBottom 右上の敵の予告の2段目の札の下の文字の板の下端の y（`intentPanel` の `top + rowStep + noteDy + noteH`。求めるのは `createBattleLayout` だけ）。予告の下に置く表示（攻城兵器の HP ゲージ・「魅了！」の文字）はこれより下に出す。
  * @property {TroopLayout} troops 兵の配置
  * @property {{ box: Rect, iconSize: number, items: Array<{ iconX: number, iconY: number, textX: number, textY: number }> }} troopCounter 人数の表示の配置（枠・アイコンの大きさ・攻撃・防御・修理の順の各項目のアイコン中心と文字の左端・中心 y）
  * @property {import('./defeatLayout.js').DefeatLayout} defeat 敵を倒したときの案内の配置（「〜を倒した！」・内訳の格子・合計・「タップで次へ」の位置。`defeatLayout.js` の `createDefeatLayout`）
@@ -238,8 +239,8 @@ const HP_VALUE_INSET = 8;
 const ENEMY_LABEL_Y = 44;
 /** 敵の名前の最大の幅。試遊で決め直す。 */
 const ENEMY_NAME_MAX_W = 220;
-/** 攻城兵器の HP ゲージの上端の y（敵の名前の行の下。試遊で決め直す）。 */
-const SIEGE_GAUGE_Y = 58;
+/** 右上の敵の予告の下端（`BattleLayout.intentBottom`）と攻城兵器の HP ゲージの上端の間（px）。数字（縁取り込み）はゲージの上端より約 5px 上まで出るので、それより大きくする。試遊で決め直す。 */
+const SIEGE_GAUGE_GAP_Y = 8;
 /** 攻城兵器の HP ゲージの高さ。 */
 const SIEGE_GAUGE_H = 10;
 /** 攻城兵器の HP の文字の欄の幅（敵の HP ゲージの幅から引いてゲージを短くする）。 */
@@ -416,11 +417,13 @@ export function columnCardYs(columnLayout, count) {
  * 敵の HP ゲージは右（左端が根元）で、長さは同じ。金貨のゲージは城の HP ゲージの真下に置き、
  * 右端（根元）は同じ位置のまま、左に「GOLD」のラベルの欄を取って狭める。ゲージは coinBlockCount 個の
  * ブロックに分け、根元から順に並べる。その下に赤い丸のバッジを根元から左へ並べる。
+ * 攻城兵器の HP ゲージは、渡された siegeTop に置く。
  * @param {number} width 画面の幅
  * @param {number} coinBlockCount 金貨のゲージのブロックの数（0 以下なら空）
+ * @param {number} siegeTop 攻城兵器の HP ゲージの上端の y（`createBattleLayout` が予告の下端から求めて渡す）
  * @returns {TopGaugeLayout} 最上部のゲージの配置
  */
-function createTopGaugeLayout(width, coinBlockCount) {
+function createTopGaugeLayout(width, coinBlockCount, siegeTop) {
   const barW = width / 2 - TOP_GAUGE_CENTER_W / 2 - SIDE_MARGIN;
   const castleBar = { x: SIDE_MARGIN, y: TOP_GAUGE_Y, w: barW, h: HP_GAUGE_H };
   const enemyBar = { x: width / 2 + TOP_GAUGE_CENTER_W / 2, y: TOP_GAUGE_Y, w: barW, h: HP_GAUGE_H };
@@ -459,8 +462,8 @@ function createTopGaugeLayout(width, coinBlockCount) {
     castleValue: { x: castleBar.x + HP_VALUE_INSET, y: castleBar.y + castleBar.h / 2 },
     enemyValue: { x: enemyBar.x + enemyBar.w - HP_VALUE_INSET, y: enemyBar.y + enemyBar.h / 2 },
     enemyName: { x: enemyBar.x, y: ENEMY_LABEL_Y, maxW: ENEMY_NAME_MAX_W },
-    siegeBar: { x: enemyBar.x, y: SIEGE_GAUGE_Y, w: enemyBar.w - SIEGE_TEXT_W, h: SIEGE_GAUGE_H },
-    siegeText: { x: enemyBar.x + enemyBar.w, y: SIEGE_GAUGE_Y + SIEGE_GAUGE_H / 2 },
+    siegeBar: { x: enemyBar.x, y: siegeTop, w: enemyBar.w - SIEGE_TEXT_W, h: SIEGE_GAUGE_H },
+    siegeText: { x: enemyBar.x + enemyBar.w, y: siegeTop + SIEGE_GAUGE_H / 2 },
     rage: { x: enemyBar.x + enemyBar.w, y: ENEMY_LABEL_Y },
     phaseLabel: { x: width / 2, y: PHASE_LABEL_Y },
     phaseValue: { x: width / 2, y: PHASE_VALUE_Y },
@@ -540,6 +543,8 @@ function createBattleLayout(width, coinBlockCount) {
     noteMaxW: intentCountdown.maxW,
     rowStep: BOX_H + intentCountdown.gapY + intentCountdown.plateH + intentLook.rowGapY,
   });
+  // 予告の2段目の札の下の文字の板の下端の y。今の敵の予告は2段まで。予告の下に置く表示はこの値を読み、この式をほかで書かない。
+  const intentBottom = intentPanel.top + intentPanel.rowStep + intentPanel.noteDy + intentPanel.noteH;
 
   const campTop = groundY - fieldH;
   const campH = fieldH;
@@ -793,9 +798,10 @@ function createBattleLayout(width, coinBlockCount) {
     castle,
     castleGuard,
     castleArcher,
-    topGauges: createTopGaugeLayout(width, coinBlockCount),
+    topGauges: createTopGaugeLayout(width, coinBlockCount, intentBottom + SIEGE_GAUGE_GAP_Y),
     enemyFigures,
     intentPanel,
+    intentBottom,
     troops,
     troopCounter,
     defeat: createDefeatLayout(area, SIDE_MARGIN),

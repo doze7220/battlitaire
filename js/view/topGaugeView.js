@@ -14,7 +14,7 @@ import { enemyLabelText, rageLabelText, siegeGaugeText } from './battleText.js';
  * @property {{ name: string, hp: number, maxHp: number }} enemy 敵の名前と HP（表示値）と最大 HP
  * @property {number} level 敵のレベル（ステージの番号。名前に「Lv」を付けて描く）
  * @property {{ enraged: boolean, percent: number }} rage 敵の激昂（ルール層の RageStatus と同じ形。enraged のとき percent は倍率の百分率の整数）
- * @property {{ hp: number, maxHp: number }|null} [siege] 攻城兵器の HP（表示値）と最大 HP（兵器がなければ null か省く。あるときだけ敵の名前の行の下にゲージと文字を描く。ゲージの空の部分は敵の HP ゲージと同じ色で左端が根元、文字は右詰め）
+ * @property {{ hp: number, maxHp: number }|null} [siege] 攻城兵器の HP（表示値）と最大 HP（兵器がなければ null か省く。あるときだけ右上の敵の予告の下にゲージと文字を描く。ゲージの空の部分は敵の HP ゲージと同じ色で左端が根元、文字は右詰め）
  * @property {number} coins 金貨の表示値
  * @property {{ per: number, maxBonus: number }} coinConversion 金貨の換算（満タン = per。1 ブロック＝金貨 1 枚）
  * @property {{ amount: number, alpha: number, rise: number }|null} [coinIncome] ターンの頭の金貨の「+N」の印（`amount` は足した量、`alpha` は濃さ、`rise` は浮いた高さ（px））。null か省くと描かない
