@@ -43,7 +43,7 @@ export function drawBeguileOrbs(ctx, battleLayout, typeId, look) {
 }
 
 /**
- * 敵の絵の上に「魅了！」の文字を描く。位置は敵の絵の矩形に対する比（`BATTLE_STAGE_LOOKS.beguile.textX`・`textY`）、字体・色・縁は同じ表の値。
+ * 敵の絵の上に「魅了！」の文字を描く。位置は敵の絵の矩形に対する比（`BATTLE_STAGE_LOOKS.beguile.textX`・`textY`）で、中心 y は予告の下端（`battleLayout.intentBottom`）から `intentGapY` より上に出さない（予告の枠・札の下の文字の板に重ならないため）。字体・色・縁は同じ表の値。
  * 倍率（`call.scale`）は文字の中心を基準に、濃さ（`call.alpha`）は透明度にかける。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置（`layout.battle`）
@@ -62,7 +62,10 @@ export function drawBeguileCall(ctx, battleLayout, typeId, call) {
   const text = beguileCallText();
   ctx.save();
   ctx.globalAlpha = call.alpha;
-  ctx.translate(rect.x + rect.w * look.textX, rect.y + rect.h * look.textY);
+  ctx.translate(
+    rect.x + rect.w * look.textX,
+    Math.max(rect.y + rect.h * look.textY, battleLayout.intentBottom + look.intentGapY),
+  );
   ctx.scale(call.scale, call.scale);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

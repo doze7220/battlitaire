@@ -23,7 +23,7 @@
  * @property {{ size: number, gap: number }} headLabel 首ごとの数字（首の先に出す「受け止め N」「城 -N」）。`size` は文字の大きさ（px）、`gap` は同じ時刻に出る首の数字を首の番号の順に上へずらす間（px。2行ぶんの高さ `(size + 行の間 2) × 2` 以上にする）
  * @property {{ size: number, gap: number }} heroPowerLabel 英雄の頭の上の強さの数字（初期値。試遊で決め直す）。`size` は文字の大きさ（px）、`gap` は頭の上と文字の下端の間（px）。色・縁取りは `js/view/heroStyle.js` の `HERO_POWER_LABEL`
  * @property {{ spotX: number, spotY: number, rowGap: number, orbGap: number, rowWidth: number, orbSize: number, glowWidth: number, glowColor: string, scatterPieces: number, scatterPieceBudget: number, scatterDistance: number }} charm 魅了の待つ弾（敵の後ろで待つ弾）。`spotX`・`spotY` は先頭の待つ場所の右向きの絵の体の枠に対する比（x は枠の左端から幅に対する比で、後ろ＝左。2個目以降は絵の前（右向きの絵で右）へずれる。敵の側で描くと左右が入れ替わる。y は上端から高さに対する比）、`rowGap` は待つ側のゲージごとに上へずらす間（px）、`orbGap` は同じゲージの弾どうしを前へずらす間（px。多いときは `rowWidth` に収まるまで詰める）、`rowWidth` は1ゲージの列の先頭からの最大の幅（px）、`orbSize` は待つ弾の直径（px）、`glowWidth` は光の縁の太さ（px）、`glowColor` は光の縁の色、`scatterPieces` は散る1個の弾が分かれる欠片の数（上限）、`scatterPieceBudget` は散る弾全体の欠片の総数の上限、`scatterDistance` は欠片が散る距離（px）
- * @property {{ textX: number, textY: number, font: string, color: string, strokeColor: string, strokeWidth: number }} beguile 魅了（小）の「魅了！」の文字。`textX`・`textY` は文字の中心の敵の絵の矩形に対する比（x は左端から幅に対する比、y は上端から高さに対する比）、`font` は字体、`color` は文字の色、`strokeColor`・`strokeWidth` は縁の色と太さ（px）。弾の大きさと光の縁は `charm` の値を使う
+ * @property {{ textX: number, textY: number, intentGapY: number, font: string, color: string, strokeColor: string, strokeWidth: number }} beguile 魅了（小）の「魅了！」の文字。`textX`・`textY` は文字の中心の敵の絵の矩形に対する比（x は左端から幅に対する比、y は上端から高さに対する比。ただし中心 y は予告の下端から `intentGapY` より上に出さない（`js/view/beguileView.js` の `drawBeguileCall`））、`intentGapY` は予告の下端（`BattleLayout.intentBottom`）から文字の中心までの最小の距離（px。文字の高さの半分と縁の太さの半分に、出る瞬間の倍率（`js/anim/battleAnimConfig.js` の `beguileCallPopScale`）をかけた値より大きくする（太字 44px・縁 6・倍率 1.4 で約 35）。字体・縁・その倍率を変えたら見直す）、`font` は字体、`color` は文字の色、`strokeColor`・`strokeWidth` は縁の色と太さ（px）。弾の大きさと光の縁は `charm` の値を使う
  */
 
 /**
@@ -91,6 +91,7 @@ export const BATTLE_STAGE_LOOKS = Object.freeze({
   beguile: Object.freeze({
     textX: 0.5,
     textY: 0.3,
+    intentGapY: 40,
     font: 'bold 44px sans-serif',
     color: '#ffd6f0',
     strokeColor: 'rgba(80, 20, 70, 0.9)',
