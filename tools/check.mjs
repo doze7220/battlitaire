@@ -65,8 +65,8 @@ export const RULES = defineRules({
       rule: '責務の持ち主',
       scope: ['js/**'],
       allowedIn: ['js/scenes/dateSeed.js'],
-      patterns: [/(?<![\w$.])Date(?![\w$])/g],
-      message: '端末の日付（Date）を読むのは js/scenes/dateSeed.js だけです',
+      patterns: [/(?<![\w$.])Date(?![\w$])/g, /(?<![\w$])Engine\s*\.\s*today(?![\w$])/g],
+      message: '端末の日付（Engine.today・Date）を読むのは js/scenes/dateSeed.js だけです',
     },
     {
       rule: '責務の持ち主',
