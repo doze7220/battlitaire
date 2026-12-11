@@ -1,13 +1,14 @@
 /**
- * 責務: DEBUG タブ（MenuTab）を作り、領域の部品を盤面のデバッグの口（BoardDebug）と FPS の表示につなぐ。
- * ステージの表示（ACT N / STAGE M）の下に ACT のボタンの段とステージのボタン・始まりの場面を出すボタン、その下に先の並びの一覧、強化の段・英雄の段（英雄の記録の口 heroStore.js につなぐ。その回の英雄は変えない）・FPS の下に焼き付けで描くかのチェックボックス（troopBakes.js の設定）とルールの値の並びを足す。ルール層は import しない。
+ * 責務: DEBUG タブ（MenuTab）を作る。一番上にカテゴリの切り替えの行（debugCategory.js の選んでいるカテゴリを前後へ移す）、その下にカテゴリごとの領域を重ねて今のカテゴリだけを出す。
+ * 部品を盤面のデバッグの口（BoardDebug）・英雄の記録の口（heroStore.js）・FPS の表示・焼き付けの設定（troopBakes.js）につなぐ。ルール層は import しない。
  */
 import { Engine } from 'oz';
-import { addRuleSliders } from './debugRuleSliders.js';
+import { DEBUG_CATEGORIES, debugCategoryIndex, isDebugCategory, stepDebugCategory } from './debugCategory.js';
+import { addRuleCategory } from './debugRuleSliders.js';
 import { recordedHeroRows, recordedHeroRaises, setRecordedHeroUnlocked, setRecordedHeroLevel, unlockAllRecordedHeroes } from './heroStore.js';
 import { createDebugLayout, DEBUG_FPS_POSITION } from '../view/debugLayout.js';
 import { heroLevelText } from '../view/heroText.js';
-import { DEBUG_TEXT, debugHeroRowText, jokerDeckText, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText } from '../view/debugText.js';
+import { DEBUG_TEXT, debugCategoryText, debugHeroRowText, jokerDeckText, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText } from '../view/debugText.js';
 import { upgradeTextOf } from '../view/upgradeText.js';
 import { troopBakesEnabled, setTroopBakesEnabled } from '../view/troopBakes.js';
 
@@ -93,42 +94,40 @@ function addHpControls(area, { value, buttons, label, target, setHp }) {
 }
 
 /**
- * DEBUG タブの中身を足す。FPS の下に「焼き付けで描く」のチェックボックス（troopBakes.js の設定につなぐ）、
- * 最後にルールの値の並び（debugRuleSliders.js）を足す。
- * ステージの表示は `debugStageText(debug.stagePlace())`、ACT のボタンの段は「ACT −1」「ACT +1」「ボスへ」で、ステージのボタンは今の ACT の中で動く。「始まりの場面を出す」は `debug.replayLineup()` の後に窓を閉じる。
- * 兵の数の見出しは、兵が動いている間は変えられないと知らせる文字になる。先の並びの一覧の1行は `lineupRowText(debug.stageLineupRow(i))` の文字で、描くたびに読むだけ。
- * ジョーカーの段（見出しと、山札の並びの順にスートごとの「〜へ」ボタン。押すと `debug.putJokerOnDeck(d)`）は強化の段の下・FPS のチェックボックスの上に足す。
- * 英雄の段（見出し・「全部解放」・英雄ごとの状態の行と「解放する／未解放にする」「Lv −」「Lv ＋」）はジョーカーの段の下・FPS のチェックボックスの上に足す。
- * 変えるのは英雄の記録だけ（次のプレイから効く。その回の英雄 `game.hero` は変えない。デバッグなので保存しない）。初めの英雄は未解放にできない（押せない）。
- * 敵の選択肢の列は、敵の数に応じた段ごとに足す。強化の「{名前} を取る（今 N 回）」は強化の一覧から組み立てる（種類を足しても書き足さない）。
- * `Engine.fpsVisible`・`Engine.fpsPosition` への代入は FPS のチェックボックスの `write` の中だけ（ほかに `js/main.js` が起動の直後に `fpsVisible` を消す）。
- * @param {object} debug 盤面のデバッグの口（BoardDebug）
+ * カテゴリの切り替えの行（「←」ボタン・カテゴリ名の表示・「→」ボタン）をタブに直接足す（スクロールしない）。
+ * 選んでいるカテゴリを変えるのは「←」「→」の `onPress` の中（`stepDebugCategory`）だけ。カテゴリ名の表示の `label` は読むだけ。
  * @param {object} tab addTabs が返したタブのオブジェクト
- * @param {() => void} close メニューの窓を閉じる関数（「3択を出す」が成り立ったとき・「始まりの場面を出す」を押したときに呼ぶ）
+ * @param {import('../view/debugLayout.js').DebugLayout['switcher']} switcher 切り替えの行の矩形
  * @returns {void}
  */
-function buildDebugTab(debug, tab, close) {
-  const heroIds = recordedHeroRows().map((row) => row.id);
-  const layout = createDebugLayout(debug.enemyChoices().length, debug.upgradeIds().length, debug.deckSuits().length, heroIds.length);
-  const area = tab.addScroll(layout.area);
-
-  area.addValue({
-    ...layout.troopNote,
-    label: () => (debug.troopsLocked() ? DEBUG_TEXT.troopsLocked : DEBUG_TEXT.troopsHeading),
+function addCategorySwitcher(tab, switcher) {
+  tab.addButton({
+    ...switcher.prev,
+    label: DEBUG_TEXT.categoryPrev,
+    onPress: () => stepDebugCategory(-1),
+  });
+  tab.addValue({
+    ...switcher.name,
+    label: () => debugCategoryText(DEBUG_CATEGORIES[debugCategoryIndex()], debugCategoryIndex(), DEBUG_CATEGORIES.length),
     read: () => '',
   });
-  for (const kind of TROOP_KINDS) {
-    area.addSlider({
-      ...layout.troopSliders[kind],
-      label: DEBUG_TEXT.troops[kind],
-      min: TROOP_SLIDER.min,
-      max: TROOP_SLIDER.max,
-      step: TROOP_SLIDER.step,
-      read: () => debug.troopCount(kind),
-      write: (v) => debug.setTroops(kind, v),
-    });
-  }
+  tab.addButton({
+    ...switcher.next,
+    label: DEBUG_TEXT.categoryNext,
+    onPress: () => stepDebugCategory(1),
+  });
+}
 
+/**
+ * 「進行」カテゴリの部品（ステージの表示・ACT とステージのボタン・始まりの場面を出すボタン・先の並びの一覧）を足す。
+ * 「始まりの場面を出す」は `debug.replayLineup()` の後に窓を閉じる。先の並びの一覧の1行は `lineupRowText(debug.stageLineupRow(i))` の文字で、描くたびに読むだけ。
+ * @param {object} area このカテゴリのスクロールする領域のオブジェクト
+ * @param {object} debug 盤面のデバッグの口（BoardDebug）
+ * @param {import('../view/debugLayout.js').DebugLayout['progress']} layout 進行の配置
+ * @param {() => void} close メニューの窓を閉じる関数
+ * @returns {void}
+ */
+function addProgressItems(area, debug, layout, close) {
   area.addValue({
     ...layout.stageLabel,
     label: DEBUG_TEXT.stage,
@@ -168,7 +167,17 @@ function buildDebugTab(debug, tab, close) {
   layout.lineupRows.forEach((r, i) => {
     area.addValue({ ...r, label: () => lineupRowText(debug.stageLineupRow(i)), read: () => '' });
   });
+}
 
+/**
+ * 「敵」カテゴリの部品（敵の選択肢の列・次の行動・戦闘のターン・敵の HP・子と親・子・亡者・溜め・兵器のボタン）を足す。
+ * 敵の選択肢の列は、敵の数に応じた段ごとに足す。
+ * @param {object} area このカテゴリのスクロールする領域のオブジェクト
+ * @param {object} debug 盤面のデバッグの口（BoardDebug）
+ * @param {import('../view/debugLayout.js').DebugLayout['enemy']} layout 敵の配置
+ * @returns {void}
+ */
+function addEnemyItems(area, debug, layout) {
   area.addValue({ ...layout.enemyLabel, label: DEBUG_TEXT.enemy, read: () => '' });
   const enemies = debug.enemyChoices();
   for (const row of layout.enemyRows) {
@@ -205,13 +214,6 @@ function buildDebugTab(debug, tab, close) {
     write: (v) => debug.setBattleTurn(v),
   });
 
-  addHpControls(area, {
-    value: layout.castleHp,
-    buttons: layout.castleButtons,
-    label: DEBUG_TEXT.castleHp,
-    target: () => debug.castle(),
-    setHp: (hp) => debug.setCastleHp(hp),
-  });
   addHpControls(area, {
     value: layout.enemyHp,
     buttons: layout.enemyButtons,
@@ -266,7 +268,62 @@ function buildDebugTab(debug, tab, close) {
     label: DEBUG_TEXT.siegeHpOne,
     onPress: () => debug.setEnemySiegeHpToOne(),
   });
+}
 
+/**
+ * 「自軍」カテゴリの部品（兵の数の見出しと3本のスライダー・城の HP・ジョーカーの段）を足す。
+ * 兵の数の見出しは、兵が動いている間は変えられないと知らせる文字になる。ジョーカーの段は、山札の並びの順にスートごとの「〜へ」ボタン（押すと `debug.putJokerOnDeck(d)`）。
+ * @param {object} area このカテゴリのスクロールする領域のオブジェクト
+ * @param {object} debug 盤面のデバッグの口（BoardDebug）
+ * @param {import('../view/debugLayout.js').DebugLayout['own']} layout 自軍の配置
+ * @returns {void}
+ */
+function addOwnItems(area, debug, layout) {
+  area.addValue({
+    ...layout.troopNote,
+    label: () => (debug.troopsLocked() ? DEBUG_TEXT.troopsLocked : DEBUG_TEXT.troopsHeading),
+    read: () => '',
+  });
+  for (const kind of TROOP_KINDS) {
+    area.addSlider({
+      ...layout.troopSliders[kind],
+      label: DEBUG_TEXT.troops[kind],
+      min: TROOP_SLIDER.min,
+      max: TROOP_SLIDER.max,
+      step: TROOP_SLIDER.step,
+      read: () => debug.troopCount(kind),
+      write: (v) => debug.setTroops(kind, v),
+    });
+  }
+
+  addHpControls(area, {
+    value: layout.castleHp,
+    buttons: layout.castleButtons,
+    label: DEBUG_TEXT.castleHp,
+    target: () => debug.castle(),
+    setHp: (hp) => debug.setCastleHp(hp),
+  });
+
+  area.addValue({ ...layout.jokerLabel, label: DEBUG_TEXT.joker, read: () => '' });
+  debug.deckSuits().forEach((suit, d) => {
+    area.addButton({
+      ...layout.jokerButtons[d],
+      label: jokerDeckText(suit),
+      onPress: () => debug.putJokerOnDeck(d),
+    });
+  });
+}
+
+/**
+ * 「強化」カテゴリの部品（見出し・3択を出す・強化をすべて外す・ACT バフを出す・強化ごとの「取る」）を足す。
+ * 強化の「{名前} を取る（今 N 回）」は強化の一覧から組み立てる（種類を足しても書き足さない）。「3択を出す」「ACT バフを出す」は成り立ったときに窓を閉じる。
+ * @param {object} area このカテゴリのスクロールする領域のオブジェクト
+ * @param {object} debug 盤面のデバッグの口（BoardDebug）
+ * @param {import('../view/debugLayout.js').DebugLayout['upgrades']} layout 強化の配置
+ * @param {() => void} close メニューの窓を閉じる関数
+ * @returns {void}
+ */
+function addUpgradeItems(area, debug, layout, close) {
   area.addValue({ ...layout.upgradeLabel, label: DEBUG_TEXT.upgrades, read: () => '' });
   area.addButton({
     ...layout.upgradeButtons.offer,
@@ -294,16 +351,17 @@ function buildDebugTab(debug, tab, close) {
       onPress: () => debug.addUpgrade(id),
     });
   });
+}
 
-  area.addValue({ ...layout.jokerLabel, label: DEBUG_TEXT.joker, read: () => '' });
-  debug.deckSuits().forEach((suit, d) => {
-    area.addButton({
-      ...layout.jokerButtons[d],
-      label: jokerDeckText(suit),
-      onPress: () => debug.putJokerOnDeck(d),
-    });
-  });
-
+/**
+ * 「英雄」カテゴリの部品（見出し・「全部解放」・英雄ごとの状態の行と「解放する／未解放にする」「Lv −」「Lv ＋」）を足す。
+ * 変えるのは英雄の記録（heroStore.js）だけ（次のプレイから効く。その回の英雄 `game.hero` は変えない。デバッグなので保存しない）。初めの英雄は未解放にできない（押せない）。
+ * @param {object} area このカテゴリのスクロールする領域のオブジェクト
+ * @param {import('../view/debugLayout.js').DebugLayout['heroes']} layout 英雄の配置
+ * @param {string[]} heroIds 英雄の識別子の並び（`layout.heroRows` と同じ順）
+ * @returns {void}
+ */
+function addHeroItems(area, layout, heroIds) {
   area.addValue({ ...layout.heroLabel, label: DEBUG_TEXT.heroes, read: () => '' });
   area.addButton({
     ...layout.heroUnlockAll,
@@ -341,7 +399,17 @@ function buildDebugTab(debug, tab, close) {
       onPress: () => setRecordedHeroLevel(id, rowOf().level + 1),
     });
   });
+}
 
+/**
+ * 「表示」カテゴリの部品（FPS のチェックボックスと値・焼き付けで描くかのチェックボックス）を足す。
+ * `Engine.fpsVisible`・`Engine.fpsPosition` への代入は FPS のチェックボックスの `write` の中だけ（ほかに `js/main.js` が起動の直後に `fpsVisible` を消す）。
+ * 焼き付けのチェックボックスは troopBakes.js の設定につなぐ。
+ * @param {object} area このカテゴリのスクロールする領域のオブジェクト
+ * @param {import('../view/debugLayout.js').DebugLayout['display']} layout 表示の配置
+ * @returns {void}
+ */
+function addDisplayItems(area, layout) {
   area.addCheckbox({
     ...layout.fpsCheckbox,
     label: DEBUG_TEXT.fpsVisible,
@@ -364,12 +432,37 @@ function buildDebugTab(debug, tab, close) {
     read: () => troopBakesEnabled(),
     write: (on) => setTroopBakesEnabled(on),
   });
-
-  addRuleSliders(area, debug, layout.ruleTop);
 }
 
 /**
- * DEBUG タブを作る。
+ * DEBUG タブの中身を足す。一番上にカテゴリの切り替えの行を足し、その下にカテゴリごとのスクロールする領域を同じ矩形に重ねて足す
+ * （進行・敵・自軍・強化・英雄・表示は領域1つずつ。ルールは debugRuleSliders.js が敵の組ごとの領域を足す）。
+ * 各領域の `visible` は `isDebugCategory(id)` を読むだけで、選んでいるカテゴリを変えるのは「←」「→」の `onPress` の中だけ。
+ * 窓やタブは作り直さない。部品の中身は盤面のデバッグの口・英雄の記録の口・FPS の表示・焼き付けの設定につなぐ。
+ * @param {object} debug 盤面のデバッグの口（BoardDebug）
+ * @param {object} tab addTabs が返したタブのオブジェクト
+ * @param {() => void} close メニューの窓を閉じる関数（「3択を出す」が成り立ったとき・「始まりの場面を出す」を押したときに呼ぶ）
+ * @returns {void}
+ */
+function buildDebugTab(debug, tab, close) {
+  const heroIds = recordedHeroRows().map((row) => row.id);
+  const layout = createDebugLayout(debug.enemyChoices().length, debug.upgradeIds().length, debug.deckSuits().length, heroIds.length);
+
+  addCategorySwitcher(tab, layout.switcher);
+  const categoryArea = (id) => tab.addScroll({ ...layout.area, visible: () => isDebugCategory(id) });
+
+  addProgressItems(categoryArea('progress'), debug, layout.progress, close);
+  addEnemyItems(categoryArea('enemy'), debug, layout.enemy);
+  addOwnItems(categoryArea('own'), debug, layout.own);
+  addUpgradeItems(categoryArea('upgrades'), debug, layout.upgrades, close);
+  addHeroItems(categoryArea('heroes'), layout.heroes, heroIds);
+  addRuleCategory(tab, debug, layout.area, () => isDebugCategory('rules'));
+  addDisplayItems(categoryArea('display'), layout.display);
+}
+
+/**
+ * DEBUG タブを作る。タブの一番上にカテゴリの切り替えの行、その下に選んでいるカテゴリの領域だけが出る
+ * （選んでいるカテゴリは debugCategory.js が持つ。変えるのは「←」「→」の `onPress` の中だけ）。
  * @param {import('./boardDebug.js').BoardDebug} debug 盤面のデバッグの口
  * @returns {import('./MenuScene.js').MenuTab} 「DEBUG」タブ（名前と build）
  */

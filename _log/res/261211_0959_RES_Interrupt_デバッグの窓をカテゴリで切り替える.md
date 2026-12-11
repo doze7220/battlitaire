@@ -138,7 +138,7 @@
         *   先頭の責務定義を「ルールのカテゴリ（敵の組ごとに重ねた領域。元に戻すボタン・城・★の抽選・激昂の組と、その敵の組）を DEBUG タブに足し、盤面のデバッグの口につなぐ。スライダーの範囲の表を持つ」の趣旨に書き直す（3行以内。ルール層は import しない）。
         *   このタスクの後も、タスク5 が終わるまで `debugTab.js` は古い口を呼んでいる。
 
-*   [ ] タスク5: DEBUG タブに切り替えの行とカテゴリごとの領域を組む
+*   [x] タスク5: DEBUG タブに切り替えの行とカテゴリごとの領域を組む
     *   **監査** : あり（タブの組み立ての作り替え、状態の読み書きの場所）
     *   **対象ファイル** :
         *   `./js/scenes/debugTab.js` : 更新
@@ -189,7 +189,7 @@
 
 ### タスク5: DEBUG タブに切り替えの行とカテゴリごとの領域を組む
 *   **作業内容** :
-    *   （未記入）
+    *   `js/scenes/debugTab.js` を更新。import を `debugCategory.js`・`addRuleCategory`・`debugCategoryText` に替え、切り替えの行を足す `addCategorySwitcher`（←・カテゴリ名・→。カテゴリを変えるのは `onPress` の中だけ）と、カテゴリごとの部品を足す `addProgressItems`（close を受ける）・`addEnemyItems`・`addOwnItems`・`addUpgradeItems`（close を受ける）・`addHeroItems`（heroIds を受ける）・`addDisplayItems` に分け、`buildDebugTab` はカテゴリごとに `tab.addScroll({ ...layout.area, visible: () => isDebugCategory(id) })` を足してこれらを呼び、ルールは `addRuleCategory` を呼ぶ形に作り替えた。部品の中身・範囲の定数は変えず、矩形だけ `layout.<カテゴリ>.<項目>` に替えた。先頭の責務定義と `buildDebugTab`・`createDebugTab` の JSDoc を書き直した。構文チェックと `node tools/check.mjs`（OK）は通した。
 
 ### タスク6: JSDoc の記載漏れの確認と検証
 *   **作業内容** :
