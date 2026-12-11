@@ -86,7 +86,7 @@ export class BoardDebug {
   }
 
   /**
-   * ルールの値の組の並び（城・★の抽選・敵の種類ごと）。
+   * ルールの値の組の並び（城・★の抽選・激昂・敵の種類ごと）。
    * 敵の組の `group` は、その敵の種類の識別子（`enemyTypeId()`・`enemyChoices()` の `typeId` と同じ値）。
    * @returns {{ group: string, enemyName: string|null, itemIds: string[] }[]} 組の識別子・敵の名前（敵でない組（城・★の抽選・激昂）は null）・項目の識別子
    */

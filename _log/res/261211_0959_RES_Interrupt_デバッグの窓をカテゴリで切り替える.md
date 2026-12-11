@@ -75,7 +75,7 @@
 *   `PROJECT_CONSTITUTION.md` 3章: `js/view/` に状態を持たせない。`draw` の中（`visible`・`label`・`read`・`format`）で状態を変えない。`window` にプロパティを足さない。エンジンは `oz/ENGINE_API.md`・`oz/ENGINE_API_UI.md` のとおりにだけ使う。
 
 ### 開発資料（`PROJECT_ARCHITECTURE.md`）の更新予定
-*   特になし。フォルダ・import の向きは変わらない（新しい `js/scenes/debugCategory.js` は `js/scenes/` の中で、何も import しないか `js/scenes/` の中だけ）。選んでいるカテゴリは DEBUG タブ（`debugTab.js`）だけが使う値で、1か所に置かないと壊れる層をまたぐ概念ではないため、2章には足さない（持ち主はファイルの先頭の責務定義に書く）。このため、開発資料へ反映する最終タスクは置かない。
+*   特になし。フォルダ・import の向きは変わらない（新しい `js/scenes/debugCategory.js` は `js/scenes/` の中で、何も import しないか `js/scenes/` の中だけ）。選んでいるカテゴリは DEBUG タブ（`debugTab.js`）だけが使う値で、1か所に置かないと壊れる層をまたぐ概念ではないため、2章には足さない（持ち主はファイルの先頭の責務定義に書く）。このため、開発資料へ反映する最終タスクは置かない。タスク6 の確認でも影響なし。
 
 ## 3. タスクリスト
 *   [x] タスク1: カテゴリの名前と切り替えの行の文字を足す
@@ -199,9 +199,7 @@
 ### タスク7: 作業レポートを完成させる
 *   **作業内容** :
     *   「4. 詳細作業内容」のタスク1〜7 の欄を記入し、「5. 懸念事項・要確認ポイント」にタスク3〜6 で気づいた点（関係範囲外で読んだ物、部品の数、ルールのカテゴリのスクロール位置、新しいゲームでのカテゴリ、ホイール、自軍の高さ、発注者に見てほしい所）が揃っていることを確認した。追加の懸念はなし。コードは変えていない。
-
-## 開発資料の更新予定
-*   タスク6 の確認では、開発資料への影響なし。ただし `js/scenes/debugCategory.js`（新規。DEBUG タブの選択中カテゴリの持ち主）を開発資料のファイル一覧・責務の持ち主に載せるなら、そのとき追記する（資料本体は直していない）。
+    *   通しの監査の指摘の修正（コメントと RES だけ）: 4章末尾の重複見出し「開発資料の更新予定」を削除し、2章の欄に「タスク6 の確認でも影響なし。」を足した。`boardDebug.js` の `ruleGroups()` の JSDoc 1行目に「激昂」を足した。`debugTab.js` のコメントの名前を `progress.stageButtons`・`progress.actButtons`・`own.troopSliders` に直した。
 
 ## 5. 懸念事項・要確認ポイント
 *   **【関係する範囲】の外で読んだもの**: 敵の組の識別子と敵の種類の識別子が同じかを確かめるため、ルール層の `js/rules/debugRules.js` の `ruleGroups`・`isEnemyGroup`（`config.enemies` の鍵で敵の組を見分ける）、`js/rules/debugControls.js` の `enemyChoices`、`js/rules/Game.js` の `spawnEnemy` 周辺（grep で数行）を読んだ。また、組ごとの項目の数を知るため、`node` で `ruleGroups(structuredClone(RULES))` と `enemyChoices` を一時のスクリプト（作業用フォルダ。リポジトリの外）で出した。結果: 敵でない組は 城 1・★の抽選 4・激昂 2、敵の組は 19 種類すべてにあり 3〜14 本、組の識別子は `enemyChoices` の `typeId` と同じ。`js/view/menuLook.js` の `drawValue`（左に項目名・右に値）も、カテゴリ名の表示の形を決めるために読んだ。ルール層は変えない。

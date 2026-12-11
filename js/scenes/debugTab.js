@@ -37,13 +37,13 @@ export const TURN_SLIDER = Object.freeze({ min: 1, max: 40, step: 1 });
 export const HP_LOW = 1;
 
 /**
- * ステージを移るボタンの移る数（`createDebugLayout` の `stageButtons` の順。今の ACT の中で動く）。DEBUG タブのボタンで、ルールの値ではない。
+ * ステージを移るボタンの移る数（`createDebugLayout` の `progress.stageButtons` の順。今の ACT の中で動く）。DEBUG タブのボタンで、ルールの値ではない。
  * @type {readonly number[]}
  */
 const STAGE_STEPS = Object.freeze([-5, -1, 1, 5]);
 
 /**
- * ACT を移るボタンの移る数（`createDebugLayout` の `actButtons` の先頭から順。その次の1つは「ボスへ」）。DEBUG タブのボタンで、ルールの値ではない。
+ * ACT を移るボタンの移る数（`createDebugLayout` の `progress.actButtons` の先頭から順。その次の1つは「ボスへ」）。DEBUG タブのボタンで、ルールの値ではない。
  * @type {readonly number[]}
  */
 const ACT_STEPS = Object.freeze([-1, 1]);
@@ -60,7 +60,7 @@ const MINION_STEP = 5;
  */
 const STOCK_STEP = 5;
 
-/** 兵のスライダーを足す種類の並び（`createDebugLayout` の `troopSliders` の項目の順）。 */
+/** 兵のスライダーを足す種類の並び（`createDebugLayout` の `own.troopSliders` の項目の順）。 */
 const TROOP_KINDS = Object.freeze(['attack', 'defense', 'heal']);
 
 /**
