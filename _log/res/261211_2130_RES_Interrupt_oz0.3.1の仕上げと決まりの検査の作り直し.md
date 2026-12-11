@@ -183,7 +183,7 @@
 *   各タスクの実行時に影響が判明した場合は、この欄へ追記する（資料本体への反映はタスク7で行う）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: `tools/check.mjs` を `oz/tools/` を呼ぶ表だけのファイルに作り直す（要件4）
+*   [x] タスク1: `tools/check.mjs` を `oz/tools/` を呼ぶ表だけのファイルに作り直す（要件4）
     *   **監査** : あり（今の決まりが新しい表に漏れなく移っているかを見る。検査の仕組みの置き換え）
     *   **対象ファイル** :
         *   `./tools/check.mjs` : 更新（中身をすべて書き直す）
@@ -273,7 +273,9 @@
 
 ### タスク1: `tools/check.mjs` を `oz/tools/` を呼ぶ表だけのファイルに作り直す（要件4）
 *   **作業内容** :
-    *   （未記入）
+    *   `oz/README.md` 7章、`oz/tools/checkGame.mjs` の `defineRules`・`runGameCheckIfDirect` を読んだ上で、`tools/check.mjs` を全面的に書き直した。import は `defineRules`・`runGameCheckIfDirect` の1行だけ。責務定義（3行）、続けて普通のコメント（表と開発資料・書き足す手順・表で書けない決まり）、JSDoc 付きの `export const RULES = defineRules({…})`（要件4の順どおり）、最後に `runGameCheckIfDirect(import.meta.url, RULES);`。今の自前の処理と `EXCEPTIONS` は残していない。
+    *   `node --input-type=module --check < tools/check.mjs`: 通った。
+    *   `node tools/check.mjs`: 終了コード 1。出力は要件4の「作り直した直後の出力」と同じ 15 行（anim 6 件のドキュメントコメント・rules 7 件の責務定義・`js/scenes/dateSeed.js:20` の時間の取得・`js/view/cardView.js:54` のドキュメントコメント）。上に無い違反は無かった。
 
 ### タスク2: 責務定義の書き方を直す（要件5。7 ファイル。コメントだけ）
 *   **作業内容** :
