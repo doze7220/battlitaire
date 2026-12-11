@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブの文字を凍結した定数で持ち、ステージの表示・ACT とステージを移るボタン・始まりの場面を出すボタン・次の行動の選択肢・HP・FPS・
+ * 責務: DEBUG タブの文字を凍結した定数で持ち、カテゴリの名前・ステージの表示・ACT とステージを移るボタン・始まりの場面を出すボタン・次の行動の選択肢・HP・FPS・
  * 強化のボタン・ジョーカーのボタン・英雄の段の行・子・亡者のボタン・溜めのボタン・兵器のボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
  */
 
@@ -15,7 +15,8 @@
  *   upgrades: string, upgradeOffer: string, actBuffOffer: string, upgradeClear: string, joker: string,
  *   heroes: string, heroUnlockAll: string, heroLock: string, heroUnlock: string, heroLevelDown: string, heroLevelUp: string,
  *   fpsVisible: string, fps: string, bakedDrawing: string,
- *   rulesReset: string, lineup: string, lineupCurrent: string, lineupOther: string, lineupBoss: string
+ *   rulesReset: string, lineup: string, lineupCurrent: string, lineupOther: string, lineupBoss: string,
+ *   categoryPrev: string, categoryNext: string
  * }>}
  */
 export const DEBUG_TEXT = Object.freeze({
@@ -62,7 +63,34 @@ export const DEBUG_TEXT = Object.freeze({
   lineupCurrent: '▶',
   lineupOther: '　',
   lineupBoss: 'BOSS',
+  categoryPrev: '←',
+  categoryNext: '→',
 });
+
+/**
+ * カテゴリの識別子から名前を引く表（凍結）。識別子は js/scenes/debugCategory.js の DEBUG_CATEGORIES と同じ。
+ * @type {Readonly<Record<string, string>>}
+ */
+export const DEBUG_CATEGORY_TEXT = Object.freeze({
+  progress: '進行',
+  enemy: '敵',
+  own: '自軍',
+  upgrades: '強化',
+  heroes: '英雄',
+  rules: 'ルール',
+  display: '表示',
+});
+
+/**
+ * 切り替えの行に出すカテゴリ名の文字にする。
+ * @param {string} id カテゴリの識別子
+ * @param {number} index 今のカテゴリの番号（0 始まり）
+ * @param {number} count カテゴリの数
+ * @returns {string} 例「進行 1/7」。表にない識別子は識別子そのもの
+ */
+export function debugCategoryText(id, index, count) {
+  return `${DEBUG_CATEGORY_TEXT[id] ?? id} ${index + 1}/${count}`;
+}
 
 /**
  * 先の並びの一覧の1行を文字にする。今のステージの行は先頭に印「▶」を付ける。ほかの行の先頭は全角の空白。
