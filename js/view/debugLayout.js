@@ -1,6 +1,6 @@
 /**
- * 責務: DEBUG タブのスクロールする領域と中の部品（焼き付けのチェックボックスを含む）の位置・大きさ、FPS の表示の隅を
- * 値で持ち、敵・強化・山札・英雄の数から配置を、ルールの値の並びの矩形を項目の数から求める。座標は論理座標。import は menuLayout.js の MENU_LAYOUT だけ。
+ * 責務: DEBUG タブの切り替えの行・カテゴリごとの領域（全カテゴリで同じ矩形）と中の部品の位置・大きさ、FPS の表示の隅を値で持ち、
+ * 敵・強化・山札・英雄の数からカテゴリごとの配置を、ルールの値の並びの矩形を項目の数から求める。座標は論理座標。import は menuLayout.js の MENU_LAYOUT だけ。
  */
 import { MENU_LAYOUT } from './menuLayout.js';
 
@@ -21,8 +21,34 @@ const CHECK_H = 88;
 /** 横に並べるボタンの間。試遊で決め直す値。 @type {number} */
 const BUTTON_GAP = 16;
 
-/** 領域（クレジットの領域と同じ、タブの列の下から内側の下の余白まで）。 */
-const AREA = Object.freeze({ ...MENU_LAYOUT.creditArea });
+/** カテゴリの切り替えの行の高さ。試遊で決め直す値。 @type {number} */
+const SWITCH_H = BUTTON_H;
+/** 切り替えの行の「←」「→」の幅。試遊で決め直す値。 @type {number} */
+const ARROW_W = 88;
+
+/** 切り替えの行の矩形（窓の内側の原点。クレジットの領域の上端。スクロールしないので全幅）。 */
+const SWITCHER = Object.freeze({
+  prev: Object.freeze({ x: MENU_LAYOUT.creditArea.x, y: MENU_LAYOUT.creditArea.y, width: ARROW_W, height: SWITCH_H }),
+  name: Object.freeze({
+    x: MENU_LAYOUT.creditArea.x + ARROW_W + BUTTON_GAP,
+    y: MENU_LAYOUT.creditArea.y,
+    width: MENU_LAYOUT.creditArea.width - (ARROW_W + BUTTON_GAP) * 2,
+    height: SWITCH_H,
+  }),
+  next: Object.freeze({
+    x: MENU_LAYOUT.creditArea.x + MENU_LAYOUT.creditArea.width - ARROW_W,
+    y: MENU_LAYOUT.creditArea.y,
+    width: ARROW_W,
+    height: SWITCH_H,
+  }),
+});
+/** カテゴリの領域（切り替えの行の下から内側の下の余白まで。全カテゴリで同じ矩形）。 */
+const AREA = Object.freeze({
+  x: MENU_LAYOUT.creditArea.x,
+  y: MENU_LAYOUT.creditArea.y + SWITCH_H + GAP,
+  width: MENU_LAYOUT.creditArea.width,
+  height: MENU_LAYOUT.creditArea.height - SWITCH_H - GAP,
+});
 /** 領域の中の部品の幅（位置の表示の帯を空ける）。 @type {number} */
 const ROW_W = AREA.width - SCROLL_BAND;
 /** 横に2つ並べるボタンの1つの幅。 @type {number} */
@@ -48,83 +74,60 @@ function rect(y, height, x = 0, width = ROW_W) {
   return Object.freeze({ x, y, width, height });
 }
 
-/** 兵の数の見出しの y。 */
-const TROOP_NOTE_Y = 0;
-/** 攻撃の兵のスライダーの y。 */
-const ATTACK_Y = TROOP_NOTE_Y + LABEL_H + GAP;
-/** 防御の兵のスライダーの y。 */
-const DEFENSE_Y = ATTACK_Y + SLIDER_H + GAP;
-/** 修理の兵のスライダーの y。 */
-const HEAL_Y = DEFENSE_Y + SLIDER_H + GAP;
-/** ステージの表示の y。 */
-const STAGE_LABEL_Y = HEAL_Y + SLIDER_H + GAP;
-/** ACT のボタン（ACT −1・ACT +1・ボスへ）の y（ステージの表示のすぐ下）。 */
-const ACT_BUTTONS_Y = STAGE_LABEL_Y + LABEL_H;
-/** ステージを移るボタンの y（ACT のボタンの段の下）。 */
-const STAGE_BUTTONS_Y = ACT_BUTTONS_Y + BUTTON_H + GAP;
 /** 先の並びの一覧の行の数。試遊で決め直す値。 @type {number} */
 const LINEUP_ROWS = 20;
 /** 先の並びの一覧の1行の高さ（行の間は空けない）。試遊で決め直す値。 @type {number} */
 const LINEUP_ROW_H = 56;
-/** 「始まりの場面を出す」ボタンの y（ステージを移るボタンの段の下）。 */
-const LINEUP_INTRO_Y = STAGE_BUTTONS_Y + BUTTON_H + GAP;
-/** 先の並びの一覧の見出しの y（「始まりの場面を出す」ボタンの下）。 */
-const LINEUP_LABEL_Y = LINEUP_INTRO_Y + BUTTON_H + GAP;
-/** 先の並びの一覧の最初の行の y（見出しのすぐ下）。 */
-const LINEUP_ROWS_Y = LINEUP_LABEL_Y + LABEL_H;
-/** 敵の見出しの y（一覧の下）。 */
-const ENEMY_LABEL_Y = LINEUP_ROWS_Y + LINEUP_ROWS * LINEUP_ROW_H + GAP;
-/** 敵の選択肢の列の y（見出しのすぐ下）。 */
-const ENEMY_CHOICES_Y = ENEMY_LABEL_Y + LABEL_H;
 /** 敵の選択肢の1段に並べる数。試遊で決め直す値。 @type {number} */
 const ENEMY_COLS = 2;
 
 /**
- * DEBUG タブの配置（凍結。試遊で決め直す値）。`area` は窓の内側の原点から、
- * ほかの矩形は領域の中身の左上が原点。どれも `addSlider` などにそのまま広げて渡せる。
- * `enemyRows` は敵の切り替えの段（上から順）で、`from`〜`to`（`to` は含まない）がその段に並ぶ敵の番号の範囲。
- * 最後の段が `ENEMY_COLS` に満たないときは、その数ぶんの幅にする。`upgradeLabel`・`upgradeButtons`（3択を出す・すべて外す＝1段目の半分の幅2つ、ACT バフを出す＝2段目の左の半分）・
- * `upgradeAddButtons`（強化の種類ごとの「取る」。2段目の下から。1段に `UPGRADE_COLS` 個ずつ。今は1つずつで幅は全幅）は敵の HP の下。
- * `enemyPartButtons`（子を 0 にする・親を 0 にする。半分の幅2つ）は敵の HP の「1 にする」「満タンにする」の下、
- * `enemyMinionButtons`（子スライム +5・子スライムを 0 にする。半分の幅2つ）はその下、
- * `enemyStockButtons`（溜め +5・溜めを 0 にする。半分の幅2つ）はさらにその下、
- * `enemySiegeButtons`（兵器を出す・このターン発動にする＝1段目の半分の幅2つ、兵器の HP を 1 にする＝2段目の左の半分）はその下で、強化以降は5段ぶん下がる。
- * `actButtons`（ACT −1・ACT +1・ボスへ。3等分の幅）はステージの表示のすぐ下で、`stageButtons`（ACT の中でステージを移る4つ）はその下。
- * `lineupIntroButton`（始まりの場面を出す。半分の幅）はステージを移るボタンの段のすぐ下。
- * `lineupLabel`・`lineupRows`（`LINEUP_ROWS` 行・行の間は空けない・全幅）はその下の先の並びの一覧で、
- * 敵の見出し以降はその分だけ下がる。
- * `jokerLabel`・`jokerButtons`（ジョーカーを山札の一番上へ移す。山札の数ぶんを1段に等分の幅で並べる）は強化の段の下・FPS のチェックボックスの上で、FPS 以降はその分下がる。
- * `heroLabel`・`heroUnlockAll`（全部解放。半分の幅）・`heroRows`（英雄ごとに `label`＝全幅の状態の行、その下に `toggle`・`levelDown`・`levelUp`＝3等分の幅のボタン）は
- * ジョーカーの段の下・FPS のチェックボックスの上で、FPS 以降は英雄の段の分だけ下がる。
- * `ruleTop` はルールの値の並びの始まりの y。強化の段は FPS のチェックボックスの上。
+ * DEBUG タブの配置（凍結。試遊で決め直す値）。`area`（カテゴリの領域。全カテゴリで同じ矩形）と `switcher`（切り替えの行）は
+ * 窓の内側の原点から、カテゴリごとの項目の矩形は、そのカテゴリの領域の中身の左上が原点で y = 0 から積む。どれも `addSlider` などにそのまま広げて渡せる。
+ * カテゴリの項目名（`progress`・`enemy`・`own`・`upgrades`・`heroes`・`display`）は、`js/scenes/debugCategory.js` の `DEBUG_CATEGORIES` の識別子と同じ
+ * （`js/view/` から `js/scenes/` は import しないので、ここでそろえる）。`rules` はルールの値の数で変わるので `debugRuleLayout` で求め、項目を持たない。
+ * `enemy.enemyRows` は敵の切り替えの段（上から順）で、`from`〜`to`（`to` は含まない）がその段に並ぶ敵の番号の範囲。
+ * 最後の段が `ENEMY_COLS` に満たないときは、その数ぶんの幅にする。
+ * `enemy` の `enemyHp` は `battleTurn` の下。`own` の `castleHp` は修理の兵のスライダーの下、`jokerLabel` は城の HP のボタンの下。
+ * `upgrades.upgradeAddButtons` は強化の種類ごとの「取る」（1段に `UPGRADE_COLS` 個ずつ。今は1つずつで幅は全幅）。
+ * `heroes.heroRows` は英雄ごとに `label`＝全幅の状態の行、その下に `toggle`・`levelDown`・`levelUp`＝3等分の幅のボタン。
  * @typedef {Readonly<{
  *   area: Readonly<{ x: number, y: number, width: number, height: number }>,
- *   troopNote: object,
- *   troopSliders: Readonly<{ attack: object, defense: object, heal: object }>,
- *   stageLabel: object, actButtons: ReadonlyArray<object>, stageButtons: ReadonlyArray<object>,
- *   lineupIntroButton: object,
- *   lineupLabel: object, lineupRows: ReadonlyArray<object>,
- *   enemyLabel: object,
- *   enemyRows: ReadonlyArray<Readonly<{ rect: object, from: number, to: number }>>,
- *   intentLabel: object, intentChoices: object,
- *   battleTurn: object, castleHp: object, castleButtons: Readonly<{ one: object, full: object }>,
- *   enemyHp: object, enemyButtons: Readonly<{ one: object, full: object }>,
- *   enemyPartButtons: Readonly<{ child: object, parent: object }>,
- *   enemyMinionButtons: Readonly<{ add: object, clear: object }>,
- *   enemyStockButtons: Readonly<{ add: object, clear: object }>,
- *   enemySiegeButtons: Readonly<{ spawn: object, fire: object, hpOne: object }>,
- *   upgradeLabel: object, upgradeButtons: Readonly<{ offer: object, clear: object, actBuff: object }>,
- *   upgradeAddButtons: ReadonlyArray<object>,
- *   jokerLabel: object, jokerButtons: ReadonlyArray<object>,
- *   heroLabel: object, heroUnlockAll: object,
- *   heroRows: ReadonlyArray<Readonly<{ label: object, toggle: object, levelDown: object, levelUp: object }>>,
- *   fpsCheckbox: object, fpsValue: object, bakeCheckbox: object,
- *   ruleTop: number
+ *   switcher: Readonly<{ prev: object, name: object, next: object }>,
+ *   progress: Readonly<{
+ *     stageLabel: object, actButtons: ReadonlyArray<object>, stageButtons: ReadonlyArray<object>,
+ *     lineupIntroButton: object, lineupLabel: object, lineupRows: ReadonlyArray<object>
+ *   }>,
+ *   enemy: Readonly<{
+ *     enemyLabel: object,
+ *     enemyRows: ReadonlyArray<Readonly<{ rect: object, from: number, to: number }>>,
+ *     intentLabel: object, intentChoices: object, battleTurn: object,
+ *     enemyHp: object, enemyButtons: Readonly<{ one: object, full: object }>,
+ *     enemyPartButtons: Readonly<{ child: object, parent: object }>,
+ *     enemyMinionButtons: Readonly<{ add: object, clear: object }>,
+ *     enemyStockButtons: Readonly<{ add: object, clear: object }>,
+ *     enemySiegeButtons: Readonly<{ spawn: object, fire: object, hpOne: object }>
+ *   }>,
+ *   own: Readonly<{
+ *     troopNote: object,
+ *     troopSliders: Readonly<{ attack: object, defense: object, heal: object }>,
+ *     castleHp: object, castleButtons: Readonly<{ one: object, full: object }>,
+ *     jokerLabel: object, jokerButtons: ReadonlyArray<object>
+ *   }>,
+ *   upgrades: Readonly<{
+ *     upgradeLabel: object, upgradeButtons: Readonly<{ offer: object, clear: object, actBuff: object }>,
+ *     upgradeAddButtons: ReadonlyArray<object>
+ *   }>,
+ *   heroes: Readonly<{
+ *     heroLabel: object, heroUnlockAll: object,
+ *     heroRows: ReadonlyArray<Readonly<{ label: object, toggle: object, levelDown: object, levelUp: object }>>
+ *   }>,
+ *   display: Readonly<{ fpsCheckbox: object, fpsValue: object, bakeCheckbox: object }>
  * }>} DebugLayout
  */
 
 /**
- * 敵の数・強化の種類の数・山札の数・英雄の数から、DEBUG タブの配置を求める（敵の切り替えの段の数・強化の「取る」の段の数・英雄の行の数で、その下の y が変わる）。
+ * 敵の数・強化の種類の数・山札の数・英雄の数から、DEBUG タブの配置（切り替えの行・カテゴリの領域・カテゴリごとの項目）を求める。
  * @param {number} enemyCount 敵の種類の数
  * @param {number} upgradeCount 強化の種類の数
  * @param {number} deckCount 山札の数（ジョーカーのボタンの数）
@@ -132,6 +135,29 @@ const ENEMY_COLS = 2;
  * @returns {DebugLayout} 配置
  */
 export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroCount) {
+  // 進行
+  const actButtonsY = LABEL_H;
+  const stageButtonsY = actButtonsY + BUTTON_H + GAP;
+  const lineupIntroY = stageButtonsY + BUTTON_H + GAP;
+  const lineupLabelY = lineupIntroY + BUTTON_H + GAP;
+  const lineupRowsY = lineupLabelY + LABEL_H;
+  const progress = Object.freeze({
+    stageLabel: rect(0, LABEL_H),
+    actButtons: Object.freeze(
+      [0, 1, 2].map((i) => rect(actButtonsY, BUTTON_H, i * (THIRD_W + BUTTON_GAP), THIRD_W)),
+    ),
+    stageButtons: Object.freeze(
+      [0, 1, 2, 3].map((i) => rect(stageButtonsY, BUTTON_H, i * (QUARTER_W + BUTTON_GAP), QUARTER_W)),
+    ),
+    lineupIntroButton: rect(lineupIntroY, BUTTON_H, 0, HALF_W),
+    lineupLabel: rect(lineupLabelY, LABEL_H),
+    lineupRows: Object.freeze(
+      Array.from({ length: LINEUP_ROWS }, (_, i) => rect(lineupRowsY + i * LINEUP_ROW_H, LINEUP_ROW_H)),
+    ),
+  });
+
+  // 敵
+  const enemyChoicesY = LABEL_H;
   const rowCount = Math.max(1, Math.ceil(enemyCount / ENEMY_COLS));
   const enemyRows = [];
   for (let r = 0; r < rowCount; r += 1) {
@@ -139,24 +165,20 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroCount
     const to = Math.min(enemyCount, from + ENEMY_COLS);
     const width = (ROW_W * (to - from)) / ENEMY_COLS;
     enemyRows.push(Object.freeze({
-      rect: rect(ENEMY_CHOICES_Y + r * (CHOICES_H + GAP), CHOICES_H, 0, to - from > 0 ? width : ROW_W),
+      rect: rect(enemyChoicesY + r * (CHOICES_H + GAP), CHOICES_H, 0, to - from > 0 ? width : ROW_W),
       from,
       to,
     }));
   }
-  const enemyEndY = ENEMY_CHOICES_Y + rowCount * CHOICES_H + (rowCount - 1) * GAP;
+  const enemyEndY = enemyChoicesY + rowCount * CHOICES_H + (rowCount - 1) * GAP;
   /** 次の行動の見出しの y。 */
   const intentLabelY = enemyEndY + GAP;
   /** 次の行動の選択肢の列の y（見出しのすぐ下）。 */
   const intentChoicesY = intentLabelY + LABEL_H;
   /** 戦闘のターンの番号のスライダーの y（次の行動の選択肢の下）。 */
   const battleTurnY = intentChoicesY + CHOICES_H + GAP;
-  /** 城の HP の表示の y。 */
-  const castleHpY = battleTurnY + SLIDER_H + GAP;
-  /** 城の HP のボタンの y（表示のすぐ下）。 */
-  const castleButtonsY = castleHpY + LABEL_H;
   /** 敵の HP の表示の y。 */
-  const enemyHpY = castleButtonsY + BUTTON_H + GAP;
+  const enemyHpY = battleTurnY + SLIDER_H + GAP;
   /** 敵の HP のボタンの y（表示のすぐ下）。 */
   const enemyButtonsY = enemyHpY + LABEL_H;
   /** 子を 0 にする・親を 0 にするボタンの y（敵の HP のボタンの下）。 */
@@ -169,94 +191,12 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroCount
   const enemySiegeButtonsY = enemyStockButtonsY + BUTTON_H + GAP;
   /** 兵器のボタンの2段目の y。 */
   const enemySiegeButtons2Y = enemySiegeButtonsY + BUTTON_H + GAP;
-  /** 強化の見出しの y。 */
-  const upgradeLabelY = enemySiegeButtons2Y + BUTTON_H + GAP;
-  /** 3択を出す・すべて外すボタンの y（見出しのすぐ下）。 */
-  const upgradeButtonsY = upgradeLabelY + LABEL_H;
-  /** ACT バフを出すボタン（2段目の左の半分）の y。 */
-  const upgradeButtons2Y = upgradeButtonsY + BUTTON_H + GAP;
-  /** 強化の「取る」ボタンの最初の段の y。 */
-  const upgradeAddY = upgradeButtons2Y + BUTTON_H + GAP;
-  const upgradeAddRows = Math.ceil(Math.max(0, upgradeCount) / UPGRADE_COLS);
-  const upgradeAddButtons = [];
-  for (let i = 0; i < upgradeCount; i += 1) {
-    const row = Math.floor(i / UPGRADE_COLS);
-    const col = i % UPGRADE_COLS;
-    upgradeAddButtons.push(rect(upgradeAddY + row * (BUTTON_H + GAP), BUTTON_H, col * (UPGRADE_W + BUTTON_GAP), UPGRADE_W));
-  }
-  /** 強化の段の終わりの y（段がなければ 2段目のボタンの下）。 */
-  const upgradeEndY = upgradeAddRows > 0
-    ? upgradeAddY + upgradeAddRows * BUTTON_H + (upgradeAddRows - 1) * GAP
-    : upgradeButtons2Y + BUTTON_H;
-  /** ジョーカーの見出しの y（強化の段の下）。 */
-  const jokerLabelY = upgradeEndY + GAP;
-  /** ジョーカーのボタンの y（見出しのすぐ下）。 */
-  const jokerButtonsY = jokerLabelY + LABEL_H;
-  const jokerCols = Math.max(1, deckCount);
-  const jokerW = (ROW_W - BUTTON_GAP * (jokerCols - 1)) / jokerCols;
-  const jokerButtons = [];
-  for (let i = 0; i < deckCount; i += 1) {
-    jokerButtons.push(rect(jokerButtonsY, BUTTON_H, i * (jokerW + BUTTON_GAP), jokerW));
-  }
-  /** 英雄の見出しの y（ジョーカーのボタンの下）。 */
-  const heroLabelY = jokerButtonsY + BUTTON_H + GAP;
-  /** 全部解放のボタンの y（見出しのすぐ下）。 */
-  const heroUnlockAllY = heroLabelY + LABEL_H;
-  /** 英雄の最初の行の上端の y。 */
-  const heroRowsY = heroUnlockAllY + BUTTON_H + GAP;
-  /** 英雄の1行（状態の行とその下のボタン）の高さ＋間。 */
-  const heroRowPitch = LABEL_H + BUTTON_H + GAP;
-  const heroRows = [];
-  for (let i = 0; i < heroCount; i += 1) {
-    const top = heroRowsY + i * heroRowPitch;
-    const buttonsY = top + LABEL_H;
-    heroRows.push(Object.freeze({
-      label: rect(top, LABEL_H),
-      toggle: rect(buttonsY, BUTTON_H, 0, THIRD_W),
-      levelDown: rect(buttonsY, BUTTON_H, THIRD_W + BUTTON_GAP, THIRD_W),
-      levelUp: rect(buttonsY, BUTTON_H, (THIRD_W + BUTTON_GAP) * 2, THIRD_W),
-    }));
-  }
-  /** 英雄の段の終わりの y（英雄がなければ「全部解放」の下）。 */
-  const heroEndY = heroCount > 0
-    ? heroRowsY + (heroCount - 1) * heroRowPitch + LABEL_H + BUTTON_H
-    : heroUnlockAllY + BUTTON_H;
-  /** FPS のチェックボックスの y。 */
-  const fpsCheckY = heroEndY + GAP;
-  /** FPS の値の y。 */
-  const fpsValueY = fpsCheckY + CHECK_H + GAP;
-  /** 「焼き付けで描く」のチェックボックスの y（FPS の値のすぐ下）。 */
-  const bakeCheckY = fpsValueY + LABEL_H + GAP;
-  return Object.freeze({
-    area: AREA,
-    troopNote: rect(TROOP_NOTE_Y, LABEL_H),
-    troopSliders: Object.freeze({
-      attack: rect(ATTACK_Y, SLIDER_H),
-      defense: rect(DEFENSE_Y, SLIDER_H),
-      heal: rect(HEAL_Y, SLIDER_H),
-    }),
-    stageLabel: rect(STAGE_LABEL_Y, LABEL_H),
-    actButtons: Object.freeze(
-      [0, 1, 2].map((i) => rect(ACT_BUTTONS_Y, BUTTON_H, i * (THIRD_W + BUTTON_GAP), THIRD_W)),
-    ),
-    stageButtons: Object.freeze(
-      [0, 1, 2, 3].map((i) => rect(STAGE_BUTTONS_Y, BUTTON_H, i * (QUARTER_W + BUTTON_GAP), QUARTER_W)),
-    ),
-    lineupIntroButton: rect(LINEUP_INTRO_Y, BUTTON_H, 0, HALF_W),
-    lineupLabel: rect(LINEUP_LABEL_Y, LABEL_H),
-    lineupRows: Object.freeze(
-      Array.from({ length: LINEUP_ROWS }, (_, i) => rect(LINEUP_ROWS_Y + i * LINEUP_ROW_H, LINEUP_ROW_H)),
-    ),
-    enemyLabel: rect(ENEMY_LABEL_Y, LABEL_H),
+  const enemy = Object.freeze({
+    enemyLabel: rect(0, LABEL_H),
     enemyRows: Object.freeze(enemyRows),
     intentLabel: rect(intentLabelY, LABEL_H),
     intentChoices: rect(intentChoicesY, CHOICES_H),
     battleTurn: rect(battleTurnY, SLIDER_H),
-    castleHp: rect(castleHpY, LABEL_H),
-    castleButtons: Object.freeze({
-      one: rect(castleButtonsY, BUTTON_H, 0, HALF_W),
-      full: rect(castleButtonsY, BUTTON_H, HALF_W + BUTTON_GAP, HALF_W),
-    }),
     enemyHp: rect(enemyHpY, LABEL_H),
     enemyButtons: Object.freeze({
       one: rect(enemyButtonsY, BUTTON_H, 0, HALF_W),
@@ -279,38 +219,115 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroCount
       fire: rect(enemySiegeButtonsY, BUTTON_H, HALF_W + BUTTON_GAP, HALF_W),
       hpOne: rect(enemySiegeButtons2Y, BUTTON_H, 0, HALF_W),
     }),
-    upgradeLabel: rect(upgradeLabelY, LABEL_H),
+  });
+
+  // 自軍
+  const attackY = LABEL_H + GAP;
+  const defenseY = attackY + SLIDER_H + GAP;
+  const healY = defenseY + SLIDER_H + GAP;
+  /** 城の HP の表示の y（修理の兵のスライダーの下）。 */
+  const castleHpY = healY + SLIDER_H + GAP;
+  /** 城の HP のボタンの y（表示のすぐ下）。 */
+  const castleButtonsY = castleHpY + LABEL_H;
+  /** ジョーカーの見出しの y（城の HP のボタンの下）。 */
+  const jokerLabelY = castleButtonsY + BUTTON_H + GAP;
+  /** ジョーカーのボタンの y（見出しのすぐ下）。 */
+  const jokerButtonsY = jokerLabelY + LABEL_H;
+  const jokerCols = Math.max(1, deckCount);
+  const jokerW = (ROW_W - BUTTON_GAP * (jokerCols - 1)) / jokerCols;
+  const jokerButtons = [];
+  for (let i = 0; i < deckCount; i += 1) {
+    jokerButtons.push(rect(jokerButtonsY, BUTTON_H, i * (jokerW + BUTTON_GAP), jokerW));
+  }
+  const own = Object.freeze({
+    troopNote: rect(0, LABEL_H),
+    troopSliders: Object.freeze({
+      attack: rect(attackY, SLIDER_H),
+      defense: rect(defenseY, SLIDER_H),
+      heal: rect(healY, SLIDER_H),
+    }),
+    castleHp: rect(castleHpY, LABEL_H),
+    castleButtons: Object.freeze({
+      one: rect(castleButtonsY, BUTTON_H, 0, HALF_W),
+      full: rect(castleButtonsY, BUTTON_H, HALF_W + BUTTON_GAP, HALF_W),
+    }),
+    jokerLabel: rect(jokerLabelY, LABEL_H),
+    jokerButtons: Object.freeze(jokerButtons),
+  });
+
+  // 強化
+  /** 3択を出す・すべて外すボタンの y（見出しのすぐ下）。 */
+  const upgradeButtonsY = LABEL_H;
+  /** ACT バフを出すボタン（2段目の左の半分）の y。 */
+  const upgradeButtons2Y = upgradeButtonsY + BUTTON_H + GAP;
+  /** 強化の「取る」ボタンの最初の段の y。 */
+  const upgradeAddY = upgradeButtons2Y + BUTTON_H + GAP;
+  const upgradeAddButtons = [];
+  for (let i = 0; i < upgradeCount; i += 1) {
+    const row = Math.floor(i / UPGRADE_COLS);
+    const col = i % UPGRADE_COLS;
+    upgradeAddButtons.push(rect(upgradeAddY + row * (BUTTON_H + GAP), BUTTON_H, col * (UPGRADE_W + BUTTON_GAP), UPGRADE_W));
+  }
+  const upgrades = Object.freeze({
+    upgradeLabel: rect(0, LABEL_H),
     upgradeButtons: Object.freeze({
       offer: rect(upgradeButtonsY, BUTTON_H, 0, HALF_W),
       clear: rect(upgradeButtonsY, BUTTON_H, HALF_W + BUTTON_GAP, HALF_W),
       actBuff: rect(upgradeButtons2Y, BUTTON_H, 0, HALF_W),
     }),
     upgradeAddButtons: Object.freeze(upgradeAddButtons),
-    jokerLabel: rect(jokerLabelY, LABEL_H),
-    jokerButtons: Object.freeze(jokerButtons),
-    heroLabel: rect(heroLabelY, LABEL_H),
+  });
+
+  // 英雄
+  /** 全部解放のボタンの y（見出しのすぐ下）。 */
+  const heroUnlockAllY = LABEL_H;
+  /** 英雄の最初の行の上端の y。 */
+  const heroRowsY = heroUnlockAllY + BUTTON_H + GAP;
+  /** 英雄の1行（状態の行とその下のボタン）の高さ＋間。 */
+  const heroRowPitch = LABEL_H + BUTTON_H + GAP;
+  const heroRows = [];
+  for (let i = 0; i < heroCount; i += 1) {
+    const top = heroRowsY + i * heroRowPitch;
+    const buttonsY = top + LABEL_H;
+    heroRows.push(Object.freeze({
+      label: rect(top, LABEL_H),
+      toggle: rect(buttonsY, BUTTON_H, 0, THIRD_W),
+      levelDown: rect(buttonsY, BUTTON_H, THIRD_W + BUTTON_GAP, THIRD_W),
+      levelUp: rect(buttonsY, BUTTON_H, (THIRD_W + BUTTON_GAP) * 2, THIRD_W),
+    }));
+  }
+  const heroes = Object.freeze({
+    heroLabel: rect(0, LABEL_H),
     heroUnlockAll: rect(heroUnlockAllY, BUTTON_H, 0, HALF_W),
     heroRows: Object.freeze(heroRows),
-    fpsCheckbox: rect(fpsCheckY, CHECK_H),
+  });
+
+  // 表示
+  /** FPS の値の y。 */
+  const fpsValueY = CHECK_H + GAP;
+  /** 「焼き付けで描く」のチェックボックスの y（FPS の値のすぐ下）。 */
+  const bakeCheckY = fpsValueY + LABEL_H + GAP;
+  const display = Object.freeze({
+    fpsCheckbox: rect(0, CHECK_H),
     fpsValue: rect(fpsValueY, LABEL_H),
     bakeCheckbox: rect(bakeCheckY, CHECK_H),
-    ruleTop: bakeCheckY + CHECK_H + GAP,
   });
+
+  return Object.freeze({ area: AREA, switcher: SWITCHER, progress, enemy, own, upgrades, heroes, display });
 }
 
 /**
  * ルールの値の並び（元に戻すボタン・組の見出し・スライダー）の矩形を、組ごとの項目の数から求める。
- * `ruleTop`（`createDebugLayout` の値。焼き付けのチェックボックスの下）から積む。
+ * 領域の中身の左上（y = 0）から、元に戻すボタン → 組ごとの見出しとスライダーの順に積む。
  * 大きさの定数は試遊で決め直す値の定数から計算する。
- * @param {number} ruleTop 並びの始まりの y（元に戻すボタンの y）
  * @param {number[]} groupSizes 組ごとの項目の数
  * @returns {Readonly<{
  *   resetButton: object,
  *   groups: ReadonlyArray<Readonly<{ heading: object, sliders: ReadonlyArray<object> }>>
  * }>} 矩形は領域の中身の左上が原点
  */
-export function debugRuleLayout(ruleTop, groupSizes) {
-  const resetButton = rect(ruleTop, BUTTON_H);
+export function debugRuleLayout(groupSizes) {
+  const resetButton = rect(0, BUTTON_H);
   let y = resetButton.y + BUTTON_H;
   const groups = groupSizes.map((size) => {
     y += GAP;

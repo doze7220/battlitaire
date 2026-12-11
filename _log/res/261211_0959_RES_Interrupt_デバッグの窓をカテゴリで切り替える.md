@@ -101,7 +101,7 @@
         *   `stepDebugCategory(delta)`: 番号を `delta` だけ動かし、並びの数で割った余りで回り込む（負でも 0〜6 に収める）。JSDoc に「状態を変えるのはここだけで、ボタンの `onPress` の中だけで呼ぶ（`draw` の中から呼ばない）」と書く。
         *   すべての export に JSDoc を付ける。
 
-*   [ ] タスク3: DEBUG タブの配置をカテゴリごとに分ける
+*   [x] タスク3: DEBUG タブの配置をカテゴリごとに分ける
     *   **監査** : あり（配置の型の形を変え、タスク4・5 がそれを使う）
     *   **対象ファイル** :
         *   `./js/view/debugLayout.js` : 更新
@@ -180,7 +180,7 @@
 
 ### タスク3: DEBUG タブの配置をカテゴリごとに分ける
 *   **作業内容** :
-    *   （未記入）
+    *   `js/view/debugLayout.js` を更新。`SWITCH_H`（= `BUTTON_H`）・`ARROW_W`（88）を足し、`AREA` を切り替えの行の下に変え、`SWITCHER`（prev・name・next）を足した。`createDebugLayout` の戻り値を `area`・`switcher`・`progress`・`enemy`・`own`・`upgrades`・`heroes`・`display` に分け、各カテゴリを y = 0 から積み直した（部品の大きさ・間・横の並べ方は今のまま。敵の HP は `battleTurn` の下、城の HP は修理の兵の下、ジョーカーは城の HP のボタンの下）。`ruleTop` をやめ、`debugRuleLayout(groupSizes)` は y = 0 から積む。typedef・JSDoc・先頭の責務定義を書き直した。構文チェックと `node tools/check.mjs`（OK）は通した。
 
 ### タスク4: ルールのカテゴリを敵の組ごとの領域で作る
 *   **作業内容** :
