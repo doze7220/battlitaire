@@ -88,7 +88,7 @@
         *   `debugCategoryText(id, index, count)` を足す（JSDoc）。表にあればその名前、なければ識別子そのものに、` ${index + 1}/${count}` を付けた文字（例「進行 1/7」）を返す。
         *   先頭の責務定義に「カテゴリの名前」を足す（3行以内）。
 
-*   [ ] タスク2: 選んでいるカテゴリの持ち主を作る
+*   [x] タスク2: 選んでいるカテゴリの持ち主を作る
     *   **監査** : あり（新しい状態の持ち主・新しいファイル）
     *   **対象ファイル** :
         *   `./js/scenes/debugCategory.js` : 新規
@@ -176,7 +176,7 @@
 
 ### タスク2: 選んでいるカテゴリの持ち主を作る
 *   **作業内容** :
-    *   （未記入）
+    *   新規 `js/scenes/debugCategory.js` を作った。`DEBUG_CATEGORIES`（凍結）、モジュール変数 `categoryIndex`（初め 0）、`debugCategoryIndex()`・`isDebugCategory(id)`（読むだけ）・`stepDebugCategory(delta)`（回り込み、負でも収める）。何も import しない。先頭の責務定義は3行以内。すべてに JSDoc を付けた。
 
 ### タスク3: DEBUG タブの配置をカテゴリごとに分ける
 *   **作業内容** :
