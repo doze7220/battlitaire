@@ -122,7 +122,7 @@
         *   `DebugLayout` の typedef、`createDebugLayout`・`debugRuleLayout` の JSDoc、先頭の責務定義（切り替えの行とカテゴリごとの領域の配置を持つこと。3行以内）を新しい形に書き直す。`DEBUG_FPS_POSITION` は変えない。
         *   このタスクの後、タスク5 が終わるまで `debugTab.js`・`debugRuleSliders.js` は古い形を使っていて DEBUG タブは動かない（構文チェックと `node tools/check.mjs` は通す）。
 
-*   [ ] タスク4: ルールのカテゴリを敵の組ごとの領域で作る
+*   [x] タスク4: ルールのカテゴリを敵の組ごとの領域で作る
     *   **監査** : あり（領域の組み方と出し方の決まり、ファイルをまたぐ）
     *   **対象ファイル** :
         *   `./js/scenes/debugRuleSliders.js` : 更新
@@ -184,7 +184,8 @@
 
 ### タスク4: ルールのカテゴリを敵の組ごとの領域で作る
 *   **作業内容** :
-    *   （未記入）
+    *   `boardDebug.js` の `ruleGroups()` の JSDoc に、敵の組の `group` は `enemyTypeId()`・`enemyChoices()` の `typeId` と同じ値、と書き足した（コードは変えていない）。
+    *   `debugRuleSliders.js`: `addRuleSliders` を、領域1つに元に戻すボタンと渡された組の並びを足す非公開の `addRuleGroups(area, debug, groups)` に変え（配置は `debugRuleLayout(項目の数)`）、公開の `addRuleCategory(tab, debug, areaRect, shown)` を足した。敵の組ごとに `visible: shown() && enemyTypeId() === group` の領域を足し、敵でない組だけの領域（`visible`: `shown()` かつ今の敵がどの敵の組にも当たらない）も1つ足す。JSDoc に、`visible` は読むだけであること、組ごとに領域を重ねる理由を書いた。先頭の責務定義を書き直した（ルール層は import しない）。構文チェックと `node tools/check.mjs`（OK）は通した。`debugTab.js` は古い口 `addRuleSliders` を呼んだままで、タスク5 で直す。
 
 ### タスク5: DEBUG タブに切り替えの行とカテゴリごとの領域を組む
 *   **作業内容** :

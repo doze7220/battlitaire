@@ -1,6 +1,6 @@
 /**
- * 責務: DEBUG タブのルールの値の並び（元に戻すボタン・組の見出し・スライダー）を領域に足し、盤面のデバッグの口につなぐ。
- * スライダーの範囲の表を持つ。ルール層は import せず、値の変更は debug の操作の口でだけ行う。
+ * 責務: ルールのカテゴリ（敵の組ごとに重ねた領域。元に戻すボタン・城・★の抽選・激昂の組と、その敵の組）を DEBUG タブに足し、
+ * 盤面のデバッグの口につなぐ。スライダーの範囲の表を持つ。ルール層は import せず、値の変更は debug の操作の口でだけ行う。
  */
 import { debugRuleLayout } from '../view/debugLayout.js';
 import { DEBUG_TEXT, ruleItemText, ruleGroupText, percentText, wholePercentText } from '../view/debugText.js';
@@ -93,16 +93,15 @@ function addRuleSlider(area, debug, id, rect) {
 }
 
 /**
- * ルールの値の並び（元に戻すボタン、組ごとの見出しとスライダー）を領域に足す。
+ * 領域1つに、ルールの値の並び（元に戻すボタン、渡された組の並びの見出しとスライダー）を足す。
  * 組の見出しは、敵の組は敵の名前、城・★の抽選・激昂は `ruleGroupText` の文字。
  * @param {object} area スクロールする領域のオブジェクト
  * @param {object} debug 盤面のデバッグの口（BoardDebug）
- * @param {number} ruleTop 並びの始まりの y（`createDebugLayout` の `ruleTop`）
+ * @param {{ group: string, enemyName: string|null, itemIds: string[] }[]} groups 足す組の並び（`debug.ruleGroups()` の一部）
  * @returns {void}
  */
-export function addRuleSliders(area, debug, ruleTop) {
-  const groups = debug.ruleGroups();
-  const layout = debugRuleLayout(ruleTop, groups.map((g) => g.itemIds.length));
+function addRuleGroups(area, debug, groups) {
+  const layout = debugRuleLayout(groups.map((g) => g.itemIds.length));
 
   area.addButton({
     ...layout.resetButton,
@@ -118,4 +117,37 @@ export function addRuleSliders(area, debug, ruleTop) {
     });
     group.itemIds.forEach((id, j) => addRuleSlider(area, debug, id, placed.sliders[j]));
   });
+}
+
+/**
+ * ルールのカテゴリを DEBUG タブに足す。敵の組ごとに領域を1つずつ作って同じ矩形に重ね、
+ * 各領域は「敵でない組（城・★の抽選・激昂）+ その敵の組」を持つ。
+ * 1本の領域の中で部品ごとに `visible` を切り替えると、隠した組も中身の高さに数えられて
+ * 空いた余白をスクロールすることになる（敵の組の項目の数は差が大きい）ので、領域ごと切り替える。
+ * 敵の組の `group` は `debug.enemyTypeId()` と同じ値。どの敵の組にも当たらない敵のために、
+ * 敵でない組だけの領域も1つ足す。敵でない組のスライダーは領域ごとに作られるが、
+ * どれも同じ `debug.ruleValue`・`setRuleValue` につなぐので値は1つ。
+ * 各領域の `visible` は `draw` から呼ばれるので、読むだけで状態を変えない。
+ * @param {object} tab DEBUG タブのオブジェクト
+ * @param {object} debug 盤面のデバッグの口（BoardDebug）
+ * @param {object} areaRect カテゴリの領域の矩形（`createDebugLayout` の `area`）
+ * @param {() => boolean} shown ルールのカテゴリが選ばれているかを返す関数（読むだけ）
+ * @returns {void}
+ */
+export function addRuleCategory(tab, debug, areaRect, shown) {
+  const all = debug.ruleGroups();
+  const common = all.filter((g) => g.enemyName === null);
+  const enemies = all.filter((g) => g.enemyName !== null);
+  enemies.forEach((enemy) => {
+    const area = tab.addScroll({
+      ...areaRect,
+      visible: () => shown() && debug.enemyTypeId() === enemy.group,
+    });
+    addRuleGroups(area, debug, [...common, enemy]);
+  });
+  const rest = tab.addScroll({
+    ...areaRect,
+    visible: () => shown() && !enemies.some((g) => g.group === debug.enemyTypeId()),
+  });
+  addRuleGroups(rest, debug, common);
 }
