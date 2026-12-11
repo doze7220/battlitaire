@@ -1,5 +1,7 @@
-/** ステージの番号と種から、そのステージの敵の種類（ボスのステージは ACT の表のボス）と、くじ袋の決まりの★では袋の何番目かを決める純粋関数（★と同じ★の中の何番目かは `starDraw.js` の抽選の並びから。
- * ★ごとの並びの決まり（動きの組・くじ袋）は設定 `starOrders` の名前で表を引く。最初の1体は設定の `first`）。乱数は呼ばない。 */
+/**
+ * ステージの番号と種から、そのステージの敵の種類（ボスのステージは ACT の表のボス）と、くじ袋の決まりの★では袋の何番目かを決める純粋関数（★と同じ★の中の何番目かは `starDraw.js` の抽選の並びから。
+ * ★ごとの並びの決まり（動きの組・くじ袋）は設定 `starOrders` の名前で表を引く。最初の1体は設定の `first`）。乱数は呼ばない。
+ */
 import { enemyMotionsOfStar, enemySpecOf, enemyTypeIdsOfStar, isBossSpec } from './enemyTypes.js';
 import { actPlaceOf } from './actPlace.js';
 import { motionIndexAt } from './motionOrder.js';
