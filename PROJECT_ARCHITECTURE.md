@@ -11,7 +11,7 @@
 
 ※ `_log/dir/` は本資料に記載しない（DIRは実装AIに直接読ませない設計のため。`_doc/PROJECT_PHASE_TRANSITION_CLEANUP.md` 4章参照）。
 
-ゲームの REQ で参照してよいエンジンの資料は `oz/ENGINE_API.md` だけである。その中身を本資料に書き写さない（二重管理になり、食い違うため）。
+ゲームの REQ で参照してよいエンジンの資料は `oz/ENGINE_API.md` と分冊の `oz/ENGINE_API_UI.md`（UI 部品）だけである（3D の層は使わない）。その中身を本資料に書き写さない（二重管理になり、食い違うため）。
 
 ## 1. 層の地図
 *   `index.html`: ページ（import map（`oz` → `./oz/index.js`・`assets/` → `./assets/`）・canvas・`js/main.js` の読み込み・CSS）。

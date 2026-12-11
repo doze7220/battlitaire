@@ -1,6 +1,6 @@
 /**
  * @fileoverview 責務: シーンごとのバーチャルパッドの登録、指で触れたかの記録、最前面のシーンのパッドへのタッチの振り分けと、
- * パッドのキーの変化の入力の列への差し込みを担う。当たり判定の中身とキーの確定は持たない。
+ * パッドのキーの変化の入力の列への差し込みを担う。当たり判定の中身とキーの確定は持たず、配信は行わず、他のエンジンモジュールを import しない。
  */
 
 /**
@@ -15,7 +15,7 @@
 
 /**
  * @typedef {Object} PadEvent 振り分けで扱う入力イベント（Input が溜めるものと同じ形）。
- * @property {'pointer'|'keydown'|'keyup'|'blur'} kind イベントの種類。
+ * @property {'pointer'|'keydown'|'keyup'|'blur'|'wheel'} kind イベントの種類。
  * @property {'down'|'move'|'up'} [type] kind が 'pointer' のときの種類。
  * @property {number} [x] kind が 'pointer' のときの論理座標 x。
  * @property {number} [y] kind が 'pointer' のときの論理座標 y。

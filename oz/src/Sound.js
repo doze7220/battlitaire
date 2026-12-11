@@ -1,7 +1,7 @@
 /**
- * @fileoverview 責務: 音声バッファの保持、SE と BGM の再生、音量の管理、
- * AudioContext の再開（最初の入力と、ブラウザが止めたあとの入力での再開）。
+ * @fileoverview 責務: 音声バッファの保持、SE と BGM の再生、音量の管理、AudioContext の再開（最初の入力と、ブラウザが止めたあとの入力での再開）。
  * Assets 専用の decodeSound / storeSound も本ファイルで公開する（oz/index.js からは公開しない）。
+ * 他のエンジンモジュールを import しない。
  */
 
 /**
@@ -41,6 +41,7 @@ const GESTURE_TYPES = ['pointerdown', 'pointerup', 'keydown'];
 
 /**
  * 最初の入力の記録と AudioContext の再開を行うイベントハンドラ。
+ * ブラウザのイベントの中で呼ばれるので、入力の記録と resume() の呼び出し（resumeContext）だけを行い、シーンの処理は呼ばない。
  * @param {Event} e 入力イベント
  * @returns {void}
  */
@@ -52,6 +53,8 @@ function onGesture(e) {
 
 /**
  * AudioContext の resume を呼び、完了後に解除の条件を確認する。
+ * このファイルの外で `resume()` を呼ばない。このファイルでも、AudioContext の resume() を呼ぶのはこの関数だけで、呼ぶのは、入力のイベントの中（onGesture）と、
+ * 最初の入力の後に AudioContext を作ったとき（createContext。Assets が音を読み込むときの decodeSound から呼ばれる）の2か所。
  * @returns {void}
  */
 function resumeContext() {
@@ -70,6 +73,9 @@ function removeGestureListenersIfDone() {
 
 /**
  * 再開用のイベントを window に capture で登録する。登録済みなら二重にはならない。
+ * Input の入力の配信はフレームの中で行われ、そこからはブラウザの自動再生制限を解除できない。そのため Sound は Input を経由せず
+ * （Input.js を import せず）、自分で入力のイベントを登録し、そのイベントの中で AudioContext を再開する。
+ * モジュールの読み込み時にも呼ぶので、Sound は読み込んだだけで window を使う（自動テストの対象にするときは、登録の時期を検討する）。
  * @returns {void}
  */
 function addGestureListeners() {
@@ -91,7 +97,7 @@ function removeGestureListeners() {
 /**
  * AudioContext の statechange のハンドラ。running なら解除の条件を確認し、
  * running でも closed でもなければ（suspended・interrupted など）再開用のイベントを登録し直す。
- * 入力のイベントの外では resume() を呼ばない。
+ * この関数は resume() を呼ばない（再開は、登録し直した入力のイベントの中で行う）。
  * @returns {void}
  */
 function onStateChange() {
@@ -106,6 +112,7 @@ addGestureListeners();
 
 /**
  * AudioContext と音量用の GainNode を作る。作れなければ例外を投げる。
+ * このファイルの外で `AudioContext` を作らない（作るのはこの関数だけ）。
  * @returns {void}
  */
 function createContext() {
@@ -133,6 +140,7 @@ function createContext() {
 
 /**
  * 音声ファイルのデータをデコードする（Assets 専用）。
+ * ファイルの読み込みはしない（Assets が読み込んだデータを受け取ってデコードする）。AudioContext がまだ無ければ、初回に作る（createContext）。
  * @param {ArrayBuffer} arrayBuffer 音声ファイルの中身
  * @returns {Promise<AudioBuffer>} デコード結果。AudioContext が使えなければ reject する
  */
@@ -272,6 +280,7 @@ function assertVolume(value, apiName) {
 
 /**
  * 音の再生と音量を担う公開オブジェクト。インスタンスは作らずに使う。
+ * BGM の状態遷移（ピンチなどの判定）は持たない。どの曲をいつ流すかはゲーム側が決め、playBgm・stopBgm を呼ぶ。
  */
 export const Sound = {
   /**

@@ -1,6 +1,6 @@
 # バトリティア
 
-見た目はソリティア、結果はバトルになるターン制のパズルゲーム。ブラウザの Canvas 2D と Vanilla JS（ES Modules、ビルドなし）で、OZ Engine の上に作る。`oz/` は OZ Engine（外から届いたエンジン本体）で、編集しない。エンジンの使い方は `oz/ENGINE_API.md` だけを見る。コードを変更する者は必ず `./PROJECT_CONSTITUTION.md` に従うこと。
+見た目はソリティア、結果はバトルになるターン制のパズルゲーム。ブラウザの Canvas 2D と Vanilla JS（ES Modules、ビルドなし）で、OZ Engine の上に作る。`oz/` は OZ Engine（外から届いたエンジン本体）で、編集しない。エンジンの使い方は `oz/ENGINE_API.md` と分冊の `oz/ENGINE_API_UI.md`（UI 部品）だけを見る（3D の層は使わないので `oz/ENGINE_API_THREE.md` は読まない）。コードを変更する者は必ず `./PROJECT_CONSTITUTION.md` に従うこと。
 
 開発は DIR/REQ/RES 駆動で行う（DIR: `_log/dir/`、REQ: `_log/req/`、RES: `_log/res/`）。
 
