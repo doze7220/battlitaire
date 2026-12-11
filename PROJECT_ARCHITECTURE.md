@@ -27,7 +27,7 @@
 
 ## 2. 責務の持ち主
 *   プレイ用の乱数: `Math.random` は `js/scenes/playRng.js` の `newPlayRng`。状態を戻せる乱数の計算は `js/rules/rng.js`。
-*   日付: 端末の日付を読むのは `js/scenes/dateSeed.js` の `todaySeed`。
+*   日付: 端末の日付（`Engine.today`・`Date`）を読むのは `js/scenes/dateSeed.js` の `todaySeed`。
 *   URL・デバッグの入口: URL を読むのは `js/main.js` の `isDebugQuery`。ほかは `Engine.debug` を読む。
 *   保存: `Storage` は `js/main.js`（`Storage.open`）と `js/scenes/settingsStore.js`・`suspendStore.js`・`bestStore.js`・`heroStore.js`。形は、中断データが `js/rules/suspendData.js`、ベストが `bestScores.js`、英雄の記録（読み方・書き換えも）が `heroRecord.js`。
 *   音: `Sound` は `js/scenes/soundCues.js`・`bgmCues.js`。音の名前・音量・曲の表は `js/audio/soundConfig.js`。
