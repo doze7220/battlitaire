@@ -21,6 +21,7 @@ import { createAllSuitsTrack, sampleAllSuits } from './allSuitsTrack.js';
  * 魅了の放つ演出の管理。`hold` で札を止めて待ち、`start` で時計を進め始め、`update` で時計を進める。
  */
 export class CharmShow {
+  /** 時計を 0 にし、記録を持たず、止まった状態で作る。 */
   constructor() {
     /** @type {number} 演出の時計（ms） */
     this.clock = 0;

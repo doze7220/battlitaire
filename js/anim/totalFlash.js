@@ -50,6 +50,7 @@ export function changedTotalIds(before, after) {
  * 光らせる札の時計。時計が `totalFlashDelayMs` から `totalFlashMs` の間だけ光る（強さは 1 から 0 へ）。
  */
 export class TotalFlash {
+  /** 光らせる札が無い状態で作る。 */
   constructor() {
     /** 光らせる札の id。
      * @type {number[]} */

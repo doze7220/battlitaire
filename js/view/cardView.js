@@ -51,6 +51,7 @@ const JOKER_CENTER_FONT = 'bold 26px sans-serif';
 const JOKER_COLOR = '#7a3cc8';
 const EMPTY_STROKE = '#8a9a8a';
 const EMPTY_LINE_WIDTH = 2;
+/** 空の列の枠の破線の形（線と間の長さ。drawEmptySlot が ctx.setLineDash に渡す）。 */
 const EMPTY_DASH = [6, 5];
 const EMPTY_FONT = '16px sans-serif';
 const EMPTY_TEXT_COLOR = '#8a9a8a';

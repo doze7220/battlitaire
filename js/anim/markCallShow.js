@@ -17,6 +17,7 @@ import { clamp01, lerp, easeOutBack } from './easing.js';
 
 /** 「混乱！」の文字の時計 */
 export class MarkCallShow {
+  /** 印を出していない状態で作る。 */
   constructor() {
     /** @type {string|null} 出している印の種類（出していなければ null） */
     this.kind = null;

@@ -10,6 +10,7 @@ import { clamp01, easeOutCubic } from './easing.js';
  * 山札ごとの持ち上がりの時計。
  */
 export class DeckPeek {
+  /** どの山札も持ち上がっていない状態で作る。 */
   constructor() {
     /** 山札の番号 → 持ち上がり始めてからの時間（ms）。
      * @type {Map<number, number>} */

@@ -211,7 +211,7 @@
         *   `node tools/check.mjs` を実行し、「責務定義」の 7 件が消え、残りがドキュメントコメントの 7 件と `dateSeed.js` の1件であることを確かめる。
         *   開発資料への影響は無い（2章『開発資料の更新予定』に追記は要らない）。4章のタスク2に作業内容を書く。
 
-*   [ ] タスク3: ドキュメントコメントの抜けを足す（要件5。7 か所。コメントだけ）
+*   [x] タスク3: ドキュメントコメントの抜けを足す（要件5。7 か所。コメントだけ）
     *   **監査** : なし（JSDoc を足すだけ）
     *   **対象ファイル** :
         *   `./js/anim/charmShow.js` : 更新（`constructor` の JSDoc だけ）
@@ -284,7 +284,8 @@
 
 ### タスク3: ドキュメントコメントの抜けを足す（要件5。7 か所。コメントだけ）
 *   **作業内容** :
-    *   （未記入）
+    *   `js/anim/` の charmShow・deckPeek・enemyIdle・markCallShow・siegeArrival・totalFlash の `constructor() {` の直前に、同じ字下げの1行の JSDoc（作る状態の初めの値。要件5の例の文）を足した。`js/view/cardView.js` の `const EMPTY_DASH = [6, 5];` の直前に、要件5の1行の JSDoc を足した。ほかは変えず、今の改行コード（CRLF）のまま。
+    *   7 ファイルとも `node --input-type=module --check` を通った。`node tools/check.mjs`: 出力は `js/scenes/dateSeed.js:20 時間の取得: …: new Date()` の1行だけ、終了コード 1。`git diff --stat` は 7 ファイル・各 +1 行。
 
 ### タスク4: 憲法の貼った文面を差し替え、1章の検査コマンドを直す（要件1）
 *   **作業内容** :

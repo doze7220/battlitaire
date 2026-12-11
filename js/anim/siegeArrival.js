@@ -17,6 +17,7 @@ import { clamp01, easeOutCubic } from './easing.js';
 
 /** 段取りの間の兵器の現れる動きの時計（ターンの始まりに兵器が出たときだけ動く）。`BoardScene` が持つ。 */
 export class SiegeArrival {
+  /** 現れる動きが動いていない状態で作る。 */
   constructor() {
     /** @type {number|null} 現れる動きの時計（ms。null は動いていない） */
     this.clock = null;

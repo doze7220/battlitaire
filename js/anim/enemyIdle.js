@@ -53,6 +53,7 @@ export function sampleFigurePose(charge, chargeK, falling, clock, out) {
  * 段取りの間の敵の待機の見た目の入れ物。自分の時計を持つ。
  */
 export class EnemyIdle {
+  /** 時計を 0 にし、伸び縮みを書いた群れが無い状態で作る。 */
   constructor() {
     /** @type {number} 時計（ms。0 から） */
     this.clock = 0;
