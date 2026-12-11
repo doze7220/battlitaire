@@ -150,7 +150,7 @@
         *   先頭の責務定義を新しい形に書き直す（3行以内。例: DEBUG タブ（MenuTab）を作る。一番上にカテゴリの切り替えの行（debugCategory.js の選んでいるカテゴリを前後へ移す）、その下にカテゴリごとの領域を重ねて今のカテゴリだけを出し、部品を盤面のデバッグの口・英雄の記録の口（heroStore.js）・FPS の表示・焼き付けの設定（troopBakes.js）につなぐ。ルール層は import しない）。`buildDebugTab`・`createDebugTab` の JSDoc も新しい形に書き直す（カテゴリを変えるのは「←」「→」の `onPress` の中だけ、`visible` は読むだけであることを含む）。
         *   `TROOP_SLIDER`・`TURN_SLIDER`・`HP_LOW`・`STAGE_STEPS`・`ACT_STEPS`・`MINION_STEP`・`STOCK_STEP`・`TROOP_KINDS` の値は変えない。
 
-*   [ ] タスク6: JSDoc の記載漏れの確認と検証
+*   [x] タスク6: JSDoc の記載漏れの確認と検証
     *   **監査** : なし（確認と検証だけ）
     *   **対象ファイル** :
         *   タスク1〜5 の対象ファイル（直すのは記載漏れがあったときのコメントだけ）
@@ -193,7 +193,8 @@
 
 ### タスク6: JSDoc の記載漏れの確認と検証
 *   **作業内容** :
-    *   （未記入）
+    *   タスク1〜5 の対象 6 ファイルの JSDoc と先頭の責務定義（3行以内）を確認し、漏れなし。監査で見つかった2点をコメントだけ直した: `debugTab.js` の `buildDebugTab` の `@param close` に「ACT バフを出す」を足した。`boardDebug.js` の `ruleGroups()` の `@returns` に「激昂」を足した。
+    *   6 ファイルすべての構文チェック OK、`node tools/check.mjs` は OK。`ruleTop`・`addRuleSliders` は `js/` に残っていない。開発資料への影響なし。
 
 ### タスク7: 作業レポートを完成させる
 *   **作業内容** :

@@ -441,7 +441,7 @@ function addDisplayItems(area, layout) {
  * 窓やタブは作り直さない。部品の中身は盤面のデバッグの口・英雄の記録の口・FPS の表示・焼き付けの設定につなぐ。
  * @param {object} debug 盤面のデバッグの口（BoardDebug）
  * @param {object} tab addTabs が返したタブのオブジェクト
- * @param {() => void} close メニューの窓を閉じる関数（「3択を出す」が成り立ったとき・「始まりの場面を出す」を押したときに呼ぶ）
+ * @param {() => void} close メニューの窓を閉じる関数（「3択を出す」・「ACT バフを出す」が成り立ったとき、「始まりの場面を出す」を押したときに呼ぶ）
  * @returns {void}
  */
 function buildDebugTab(debug, tab, close) {
