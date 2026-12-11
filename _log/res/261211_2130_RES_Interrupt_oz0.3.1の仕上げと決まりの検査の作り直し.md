@@ -247,7 +247,7 @@
         *   2章「要件2」の文に置き換える。ほかの文・段落・節は変えない。`README.md` は今の改行（CRLF）のまま。
         *   開発資料への影響は無い。4章のタスク5に作業内容を書く。
 
-*   [ ] タスク6: 通しの確認（JSDoc・構文・検査・作業レポート）
+*   [x] タスク6: 通しの確認（JSDoc・構文・検査・作業レポート）
     *   **監査** : なし（確認と記入だけ）
     *   **対象ファイル** :
         *   `./_log/res/261211_2130_RES_Interrupt_oz0.3.1の仕上げと決まりの検査の作り直し.md` : 更新（4章の記入）
@@ -299,7 +299,11 @@
 
 ### タスク6: 通しの確認（JSDoc・構文・検査・作業レポート）
 *   **作業内容** :
-    *   （未記入）
+    *   JSDoc: `tools/check.mjs` は責務定義 4 行目までの JSDoc（本文3行）と `RULES` の JSDoc あり。`js/` の 14 ファイルは足した JSDoc と先頭の責務定義を確認し、漏れ無し。
+    *   構文: 変えた 15 ファイル（`tools/check.mjs`・`js/` 14）すべて `node --input-type=module --check` が通った。
+    *   `node tools/check.mjs`: 出力は `js/scenes/dateSeed.js:20 時間の取得: …: new Date()` の1行だけ、終了コード 1。
+    *   差分（タスク1の直前のコミットからの `git diff --stat`）: 対象は CLAUDE.md・README.md・PROJECT_CONSTITUTION.md・本 RES・tools/check.mjs・js/ 14 ファイルのみ。`js/` の `+`・`-` の行はコメントの行だけ。`oz/`・`index.html`・`assets/`・`tools/makeSounds.mjs`・`.claude/settings.json` に変更無し。
+    *   開発資料への追記が要るタスク1〜6 の項目は無い（2章の更新予定のまま）。
 
 ### タスク7: 開発資料（`PROJECT_ARCHITECTURE.md`）への反映（最終・固定）
 *   **作業内容** :
