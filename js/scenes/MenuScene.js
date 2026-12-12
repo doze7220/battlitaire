@@ -1,5 +1,5 @@
 /**
- * 責務: 窓だけを持つメニューのシーン。受け取ったタブの一覧で窓を組み立て、ポインタを窓へ渡し、
+ * 責務: 窓だけを持つメニューのシーン。受け取ったタブの一覧で窓を組み立て、ポインタ・ホイールを窓へ渡し、
  * 閉じるボタン・窓の外・Escape で外す。タブの中身と、窓の見た目（MENU_LOOK）を使うかは呼ぶ側から受け取る。
  */
 import { Engine, Scene, Ui } from 'oz';
@@ -75,6 +75,15 @@ export class MenuScene extends Scene {
    */
   onPointer(pointer) {
     this.window.onPointer(pointer);
+  }
+
+  /**
+   * ホイールを窓へそのまま渡す（量の調整・どの領域が動くかは窓の側が行う）。
+   * @param {object} wheel エンジンから受けたホイール
+   * @returns {void}
+   */
+  onWheel(wheel) {
+    this.window.onWheel(wheel);
   }
 
   /**

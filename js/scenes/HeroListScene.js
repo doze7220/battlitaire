@@ -1,5 +1,5 @@
 /**
- * 責務: 英雄の一覧の窓だけを持つシーン（タイトル画面の上に積む）。表の順に、行の絵と押すと選ぶ透明なボタンをスクロールする領域に並べ、選ぶ操作を英雄の記録の口（heroStore.js）へ渡し、閉じるボタン・窓の外・Escape で外す。
+ * 責務: 英雄の一覧の窓だけを持つシーン（タイトル画面の上に積む）。表の順に、行の絵と押すと選ぶ透明なボタンをスクロールする領域に並べ、選ぶ操作を英雄の記録の口（heroStore.js）へ渡し、ポインタ・ホイールを窓へ渡し、閉じるボタン・窓の外・Escape で外す。
  * 行の見た目は heroListView.js、配置は heroListLayout.js、文字は heroText.js。記録は描くたびに口から読み、シーンは持たない。上に積むシーンなので drawDebugModeLayer は呼ばない。
  */
 import { Engine, Scene, Ui } from 'oz';
@@ -91,6 +91,15 @@ export class HeroListScene extends Scene {
    */
   onPointer(pointer) {
     this.window.onPointer(pointer);
+  }
+
+  /**
+   * ホイールを窓へそのまま渡す（量の調整・どの領域が動くかは窓の側が行う）。
+   * @param {object} wheel エンジンから受けたホイール
+   * @returns {void}
+   */
+  onWheel(wheel) {
+    this.window.onWheel(wheel);
   }
 
   /**
