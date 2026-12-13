@@ -139,7 +139,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * 兵の陣地は右から防御 → 城 → 攻撃 → 修理の並び）。
  * @typedef {Object} BattleLayout
  * @property {Rect} area 段全体
- * @property {number} groundY 敵の絵の足元の y（地面の下端。兵を奥と手前に分けて描く境目）
+ * @property {number} groundY 地面の下端の y（兵の足元の範囲の下端。兵を奥と手前に分けて描く境目）
  * @property {Rect} castle 城の枠（足元を下端の中央に置く矩形）
  * @property {{ cx: number, baseY: number, rx: number, ry: number }} castleGuard 城の守りのドームの楕円（凍結。`cx` は城の枠の中心の x、`baseY` は城の枠の下端、`rx`・`ry` は横・縦の半径。上半分を描く。描く側（守りの印）と動く側（防いだ段の当たりの位置 `troops.guardHitX`・`guardHitArea`）が同じ値を読む）
  * @property {Rect} castleArcher 城の弓兵の絵の矩形（凍結。大きさは兵の大きさ `troops.size`（四方）、下端が足元 `troops.archerHome`。段取りの間に `castleArcherView.js` が描く）
@@ -477,7 +477,7 @@ function createTopGaugeLayout(width, coinBlockCount, siegeTop) {
 }
 
 /**
- * 最上段（戦闘）の配置を作る。地面の下端（groundY）は段の下端から `BATTLE_STAGE_LOOKS.ground.offset` 上、敵の絵はその上に足元をそろえて立つ。
+ * 最上段（戦闘）の配置を作る。地面の下端（groundY）は段の下端から `BATTLE_STAGE_LOOKS.ground.offset` 上。敵の絵の足元は、`createEnemyFigures` が兵の足元の範囲の真ん中から求める。
  * 兵の足元の範囲は groundY から `troops.fieldH` 上まで。
  * 城の枠（足元を下端の中央に置く幅 `castle.width`・高さ `castle.height` の矩形）は背景（全部の ACT の背景に共通の範囲。`backdropFitScale`）と同じ倍率で、足元の x を `castle.cx`、y を段の下端から `castle.bottomMargin`×倍率 上に置く。
  * 絵の敵の絵の中心は `enemy.cx`、群れの敵の群れは種類ごとの範囲（標準は `enemy.hordeAreaX`。大きさの違う敵は見え方の `horde.place`。帯で並ぶ敵は親の絵の上下の帯）。
@@ -523,7 +523,8 @@ function createBattleLayout(width, coinBlockCount) {
   const intentLook = INTENT_LOOKS.badge;
   const intentCountdown = INTENT_LOOKS.countdown;
   const enemyFigures = createEnemyFigures({
-    groundY,
+    fieldTop: groundY - fieldH,
+    fieldBottom: groundY,
     centerX: enemyLook.cx,
     maxHeight: groundY - (enemyLook.figureTopPad + enemyLook.figureTopBox),
   });

@@ -9,8 +9,8 @@
  * - ユニットでない絵（背景・スートの絵・炎・ヒットマーク・カードの枠・裏）: 同じく置いて import し、`SPRITE_IDS` と `SPRITE_TABLE` に範囲（minX〜maxY）つきの1行。範囲は `drawSpriteFit`・`drawSpriteCentered`・`drawSpriteStretched`・`spriteFitScale` が使う（ユニットの絵を渡すと Error）。
  * - 戦闘の段の背景の絵を足す・差し替えるときは、上の1行に加えて `js/looks/battleStageLooks.js` の `backdrops` に1行（どの ACT で使うかは行の順）。背景の絵はどれも同じ範囲（今は x −360〜360・y −260〜100）で描く（城の位置の倍率を背景に共通の範囲から求めるため。違うと `js/view/actBackdrop.js` の `backdropFitScale` が Error）。
  * - ユニットの絵の決まり: 絵は右向きに描く（絵の右側が前）。向きは描くときの陣営（`SIDES`）で決まり、自軍の側はそのまま、敵の側は描く関数が足元の縦の線を軸に左右反転する。反転するのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする。
- * - 倍率: 倍率 `UNIT_SCALE`（画面の px ＝ エディタの px × 0.5）はどの絵も同じ。基準点（エディタの座標の原点 (0, 0)）は足元＝キャラの左右の中心で地面に接する点で、ゲームはこの点をフィールドの立ち位置に合わせて置く。
- * - 戦闘の段の大きさには表の範囲・`bounds` を使わず決まりの倍率で描く。枠に収める所（`drawUnitFit`・`unitFitRect`）は絵の実際の範囲（`bounds`。なければ Error）で収める。
+ * - 倍率: 倍率 `UNIT_SCALE`（画面の px ＝ エディタの px × 0.5）はどの絵も同じ。基準点（エディタの座標の原点 (0, 0)）は足元＝キャラの左右の中心で地面に接する点で、ゲームはこの点をフィールドの立ち位置に合わせて置く（絵で描く敵は例外で、段の真ん中に置く。`js/view/enemyFigures.js`）。
+ * - 戦闘の段の大きさには表の範囲・`bounds` を使わず決まりの倍率で描く。絵の敵の足元の高さ（置く位置）は `bounds` の上端から求める（`js/view/enemyFigures.js`。`unitBoundsOf` で読む。大きさには使わない）。枠に収める所（`drawUnitFit`・`unitFitRect`）は絵の実際の範囲（`bounds`。なければ Error）で収める。
  * - 絵の上の点（当たる位置・口・シールドの並べ先・首の付け根など）は右向きの絵の座標で持つ（持つ所は `js/looks/enemyLooks.js` の型）。画面の位置にするときは `sidePointX` で陣営の向きに入れ替える。
  * - ファイル名: ユニットの絵は `unit_<名前>.js`（城は `unit_castle.js`）、英雄は `unit_hero_<名前>.js`、自軍の兵は `unit_soldier.js`・種類ごとの絵は `unit_soldier_<種類>.js`・自動兵士は `unit_soldier_<種類>_auto.js`・精鋭は `unit_soldier_<種類>_elite.js`、敵の群れの兵の種類ごとの絵は `unit_<敵>_<種類>.js`。種類の名前は剣 `sword`・盾 `shield`・修理 `hammer`。（`_doc/SPRITE_RULES.md` に発注者向けのメモもある。）
  * - スプライトは、向きを変えるために回さず、陣営の向きで描く（兵の揺れ（`drawTroopFigure` の `tilt`）と、絵の敵のための動き・待機の伸び縮み・スライムの体の大きさ（HP の割合）とへこみ（`enemyView.js` の `applyFootPose`）で、足元を軸に少し傾け・縮めるのはよい。首の落ちる傾き・生える大きさ（`headView.js`）も例外）。
@@ -592,6 +592,17 @@ function unitRange(id, e) {
     && Number.isFinite(b.maxX) && Number.isFinite(b.maxY);
   if (!ok) throw new Error(`spriteView: ユニットの絵が bounds を持ちません: ${id}`);
   return { minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY };
+}
+
+/**
+ * ユニットの絵の範囲（足元が原点のエディタの座標。y は下向き）の写しを返す。呼ぶ側が書き換えても表には響かない。
+ * 絵の敵の足元の高さを決める `enemyFigures.js` が読む（大きさには使わない）。
+ * @param {string} id SPRITE_IDS の値（ユニットの絵）
+ * @returns {{minX: number, minY: number, maxX: number, maxY: number}} 範囲
+ * @throws {Error} 未知の識別子、ユニットの絵でない、または bounds が4つの有限の数を持たないとき
+ */
+export function unitBoundsOf(id) {
+  return unitRange(id, lookupUnit(id));
 }
 
 /**

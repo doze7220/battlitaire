@@ -1,9 +1,9 @@
 /**
- * 責務: 敵の見え方（`js/looks/enemyLooks.js`）の `figure` から、絵で描く敵ごとの体の枠（足元を下端の中央に置いた矩形）・シールドの並べ先・当たる位置・口・首の置き場所（首を持つ敵だけ）を組み立てる。
+ * 責務: 敵の見え方（`js/looks/enemyLooks.js`）の `figure` から、絵で描く敵ごとの体の枠（足元を段の真ん中から求めて下端の中央に置いた矩形）・シールドの並べ先・当たる位置・口・首の置き場所（首を持つ敵だけ）を組み立てる。
  * 値の表は持たず、画面全体の配置も持たず、必要な基準の値は引数で受け取る。ルール層・anim は import せず、状態は変えない。
  */
 
-import { SIDES, facingSign, sidePointX } from './spriteView.js';
+import { SIDES, facingSign, sidePointX, unitBoundsOf, unitScaleOf } from './spriteView.js';
 import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
 
 /**
@@ -15,7 +15,7 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * 敵の絵1体の配置。
  * @typedef {Object} EnemyFigure
  * @property {string} sprite スプライトの識別子（SPRITE_IDS の値）
- * @property {Rect} rect 体の枠（足元を下端の中央に置いた矩形。足元は地面から `lift` だけ上、`lift` 0 の敵は地面。絵の大きさには使わない）
+ * @property {Rect} rect 体の枠（足元を下端の中央に置いた矩形。足元の y は絵の範囲から決まる（`createEnemyFigures` の説明）。絵の大きさには使わない）
  * @property {{ x: number, y: number }} foot 絵の足元（基準点）。x は `rect` の中央、y は `rect` の下端
  * @property {string} side 描くときの陣営（`SIDES.enemy`。絵の上の点は右向きの絵の座標で持ち、この陣営の向きで画面の位置にした）
  * @property {Rect|null} shieldArea シールドマークを並べる矩形（シールドを張らない敵は null）
@@ -28,16 +28,19 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  */
 
 /**
- * 敵の絵の配置の表を組み立てる。`ENEMY_LOOKS` のうち `figure` が null でない敵ごとに、体の枠（足元が x ＝ centerX・y ＝ groundY − `lift`、高さ h は `height` と maxHeight の小さい方、幅は `width × h / height`）と、
- * シールドの並べ先・当たる位置・口・首の付け根の位置（首を持つ敵だけ）を求める（どれも持ち上げた体の枠から求める。点は右向きの絵の座標なので、`sidePointX` で敵の側の向きの画面の位置にする）。
+ * 敵の絵の配置の表を組み立てる。`ENEMY_LOOKS` のうち `figure` が null でない敵ごとに、体の枠（足元が x ＝ centerX・y ＝ 下の式、高さ h は `height` と maxHeight の小さい方、幅は `width × h / height`）と、
+ * シールドの並べ先・当たる位置・口・首の付け根の位置（首を持つ敵だけ）を求める（どれも体の枠から求める。点は右向きの絵の座標なので、`sidePointX` で敵の側の向きの画面の位置にする）。
+ * 足元の y は、絵（`figure.sprite`。首の絵は数えない）の範囲の上端 `minY` から原点までの高さ `H = max(0, −minY) × unitScaleOf`（原点より下に描いた分は数えない）の真ん中を、
+ * 兵の足元の範囲の真ん中に合わせて、`(fieldTop + fieldBottom) / 2 + H / 2`。足元の y の求め方はここだけに書き、ほかで数え直さない。
  * `createBattleLayout`（`layout.js`）が呼ぶ。
  * @param {Object} params 引数
- * @param {number} params.groundY 地面の下端の y（`lift` 0 の敵の足元）
+ * @param {number} params.fieldTop 兵の足元の範囲の上端の y
+ * @param {number} params.fieldBottom 兵の足元の範囲の下端の y
  * @param {number} params.centerX 絵の足元の x（体の枠の中心）
  * @param {number} params.maxHeight 体の枠の高さの上限
  * @returns {Object<string, EnemyFigure>} 敵の種類の識別子 → 絵の配置（凍結）
  */
-export function createEnemyFigures({ groundY, centerX, maxHeight }) {
+export function createEnemyFigures({ fieldTop, fieldBottom, centerX, maxHeight }) {
   /** @type {Object<string, EnemyFigure>} */
   const figures = {};
   for (const [typeId, look] of Object.entries(ENEMY_LOOKS)) {
@@ -45,7 +48,8 @@ export function createEnemyFigures({ groundY, centerX, maxHeight }) {
     if (def === null) continue;
     const h = Math.min(def.height, maxHeight);
     const w = def.width * h / def.height;
-    const foot = { x: centerX, y: groundY - def.lift };
+    const spriteH = Math.max(0, -unitBoundsOf(def.sprite).minY) * unitScaleOf(def.sprite);
+    const foot = { x: centerX, y: (fieldTop + fieldBottom) / 2 + spriteH / 2 };
     const rect = { x: foot.x - w / 2, y: foot.y - h, w, h };
     const side = SIDES.enemy;
     /** 右向きの絵の座標の割合 fx から、画面の x にする。 */

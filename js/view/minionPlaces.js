@@ -12,7 +12,7 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * @property {number} size 子の体の大きさ（直径）
  * @property {Array<{ x: number, y: number, w: number, h: number }>} bands 待つ場所の帯 `[上の帯（奥）, 下の帯（手前）]`（子の足元の中心が入る範囲。親の絵と同じ横の範囲で、当たる高さの上と下）
  * @property {{ x: number, y: number }} front 絵の手前に描く子の範囲（家の足元の y が y 以上・いまの足元の x が x 以上。y は下の帯の上端、x は親の絵の左端）
- * @property {{ x: number, y: number }} hatch 生まれ出る足元の位置（その敵の絵の足元（矩形の下端。持ち上げた絵ではその下端）の中央から少しだけ上）
+ * @property {{ x: number, y: number }} hatch 生まれ出る足元の位置（その敵の絵の足元（矩形の下端）の中央から少しだけ上）
  */
 
 /**
@@ -56,7 +56,7 @@ export function createFigureBands(typeId, { groundY, fieldH, contactTop, contact
 /**
  * 子を持つ敵（見え方の `minion` が null でない敵）の種類ごとの配置を作る。子の大きさは `minion.size`。子の絵 `minion.skin` は `minionSkins.js` の `MINION_SKINS`（`horde` とは別）。
  * 子は待つ間、親の絵と同じ横の範囲の、当たる高さの上と下の2つの帯に控え、剣の通り道に控えない。`layout.js` が呼ぶ。帯と `front`（親の絵の配置の矩形 `rect` の横の範囲）の作りは `createFigureBands` に任せる。
- * 生まれ出る位置は、その敵の絵の矩形の下端の中央の x（体が縮んでも足元の中央は動かない）と、y = 絵の矩形の下端 − `BATTLE_STAGE_LOOKS.minion.hatchRise`（足元を持ち上げない敵では groundY − `hatchRise`）。
+ * 生まれ出る位置は、その敵の絵の矩形の下端の中央の x（体が縮んでも足元の中央は動かない）と、y = 絵の矩形の下端 − `BATTLE_STAGE_LOOKS.minion.hatchRise`（絵の足元から `hatchRise` 上）。
  * @param {Object} params 引数
  * @param {number} params.groundY 地面の下端の y（足元の範囲の下端）
  * @param {number} params.fieldH 兵の足元の範囲の高さ

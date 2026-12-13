@@ -12,7 +12,6 @@ export const slimeLook = Object.freeze({
     sprite: 'slime',
     width: 150.5,
     height: 120,
-    lift: 70,
     shield: Object.freeze({ cx: 0.5, cy: 0.55, w: 0.75, h: 0.5 }),
     hit: 0.88,
     mouth: null,

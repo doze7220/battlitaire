@@ -12,7 +12,6 @@ export const blackKnightLook = Object.freeze({
     sprite: 'blackKnight',
     width: 137.9,
     height: 200,
-    lift: 0,
     shield: Object.freeze({ cx: 0.59, cy: 0.39, w: 0.7, h: 0.3 }),
     hit: 0.85,
     mouth: null,

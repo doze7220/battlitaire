@@ -24,16 +24,15 @@ import { blackKnightLook } from './enemies/blackKnight.js';
 import { demonLordLook } from './enemies/demonLord.js';
 
 /**
- * 絵で描く敵の絵の設定（絵・体の枠・持ち上げ・シールド・当たる位置・口・シールドの印・縮み・首 `heads`）。
+ * 絵で描く敵の絵の設定（絵・体の枠・シールド・当たる位置・口・シールドの印・縮み・首 `heads`）。
  * 体の枠は、足元を下端の中央に置いた幅 `width`・高さ `height` の矩形（画面の px。絵の大きさには使わない。絵の大きさは決まりの倍率で決まる）。
  * 点（`shield`・`hit`・`mouth`・`shieldCount`・`heads.spots`）は、右向きに描いた絵の座標で、体の枠に対する割合（x は左端から、y は上端から）で持つ。
- * 敵の側で描くと `enemyFigures.js` が左右を入れ替える。`lift` は絵の足元を地面（groundY）から持ち上げる量（px。0 なら足元が地面。試遊で決め直す）。
- * 全部の絵の敵で `width`・`lift`・`shieldMax`・`shieldCount` を必ず書く。
+ * 敵の側で描くと `enemyFigures.js` が左右を入れ替える。足元の高さは絵の範囲から `enemyFigures.js` が決める（見え方には書かない）。
+ * 全部の絵の敵で `width`・`shieldMax`・`shieldCount` を必ず書く。
  * @typedef {Object} FigureLook
  * @property {string} sprite スプライトの識別子（`SPRITE_IDS` の値の文字）
  * @property {number} width 体の枠の幅（画面の px）
  * @property {number} height 体の枠の高さ（画面の px。絵の大きさには使わない）
- * @property {number} lift 絵の足元を地面から持ち上げる量（px。0 なら足元が地面。試遊で決め直す）
  * @property {{ cx: number, cy: number, w: number, h: number }|null} shield シールドマークを並べる矩形（右向きの絵の座標で、体の枠に対する割合。cx・cy は中心、w・h は幅・高さ。シールドを張らない敵は null）
  * @property {number} hit 攻撃の兵が当たって止まる x の、右向きの絵の座標での体の枠の幅に対する割合（左端から。試遊で決め直す）
  * @property {{ x: number, y: number }|null} mouth 炎が出る位置の、右向きの絵の座標での体の枠に対する割合（口のない敵は null。試遊で決め直す）
@@ -122,7 +121,7 @@ import { demonLordLook } from './enemies/demonLord.js';
  * @typedef {Object} FlightLook
  * @property {number} riseHeight 強襲の前に飛び上がる高さ（px）
  * @property {number} riseMs 強襲の前に飛び上がる時間（ms）
- * @property {number} leaveHeight 飛び立つで段の上へ消えるまで上がる高さ（px。地面から段の上端まで 335px より大きくする）
+ * @property {number} leaveHeight 飛び立つで段の上へ消えるまで上がる高さ（px。足元から段の上端までより大きくする。足元はどの敵も y 340 より上）
  * @property {number} leaveMs 段の上へ消えるまでの時間（ms）
  * @property {number} landMs 飛び立つの終わりに元の位置へ舞い戻る時間（ms）
  */
