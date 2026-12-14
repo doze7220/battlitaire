@@ -1,10 +1,11 @@
 /**
- * 責務: 皇帝（emperor）1種の見え方の値（絵・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
+ * 責務: 皇帝（emperor）1種の見え方の値（絵・軍勢の帝国兵の群れ・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
  * 何も import しない。
  */
 
 /**
- * 皇帝の見え方（ハリボテのボス。絵の敵で、毎ターンふつうの打撃だけ。振りかぶらない）。
+ * 皇帝の見え方。皇帝は絵（`figure`）、軍勢の帝国兵は群れ（`horde`。`bands: true` で皇帝の絵の上下の帯に並べる）。
+ * ふだんは剣の帝国兵が画面の外から攻めてき（`march`）、総攻撃は軍勢の並んでいた場所から押し寄せ（`sortie`）、構えのターンは振りかぶる（`charge`）。
  * @type {import('../enemyLooks.js').EnemyLook}
  */
 export const emperorLook = Object.freeze({
@@ -17,16 +18,28 @@ export const emperorLook = Object.freeze({
     mouth: null,
     shieldMax: null,
     shieldCount: null,
+    legionCount: Object.freeze({ x: 0.5, y: 0.08 }),
     minScale: 1,
   }),
-  horde: null,
+  horde: Object.freeze({
+    skin: Object.freeze({ body: 'imperial', bake: 'imperial' }),
+    attackSkin: Object.freeze({ body: 'imperialSword', bake: 'imperialSword' }),
+    guardSkin: Object.freeze({ body: 'imperialShield', bake: 'imperialShield' }),
+    place: Object.freeze({
+      size: 24,
+      bands: true,
+      area: null,
+      enemy: Object.freeze({ x: 455, w: 45 }),
+      enemyGuard: Object.freeze({ x: 525, w: 35 }),
+    }),
+  }),
   minion: null,
   siege: null,
   show: Object.freeze({
-    body: 'figure',
-    attacks: Object.freeze({ default: 'strike' }),
-    heavy: Object.freeze([]),
-    charge: Object.freeze([]),
+    body: 'legion',
+    attacks: Object.freeze({ default: 'march', onslaught: 'sortie' }),
+    heavy: Object.freeze(['onslaught']),
+    charge: Object.freeze(['rally']),
     dents: false,
     swordsReturn: false,
     hordeCharge: false,
@@ -36,7 +49,7 @@ export const emperorLook = Object.freeze({
   }),
   intent: Object.freeze({
     cards: Object.freeze([
-      Object.freeze(['attack', 'defense']),
+      Object.freeze(['attack', 'defense', 'rally']),
       Object.freeze(['mark']),
       Object.freeze(['siege']),
     ]),
