@@ -1,5 +1,5 @@
 /**
- * 攻防の演出の設定（段・兵の動き・亡者が待つ場所へ歩く時間・弾かれて落ちる距離・燃える札・段取りの間・自動兵士と攻城兵器の現れ方・崩れ方・石像が解ける・消える兵の印・ターンの頭の金貨の「+N」の印・石像が現れる時間・視線で石になる・石の盾が砕ける時間・石の飛び方・敵の側の兵・打撃・ヒットマークの時間と大きさ、
+ * 攻防の演出の設定（段・兵の動き・亡者が待つ場所へ歩く時間・弾かれて落ちる距離・燃える札・段取りの間・自動兵士と攻城兵器の現れ方・駆けつける軍勢の兵が歩いて入る時間とずれ・総攻撃で軍勢の兵が押し寄せる時間・崩れ方・石像が解ける・消える兵の印・ターンの頭の金貨の「+N」の印・石像が現れる時間・視線で石になる・石の盾が砕ける時間・石の飛び方・敵の側の兵・打撃・ヒットマークの時間と大きさ、
  * 兵ごとの動きのずれ・攻撃の兵が当たる間隔、攻防のエフェクトの値・呼吸の深さと速さ・敵の絵の呼吸の深さと速さ、首の落ちる・伸びる・生える・首ごとの数字の時間と量、魅了の待つ弾が散る時間、魅了（小）の文字と弾の時間）を1か所に凍結して持つ。これらの数値は、ほかのファイルに書かない。
  */
 
@@ -56,6 +56,9 @@
  * @property {number} siegeBreakSink 攻城兵器が崩れて消えるときの、沈む量（px）。試遊で決め直す。
  * @property {number} siegeShotMs 攻城兵器の石が城へ飛ぶ時間（ms）。試遊で決め直す。
  * @property {number} siegeShotArcH 攻城兵器の石の弧の高さ（px。真ん中で直線より上へ持ち上がる量）。試遊で決め直す。
+ * @property {number} legionSortieMs 総攻撃で軍勢の兵が、並んでいた場所から陣地の家まで動く時間（ms。その敵の `show.pace.moveScale` を掛ける）。試遊で決め直す。
+ * @property {number} legionArriveMs 段取りの間に、駆けつけた軍勢の兵が歩いて並ぶ場所へ入る時間（ms）。試遊で決め直す。
+ * @property {number} legionArriveDx 駆けつける軍勢の兵の歩き始めの、並ぶ場所から右へのずれ（px）。試遊で決め直す。
  * @property {number} enterMs 敵の側の兵（群れの敵の兵・炎）が画面の外・サラマンダーの口から陣地の家まで動く時間（ms。前から出る遅れは別。その敵の `show.pace.moveScale`（`enemyShows.js` の `enemyPace`）を掛ける）。試遊で決め直す。
  * @property {number} strikeStaggerMs 飛ぶもののない打撃で、防御の兵・城に1つずつ当たる間隔の上限（ms）。試遊で決め直す。
  * @property {number} strikeStaggerMaxMs 打撃の間隔の広がり全体の上限（ms）。試遊で決め直す。
@@ -174,6 +177,9 @@ export const BATTLE_ANIM = Object.freeze({
   siegeBreakSink: 16,
   siegeShotMs: 600,
   siegeShotArcH: 120,
+  legionSortieMs: 500,
+  legionArriveMs: 500,
+  legionArriveDx: 200,
   enterMs: 600,
   strikeStaggerMs: 90,
   strikeStaggerMaxMs: 1200,

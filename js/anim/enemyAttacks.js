@@ -1,5 +1,5 @@
 /**
- * 敵の側の兵（群れの敵の兵・炎）を画面の外・サラマンダーの口から陣地の家へ出すことと、飛ぶもののない打撃の時刻（式はここだけ）と、
+ * 敵の側の兵（群れの敵の兵・炎）を画面の外・サラマンダーの口・軍勢の並んでいた場所から陣地の家へ出すことと、飛ぶもののない打撃の時刻（式はここだけ）と、
  * 当たった自軍の兵（盾・修理・剣）・城のヒットマークの記録を作る。描画も状態の変更もしない。
  */
 
@@ -8,7 +8,7 @@ import { campSlot } from '../view/campSlots.js';
 import { isWoundedBody, splitPoints } from '../view/bodyPoints.js';
 import { addHitMark } from './hitMarks.js';
 import { enemyPace } from './enemyShows.js';
-import { enterTroops, spendFront, staggerDelay } from './troopRoster.js';
+import { enterTroops, spendFront, staggerDelay, swapTroops } from './troopRoster.js';
 
 /**
  * 出る場所の名前 → 出る位置（x と足元の y。y が null なら兵ごとの家の y）を求める関数の表。
@@ -32,24 +32,36 @@ const ENTRANCES = Object.freeze({
 });
 
 /**
+ * 入れ替えて出る場所の表（出る場所の名前 → 入れ替える元の兵の種類）。この場所から出すときは、
+ * 出す体の数（`splitPoints(amount, unit)` の数）の元の兵を前から その時刻に消し、同じ位置から出す兵を遅れなしで家へ跳ばす（`troopRoster.js` の `swapTroops`）。
+ * 元の兵が1体1ポイントで置かれる敵（軍勢の兵）を前提にする。
+ * @type {Readonly<Record<string, string>>}
+ */
+export const SWAP_ENTRANCES = Object.freeze({ legion: 'goblin' });
+
+/**
  * 敵の側の兵を amount ポイントぶん、画面の外・口から陣地の家へ跳ねながら（炎は真っすぐ）動かして足す。
  * 動く時間は `BATTLE_ANIM.enterMs` に、その敵の `enemyPace(typeId).moveScale` を掛けたもの。
+ * 出る場所が `SWAP_ENTRANCES` にあれば、元の兵（軍勢の兵）と入れ替えて出し、動く時間は `BATTLE_ANIM.legionSortieMs` に同じ倍率を掛けたもの。
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿
  * @param {import('../view/layout.js').BattleLayout} battleLayout 最上段の配置（口の位置を読む）
  * @param {string} typeId 敵の種類の識別子
  * @param {string} kind 兵の種類（enemy・enemyGuard・flame）
- * @param {string} from 出る場所（offscreen・offscreenBack・mouth）
+ * @param {string} from 出る場所（offscreen・offscreenBack・mouth・legion）
  * @param {number} amount 出す量（ポイント）。体の数は `splitPoints(amount, unit)`（端数の体は前で傷ついた姿）
  * @param {number} unit 1体のポイント（1 以上の整数。1 なら amount 体）
  * @param {number} t 出始める時刻（ms）
  * @returns {number} 全員が家に着く時刻（ms。amount が 0 以下なら t）
- * @throws {Error} 未知の出る場所のとき・口のない敵から口を使うとき
+ * @throws {Error} 未知の出る場所のとき・口のない敵から口を使うとき・入れ替える元の兵が足りないとき
  */
 export function enterEnemyTroops(roster, battleLayout, typeId, kind, from, amount, unit, t) {
+  const bodies = splitPoints(amount, unit).map((points) => ({ points, wounded: isWoundedBody(points, unit) }));
+  if (Object.prototype.hasOwnProperty.call(SWAP_ENTRANCES, from)) {
+    return swapTroops(roster, SWAP_ENTRANCES[from], kind, bodies, t, BATTLE_ANIM.legionSortieMs * enemyPace(typeId).moveScale);
+  }
   const entrance = Object.prototype.hasOwnProperty.call(ENTRANCES, from) ? ENTRANCES[from] : null;
   if (entrance === null) throw new Error(`enemyAttacks: 未知の出る場所 ${from}`);
   const pos = entrance(roster, battleLayout, typeId);
-  const bodies = splitPoints(amount, unit).map((points) => ({ points, wounded: isWoundedBody(points, unit) }));
   return enterTroops(roster, kind, bodies, pos.x, pos.y, t, BATTLE_ANIM.enterMs * enemyPace(typeId).moveScale);
 }
 

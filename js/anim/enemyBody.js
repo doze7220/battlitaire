@@ -14,7 +14,7 @@ import { isWoundedBody, splitPoints } from '../view/bodyPoints.js';
 /**
  * 敵の体の記録。
  * @typedef {Object} EnemyBody
- * @property {'horde'|'figure'|'brood'} style 体の見せ方（`brood`＝群れと絵の両方）
+ * @property {'horde'|'figure'|'brood'|'legion'} style 体の見せ方（`brood`＝群れと絵の両方、`legion`＝軍勢の群れと絵の両方）
  * @property {number|null} hitX 絵に当たる位置の x（攻防の前の HP の倍率をかけた位置。群れは null）
  * @property {number|null} shieldHitX シールドに当たる位置の x（攻防の前の HP の倍率をかけた位置。群れはシールドがないので null）
  * @property {import('../view/enemyFigures.js').EnemyFigure|null} figure 絵の配置（体に当たる位置を HP の倍率で求めるのに読む。群れは null）
@@ -51,8 +51,9 @@ const DASH_SCRATCH = { dx: 0, lift: 0 };
 /**
  * 体の見せ方ごとの準備。群れ・絵を名簿へ置き、体の記録の一部とシールドの並べ先を返す（群れはシールドを置かないので null）。
  * 群れは `splitPoints(hp, unit)` の数の体を、並びの番号の大きい方（前）から置き、前から順に体のポイントと傷ついた姿を入れる。
- * 親子の体（`brood`）は子の HP の数の群れを置き、親の HP が 0 より大きければ絵の記録も作る（親が 0 なら群れと同じ空）。最後の引数 `parts` は親子の体だけが読む。
- * @type {Readonly<Record<string, function(import('./troopRoster.js').TroopRoster, import('../view/layout.js').BattleLayout, string, number, number, number, ({parent: number, child: number}|null)=): {body: EnemyBody, shieldArea: import('../view/layout.js').Rect|null}>>}
+ * 親子の体（`brood`）は子の HP の数の群れを置き、親の HP が 0 より大きければ絵の記録も作る（親が 0 なら群れと同じ空）。最後から2番目の引数 `parts` は親子の体だけが読む。
+ * 軍勢の体（`legion`）は軍勢の人数（最後の引数 `legionCount`。1 人 1 ポイント）の `goblin` の兵を群れと同じ並べ方で帯に置き、絵の体（HP は敵本人の HP）を作る。軍勢の人数は敵の HP と別で、`legion` の体だけが読む。
+ * @type {Readonly<Record<string, function(import('./troopRoster.js').TroopRoster, import('../view/layout.js').BattleLayout, string, number, number, number, ({parent: number, child: number}|null)=, number=): {body: EnemyBody, shieldArea: import('../view/layout.js').Rect|null}>>}
  */
 const BODY_SETUPS = Object.freeze({
   horde: (roster, battleLayout, typeId, hp, maxHp, unit) => {
@@ -137,6 +138,12 @@ const BODY_SETUPS = Object.freeze({
     const parent = BODY_SETUPS.figure(roster, battleLayout, typeId, hp, maxHp, unit, parts);
     return { body: { ...parent.body, style: 'brood', partHp }, shieldArea: parent.shieldArea };
   },
+  legion: (roster, battleLayout, typeId, hp, maxHp, unit, parts, legionCount) => {
+    // 軍勢の兵は 1 人 1 ポイント（敵の HP とは別に数える。人数は呼ぶ側が攻防の前の写しから渡す）
+    BODY_SETUPS.horde(roster, battleLayout, typeId, legionCount, maxHp, 1);
+    const figure = BODY_SETUPS.figure(roster, battleLayout, typeId, hp, maxHp, unit, parts);
+    return { body: { ...figure.body, style: 'legion' }, shieldArea: figure.shieldArea };
+  },
 });
 
 /**
@@ -163,6 +170,8 @@ const BODY_HITS = Object.freeze({
     if (part === 'parent') return BODY_HITS.figure(body, roster, count, t, shownHp);
     throw new Error(`enemyBody: 親子の体の当たる先が不正です ${part}`);
   },
+  // 軍勢の体の当たりは絵（皇帝本人）への当たり。軍勢の兵に当たる剣は別の段（`legionShow.js`）が扱う
+  legion: (body, roster, count, t, shownHp) => BODY_HITS.figure(body, roster, count, t, shownHp),
 });
 
 /**
@@ -176,12 +185,13 @@ const BODY_HITS = Object.freeze({
  * @param {number} maxHp 敵の最大 HP（絵の体の倍率を求める。シールドの並べ先は攻防の前の HP の倍率）
  * @param {number} unit 1体のポイント（1 以上の整数。群れの体の数と傷ついた体を決める。1 なら HP の数の体）
  * @param {{parent: number, child: number}|null} [parts] 攻防の前の親と子の HP（親子の体だけが読む。親子でない敵は null）
+ * @param {number} [legionCount] 攻防の前の軍勢の人数（軍勢の体だけが読む。ほかの体は 0 のまま。既定 0）
  * @returns {EnemyBody} 敵の体の記録
  * @throws {Error} 絵を持たない敵を絵の見せ方で作るとき、親子の体に親と子の HP がないとき
  */
-export function createEnemyBody(roster, battleLayout, typeId, hp, defense, maxHp, unit, parts = null) {
+export function createEnemyBody(roster, battleLayout, typeId, hp, defense, maxHp, unit, parts = null, legionCount = 0) {
   const style = enemyBodyStyle(typeId);
-  const { body, shieldArea } = BODY_SETUPS[style](roster, battleLayout, typeId, hp, maxHp, unit, parts);
+  const { body, shieldArea } = BODY_SETUPS[style](roster, battleLayout, typeId, hp, maxHp, unit, parts, legionCount);
   body.shieldArea = shieldArea;
   if (shieldArea !== null && defense > 0) {
     body.shieldStart = defense;

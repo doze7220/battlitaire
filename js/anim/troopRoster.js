@@ -1,6 +1,6 @@
 /**
  * 兵1体ずつの名簿を作り（自動兵士・精鋭・英雄の印を付けること、城の弓兵の兵を足すことを含む）、段ごとに兵へ脚と終わり方を割り当てる
- * （出す・置く・行進・当たる（敵の HP を減らす当たりの記録・当たって残る剣を含む）・相打ち・前からポイントを使って落とす・城へ入る・右へ帰す・家へ跳ばす（後ろの精鋭を含む）・段取りの間の名簿から消す・精鋭の印を消す・石像の分の家の下駄を持つ・自軍の家の位置を引く）。
+ * （出す・置く・行進・当たる（敵の HP を減らす当たりの記録・当たって残る剣を含む）・相打ち・前からポイントを使って落とす・城へ入る・右へ帰す・家へ跳ばす（後ろの精鋭を含む）・入れ替えて家へ跳ばす（総攻撃で軍勢の兵が剣の兵になる）・段取りの間の名簿から消す・精鋭の印を消す・石像の分の家の下駄を持つ・自軍の家の位置を引く）。
  * 前から遅らせる式と、兵ごとのずれ（troopJitter.js）の足し方はここだけに置く。乱数は使わない。
  */
 
@@ -499,6 +499,36 @@ export function enterTroops(roster, kind, bodies, fromX, fromY, t, moveMs) {
     'enterTroops', roster, kind, bodies.length, bodies, fromX, fromY, t, moveMs,
     moveStaggerMs, moveStaggerMaxMs, 0, 0,
   );
+}
+
+/**
+ * まだ終わっていない fromKind の兵を前から bodies.length 体選んで時刻 t に「その場で消える」にし、
+ * それぞれのいた位置から kind の兵を1体ずつ、遅れなし（同じ時刻）で陣地の家へ跳ねながら動かして足す（総攻撃で軍勢の兵が剣の兵になる）。
+ * 体ごとのポイントと傷ついた姿は bodies の順（前から）で渡す。動きの長さのばらつきは入れない。
+ * @param {TroopRoster} roster 名簿
+ * @param {string} fromKind 入れ替わる元の兵の種類（まだ終わっていない兵が前から選ばれる）
+ * @param {string} kind 出す兵の種類（陣地は CAMP_OF の表）
+ * @param {Array<{points: number, wounded: boolean}>} bodies 体ごとのポイントと始めから傷ついているか（前から。空なら何もしない）
+ * @param {number} t 入れ替わる時刻（ms）
+ * @param {number} moveMs 家へ動く時間（ms）
+ * @returns {number} 全員が家に着く時刻（ms。bodies が空なら t）
+ * @throws {Error} fromKind の兵が足りないとき、未知の種類のとき
+ */
+export function swapTroops(roster, fromKind, kind, bodies, t, moveMs) {
+  const active = activeOf(roster, fromKind);
+  if (bodies.length > active.length) {
+    throw new Error(`swapTroops: ${fromKind} が足りません（必要 ${bodies.length}、いる ${active.length}）`);
+  }
+  let end = t;
+  for (let k = 0; k < bodies.length; k++) {
+    const from = active[k];
+    setTroopEnd(from, 'vanish', t, roster.layout.fallOutY);
+    end = Math.max(end, jumpTroops(
+      'swapTroops', roster, kind, 1, [bodies[k]], from.x, from.y, t, moveMs,
+      0, 0, 0, 0,
+    ));
+  }
+  return end;
 }
 
 /**

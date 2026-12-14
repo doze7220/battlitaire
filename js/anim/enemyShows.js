@@ -9,7 +9,7 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * 攻撃の見せ方ごとの段の作り方。
  * @typedef {Object} AttackShow
  * @property {'enemy'|'flame'|null} unit 出す敵の側の兵の種類（打撃は null）
- * @property {'offscreen'|'mouth'|null} from 兵の出る場所（打撃は null）
+ * @property {'offscreen'|'mouth'|'legion'|null} from 兵の出る場所（打撃は null。`legion`＝軍勢の兵と入れ替えて、その並んでいた場所から出る）
  * @property {'block'|'strikeBlock'} blockStep 相殺の段の種類
  * @property {'castleHit'|'strikeCastle'} castleStep 城の被害の段の種類
  * @property {boolean} dashes 真なら絵が駆け寄る（駆け寄りの値は `enemyDash` で引く）
@@ -23,6 +23,7 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
 export const ATTACK_SHOWS = Object.freeze({
   march: Object.freeze({ unit: 'enemy', from: 'offscreen', blockStep: 'block', castleStep: 'castleHit', dashes: false, soars: false }),
   flames: Object.freeze({ unit: 'flame', from: 'mouth', blockStep: 'block', castleStep: 'castleHit', dashes: false, soars: false }),
+  sortie: Object.freeze({ unit: 'enemy', from: 'legion', blockStep: 'block', castleStep: 'castleHit', dashes: false, soars: false }),
   strike: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dashes: false, soars: false }),
   dash: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dashes: true, soars: false }),
   swoop: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dashes: true, soars: true }),
@@ -37,22 +38,24 @@ export const ATTACK_SHOWS = Object.freeze({
 
 /**
  * 防御の見せ方の表（体の見せ方 → 防御の見せ方）。
- * @type {Readonly<Record<'horde'|'figure'|'brood', Readonly<DefenseShow>>>}
+ * @type {Readonly<Record<'horde'|'figure'|'brood'|'legion', Readonly<DefenseShow>>>}
  */
 export const DEFENSE_SHOWS = Object.freeze({
   horde: Object.freeze({ unit: 'enemyGuard', blockStep: 'enemyBlock' }),
   figure: Object.freeze({ unit: null, blockStep: 'shieldBlock' }),
   brood: Object.freeze({ unit: null, blockStep: 'shieldBlock' }),
+  legion: Object.freeze({ unit: null, blockStep: 'shieldBlock' }),
 });
 
 /**
- * 体の見せ方ごとの「群れの体を持つか」の表（`horde`・`brood` は真、`figure` は偽）。
- * @type {Readonly<Record<'horde'|'figure'|'brood', boolean>>}
+ * 体の見せ方ごとの「群れの体を持つか」の表（`horde`・`brood`・`legion` は真、`figure` は偽）。
+ * @type {Readonly<Record<'horde'|'figure'|'brood'|'legion', boolean>>}
  */
 export const HORDE_BODIES = Object.freeze({
   horde: true,
   figure: false,
   brood: true,
+  legion: true,
 });
 
 /**
@@ -78,14 +81,14 @@ function showOf(typeId, name) {
 /**
  * 敵の体の見せ方を返す。
  * @param {string} typeId 敵の種類の識別子
- * @returns {'horde'|'figure'|'brood'} `horde`＝HP の群れ／`figure`＝絵／`brood`＝絵と群れの両方
+ * @returns {'horde'|'figure'|'brood'|'legion'} `horde`＝HP の群れ／`figure`＝絵／`brood`＝絵と群れの両方／`legion`＝絵と軍勢の群れの両方（群れは HP と別に数える）
  */
 export function enemyBodyStyle(typeId) {
   return showOf(typeId, 'enemyBodyStyle').body;
 }
 
 /**
- * 敵が群れの体を持つか（体の見せ方が `horde`・`brood`）を返す。
+ * 敵が群れの体を持つか（体の見せ方が `horde`・`brood`・`legion`）を返す。
  * @param {string} typeId 敵の種類の識別子
  * @returns {boolean} 群れの体を持つなら true
  */
