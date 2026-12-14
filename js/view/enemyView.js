@@ -1,6 +1,6 @@
 /**
  * 責務: 戦闘の段の敵の絵（どの絵の敵も。攻防中は倒れる動き・駆け寄りのずれ・姿勢で段の中に切り抜く）と、段取りの間の絵・群れ（待機の伸び縮み。帯で並ぶ群れの下の帯の体は絵の手前）・待っている子の群れ（下の帯の子は絵の手前）・シールドマーク（上限つき）・溜めの数字を描き、首を持つ敵には首と首ごとの数字（headView.js）も重ねる。
- * 段取りの間は入りのずれ（見えるか・横のずれ）を受けて描く。状態は変えず、ルール層・anim は実行時に import しない。
+ * 段取りの間は入りのずれ（見えるか・横のずれ）と、軍勢を持つ敵では駆けつける兵の見た目（`arrival`。描く人数・ずらす兵の始まりの番号・横のずれ）を受けて描く。状態は変えず、ルール層・anim は実行時に import しない。
  */
 
 import { drawTroop } from './troopView.js';
@@ -32,19 +32,22 @@ const NO_POSE = Object.freeze({ tilt: 0, scaleX: 1, scaleY: 1 });
  * @param {number} unitPoints 敵の1体のポイント（1 以上の整数。1 なら体の数は HP で傷ついた体はない）
  * @param {{ count: number, scaleX: Float64Array, scaleY: Float64Array }|null} idle 待機の伸び縮み（並びの番号 i が idle.count 未満ならその値、そうでなければ 1・1。null なら伸び縮みなし）
  * @param {boolean} front 描く体の層（偽: 絵の奥の体、真: 絵の手前の体）
+ * @param {{ visibleCount: number, from: number, dx: number }|null} [arrival] 駆けつける兵の見た目（並びの番号 i が visibleCount 以上の体は描かず、from 以上の体は右へ dx ずらす。null か省くと今のまま）
  * @returns {void}
  */
-function drawHorde(ctx, battleLayout, typeId, hp, unitPoints, idle, front) {
+function drawHorde(ctx, battleLayout, typeId, hp, unitPoints, idle, front, arrival = null) {
   const bodies = splitPoints(hp, unitPoints);
   const slots = battleLayout.hordeSlots(typeId, bodies.length);
   const order = [];
   for (let i = 0; i < slots.length; i++) if (slots[i].front === front) order.push(i);
   order.sort((a, b) => slots[a].footY - slots[b].footY || a - b);
   for (const i of order) {
+    if (arrival !== null && i >= arrival.visibleCount) continue;
     const slot = slots[i];
     const own = idle !== null && i < idle.count;
     const wounded = isWoundedBody(bodies[bodies.length - 1 - i], unitPoints);
-    drawTroop(ctx, HORDE_KIND, slot.x, slot.footY, slot.size, 0, 1, own ? idle.scaleX[i] : 1, own ? idle.scaleY[i] : 1, typeId, wounded);
+    const shiftX = arrival !== null && i >= arrival.from ? arrival.dx : 0;
+    drawTroop(ctx, HORDE_KIND, slot.x + shiftX, slot.footY, slot.size, 0, 1, own ? idle.scaleX[i] : 1, own ? idle.scaleY[i] : 1, typeId, wounded);
   }
 }
 
@@ -115,9 +118,10 @@ function drawShieldMark(ctx, rect) {
  * @param {import('../anim/enemyEntrance.js').EnemyEntranceLook|null} [entrance] 段取りの間の敵の入りの見た目（visible が偽なら描かない、dx は右へのずれ px。攻防の演出中は使わない。null か省くと常に見えてずれなし）
  * @param {number} [unitPoints=1] 敵の1体のポイント（群れの体の数・傷ついた体を決める。1 なら今と同じ）
  * @param {ReadonlyArray<import('./headView.js').HeadPose>|null} [heads] 首の姿勢（首の番号の順。首を持つ敵だけ。null か省くと首を描かない）。首は絵（`drawUnit`。足元を決まりの倍率で描き、敵の側は左右反転）の直後に、絵と同じ変換（切り抜き・ずれ・姿勢）の中で描き、シールドマークは首の後。首ごとの数字は文字が伸び縮みしないよう姿勢の外（絵のずれ・入りのずれは同じ）で、段取りの間はシールドマークの後に描く
+ * @param {{ visibleCount: number, from: number, dx: number }|null} [legionArrival] 軍勢を持つ敵の駆けつける兵の見た目（段取りの間の群れだけに効く。並びの番号が visibleCount 以上の体は描かず、from 以上の体は右へ dx ずらす。null か省くと今のまま）
  * @returns {void}
  */
-export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = null, idle = null, entrance = null, unitPoints = 1, heads = null) {
+export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = null, idle = null, entrance = null, unitPoints = 1, heads = null, legionArrival = null) {
   const hasFigure = Object.prototype.hasOwnProperty.call(battleLayout.enemyFigures, enemy.typeId);
   const scale = hasFigure ? bodyScale(battleLayout.enemyFigures[enemy.typeId].minScale, enemy.hp, enemy.maxHp) : 1;
   ctx.save();
@@ -148,7 +152,7 @@ export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = 
   }
   if (entrance !== null && entrance.dx !== 0) ctx.translate(entrance.dx, 0);
   if (isHordeEnemy(enemy.typeId)) {
-    drawHorde(ctx, battleLayout, enemy.typeId, hordeHpOf(enemy), unitPoints, idle, false);
+    drawHorde(ctx, battleLayout, enemy.typeId, hordeHpOf(enemy), unitPoints, idle, false, legionArrival);
   }
   drawMinions(ctx, battleLayout, enemy.typeId, enemy.minions, false);
   if (hasFigure && figureHpOf(enemy) > 0) {
@@ -161,7 +165,7 @@ export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = 
   }
   drawMinions(ctx, battleLayout, enemy.typeId, enemy.minions, true);
   if (isHordeEnemy(enemy.typeId)) {
-    drawHorde(ctx, battleLayout, enemy.typeId, hordeHpOf(enemy), unitPoints, idle, true);
+    drawHorde(ctx, battleLayout, enemy.typeId, hordeHpOf(enemy), unitPoints, idle, true, legionArrival);
   }
   if (hasFigure && figureHpOf(enemy) > 0) {
     const fig = battleLayout.enemyFigures[enemy.typeId];
