@@ -8,7 +8,7 @@ import { addRuleCategory } from './debugRuleSliders.js';
 import { recordedHeroRows, recordedHeroRaises, setRecordedHeroUnlocked, setRecordedHeroLevel, unlockAllRecordedHeroes } from './heroStore.js';
 import { createDebugLayout, DEBUG_FPS_POSITION } from '../view/debugLayout.js';
 import { heroLevelText } from '../view/heroText.js';
-import { DEBUG_TEXT, debugCategoryText, debugHeroRowText, jokerDeckText, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText } from '../view/debugText.js';
+import { DEBUG_TEXT, debugCategoryText, debugHeroRowText, jokerDeckText, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText, legionAddText } from '../view/debugText.js';
 import { upgradeTextOf } from '../view/upgradeText.js';
 import { troopBakesEnabled, setTroopBakesEnabled } from '../view/troopBakes.js';
 
@@ -59,6 +59,12 @@ const MINION_STEP = 5;
  * @type {number}
  */
 const STOCK_STEP = 5;
+
+/**
+ * 「軍勢 +10」ボタン1回で足す軍勢の人数。DEBUG タブのボタンで、ルールの値ではない。試遊で決め直す値。
+ * @type {number}
+ */
+const LEGION_STEP = 10;
 
 /** 兵のスライダーを足す種類の並び（`createDebugLayout` の `own.troopSliders` の項目の順）。 */
 const TROOP_KINDS = Object.freeze(['attack', 'defense', 'heal']);
@@ -267,6 +273,17 @@ function addEnemyItems(area, debug, layout) {
     ...layout.enemySiegeButtons.hpOne,
     label: DEBUG_TEXT.siegeHpOne,
     onPress: () => debug.setEnemySiegeHpToOne(),
+  });
+
+  area.addButton({
+    ...layout.enemyLegionButtons.add,
+    label: legionAddText(LEGION_STEP),
+    onPress: () => debug.addEnemyLegion(LEGION_STEP),
+  });
+  area.addButton({
+    ...layout.enemyLegionButtons.clear,
+    label: DEBUG_TEXT.legionClear,
+    onPress: () => debug.clearEnemyLegion(),
   });
 }
 

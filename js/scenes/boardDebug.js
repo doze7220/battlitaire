@@ -24,6 +24,8 @@ import {
   spawnEnemySiege,
   fireEnemySiegeNow,
   setEnemySiegeHpToOne,
+  addEnemyLegion,
+  clearEnemyLegion,
   setBattleTurn,
   upgradeChoices,
   addUpgrade,
@@ -401,6 +403,21 @@ export class BoardDebug {
    */
   setEnemySiegeHpToOne() {
     setEnemySiegeHpToOne(this.game);
+  }
+
+  /**
+   * 敵の軍勢を count 足す（上限で止まる。予告が総攻撃・構えなら人数も合う）。軍勢を持たない敵・段取り中でないときは何もしない。見た目は描くときにルール層を読んで合う。
+   * @param {number} count 足す人数（1 以上の整数）
+   */
+  addEnemyLegion(count) {
+    addEnemyLegion(this.game, count);
+  }
+
+  /**
+   * 敵の軍勢を 0 にする（予告が総攻撃・構えなら人数も合う）。軍勢を持たない敵・軍勢がいないときは何もしない。
+   */
+  clearEnemyLegion() {
+    clearEnemyLegion(this.game);
   }
 
   /**

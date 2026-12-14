@@ -106,7 +106,8 @@ const ENEMY_COLS = 2;
  *     enemyPartButtons: Readonly<{ child: object, parent: object }>,
  *     enemyMinionButtons: Readonly<{ add: object, clear: object }>,
  *     enemyStockButtons: Readonly<{ add: object, clear: object }>,
- *     enemySiegeButtons: Readonly<{ spawn: object, fire: object, hpOne: object }>
+ *     enemySiegeButtons: Readonly<{ spawn: object, fire: object, hpOne: object }>,
+ *     enemyLegionButtons: Readonly<{ add: object, clear: object }>
  *   }>,
  *   own: Readonly<{
  *     troopNote: object,
@@ -191,6 +192,8 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroCount
   const enemySiegeButtonsY = enemyStockButtonsY + BUTTON_H + GAP;
   /** 兵器のボタンの2段目の y。 */
   const enemySiegeButtons2Y = enemySiegeButtonsY + BUTTON_H + GAP;
+  /** 軍勢 +10・軍勢を 0 にするボタンの y（兵器のボタンの2段目の下）。 */
+  const enemyLegionButtonsY = enemySiegeButtons2Y + BUTTON_H + GAP;
   const enemy = Object.freeze({
     enemyLabel: rect(0, LABEL_H),
     enemyRows: Object.freeze(enemyRows),
@@ -218,6 +221,10 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroCount
       spawn: rect(enemySiegeButtonsY, BUTTON_H, 0, HALF_W),
       fire: rect(enemySiegeButtonsY, BUTTON_H, HALF_W + BUTTON_GAP, HALF_W),
       hpOne: rect(enemySiegeButtons2Y, BUTTON_H, 0, HALF_W),
+    }),
+    enemyLegionButtons: Object.freeze({
+      add: rect(enemyLegionButtonsY, BUTTON_H, 0, HALF_W),
+      clear: rect(enemyLegionButtonsY, BUTTON_H, HALF_W + BUTTON_GAP, HALF_W),
     }),
   });
 
