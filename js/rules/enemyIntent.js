@@ -19,6 +19,7 @@ import { unitPointsOf, floorToUnit } from './unitPoints.js';
  * 行動が首ごとの量 `bites`（加算前の配列）を持つときは、首ごとに「量＋攻撃の加算」（baseAmount）と激昂の倍率をかけた量（amount）を求め、
  * 予告の `bites` を `[{ baseAmount, amount }, …]` にし、予告の `baseAmount`・`amount` はその合計にする（首ごとに丸めてから合計し、合計に倍率はかけない）。
  * 例（量 6・5・7、加算 2、激昂 120%）: `bites` は `{8, 9}`・`{7, 8}`・`{9, 10}`、amount 27、baseAmount 24。攻防・予告の札が使う首ごとの量は `bites[i].amount` だけ。
+ * 総攻撃の行動（`fromLegion === true`。量は攻めてくる軍勢の人数）は、防御を決めた後に、ステージの加算も激昂の倍率もかけず `amount`・`baseAmount` を行動の量にする（乱数は防御の道だけ）。
  * 持たない行動は今のまま（キーも増えない）。`bites` は子・亡者・石化・石の盾・防御の持ち越しと組み合わせない。
  * @param {{ unitPoints?: number, behavior: { type: string }, defense?: { chance: number, range: { min: number, max: number } } }} spec 敵の種類の設定
  * @param {import('./combatants.js').EnemyAction} action 行動の決まりが決めた行動（量は加算の前）
@@ -38,6 +39,9 @@ export function createIntent(spec, action, bonus, battleTurn, rage, random) {
   } else if (!isOpeningAction(spec.behavior, action) && spec.defense !== undefined) {
     const rolled = rollDefense(spec.defense, random, unit);
     defense = rolled === null ? 0 : rolled + defenseBonus;
+  }
+  if (action.fromLegion === true) {
+    return { ...rest, amount: action.amount, baseAmount: action.amount, defense };
   }
   const percent = rageStatusOf(rage, battleTurn).percent;
   if (action.bites !== undefined) {
@@ -76,6 +80,7 @@ function sumBites(bites) {
  * 例（攻撃 4・溜め 5・1体のポイント 1）: 15 ターン目まで 9、16 ターン目 10、17 ターン目 12。
  * 予告が首ごとの量 `bites` を持つときは、首ごとに `baseAmount` から `amount` を求め直して合計する（溜めは足さない。合計に倍率をかけない）。持たない予告は上のとおり。
  * 魅了の予告（`charmed === true`。量は魅了で敵についた剣）は数え直さず、そのまま写す（激昂の倍率はかけない。DEBUG の戦闘のターン・激昂の値の変更でも量が動かない）。
+ * 総攻撃の予告（`fromLegion === true`。量は攻めてくる軍勢の人数）も同じく、数え直さずそのまま写す。
  * @param {{ unitPoints?: number }} spec 敵の種類の設定
  * @param {import('./combatants.js').EnemyIntent} intent 今の予告
  * @param {number} battleTurn 戦闘のターン数（1 から）
@@ -83,7 +88,7 @@ function sumBites(bites) {
  * @returns {import('./combatants.js').EnemyIntent} 新しい予告
  */
 export function refreshIntent(spec, intent, battleTurn, rage) {
-  if (intent.charmed === true) return { ...intent };
+  if (intent.charmed === true || intent.fromLegion === true) return { ...intent };
   if (intent.bites !== undefined) {
     const percent = rageStatusOf(rage, battleTurn).percent;
     const unit = unitPointsOf(spec);

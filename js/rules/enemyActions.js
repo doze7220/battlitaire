@@ -1,7 +1,7 @@
 /**
  * 責務: 敵の行動（EnemyAction。攻撃・振りかぶり・防御だけと、その中の種類・印の求め・溜めを移す印）を作る小さな関数。
  * 行動の決まり・DEBUG の次の行動の指定から使う。渡された乱数だけを使う純粋な関数（ルール層）。
- * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`regenIn`・`charms`・`beguile`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
+ * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`regenIn`・`charms`・`beguile`・`rally`・`fromLegion`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
  */
 
 import { CONFUSE_MARK, SONG_MARK } from './columnMarks.js';
@@ -324,6 +324,34 @@ export function singAction() {
  */
 export function charmAction(behavior, random, unit = 1) {
   return { kind: 'attack', amount: rollAmount(behavior.attackRange, random, unit), variant: 'charm', charms: true };
+}
+
+/**
+ * 「総攻撃の構え」（振りかぶりの一種。皇帝）の行動を作る。攻めてくる人数の割合の抽選で `random()` を1回呼ぶ。
+ * `rally` は次のターンの総攻撃で攻めてくる人数（駆けつけた後の軍勢の数 `count` の割合を切り上げた値）。
+ * @param {{ rallyPercent: { min: number, max: number } }} behavior 行動の決まりの設定
+ * @param {() => number} random 0以上1未満を返す乱数の関数
+ * @param {number} count 駆けつけた後の軍勢の人数
+ * @returns {import('./combatants.js').EnemyAction} 新しい行動
+ */
+export function rallyAction(behavior, random, count) {
+  return {
+    kind: 'windup',
+    amount: 0,
+    variant: 'rally',
+    rally: Math.ceil((count * rollAmount(behavior.rallyPercent, random)) / 100),
+  };
+}
+
+/**
+ * 「総攻撃」（構えの次のターンの攻撃。皇帝）の行動を作る（乱数は呼ばない）。
+ * `fromLegion` は「量が軍勢の人数で、ステージの加算も激昂の倍率もかけない」印（`createIntent`・`refreshIntent` が読む）。
+ * @param {number} rally 構えの予告から残った、攻めてくる人数
+ * @param {number} count 今の軍勢の人数（これを超えては攻めない）
+ * @returns {import('./combatants.js').EnemyAction} 新しい行動
+ */
+export function onslaughtAction(rally, count) {
+  return { kind: 'attack', amount: Math.min(rally, count), variant: 'onslaught', fromLegion: true };
 }
 
 /**
