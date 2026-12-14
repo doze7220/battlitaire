@@ -1,13 +1,13 @@
 /**
- * 責務: ファイアドレイク（firedrake）1種の見え方の値（絵・口の位置・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
+ * 責務: サラマンダー（salamander）1種の見え方の値（絵・口の位置・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
  * 何も import しない。
  */
 
 /**
- * ファイアドレイクの見え方（絵の敵。爪は打撃、ブレス `breath` は口から炎を出す）。
+ * サラマンダーの見え方（絵の敵。爪は打撃、ブレス `breath` は口から炎を出す）。
  * @type {import('../enemyLooks.js').EnemyLook}
  */
-export const firedrakeLook = Object.freeze({
+export const salamanderLook = Object.freeze({
   figure: Object.freeze({
     sprite: 'salamander',
     width: 160.6,

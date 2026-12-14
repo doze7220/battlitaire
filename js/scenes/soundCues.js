@@ -162,7 +162,7 @@ export const ENEMY_ATTACK_SE = Object.freeze({
   boar: Object.freeze({ rush: 'giantAttack', bigRush: 'giantAttack' }),
   giant: Object.freeze({ default: 'giantAttack' }),
   golem: Object.freeze({ tackle: 'giantAttack' }),
-  firedrake: Object.freeze({ default: 'dragonClaw', breath: 'dragonBreath' }),
+  salamander: Object.freeze({ default: 'dragonClaw', breath: 'dragonBreath' }),
   griffon: Object.freeze({ swoop: 'giantAttack' }),
   emperor: Object.freeze({ default: 'giantAttack' }),
   blackKnight: Object.freeze({ default: 'giantAttack' }),

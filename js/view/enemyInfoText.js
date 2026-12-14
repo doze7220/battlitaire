@@ -106,7 +106,7 @@ export const ENEMY_GUIDES = Object.freeze({
     '壊さないと数ターン後に',
     '大ダメージを受ける。',
   ]),
-  firedrake: Object.freeze([
+  salamander: Object.freeze([
     'ふだんは爪で攻撃。',
     'ときどき息を吸い込み、',
     '次のターンにブレスで',

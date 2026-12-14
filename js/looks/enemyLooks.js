@@ -14,7 +14,7 @@ import { mushroomLook } from './enemies/mushroom.js';
 import { giantLook } from './enemies/giant.js';
 import { golemLook } from './enemies/golem.js';
 import { necromancerLook } from './enemies/necromancer.js';
-import { firedrakeLook } from './enemies/firedrake.js';
+import { salamanderLook } from './enemies/salamander.js';
 import { griffonLook } from './enemies/griffon.js';
 import { basiliskLook } from './enemies/basilisk.js';
 import { hydraLook } from './enemies/hydra.js';
@@ -186,7 +186,7 @@ export const ENEMY_LOOKS = Object.freeze({
   giant: giantLook,
   golem: golemLook,
   necromancer: necromancerLook,
-  firedrake: firedrakeLook,
+  salamander: salamanderLook,
   griffon: griffonLook,
   basilisk: basiliskLook,
   hydra: hydraLook,

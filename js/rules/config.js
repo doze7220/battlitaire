@@ -177,13 +177,13 @@
  */
 
 /**
- * ファイアドレイクの爪の攻撃の設定。
+ * サラマンダーの爪の攻撃の設定。
  * @typedef {Object} ClawSpec
  * @property {Readonly<AmountRangeSpec>} range 爪の攻撃力の幅。
  */
 
 /**
- * ファイアドレイクのブレスの攻撃の設定。
+ * サラマンダーのブレスの攻撃の設定。
  * @typedef {Object} BreathSpec
  * @property {Readonly<AmountRangeSpec>} range ブレスの攻撃力の幅。
  * @property {Readonly<BurnSpec>} burn ブレスで燃やす札の枚数の範囲。
@@ -637,8 +637,8 @@ export const RULES = Object.freeze({
         fuse: Object.freeze({ min: 2, max: 3 }),
       }),
     }),
-    firedrake: Object.freeze({
-      name: 'ファイアドレイク',
+    salamander: Object.freeze({
+      name: 'サラマンダー',
       star: 2,
       maxHp: 60,
       defense: Object.freeze({ chance: 0.75, range: Object.freeze({ min: 2, max: 5 }) }),
