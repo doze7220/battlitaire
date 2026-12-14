@@ -38,6 +38,7 @@ import { demonLordLook } from './enemies/demonLord.js';
  * @property {{ x: number, y: number }|null} mouth 炎が出る位置の、右向きの絵の座標での体の枠に対する割合（口のない敵は null。試遊で決め直す）
  * @property {number|null} shieldMax シールドの印の上限（null は上限なし。防御がこれを越えても印はこの数で止まる）
  * @property {{ x: number, y: number }|null} shieldCount シールドの残りの数の数字の位置の、右向きの絵の座標での体の枠に対する割合（x は数字の左端、y は中心。敵の側では右揃えで、揃えの端は左右が入れ替わる。null は数字を出さない。試遊で決め直す）
+ * @property {{ x: number, y: number }} [legionCount] 軍勢の数の数字の位置の、右向きの絵の座標での体の枠に対する割合（x は数字の中央、y は中心。任意。軍勢を持つ敵だけが書く。試遊で決め直す）
  * @property {number} minScale HP が 0 に近いときの体の倍率（1 なら縮まない）
  * @property {HeadsLook} [heads] 首の絵と置き場所（任意。書かない敵は首を持たない。持つ敵（ヒュドラ）だけが書く）
  */
@@ -130,7 +131,7 @@ import { demonLordLook } from './enemies/demonLord.js';
  * 敵の攻防の見せ方。`attacks` の値は `js/anim/enemyShows.js` の `ATTACK_SHOWS` の名前（`march`・`flames`・`strike`・`dash`・`swoop`）。
  * 駆け寄る見せ方（`ATTACK_SHOWS` で `dashes` が真の見せ方。今は `dash`・`swoop`）を使う敵は `dash` に駆け寄りの値を持つ。
  * @typedef {Object} ShowLook
- * @property {'horde'|'figure'|'brood'} body 体の見せ方（`horde`＝HP の群れ／`figure`＝絵／`brood`＝絵と群れの両方）
+ * @property {'horde'|'figure'|'brood'|'legion'} body 体の見せ方（`horde`＝HP の群れ／`figure`＝絵／`brood`＝絵と群れの両方／`legion`＝絵と、敵の HP と別に数える軍勢の群れの両方）
  * @property {Readonly<Record<string, string>>} attacks 行動の中の種類（`variant`）→ 攻撃の見せ方の名前（`default` は既定）
  * @property {readonly string[]} heavy 大きな一撃とみなす攻撃の中の種類の並び（中の種類のない行動は `default`）
  * @property {readonly string[]} charge ための動きを見せる振りかぶりの中の種類の並び（中の種類のない行動は `default`）

@@ -1,5 +1,5 @@
 /**
- * 責務: 敵の見え方（`js/looks/enemyLooks.js`）の `figure` から、絵で描く敵ごとの体の枠（足元を段の真ん中から求めて下端の中央に置いた矩形）・シールドの並べ先・当たる位置・口・首の置き場所（首を持つ敵だけ）を組み立てる。
+ * 責務: 敵の見え方（`js/looks/enemyLooks.js`）の `figure` から、絵で描く敵ごとの体の枠（足元を段の真ん中から求めて下端の中央に置いた矩形）・シールドの並べ先・当たる位置・口・首の置き場所（首を持つ敵だけ）・軍勢の数の数字の位置（`legionCount`。軍勢を持つ敵だけ）を組み立てる。
  * 値の表は持たず、画面全体の配置も持たず、必要な基準の値は引数で受け取る。ルール層・anim は import せず、状態は変えない。
  */
 
@@ -23,6 +23,7 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * @property {{ x: number, y: number }|null} mouth 炎が出る口の位置（口のない敵は null）
  * @property {number|null} shieldMax 体の前に並べるシールドの印の上限（null なら防御の量の数だけ並べる）
  * @property {{ x: number, y: number, align: string }|null} shieldCount シールドの残りの数の数字の位置（x は揃えの側の端、y は中心。`align` は `'left'`（自軍の向き）か `'right'`（敵の側）。数字を出さない敵は null）
+ * @property {{ x: number, y: number }|null} legionCount 軍勢の数の数字の位置（x は数字の中央、y は中心。`figure.legionCount` を書かない敵は null）
  * @property {number} minScale HP が 0 に近いときの体の倍率（1 なら縮まない）
  * @property {{ sprite: string, height: number, reach: number, spots: ReadonlyArray<{ x: number, y: number }> }|null} heads 首の絵・高さ・噛むとき前（右向きの絵で右）へ伸びる量・首ごとの付け根の位置（体の枠に対する割合から求めた画面の座標。首の番号の順）。`figure.heads` を書かない敵（首を持たない敵）は null
  */
@@ -77,6 +78,9 @@ export function createEnemyFigures({ fieldTop, fieldBottom, centerX, maxHeight }
       shieldCount: def.shieldCount === null
         ? null
         : { x: px(def.shieldCount.x), y: rect.y + h * def.shieldCount.y, align: facingSign(side) > 0 ? 'left' : 'right' },
+      legionCount: def.legionCount === undefined
+        ? null
+        : { x: px(def.legionCount.x), y: rect.y + h * def.legionCount.y },
       minScale: def.minScale,
       heads: def.heads === undefined
         ? null
