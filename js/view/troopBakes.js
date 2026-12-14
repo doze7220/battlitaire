@@ -1,6 +1,6 @@
 /**
- * 兵の見た目の焼き付け（キャンバスキャッシュ）の入れ物を作り・引き・手放すことと、焼き付けで描くかの設定を持つ。
- * どちらも描き方の資源・設定でゲームの状態ではない。`CanvasCache` を呼ぶのはこのファイルだけ。
+ * 兵の見た目の焼き付け（キャンバスキャッシュ）の入れ物を作り・引き・手放すことと、焼き付けで描くかの設定、兵の入れ物の外で使う1枚の絵の焼き付けを作る口を持つ。
+ * どれも描き方の資源・設定でゲームの状態ではない。`CanvasCache` を呼ぶのはこのファイルだけ。
  * スプライト・兵の種類は知らない（`oz` は `CanvasCache` だけ import する）。
  */
 import { CanvasCache } from 'oz';
@@ -124,4 +124,16 @@ export function troopBakesEnabled() {
  */
 export function setTroopBakesEnabled(on) {
   if (current !== null) current.enabled = Boolean(on);
+}
+
+/**
+ * 兵の入れ物の外で使う1枚の絵の焼き付けを作って返す。入れ物（`TroopBakeSet`・`current`）には入れず、
+ * 焼き付けで描く設定（`enabled`）にも従わない。`Engine.start` の後、シーンの `init` から呼ぶこと。
+ * 使い終えたら呼ぶ側が返り値の `dispose()` で手放す。
+ * @param {function(CanvasRenderingContext2D): void} source 焼き付ける描く処理（原点は呼ぶ側が決める）
+ * @param {{minX: number, minY: number, maxX: number, maxY: number}} bounds 焼き付ける範囲（論理 px）
+ * @returns {*} 焼き付け（`draw(ctx)`・`dispose()` を持つ）
+ */
+export function createPictureBake(source, bounds) {
+  return CanvasCache.create(source, { bounds, scale: 1 });
 }
