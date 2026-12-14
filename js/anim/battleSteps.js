@@ -1,6 +1,6 @@
 /**
  * 攻防の前の値の写しと、攻防の出来事の並びから演出の段の並びを組み立てる。
- * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（minionShow.js）・兵器の段（siegeShow.js）・飛ぶ段（flightShow.js）・石像の段（視線で石になる・石の盾が砕ける。stoneShow.js）・全回復の段（regrow）・受け止めの段の首ごとの行・魅了（小）の段（beguile）も付ける。先制の攻防（出来事 `firstStrike`）は出来事の並びの順に組む。
+ * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（minionShow.js）・兵器の段（siegeShow.js）・軍勢に当たる段（legionHit）・飛ぶ段（flightShow.js）・石像の段（視線で石になる・石の盾が砕ける。stoneShow.js）・全回復の段（regrow）・受け止めの段の首ごとの行・魅了（小）の段（beguile）も付ける。先制の攻防（出来事 `firstStrike`）は出来事の並びの順に組む。
  * 守りで防いだ攻防の段（`guarded`・`guardRepair`）・城の結界の段・親方の直しの段は出来事の量の写しで作る。城の弓兵の矢（`archerShot`）は自軍の突撃の量に足すだけで、段にはしない。待つ魅了の弾は写し（`charmIdle`）に持つだけで、散る段は時間割が作る。軍勢は写し（`legion`）に持つだけで、軍勢の体と表示値は時間割が作る。ルールの判定や計算はせず、描画も状態の変更も行わない。
  */
 
@@ -41,7 +41,7 @@ import { siegeStepsOf } from './siegeShow.js';
 /**
  * 演出の1段。
  * @typedef {Object} BattleStep
- * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'strikeIntercept'|'swordMiss'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'soar'|'flyAway'|'flyBack'|'siegeHit'|'siegeFire'|'petrify'|'stoneCrack'|'regrow'|'guardRepair'|'beguile'} type 段の種類
+ * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'strikeIntercept'|'swordMiss'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'soar'|'flyAway'|'flyBack'|'legionHit'|'siegeHit'|'siegeFire'|'petrify'|'stoneCrack'|'regrow'|'guardRepair'|'beguile'} type 段の種類
  * @property {'parent'|'child'} [part] `enemyHit` のみ: 当たる先（出来事 `enemyDamage` に `parts` があるときだけ付く）
  * @property {number} amount 量（`form`・`charge`・`soar`・`flyAway`・`flyBack` は 0、`burn` は燃える枚数、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数、`strikeIntercept` は受け止めた量、`swordMiss` は空振りした剣の量、`petrify` は 0、`stoneCrack` は砕けたポイント（出来事の量の写し）、`regrow` は全回復の量（出来事 `enemyRegen` の量の写し）、`guardRepair` は守りの修理の量（出来事 `guardRepair` の量の写し。親方の直し（出来事 `mend`）の量の写しも））
  * @property {string} [gauge] `strikeIntercept` のみ: 打たれる自軍の兵の種類（'attack'・'heal'。出来事 `intercept` の `gauge` の写し）。`stoneCrack` のみ: 砕ける石像のゲージ（出来事 `stoneCrack` の `gauge` の写し）
@@ -65,7 +65,7 @@ import { siegeStepsOf } from './siegeShow.js';
  */
 
 /** 「自軍の突撃」を、その直前に差し込む出来事の種類（剣の行進を全回復・守りの修理・親方の直しの前に置くため `enemyRegen`・`guardRepair`・`mend` を含む）。兵器が撃つ `guarded`・`barrier`（`siege` が真）は種類では判らないので、`buildBattleSteps` の判定の式で足す。 */
-const MARCH_BEFORE = new Set(['enemyBlock', 'swordMiss', 'enemyDamage', 'heal', 'siegeHit', 'siegeFire', 'enemyRegen', 'guardRepair', 'mend']);
+const MARCH_BEFORE = new Set(['enemyBlock', 'swordMiss', 'legionHit', 'enemyDamage', 'heal', 'siegeHit', 'siegeFire', 'enemyRegen', 'guardRepair', 'mend']);
 
 /** 先制の攻防で、敵の攻撃の出だしの段（燃える札・敵の行進・子の段）を直前に置く出来事の種類。`siege` が真でない `guarded`・`barrier` は種類では判らないので判定の式で足す。 */
 const ENEMY_SIDE_START = new Set(['minionAttack', 'block', 'intercept', 'stoneCrack', 'castleDamage']);
@@ -73,6 +73,7 @@ const ENEMY_SIDE_START = new Set(['minionAttack', 'block', 'intercept', 'stoneCr
 /** 出来事の種類から、量をそのまま持つ段の種類への対応。 */
 const EVENT_TO_STEP = {
   enemyDamage: 'enemyHit',
+  legionHit: 'legionHit',
   minionSpawn: 'minionSpawn',
   heal: 'heal',
   enemyRegen: 'regrow',
@@ -142,7 +143,7 @@ export function snapshotBattle(game) {
 
 /**
  * 攻防の出来事の並びから、演出の段の並びを組み立てる。
- * `lose` に来たらそこで読むのをやめる。量が 0 の段は作らない。兵器の出来事（`siegeHit`・`siegeFire`。`siegeBreak` は `siegeHit` の `breaks` に写す）は `siegeStepsOf` で段にする。攻撃の見せ方が駆け寄りを持つときは、最後に駆け寄り・戻りの段を差し込む。
+ * `lose` に来たらそこで読むのをやめる。量が 0 の段は作らない。兵器の出来事（`siegeHit`・`siegeFire`。`siegeBreak` は `siegeHit` の `breaks` に写す）は `siegeStepsOf` で段にする。出来事 `legionHit`（剣が軍勢に当たった量）は段 `legionHit`（量の写し）にする。攻撃の見せ方が駆け寄りを持つときは、最後に駆け寄り・戻りの段を差し込む。
  * ための動きを見せる振りかぶりの攻防の先頭に `charge` の段を足す。敵の攻撃の段がなければ、札が燃える段は城の被害の後に置く。
  * 子の段（`minionAttackSteps`）は敵自身の打撃の段より先に置く。
  * 出来事 `intercept`（盾以外の受け止め）は段 `strikeIntercept`、`swordMiss`（空振り）は段 `swordMiss` にし、自軍の突撃の量は攻防の前の攻撃から `intercept`（`gauge` が `attack`）の量と `petrify` の剣の量を引いた値にする。最後に飛ぶ段（`insertFlightSteps`）を差し込む。
