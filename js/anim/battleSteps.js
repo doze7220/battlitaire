@@ -1,7 +1,7 @@
 /**
  * 攻防の前の値の写しと、攻防の出来事の並びから演出の段の並びを組み立てる。
  * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（minionShow.js）・兵器の段（siegeShow.js）・飛ぶ段（flightShow.js）・石像の段（視線で石になる・石の盾が砕ける。stoneShow.js）・全回復の段（regrow）・受け止めの段の首ごとの行・魅了（小）の段（beguile）も付ける。先制の攻防（出来事 `firstStrike`）は出来事の並びの順に組む。
- * 守りで防いだ攻防の段（`guarded`・`guardRepair`）・城の結界の段・親方の直しの段は出来事の量の写しで作る。城の弓兵の矢（`archerShot`）は自軍の突撃の量に足すだけで、段にはしない。待つ魅了の弾は写し（`charmIdle`）に持つだけで、散る段は時間割が作る。ルールの判定や計算はせず、描画も状態の変更も行わない。
+ * 守りで防いだ攻防の段（`guarded`・`guardRepair`）・城の結界の段・親方の直しの段は出来事の量の写しで作る。城の弓兵の矢（`archerShot`）は自軍の突撃の量に足すだけで、段にはしない。待つ魅了の弾は写し（`charmIdle`）に持つだけで、散る段は時間割が作る。軍勢は写し（`legion`）に持つだけで、軍勢の体と表示値は時間割が作る。ルールの判定や計算はせず、描画も状態の変更も行わない。
  */
 
 import { insertDashSteps } from './dashSteps.js';
@@ -35,6 +35,7 @@ import { siegeStepsOf } from './siegeShow.js';
  * @property {{heroId: string, power: number}|null} [archer] 攻防の前の城の弓兵（`game.castleArcher()` の写し。弓兵がいなければ null。省かれた古い写しは null）
  * @property {import('../rules/heroes.js').HeroBarrier|null} [barrier] 攻防の前の城の結界（`game.castleBarrier()` の写し。攻防の入力 `barrier` と同じ値。結界がなければ null。省かれた古い写しは null）
  * @property {import('../rules/heroes.js').HeroFirstStrike|null} [firstStrike] 攻防の前の英雄の先制（`game.heroFirstStrike` の写し。攻防の入力 `firstStrike` と同じ値なので、null でなければ出来事 `firstStrike` がある。先制でなければ null。省かれた古い写しは null）
+ * @property {import('../rules/enemyLegion.js').LegionView|null} [legion] 攻防の前の軍勢の値（`game.legionView()` の写し。軍勢を持たない敵は null。省かれた古い写しは null）
  */
 
 /**
@@ -56,7 +57,7 @@ import { siegeStepsOf } from './siegeShow.js';
  * @property {boolean} [guarded] `castleHit`・`strikeCastle`・`siegeFire` のみ: 守りで防いだ当たりなら true（敵の攻撃は守りのドームの縁で止まり、城の HP は減らない。結界の段（`barrier` の段）にも付く。そうでなければ付けない）
  * @property {number} [barrier] `castleHit`・`strikeCastle`・`siegeFire` のみ: この段で城の結界が受け止める量（出来事 `barrier` の量（子の段は `minions`）の写し。結界が受け止めるときだけ付く）。`guarded` も付く段は結界の縁（守りのドームと同じ楕円の縁）で止まり、城の HP は減らない。`guarded` のない `siegeFire` は、城の被害 `amount` と別に結界が受け止めた量
  * @property {'enemy'|'flame'|'minion'} [kind] `enemyMarch`・`block`・`castleHit` のみ: 敵の側の兵の種類（'minion' は子の相打ち・城への当たり）
- * @property {'offscreen'|'mouth'} [from] `enemyMarch` のみ: 敵の側の兵の出る場所
+ * @property {'offscreen'|'mouth'|'legion'} [from] `enemyMarch` のみ: 敵の側の兵の出る場所（'legion' は軍勢の兵と入れ替えて出る）
  * @property {'defense'|'attack'|'heal'|'castle'|'guard'} [to] `dash` のみ: 絵が駆け寄る行き先（防御の兵の前・剣の兵の前・修理の兵の前・城の前・守りのドームの縁）
  * @property {boolean} [parallel] `burn`・`form` のみ: true なら次の段と同時に始める（`form` は敵の攻撃があれば攻撃の側と同時に現れる。攻撃の量が 0 なら守りだけが現れる）
  * @property {Array<{head: number, taken: number, castle: number}>} [bites] `block`・`castleHit`・`strikeBlock`・`strikeCastle`・`strikeIntercept` のみ: この段の噛む先を噛んだ首の行（出来事 `enemyAttack.bites` のうち噛む先が段に合う行の写し。合う行があるときだけ付く）
@@ -135,6 +136,7 @@ export function snapshotBattle(game) {
     archer: game.castleArcher(),
     barrier: game.castleBarrier(),
     firstStrike: game.heroFirstStrike ?? null,
+    legion: game.legionView(),
   };
 }
 

@@ -1,6 +1,6 @@
 /**
  * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・城の結界の表示値の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
- * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と首の時間割）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。守りで防いだ段の止まる位置と守りの修理の段も置く。
+ * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と首の時間割）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。守りで防いだ段の止まる位置と守りの修理の段も置く。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -36,6 +36,7 @@ import { createImpactLog, recordStepImpacts, watchStep } from './impactLog.js';
 import { battleFxEnd } from './battleFx.js';
 import { checkWaitingMinions, hatchMinions, marchMinions, placeWaitingMinions } from './minionShow.js';
 import { raiseFallen, watchRaise } from './raiseShow.js';
+import { createLegionBody, routLegion, sortieLegion } from './legionShow.js';
 import { addSiegeFire, addSiegeHit, breakSiegeAt, createSiegeBody, siegeBodyEnd } from './siegeShow.js';
 import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
 
@@ -57,6 +58,7 @@ import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
  * @property {import('./burnTrack.js').BurnTrack[]} burns 燃える札の記録（なければ空）
  * @property {import('./enemyBody.js').EnemyBody} body 敵の体（群れ・シールド・倒れる絵）の記録
  * @property {import('./siegeShow.js').SiegeBody} siege 攻城兵器の体の記録（兵器がなければ `present: false` の空の記録）
+ * @property {import('./legionShow.js').LegionBody} legion 軍勢の記録（軍勢の数の表示値の変化。軍勢を持たない敵は `present: false` の空の記録）
  * @property {import('./hitMarks.js').HitMarkList} hitMarks ヒットマークの記録
  * @property {import('./impactLog.js').ImpactLog} impacts 当たりの記録（時刻・位置・種類・大きな一撃か・段の番号）
  * @property {import('./headShow.js').HeadTrack|null} heads 首の時間割（`sampleHeads` で時計から引く。首を持たない敵は null）
@@ -82,6 +84,7 @@ import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
  * @property {import('./burnTrack.js').BurnTrack[]} burns 燃える札の記録
  * @property {import('./enemyBody.js').EnemyBody|null} body 敵の体（名簿の用意の後に作る）
  * @property {import('./siegeShow.js').SiegeBody|null} siege 攻城兵器の体（名簿の用意の後に作る）
+ * @property {import('./legionShow.js').LegionBody|null} legion 軍勢の記録（名簿の用意の後に作る）
  * @property {import('./hitMarks.js').HitMarkList} hitMarks ヒットマークの記録
  * @property {import('./impactLog.js').ImpactLog} impacts 当たりの記録
  * @property {string} typeId 敵の種類の識別子
@@ -139,7 +142,8 @@ function addForm(state, step, t) {
 }
 
 /**
- * 敵の側の兵が画面の外・口から出て、防御の兵とぶつかる位置まで進む段。
+ * 敵の側の兵が画面の外・口・軍勢の並びから出て、防御の兵とぶつかる位置まで進む段。
+ * 出る場所（段の `from`）が `'legion'` のときだけ、軍勢の数の表示値を段の量だけ段の始めに減らす（`sortieLegion`。敵の種類では分けない）。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）
@@ -147,6 +151,7 @@ function addForm(state, step, t) {
  */
 function addEnemyMarch(state, step, t) {
   const kind = step.kind ?? 'enemy';
+  if (step.from === 'legion') sortieLegion(state.legion, step.amount, t);
   const arrived = enterEnemyTroops(state.roster, state.boardLayout.battle, state.typeId, kind, step.from ?? 'offscreen', step.amount, state.unit, t);
   return (
     arrived -
@@ -305,7 +310,7 @@ function addCastleHit(state, step, t) {
 
 /**
  * 攻撃の兵が敵に当たって（精鋭は自分のポイントを1回で使い）、敵の HP の表示が減る段。HP の表示は当たるたびにその当たりのポイントだけ減る。きっかけは当たりごと。
- * HP の表示が 0 になる時刻に、敵の体の倒れる動きを記録し、残っている攻城兵器も崩れ始める（撃たない）。
+ * HP の表示が 0 になる時刻に、敵の体の倒れる動きを記録し、残っている攻城兵器も崩れ始め（撃たない）、残っている軍勢の兵も落ちる（`routLegion`）。
  * 当たる先（`step.part`）は敵の体へ渡し、親の絵が倒れる時刻は `isEnemyFigureDown` で決める。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
@@ -318,6 +323,7 @@ function addEnemyHit(state, step, t) {
   if (isEnemyFigureDown(state.body, state.enemyShown)) {
     defeatEnemyBody(state.body, t + d);
     breakSiegeAt(state.siege, t + d);
+    routLegion(state.legion, state.roster, t + d);
   }
   return d;
 }
@@ -627,6 +633,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     burns: [],
     body: null,
     siege: null,
+    legion: null,
     hitMarks: createHitMarkList(),
     impacts: createImpactLog(),
     typeId: before.enemyTypeId,
@@ -659,8 +666,9 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
   }
   const archer = before.archer ?? null;
   if (archer !== null) spawnArcher(state.roster, troopLayout.archerHome, archer.heroId, archer.power, 0);
-  state.body = createEnemyBody(state.roster, boardLayout.battle, before.enemyTypeId, before.enemyHp, before.enemyDefense, before.enemyMaxHp, before.enemyUnit, before.enemyParts);
+  state.body = createEnemyBody(state.roster, boardLayout.battle, before.enemyTypeId, before.enemyHp, before.enemyDefense, before.enemyMaxHp, before.enemyUnit, before.enemyParts, before.legion?.count ?? 0);
   state.siege = createSiegeBody(boardLayout.battle, before.enemyTypeId, before.siege ?? null);
+  state.legion = createLegionBody(before.legion ?? null);
   placeWaitingMinions(state.roster, before.enemyMinions);
   checkWaitingMinions(steps, before.enemyMinions, (before.firstStrike ?? null) !== null);
   /** @type {TimedStep[]} */
@@ -715,6 +723,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     burns: state.burns,
     body: state.body,
     siege: state.siege,
+    legion: state.legion,
     hitMarks: state.hitMarks,
     impacts: state.impacts,
     heads,
