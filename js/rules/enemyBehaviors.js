@@ -23,15 +23,16 @@ import { soarBehavior } from './behaviors/soar.js';
 import { glareBehavior } from './behaviors/glare.js';
 import { lureBehavior } from './behaviors/lure.js';
 import { multiheadBehavior } from './behaviors/multihead.js';
+import { musterBehavior } from './behaviors/muster.js';
 
 /**
  * 行動の決まり1種類の実装の形。
  * 状態の初期値・状態の形の確かめ（isState）・次の行動の決め方・数え下ろしの問い合わせ・隙かの問い合わせ（isOpening）。
- * 次の行動の決め方の引数 `situation`（親子の敵の局面。親子でない敵は `null`）は `brood` だけが読み、最後の引数 `heads`（今の首の数。首を持たない敵は `null`）は `multihead` だけが読む。
+ * 次の行動の決め方の引数 `situation`（親子の敵の局面。親子でない敵は `null`）は `brood` だけが読み、その次の引数 `heads`（今の首の数。首を持たない敵は `null`）は `multihead` だけが読み、最後の引数 `legion`（駆けつけた後の軍勢の画面向けの値。軍勢を持たない敵は `null`）は `muster` だけが読む。
  * @typedef {object} BehaviorImpl
  * @property {(behavior: any) => object} initialState 状態の初期値
  * @property {(state: unknown) => boolean} isState 状態の形の確かめ
- * @property {(behavior: any, state: object, random: () => number, unit: number, situation?: string|null, heads?: number|null) => { action: import('./combatants.js').EnemyAction, state: object }} planNext 次の行動の決め方
+ * @property {(behavior: any, state: object, random: () => number, unit: number, situation?: string|null, heads?: number|null, legion?: import('./enemyLegion.js').LegionView|null) => { action: import('./combatants.js').EnemyAction, state: object }} planNext 次の行動の決め方
  * @property {(behavior: any, state: object) => number|null} countdown 数え下ろしの問い合わせ
  * @property {(action: import('./combatants.js').EnemyAction) => boolean} isOpening 隙かの問い合わせ
  */
@@ -54,6 +55,7 @@ const BEHAVIORS = Object.freeze({
   glare: glareBehavior,
   lure: lureBehavior,
   multihead: multiheadBehavior,
+  muster: musterBehavior,
 });
 
 /**
@@ -99,11 +101,12 @@ export function isBehaviorState(behavior, state) {
  * @param {number} [unit] 1体のポイント（量の抽選の刻み。既定 1。乱数を呼ぶ順・回数は変わらない）
  * @param {'together'|'enraged'|'young'|null} [situation] 親子の敵の局面（`brood` だけが読む。ほかの決まりは無視する。既定 null）
  * @param {number|null} [heads] 今の首の数（`multihead` だけが読む。ほかの決まりは無視する。首を持たない敵は null。既定 null）
+ * @param {import('./enemyLegion.js').LegionView|null} [legion] 駆けつけた後の軍勢の画面向けの値（`muster` だけが読む。ほかの決まりは無視する。軍勢を持たない敵は null。既定 null）
  * @returns {{ action: import('./combatants.js').EnemyAction, state: object }} 次の行動と、次の決まりの状態
  * @throws {Error} 未知の種類のとき、`brood` で局面が表にない（null など）とき、`multihead` の一斉攻撃で首の数が 1 以上の整数でないとき
  */
-export function planBehaviorAction(behavior, state, random, unit = 1, situation = null, heads = null) {
-  return lookupBehavior(behavior).planNext(behavior, state, random, unit, situation, heads);
+export function planBehaviorAction(behavior, state, random, unit = 1, situation = null, heads = null, legion = null) {
+  return lookupBehavior(behavior).planNext(behavior, state, random, unit, situation, heads, legion);
 }
 
 /**
