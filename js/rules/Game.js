@@ -34,6 +34,7 @@ import { actPlaceOf, battleOutcomeOf } from './actPlace.js';
 import { actLineupOf } from './actLineup.js';
 import { enemyTypeIdOfStage } from './stageOrder.js';
 import { siegeEngineView } from './enemySiege.js';
+import { legionViewOf } from './enemyLegion.js';
 import { stoneView } from './enemyStone.js';
 import { headsView, biteTargetsOf } from './enemyHeads.js';
 import { adjustRelease, turnStartTroops } from './enemyCamp.js';
@@ -216,7 +217,7 @@ export class Game {
   /**
    * いまの敵の次の行動を、行動の決まりで決めて予告と決まりの状態に入れる（乱数は決まりの抽選のあと、行動が防御の量を持たず、敵が防御の設定を持ち、隙でないときだけ防御の抽選（張るか・量の2回）。決まりの種類ごとの使い方は `enemyBehaviors.js`、防御は `enemyDefense.js` に従う）。
    * その後、攻城兵器を持つ敵だけ兵器の数えを進め、出る番なら兵器を出す（戦闘の 1 ターン目と兵器が出るターンだけ乱数 1 回）。
-   * 決める組み立ては `enemyTurn.js` の `planEnemyTurn` を呼んで任せ、返った `intent`・`behaviorState`・`siege` を敵の状態に入れる。
+   * 決める組み立ては `enemyTurn.js` の `planEnemyTurn` を呼んで任せ、返った `intent`・`behaviorState`・`siege`・`legion` を敵の状態に入れる。軍勢を持つ敵は、行動の決まりの抽選より先に軍勢が駆けつける（`enemyTurn.js` の `TURN_PREPARES`）。
    */
   planIntent() {
     Object.assign(this.enemy, planEnemyTurn(this));
@@ -233,6 +234,14 @@ export class Game {
       this.battleTurn,
       this.config.rage,
     );
+  }
+
+  /**
+   * いまの敵の軍勢の値（乱数は呼ばず、状態も変えない。画面・演出・写し・DEBUG はこれだけを読む。上限・線・`ready`・駆けつける前の人数 `before` も、ここから読み、数え直さない）。
+   * @returns {import('./enemyLegion.js').LegionView|null} 軍勢の人数・線・`ready`・駆けつける前の人数など。軍勢を持たない敵は `null`。毎回新しいオブジェクト
+   */
+  legionView() {
+    return legionViewOf(enemySpecOf(this.config, this.enemy.typeId), this.enemy.legion ?? null, this.enemy.maxHp);
   }
 
   /**
