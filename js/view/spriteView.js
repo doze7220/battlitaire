@@ -58,9 +58,9 @@ import unitHeroWarder from 'assets/sprites/unit_hero_warder.js';
 import unitHeroForeman from 'assets/sprites/unit_hero_foreman.js';
 import unitHeroProphet from 'assets/sprites/unit_hero_prophet.js';
 import unitHeroMartialArtist from 'assets/sprites/unit_hero_martial_artist.js';
-import unitInvader from 'assets/sprites/unit_invader.js';
-import unitInvaderSword from 'assets/sprites/unit_invader_sword.js';
-import unitInvaderShield from 'assets/sprites/unit_invader_shield.js';
+import unitImperial from 'assets/sprites/unit_imperial.js';
+import unitImperialSword from 'assets/sprites/unit_imperial_sword.js';
+import unitImperialShield from 'assets/sprites/unit_imperial_shield.js';
 import unitCatapult from 'assets/sprites/unit_catapult.js';
 import unitGoblin from 'assets/sprites/unit_goblin.js';
 import unitGoblinSword from 'assets/sprites/unit_goblin_sword.js';
@@ -128,7 +128,7 @@ import intentBreath from 'assets/sprites/intent_breath.js';
  * `backgroundAft`・`backgroundEvg`・`backgroundNgt` は ACT ごとの戦闘の段の背景（昼・夕方・夜）、`sword`・`shield`・`hammer`・`gold` はスートの絵（カードの真ん中・ゲージ・人数の表示・予告の札）、`fire` はブレスの炎・燃える札の炎、`hit` はヒットマーク。
  * `soldier` は自軍の兵の体。種類ごとの絵は `soldierSword`・`soldierShield`・`soldierHammer`、自動兵士の絵は `soldierSwordAuto`・`soldierShieldAuto`・`soldierHammerAuto`（今は種類ごとの絵の写し）、精鋭の絵は `soldierSwordElite`・`soldierShieldElite`・`soldierHammerElite`（今は種類ごとの絵の写し）。群れの敵の兵の攻撃・守りの絵は `<敵>Sword`・`<敵>Shield`（ゴブリン以外は今は体の絵の写し）。`newbie`・`saint`・`berserker`・`merchant`・`elf`・`cavalry`・`paladin`・`warder`・`foreman`・`prophet`・`martialArtist` などの英雄の体は、`js/view/heroStyle.js` の英雄の見た目の表から引かれる（今は `unit_soldier.js` の写し）。
  * `cardFront*` はスートごとのカードの表の枠（4つ）、`cardFrontJoker` はジョーカーの札の表の枠（今は `card_front_sword.js` の写しで、ファイルの先頭のコメントは写しの元のまま）、`cardBack` はカードの裏。カードの表の枠・裏は手で書いた仮のスプライト（`source` を持ち、OZ Vector Editor の「開く」で開ける）。
- * @type {Readonly<{backgroundAft: string, backgroundEvg: string, backgroundNgt: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, basilisk: string, hydra: string, hydraHead: string, siren: string, firedrake: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, soldier: string, soldierSword: string, soldierShield: string, soldierHammer: string, soldierSwordAuto: string, soldierShieldAuto: string, soldierHammerAuto: string, soldierSwordElite: string, soldierShieldElite: string, soldierHammerElite: string, newbie: string, saint: string, berserker: string, merchant: string, elf: string, cavalry: string, paladin: string, warder: string, foreman: string, prophet: string, martialArtist: string, invader: string, invaderSword: string, invaderShield: string, catapult: string, goblin: string, goblinSword: string, goblinShield: string, ogre: string, ogreSword: string, ogreShield: string, skeleton: string, skeletonSword: string, skeletonShield: string, wolf: string, wolfSword: string, wolfShield: string, boar: string, uribo: string, uriboSword: string, uriboShield: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardFrontJoker: string, cardBack: string}>}
+ * @type {Readonly<{backgroundAft: string, backgroundEvg: string, backgroundNgt: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, basilisk: string, hydra: string, hydraHead: string, siren: string, firedrake: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, soldier: string, soldierSword: string, soldierShield: string, soldierHammer: string, soldierSwordAuto: string, soldierShieldAuto: string, soldierHammerAuto: string, soldierSwordElite: string, soldierShieldElite: string, soldierHammerElite: string, newbie: string, saint: string, berserker: string, merchant: string, elf: string, cavalry: string, paladin: string, warder: string, foreman: string, prophet: string, martialArtist: string, imperial: string, imperialSword: string, imperialShield: string, catapult: string, goblin: string, goblinSword: string, goblinShield: string, ogre: string, ogreSword: string, ogreShield: string, skeleton: string, skeletonSword: string, skeletonShield: string, wolf: string, wolfSword: string, wolfShield: string, boar: string, uribo: string, uriboSword: string, uriboShield: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardFrontJoker: string, cardBack: string}>}
  */
 export const SPRITE_IDS = Object.freeze({
   backgroundAft: 'backgroundAft',
@@ -170,9 +170,9 @@ export const SPRITE_IDS = Object.freeze({
   foreman: 'foreman',
   prophet: 'prophet',
   martialArtist: 'martialArtist',
-  invader: 'invader',
-  invaderSword: 'invaderSword',
-  invaderShield: 'invaderShield',
+  imperial: 'imperial',
+  imperialSword: 'imperialSword',
+  imperialShield: 'imperialShield',
   catapult: 'catapult',
   goblin: 'goblin',
   goblinSword: 'goblinSword',
@@ -275,9 +275,9 @@ const SPRITE_TABLE = Object.freeze({
   [SPRITE_IDS.foreman]: Object.freeze({ sprite: unitHeroForeman, unit: true }),
   [SPRITE_IDS.prophet]: Object.freeze({ sprite: unitHeroProphet, unit: true }),
   [SPRITE_IDS.martialArtist]: Object.freeze({ sprite: unitHeroMartialArtist, unit: true }),
-  [SPRITE_IDS.invader]: Object.freeze({ sprite: unitInvader, unit: true }),
-  [SPRITE_IDS.invaderSword]: Object.freeze({ sprite: unitInvaderSword, unit: true }),
-  [SPRITE_IDS.invaderShield]: Object.freeze({ sprite: unitInvaderShield, unit: true }),
+  [SPRITE_IDS.imperial]: Object.freeze({ sprite: unitImperial, unit: true }),
+  [SPRITE_IDS.imperialSword]: Object.freeze({ sprite: unitImperialSword, unit: true }),
+  [SPRITE_IDS.imperialShield]: Object.freeze({ sprite: unitImperialShield, unit: true }),
   [SPRITE_IDS.catapult]: Object.freeze({ sprite: unitCatapult, unit: true }),
   [SPRITE_IDS.goblin]: Object.freeze({ sprite: unitGoblin, unit: true }),
   [SPRITE_IDS.goblinSword]: Object.freeze({ sprite: unitGoblinSword, unit: true }),
