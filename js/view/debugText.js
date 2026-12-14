@@ -1,6 +1,6 @@
 /**
  * 責務: DEBUG タブの文字を凍結した定数で持ち、カテゴリの名前・ステージの表示・ACT とステージを移るボタン・始まりの場面を出すボタン・次の行動の選択肢・HP・FPS・
- * 強化のボタン・ジョーカーのボタン・英雄の段の行・子・亡者のボタン・溜めのボタン・兵器のボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
+ * 強化のボタン・ジョーカーのボタン・英雄の段の行・子・亡者のボタン・溜めのボタン・兵器のボタン・軍勢のボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
  */
 
 /**
@@ -11,7 +11,7 @@
  *   stage: string, lineupIntro: string, actPrev: string, actNext: string, toBoss: string, enemy: string, intent: string, noChoice: string, battleTurn: string,
  *   castleHp: string, enemyHp: string, hpToOne: string, hpToFull: string,
  *   childToZero: string, parentToZero: string, minionClear: string, stockClear: string,
- *   siegeSpawn: string, siegeFire: string, siegeHpOne: string,
+ *   legionClear: string, siegeSpawn: string, siegeFire: string, siegeHpOne: string,
  *   upgrades: string, upgradeOffer: string, actBuffOffer: string, upgradeClear: string, joker: string,
  *   heroes: string, heroUnlockAll: string, heroLock: string, heroUnlock: string, heroLevelDown: string, heroLevelUp: string,
  *   fpsVisible: string, fps: string, bakedDrawing: string,
@@ -41,6 +41,7 @@ export const DEBUG_TEXT = Object.freeze({
   parentToZero: '親を 0 にする',
   minionClear: '子・亡者を 0 にする',
   stockClear: '溜めを 0 にする',
+  legionClear: '軍勢を 0 にする',
   siegeSpawn: '兵器を出す',
   siegeFire: 'このターン発動にする',
   siegeHpOne: '兵器の HP を 1 にする',
@@ -174,6 +175,11 @@ export const RULE_ITEM_TEXT = Object.freeze({
   rushMin: '突進の量 最小',
   rushMax: '突進の量 最大',
   rageChance: '怒りを溜める確率',
+  rallyChance: '総攻撃の構えの確率',
+  rallyPercentMin: '攻めてくる割合 最小',
+  rallyPercentMax: '攻めてくる割合 最大',
+  legionArriveMin: '駆けつける数 最小',
+  legionArriveMax: '駆けつける数 最大',
   bigRushMin: '大突進の量 最小',
   bigRushMax: '大突進の量 最大',
   strongAttackChance: '強い攻撃にする確率',
@@ -341,6 +347,8 @@ export const INTENT_CHOICE_TEXT = Object.freeze({
   sing: '歌い出す',
   charm: '魅了',
   beguile: 'ふつう＋魅了（小）',
+  rally: '総攻撃の構え',
+  onslaught: '総攻撃',
 });
 
 /**
@@ -405,6 +413,15 @@ export function minionAddText(n) {
  */
 export function stockAddText(n) {
   return `溜め +${n}`;
+}
+
+/**
+ * 「軍勢 +n」ボタンの文字にする。
+ * @param {number} n 1回で足す軍勢の数
+ * @returns {string} 例「軍勢 +10」
+ */
+export function legionAddText(n) {
+  return `軍勢 +${n}`;
 }
 
 /**

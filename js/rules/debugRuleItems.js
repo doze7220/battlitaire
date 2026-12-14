@@ -1,11 +1,12 @@
 /**
- * 責務: DEBUG タブで変えられるルールの値の項目の表（RULE_ITEMS）を、`RULES` の形から城・★の抽選・激昂と敵の種類・行動の決まりの種類・分裂（子を持つ敵）・攻城兵器（兵器を持つ敵）ごとに組み立てて持つ。
+ * 責務: DEBUG タブで変えられるルールの値の項目の表（RULE_ITEMS）を、`RULES` の形から城・★の抽選・激昂と敵の種類・行動の決まりの種類・分裂（子を持つ敵）・攻城兵器（兵器を持つ敵）・軍勢（軍勢を持つ敵）ごとに組み立てて持つ。
  * 状態を持たない純粋な表と引く関数（ルール層）。
  */
 
 import { RULES } from './config.js';
 import { enemyTypeIds } from './enemyTypes.js';
 import { hasSiege } from './enemySiege.js';
+import { hasLegion } from './enemyLegion.js';
 import { unitPointsOf } from './unitPoints.js';
 
 /**
@@ -200,6 +201,15 @@ const BEHAVIOR_ITEMS = Object.freeze({
       (c) => c.enemies[typeId].behavior.singInterval, null, 'nextCharm'),
     ...beguileItems(typeId, behavior),
   ],
+  // 軍勢を盾にして総攻撃。ふつうの攻撃の幅・構えの確率・攻めてくる割合の幅はどれも次の予告の抽選から効く
+  muster: (typeId, behavior, unit) => [
+    ...rangeItems(`${typeId}.attack`, typeId, 'attack', 'amount', (c) => c.enemies[typeId].behavior.attackRange, unit),
+    item(`${typeId}.rallyChance`, typeId, 'chance', 'rallyChance', 'nextIntent', null, null,
+      (c) => c.enemies[typeId].behavior.rallyChance,
+      (c, v) => { c.enemies[typeId].behavior.rallyChance = v; }),
+    ...rangeItems(`${typeId}.rallyPercent`, typeId, 'rallyPercent', 'percent',
+      (c) => c.enemies[typeId].behavior.rallyPercent),
+  ],
 });
 
 /**
@@ -239,6 +249,18 @@ function siegeItems(typeId, spec) {
     ...rangeItems(`${typeId}.siege.fuse`, typeId, 'siegeFuse', 'siegeTurns',
       (c) => c.enemies[typeId].siege.fuse, null, 'nextSiege'),
   ];
+}
+
+/**
+ * 敵の軍勢の項目（駆けつける数の幅）を作る。軍勢を持つ敵（`hasLegion(spec)`）だけ。次のターンの始まりから効く。
+ * @param {string} typeId 敵の種類の識別子
+ * @param {any} spec 敵の設定
+ * @returns {Readonly<RuleItem>[]} [駆けつける数 最小・最大] の 2 本。持たない敵は空
+ */
+function legionItems(typeId, spec) {
+  if (!hasLegion(spec)) return [];
+  return rangeItems(`${typeId}.legion.arrive`, typeId, 'legionArrive', 'amount',
+    (c) => c.enemies[typeId].legion.arriveRange);
 }
 
 /**
@@ -306,6 +328,7 @@ function buildItems(rules) {
       ...splitItems(typeId, rules.enemies[typeId]),
       ...defenseItems(typeId, rules.enemies[typeId], unit),
       ...siegeItems(typeId, rules.enemies[typeId]),
+      ...legionItems(typeId, rules.enemies[typeId]),
     );
   }
   return items;
