@@ -58,9 +58,10 @@ import { handSizeOf } from './upgradeBoosts.js';
  * 19: 3択の候補の一式に表の種類 `kind`（通常の3択・ACT バフ）を足したとき 18 から上げた。
  * 20: ジョーカーの状態 `joker`・その回の英雄 `hero`・陣地の英雄 `heroTroops` を足し、札にジョーカー（`joker: true`）を足したとき 19 から上げた。
  * 21: 3択の候補の一式に英雄の枠 `heroCard` を足したとき 20 から上げた。
+ * 22: 帝国軍・サラマンダーの敵の種類の識別子を改めたとき 21 から上げた（古い識別子の入ったデータは版で読み捨てる）。
  * @type {number}
  */
-export const SUSPEND_VERSION = 21;
+export const SUSPEND_VERSION = 22;
 
 /**
  * 中断データ（ターンの始まり、または3択の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
