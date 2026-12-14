@@ -5,6 +5,7 @@
 
 import { LOGO_IDS, drawLogo, drawDigits } from './spriteView.js';
 import { drawEnemyPortrait } from './enemyPortrait.js';
+import { drawLineupSilhouette } from './lineupSilhouette.js';
 import { roundRectPath } from './cardView.js';
 import { LINEUP_INTRO_LOOK, lineupSpots } from './lineupIntroLayout.js';
 import { LINEUP_INTRO_TEXT, actTitleText, bossLeftText } from './lineupIntroText.js';
@@ -139,14 +140,16 @@ function drawCross(ctx, layout, cx, scale, alpha) {
 
 /**
  * 場面の中身（見出し・アイコンの列・つなぎ・ボスの印・ボスまでの数・敵の名前・案内）を描く。濃さは呼び出し側が `globalAlpha` に入れてある。
+ * シルエットのアイコンは `silhouette` の焼き付けで描く（どのアイコンかは `lineupSilhouette.js` の `silhouetteIndexOf` が決め、ここでは判断しない）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {Readonly<import('./lineupIntroLayout.js').LineupIntroLayout>} layout 配置
  * @param {import('./layout.js').BattleLayout} battleLayout 盤面の攻防の配置（敵の絵の配置を読む）
  * @param {LineupIntroModel} model 描く内容
  * @param {import('../anim/lineupIntroShow.js').LineupIntroLook} look 見た目
+ * @param {import('./lineupSilhouette.js').LineupSilhouette|null} silhouette ボスのアイコンのシルエットの焼き付け（無ければ null）
  * @returns {void}
  */
-function drawContent(ctx, layout, battleLayout, model, look) {
+function drawContent(ctx, layout, battleLayout, model, look, silhouette) {
   const lk = LINEUP_INTRO_LOOK;
   drawOutlinedText(ctx, actTitleText(model.act), layout.headingAct.x, layout.headingAct.y, lk.headingActFont, lk.headingActStrokeWidth);
   drawLogo(ctx, LOGO_IDS.stage, layout.headingStage.x, layout.headingStage.y, layout.headingStage.scale);
@@ -168,7 +171,11 @@ function drawContent(ctx, layout, battleLayout, model, look) {
     const icon = model.icons[i];
     drawIconFrame(ctx, layout, spot.x, icon.current, icon.boss);
     const inner = { x: spot.x - half + pad, y: layout.rowY - half + pad, w: layout.inner, h: layout.inner };
-    drawEnemyPortrait(ctx, battleLayout, icon.typeId, inner, layout.iconHorde);
+    if (silhouette !== null && silhouette.index === i) {
+      drawLineupSilhouette(ctx, silhouette, inner.x, inner.y);
+    } else {
+      drawEnemyPortrait(ctx, battleLayout, icon.typeId, inner, layout.iconHorde);
+    }
     if (icon.defeated) {
       const crossing = i === look.crossIndex;
       drawCross(ctx, layout, spot.x, crossing ? look.crossScale : 1, crossing ? look.crossAlpha : 1);
@@ -204,9 +211,10 @@ function drawContent(ctx, layout, battleLayout, model, look) {
  * @param {import('./layout.js').BattleLayout} battleLayout 盤面の攻防の配置（敵の絵の配置を読む）
  * @param {LineupIntroModel} model 描く内容
  * @param {import('../anim/lineupIntroShow.js').LineupIntroLook} look 見た目（`LineupIntroShow.look()` の値）
+ * @param {import('./lineupSilhouette.js').LineupSilhouette|null} silhouette ボスのアイコンのシルエットの焼き付け（無ければ null）
  * @returns {void}
  */
-export function drawLineupIntro(ctx, layout, battleLayout, model, look) {
+export function drawLineupIntro(ctx, layout, battleLayout, model, look, silhouette) {
   const lk = LINEUP_INTRO_LOOK;
   ctx.save();
   ctx.globalAlpha = look.dim * lk.dimAlpha;
@@ -226,7 +234,7 @@ export function drawLineupIntro(ctx, layout, battleLayout, model, look) {
   if (look.contentAlpha > 0) {
     ctx.save();
     ctx.globalAlpha = look.contentAlpha;
-    drawContent(ctx, layout, battleLayout, model, look);
+    drawContent(ctx, layout, battleLayout, model, look, silhouette);
     ctx.restore();
   }
 }
