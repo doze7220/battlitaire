@@ -1,6 +1,6 @@
 /**
  * 攻防の演出全体の管理。時計を進め（ヒットストップ）、終わったか・次へ進んでよいか・HP が 0 になったか・直前の進みの間に起きたきっかけを答え、
- * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・魅了の待つ弾と散る弾・魅了（小）の弾と文字・予告の札に出す予告・城の守り・城の結界）を作る。描画せず、ゲームの状態に触れない。
+ * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・予告の札に出す予告・城の守り・城の結界）を作る。描画せず、ゲームの状態に触れない。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -18,6 +18,7 @@ import { BattleFx } from './battleFx.js';
 import { chargeLevel } from './chargeShow.js';
 import { sampleFigurePose } from './enemyIdle.js';
 import { sampleSiege } from './siegeShow.js';
+import { sampleLegion } from './legionShow.js';
 import { rageMarkScale } from './rageMarkPulse.js';
 import { sampleStoneCounts } from './stoneShow.js';
 import { sampleHeads } from './headShow.js';
@@ -53,6 +54,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {import('../rules/combatants.js').EnemyAction} intent 予告の札に出す予告（魅了（小）で吸い込む弾が着いた後は、足した後の量 `after` に置き換えた予告。それ以外は `result.enemyAction` そのまま）
  * @property {import('./beguileShow.js').BeguileLook|null} beguile 魅了（小）の弾と「魅了！」の見た目（魅了（小）の段がなければ null。位置は view が求める）
  * @property {number} markScale 怒りマークの脈打ちの倍率（演出の時計から求める。ヒットストップの間は時計と一緒に止まる。1 で等倍）
+ * @property {{count: number, ready: boolean}|null} legion 軍勢の数の見た目（`count` は時間割の `legion` を演出の時計で引いた表示値、`ready` は攻防の前の写し `before.legion.ready` のまま。軍勢を持たない敵は null。読むだけ）
  * @property {{heroId: string, repairPercent: number}|null} castleGuard 城の守り（攻防の前の写し `before.castleGuard` をそのまま渡す。演出が終わったら null。守りがなければ・古い写しなら null。守りの印は読むだけ）
  * @property {{heroId: string, amount: number}|null} castleBarrier 城の結界（攻防の前の写し `before.barrier` があれば、英雄の識別子と時間割の `barrierChanges` を演出の時計で引いた量。演出が終わったら・結界がなければ・古い写しなら null）
  * @property {boolean} finished 演出が終わったか
@@ -236,6 +238,17 @@ export class BattleDirector {
   }
 
   /**
+   * 軍勢の数の見た目を作る（状態は変えない）。軍勢を持たない敵は null。
+   * 人数は時間割の `legion` を演出の時計で引いた表示値、`ready`（線以上か）は攻防の前の写しのまま（演出の間は変えない）。
+   * @returns {BattleLook['legion']}
+   */
+  legionLook() {
+    const count = sampleLegion(this.timeline.legion, this.clock);
+    if (count === null) return null;
+    return { count, ready: this.before.legion?.ready ?? false };
+  }
+
+  /**
    * 描画用の見た目の値を作る（状態は変えない）。
    * @returns {BattleLook}
    */
@@ -263,6 +276,7 @@ export class BattleDirector {
       intent: this.intentLook(),
       beguile: this.beguileLook(),
       markScale: rageMarkScale(this.clock),
+      legion: this.legionLook(),
       castleGuard: finished ? null : this.before.castleGuard ?? null,
       castleBarrier: finished || !this.before.barrier ? null : { heroId: this.before.barrier.heroId, amount: sampleHp(tl.barrierStart, tl.barrierChanges, this.clock) },
       finished,

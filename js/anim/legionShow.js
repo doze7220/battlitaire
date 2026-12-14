@@ -74,7 +74,9 @@ export function sortieLegion(body, amount, t) {
 }
 
 /**
- * 皇帝が倒れた時刻に、まだ終わっていない軍勢の兵（`goblin`）を全部落とす。軍勢がなければ・残りがなければ何もしない。
+ * 皇帝が倒れた時刻に、まだ終わっていない軍勢の兵（`goblin`）を全部落とし、同じ時刻に軍勢の数の表示値を 0 にする
+ * （長さ 0 の変化。`sampleLegion` が読む。ルール層でも皇帝を倒すと軍勢は 0 になる）。
+ * 軍勢がなければ何もしない。残りの兵がなければ兵は落とさず、表示値が 0 でなければ 0 にする記録だけを足す。
  * @param {LegionBody} body 軍勢の記録
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿
  * @param {number} time 落とす時刻（ms）
@@ -83,8 +85,11 @@ export function sortieLegion(body, amount, t) {
 export function routLegion(body, roster, time) {
   if (!body.present) return;
   const left = (roster.ranked.goblin ?? []).filter((unit) => unit.end === null).length;
-  if (left === 0) return;
-  popTroops(roster, 'goblin', new Array(left).fill(time));
+  if (left > 0) popTroops(roster, 'goblin', new Array(left).fill(time));
+  if (body.shown !== 0) {
+    body.changes.push(createHpChange({ from: body.shown, to: 0, start: time, duration: 0 }));
+    body.shown = 0;
+  }
 }
 
 /**

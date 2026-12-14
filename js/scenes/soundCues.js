@@ -36,6 +36,7 @@ export const BATTLE_CUE_SE = Object.freeze({
   strikeCastle: 'castleHit',
   strikeIntercept: 'block',
   siegeHit: 'enemyHit',
+  legionHit: 'enemyHit',
   siegeFire: 'giantAttack',
   petrify: 'dragonBreath',
   beguile: 'release',
@@ -154,7 +155,8 @@ export function playStartSe() {
  * 猪の親子（boar）は突進・大突進だけ鳴らし、子の攻撃（default）は持たない（鳴らさない）。
  * ゴーレム（golem）も default を持たず、ふつうの攻撃では鳴らさない。体当たり（tackle）だけ巨人の攻撃の音を鳴らす。
  * グリフォン（griffon）も default を持たず、ふつう・隙の攻撃と飛び立つは鳴らさない。強襲（swoop）だけ、最初の打撃で巨人の攻撃の音を鳴らす。
- * ボス（emperor・blackKnight・demonLord）は毎ターンふつうの攻撃だけなので default を持ち、皇帝・黒騎士は巨人の攻撃の音、魔王はドラゴンの爪の音を鳴らす。
+ * ボス（blackKnight・demonLord）は毎ターンふつうの攻撃だけなので default を持ち、黒騎士は巨人の攻撃の音、魔王はドラゴンの爪の音を鳴らす。
+ * 皇帝（emperor）は総攻撃（onslaught）だけ巨人の攻撃の音を鳴らし、ふだんの剣の帝国兵の攻撃（default）は鳴らさない。
  * @type {Readonly<Record<string, Readonly<Record<string, string>>>>}
  */
 export const ENEMY_ATTACK_SE = Object.freeze({
@@ -164,7 +166,7 @@ export const ENEMY_ATTACK_SE = Object.freeze({
   golem: Object.freeze({ tackle: 'giantAttack' }),
   salamander: Object.freeze({ default: 'dragonClaw', breath: 'dragonBreath' }),
   griffon: Object.freeze({ swoop: 'giantAttack' }),
-  emperor: Object.freeze({ default: 'giantAttack' }),
+  emperor: Object.freeze({ onslaught: 'giantAttack' }),
   blackKnight: Object.freeze({ default: 'giantAttack' }),
   demonLord: Object.freeze({ default: 'dragonClaw' }),
 });
@@ -200,7 +202,7 @@ export function battleCueSeName(type, enemyTypeId, variant) {
  * @type {ReadonlySet<string>}
  */
 export const HIT_CUE_TYPES = Object.freeze(
-  new Set(['block', 'enemyBlock', 'shieldBlock', 'castleHit', 'enemyHit', 'strikeBlock', 'strikeCastle', 'strikeIntercept', 'siegeHit']),
+  new Set(['block', 'enemyBlock', 'shieldBlock', 'castleHit', 'enemyHit', 'strikeBlock', 'strikeCastle', 'strikeIntercept', 'siegeHit', 'legionHit']),
 );
 
 /**
