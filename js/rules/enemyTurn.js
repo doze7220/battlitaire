@@ -1,5 +1,5 @@
 /**
- * 責務: 敵のターンの始まりの組み立て（行動の決まりで次の行動を決め、予告を作って仕組みごとの付け足し（溜め・子の数・列の印・魅了）を順に通し、ターンの始まりの仕組みの数え（攻城兵器）を進める）。
+ * 責務: 敵のターンの始まりの組み立て（行動の決まりの抽選の前にターンの始まりの仕組みの準備（軍勢が駆けつける。`TURN_PREPARES`）を通し、行動の決まりで次の行動を決め、予告を作って仕組みごとの付け足し（溜め・子の数・列の印・魅了）を順に通し、ターンの始まりの仕組みの数え（攻城兵器）を進める）。
  * ゲームの状態は読むだけで書き換えず、敵の状態に入れる値を返す。渡された乱数（`game.random`）だけを使う（ルール層）。
  */
 
@@ -12,6 +12,7 @@ import { withMarkColumn } from './columnMarks.js';
 import { charmedIntent } from './enemyCharm.js';
 import { releaseBoostOf } from './upgradeBoosts.js';
 import { advanceSiege } from './enemySiege.js';
+import { arriveLegion, legionViewOf } from './enemyLegion.js';
 
 /**
  * ターンの始まりに決めた、`game.enemy` に入れる値。
@@ -19,7 +20,21 @@ import { advanceSiege } from './enemySiege.js';
  * @property {import('./combatants.js').EnemyIntent} intent 敵の次の行動の予告
  * @property {object} behaviorState 行動の決まりの状態（次のターンへ持ち越す）
  * @property {import('./enemySiege.js').SiegeState|null} siege 攻城兵器の状態（兵器を持たない敵は null）
+ * @property {import('./enemyLegion.js').LegionState|null} legion 駆けつけた後の軍勢の状態（軍勢を持たない敵は null）
  */
+
+/**
+ * ターンの始まりの準備の表。各行 `{ key, prepare }` の `key` は `game.enemy` の項目名、`prepare` は `(game, spec) => 値`。
+ * 行動の決まりの抽選より前に通す（行動の決まりが準備の結果を読むため）。持たない敵は乱数を呼ばない。
+ * 行: 1. `legion`（軍勢が駆けつける。`arriveLegion`。軍勢を持たない敵は null を返し乱数なし。持つ敵は総攻撃のターン以外で乱数 1 回）。
+ * @type {ReadonlyArray<Readonly<{ key: string, prepare: (game: import('./Game.js').Game, spec: object) => unknown }>>}
+ */
+const TURN_PREPARES = Object.freeze([
+  Object.freeze({
+    key: 'legion',
+    prepare: (game, spec) => arriveLegion(spec, game.enemy.legion ?? null, game.enemy.maxHp, game.battleTurn, game.config.rage, game.random),
+  }),
+]);
 
 /**
  * 予告への仕組みごとの付け足しの表。1行が1つの仕組みで、書いた順に通す（溜め・子の数を付けた後に列の印を選ぶ）。
@@ -71,16 +86,19 @@ export function enemyIntentOf(game, action) {
 }
 
 /**
- * 敵のターンの始まりを決める（乱数は行動の決まりの抽選 → 防御の抽選（張るか・量） → 兵器の数え の順）。
+ * 敵のターンの始まりを決める（乱数は駆けつける数（軍勢を持つ敵だけ） → 行動の決まりの抽選 → 防御の抽選（張るか・量） → 兵器の数え の順）。
+ * 最初に表 `TURN_PREPARES` を通し（軍勢が駆けつける）、駆けつけた後の軍勢の画面向けの値を行動の決まりへ渡す。
  * いまの敵の次の行動を行動の決まりで決め（決まりの種類ごとの使い方は `enemyBehaviors.js`、防御は `enemyDefense.js`）、予告を作り、
  * 表 `TURN_ADVANCES` の仕組みの数えを進める。`game` は書き換えず、`game.enemy` に入れる値を返す。
  * 予告を決めるときの局面で行動が決まり、攻防で局面が変わると次のターンの予告から新しい局面の行動になる。
  * 行動の決まりへは今の首の数（`game.enemyHeads()?.count`。首を持たない敵は null。`multihead` だけが読む）も渡す。
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
- * @returns {EnemyTurnStart} `game.enemy` に入れる `intent`・`behaviorState`・`siege`
+ * @returns {EnemyTurnStart} `game.enemy` に入れる `intent`・`behaviorState`・`siege`・`legion`
  */
 export function planEnemyTurn(game) {
   const spec = enemySpecOf(game.config, game.enemy.typeId);
+  const prepared = {};
+  for (const row of TURN_PREPARES) prepared[row.key] = row.prepare(game, spec);
   const { action, state } = planBehaviorAction(
     spec.behavior,
     game.enemy.behaviorState,
@@ -88,8 +106,9 @@ export function planEnemyTurn(game) {
     game.enemyUnitPoints(),
     enemySituationOf(game.enemy.parts),
     game.enemyHeads()?.count ?? null,
+    legionViewOf(spec, prepared.legion, game.enemy.maxHp),
   );
-  const start = { intent: enemyIntentOf(game, action), behaviorState: state };
+  const start = { intent: enemyIntentOf(game, action), behaviorState: state, ...prepared };
   for (const row of TURN_ADVANCES) start[row.key] = row.advance(game, spec);
   return start;
 }
