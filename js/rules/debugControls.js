@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・持ち越した溜めの操作・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す・ジョーカーを山札の一番上へ）と問い合わせ。
+ * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・軍勢を足す（上限で止まる）／0 にする（軍勢を持つ敵）・持ち越した溜めの操作・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す・ジョーカーを山札の一番上へ）と問い合わせ。
  * 段取り中だけ効き、行動の回数は使わない（ルール層）。
  */
 
@@ -10,6 +10,7 @@ import { ENEMY_SITUATIONS, enemySituationOf, partsWithTotal, zeroPart } from './
 import { intentWithMinions, hasMinions } from './enemySplit.js';
 import { carriesDefense } from './enemyStock.js';
 import { hasSiege, spawnSiegeEngine } from './enemySiege.js';
+import { hasLegion, withLegionCount, intentWithLegion } from './enemyLegion.js';
 import { stageNumberAt } from './actPlace.js';
 import { clearEliteOf } from './elites.js';
 import { moveJokerToDeckTop } from './jokerDeck.js';
@@ -236,6 +237,7 @@ export function currentIntentChoice(game) {
  * 今の予告と違うときだけ、予告と決まりの状態を入れ替える（量の抽選は `game.random`。今の決まりの状態を `planChosenIntent` へ渡す）。
  * 加算と防御の量は `game.intentOf` で付ける。首を持つ敵の一斉攻撃は、今の首の数（`game.enemyHeads()?.count`）の本数で量を引く
  * （首の数は HP から決まるので、HP の操作の後の HP のときの数。首を持たない敵は null を渡す）。
+ * 軍勢を持つ敵の「総攻撃の構え」「総攻撃」は、今の軍勢の値（`game.legionView()`）の人数で作る（持たない敵は null を渡す）。
  * 入れ替えた予告のオブジェクトと指定した識別子を覚え（`chosenIntentMemory`）、`currentIntentChoice` が同じ予告の間は指定した識別子を返す
  * （「魅了」が空振りの形になっても選択肢の表示は「魅了」のまま）。
  * @param {import('./Game.js').Game} game ゲーム
@@ -248,7 +250,8 @@ export function chooseEnemyIntent(game, id) {
   if (!intentChoiceIdsOf(game).includes(id)) return false;
   if (currentIntentChoice(game) === id) return false;
   const { action, state } = planChosenIntent(
-    currentBehavior(game), id, game.random, game.enemyUnitPoints(), game.enemy.behaviorState, game.enemyHeads()?.count ?? null);
+    currentBehavior(game), id, game.random, game.enemyUnitPoints(), game.enemy.behaviorState, game.enemyHeads()?.count ?? null,
+    game.legionView());
   game.enemy.intent = game.intentOf(action);
   chosenIntentMemory.set(game.enemy.intent, id);
   game.enemy.behaviorState = state;
@@ -379,6 +382,53 @@ export function clearEnemyMinions(game) {
   if (!hasMinions(spec)) return false;
   if (!(game.enemy.minions > 0)) return false;
   setEnemyMinions(game, spec, 0);
+  return true;
+}
+
+/**
+ * 軍勢の人数を書き換え、今の予告の人数も軍勢の数以下に合わせる共通の処理（段取り中で、軍勢を持つ敵のときだけ呼ぶ）。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @param {any} spec 今の敵の設定
+ * @param {number} count 新しい人数（上限・0 に収める）
+ * @returns {void}
+ */
+function setEnemyLegion(game, spec, count) {
+  const { enemy } = game;
+  enemy.legion = withLegionCount(spec, enemy.legion, count, enemy.maxHp);
+  if (enemy.intent) enemy.intent = intentWithLegion(enemy.intent, enemy.legion);
+}
+
+/**
+ * 軍勢を count 人足す（上限で止まる）。予告の人数も軍勢の数以下に合わせる（総攻撃・構えのとき）。
+ * 段取り中で、count が 1 以上の整数で、敵が軍勢を持ち（`hasLegion(spec)`）、敵の HP が 0 より大きいときだけ。
+ * 行動の回数・乱数・HP は触らない。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @param {number} count 足す人数（1 以上の整数）
+ * @returns {boolean} 足したら true（条件外・軍勢を持たない敵なら false）
+ */
+export function addEnemyLegion(game, count) {
+  if (!isPlanning(game)) return false;
+  if (!Number.isInteger(count) || count < 1) return false;
+  const spec = enemySpecOf(game.config, game.enemy.typeId);
+  if (!hasLegion(spec)) return false;
+  if (!(game.enemy.hp > 0)) return false;
+  setEnemyLegion(game, spec, game.enemy.legion.count + count);
+  return true;
+}
+
+/**
+ * 軍勢を 0 人にする。予告の人数も軍勢の数以下に合わせる（総攻撃・構えのとき）。
+ * 段取り中で、敵が軍勢を持ち、軍勢が 1 人以上いて、敵の HP が 0 より大きいときだけ。行動の回数・乱数・HP は触らない。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @returns {boolean} 0 にしたら true（条件外・軍勢を持たない敵・もう 0 なら false）
+ */
+export function clearEnemyLegion(game) {
+  if (!isPlanning(game)) return false;
+  const spec = enemySpecOf(game.config, game.enemy.typeId);
+  if (!hasLegion(spec)) return false;
+  if (!(game.enemy.hp > 0)) return false;
+  if (!(game.enemy.legion.count > 0)) return false;
+  setEnemyLegion(game, spec, 0);
   return true;
 }
 

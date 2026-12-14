@@ -34,6 +34,8 @@ import {
   singAction,
   charmAction,
   beguiledAction,
+  rallyAction,
+  onslaughtAction,
 } from './enemyActions.js';
 import { rollAmount } from './amountRoll.js';
 import { rollBeguileCount } from './enemyBeguile.js';
@@ -45,7 +47,7 @@ import { rollBeguileCount } from './enemyBeguile.js';
  * - `chosen`: 今の予告に当たる識別子（当たるものがなければ null）
  * @type {Readonly<Object<string, {
  *   ids: (behavior: any, situation: string|null) => string[],
- *   plan: (behavior: any, id: string, random: () => number, unit: number, state: object|null, heads: number|null) => { action: import('./combatants.js').EnemyAction, state: object },
+ *   plan: (behavior: any, id: string, random: () => number, unit: number, state: object|null, heads: number|null, legion: import('./enemyLegion.js').LegionView|null) => { action: import('./combatants.js').EnemyAction, state: object },
  *   chosen: (behavior: any, intent: import('./combatants.js').EnemyAction) => string|null
  * }>>}
  */
@@ -316,6 +318,22 @@ const INTENT_TABLE = Object.freeze({
       return intent.beguile !== undefined ? 'beguile' : 'normal';
     },
   }),
+  // 軍勢と総攻撃（皇帝）。決まりの状態は持たない（`{}`）。`behaviors/muster.js` の `planNext` と同じ形の行動を作る。
+  // 「ふつう」はふつうの攻撃（乱数は量の1回）。「総攻撃の構え」は今の軍勢の数（`legion.count`）の割合で攻めてくる人数を引く（乱数の順は 割合の1回。軍勢がなければ 0 人）。
+  // 「総攻撃」は `legion.rally`（null なら今の軍勢の数）の人数で攻める（乱数なし）。次のターンの総攻撃は構えの攻防の後に `enemy.legion.rally` に入るので、ここでは状態に持たない
+  muster: Object.freeze({
+    ids: () => ['normal', 'rally', 'onslaught'],
+    plan: (behavior, id, random, unit, state, heads, legion) => {
+      const count = legion?.count ?? 0;
+      let action;
+      if (id === 'normal') action = steadyAttackAction(behavior, random, unit);
+      else if (id === 'rally') action = rallyAction(behavior, random, count);
+      else if (id === 'onslaught') action = onslaughtAction(legion?.rally ?? count, count);
+      else throw new Error(`unknown intent id: ${id}`);
+      return { action, state: {} };
+    },
+    chosen: (behavior, intent) => (intent.variant === 'rally' || intent.variant === 'onslaught' ? intent.variant : 'normal'),
+  }),
 });
 
 /**
@@ -350,11 +368,12 @@ export function intentChoiceIds(behavior, situation = null) {
  * @param {number} [unit] 1体のポイント（量の抽選の刻み。既定 1。1 では今と同じ値）
  * @param {object|null} [state] 今の決まりの状態（`confuse` の「攻撃と防御」・`hoard` の「防御を取る」「攻撃」・`soar`・`glare`・`lure` の「ふつう」「ふつう＋魅了（小）」・`multihead` の「噛みつき」「全回復の準備」だけが読む。ほかは無視する。既定 null）
  * @param {number|null} [heads] 今の首の数（`multihead` の「一斉攻撃」だけが読む。首を持たない敵・ほかの行動は無視する。既定 null）
+ * @param {import('./enemyLegion.js').LegionView|null} [legion] 今の軍勢の値（`muster` の「総攻撃の構え」「総攻撃」だけが読む。軍勢を持たない敵・ほかの行動は無視する。既定 null）
  * @returns {{ action: import('./combatants.js').EnemyAction, state: object }} 行動と、決まりの状態
  * @throws {Error} 未知の種類、または表にない識別子のとき
  */
-export function planChosenIntent(behavior, id, random, unit = 1, state = null, heads = null) {
-  return lookupIntent(behavior).plan(behavior, id, random, unit, state, heads);
+export function planChosenIntent(behavior, id, random, unit = 1, state = null, heads = null, legion = null) {
+  return lookupIntent(behavior).plan(behavior, id, random, unit, state, heads, legion);
 }
 
 /**
