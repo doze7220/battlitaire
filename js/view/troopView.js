@@ -37,7 +37,7 @@ const STONE_TINT = 'rgba(128, 128, 128, 0.72)';
  * 兵の種類 → 見た目の表。自軍は剣・盾・修理の構えの絵、敵の側は群れの敵の絵（enemy＝攻撃の兵は `attackSkin`・enemyGuard＝守りの兵は `guardSkin`・goblin＝HP の群れは `skin`。行の `horde` がどの項目かを持つ。
  * 敵の種類ごとの絵は見え方の `horde` から作る hordeSkins.js。行の体は絵を引けないときの既定で、攻撃の兵・守りの兵はゴブリンの構えの絵、HP の群れは今のゴブリンの体）、
  * minion・minionBorn は子を持つ敵の子（待っている・襲う子と、その攻防で生まれた子。敵の種類ごとの絵は見え方の `minion.skin` から作る minionSkins.js）、
- * shield はシールドを張る絵の敵（巨人・ファイアドレイク・スライム）のシールド（盾の絵）、flame はブレスの炎（炎の絵）、
+ * shield はシールドを張る絵の敵（巨人・サラマンダー・スライム）のシールド（盾の絵）、flame はブレスの炎（炎の絵）、
  * attackStone・defenseStone・healStone は陣地に残る石像（体は自軍の同じゲージの兵と同じ構えの絵で、灰色を重ねる）。
  * 自軍の兵と石像の行は `eliteLook`（精鋭の見た目。体は精鋭の絵。焼き付けの識別子は `attackElite` など）を持つ（石像の精鋭は精鋭の絵に同じ灰色）。
  * 自軍の兵の行（attack・defense・heal）は `autoLook`（自動兵士の見た目。体は自動兵士の絵。焼き付けの識別子は `attackAuto` など）も持つ。
