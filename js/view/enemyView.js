@@ -111,7 +111,7 @@ function drawShieldMark(ctx, rect) {
  * 引数は読むだけで書き換えない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置
- * @param {{ typeId: string, hp: number, maxHp: number, parts?: { parent: number, child: number }|null, minions?: number, intent: import('../rules/combatants.js').EnemyIntent|null }} enemy 描く敵（種類の識別子・HP・最大 HP・親と子の HP（親子の敵だけ。なければ null か省く）・待っている子の数（子を持つ敵だけ。省く・0 は描かない）・予告。群れの体の数は群れの体の HP（bodyHp.js の hordeHpOf）と1体のポイント、絵は絵の体の HP（figureHpOf）が 0 より大きいときだけ、シールドマークの数は予告の `defense`、絵の体の大きさ（縮み）は HP と最大 HP と表の `minScale`。群れだけの敵にはシールドマークを描かない）
+ * @param {{ typeId: string, hp: number, maxHp: number, parts?: { parent: number, child: number }|null, legion?: { count: number }|null, minions?: number, intent: import('../rules/combatants.js').EnemyIntent|null }} enemy 描く敵（種類の識別子・HP・最大 HP・親と子の HP（親子の敵だけ。なければ null か省く）・待っている子の数（子を持つ敵だけ。省く・0 は描かない）・予告。群れの体の数は群れの体の HP（bodyHp.js の hordeHpOf）と1体のポイント、絵は絵の体の HP（figureHpOf）が 0 より大きいときだけ、シールドマークの数は予告の `defense`、絵の体の大きさ（縮み）は HP と最大 HP と表の `minScale`。群れだけの敵にはシールドマークを描かない）
  * @param {{ visible: boolean, dy: number, dx: number }|null} [figure] 敵の絵の見た目（EnemyFigureLook。倒れる動き・駆け寄りのずれ）。null か省くと段取りの絵
  * @param {{ tilt: number, scaleX: number, scaleY: number }|null} [pose] ための姿勢（ChargePoseLook。攻防の演出中の絵を足元を軸に傾け・伸ばす）。null か省くと姿勢なし
  * @param {{ count: number, scaleX: Float64Array, scaleY: Float64Array, figure: { tilt: number, scaleX: number, scaleY: number } }|null} [idle] 段取りの間の待機の伸び縮み（EnemyIdleLook。絵は足元を軸に、群れは1体ずつ。null か省くと伸び縮みなし。シールドマークは伸び縮みしない）

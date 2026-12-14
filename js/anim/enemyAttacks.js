@@ -33,7 +33,7 @@ const ENTRANCES = Object.freeze({
 
 /**
  * 入れ替えて出る場所の表（出る場所の名前 → 入れ替える元の兵の種類）。この場所から出すときは、
- * 出す体の数（`splitPoints(amount, unit)` の数）の元の兵を前から その時刻に消し、同じ位置から出す兵を遅れなしで家へ跳ばす（`troopRoster.js` の `swapTroops`）。
+ * 出す体の数（`splitPoints(amount, unit)` の数）の元の兵を前からその時刻に消し、同じ位置から出す兵を遅れなしで家へ跳ばす（`troopRoster.js` の `swapTroops`）。
  * 元の兵が1体1ポイントで置かれる敵（軍勢の兵）を前提にする。
  * @type {Readonly<Record<string, string>>}
  */

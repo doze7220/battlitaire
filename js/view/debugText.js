@@ -97,7 +97,7 @@ export function debugCategoryText(id, index, count) {
  * 先の並びの一覧の1行を文字にする。今のステージの行は先頭に印「▶」を付ける。ほかの行の先頭は全角の空白。
  * ★が null の行（ボス）は★の代わりに「BOSS」。くじ袋の決まりの★の行は末尾に袋の位置を足す。行が null（表の外）なら空の文字。
  * @param {{ stageNumber: number, act: number, actStage: number, star: number|null, name: string, current: boolean, bag: { number: number, slot: number } | null } | null} row 1行の中身
- * @returns {string} 例「▶ ACT2-1（11）　★1　ゴブリンの軍勢」「　 ACT1-10（10）　BOSS　皇帝（ハリボテ）」「▶ ACT1-5（5）　★2　巨人　袋1の1番目」
+ * @returns {string} 例「▶ ACT2-1（11）　★1　ゴブリンの軍勢」「　 ACT1-10（10）　BOSS　皇帝」「▶ ACT1-5（5）　★2　巨人　袋1の1番目」
  */
 export function lineupRowText(row) {
   if (row === null) {
