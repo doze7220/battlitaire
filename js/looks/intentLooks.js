@@ -69,5 +69,7 @@ export const INTENT_LOOKS = Object.freeze({
     regrow: Object.freeze({ icon: 'defend' }),
     sing: Object.freeze({ icon: 'windup' }),
     charm: Object.freeze({ icon: 'attack' }),
+    rally: Object.freeze({ icon: 'windup' }),
+    onslaught: Object.freeze({ icon: 'attack' }),
   }),
 });

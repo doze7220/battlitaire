@@ -149,8 +149,9 @@ import { demonLordLook } from './enemies/demonLord.js';
  * `omen`＝攻撃の札に添える中の種類の文字（「目が光る」など。`battleText.js` の `OMEN_LABELS` の表で引き、表にない中の種類では出ない）、
  * `vanish`＝石像がある間の、放つと消える兵の数の札（種類ごとのスートの絵と「−N」。全部 0 なら札を作らない）、
  * `bites`＝首ごとの噛む先の絵と量（予告の `bites` を持つ行動だけ。噛む先は `game.biteTargets()` の値）、
- * `regen`＝全回復の準備の文字（札の下に「全回復まで あとN」。予告の `regenIn` を持つ行動だけ）。
- * @typedef {'attack'|'defense'|'strikeOrder'|'minions'|'mark'|'siege'|'omen'|'vanish'|'bites'|'regen'} IntentPartName
+ * `regen`＝全回復の準備の文字（札の下に「全回復まで あとN」。予告の `regenIn` を持つ行動だけ）、
+ * `rally`＝総攻撃の構えで攻めてくる人数（軍勢の兵の絵と数。予告の `rally` を持つ行動だけ）。
+ * @typedef {'attack'|'defense'|'strikeOrder'|'minions'|'mark'|'siege'|'omen'|'vanish'|'bites'|'regen'|'rally'} IntentPartName
  */
 
 /**

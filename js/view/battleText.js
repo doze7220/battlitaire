@@ -1,5 +1,5 @@
 /**
- * 責務: 敵の行動（爪・吸い込む・ブレス・溜める・大攻撃・突進・怒りを溜める・大突進・防御を取る・身をかがめる・体当たり・飛び立つ・強襲・目が光る・石化の視線・歌い出す・魅了の種類と防御と子の数を含む）・予告の量の数字・子の数の数字・量の代わりの文字（身をかがめる・飛び立つ・石化の視線・構え）・攻撃の札に添える中の種類の文字（目が光る・次は一斉攻撃）・表にない予告の印・決着・敵を倒したときの案内・敵の名前とレベル・激昂の倍率・数え下ろし・当たりのダメージの数字・放った区切りの式（上乗せの「→ N」を含む）・英雄の玉の文字・4スートそろいの文字・攻城兵器の文字（始まりの文字・札の威力・発動まで・ゲージ）・当たる順と空振りの文字（始まりの文字）・石像の文字（始まりの文字の「石像: 剣 −5」・消える数の「−N」・人数の表示の「石N」）を、画面に出す文字に直す。
+ * 責務: 敵の行動（爪・吸い込む・ブレス・溜める・大攻撃・突進・怒りを溜める・大突進・防御を取る・身をかがめる・体当たり・飛び立つ・強襲・目が光る・石化の視線・歌い出す・総攻撃の構え・総攻撃・魅了の種類と防御と子の数を含む）・予告の量の数字・子の数の数字・量の代わりの文字（身をかがめる・飛び立つ・石化の視線・構え）・攻撃の札に添える中の種類の文字（目が光る・次は一斉攻撃）・表にない予告の印・決着・敵を倒したときの案内・敵の名前とレベル・激昂の倍率・数え下ろし・当たりのダメージの数字・放った区切りの式（上乗せの「→ N」を含む）・英雄の玉の文字・4スートそろいの文字・攻城兵器の文字（始まりの文字・札の威力・発動まで・ゲージ）・当たる順と空振りの文字（始まりの文字）・石像の文字（始まりの文字の「石像: 剣 −5」・消える数の「−N」・人数の表示の「石N」）・攻めてくる軍勢の数字（「攻めてくる軍勢 N」。総攻撃の構えで攻めてくる人数）・軍勢の数の数字（「軍勢 N」）を、画面に出す文字に直す。
  * 体の前のシールドの残りの数（溜めた防御の数字）と、溜めに足した量（「+5」）・予告の札で攻撃に子を足す「+」も文字にする。列の印の名前（「混乱」。予告の札と始まりの文字の頭）と、ひとりでに放つときの呼び（「混乱！」）・魅了（小）の呼び（「魅了！」）も文字に直す。計算はせず、量をそのまま文字にする。ルール層は実行時に import しない。
  * 首ごとの量の並び（噛みつき・一斉攻撃）・首ごとの数字（「受け止め N」「城 -N」）と全回復の準備の文字（「全回復まで あとN」）も文字にする。予告の出す側の判定は `intentParts.js`。内訳・合計の文字は `scoreText.js`、結果の画面の文字は `resultText.js` が持つ。
  */
@@ -61,6 +61,8 @@ const VARIANT_LABELS = Object.freeze({
   regrow: '全回復の準備',
   sing: '歌い出す',
   charm: '攻撃',
+  rally: '総攻撃の構え',
+  onslaught: '総攻撃',
 });
 
 /**
@@ -82,6 +84,7 @@ const BADGE_LABELS = Object.freeze({
   gaze: '石化の視線',
   brace: '構え',
   sing: '歌い出す',
+  rally: '総攻撃の構え',
 });
 
 /**
@@ -93,6 +96,7 @@ const VARIANT_NOTES = Object.freeze({
   gaze: '（陣地の兵が石になる）',
   brace: '（次は一斉攻撃）',
   sing: '（次は魅了）',
+  rally: '（次は総攻撃）',
 });
 
 /**
@@ -134,6 +138,12 @@ const BITE_CASTLE_PREFIX = '城 -';
 
 /** 全回復の準備の残りの文字の部品（札の下の「全回復まで あとN」） */
 const REGEN_COUNT_PREFIX = '全回復まで あと';
+
+/** 総攻撃の構えの始まりの文字・予告の札で、攻めてくる人数の頭に付ける文字 */
+const RALLY_LABEL = '攻めてくる軍勢';
+
+/** 軍勢の数の数字（皇帝の絵の近く）の頭に付ける文字 */
+const LEGION_COUNT_LABEL = '軍勢';
 
 /** 当たる順の文字の最後に付ける、攻撃が最後に当たる先の名前 */
 const STRIKE_CASTLE_LABEL = '城';
@@ -289,6 +299,7 @@ export function defeatHintText() {
  * 中の種類（variant）が VARIANT_NOTES にあれば、その添え書き（「攻撃 6（次は石化の視線）」「石化の視線（陣地の兵が石になる）」）を攻撃の側の最後に続ける。
  * 中の種類（variant）が VARIANT_PREFIXES にあれば、その頭の文字と空白を本体の頭に付ける（「魅了 攻撃 8 ／ 防御 4」「魅了 防御 4」。表にない種類は付けない）。
  * 列の印があるときは、全体の頭に「混乱 ＋ 」のように印の名前と「 ＋ 」を付ける（「混乱 ＋ 大攻撃 9」「混乱 ＋ 防御 9」）。
+ * 総攻撃の構えの人数があるとき（parts.rally）は、攻撃の側の文字の後ろに ` 攻めてくる軍勢 N`（RALLY_LABEL と予告の rally。「総攻撃の構え（次は総攻撃） 攻めてくる軍勢 12」）を続ける（予告の rally を写すだけで足し引きしない）。
  * 攻城兵器があるとき（siege が null でない）は、` ／ ` と兵器の文字（siegeIntentText。「攻撃 4 ／ 防御 3 ／ 兵器 20 あと1」）を続ける。
  * 首ごとの量があるとき（parts.bites）は、攻撃の側を「名前 量・量・量」（首ごとの量を「・」でつなぐ。噛む先は出さない。「噛みつき 6」「一斉攻撃 6・5・7」）にする。
  * 全回復の準備のとき（parts.regen）は、防御の側を「全回復の準備 防御 4（全回復まで あと2）」にする。
@@ -297,13 +308,14 @@ export function defeatHintText() {
  * @param {string|null} [typeId=null] 敵の種類の識別子（子の名前を MINION_LABELS で引く。null・表にない種類は「？」）
  * @param {{ power: number, turnsLeft: number }|null} [siege=null] 攻城兵器の値（なければ null で何も足さない）
  * @param {Readonly<Record<string, number>>|null} [vanish=null] 石像がある間の、ゲージごとの残りの消える数（なければ null、または全部 0 で何も足さない）
- * @returns {string} （列の印があれば頭に「印の名前 ＋ 」）攻撃の側（表示名と量。variant が表にあればその表示名。「爪 10」「吸い込む」「ブレス 25」「振りかぶり」。種類が未知なら「？」）に子の側（「+子スライム 8」）を空白で続けたものと、溜めの側（「防御を取る +5」）と、防御の側（「防御 量」）を ` ／ ` でつないだ文字（兵器・石像の消える数があれば最後に続く）
+ * @returns {string} （列の印があれば頭に「印の名前 ＋ 」）攻撃の側（表示名と量。variant が表にあればその表示名。「爪 10」「吸い込む」「ブレス 25」「振りかぶり」。種類が未知なら「？」）に子の側（「+子スライム 8」）を空白で続けたもの（予告の rally があれば、その後ろに「攻めてくる軍勢 N」）と、溜めの側（「防御を取る +5」）と、防御の側（「防御 量」）を ` ／ ` でつないだ文字（兵器・石像の消える数があれば最後に続く）
  */
 export function enemyActionText(action, typeId = null, siege = null, vanish = null) {
   const parts = intentParts(action);
   const texts = [];
   const minionText = parts.minions ? `+${minionLabelOf(typeId)} ${intentMinionText(action)}` : null;
-  const attackText = `${attackSideText(action)}${parts.strikeOrder ? strikeOrderText(action.strikeOrder) : ''}${parts.evade ? EVADE_TEXT : ''}${variantNoteOf(action)}`;
+  const rallyText = parts.rally ? ` ${rallyLabelText()} ${intentRallyText(action)}` : '';
+  const attackText = `${attackSideText(action)}${parts.strikeOrder ? strikeOrderText(action.strikeOrder) : ''}${parts.evade ? EVADE_TEXT : ''}${variantNoteOf(action)}${rallyText}`;
   if (parts.attack || parts.bites) texts.push(minionText === null ? attackText : `${attackText} ${minionText}`);
   else if (minionText !== null) texts.push(minionText);
   if (parts.gain) texts.push(`${stockGainNameOf(action)} ${intentStockGainText(action)}`);
@@ -317,6 +329,32 @@ export function enemyActionText(action, typeId = null, siege = null, vanish = nu
   const withSiege = siege === null ? text : `${text}${SIDE_SEPARATOR}${siegeIntentText(siege)}`;
   const stoneText = vanishListText(vanish);
   return stoneText === null ? withSiege : `${withSiege}${SIDE_SEPARATOR}${stoneText}`;
+}
+
+/**
+ * 総攻撃の構えで攻めてくる人数を数字の文字にする（予告の札と始まりの文字が共用する）。足し引きしない。
+ * @param {import('../rules/combatants.js').EnemyIntent} action 敵の予告（rally が整数のとき）
+ * @returns {string} 予告の rally をそのまま文字にしたもの
+ */
+export function intentRallyText(action) {
+  return String(action.rally);
+}
+
+/**
+ * 攻めてくる人数の頭に付ける「攻めてくる軍勢」の文字にする。
+ * @returns {string} 「攻めてくる軍勢」
+ */
+export function rallyLabelText() {
+  return RALLY_LABEL;
+}
+
+/**
+ * 軍勢の数の数字の文字にする。
+ * @param {number} count 軍勢の数（表示値）
+ * @returns {string} 「軍勢 N」
+ */
+export function legionCountText(count) {
+  return `${LEGION_COUNT_LABEL} ${count}`;
 }
 
 /**

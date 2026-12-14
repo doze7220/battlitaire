@@ -9,7 +9,7 @@
  * - `bites` の噛む先の絵を足すときは、`js/view/suitStyle.js` の `BITE_TARGET_SPRITES` に1行。
  */
 
-import { intentAmountText, intentBadgeLabel, intentOmenLabel, regenLabelText, regenCountText, vanishCountText, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
+import { intentRallyText, intentAmountText, intentBadgeLabel, intentOmenLabel, regenLabelText, regenCountText, vanishCountText, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
 import { intentParts } from './intentParts.js';
 import { SIDES } from './spriteView.js';
 import { gaugeSprite, biteTargetSprite } from './suitStyle.js';
@@ -122,6 +122,11 @@ const PART_BUILDERS = Object.freeze({
     if (!parts.regen) return null;
     return { group: [text(regenLabelText(), 'label')], note: { text: regenCountText(action.regenIn), align: 'center', now: false }, join: false };
   },
+  /** 総攻撃の構えで攻めてくる人数。軍勢の兵の絵（敵の見え方の群れの絵。なければ「？」）と人数。 */
+  rally: ({ action, parts, look }) => {
+    if (!parts.rally) return null;
+    return { group: [icon('sprite', look.horde !== null ? look.horde.skin.body : null, SIDES.enemy), text(intentRallyText(action), 'amount')], note: null, join: false };
+  },
   /** 当たる順。予告の strikeOrder のゲージごとの小さな絵（並びの順。表にないゲージは「？」）。 */
   strikeOrder: ({ action, parts }) => {
     if (!parts.strikeOrder) return null;
@@ -171,12 +176,12 @@ const PART_BUILDERS = Object.freeze({
 /**
  * 予告と敵の札の定義から、左から並べる札の列を組み立てる。引数は書き換えず、毎回新しい配列を返す。描かず、文字の幅も測らない。
  * 定義（EnemyLook.intent.cards）の読み方:
- * - 部分を出すかどうかは intentParts の判定（attack・bites・defense・regen・minions・mark・strikeOrder・omen・vanish）と兵器の値があって体が見えるか（siege。isSiegeBodyShown）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
+ * - 部分を出すかどうかは intentParts の判定（attack・bites・defense・regen・rally・minions・mark・strikeOrder・omen・vanish）と兵器の値があって体が見えるか（siege。isSiegeBodyShown）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
  * - 同じ札で、前に出た部分に続く minions は「+」（intentMinionJoinText）でつなぐ（前の部分の群れに「+」・子の絵・子の数を続ける。子を持つ敵の札の並び）。
  *   札の先頭に出る minions は子の絵・子の数だけ。ほかの部分は新しい群れ（側）になる。
  * - 数え下ろし（countdown が null でない）は、先頭の札の下の中央（先頭の札の notes の最後）。
  * - omen は、行動の中の種類が OMEN_LABELS（battleText.js）にあるときだけ、前の部分の次の群れとして文字（「目が光る」）を出す。
- * - bites は、予告の bites がある行動で首ごとの [噛む先の絵, 量] の群れを並べる（噛む先は引数 bites の `game.biteTargets()` の値。なければ「？」の絵）。regen は、予告の regenIn がある行動で「全回復の準備」の文字と札の下の中央の「全回復まで あとN」を出す。
+ * - bites は、予告の bites がある行動で首ごとの [噛む先の絵, 量] の群れを並べる（噛む先は引数 bites の `game.biteTargets()` の値。なければ「？」の絵）。regen は、予告の regenIn がある行動で「全回復の準備」の文字と札の下の中央の「全回復まで あとN」を出す。rally は、予告の rally がある行動で軍勢の兵の絵（見え方の `horde.skin`。なければ「？」）と人数の群れを出す。
  * - vanish は、石像の消える数（vanish）が 1 以上の種類ごとに、スートの絵と「−N」の群れを並べた札を作る（全部 0 なら札を作らない）。
  * 敵の種類の識別子や子を持つ敵かでは分岐せず、敵ごとの違いは敵の見え方から、行動の種類ごとの違いは INTENT_LOOKS.actions から引く。
  * ENEMY_LOOKS にない敵の種類と、未知の部分の名前は Error。
