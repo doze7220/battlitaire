@@ -1,13 +1,13 @@
 /**
- * 責務: 侵略軍（invaders）1種の見え方の値（群れの絵・大きさと並ぶ場所・攻城兵器の配置・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
+ * 責務: 帝国軍（imperials）1種の見え方の値（群れの絵・大きさと並ぶ場所・攻城兵器の配置・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
  * 何も import しない。
  */
 
 /**
- * 侵略軍の見え方。群れは兵器の場所を空けて右へ寄せ、兵器（`siege`）は侵略軍の兵（高さ 24）より大きく、巨人・ゴーレム（高さ 200）より小さい。
+ * 帝国軍の見え方。群れは兵器の場所を空けて右へ寄せ、兵器（`siege`）は帝国軍の兵（高さ 24）より大きく、巨人・ゴーレム（高さ 200）より小さい。
  * @type {import('../enemyLooks.js').EnemyLook}
  */
-export const invadersLook = Object.freeze({
+export const imperialsLook = Object.freeze({
   figure: null,
   horde: Object.freeze({
     skin: Object.freeze({ body: 'imperial', bake: 'imperial' }),

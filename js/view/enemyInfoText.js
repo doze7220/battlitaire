@@ -99,7 +99,7 @@ export const ENEMY_GUIDES = Object.freeze({
     '数回溜めたあと、',
     '身をかがめて体当たり。',
   ]),
-  invaders: Object.freeze([
+  imperials: Object.freeze([
     '毎ターン、攻撃と',
     '防御を同時にする。',
     '攻城兵器を出し、',

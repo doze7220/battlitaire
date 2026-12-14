@@ -9,7 +9,7 @@ import { wolfLook } from './enemies/wolf.js';
 import { boarLook } from './enemies/boar.js';
 import { slimeLook } from './enemies/slime.js';
 import { skeletonsLook } from './enemies/skeletons.js';
-import { invadersLook } from './enemies/invaders.js';
+import { imperialsLook } from './enemies/imperials.js';
 import { mushroomLook } from './enemies/mushroom.js';
 import { giantLook } from './enemies/giant.js';
 import { golemLook } from './enemies/golem.js';
@@ -181,7 +181,7 @@ export const ENEMY_LOOKS = Object.freeze({
   boar: boarLook,
   slime: slimeLook,
   skeletons: skeletonsLook,
-  invaders: invadersLook,
+  imperials: imperialsLook,
   mushroom: mushroomLook,
   giant: giantLook,
   golem: golemLook,
