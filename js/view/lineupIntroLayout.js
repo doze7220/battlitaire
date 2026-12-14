@@ -71,6 +71,9 @@ const BOSS_LEFT_LOOK = Object.freeze({ gap: 32, font: 'bold 28px sans-serif', co
 /** 今のステージがボスのときの大きい「BOSS」の中央のアイコンの下端からの下への距離・フォント・色。試遊で決め直す。 */
 const BOSS_NOW_LOOK = Object.freeze({ gap: 40, font: 'bold 40px sans-serif', color: '#e0503a' });
 
+/** ボスのアイコンのシルエットの色（不透明に塗りつぶす）と、焼き付ける範囲を枠の内側の矩形からはみ出させる幅（論理 px）。試遊で決め直す。 */
+const SILHOUETTE_LOOK = Object.freeze({ color: '#000000', margin: 8 });
+
 /** 今の敵の名前の中心。試遊で決め直す。 */
 const ENEMY_NAME_CENTER = Object.freeze({ x: 360, y: 820 });
 /** 今の敵の名前のフォント。試遊で決め直す。 */
@@ -120,6 +123,7 @@ export const LINEUP_INTRO_LOOK = Object.freeze({
   bossMark: BOSS_MARK_LOOK,
   bossLeft: BOSS_LEFT_LOOK,
   bossNow: BOSS_NOW_LOOK,
+  silhouette: SILHOUETTE_LOOK,
   hint: HINT_LOOK,
 });
 
