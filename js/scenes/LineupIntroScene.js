@@ -1,11 +1,12 @@
 /**
  * 責務: 始まりの場面（ACT の題を含む）のシーン（盤面のシーンの上に積む）。時計を進め、タップで動きを飛ばし・閉じ、閉じたら呼ぶ側の口（onClose）を呼んで外れる。
- * ゲームの状態は変えない。
+ * ゲームの状態は変えない。ボスのシルエットの焼き付け（描き方の資源）を init で作り destroy で手放す。
  */
 import { Engine, Scene } from 'oz';
 import { LineupIntroShow } from '../anim/lineupIntroShow.js';
 import { createLineupIntroLayout } from '../view/lineupIntroLayout.js';
 import { drawLineupIntro, lineupIntroModel } from '../view/lineupIntroView.js';
+import { closeLineupSilhouette, openLineupSilhouette } from '../view/lineupSilhouette.js';
 
 /**
  * @typedef {Object} LineupIntroOptions LineupIntroScene に渡すオプション
@@ -40,18 +41,30 @@ export class LineupIntroScene extends Scene {
     this.introLayout = null;
     /** @type {LineupIntroShow|null} 場面の時計（init で作る） */
     this.show = null;
+    /** @type {import('../view/lineupSilhouette.js').LineupSilhouette|null} ボスのアイコンのシルエットの焼き付け（init で作り destroy で手放す。描き方の資源でゲームの状態ではない） */
+    this.silhouette = null;
     /** @type {boolean} 閉じる処理（onClose と外れること）を済ませたか（1回に限るためだけに使う） */
     this.finished = false;
   }
 
   /**
-   * 描く内容・配置・時計を作る（場面の間はゲームが変わらないので、内容は1回だけ読む）。
+   * 描く内容・配置・時計・ボスのシルエットの焼き付けを作る（場面の間はゲームが変わらないので、内容は1回だけ読む。焼き付けも1回だけ作る）。
    * @returns {void}
    */
   init() {
     this.model = lineupIntroModel(this.game);
     this.introLayout = createLineupIntroLayout(this.layout.screen);
     this.show = new LineupIntroShow(this.model.currentIndex);
+    this.silhouette = openLineupSilhouette(this.introLayout, this.layout.battle, this.model.icons);
+  }
+
+  /**
+   * スタックから外されたとき（`popScene`・`changeScene` のどちらでも）にシルエットの焼き付けを手放す。`Engine` のシーンの操作は呼ばない。
+   * @returns {void}
+   */
+  destroy() {
+    closeLineupSilhouette(this.silhouette);
+    this.silhouette = null;
   }
 
   /**
@@ -88,6 +101,6 @@ export class LineupIntroScene extends Scene {
   draw(ctx, layer) {
     if (layer !== this.layer) return;
     if (this.finished) return;
-    drawLineupIntro(ctx, this.introLayout, this.layout.battle, this.model, this.show.look());
+    drawLineupIntro(ctx, this.introLayout, this.layout.battle, this.model, this.show.look(), this.silhouette);
   }
 }
