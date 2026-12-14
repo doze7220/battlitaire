@@ -1,4 +1,4 @@
-/** ルールの調整値（スート・数字の範囲・数字の一周・列の数・控えの枠の数・行動回数・束の補正（足す量）の係数、城の数値、敵の種類ごとの数値（名前・最大 HP・1体のポイント（任意）・防御（張る確率と量の幅）・行動の決まり（毎ターン攻撃と防御・毎ターン攻撃だけ（防御しない）・周期の攻撃・吸い込んでからのブレス（爪・ブレス・燃やす札の枚数・吸い込む確率）・溜めてからの大攻撃・攻撃か防御のどちらか・混乱の周期（強い攻撃か厚い守り・列の印）・親と子（猪の親子。子の攻撃・守る・突進・怒りを溜める・大突進）・防御を溜めて体当たり（ゴーレム。防御を取る量・間隔・回数）・飛び立ってから強襲（グリフォン。ふつう・隙の攻撃の量・強襲の量と当たる順・最初の飛び立つのターン・次の飛び立つまでのターン）・目が光ってから石化の視線（バジリスク。ふつう・目が光るの攻撃の量・最初の目が光るのターン・視線の後のふつうのターン数）・首ごとに噛む先を持ち一斉に襲う（ヒュドラ。噛みつき・一斉攻撃の首1本の量・準備の防御・最初の構えのターン・一斉攻撃の後の噛みつきのターン数・準備のターン数）・歌い出してから魅了（セイレーン `lure`。歌い出す・魅了・魅了（小）の確率と人数）。首を持つ敵は `heads`（首ごとの狙い）。陣地の兵を石像にする敵は石化 `petrify`（石像が続く攻防の回数・砕けるゲージ）。ターンをまたいで防御を持ち越す敵は `carryDefense: true`。親と子の HP の分け方と当たる順 `brood`・分裂（子が生まれる割合）`split`・並びの組の鍵 `motion`・死んだ自軍の兵を亡者（子）にする `raise`・攻城兵器（帝国軍。兵器の HP・威力・最初の兵器のターン・次の兵器までのターン・撃つまでのターン）`siege`・ボスごとの ACT バフの英雄の枠の表 `offerHeroes` も敵の設定に持つ）と攻撃・防御の量の幅）、ACT の表（ステージ数・★の抽選・ボス）、★ごとの並びの決まり（並び方・最初の1体）、ステージごとの敵の加算量（章ごと）、力こぶの換算、激昂（長引いた戦闘で敵の攻撃が上がる倍率）、4スートそろいの加算量、3択の表（通常の3択・ACT バフごとの枠の重み・候補の数・修理の札を出すか・英雄の枠を出すか）・城の修理の割合・強化の種類ごとの設定（城・カード・特別の強化）、点の項目の設定、英雄の種類の表（名前・型・効き目・行き先・レベルの上限と、効き目が使う値（出るユニット・強さの決まり・修理の割合・上乗せの割合・金貨の量・弓兵の剣・騎兵の剣・結界の量・城を直す量・兵の強さ・つなぐスート・見える枚数）と行き先が使う値（控えに戻る確率））と英雄の記録の初め（初めて遊ぶときに解放済みで選ばれている英雄とレベル）・ジョーカーが山札へ戻る確率）を1か所に集める設定ファイル。 */
+/** ルールの調整値（スート・数字の範囲・数字の一周・列の数・控えの枠の数・行動回数・束の補正（足す量）の係数、城の数値、敵の種類ごとの数値（名前・最大 HP・1体のポイント（任意）・防御（張る確率と量の幅）・行動の決まり（毎ターン攻撃と防御・毎ターン攻撃だけ（防御しない）・周期の攻撃・吸い込んでからのブレス（爪・ブレス・燃やす札の枚数・吸い込む確率）・溜めてからの大攻撃・攻撃か防御のどちらか・混乱の周期（強い攻撃か厚い守り・列の印）・親と子（猪の親子。子の攻撃・守る・突進・怒りを溜める・大突進）・防御を溜めて体当たり（ゴーレム。防御を取る量・間隔・回数）・飛び立ってから強襲（グリフォン。ふつう・隙の攻撃の量・強襲の量と当たる順・最初の飛び立つのターン・次の飛び立つまでのターン）・目が光ってから石化の視線（バジリスク。ふつう・目が光るの攻撃の量・最初の目が光るのターン・視線の後のふつうのターン数）・首ごとに噛む先を持ち一斉に襲う（ヒュドラ。噛みつき・一斉攻撃の首1本の量・準備の防御・最初の構えのターン・一斉攻撃の後の噛みつきのターン数・準備のターン数）・歌い出してから魅了（セイレーン `lure`。歌い出す・魅了・魅了（小）の確率と人数）。首を持つ敵は `heads`（首ごとの狙い）。陣地の兵を石像にする敵は石化 `petrify`（石像が続く攻防の回数・砕けるゲージ）。ターンをまたいで防御を持ち越す敵は `carryDefense: true`。親と子の HP の分け方と当たる順 `brood`・分裂（子が生まれる割合）`split`・並びの組の鍵 `motion`・死んだ自軍の兵を亡者（子）にする `raise`・攻城兵器（帝国軍。兵器の HP・威力・最初の兵器のターン・次の兵器までのターン・撃つまでのターン）`siege`・軍勢（皇帝。駆けつける数・上限・線）`legion`・総攻撃（皇帝 `muster`。構えの確率と人数の割合）・ボスごとの ACT バフの英雄の枠の表 `offerHeroes` も敵の設定に持つ）と攻撃・防御の量の幅）、ACT の表（ステージ数・★の抽選・ボス）、★ごとの並びの決まり（並び方・最初の1体）、ステージごとの敵の加算量（章ごと）、力こぶの換算、激昂（長引いた戦闘で敵の攻撃が上がる倍率）、4スートそろいの加算量、3択の表（通常の3択・ACT バフごとの枠の重み・候補の数・修理の札を出すか・英雄の枠を出すか）・城の修理の割合・強化の種類ごとの設定（城・カード・特別の強化）、点の項目の設定、英雄の種類の表（名前・型・効き目・行き先・レベルの上限と、効き目が使う値（出るユニット・強さの決まり・修理の割合・上乗せの割合・金貨の量・弓兵の剣・騎兵の剣・結界の量・城を直す量・兵の強さ・つなぐスート・見える枚数）と行き先が使う値（控えに戻る確率））と英雄の記録の初め（初めて遊ぶときに解放済みで選ばれている英雄とレベル）・ジョーカーが山札へ戻る確率）を1か所に集める設定ファイル。 */
 /**
  * 足すときに書き足す所（敵の種類）:
  * 敵の種類は識別子で引く表に1行ずつ足す（敵の種類の識別子で分岐する if は書かない）。
@@ -72,6 +72,11 @@
  *   - 見え方は `siege`（絵・中心 x・高さ・当たる位置・石の出る位置。`null` なのに兵器を持つ敵を描くと Error）。群れの敵なら `horde.place` で兵器の場所を空けるように群れの範囲と陣地を決める。`show` はふつうの敵と同じ（兵器の撃つ段は `js/anim/enemyShows.js` の `SIEGE_SHOW` で全敵共通）。
  *   - 音: `js/scenes/soundCues.js` の `BATTLE_CUE_SE`（`siegeHit`・`siegeFire`）は全敵共通で、敵ごとの行は要らない。
  *   - 中断データ: 兵器の状態 `siege` の形の確かめは `enemySiege.js` の `isSiegeShape`。兵器を持つ敵を足すだけでは `SUSPEND_VERSION` は上げない。
+ * - 毎ターン駆けつけて溜まる軍勢（敵の HP と別の兵）を盾にする敵を足すとき（上の各行に加えて。例は `enemies` の `emperor` の行。ふつうの敵との違いは、剣の当たる順が「敵の防御 → 軍勢 → 兵器 → 本体」になることと、駆けつける軍勢が毎ターン溜まることだけ。持つかは設定の `legion`（`js/rules/enemyLegion.js` の `hasLegion`）があるかで決まる）:
+ *   - `enemies` の行に `legion`（`arriveRange`・`capPercent`・`linePercent`。意味は `EnemyLegionSpec` を参照）を書く。行動の決まり `muster`（ふつうの攻撃・総攻撃の構え・総攻撃。`js/rules/behaviors/muster.js`）の設定は `behavior`（`attackRange`・`rallyChance`・`rallyPercent`）。軍勢を持つ敵の行動の決まりは `planNext` の7番目の引数 `legion`（駆けつけた後の `LegionView`）を読める。防御（`defense`）・`brood` は持たない。
+ *   - 軍勢の数え（駆けつける数・上限と線・攻めてくる人数・剣が軍勢に当たる量・攻防の後の人数）は `js/rules/enemyLegion.js` だけ。攻防（`js/rules/enemyBattle.js` の `BATTLE_INPUTS`／`AFTER_BATTLE` の行 `legion`。当たる順「敵の防御 → 軍勢 → 兵器 → 本体」は `js/rules/battle.js`）・ターンの始まり（`js/rules/enemyTurn.js` の `TURN_PREPARES`）・`js/rules/Game.js`（`legionView`）・中断データ（版 23 で足したので、使う敵を足すだけでは `SUSPEND_VERSION` を上げない。形の確かめは `js/rules/enemyLegion.js` の `isLegionShape`で、`js/rules/suspendData.js` の `FIELDS.enemy.check` から呼ばれる）・DEBUG の軍勢のボタンと項目（設定から決まる）は書き足さない。
+ *   - 見え方は `figure`（皇帝の絵。`legionCount` に「軍勢 N」の位置）と `horde`（`skin`＝軍勢の兵の絵・`attackSkin`＝剣の兵の絵・`place.bands: true`）、`show.body: 'legion'`・`show.attacks.onslaught: 'sortie'`・`show.heavy`・`show.charge`（総攻撃・構え）。予告の札の `intent.cards` に部分 `rally`（構えの人数）。
+ *   - 総攻撃の見せ方・軍勢に当たる段・軍勢の数字の演出は `js/anim/legionShow.js`・`js/anim/legionArrival.js`・`js/view/legionCountView.js` が全敵共通で受け持つので、敵ごとの行は要らない。音は `js/scenes/soundCues.js` の `ENEMY_ATTACK_SE`（任意）。
  * - 敵の攻撃が当たる順（城より前に受け止める自軍のゲージの並び）・空振りを持つ行動を足すとき（例は `enemies` の `griffon` の行。行動の決まりが新しいときは上のルール層の行に従う）:
  *   - 当たる順は行動の形の `strikeOrder`（行動を作る関数が設定から写す。`js/rules/enemyActions.js` の `swoopAction` の要領）。持たない行動は `RULES.strikeOrder` の並びで当たる。空振り（このターンは自軍の剣が当たらない）は行動の形の `evade: true`（`takeoffAction` の要領）。
  *   - 攻防の計算（`js/rules/battle.js`）・入力（`js/rules/enemyBattle.js`）・中断データ（`js/rules/suspendData.js`）は書き足さない（使う行動を足すだけでは `SUSPEND_VERSION` は上げない）。並び [盾] 以外で子・亡者を持つ敵に使うときの見直しは、上のルール層の「攻防への新しい入力」の行の括弧書きを参照。
@@ -207,12 +212,12 @@
 /**
  * 敵の行動の決まりの設定。
  * @typedef {Object} EnemyBehaviorSpec
- * @property {'steady'|'assault'|'cycle'|'inhale'|'buildup'|'either'|'brood'|'confuse'|'hoard'|'soar'|'glare'|'lure'|'multihead'} type 行動の決まりの種類（'steady'＝毎ターン攻撃、'assault'＝毎ターン攻撃だけ（防御しない）、'cycle'＝周期の攻撃、'inhale'＝吸い込んでからブレス、'buildup'＝溜めて大攻撃、'either'＝攻撃か防御のどちらか、'brood'＝親と子の局面ごとの行動、'confuse'＝混乱の周期（ふつうのターンは攻撃と防御、混乱のターンは強い攻撃か厚い守りに列の印を付ける）、'hoard'＝防御を溜めて体当たり（防御を取る・攻撃・身をかがめる・体当たりの並び）、'soar'＝飛び立ってから強襲（ふつう・飛び立つ・強襲・隙の並び）、'glare'＝目が光ってから石化の視線（ふつう・目が光る・石化の視線の並び）、'lure'＝歌い出してから魅了（ふつう・歌い出す・魅了の並び）、'multihead'＝噛みつき・構え・一斉攻撃・全回復の準備の並び）。
+ * @property {'steady'|'assault'|'cycle'|'inhale'|'buildup'|'either'|'brood'|'confuse'|'hoard'|'soar'|'glare'|'lure'|'multihead'|'muster'} type 行動の決まりの種類（'steady'＝毎ターン攻撃、'assault'＝毎ターン攻撃だけ（防御しない）、'cycle'＝周期の攻撃、'inhale'＝吸い込んでからブレス、'buildup'＝溜めて大攻撃、'either'＝攻撃か防御のどちらか、'brood'＝親と子の局面ごとの行動、'confuse'＝混乱の周期（ふつうのターンは攻撃と防御、混乱のターンは強い攻撃か厚い守りに列の印を付ける）、'hoard'＝防御を溜めて体当たり（防御を取る・攻撃・身をかがめる・体当たりの並び）、'soar'＝飛び立ってから強襲（ふつう・飛び立つ・強襲・隙の並び）、'glare'＝目が光ってから石化の視線（ふつう・目が光る・石化の視線の並び）、'lure'＝歌い出してから魅了（ふつう・歌い出す・魅了の並び）、'multihead'＝噛みつき・構え・一斉攻撃・全回復の準備の並び、'muster'＝軍勢を盾にし、溜まると総攻撃の構え → 総攻撃（ふつうのターンは剣の兵の攻撃））。
  * @property {Readonly<ClawSpec>} [claw] 爪の攻撃（'inhale' のみ）。
  * @property {Readonly<BreathSpec>} [breath] ブレスの攻撃と燃やす札（'inhale' のみ）。
  * @property {number} [inhaleChance] 直前の予告が吸い込む・ブレスでないとき、フェーズごとに吸い込むを予告する確率（0〜1。'inhale' のみ）。
  * @property {number} [cycleLength] 1周期のフェーズ数。最後のフェーズで攻撃、ほかは振りかぶり（'cycle' のみ。1以上の整数）。
- * @property {Readonly<AmountRangeSpec>} [attackRange] 周期の最後のフェーズの攻撃の量の幅（'cycle'）、または毎ターンの・ふつうの攻撃の量の幅（'steady'・'assault'・'buildup'・'either'）、子の攻撃の量の幅（'brood'）、ふつうのターンの攻撃の量の幅（'confuse'）、攻撃と体当たりの攻撃の分の量の幅（'hoard'）、ふつう・隙のターンの攻撃の量の幅（'soar'）、ふつう・目が光るのターンの攻撃の量の幅（'glare'）、ふつう・魅了のターンの攻撃の量の幅（'lure'。魅了のターンは空振りしたときの量）。
+ * @property {Readonly<AmountRangeSpec>} [attackRange] 周期の最後のフェーズの攻撃の量の幅（'cycle'）、または毎ターンの・ふつうの攻撃の量の幅（'steady'・'assault'・'buildup'・'either'）、子の攻撃の量の幅（'brood'）、ふつうのターンの攻撃の量の幅（'confuse'）、攻撃と体当たりの攻撃の分の量の幅（'hoard'）、ふつう・隙のターンの攻撃の量の幅（'soar'）、ふつう・目が光るのターンの攻撃の量の幅（'glare'）、ふつう・魅了のターンの攻撃の量の幅（'lure'。魅了のターンは空振りしたときの量）、ふつうのターンの攻撃の量の幅（'muster'）。
  * @property {Readonly<AmountRangeSpec>} [heavyRange] 大攻撃の量の幅（'buildup'）、混乱のターンの強い攻撃の量の幅（'confuse'）。
  * @property {number} [chargeChance] 溜めていないターンに溜めるを予告する確率（0〜1。'buildup' のみ）。
  * @property {number} [chargeTurns] 溜めのターン数（1以上の整数。溜めてから大攻撃までのターン数。'buildup' のみ）。
@@ -246,6 +251,16 @@
  * @property {Readonly<AmountRangeSpec>} [firstBraceTurn] その戦闘で最初に構えるターンの幅（1 以上の整数。'multihead' のみ）。
  * @property {Readonly<AmountRangeSpec>} [braceInterval] 一斉攻撃の後・全回復の後に続く噛みつきのターン数の幅（1 以上の整数。'multihead' のみ）。
  * @property {number} [regenTurns] 全回復の準備のターン数（1 以上の整数。'multihead' のみ）。
+ * @property {number} [rallyChance] 軍勢が線以上のとき、総攻撃の構えを予告する確率（0〜1。'muster' のみ。ふつうの攻撃の量の幅は `attackRange`）。
+ * @property {Readonly<AmountRangeSpec>} [rallyPercent] 総攻撃の構えで、そのときの軍勢の人数のうち攻めてくる割合の幅（百分率の整数。人数は切り上げ。'muster' のみ）。
+ */
+
+/**
+ * 軍勢の設定（皇帝のように、毎ターン駆けつけて溜まる兵を盾にする敵が持つ。計算は `enemyLegion.js`）。
+ * @typedef {Object} EnemyLegionSpec
+ * @property {Readonly<AmountRangeSpec>} arriveRange 毎ターンの始まりに駆けつける人数の幅（激昂の倍率はかかる。ステージの加算は付けない）。
+ * @property {number} capPercent 軍勢の上限（最大 HP（ステージの加算の後）の百分率。切り捨て）。
+ * @property {number} linePercent 総攻撃の構えを取れる線（最大 HP の百分率。切り上げ）。
  */
 
 /**
@@ -302,6 +317,7 @@
  * @property {boolean} [raise] 亡者の設定（任意。`true` の敵だけ、敵の攻撃で死んだ盾の兵・敵の防御で死んだ剣の兵が、死んだ人数だけ次のターンに襲う子（亡者）になる）。
  * @property {Readonly<EnemyPetrifySpec>} [petrify] 石化の設定（任意。書かなければ石化しない）。
  * @property {Readonly<EnemyHeadsSpec>} [heads] 首の設定（任意。書かなければ首を持たない）。
+ * @property {Readonly<EnemyLegionSpec>} [legion] 軍勢の設定（任意。書かなければ軍勢を持たない。皇帝の盾になる兵）。
  * @property {readonly string[]} [offerHeroes] ボスの行だけ。ACT バフの英雄の枠に出る英雄の表（`heroes` の識別子の並び。書かなければ英雄の枠は出ない）。引くのは `upgradeOffer.js` の `offerHeroIdsOf` だけ。
  */
 
@@ -718,15 +734,22 @@ export const RULES = Object.freeze({
         }),
       }),
     }),
-    /** ボス: `boss: true` で★を持たず、★の抽選・袋に入らない。ACT の表の `boss` から出る。ハリボテは行動 `assault`・防御なし（次の Phase で `behavior` を差し替える）。`offerHeroes` は倒した後の ACT バフの英雄の枠に出る英雄の表。 */
+    /** ボス: `boss: true` で★を持たず、★の抽選・袋に入らない。ACT の表の `boss` から出る。皇帝は自分では守らず、毎ターン駆けつける軍勢（`legion`）を盾にし、溜まると総攻撃（行動 `muster`）。黒騎士・魔王はハリボテで、行動 `assault`・防御なし（次の Phase で `behavior` を差し替える）。`offerHeroes` は倒した後の ACT バフの英雄の枠に出る英雄の表。 */
     emperor: Object.freeze({
-      name: '皇帝（ハリボテ）',
+      name: '皇帝',
       boss: true,
       offerHeroes: Object.freeze(['newbie', 'saint', 'berserker', 'paladin', 'foreman', 'martialArtist']),
       maxHp: 100,
+      legion: Object.freeze({
+        arriveRange: Object.freeze({ min: 4, max: 6 }),
+        capPercent: 50,
+        linePercent: 25,
+      }),
       behavior: Object.freeze({
-        type: 'assault',
+        type: 'muster',
         attackRange: Object.freeze({ min: 4, max: 6 }),
+        rallyChance: 0.4,
+        rallyPercent: Object.freeze({ min: 50, max: 100 }),
       }),
     }),
     blackKnight: Object.freeze({
