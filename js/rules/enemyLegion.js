@@ -24,6 +24,7 @@ import { rageStatusOf, ragedAmount } from './enemyRage.js';
  * @property {number} arrived このターンの始まりに駆けつけた人数
  * @property {number} before このターンに駆けつける前の人数（`count − arrived`）
  * @property {boolean} ready 軍勢が線以上いるか（`count >= line`）
+ * @property {boolean} beforeReady 駆けつける前の人数が線以上か（`before >= line`）
  */
 
 /**
@@ -98,6 +99,7 @@ export function legionViewOf(spec, legion, maxHp) {
     arrived: legion.arrived,
     before: legion.count - legion.arrived,
     ready: legion.count >= line,
+    beforeReady: legion.count - legion.arrived >= line,
   };
 }
 

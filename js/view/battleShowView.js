@@ -125,8 +125,8 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
   if (Object.prototype.hasOwnProperty.call(figures, game.enemy.typeId)) {
     const spot = figures[game.enemy.typeId].shieldCount;
     if (spot !== null) drawShieldCount(ctx, spot, look.shieldCount);
-    // 軍勢を持つ敵は軍勢の数の数字「軍勢 N」（演出の時計で減る人数。色は攻防の前の線以上かのまま）
-    if (look.legion !== null) drawLegionCount(ctx, figures[game.enemy.typeId].legionCount, look.legion.count, look.legion.ready);
+    // 軍勢を持つ敵は軍勢の数の数字「軍勢 N」（演出の時計で減る人数。色は攻防の前の線以上かのまま）。敵の絵を描かないとき（倒れた後）は描かない（絵の判定 look.figure.visible と同じ）
+    if (look.legion !== null && look.figure.visible) drawLegionCount(ctx, figures[game.enemy.typeId].legionCount, look.legion.count, look.legion.ready);
   }
   drawSiegeShot(ctx, look.siege);
   drawHitMarks(ctx, look.hitMarks);

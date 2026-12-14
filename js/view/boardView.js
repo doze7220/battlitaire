@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面全体の描画の取りまとめ（背景・戦闘の段（段取りの間の兵・怒りマーク・城の弓兵を渡す）・人数の表示（石像の人数を含む）・敵の予告（右上の枠）・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡し、金貨の「+N」の印も渡す）・行動のゲージの帯とラベル・山札・捨て札・列・控え・英雄の説明の窓・放つボタンの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
+ * 責務: 盤面全体の描画の取りまとめ（背景・戦闘の段（段取りの間の兵・怒りマーク・城の弓兵を渡す）・軍勢の数の数字（駆けつける動きの見た目を戦闘の段へ渡す）・人数の表示（石像の人数を含む）・敵の予告（右上の枠）・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡し、金貨の「+N」の印も渡す）・行動のゲージの帯とラベル・山札・捨て札・列・控え・英雄の説明の窓・放つボタンの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
  * 札が燃える段は、渡された見た目の値で列・捨て札の枚数・明滅と札の上の炎・飛ぶ札を差し替える。印の列の染め・印・「混乱！」も描く。状態は読むだけで変えず、ルールの判定は行わない。
  */
 
@@ -19,6 +19,7 @@ import { SPRITE_IDS, drawSpriteCentered } from './spriteView.js';
 import { drawReleaseCards, drawReleaseOrbs } from './orbView.js';
 import { drawColumnMarkTint, drawColumnMarkIcon, drawMarkCall } from './columnMarkView.js';
 import { drawCharmFlyingGlow } from './charmView.js';
+import { drawLegionCount } from './legionCountView.js';
 
 /** 盤面全体の背景の色。 */
 const BACKGROUND_COLOR = '#1f3a2e';
@@ -125,9 +126,10 @@ function topGaugeValues(game, release, siege) {
  * @param {{ look: import('../anim/charmShow.js').CharmLook|null, idle: Object<string, {count: number, suit: (string|null)}>|null }|null} [charm] 魅了の見た目（`look`: `CharmShow.look()`。演出がなければ null。`idle`: 待つ弾 = `game.charmedTroops()?.idle`。なければ null。省く・null は魅了なしで今と同じ描画）
  * @param {Map<number, number>|null} [peekLift] 山札の番号 → 持ち上がりの割合（`DeckPeek.look()`。省く・null は持ち上げなし）
  * @param {Map<number, number>|null} [totalGlow] 札の id → 右上の合計の光りの強さ（0〜1。`TotalFlash.look()`。省く・null は光らせない。列の札にだけ使う）
+ * @param {import('../anim/legionArrival.js').LegionArrivalLook|null} [legionArrival] 段取りの間の軍勢の駆けつける動きの見た目（戦闘の段へ渡す。軍勢の数の数字は `visibleCount` を出す。省く・null は今の人数・ずれなし。軍勢を持たない敵では使わない）
  * @returns {void}
  */
-export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idle = null, entrance = null, markCall = null, siegeArrival = null, rageMark = null, charm = null, peekLift = null, totalGlow = null) {
+export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idle = null, entrance = null, markCall = null, siegeArrival = null, rageMark = null, charm = null, peekLift = null, totalGlow = null, legionArrival = null) {
   ctx.save();
   ctx.fillStyle = BACKGROUND_COLOR;
   ctx.fillRect(0, 0, layout.screen.width, layout.screen.height);
@@ -138,7 +140,16 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
   drawBattleStage(ctx, layout.battle, { enemy: game.enemy, actIndex: game.actPlace().actIndex, idle, entrance, troops: release.troops, unitPoints: game.enemyUnitPoints(), siege, heads: restHeadPoses(game.enemyHeads()),
     rageMark: rageMark === null ? null : { kind: rageMark.kind, body: rageMark.body, scale: idle === null ? 1 : idle.markScale },
     charm: charm === null ? null : { idle: charm.idle, idleReady: charmLook === null ? null : charmLook.idleReady },
-    castleGuard: release.castleOrbPending ? null : game.castleGuard(), castleArcher: game.castleArcher(), castleBarrier: game.castleBarrier() });
+    castleGuard: release.castleOrbPending ? null : game.castleGuard(), castleArcher: game.castleArcher(), castleBarrier: game.castleBarrier(), legionArrival });
+  const legion = game.legionView();
+  // 軍勢の数の数字は、敵の入り・倒した後（HP 0）は描かず、入りの間は絵と同じだけ横にずらす（シールドの数の数字と同じ扱い）
+  if (legion !== null && (entrance === null || entrance.visible)) {
+    const typeId = game.enemy.typeId;
+    ctx.save();
+    if (entrance !== null && entrance.dx !== 0) ctx.translate(entrance.dx, 0);
+    drawLegionCount(ctx, layout.battle.enemyFigures[typeId].legionCount, legionArrival === null ? legion.count : legionArrival.visibleCount, legionArrival === null ? legion.ready : legionArrival.ready);
+    ctx.restore();
+  }
 
   if (!game.isChoosingUpgrade()) drawTroopCounter(ctx, layout.battle.troopCounter, troopCounts(game, release), troopExtras(game, release), release.stoneCounts);
   if (charmLook === null || !charmLook.intentHidden) drawEnemyIntent(ctx, layout.battle.intentPanel, game.enemy, game.attackCountdown(), entrance, siege, game.stoneTroops()?.vanish ?? null, game.biteTargets());

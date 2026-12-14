@@ -32,7 +32,7 @@ const NO_POSE = Object.freeze({ tilt: 0, scaleX: 1, scaleY: 1 });
  * @param {number} unitPoints 敵の1体のポイント（1 以上の整数。1 なら体の数は HP で傷ついた体はない）
  * @param {{ count: number, scaleX: Float64Array, scaleY: Float64Array }|null} idle 待機の伸び縮み（並びの番号 i が idle.count 未満ならその値、そうでなければ 1・1。null なら伸び縮みなし）
  * @param {boolean} front 描く体の層（偽: 絵の奥の体、真: 絵の手前の体）
- * @param {{ visibleCount: number, from: number, dx: number }|null} [arrival] 駆けつける兵の見た目（並びの番号 i が visibleCount 以上の体は描かず、from 以上の体は右へ dx ずらす。null か省くと今のまま）
+ * @param {import('../anim/legionArrival.js').LegionArrivalLook|null} [arrival] 駆けつける兵の見た目（並びの番号 i が visibleCount 以上の体は描かず、from 以上の体は右へ dx ずらす。null か省くと今のまま）
  * @returns {void}
  */
 function drawHorde(ctx, battleLayout, typeId, hp, unitPoints, idle, front, arrival = null) {
@@ -118,7 +118,7 @@ function drawShieldMark(ctx, rect) {
  * @param {import('../anim/enemyEntrance.js').EnemyEntranceLook|null} [entrance] 段取りの間の敵の入りの見た目（visible が偽なら描かない、dx は右へのずれ px。攻防の演出中は使わない。null か省くと常に見えてずれなし）
  * @param {number} [unitPoints=1] 敵の1体のポイント（群れの体の数・傷ついた体を決める。1 なら今と同じ）
  * @param {ReadonlyArray<import('./headView.js').HeadPose>|null} [heads] 首の姿勢（首の番号の順。首を持つ敵だけ。null か省くと首を描かない）。首は絵（`drawUnit`。足元を決まりの倍率で描き、敵の側は左右反転）の直後に、絵と同じ変換（切り抜き・ずれ・姿勢）の中で描き、シールドマークは首の後。首ごとの数字は文字が伸び縮みしないよう姿勢の外（絵のずれ・入りのずれは同じ）で、段取りの間はシールドマークの後に描く
- * @param {{ visibleCount: number, from: number, dx: number }|null} [legionArrival] 軍勢を持つ敵の駆けつける兵の見た目（段取りの間の群れだけに効く。並びの番号が visibleCount 以上の体は描かず、from 以上の体は右へ dx ずらす。null か省くと今のまま）
+ * @param {import('../anim/legionArrival.js').LegionArrivalLook|null} [legionArrival] 軍勢を持つ敵の駆けつける兵の見た目（段取りの間の群れだけに効く。並びの番号が visibleCount 以上の体は描かず、from 以上の体は右へ dx ずらす。null か省くと今のまま）
  * @returns {void}
  */
 export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = null, idle = null, entrance = null, unitPoints = 1, heads = null, legionArrival = null) {
