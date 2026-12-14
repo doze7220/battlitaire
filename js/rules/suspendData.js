@@ -30,6 +30,7 @@ import { isStoneShape } from './enemyStone.js';
 import { isIntentHeadsShape } from './enemyHeads.js';
 import { isCharmShape } from './enemyCharm.js';
 import { isIntentBeguileShape } from './enemyBeguile.js';
+import { isLegionShape } from './enemyLegion.js';
 import { isGameStats } from './gameStats.js';
 import { isBattleRecord } from './battleRecord.js';
 import { isUpgradeState } from './upgrades.js';
@@ -59,9 +60,10 @@ import { handSizeOf } from './upgradeBoosts.js';
  * 20: ジョーカーの状態 `joker`・その回の英雄 `hero`・陣地の英雄 `heroTroops` を足し、札にジョーカー（`joker: true`）を足したとき 19 から上げた。
  * 21: 3択の候補の一式に英雄の枠 `heroCard` を足したとき 20 から上げた。
  * 22: 帝国軍・サラマンダーの敵の種類の識別子を改めたとき 21 から上げた（古い識別子の入ったデータは版で読み捨てる）。
+ * 23: 敵の軍勢 `legion`（人数・次の総攻撃の人数・このターンに駆けつけた人数）と予告の `rally`・`fromLegion` を足したとき 22 から上げた。
  * @type {number}
  */
-export const SUSPEND_VERSION = 22;
+export const SUSPEND_VERSION = 23;
 
 /**
  * 中断データ（ターンの始まり、または3択の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
@@ -84,7 +86,7 @@ export const SUSPEND_VERSION = 22;
  * @property {number} battleActionBonus この戦闘の間、毎ターン足す行動の数（3択の段階では 0）
  * @property {Object<string, number>} gauges ゲージの識別子 → 値
  * @property {{ hp: number, maxHp: number }} castle 城
- * @property {{ typeId: string, hp: number, maxHp: number, parts: import('./enemyParts.js').EnemyParts|null, minions: number, defenseStock: number, charm: import('./enemyCharm.js').CharmTroops|null, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, intent: import('./combatants.js').EnemyIntent, behaviorState: object }} enemy 敵（予告 `intent` の `beguile` は魅了（小）が起きるターンの奪う人数（1 以上の整数）で、起きないターンはキーなし。名前は設定から引くので持たない。`parts` は親子の敵だけ値を持ち、合計が `hp`。`minions` は待っている子（スライムの子スライム・亡者）の数で、子を持たない敵は 0。`defenseStock` は持ち越した防御（溜め）で、持ち越さない敵は 0。`charm` は魅了のターンに敵についた兵の人数（ゲージごと。魅了のターンの段取りの段階だけ値を持ち、攻防の後・魅了のない敵・ターンは null。スートは保存せず `splitCharm` が設定から添える）。`siege` は攻城兵器の状態（兵器の HP・最大 HP・威力の元・撃つまでのターン・このターンに出たか、次の兵器までのターン）で、兵器を持たない敵は null。`stone` は石像（種類ごとの兵・消える数・解けるまでのターン）で、石化しない敵と石像がない間は null）
+ * @property {{ typeId: string, hp: number, maxHp: number, parts: import('./enemyParts.js').EnemyParts|null, minions: number, defenseStock: number, charm: import('./enemyCharm.js').CharmTroops|null, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, legion: import('./enemyLegion.js').LegionState|null, intent: import('./combatants.js').EnemyIntent, behaviorState: object }} enemy 敵（予告 `intent` の `beguile` は魅了（小）が起きるターンの奪う人数（1 以上の整数）で、起きないターンはキーなし。名前は設定から引くので持たない。`parts` は親子の敵だけ値を持ち、合計が `hp`。`minions` は待っている子（スライムの子スライム・亡者）の数で、子を持たない敵は 0。`defenseStock` は持ち越した防御（溜め）で、持ち越さない敵は 0。`charm` は魅了のターンに敵についた兵の人数（ゲージごと。魅了のターンの段取りの段階だけ値を持ち、攻防の後・魅了のない敵・ターンは null。スートは保存せず `splitCharm` が設定から添える）。`siege` は攻城兵器の状態（兵器の HP・最大 HP・威力の元・撃つまでのターン・このターンに出たか、次の兵器までのターン）で、兵器を持たない敵は null。`stone` は石像（種類ごとの兵・消える数・解けるまでのターン）で、石化しない敵と石像がない間は null。`legion` は軍勢（今の人数・次の総攻撃の人数 `rally`・このターンに駆けつけた人数 `arrived`）で、軍勢を持たない敵は null。予告の `rally` は構えの攻めてくる人数、`fromLegion` は総攻撃の印）
  * @property {import('./gameStats.js').GameStats} stats 結果の記録（倒した数・総ターン数・スコア・項目ごとの合計と回数・倒した敵の並び・最大の一撃・一番長いコンボ）
  * @property {import('./battleRecord.js').BattleRecord} battleRecord 今の敵との戦闘の記録（使ったターン数・城が被害を受けたか・一番長い区切りの枚数。3択の段階では倒した敵の記録）
  * @property {import('./upgrades.js').UpgradeState} upgrades 取った強化
@@ -152,7 +154,7 @@ const INTENT_KINDS = Object.freeze(['attack', 'windup', 'guard']);
  * 予告の形が正しいか。
  * @param {unknown} value 調べる値
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定（印の列の範囲の確かめに列の数を使う）
- * @returns {boolean} `kind` が 'attack'・'windup'・'guard'、`amount`・`baseAmount`・`defense` が 0 以上の整数、`variant` は無いか文字列、`burn` は無いか 0 ≤ min ≤ max の整数、`minions` は無いか 0 以上の整数、`mark` は無いか列の印の形（`isColumnMarkShape`）、`spendStock` は無いか `true`、`strikeOrder` は無いか当たる順の形（`isStrikeOrderShape`。空でない・知っているゲージの文字・重なりなし）、`evade` は無いか `true`、`petrify` は無いか `true`、`charmed` は無いか `true` なら true（予告の `bites`・`regenIn` は敵の種類が要るので、`FIELDS.enemy.check` が `isIntentHeadsShape` で確かめる。`beguile` も敵の種類が要るので `isIntentBeguileShape` で確かめる）
+ * @returns {boolean} `kind` が 'attack'・'windup'・'guard'、`amount`・`baseAmount`・`defense` が 0 以上の整数、`variant` は無いか文字列、`burn` は無いか 0 ≤ min ≤ max の整数、`minions` は無いか 0 以上の整数、`mark` は無いか列の印の形（`isColumnMarkShape`）、`spendStock` は無いか `true`、`strikeOrder` は無いか当たる順の形（`isStrikeOrderShape`。空でない・知っているゲージの文字・重なりなし）、`evade` は無いか `true`、`petrify` は無いか `true`、`charmed` は無いか `true`、`rally` は無いか 0 以上の整数、`fromLegion` は無いか `true` なら true（予告の `bites`・`regenIn` は敵の種類が要るので、`FIELDS.enemy.check` が `isIntentHeadsShape` で確かめる。`beguile` も敵の種類が要るので `isIntentBeguileShape` で確かめる）
  */
 function isIntentShape(value, config) {
   if (!isPlain(value)) return false;
@@ -165,6 +167,8 @@ function isIntentShape(value, config) {
   if (value.evade !== undefined && value.evade !== true) return false;
   if (value.petrify !== undefined && value.petrify !== true) return false;
   if (value.charmed !== undefined && value.charmed !== true) return false;
+  if (value.rally !== undefined && !isIntFrom(value.rally, 0)) return false;
+  if (value.fromLegion !== undefined && value.fromLegion !== true) return false;
   if (value.mark !== undefined && !isColumnMarkShape(value.mark, config.columnCount)) return false;
   if (value.burn !== undefined) {
     const burn = value.burn;
@@ -303,6 +307,7 @@ const FIELDS = Object.freeze({
         charm: game.enemy.charm ?? null,
         siege: game.enemy.siege ?? null,
         stone: game.enemy.stone ?? null,
+        legion: game.enemy.legion ?? null,
         intent: game.enemy.intent,
         behaviorState: game.enemy.behaviorState,
       }),
@@ -314,6 +319,7 @@ const FIELDS = Object.freeze({
       Number.isInteger(value.maxHp) &&
       value.hp <= value.maxHp &&
       isEnemyPartsShape(enemySpecOf(config, value.typeId), value.parts, value.hp) &&
+      isLegionShape(enemySpecOf(config, value.typeId), value.legion) &&
       isIntentShape(value.intent, config) &&
       isEnemyMinionsShape(enemySpecOf(config, value.typeId), value.minions, value.intent) &&
       isEnemyStockShape(enemySpecOf(config, value.typeId), value.defenseStock, value.intent) &&
@@ -336,6 +342,7 @@ const FIELDS = Object.freeze({
         charm: v.charm,
         siege: v.siege,
         stone: v.stone,
+        legion: v.legion,
         intent: v.intent,
         behaviorState: v.behaviorState,
       };
