@@ -1,6 +1,6 @@
 /**
- * 責務: ルールの調整値 `RULES` を組み立てて凍結して持つ設定ファイル（ルール層）。1つずつの値（札と盤面・放つ計算・城・金貨のゲージ・精鋭・点の内訳の数）はマスターの定数の表（`js/master/constants.js`）から `masterRows.js` で読み、マスターを import するのはこのファイルだけ（ほかは `RULES` かその写しを読む）。
- * まだマスターへ移していない値（敵の種類・ACT の表・★ごとの並び・ステージの加算・激昂・3択の表・城の修理の割合・強化の種類・英雄の種類・英雄の記録の初め・ジョーカー）と、ゲームの形を決める識別子の並びと対応（スート・ゲージ・スートとゲージの対応・当たる順の既定・残すゲージ・金貨のゲージ）はここに書く。
+ * 責務: ルールの調整値 `RULES` を組み立てて凍結して持つ設定ファイル（ルール層）。1つずつの値（札と盤面・放つ計算・城・金貨のゲージ・精鋭・激昂・★ごとの最初の1体・点の内訳の数）はマスターの定数の表（`js/master/constants.js`）から `masterRows.js` で読み、マスターを import するのはこのファイルだけ（ほかは `RULES` かその写しを読む）。
+ * まだマスターへ移していない値（敵の種類・ACT の表・★ごとの並び・ステージの加算・3択の表・城の修理の割合・強化の種類・英雄の種類・英雄の記録の初め・ジョーカー）と、ゲームの形を決める識別子の並びと対応（スート・ゲージ・スートとゲージの対応・当たる順の既定・残すゲージ・金貨のゲージ）はここに書く。
  */
 /**
  * 足すときに書き足す所（敵の種類）:
@@ -513,10 +513,25 @@ function booleanConstant(id) {
 }
 
 /**
+ * 定数の表（`CONSTANTS`）の行の `value` を文字として読む（ほかの表の `id` を指す値など）。
+ * 既定値は持たない。引けない `id`（無い・`flag` が 0）の Error は `rowById` が出す。
+ * @param {string} id 定数の表の行の `id`。
+ * @returns {string} その行の `value`（文字）。
+ * @throws {Error} `id` の行が引けないとき（`rowById`）、`value` が文字でないとき。
+ */
+function textConstant(id) {
+  const value = rowById(CONSTANTS, 'constants', id).value;
+  if (typeof value !== 'string') {
+    throw new Error(`constants: ${id} の value が文字ではありません`);
+  }
+  return value;
+}
+
+/**
  * ゲームのルールの調整値（凍結済み）。
- * 1つずつの値（札と盤面・放つ計算・城・金貨のゲージ・精鋭・点の内訳の数）はマスターの定数の表から `id` で読む（各キーの `numberConstant`・`booleanConstant` の呼び出しが、どの行かを示す）。
+ * 1つずつの値（札と盤面・放つ計算・城・金貨のゲージ・精鋭・激昂・★ごとの最初の1体・点の内訳の数）はマスターの定数の表から `id` で読む（各キーの `numberConstant`・`booleanConstant`・`textConstant` の呼び出しが、どの行かを示す）。
  * 移さない値: `suits`・`gauges`・`suitGauge`・`strikeOrder`・`keptGauges`・`muscleConversion.gauge` は、ゲームの形を決める識別子の並びと対応で、遊びの釣り合いの数ではないのでここに書く。
- * 移さない値: `enemies`・`acts`・`starOrders`・`stageGrowth`・`rage`・`upgradeOffers`・`castleRepairPercent`・`upgrades`・`heroes`・`startHero`・`joker` は、敵・ACT・強化・英雄などの表と一緒に後の作業でマスターへ移す値なので、それまではここに書く。
+ * 移さない値: `enemies`・`acts`・`starOrders`（並び方の名前 `order`。最初の1体 `first` だけ表から読む）・`stageGrowth`・`upgradeOffers`・`castleRepairPercent`・`upgrades`・`heroes`・`startHero`・`joker` は、敵・ACT・強化・英雄などの表と一緒に後の作業でマスターへ移す値なので、それまではここに書く。
  * DEBUG は、組み立て後の `RULES` の凍結していない写し（`createDebugRules`）を書き換える。マスターの表そのものは書き換えない。
  * @type {Readonly<Rules>}
  */
@@ -851,8 +866,8 @@ export const RULES = Object.freeze({
   ]),
   starOrders: Object.freeze({
     1: Object.freeze({ order: 'motion' }),
-    2: Object.freeze({ order: 'bag', first: 'giant' }),
-    3: Object.freeze({ order: 'bag', first: 'griffon' }),
+    2: Object.freeze({ order: 'bag', first: textConstant('star_order_first_star_2') }),
+    3: Object.freeze({ order: 'bag', first: textConstant('star_order_first_star_3') }),
   }),
   stageGrowth: Object.freeze({
     stagesPerChapter: 5,
@@ -869,7 +884,7 @@ export const RULES = Object.freeze({
     per: numberConstant('muscle_conversion_per'),
     maxBonus: numberConstant('muscle_conversion_max_bonus'),
   }),
-  rage: Object.freeze({ fromTurn: 16, stepPercent: 20 }),
+  rage: Object.freeze({ fromTurn: numberConstant('rage_from_turn'), stepPercent: numberConstant('rage_step_percent') }),
   upgradeOffers: Object.freeze({
     normal: Object.freeze({
       slots: Object.freeze({ castle: 1, troop: 1, card: 1, special: 0.5 }),

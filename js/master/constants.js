@@ -1,18 +1,19 @@
 /**
- * 責務: マスターの定数の表（1行＝遊びの釣り合いに効く1つずつの値。札と盤面・放つ計算・城・金貨のゲージ・精鋭・点の内訳の数）。
+ * 責務: マスターの定数の表（1行＝遊びの釣り合いに効く1つずつの値。札と盤面・放つ計算・城・金貨のゲージ・精鋭・激昂・★ごとの最初の1体・点の内訳の数）。
  * 何も import せず、凍結した行の並びだけを持つ（マスターデータ）。
  */
 /**
  * 表の決まり（1ファイル＝1つの表・列の並び・`id` の書き方・値の型など）は `js/rules/masterRows.js` の先頭のコメントに従う。
  * 列の意味: `flag`＝0 無効・1 有効、`id`＝行の識別子（`RULES` の置き場所をもとに小文字と `_` で書いた名前。点の内訳は `score_<項目>_<値の名前>`、★ごとの点は `score_strong_star_<★>`。`RULES` の形が変わっても変えない）、
- * `value`＝値（数か真偽）、`memo`＝説明（コードは読まない）。
+ * `value`＝値（数・真偽・文字。文字はほかの表の `id`＝敵の基本データの表の `id`）、`memo`＝説明（コードは読まない）。
+ * ★ごとの最初の1体（`star_order_first_star_<★>`）をここに置く理由: 同じ★の中の何番目かは ACT をまたいで続くので、最初の1体はゲーム全体で★ごとに1つの値になる。排出テーブルの行に書くと同じ事実が何度も並ぶ。並び方の名前（`motion`・`bag`）は選び方の決まりなので `js/rules/config.js` の `starOrders` に残す。
  * この分け方にした理由: ほかの値と組にならない1つずつの値は、1行に1つ置けば列が `value` の1つで済み、スプレッドシートの1シートにそのまま写せるので、1つの表にまとめた。
  * この表の行はどれも `RULES` の組み立て（`js/rules/config.js`）が `id` で引くので、`flag` を 0 にすると起動の時点で Error になる（値を外すときは組み立ての側も直す）。
  */
 
 /**
  * 定数の表。1行＝1つの値（並びは `RULES` のキーの順）。
- * @type {ReadonlyArray<Readonly<{flag: 0|1, id: string, value: number|boolean, memo: string}>>}
+ * @type {ReadonlyArray<Readonly<{flag: 0|1, id: string, value: number|boolean|string, memo: string}>>}
  */
 export const CONSTANTS = Object.freeze([
   Object.freeze({ flag: 1, id: 'min_rank', value: 1, memo: 'カードの最小の数字（各スートの札の数字の下限）。RULES.minRank' }),
@@ -26,8 +27,12 @@ export const CONSTANTS = Object.freeze([
   Object.freeze({ flag: 1, id: 'release_bonus_max', value: 6, memo: '束の補正（足す量）の上限。足す量 = min(この値, 1枚ごとの量 × (同じスートの区切りの枚数 − 1))（初めの値。強化で増える分は含まない）。RULES.releaseBonus.max' }),
   Object.freeze({ flag: 1, id: 'all_suits_bonus', value: 1, memo: '4スートそろいの加算量: 放った列にすべてのスートが1枚以上あるとき、それぞれのゲージに足す量（0 で効果なし。初めの値。強化で増える分は含まない）。RULES.allSuitsBonus' }),
   Object.freeze({ flag: 1, id: 'castle_max_hp', value: 50, memo: '城の最大 HP（ゲーム開始時の城の HP でもある。初めの値。強化で増える分は含まない）。RULES.castleMaxHp' }),
+  Object.freeze({ flag: 1, id: 'star_order_first_star_2', value: 'giant', memo: '★2 の敵の並びで、最初に出る敵（敵の基本データの表の id。巨人）。同じ★の中の何番目かは ACT をまたいで続くので、★ごとに1つの値。RULES.starOrders[2].first' }),
+  Object.freeze({ flag: 1, id: 'star_order_first_star_3', value: 'griffon', memo: '★3 の敵の並びで、最初に出る敵（敵の基本データの表の id。グリフォン）。同じ★の中の何番目かは ACT をまたいで続くので、★ごとに1つの値。RULES.starOrders[3].first' }),
   Object.freeze({ flag: 1, id: 'muscle_conversion_per', value: 5, memo: '金貨のゲージの換算: 金貨がこの量ごとに行動回数 +1。RULES.muscleConversion.per' }),
   Object.freeze({ flag: 1, id: 'muscle_conversion_max_bonus', value: 2, memo: '金貨のゲージの換算で増える行動回数の上限（最大 +この値）。RULES.muscleConversion.maxBonus' }),
+  Object.freeze({ flag: 1, id: 'rage_from_turn', value: 16, memo: '激昂が始まる戦闘のターン。敵の攻撃の倍率（%）= 100 + 1ターンごとに上がる倍率 × (戦闘のターン − この値 + 1)。RULES.rage.fromTurn' }),
+  Object.freeze({ flag: 1, id: 'rage_step_percent', value: 20, memo: '激昂で1ターンごとに上がる倍率（%）。敵の攻撃の倍率（%）= 100 + この値 × (戦闘のターン − 始まるターン + 1)。RULES.rage.stepPercent' }),
   Object.freeze({ flag: 1, id: 'elite_base_power', value: 1, memo: '精鋭の能力の初めの値（精鋭1体のポイント = 1 + 能力。初めの値。強化で増える分は含まない）。RULES.eliteBasePower' }),
   Object.freeze({ flag: 1, id: 'score_defeat_base', value: 500, memo: '点の内訳『討伐』の基本の点。討伐 = この値 + (ステージの番号 − 1) × 1ステージごとの点。RULES.scoreItems.defeat.base' }),
   Object.freeze({ flag: 1, id: 'score_defeat_per_stage', value: 20, memo: '点の内訳『討伐』の1ステージごとの上乗せ。討伐 = 基本の点 + (ステージの番号 − 1) × この値。RULES.scoreItems.defeat.perStage' }),
