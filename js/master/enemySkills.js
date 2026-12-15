@@ -200,8 +200,8 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'elder_lich_attack_min', enemy_id: 'elderLich', value_name: 'attack_min', value: 5, memo: 'エルダーリッチ（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
   Object.freeze({ flag: 1, id: 'elder_lich_attack_max', enemy_id: 'elderLich', value_name: 'attack_max', value: 7, memo: 'エルダーリッチ（ハリボテ）: 毎ターンの攻撃の量の幅の最大' }),
   // 皇帝
-  Object.freeze({ flag: 1, id: 'emperor_legion_arrive_min', enemy_id: 'emperor', value_name: 'legion_arrive_min', value: 4, memo: '皇帝: 毎ターンの始まりに駆けつける人数の幅の最小' }),
-  Object.freeze({ flag: 1, id: 'emperor_legion_arrive_max', enemy_id: 'emperor', value_name: 'legion_arrive_max', value: 6, memo: '皇帝: 毎ターンの始まりに駆けつける人数の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'emperor_legion_arrive_min', enemy_id: 'emperor', value_name: 'legion_arrive_min', value: 5, memo: '皇帝: 毎ターンの始まりに駆けつける人数の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'emperor_legion_arrive_max', enemy_id: 'emperor', value_name: 'legion_arrive_max', value: 8, memo: '皇帝: 毎ターンの始まりに駆けつける人数の幅の最大' }),
   Object.freeze({ flag: 1, id: 'emperor_legion_cap_percent', enemy_id: 'emperor', value_name: 'legion_cap_percent', value: 50, memo: '皇帝: 軍勢の上限（最大 HP の百分率。切り捨て）' }),
   Object.freeze({ flag: 1, id: 'emperor_legion_line_percent', enemy_id: 'emperor', value_name: 'legion_line_percent', value: 25, memo: '皇帝: 総攻撃の構えを取れる線（最大 HP の百分率。切り上げ）' }),
   Object.freeze({ flag: 1, id: 'emperor_attack_min', enemy_id: 'emperor', value_name: 'attack_min', value: 4, memo: '皇帝: ふつうのターンの攻撃の量の幅の最小' }),
