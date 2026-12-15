@@ -23,6 +23,8 @@
  * - 今のコードに識別子がある物（`RULES.enemies`・`upgrades`・`heroes` などのキー。`blackKnight`・`eliteSword` など）は、
  *   その識別子をそのまま `id` にする（camelCase のまま）。
  * - 新しく作る `id` は、列の名前と同じく小文字と `_`（例 `castle_max_hp`）。`RULES` の形が後で変わっても `id` は変えない。
+ * - 識別子と組み合わせて作る行の `id` も新しく作る `id` なので、識別子の所も小文字と `_` に書き直す（例 `blackKnight` の攻撃の最小の行は
+ *   `black_knight_attack_min`）。並びの値の行は後ろに 1 からの番号を付ける。ほかの表の行を指す列の値には、相手の `id` をそのまま書く（`blackKnight`）。
  *
  * 値
  * - 有限の数・文字・真偽・`null`（空のセル）だけ。関数・式は入れない。
