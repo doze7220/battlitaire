@@ -159,9 +159,9 @@
 import { CONSTANTS } from '../master/constants.js';
 import { ENEMIES } from '../master/enemies.js';
 import { ENEMY_SKILLS } from '../master/enemySkills.js';
-import { rowById } from './masterRows.js';
 import { ENEMY_POOL_DRAWS } from '../master/enemyPoolDraws.js';
 import { ENEMY_POOL_MEMBERS } from '../master/enemyPoolMembers.js';
+import { rowById } from './masterRows.js';
 import { buildEnemies } from './buildEnemies.js';
 import { buildEnemyPools, buildPoolStars, poolStarsOf } from './buildEnemyPools.js';
 
@@ -361,7 +361,7 @@ import { buildEnemyPools, buildPoolStars, poolStarsOf } from './buildEnemyPools.
  * ★ごと（ゲーム全体で1つ）の敵の並びの決まり。並び方の名前 `order` はここ（`RULES` の組み立て）に書き、最初の1体 `first` だけ定数の表（`js/master/constants.js`）の `star_order_first_star_{★}` の行から読む。同じ★の中の何番目かは ACT をまたいで続くので、ACT によらず★で決める。
  * @typedef {Object} StarOrderSpec
  * @property {string} order その★の敵の並びの決まりの名前（'motion'＝動きの組・'bag'＝くじ袋。stageOrder.js の表で引く）。
- * @property {string} [first] その★でゲームで最初に出る敵の種類の識別子（任意。★が同じ敵であること。くじ袋では最初の袋の先頭）。種類が増えても最初に出る敵は守られる。
+ * @property {string} [first] その★でゲームで最初に出る敵の種類の識別子（任意。その★の候補（ACT の排出テーブルの中身のうちその★の敵）にいる敵であること。くじ袋では最初の袋の先頭）。種類が増えても最初に出る敵は守られる。
  */
 
 /**

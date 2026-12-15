@@ -13,27 +13,12 @@
  */
 
 import { activeRows, rowById } from './masterRows.js';
-
-/**
- * 値を深く凍結する（配列・プレーンなオブジェクトの中まで）。
- * @template T
- * @param {T} value 凍結する値
- * @returns {T} 同じ値（凍結済み）
- */
-function deepFreeze(value) {
-  if (value !== null && typeof value === 'object') {
-    for (const child of Object.values(value)) {
-      deepFreeze(child);
-    }
-    Object.freeze(value);
-  }
-  return value;
-}
+import { deepFreeze } from './deepFreeze.js';
 
 /**
  * 抽選の確率を 0 に戻す★の並び（`resetBy`）を決める。決まりは「その★以上の★が出たら 0 に戻る」。
  * 値は、テーブルの★（抽選の行の★を表の順、最後に外れたときの★）のうち、その行の★以上のものの並び。
- * 今の値の例: ACT1（抽選 ★2・外れ ★1）の★2 → `[2]`。ACT2（抽選 ★3・★2・外れ ★1）の★3 → `[3]`、★2 → `[3, 2]`。ACT3（抽選 ★3・外れ ★2）の★3 → `[3]`。
+ * 例: 抽選が★b・★a の順（b > a）、外れが★c（c < a）なら、★b → `[b]`、★a → `[b, a]`。
  * @param {ReadonlyArray<number>} tableStars テーブルの★（抽選の行の★を表の順、最後に外れたときの★）
  * @param {number} star 戻す対象の抽選の★
  * @returns {number[]} その★以上の★の並び（`tableStars` の順）

@@ -14,6 +14,7 @@
  */
 
 import { activeRows, rowById } from './masterRows.js';
+import { deepFreeze } from './deepFreeze.js';
 
 /**
  * 値の名前の1行。
@@ -142,22 +143,6 @@ function groupOf(path) {
 const SKILL_LOOKUP = new Map(SKILL_VALUES.flatMap((entry) => (entry.kind === 'range'
   ? [[`${entry.name}_min`, { entry, part: 'min' }], [`${entry.name}_max`, { entry, part: 'max' }]]
   : [[entry.name, { entry, part: 'whole' }]])));
-
-/**
- * 値を深く凍結する（配列・プレーンなオブジェクトの中まで）。
- * @template T
- * @param {T} value 凍結する値
- * @returns {T} 同じ値（凍結済み）
- */
-function deepFreeze(value) {
-  if (value !== null && typeof value === 'object') {
-    for (const child of Object.values(value)) {
-      deepFreeze(child);
-    }
-    Object.freeze(value);
-  }
-  return value;
-}
 
 /**
  * 値が種類に合うかを返す（幅の最小・最大は数、`true` の種類は `true` だけを通す）。
