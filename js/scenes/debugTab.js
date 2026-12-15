@@ -16,7 +16,7 @@ import { troopBakesEnabled, setTroopBakesEnabled } from '../view/troopBakes.js';
  * 兵の数のスライダーの範囲。上限 99 は目安の値で、強化（札の +◯・コンボ・自動兵士・精鋭の上振れ）で超えうる
  * （超えた値はつまみが端に描かれ、数は値のまま）。数を変えると、そのゲージの精鋭はなくなる
  * （スライダーを今の値のままにしたときは何も変わらず、精鋭も消えない）。
- * `config.js` の値（数字の範囲・束の補正・行動回数・力こぶの換算・4スートそろいの量 `allSuitsBonus`・自動兵士の強化）を変えたら見直す。
+ * 定数の表（`js/master/constants.js`。数字の範囲・束の補正・行動回数・力こぶの換算・4スートそろいの量）と強化の値の表（`js/master/upgradeValues.js`。自動兵士の強化）の値を変えたら見直す。
  * DEBUG タブのスライダーの範囲で、ルールの値ではない。
  * @type {Readonly<{ min: number, max: number, step: number }>}
  */
@@ -25,7 +25,7 @@ export const TROOP_SLIDER = Object.freeze({ min: 0, max: 99, step: 1 });
 /**
  * 戦闘のターンの番号のスライダーの範囲。DEBUG タブのスライダーの範囲で、ルールの値ではない。
  * 激昂（始まるターンのスライダーの上限 30 まで動かしても、10 ターン先まで試せる範囲）。41 ターン目以降へ進んだときは、つまみが端に描かれ数字は値のまま出る。
- * `config.js` の `rage` を変えたら見直す。
+ * 定数の表（`js/master/constants.js`）の `rage_from_turn`・`rage_step_percent` を変えたら見直す。
  * @type {Readonly<{ min: number, max: number, step: number }>}
  */
 export const TURN_SLIDER = Object.freeze({ min: 1, max: 40, step: 1 });

@@ -4,7 +4,7 @@
  */
 
 /**
- * DEBUG タブの文字（凍結）。敵の名前は config.js の name を使うのでここには書かない。
+ * DEBUG タブの文字（凍結）。敵の名前は敵の基本データの表（js/master/enemies.js）の name（`RULES.enemies` の name）を使うのでここには書かない。
  * @type {Readonly<{
  *   tab: string, troopsHeading: string, troopsLocked: string,
  *   troops: Readonly<{ attack: string, defense: string, heal: string }>,

@@ -1,6 +1,6 @@
 /**
  * 責務: 遊び方の画面の文字（各ページの見出し・印つきの本文の段落・絵の識別子、絵の中の文字、ボタンとページ番号の文字）を凍結した定数で持つ。
- * 文章の中の数字は js/rules/config.js の今の値を文字として書いたもので、設定の値を変えたらこの文章も手で直す。何も import しない。
+ * 文章の中の数字は定数の表（js/master/constants.js）の今の値を文字として書いたもので、表の値を変えたらこの文章も手で直す。何も import しない。
  */
 
 /**
@@ -15,8 +15,8 @@ export const HOW_TO_ART_IDS = Object.freeze({
 
 /**
  * 遊び方の絵の中の文字。
- * intentAmount は飾りの数字で、js/rules/config.js の巨人の攻撃の量の幅（今は 18〜22）の中の値を文字として書いたもの。
- * 設定の値を変えたら手で直す。
+ * intentAmount は飾りの数字で、敵のスキルデータの表（js/master/enemySkills.js）の巨人の攻撃の量の幅（`giant_attack_min`・`giant_attack_max`。今は 18〜22）の中の値を文字として書いたもの。
+ * 表の値を変えたら手で直す。
  * @type {Readonly<{ intentAmount: string }>}
  */
 export const HOW_TO_ART_LABELS = Object.freeze({

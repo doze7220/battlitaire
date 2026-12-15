@@ -8,7 +8,7 @@
  * `stage_no`＝ACT の中の順番（1 から。画面の STAGE M と同じ）、`kind`＝`normal`（通常）か `boss`（ボス）、`pool_id`＝使う敵の排出テーブルの `id`（通常のステージだけ。ボスは空）、
  * `boss_enemy_id`＝出るボスの敵の基本データの表（`js/master/enemies.js`）の `id`（ボスのステージだけ。通常は空）、
  * `hp_percent`＝元の最大 HP に足す割合（百分率）、`attack_bonus`＝攻撃の値に足す量、`defense_bonus`＝防御の量に足す量、
- * `offer_kind`＝クリア時（敵を倒した後）の3択の表の種類（`RULES.upgradeOffers` のキー。`normal`・`actBuff`）、`memo`＝説明（コードは読まない）。
+ * `offer_kind`＝クリア時（敵を倒した後）の3択の表（`js/master/upgradeOffers.js`）の `id`（`normal`・`actBuff`。`RULES.upgradeOffers` のキーになる）、`memo`＝説明（コードは読まない）。
  * この表が ACT の構成の正本: ACT のステージ数はその `act_id` の行の数、ボスはボスの行の `boss_enemy_id` が指す敵になる（ACT の表には書かない）。
  * 伸びの3列は、前のステージからの増え幅ではなく、そのステージで元の値に足す合計。
  * 通しの並びは「ACT の表の行の順 → `stage_no`」で決まり、この表の行の並びに意味はない（見やすいようにその順に書く）。
