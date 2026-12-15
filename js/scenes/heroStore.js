@@ -1,6 +1,6 @@
 /**
  * 責務: 英雄の記録を Storage に読み書きする唯一の所（今の記録から、その回の英雄の選び・一覧の行を答え、選ぶ・DEBUG の書き換えを保存する口。英雄の枠の上がる中身を答え、英雄の枠を選んだ書き換えを保存する）。デバッグ（Engine.debug）のときは保存せず、変えた記録をページを閉じるまで持つ。
- * 記録の形・読み方・書き換えの計算は rules/heroRecord.js の持ち分（ここは RULES を渡して呼ぶだけ）。
+ * 記録の形・読み方・書き換えの計算は rules/heroRecord.js の持ち分（ここは RULES を渡して呼ぶだけ）。記録を消す口（clearHeroRecord）も持つ。
  * シーンの補助（Scene を継承しない）。
  */
 import { Engine, Storage } from 'oz';
@@ -43,8 +43,8 @@ function currentRecord() {
 
 /**
  * 英雄の記録を書く。Engine.debug が真なら Storage には書かず unsavedRecord に持ち、偽なら Storage.set で保存する。
- * Engine.start の後（窓の部品の onPress・write）だけ呼ぶ。英雄の記録で Storage.set を呼ぶのはこの関数だけ。
- * @param {import('../rules/heroRecord.js').HeroRecord} record 書く記録
+ * Engine.start の後（窓の部品の onPress・write と、起動の直後の applySaveVersion）だけ呼ぶ。英雄の記録で Storage.set を呼ぶのはこの関数だけ。
+ * @param {import('../rules/heroRecord.js').HeroRecord|null} record 書く記録（null は記録なし）
  * @returns {void}
  */
 function writeRecord(record) {
@@ -53,6 +53,15 @@ function writeRecord(record) {
     return;
   }
   Storage.set(HERO_RECORD_NAME, record);
+}
+
+/**
+ * 英雄の記録を消す（記録なし＝初めの記録に戻す。デバッグなら何もしない）。起動の直後の applySaveVersion から呼ばれる。
+ * @returns {void}
+ */
+export function clearHeroRecord() {
+  if (Engine.debug) return;
+  writeRecord(null);
 }
 
 /**

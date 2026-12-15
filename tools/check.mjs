@@ -82,9 +82,9 @@ export const RULES = defineRules({
     {
       rule: '責務の持ち主',
       scope: ['js/**'],
-      allowedIn: ['js/main.js', 'js/scenes/settingsStore.js', 'js/scenes/suspendStore.js', 'js/scenes/bestStore.js', 'js/scenes/heroStore.js'],
+      allowedIn: ['js/main.js', 'js/scenes/settingsStore.js', 'js/scenes/suspendStore.js', 'js/scenes/bestStore.js', 'js/scenes/heroStore.js', 'js/scenes/saveVersionStore.js'],
       patterns: [/(?<![\w$])Storage(?![\w$])/g],
-      message: 'Storage を呼ぶのは js/main.js と js/scenes/ の settingsStore.js・suspendStore.js・bestStore.js・heroStore.js だけです',
+      message: 'Storage を呼ぶのは js/main.js と js/scenes/ の settingsStore.js・suspendStore.js・bestStore.js・heroStore.js・saveVersionStore.js だけです',
     },
     {
       rule: '責務の持ち主',

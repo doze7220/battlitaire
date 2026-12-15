@@ -1,6 +1,6 @@
 /**
  * 責務: ベスト（自己ベストと今日のベスト）を Storage に読み書きする唯一の所。デバッグ（Engine.debug）のときは保存も読み込みもしない。
- * 値の形・書き換えの計算は rules/bestScores.js の持ち分。Engine.debug は Engine.start の後だけ読めるので、シーンからだけ呼ぶ。
+ * 値の形・書き換えの計算は rules/bestScores.js の持ち分。Engine.debug は Engine.start の後だけ読めるので、Engine.start の後だけ呼ぶ（シーンと saveVersionStore.js）。
  * シーンの補助（Scene を継承しない）。
  */
 import { Engine, Storage } from 'oz';
@@ -27,4 +27,13 @@ export function recordBestScores(date, score) {
   const update = updateBestScores(stored, date, score);
   Storage.set(BEST_NAME, update.next);
   return { today: update.today, best: update.best };
+}
+
+/**
+ * 保存されたベストを消す（既定値の null を書く。読む側ではベストなしになる）。デバッグなら何もしない。
+ * @returns {void}
+ */
+export function clearBestScores() {
+  if (Engine.debug) return;
+  Storage.set(BEST_NAME, null);
 }

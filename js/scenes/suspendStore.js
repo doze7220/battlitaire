@@ -1,6 +1,6 @@
 /**
  * 責務: 中断データを Storage に読み書き・消去する唯一の所。デバッグ（Engine.debug）のときは保存も消去も読み込みもしない。
- * 設定の値は扱わない（settingsStore.js の持ち分）。Engine.debug は Engine.start の後だけ読めるので、シーンからだけ呼ぶ。
+ * 設定の値は扱わない（settingsStore.js の持ち分）。Engine.debug は Engine.start の後だけ読めるので、Engine.start の後だけ呼ぶ（シーンと saveVersionStore.js）。
  * シーンの補助（Scene を継承しない）。
  */
 import { Engine, Storage } from 'oz';
@@ -38,7 +38,7 @@ export function saveSuspend(game) {
 
 /**
  * 保存された中断データを読む。デバッグなら null（何も書かない）。
- * 保存があるのに版番号・形・設定が合わず読めないときは、その中断データだけを消してから null を返す。
+ * 保存があるのに型の番号・形・設定が合わず読めないときは、その中断データだけを消してから null を返す。
  * @returns {import('../rules/suspendData.js').SuspendData|null} 中断データ。なければ null
  */
 export function loadSuspend() {
