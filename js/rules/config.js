@@ -169,13 +169,16 @@ import { UPGRADES } from '../master/upgrades.js';
 import { UPGRADE_VALUES } from '../master/upgradeValues.js';
 import { UPGRADE_OFFERS } from '../master/upgradeOffers.js';
 import { UPGRADE_OFFER_SLOTS } from '../master/upgradeOfferSlots.js';
+import { HEROES } from '../master/heroes.js';
+import { HERO_SKILLS } from '../master/heroSkills.js';
 import { JOKER_RETURNS } from '../master/jokerReturns.js';
-import { rowById } from './masterRows.js';
+import { rowById, rowByRef } from './masterRows.js';
 import { buildEnemies } from './buildEnemies.js';
 import { buildEnemyPools, buildPoolStars } from './buildEnemyPools.js';
 import { buildStages } from './buildStages.js';
 import { buildUpgrades } from './buildUpgrades.js';
 import { buildUpgradeOffers } from './buildUpgradeOffers.js';
+import { buildHeroes } from './buildHeroes.js';
 import { buildJoker } from './buildJoker.js';
 
 /**
@@ -554,6 +557,14 @@ const BOSS_OFFER_HEROES = Object.freeze({
 });
 
 /**
+ * 英雄の記録の初めの英雄の識別子（定数の表の `start_hero_id`。英雄の表にある英雄であることを確かめてある）。`RULES.startHero.id` になる。
+ * @type {string}
+ * @throws {Error} 定数の表の `start_hero_id` が引けない・文字でないとき、英雄の表に無い（または `flag` が 0 の）英雄を指すとき（文に表 constants の行 start_hero_id を含む）
+ */
+const START_HERO_ID = textConstant('start_hero_id');
+rowByRef(HEROES, 'heroes', START_HERO_ID, '表 constants の行 start_hero_id');
+
+/**
  * 排出テーブルの★の抽選の表から組み立てた、テーブルの `id` → ★の抽選の決まり（`RULES.acts` の `stars` と、`enemyPools` の組み立てに使う）。
  * @type {ReturnType<typeof buildPoolStars>}
  */
@@ -650,116 +661,7 @@ export const RULES = Object.freeze({
     noDamage: Object.freeze({ points: numberConstant('score_no_damage_points') }),
   }),
   upgrades: buildUpgrades(UPGRADES, UPGRADE_VALUES),
-  heroes: Object.freeze({
-    newbie: Object.freeze({
-      name: 'ニュービー',
-      type: 'release',
-      effect: 'troop',
-      unit: 'attack',
-      after: 'discard',
-      power: Object.freeze({ start: 1, step: 1, caps: Object.freeze([10, 15, 20, 25, 30]) }),
-      maxLevel: 5,
-    }),
-    /** 聖女: 放ったターンの攻防で敵の攻撃を全て防ぎ、防いだ量の一部を城の修理に回す（修理の割合の並びは試遊で決め直す値）。 */
-    saint: Object.freeze({
-      name: '聖女',
-      type: 'release',
-      effect: 'guard',
-      after: 'discard',
-      repairPercents: Object.freeze([0, 25, 50, 75, 100]),
-      maxLevel: 5,
-    }),
-    /** 狂戦士: 混ぜて放った束から出る兵をすべて剣にし、区切りごとの量に上乗せする（上乗せの割合の並びは試遊で決め直す値）。 */
-    berserker: Object.freeze({
-      name: '狂戦士',
-      type: 'mix',
-      effect: 'berserk',
-      after: 'discard',
-      unit: 'attack',
-      bonusPercents: Object.freeze([0, 10, 20, 30, 40]),
-      maxLevel: 5,
-    }),
-    /** 商人: 控えに置いている間、ターンの頭に金貨（力こぶ）が増える（増える量の並びは試遊で決め直す値）。 */
-    merchant: Object.freeze({
-      name: '商人',
-      type: 'hand',
-      effect: 'income',
-      after: 'discard',
-      gauge: 'muscle',
-      incomeAmounts: Object.freeze([1, 2, 3, 4, 5]),
-      maxLevel: 5,
-    }),
-    /** エルフ: 列に置いている間、城の弓兵が攻防で剣として攻撃する（弓兵の剣の並びは試遊で決め直す値）。 */
-    elf: Object.freeze({
-      name: 'エルフ',
-      type: 'column',
-      effect: 'archer',
-      after: 'discard',
-      archerPowers: Object.freeze([2, 3, 4, 5, 6]),
-      maxLevel: 5,
-    }),
-    /** 騎兵: 放つと剣の兵として出て（強さはレベルで決まり、出るたびに伸びない）、そのターンの攻防ではこちらの攻撃が先に当たる（剣の強さの並びは試遊で決め直す値）。 */
-    cavalry: Object.freeze({
-      name: '騎兵',
-      type: 'release',
-      effect: 'vanguard',
-      unit: 'attack',
-      after: 'discard',
-      vanguardPowers: Object.freeze([7, 8, 9, 10, 11]),
-      maxLevel: 5,
-    }),
-    /** 聖騎士: 混ぜて放った束から出る兵をすべて盾にし、区切りごとの量に上乗せする（上乗せの割合の並びは試遊で決め直す値）。 */
-    paladin: Object.freeze({
-      name: '聖騎士',
-      type: 'mix',
-      effect: 'berserk',
-      after: 'discard',
-      unit: 'defense',
-      bonusPercents: Object.freeze([0, 10, 20, 30, 40]),
-      maxLevel: 5,
-    }),
-    /** 結界師: 列に置いている間、攻防で城に結界が張られ、敵の攻撃を城の手前で受け止める（結界の量の並びは試遊で決め直す値）。 */
-    warder: Object.freeze({
-      name: '結界師',
-      type: 'column',
-      effect: 'barrier',
-      after: 'discard',
-      barrierAmounts: Object.freeze([2, 3, 4, 5, 6]),
-      maxLevel: 5,
-    }),
-    /** 親方: 列に置いている間、攻防の修理の段で城が直り、放つと修理の兵として出る（強さはレベルで決まり、出るたびに伸びない）。札は放つ計算で修理の札1枚として数える（直す量・兵の強さの並びは試遊で決め直す値）。 */
-    foreman: Object.freeze({
-      name: '親方',
-      type: 'column',
-      effect: 'mend',
-      after: 'discard',
-      unit: 'heal',
-      mendAmounts: Object.freeze([2, 3, 4, 5, 6]),
-      troopPowers: Object.freeze([7, 8, 9, 10, 11]),
-      linkSuit: 'potion',
-      maxLevel: 5,
-    }),
-    /** 予言者: 控えに置いている間、段取りの間に山札の2枚目以降が見える（一番上に足して見える枚数の並びは試遊で決め直す値）。放っても何も出ない。 */
-    prophet: Object.freeze({
-      name: '予言者',
-      type: 'hand',
-      effect: 'peek',
-      after: 'discard',
-      peekCounts: Object.freeze([1, 1, 2, 2, 3]),
-      maxLevel: 5,
-    }),
-    /** 武道家: 放つと剣の兵として出て（強さはいつも 6）、放った瞬間に控えに空いた枠があれば一定の確率で控えに戻る（戻る確率の並びは試遊で決め直す値）。 */
-    martialArtist: Object.freeze({
-      name: '武道家',
-      type: 'release',
-      effect: 'troop',
-      unit: 'attack',
-      after: 'hand',
-      power: Object.freeze({ start: 6, step: 0, caps: Object.freeze([0]) }),
-      handReturnChances: Object.freeze([0.3, 0.4, 0.5, 0.6, 0.8]),
-      maxLevel: 5,
-    }),
-  }),
-  startHero: Object.freeze({ id: 'newbie', level: 1 }),
+  heroes: buildHeroes(HEROES, HERO_SKILLS),
+  startHero: Object.freeze({ id: START_HERO_ID, level: numberConstant('start_hero_level') }),
   joker: buildJoker(JOKER_RETURNS),
 });

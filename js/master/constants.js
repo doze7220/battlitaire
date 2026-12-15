@@ -1,11 +1,11 @@
 /**
- * 責務: マスターの定数の表（1行＝遊びの釣り合いに効く1つずつの値。札と盤面・放つ計算・城・金貨のゲージ・城の修理・精鋭・激昂・★ごとの最初の1体・点の内訳の数）。
+ * 責務: マスターの定数の表（1行＝遊びの釣り合いに効く1つずつの値。札と盤面・放つ計算・城・金貨のゲージ・城の修理・精鋭・激昂・★ごとの最初の1体・点の内訳の数・英雄の記録の初め）。
  * 何も import せず、凍結した行の並びだけを持つ（マスターデータ）。
  */
 /**
  * 表の決まり（1ファイル＝1つの表・列の並び・`id` の書き方・値の型など）は `js/rules/masterRows.js` の先頭のコメントに従う。
  * 列の意味: `flag`＝0 無効・1 有効、`id`＝行の識別子（`RULES` の置き場所をもとに小文字と `_` で書いた名前。点の内訳は `score_<項目>_<値の名前>`、★ごとの点は `score_strong_star_<★>`。`RULES` の形が変わっても変えない）、
- * `value`＝値（数・真偽・文字。文字はほかの表の `id`＝敵の基本データの表の `id`）、`memo`＝説明（コードは読まない）。
+ * `value`＝値（数・真偽・文字。文字はほかの表の `id`＝敵の基本データの表の `id`・英雄の表の `id`）、`memo`＝説明（コードは読まない）。
  * ★ごとの最初の1体（`star_order_first_star_<★>`）をここに置く理由: 同じ★の中の何番目かは ACT をまたいで続くので、最初の1体はゲーム全体で★ごとに1つの値になる。排出テーブルの行に書くと同じ事実が何度も並ぶ。並び方の名前（`motion`・`bag`）は選び方の決まりなので `js/rules/config.js` の `starOrders` に残す。
  * この分け方にした理由: ほかの値と組にならない1つずつの値は、1行に1つ置けば列が `value` の1つで済み、スプレッドシートの1シートにそのまま写せるので、1つの表にまとめた。
  * この表の行はどれも `RULES` の組み立て（`js/rules/config.js`）が `id` で引くので、`flag` を 0 にすると起動の時点で Error になる（値を外すときは組み立ての側も直す）。
@@ -47,4 +47,6 @@ export const CONSTANTS = Object.freeze([
   Object.freeze({ flag: 1, id: 'score_combo_cards', value: 5, memo: '点の内訳『コンボ』の条件: その戦闘でこの枚数以上の区切りを放っていれば点が付く。RULES.scoreItems.combo.cards' }),
   Object.freeze({ flag: 1, id: 'score_combo_points', value: 50, memo: '点の内訳『コンボ』の点: その戦闘で条件の枚数以上の区切りを放っていれば付く点。RULES.scoreItems.combo.points' }),
   Object.freeze({ flag: 1, id: 'score_no_damage_points', value: 25, memo: '点の内訳『無傷』の点: その戦闘で城が1度も被害を受けていなければ付く点。RULES.scoreItems.noDamage.points' }),
+  Object.freeze({ flag: 1, id: 'start_hero_id', value: 'newbie', memo: '英雄の記録の初め: 保存がないとき解放済み・選ばれている英雄（英雄の表の id。ニュービー）。RULES.startHero.id' }),
+  Object.freeze({ flag: 1, id: 'start_hero_level', value: 1, memo: '英雄の記録の初め: 保存がないときの上の英雄のレベル。RULES.startHero.level' }),
 ]);
