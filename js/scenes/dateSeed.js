@@ -1,6 +1,6 @@
 /**
  * 責務: Engine.today() で読んだ今日の日付から、敵の並びを決める種（整数）を作ること。日付を読むのはこのファイルだけで、時間の経過（動き・待ち）には使わない。
- * シーンの補助（Scene を継承しない）。呼ぶのは js/main.js の createBoard だけ。
+ * シーンの補助（Scene を継承しない）。todaySeed を呼ぶのは js/main.js の createBoard だけ。seedOfDate は開発用の tools/listStages.mjs も呼ぶ。
  */
 import { Engine } from 'oz';
 
