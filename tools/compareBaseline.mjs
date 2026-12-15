@@ -295,7 +295,7 @@ function answerStages(mods, inputs) {
         place,
         bonus,
         maxHp: grownMaxHp(spec.maxHp, bonus, unitPointsOf(spec)),
-        offerKind: defeatOfferKind(place),
+        offerKind: defeatOfferKind(RULES, n),
       });
     }
     return { seed, total, stages };

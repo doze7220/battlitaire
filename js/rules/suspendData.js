@@ -409,7 +409,7 @@ const FIELDS = Object.freeze({
 /**
  * 項目をまたぐ段階の整合を確かめる（'planning' は敵が生きていて候補なし、'choosing' は敵が倒れていて候補があり行き先が 'stage'）。
  * 3択の段階でない敵の HP 0 のデータ・DEBUG の候補（行き先 'planning'）はここで捨てる。
- * 'choosing' の候補の種類は、倒したステージがボスなら ACT バフ・そうでなければ通常の3択（決めるのは `defeatOfferKind`。ここで数え直さない）。
+ * 'choosing' の候補の種類は、倒したステージの行（ステージの表の `offer_kind`）が決めた種類（決めるのは `defeatOfferKind`。ここで数え直さない）。
  * 英雄の枠の英雄が、倒したステージの ACT のボスの表にないデータは捨てる（表を引くのは `offerHeroIdsOf`。ここで数え直さない）。
  * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定（ACT の表を引く）
@@ -421,7 +421,7 @@ function isStageConsistent(data, config) {
     data.enemy.hp === 0 &&
     data.upgradeOffer !== null &&
     data.upgradeOffer.next === 'stage' &&
-    data.upgradeOffer.kind === defeatOfferKind(actPlaceOf(config.acts, data.stageNumber)) &&
+    data.upgradeOffer.kind === defeatOfferKind(config, data.stageNumber) &&
     (data.upgradeOffer.heroCard === null ||
       offerHeroIdsOf(config, actPlaceOf(config.acts, data.stageNumber)).includes(data.upgradeOffer.heroCard.id))
   );

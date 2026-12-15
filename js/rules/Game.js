@@ -985,7 +985,7 @@ export class Game {
 
   /**
    * 3択を始める（敵を倒した直後の `'result'` から）。候補を引いて段階を `'choosing'` にする。条件を満たさなければ何もしない。
-   * 引く表の種類は、ボスの後は ACT バフ、それ以外は通常の3択（種類を決めるのは `upgradeOffer.js` の `defeatOfferKind` で、ここでは数え直さない）。最後の ACT のボスは決着（段階 `'over'`）になり、ここへ来ない。控えのロック（`handLock`）を外す（3択の段階の保存の前）。
+   * 引く表の種類は、倒したステージの行（ステージの表の `offer_kind`）が決める（種類を決めるのは `upgradeOffer.js` の `defeatOfferKind` で、ここでは数え直さない）。最後の ACT のボスは決着（段階 `'over'`）になり、ここへ来ない。控えのロック（`handLock`）を外す（3択の段階の保存の前）。
    * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} [heroRaises] 英雄ごとの、選んだら記録がどう変わるか（`heroRecord.js` の `heroRaisesOf` の値。シーンが3択を始める時点の記録から作って渡す。渡さなければどの英雄も枠に出ない）
    * @returns {import('./upgradeOffer.js').UpgradeOffer|null} 候補の写し（行き先 `'stage'`）。始められなければ `null`
    */
@@ -993,7 +993,7 @@ export class Game {
     if (!this.canBeginUpgradeChoice()) return null;
     this.battleActionBonus = 0;
     this.handLock = null; // 控えのロックは攻防の後の段階を抜けるときに外れる（heroAfter.js）
-    this.offerUpgrades(defeatOfferKind(this.actPlace()), 'stage', heroRaises);
+    this.offerUpgrades(defeatOfferKind(this.config, this.stageNumber), 'stage', heroRaises);
     return {
       kind: this.upgradeOffer.kind,
       heroCard: this.upgradeOffer.heroCard ? { ...this.upgradeOffer.heroCard } : null,

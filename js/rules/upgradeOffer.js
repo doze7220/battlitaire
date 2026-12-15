@@ -5,6 +5,7 @@
 import { enemySpecOf } from './enemyTypes.js';
 import { heroSpecOf } from './heroes.js';
 import { HERO_RAISE_STEPS } from './heroRecord.js';
+import { stageSpecOf } from './stageSpecs.js';
 import { effectOf } from './upgradeEffects.js';
 import { upgradeIds, upgradeSpecOf, upgradeTakenOf, isUpgradeCapped } from './upgrades.js';
 
@@ -35,12 +36,15 @@ import { upgradeIds, upgradeSpecOf, upgradeTakenOf, isUpgradeCapped } from './up
 
 /**
  * 敵を倒した後にどの表で3択を引くかを決める。決めるのはここだけ（画面・シーンはボスか・最後の ACT かを数え直さず、候補の一式の `kind` を読む）。ACT の番号・敵の種類の識別子では分岐しない。
+ * ステージの表（`js/master/stages.js`）の、そのステージの行の `offer_kind` が決める（`config.stageSpecs` の `offerKind`）。
  * 最後の ACT のボスは決着（段階 `'over'`）になり3択を始めないので、ここへは来ない。
- * @param {import('./actPlace.js').ActPlace} place 今のステージの ACT の中の位置（`Game.actPlace()` の答え）
- * @returns {'normal'|'actBuff'} ボスなら `'actBuff'`、そうでなければ `'normal'`
+ * @param {{ stageSpecs: ReadonlyArray<import('./config.js').StageSpec> }} config ルールの設定
+ * @param {number} stageNumber 倒したステージの通しの番号（1 から）
+ * @returns {string} 3択の表の種類（設定 `upgradeOffers` のキー）
+ * @throws {Error} `stageNumber` が 1 以上・ステージの数以下の整数でないとき
  */
-export function defeatOfferKind(place) {
-  return place.boss ? 'actBuff' : 'normal';
+export function defeatOfferKind(config, stageNumber) {
+  return stageSpecOf(config.stageSpecs, stageNumber).offerKind;
 }
 
 /**
