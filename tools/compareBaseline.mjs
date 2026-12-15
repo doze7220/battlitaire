@@ -19,7 +19,16 @@ const MAX_TEXT = 200;
  * `rules` の突き合わせから外すトップのキーの表。`RULES` の形を変えたキーは理由とともにここへ足し、そのキーは形によらない節で確かめる。外したキーはキーの順の比べからも除く。
  * @type {ReadonlyArray<Readonly<{key: string, reason: string}>>}
  */
-const RULES_EXCLUDED = Object.freeze([]);
+const RULES_EXCLUDED = Object.freeze([
+  Object.freeze({
+    key: 'actPools',
+    reason: '基準にない新しいキー（ACT ごとの敵の排出テーブルの `id`）。中身は節 `stages` の種ごと・ステージごとの★・敵・くじ袋の位置が基準と同じことで確かめる。',
+  }),
+  Object.freeze({
+    key: 'enemyPools',
+    reason: '基準にない新しいキー（敵の排出テーブルの中身）。中身は節 `stages` の種ごと・ステージごとの★・敵・くじ袋の位置が基準と同じことで確かめる。',
+  }),
+]);
 
 /**
  * 種（`seedOfDate` と同じ作り方: 年×10000＋月×100＋日）。`js/scenes/dateSeed.js` は `oz` を import していて Node で読めないので、整数を並べる。
