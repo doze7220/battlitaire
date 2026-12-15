@@ -22,8 +22,8 @@
  *   - 設定は行動の決まりの `beguile`（確率・人数・奪うゲージの順 `order`。今は `lure` だけが読む）で、スキルデータの表の `beguile_chance`・`beguile_count_min`／`beguile_count_max`・`beguile_order`（1ゲージ1行）の行に書く。攻防・中断データ・演出は書き足さない（型の番号の `ZZ` は上げない）。
  *   - `lure` 以外の行動の決まりに付けるときは、その決まりの `planNext` で `rollBeguile`・`beguiledAction` を呼び、`js/rules/debugIntents.js` の `INTENT_TABLE`・`js/rules/debugRuleItems.js` の `BEHAVIOR_ITEMS`（`beguileItems`）にも足す（設定だけ足しても何も起きない）。
  * - ★の種類:
- *   - 道中の敵を足すときは、敵の基本データの表の `star` の列にその★を書き、その★の敵を持つ**どの排出テーブルの中身にも**（`js/master/enemyPoolMembers.js`。1行＝テーブルの中の敵1体）同じ順の所に1行を足す（同じ★の顔ぶれ・順がテーブルの間で違えば起動で Error。足すと袋の大きさ・動きの組が変わるので、同じ日付でもその★の並びが変わる）。
- *   - 最初に出る敵を変えるときは、定数の表（`js/master/constants.js`）の `star_order_first_star_{★}` の行の `value` を変える（敵の基本データの表の `id`。その★の候補にいる敵であること。違えばステージを引いたときに Error）。
+ *   - 道中の敵を足すときは、敵の基本データの表の `star` にその★を書き、出す ACT の排出テーブルの中身（`js/master/enemyPoolMembers.js`。1行＝テーブルの中の敵1体）に1行ずつ足す（顔ぶれはテーブルごとに違ってよい）。足すと顔ぶれが変わり、前の中断データの先の並びと食い違うので、型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` を上げる。中断データの形が変わらなくても（このコメントで「`ZZ` は上げない」と書いた仕組みの敵でも）、道中に出すなら上げる。足した後に `node tools/listStages.mjs --check` で並びの決まりを確かめる。
+ *   - 最初に出る敵を変えるときは、定数の表（`js/master/constants.js`）の `star_order_first_star_{★}` の行の `value` を変える（敵の基本データの表の `id`。ゲームで最初のその★のステージの ACT の顔ぶれにいなければ、その ACT の顔ぶれから選ばれる。Error にならない。敵の設定のどこにもない識別子だけは、ステージを引いたときに Error）。
  *   - ★の種類（★4 など）を足すときは、`js/rules/config.js` の `starOrders` にその★の1行（項目は `StarOrderSpec` を参照。最初の1体を決めるなら定数の表に `star_order_first_star_{★}` の行も）と、使う排出テーブルの★の抽選の表（`js/master/enemyPoolDraws.js`）にその★の行（項目は `StarDrawSpec` を参照。列の意味は表の先頭）と、そのテーブルの中身の表にその★の敵の行と、`js/view/debugText.js` の `RULE_ITEM_TEXT` に項目名 `riseStar{★}` の1行（DEBUG の上がる量の項目は設定から組み立てる）と、`js/master/constants.js` の定数の表に `score_strong_star_{★}` の1行と、`js/rules/config.js` の `scoreItems.strong.byStar` の組み立てにその★の1つ（表にない★の点は `ScoreItemsSpec` の `strong` を参照）。どの★の敵もいない設定は起動の時点で Error。
  * - ボスを足すとき:
  *   - 敵の基本データの表に `boss` が真・`star` が空の1行と、スキルデータの表のその敵の行（★の抽選・袋には入らない。排出テーブルの中身の表に入れると起動で Error）と、ステージの表（`js/master/stages.js`）のボスの行の `boss_enemy_id` にその識別子。ACT バフの英雄の枠に英雄を出すなら、ボスから出る英雄の表（`js/master/bossHeroes.js`）にその識別子の行（1行＝ボス×英雄。意味は `EnemySpec` の `offerHeroes`）。
@@ -376,10 +376,10 @@ import { buildJoker } from './buildJoker.js';
  */
 
 /**
- * ★ごと（ゲーム全体で1つ）の敵の並びの決まり。並び方の名前 `order` はここ（`RULES` の組み立て）に書き、最初の1体 `first` だけ定数の表（`js/master/constants.js`）の `star_order_first_star_{★}` の行から読む。同じ★の中の何番目かは ACT をまたいで続くので、ACT によらず★で決める。
+ * ★ごと（ゲーム全体で1つ）の敵の並びの決まり。並び方の名前 `order` はここ（`RULES` の組み立て）に書き、最初の1体 `first` だけ定数の表（`js/master/constants.js`）の `star_order_first_star_{★}` の行から読む。並びはステージ 1 から順に、前のステージの敵を見て選ぶので、ACT ごとに顔ぶれが違ってもよい。
  * @typedef {Object} StarOrderSpec
  * @property {string} order その★の敵の並びの決まりの名前（'motion'＝動きの組・'bag'＝くじ袋。stageOrder.js の表で引く）。
- * @property {string} [first] その★でゲームで最初に出る敵の種類の識別子（任意。その★の候補（ACT の排出テーブルの中身のうちその★の敵）にいる敵であること。くじ袋では最初の袋の先頭）。種類が増えても最初に出る敵は守られる。
+ * @property {string} [first] その★でゲームで最初に出る敵の種類の識別子（任意。ゲームで最初のその★のステージの ACT の顔ぶれにいれば、その敵。いなければその ACT の顔ぶれから選ばれる（Error にしない）。敵の設定のどこにもない識別子は Error）。
  */
 
 /**
@@ -482,12 +482,12 @@ import { buildJoker } from './buildJoker.js';
  * @property {number} allSuitsBonus 放った列に suits のすべてのスートが1枚以上あるとき、それぞれのゲージに足す量（0 で効果なし）。
  * @property {number} castleMaxHp 城の最大 HP（ゲーム開始時の HP でもある）。
  * @property {readonly string[]} strikeOrder 敵の攻撃が城より前に当たる自軍のゲージの並びの既定（行動が `strikeOrder` を持たないとき。今は盾だけ＝盾 → 城）。
- * @property {Readonly<Object<string, Readonly<EnemySpec>>>} enemies 敵の種類の識別子から、敵の種類の設定への対応（敵の基本データの表（`js/master/enemies.js`）の行の順が DEBUG タブの並びになる。★の候補の並び・同じ動きの中の敵の番号は `enemyPools` の並びで決まり、この順ではない。ゲーム全体の並びの設定は持たない。足す手順は先頭の「足すときに書き足す所（敵の種類）」を参照）。
+ * @property {Readonly<Object<string, Readonly<EnemySpec>>>} enemies 敵の種類の識別子から、敵の種類の設定への対応（敵の基本データの表（`js/master/enemies.js`）の行の順が DEBUG タブの並びになる。★の候補の並びは `enemyPools` の並びで決まり、この順ではない。ゲーム全体の並びの設定は持たない。足す手順は先頭の「足すときに書き足す所（敵の種類）」を参照）。
  * @property {readonly Readonly<ActSpec>[]} acts ACT の表（ACT の表（`js/master/acts.js`）の行の順が ACT1, ACT2, …。行の数が ACT の数で、最後の行が最後の ACT。ACT の数・番号で分岐する if は書かない。区切りを求めるのは `actPlace.js` だけ）。
  * @property {readonly string[]} actPools ACT の行の番号（`acts` と同じ順）から、その ACT が使う敵の排出テーブルの `id`（ステージの表の通常の行の `pool_id`）への対応。★の候補は `enemyPools[actPools[ACT の番号]]` から引く。
  * @property {readonly string[]} actBackdrops ACT の行の番号（`acts` と同じ順）から、戦闘の段の背景の識別子（ACT の表の `backdrop_id`。`js/looks/battleStageLooks.js` の `backdrops` のキー）への対応。
  * @property {Readonly<Object<string, readonly string[]>>} enemyPools 敵の排出テーブルの `id` から、そのテーブルの敵の識別子の並びへの対応（並びが★の候補の並び。排出テーブルの表から `buildEnemyPools` で組み立てる）。
- * @property {Readonly<Object<number, Readonly<StarOrderSpec>>>} starOrders ★ごとの敵の並びの決まり（キーは★。並び方の名前はここに書き、最初の1体は定数の表から読む。★の小さい順が袋の列の番号。★の数が袋の列の数。ACT の `stars` に書く★は全部ここに書く）。
+ * @property {Readonly<Object<number, Readonly<StarOrderSpec>>>} starOrders ★ごとの敵の並びの決まり（キーは★。並び方の名前はここに書き、最初の1体は定数の表から読む。ACT の `stars` に書く★は全部ここに書く）。
  * @property {readonly Readonly<StageSpec>[]} stageSpecs 通しの番号の順のステージの行（添字 ＝ 通しの番号 − 1。ステージの表から組み立てる。引くのは `stageSpecs.js` の `stageSpecOf` だけ）。
  * @property {readonly string[]} keptGauges フェーズをまたいで値を残すゲージの識別子。
  * @property {Readonly<{gauge: string, per: number, maxBonus: number}>} muscleConversion 力こぶの換算。gauge のゲージが per ごとに行動回数 +1、最大 maxBonus。

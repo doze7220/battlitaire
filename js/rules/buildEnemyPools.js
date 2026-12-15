@@ -7,7 +7,7 @@
  * 足すときに書き足す所（敵の排出テーブル）
  * - 排出テーブルを足す: ★の抽選の表（`js/master/enemyPoolDraws.js`）に同じ `pool_id` の行（外れたときの★の行を1行含む）、
  *   中身の表（`js/master/enemyPoolMembers.js`）に同じ `pool_id` の行を足し、ステージの表（`js/master/stages.js`）の通常の行の `pool_id` から指す。
- * - 同じ★の敵は、その★の敵を持つテーブルの間で同じ敵・同じ順にする（違えば `buildEnemyPools` が Error）。
+ * - 同じ★の顔ぶれ・順は、テーブルごとに違ってよい（並びの側が ACT ごとの顔ぶれで選ぶ。そろえる確かめはしない）。
  *
  * 確かめない線: 確率の範囲（0〜100）・★の値の範囲は確かめない（`masterRows.js` の「確かめない線」と同じ）。
  */
@@ -82,13 +82,13 @@ export function buildPoolStars(drawTable) {
 /**
  * 排出テーブルの中身の表から、テーブルの `id` → 敵の `id` の並び（表の順。★の候補の並びになる）を組み立てる。
  * 敵は `rowById` で敵の基本データの表から引き、★は基本データの表の `star` を使う（中身の表は★を持たない）。
- * 同じ★の顔ぶれ（敵と順）は、その★の敵を持つテーブルの間で同じでなければならない（同じ★の中の何番目かが ACT をまたいで続くため）。
+ * 同じ★の顔ぶれ（敵と順）は、テーブルごとに違ってよい（比べない）。
  * 敵の識別子・テーブルの `id`・★の数字で分岐しない。返す物は深く凍結する。
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} memberTable 中身の表（`js/master/enemyPoolMembers.js` の `ENEMY_POOL_MEMBERS`）
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} enemyTable 敵の基本データの表（`js/master/enemies.js` の `ENEMIES`）
  * @param {Readonly<Record<string, Readonly<{base: number, draws: ReadonlyArray<Readonly<{star: number}>>}>>>} poolStars `buildPoolStars` の答え
  * @returns {Readonly<Record<string, ReadonlyArray<string>>>} 凍結した、テーブルの `id` → 敵の `id` の並び
- * @throws {Error} 表の形が決まりに合わないとき（`activeRows` の文）、`pool_id` が文字でないとき（行の `id` を含む）、`poolStars` にないテーブル・`enemy_id` が引けない・ボスの敵・同じテーブルに同じ敵が2行・中身が1行もないテーブル・テーブルの★に当たる敵が1体もいない・同じ★の顔ぶれがテーブルの間で違うとき（`pool_id` を含み、行に関する文は行の `id` も含む）
+ * @throws {Error} 表の形が決まりに合わないとき（`activeRows` の文）、`pool_id` が文字でないとき（行の `id` を含む）、`poolStars` にないテーブル・`enemy_id` が引けない・ボスの敵・同じテーブルに同じ敵が2行・中身が1行もないテーブル・テーブルの★に当たる敵が1体もいないとき（`pool_id` を含み、行に関する文は行の `id` も含む）
  */
 export function buildEnemyPools(memberTable, enemyTable, poolStars) {
   const rows = activeRows(memberTable, 'enemyPoolMembers');
@@ -130,8 +130,6 @@ export function buildEnemyPools(memberTable, enemyTable, poolStars) {
     starOfEnemy.set(poolId, stars);
   }
 
-  /** @type {Map<number, {poolId: string, enemyIds: string[]}>} ★ → 最初にその★の敵を見たテーブルとその顔ぶれ */
-  const firstSeen = new Map();
   /** @type {Record<string, string[]>} */
   const result = {};
   for (const poolId of Object.keys(poolStars)) {
@@ -145,17 +143,6 @@ export function buildEnemyPools(memberTable, enemyTable, poolStars) {
     for (const star of tableStars) {
       if (!enemyIds.some((enemyId) => stars.get(enemyId) === star)) {
         throw new Error(`排出テーブル ${poolId}: ★${star} に当たる敵が中身にいません`);
-      }
-    }
-    /** @type {Set<number>} */
-    const starsInPool = new Set(stars.values());
-    for (const star of starsInPool) {
-      const members = enemyIds.filter((enemyId) => stars.get(enemyId) === star);
-      const before = firstSeen.get(star);
-      if (before === undefined) {
-        firstSeen.set(star, { poolId, enemyIds: members });
-      } else if (before.enemyIds.length !== members.length || before.enemyIds.some((enemyId, at) => enemyId !== members[at])) {
-        throw new Error(`排出テーブル ${poolId}: ★${star} の顔ぶれ（${members.join('・')}）が排出テーブル ${before.poolId} の顔ぶれ（${before.enemyIds.join('・')}）と違います（同じ★の敵は同じ敵・同じ順にします）`);
       }
     }
     result[poolId] = [...enemyIds];
