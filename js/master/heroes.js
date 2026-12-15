@@ -1,0 +1,33 @@
+/**
+ * 責務: マスターの英雄の表（1行＝英雄1種。名前・型・効き目・放った後の行き先・レベルの上限）。
+ * 何も import せず、凍結した行の並びだけを持つ（マスターデータ）。
+ */
+/**
+ * 表の決まり（1ファイル＝1つの表・列の並び・`id` の書き方・値の型など）は `js/rules/masterRows.js` の先頭のコメントに従う。
+ * 列の意味: `flag`＝0 無効・1 有効、`id`＝英雄の識別子（今のまま。`martialArtist`）、`name`＝英雄の名前（画面に出る）、
+ * `type`＝型（`js/rules/heroes.js` の `HERO_TYPES` のキー）、`effect`＝効き目（`HERO_EFFECTS` のキー）、
+ * `after`＝放った後の行き先（`js/rules/heroAfter.js` の `HERO_AFTERS` のキー）、`max_level`＝レベルの上限（1 以上の整数）、`memo`＝効き目の短い説明（コードは読まない）。
+ * 効き目が使う値（兵の強さ・割合・量・確率など）は英雄のスキルデータの表（`js/master/heroSkills.js`）に1行＝1値（レベルごとの値は1行＝1レベル）で書く。
+ * 行の並びに意味がある: `RULES.heroes` の一覧の並び（英雄の一覧に出る並び）になる。並べ替えると一覧の並びが変わるので、スプレッドシートで並べ替えない。
+ * 英雄の説明の文・見え方（絵・色）は画面の層（`js/view/heroText.js`・`js/view/heroStyle.js`）にある（ここには書かない）。
+ * この分け方にした理由: 英雄によって持つ値の種類も数も違うので、英雄の表は名前・型・効き目・行き先・レベルの上限だけにし、値は別の表に並べた（列が空だらけにならない）。
+ * 英雄を外すとき（`flag` を 0 にするとき）は、英雄のスキルデータの表のその英雄の行・ボスから出る英雄の表のその英雄の行も `flag` を 0 にし、定数の表（`js/master/constants.js`）の `start_hero_id` がその英雄なら別の英雄に直す。
+ */
+
+/**
+ * 英雄の表。1行＝英雄1種（行の並びの意味は先頭のコメントを参照）。
+ * @type {ReadonlyArray<Readonly<{flag: 0|1, id: string, name: string, type: string, effect: string, after: string, max_level: number, memo: string}>>}
+ */
+export const HEROES = Object.freeze([
+  Object.freeze({ flag: 1, id: 'newbie', name: 'ニュービー', type: 'release', effect: 'troop', after: 'discard', max_level: 5, memo: 'ニュービー: 放つと剣の兵が1体出る（強さは出るたびに伸び、上限はレベルで決まる）' }),
+  Object.freeze({ flag: 1, id: 'saint', name: '聖女', type: 'release', effect: 'guard', after: 'discard', max_level: 5, memo: '聖女: 放ったターンの攻防で敵の攻撃を全て防ぎ、防いだ量の一部を城の修理に回す' }),
+  Object.freeze({ flag: 1, id: 'berserker', name: '狂戦士', type: 'mix', effect: 'berserk', after: 'discard', max_level: 5, memo: '狂戦士: 混ぜて放った束から出る兵をすべて剣にし、区切りごとの量に上乗せする' }),
+  Object.freeze({ flag: 1, id: 'merchant', name: '商人', type: 'hand', effect: 'income', after: 'discard', max_level: 5, memo: '商人: 控えに置いている間、ターンの頭に金貨（力こぶ）が増える' }),
+  Object.freeze({ flag: 1, id: 'elf', name: 'エルフ', type: 'column', effect: 'archer', after: 'discard', max_level: 5, memo: 'エルフ: 列に置いている間、城の弓兵が攻防で剣として攻撃する' }),
+  Object.freeze({ flag: 1, id: 'cavalry', name: '騎兵', type: 'release', effect: 'vanguard', after: 'discard', max_level: 5, memo: '騎兵: 放つと剣の兵として出て（強さはレベルで決まり、出るたびに伸びない）、そのターンの攻防で先制になる' }),
+  Object.freeze({ flag: 1, id: 'paladin', name: '聖騎士', type: 'mix', effect: 'berserk', after: 'discard', max_level: 5, memo: '聖騎士: 混ぜて放った束から出る兵をすべて盾にし、区切りごとの量に上乗せする' }),
+  Object.freeze({ flag: 1, id: 'warder', name: '結界師', type: 'column', effect: 'barrier', after: 'discard', max_level: 5, memo: '結界師: 列に置いている間、攻防で城に結界が張られ、敵の攻撃を城の手前で受け止める' }),
+  Object.freeze({ flag: 1, id: 'foreman', name: '親方', type: 'column', effect: 'mend', after: 'discard', max_level: 5, memo: '親方: 列に置いている間、攻防の修理の段で城が直り、放つと修理の兵として出る（強さはレベルで決まり、出るたびに伸びない。札は修理の札1枚として数える）' }),
+  Object.freeze({ flag: 1, id: 'prophet', name: '予言者', type: 'hand', effect: 'peek', after: 'discard', max_level: 5, memo: '予言者: 控えに置いている間、段取りの間に山札の2枚目以降が見える（放っても何も出ない）' }),
+  Object.freeze({ flag: 1, id: 'martialArtist', name: '武道家', type: 'release', effect: 'troop', after: 'hand', max_level: 5, memo: '武道家: 放つと剣の兵として出て（強さはいつも 6）、放った瞬間に控えに空いた枠があれば一定の確率で控えに戻る' }),
+]);
