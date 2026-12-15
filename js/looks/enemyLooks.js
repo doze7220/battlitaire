@@ -19,7 +19,10 @@ import { griffonLook } from './enemies/griffon.js';
 import { basiliskLook } from './enemies/basilisk.js';
 import { hydraLook } from './enemies/hydra.js';
 import { sirenLook } from './enemies/siren.js';
+import { goblinKingLook } from './enemies/goblinKing.js';
+import { elderLichLook } from './enemies/elderLich.js';
 import { emperorLook } from './enemies/emperor.js';
+import { dragonLook } from './enemies/dragon.js';
 import { blackKnightLook } from './enemies/blackKnight.js';
 import { demonLordLook } from './enemies/demonLord.js';
 
@@ -193,7 +196,10 @@ export const ENEMY_LOOKS = Object.freeze({
   basilisk: basiliskLook,
   hydra: hydraLook,
   siren: sirenLook,
+  goblinKing: goblinKingLook,
+  elderLich: elderLichLook,
   emperor: emperorLook,
+  dragon: dragonLook,
   blackKnight: blackKnightLook,
   demonLord: demonLordLook,
 });

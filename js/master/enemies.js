@@ -8,7 +8,7 @@
  * `star`＝★（ボスだけ空）、`boss`＝ボスの印、`max_hp`＝元の最大 HP（ステージの加算の前）、
  * `unit_points`＝1体が受け持つポイント（空なら1体1ポイント）、`behavior`＝行動の決まりの種類（`js/rules/enemyBehaviors.js` の `BEHAVIORS` のキー）、
  * `motion`＝並びの組の鍵（空なら `behavior` と同じ）、`memo`＝説明（コードは読まない）。
- * 行の並びに意味がある: DEBUG タブの敵の並びは、この表の行の順になる（記録の敵の並びは倒した順で、この表の順ではない）。★の候補の並びは排出テーブルの中身の表（`js/master/enemyPoolMembers.js`）の行の順で、この表の順ではない。
+ * 行の並びに意味がある: DEBUG タブの敵の並びは、この表の行の順になる（ボスは ACT の順に並べる。記録の敵の並びは倒した順で、この表の順ではない）。★の候補の並びは排出テーブルの中身の表（`js/master/enemyPoolMembers.js`）の行の順で、この表の順ではない。
  * この分け方にした理由: どの敵も持つ値だけを列にした。敵によって持つ・持たない値（防御・攻撃の幅・各行動の値など）は敵のスキルデータの表（`js/master/enemySkills.js`）に1行ずつ置けば、この表に空の列が増えない。
  * 敵を外すとき（`flag` を 0 にするとき）は、その敵を指すスキルデータの表・排出テーブルの中身の表の行も `flag` を 0 にする（残っていると起動で Error になる）。ほかに、定数の表の `star_order_first_star_<★>`（その★の最初の1体のとき）、ボスなら、ステージの表（`js/master/stages.js`）のボスの行の `boss_enemy_id` と、ボスから出る英雄の表（`js/master/bossHeroes.js`）のその敵の行も、その敵を指さないようにする。
  */
@@ -34,7 +34,10 @@ export const ENEMIES = Object.freeze([
   Object.freeze({ flag: 1, id: 'basilisk', name: 'バジリスク', star: 3, boss: false, max_hp: 84, unit_points: null, behavior: 'glare', motion: null, memo: '目が光る → 石化の視線' }),
   Object.freeze({ flag: 1, id: 'hydra', name: 'ヒュドラ', star: 3, boss: false, max_hp: 84, unit_points: null, behavior: 'multihead', motion: null, memo: '首ごとに狙う先が決まり、首の数は HP から決まる' }),
   Object.freeze({ flag: 1, id: 'siren', name: 'セイレーン', star: 3, boss: false, max_hp: 84, unit_points: null, behavior: 'lure', motion: null, memo: '歌い出す → 魅了。ふつうのターンにときどき魅了（小）' }),
-  Object.freeze({ flag: 1, id: 'emperor', name: '皇帝', star: null, boss: true, max_hp: 100, unit_points: null, behavior: 'muster', motion: null, memo: 'ACT1 のボス。軍勢を盾にし、溜まると総攻撃' }),
-  Object.freeze({ flag: 1, id: 'blackKnight', name: '黒騎士（ハリボテ）', star: null, boss: true, max_hp: 150, unit_points: null, behavior: 'assault', motion: null, memo: 'ACT2 のボス（ハリボテ。仮の行動）' }),
-  Object.freeze({ flag: 1, id: 'demonLord', name: '魔王（ハリボテ）', star: null, boss: true, max_hp: 200, unit_points: null, behavior: 'assault', motion: null, memo: 'ACT3 のボス（ハリボテ。仮の行動）' }),
+  Object.freeze({ flag: 1, id: 'goblinKing', name: 'ゴブリンキング（ハリボテ）', star: null, boss: true, max_hp: 80, unit_points: null, behavior: 'assault', motion: null, memo: 'ACT1 のボス（ハリボテ。仮の行動）' }),
+  Object.freeze({ flag: 1, id: 'elderLich', name: 'エルダーリッチ（ハリボテ）', star: null, boss: true, max_hp: 90, unit_points: null, behavior: 'assault', motion: null, memo: 'ACT2 のボス（ハリボテ。仮の行動）' }),
+  Object.freeze({ flag: 1, id: 'emperor', name: '皇帝', star: null, boss: true, max_hp: 100, unit_points: null, behavior: 'muster', motion: null, memo: 'ACT3 のボス。軍勢を盾にし、溜まると総攻撃' }),
+  Object.freeze({ flag: 1, id: 'dragon', name: 'ドラゴン（ハリボテ）', star: null, boss: true, max_hp: 120, unit_points: null, behavior: 'assault', motion: null, memo: 'ACT4 のボス（ハリボテ。仮の行動）' }),
+  Object.freeze({ flag: 1, id: 'blackKnight', name: '黒騎士（ハリボテ）', star: null, boss: true, max_hp: 140, unit_points: null, behavior: 'assault', motion: null, memo: 'ACT5 のボス（ハリボテ。仮の行動）' }),
+  Object.freeze({ flag: 1, id: 'demonLord', name: '魔王（ハリボテ）', star: null, boss: true, max_hp: 160, unit_points: null, behavior: 'assault', motion: null, memo: 'ACT6 のボス（ハリボテ。仮の行動）' }),
 ]);

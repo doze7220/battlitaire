@@ -193,6 +193,12 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'siren_beguile_order_1', enemy_id: 'siren', value_name: 'beguile_order', value: 'defense', memo: 'セイレーン: 魅了（小）で奪うゲージの順（attack＝剣・defense＝盾・heal＝修理）（1番目）' }),
   Object.freeze({ flag: 1, id: 'siren_beguile_order_2', enemy_id: 'siren', value_name: 'beguile_order', value: 'attack', memo: 'セイレーン: 魅了（小）で奪うゲージの順（attack＝剣・defense＝盾・heal＝修理）（2番目）' }),
   Object.freeze({ flag: 1, id: 'siren_beguile_order_3', enemy_id: 'siren', value_name: 'beguile_order', value: 'heal', memo: 'セイレーン: 魅了（小）で奪うゲージの順（attack＝剣・defense＝盾・heal＝修理）（3番目）' }),
+  // ゴブリンキング（ハリボテ）
+  Object.freeze({ flag: 1, id: 'goblin_king_attack_min', enemy_id: 'goblinKing', value_name: 'attack_min', value: 4, memo: 'ゴブリンキング（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_attack_max', enemy_id: 'goblinKing', value_name: 'attack_max', value: 6, memo: 'ゴブリンキング（ハリボテ）: 毎ターンの攻撃の量の幅の最大' }),
+  // エルダーリッチ（ハリボテ）
+  Object.freeze({ flag: 1, id: 'elder_lich_attack_min', enemy_id: 'elderLich', value_name: 'attack_min', value: 5, memo: 'エルダーリッチ（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'elder_lich_attack_max', enemy_id: 'elderLich', value_name: 'attack_max', value: 7, memo: 'エルダーリッチ（ハリボテ）: 毎ターンの攻撃の量の幅の最大' }),
   // 皇帝
   Object.freeze({ flag: 1, id: 'emperor_legion_arrive_min', enemy_id: 'emperor', value_name: 'legion_arrive_min', value: 4, memo: '皇帝: 毎ターンの始まりに駆けつける人数の幅の最小' }),
   Object.freeze({ flag: 1, id: 'emperor_legion_arrive_max', enemy_id: 'emperor', value_name: 'legion_arrive_max', value: 6, memo: '皇帝: 毎ターンの始まりに駆けつける人数の幅の最大' }),
@@ -203,10 +209,13 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'emperor_rally_chance', enemy_id: 'emperor', value_name: 'rally_chance', value: 0.4, memo: '皇帝: 軍勢が線以上のとき、総攻撃の構えを予告する確率（0〜1）' }),
   Object.freeze({ flag: 1, id: 'emperor_rally_percent_min', enemy_id: 'emperor', value_name: 'rally_percent_min', value: 50, memo: '皇帝: 総攻撃で攻めてくる人数の、軍勢に対する百分率（人数は切り上げ）の幅の最小' }),
   Object.freeze({ flag: 1, id: 'emperor_rally_percent_max', enemy_id: 'emperor', value_name: 'rally_percent_max', value: 100, memo: '皇帝: 総攻撃で攻めてくる人数の、軍勢に対する百分率（人数は切り上げ）の幅の最大' }),
+  // ドラゴン（ハリボテ）
+  Object.freeze({ flag: 1, id: 'dragon_attack_min', enemy_id: 'dragon', value_name: 'attack_min', value: 7, memo: 'ドラゴン（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'dragon_attack_max', enemy_id: 'dragon', value_name: 'attack_max', value: 9, memo: 'ドラゴン（ハリボテ）: 毎ターンの攻撃の量の幅の最大' }),
   // 黒騎士（ハリボテ）
-  Object.freeze({ flag: 1, id: 'black_knight_attack_min', enemy_id: 'blackKnight', value_name: 'attack_min', value: 6, memo: '黒騎士（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
-  Object.freeze({ flag: 1, id: 'black_knight_attack_max', enemy_id: 'blackKnight', value_name: 'attack_max', value: 8, memo: '黒騎士（ハリボテ）: 毎ターンの攻撃の量の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'black_knight_attack_min', enemy_id: 'blackKnight', value_name: 'attack_min', value: 8, memo: '黒騎士（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'black_knight_attack_max', enemy_id: 'blackKnight', value_name: 'attack_max', value: 10, memo: '黒騎士（ハリボテ）: 毎ターンの攻撃の量の幅の最大' }),
   // 魔王（ハリボテ）
-  Object.freeze({ flag: 1, id: 'demon_lord_attack_min', enemy_id: 'demonLord', value_name: 'attack_min', value: 8, memo: '魔王（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
-  Object.freeze({ flag: 1, id: 'demon_lord_attack_max', enemy_id: 'demonLord', value_name: 'attack_max', value: 10, memo: '魔王（ハリボテ）: 毎ターンの攻撃の量の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_attack_min', enemy_id: 'demonLord', value_name: 'attack_min', value: 10, memo: '魔王（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_attack_max', enemy_id: 'demonLord', value_name: 'attack_max', value: 12, memo: '魔王（ハリボテ）: 毎ターンの攻撃の量の幅の最大' }),
 ]);

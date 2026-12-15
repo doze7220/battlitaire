@@ -143,6 +143,16 @@ export const ENEMY_GUIDES = Object.freeze({
     'ときどき予告なしに',
     '陣地の兵を奪う。',
   ]),
+  goblinKing: Object.freeze([
+    '今は仮のボス。',
+    '毎ターン攻撃だけで、',
+    '防御はしない。',
+  ]),
+  elderLich: Object.freeze([
+    '今は仮のボス。',
+    '毎ターン攻撃だけで、',
+    '防御はしない。',
+  ]),
   emperor: Object.freeze([
     '自分では守らず、',
     '毎ターン駆けつける',
@@ -150,6 +160,11 @@ export const ENEMY_GUIDES = Object.freeze({
     '軍勢が溜まると総攻撃を',
     '構え、軍勢が攻めてくる。',
     '総攻撃の後は守りが薄い。',
+  ]),
+  dragon: Object.freeze([
+    '今は仮のボス。',
+    '毎ターン攻撃だけで、',
+    '防御はしない。',
   ]),
   blackKnight: Object.freeze([
     '今は仮のボス。',
