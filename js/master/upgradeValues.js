@@ -1,0 +1,112 @@
+/**
+ * 責務: マスターの強化の値の表（1行＝強化の値1つ。幅・量・上限・対象のスート・数字・前提の強化など）。
+ * 何も import せず、凍結した行の並びだけを持つ（マスターデータ）。
+ */
+/**
+ * 表の決まり（1ファイル＝1つの表・列の並び・`id` の書き方・値の型など）は `js/rules/masterRows.js` の先頭のコメントに従う。
+ * 列の意味: `flag`＝0 無効・1 有効、`id`＝`<強化の識別子を小文字と _ に直したもの>_<値の名前>`（`elite_sword_range_min`・`rank1_cards_amount`）、
+ * `upgrade_id`＝強化の表（`js/master/upgrades.js`）の `id`（そのまま。`eliteSword`）、`value_name`＝値の名前、`value`＝値（数・文字）、
+ * `memo`＝`<強化の呼び名>: <値の意味と単位>`（コードは読まない。`after`・`requires` は指す強化の名前を添える）。
+ * 値の名前と `RULES.upgrades` の設定の置き場の対応は `js/rules/buildUpgrades.js` の `UPGRADE_VALUE_DEFS` だけが持つ（ここには書き写さない）。
+ * 幅は最小と最大の2行（`range_min`・`range_max`）で書く。強化が持たない値は行を書かない。行の並びに意味はない（組み立てる並びは `buildUpgrades.js` が決める）。
+ * `after`・`requires` の行は、消しても起動で Error にならない（行を消すと、その条件なしで3択に出る）。ただし `elitePower` の `requires` は要る値なので、消すと起動で Error になる。
+ * この分け方にした理由: 強化によって持つ値の種類も数も違うので、1行＝1値にすれば、何十あっても1つの表に並べ切れる（強化ごとに列を持つと空の列だらけになる）。
+ * 強化を外すとき（`flag` を 0 にするとき）は、その強化のこの表の行も `flag` を 0 にする（`js/master/upgrades.js` の先頭のコメントを参照）。
+ */
+
+/**
+ * 強化の値の表。1行＝強化の値1つ（行の並びの意味は先頭のコメントを参照）。
+ * @type {ReadonlyArray<Readonly<{flag: 0|1, id: string, upgrade_id: string, value_name: string, value: number|string, memo: string}>>}
+ */
+export const UPGRADE_VALUES = Object.freeze([
+  // 城の最大 HP
+  Object.freeze({ flag: 1, id: 'castle_max_hp_range_min', upgrade_id: 'castleMaxHp', value_name: 'range_min', value: 5, memo: '城の最大 HP: 1回に増える最大 HP（ポイント）の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'castle_max_hp_range_max', upgrade_id: 'castleMaxHp', value_name: 'range_max', value: 10, memo: '城の最大 HP: 1回に増える最大 HP（ポイント）の幅の最大' }),
+  // 毎ターン 剣の兵
+  Object.freeze({ flag: 1, id: 'auto_sword_gauge', upgrade_id: 'autoSword', value_name: 'gauge', value: 'attack', memo: '毎ターン 剣の兵: 足すゲージ（attack＝攻撃）' }),
+  Object.freeze({ flag: 1, id: 'auto_sword_amount', upgrade_id: 'autoSword', value_name: 'amount', value: 1, memo: '毎ターン 剣の兵: 毎ターン足すゲージの量（ポイント）' }),
+  // 毎ターン 盾の兵
+  Object.freeze({ flag: 1, id: 'auto_shield_gauge', upgrade_id: 'autoShield', value_name: 'gauge', value: 'defense', memo: '毎ターン 盾の兵: 足すゲージ（defense＝防御）' }),
+  Object.freeze({ flag: 1, id: 'auto_shield_amount', upgrade_id: 'autoShield', value_name: 'amount', value: 1, memo: '毎ターン 盾の兵: 毎ターン足すゲージの量（ポイント）' }),
+  // 毎ターン ハンマーの兵
+  Object.freeze({ flag: 1, id: 'auto_hammer_gauge', upgrade_id: 'autoHammer', value_name: 'gauge', value: 'heal', memo: '毎ターン ハンマーの兵: 足すゲージ（heal＝修理）' }),
+  Object.freeze({ flag: 1, id: 'auto_hammer_amount', upgrade_id: 'autoHammer', value_name: 'amount', value: 1, memo: '毎ターン ハンマーの兵: 毎ターン足すゲージの量（ポイント）' }),
+  // 剣の精鋭の確率
+  Object.freeze({ flag: 1, id: 'elite_sword_gauge', upgrade_id: 'eliteSword', value_name: 'gauge', value: 'attack', memo: '剣の精鋭の確率: 精鋭になる兵のゲージ（attack＝攻撃）' }),
+  Object.freeze({ flag: 1, id: 'elite_sword_range_min', upgrade_id: 'eliteSword', value_name: 'range_min', value: 5, memo: '剣の精鋭の確率: 1回に上がる確率（百分率）の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'elite_sword_range_max', upgrade_id: 'eliteSword', value_name: 'range_max', value: 10, memo: '剣の精鋭の確率: 1回に上がる確率（百分率）の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'elite_sword_max_percent', upgrade_id: 'eliteSword', value_name: 'max_percent', value: 50, memo: '剣の精鋭の確率: 確率の合計の上限（百分率）' }),
+  // 剣の精鋭の能力
+  Object.freeze({ flag: 1, id: 'elite_sword_power_gauge', upgrade_id: 'eliteSwordPower', value_name: 'gauge', value: 'attack', memo: '剣の精鋭の能力: 能力が増える精鋭のゲージ（attack＝攻撃）' }),
+  Object.freeze({ flag: 1, id: 'elite_sword_power_amount', upgrade_id: 'eliteSwordPower', value_name: 'amount', value: 1, memo: '剣の精鋭の能力: 精鋭1体のポイントに足す量（ポイント）' }),
+  Object.freeze({ flag: 1, id: 'elite_sword_power_requires', upgrade_id: 'eliteSwordPower', value_name: 'requires', value: 'eliteSword', memo: '剣の精鋭の能力: これを1回以上取った後だけ出る強化（強化の表の id。剣の精鋭の確率）' }),
+  // 盾の精鋭の確率
+  Object.freeze({ flag: 1, id: 'elite_shield_gauge', upgrade_id: 'eliteShield', value_name: 'gauge', value: 'defense', memo: '盾の精鋭の確率: 精鋭になる兵のゲージ（defense＝防御）' }),
+  Object.freeze({ flag: 1, id: 'elite_shield_range_min', upgrade_id: 'eliteShield', value_name: 'range_min', value: 5, memo: '盾の精鋭の確率: 1回に上がる確率（百分率）の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'elite_shield_range_max', upgrade_id: 'eliteShield', value_name: 'range_max', value: 10, memo: '盾の精鋭の確率: 1回に上がる確率（百分率）の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'elite_shield_max_percent', upgrade_id: 'eliteShield', value_name: 'max_percent', value: 50, memo: '盾の精鋭の確率: 確率の合計の上限（百分率）' }),
+  // 盾の精鋭の能力
+  Object.freeze({ flag: 1, id: 'elite_shield_power_gauge', upgrade_id: 'eliteShieldPower', value_name: 'gauge', value: 'defense', memo: '盾の精鋭の能力: 能力が増える精鋭のゲージ（defense＝防御）' }),
+  Object.freeze({ flag: 1, id: 'elite_shield_power_amount', upgrade_id: 'eliteShieldPower', value_name: 'amount', value: 1, memo: '盾の精鋭の能力: 精鋭1体のポイントに足す量（ポイント）' }),
+  Object.freeze({ flag: 1, id: 'elite_shield_power_requires', upgrade_id: 'eliteShieldPower', value_name: 'requires', value: 'eliteShield', memo: '盾の精鋭の能力: これを1回以上取った後だけ出る強化（強化の表の id。盾の精鋭の確率）' }),
+  // ハンマーの精鋭の確率
+  Object.freeze({ flag: 1, id: 'elite_hammer_gauge', upgrade_id: 'eliteHammer', value_name: 'gauge', value: 'heal', memo: 'ハンマーの精鋭の確率: 精鋭になる兵のゲージ（heal＝修理）' }),
+  Object.freeze({ flag: 1, id: 'elite_hammer_range_min', upgrade_id: 'eliteHammer', value_name: 'range_min', value: 5, memo: 'ハンマーの精鋭の確率: 1回に上がる確率（百分率）の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'elite_hammer_range_max', upgrade_id: 'eliteHammer', value_name: 'range_max', value: 10, memo: 'ハンマーの精鋭の確率: 1回に上がる確率（百分率）の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'elite_hammer_max_percent', upgrade_id: 'eliteHammer', value_name: 'max_percent', value: 50, memo: 'ハンマーの精鋭の確率: 確率の合計の上限（百分率）' }),
+  // ハンマーの精鋭の能力
+  Object.freeze({ flag: 1, id: 'elite_hammer_power_gauge', upgrade_id: 'eliteHammerPower', value_name: 'gauge', value: 'heal', memo: 'ハンマーの精鋭の能力: 能力が増える精鋭のゲージ（heal＝修理）' }),
+  Object.freeze({ flag: 1, id: 'elite_hammer_power_amount', upgrade_id: 'eliteHammerPower', value_name: 'amount', value: 1, memo: 'ハンマーの精鋭の能力: 精鋭1体のポイントに足す量（ポイント）' }),
+  Object.freeze({ flag: 1, id: 'elite_hammer_power_requires', upgrade_id: 'eliteHammerPower', value_name: 'requires', value: 'eliteHammer', memo: 'ハンマーの精鋭の能力: これを1回以上取った後だけ出る強化（強化の表の id。ハンマーの精鋭の確率）' }),
+  // 剣の札
+  Object.freeze({ flag: 1, id: 'sword_cards_suit', upgrade_id: 'swordCards', value_name: 'suit', value: 'sword', memo: '剣の札: 対象のスート（スートの識別子）' }),
+  Object.freeze({ flag: 1, id: 'sword_cards_amount', upgrade_id: 'swordCards', value_name: 'amount', value: 1, memo: '剣の札: 札すべての +◯ が増える量（ポイント）' }),
+  // 盾の札
+  Object.freeze({ flag: 1, id: 'shield_cards_suit', upgrade_id: 'shieldCards', value_name: 'suit', value: 'shield', memo: '盾の札: 対象のスート（スートの識別子）' }),
+  Object.freeze({ flag: 1, id: 'shield_cards_amount', upgrade_id: 'shieldCards', value_name: 'amount', value: 1, memo: '盾の札: 札すべての +◯ が増える量（ポイント）' }),
+  // ハンマーの札
+  Object.freeze({ flag: 1, id: 'hammer_cards_suit', upgrade_id: 'hammerCards', value_name: 'suit', value: 'potion', memo: 'ハンマーの札: 対象のスート（スートの識別子）' }),
+  Object.freeze({ flag: 1, id: 'hammer_cards_amount', upgrade_id: 'hammerCards', value_name: 'amount', value: 1, memo: 'ハンマーの札: 札すべての +◯ が増える量（ポイント）' }),
+  // 金貨の札
+  Object.freeze({ flag: 1, id: 'gold_cards_suit', upgrade_id: 'goldCards', value_name: 'suit', value: 'muscle', memo: '金貨の札: 対象のスート（スートの識別子）' }),
+  Object.freeze({ flag: 1, id: 'gold_cards_amount', upgrade_id: 'goldCards', value_name: 'amount', value: 1, memo: '金貨の札: 札すべての +◯ が増える量（ポイント）' }),
+  // 数字 1 の札
+  Object.freeze({ flag: 1, id: 'rank1_cards_rank', upgrade_id: 'rank1Cards', value_name: 'rank', value: 1, memo: '数字 1 の札: 対象の数字' }),
+  Object.freeze({ flag: 1, id: 'rank1_cards_amount', upgrade_id: 'rank1Cards', value_name: 'amount', value: 1, memo: '数字 1 の札: 札すべての +◯ が増える量（ポイント）' }),
+  // 数字 2 の札
+  Object.freeze({ flag: 1, id: 'rank2_cards_rank', upgrade_id: 'rank2Cards', value_name: 'rank', value: 2, memo: '数字 2 の札: 対象の数字' }),
+  Object.freeze({ flag: 1, id: 'rank2_cards_amount', upgrade_id: 'rank2Cards', value_name: 'amount', value: 1, memo: '数字 2 の札: 札すべての +◯ が増える量（ポイント）' }),
+  // 数字 3 の札
+  Object.freeze({ flag: 1, id: 'rank3_cards_rank', upgrade_id: 'rank3Cards', value_name: 'rank', value: 3, memo: '数字 3 の札: 対象の数字' }),
+  Object.freeze({ flag: 1, id: 'rank3_cards_amount', upgrade_id: 'rank3Cards', value_name: 'amount', value: 1, memo: '数字 3 の札: 札すべての +◯ が増える量（ポイント）' }),
+  // 数字 4 の札
+  Object.freeze({ flag: 1, id: 'rank4_cards_rank', upgrade_id: 'rank4Cards', value_name: 'rank', value: 4, memo: '数字 4 の札: 対象の数字' }),
+  Object.freeze({ flag: 1, id: 'rank4_cards_amount', upgrade_id: 'rank4Cards', value_name: 'amount', value: 1, memo: '数字 4 の札: 札すべての +◯ が増える量（ポイント）' }),
+  // 数字 5 の札
+  Object.freeze({ flag: 1, id: 'rank5_cards_rank', upgrade_id: 'rank5Cards', value_name: 'rank', value: 5, memo: '数字 5 の札: 対象の数字' }),
+  Object.freeze({ flag: 1, id: 'rank5_cards_amount', upgrade_id: 'rank5Cards', value_name: 'amount', value: 1, memo: '数字 5 の札: 札すべての +◯ が増える量（ポイント）' }),
+  // 数字 6 の札
+  Object.freeze({ flag: 1, id: 'rank6_cards_rank', upgrade_id: 'rank6Cards', value_name: 'rank', value: 6, memo: '数字 6 の札: 対象の数字' }),
+  Object.freeze({ flag: 1, id: 'rank6_cards_amount', upgrade_id: 'rank6Cards', value_name: 'amount', value: 1, memo: '数字 6 の札: 札すべての +◯ が増える量（ポイント）' }),
+  // 数字 7 の札
+  Object.freeze({ flag: 1, id: 'rank7_cards_rank', upgrade_id: 'rank7Cards', value_name: 'rank', value: 7, memo: '数字 7 の札: 対象の数字' }),
+  Object.freeze({ flag: 1, id: 'rank7_cards_amount', upgrade_id: 'rank7Cards', value_name: 'amount', value: 1, memo: '数字 7 の札: 札すべての +◯ が増える量（ポイント）' }),
+  // 4スートそろい
+  Object.freeze({ flag: 1, id: 'all_suits_amount', upgrade_id: 'allSuits', value_name: 'amount', value: 1, memo: '4スートそろい: 足し分が増える量（ポイント）' }),
+  Object.freeze({ flag: 1, id: 'all_suits_max_count', upgrade_id: 'allSuits', value_name: 'max_count', value: 3, memo: '4スートそろい: 取れる回数の上限（回）' }),
+  // コンボ
+  Object.freeze({ flag: 1, id: 'combo_amount', upgrade_id: 'combo', value_name: 'amount', value: 1, memo: 'コンボ: 束の補正の1枚ごとの量が伸びる量（ポイント）' }),
+  Object.freeze({ flag: 1, id: 'combo_max_count', upgrade_id: 'combo', value_name: 'max_count', value: 3, memo: 'コンボ: 取れる回数の上限（回）' }),
+  Object.freeze({ flag: 1, id: 'combo_preview_cards', upgrade_id: 'combo', value_name: 'preview_cards', value: 5, memo: 'コンボ: 選択肢の説明が前後を出す束の枚数（枚）' }),
+  // アクションポイント
+  Object.freeze({ flag: 1, id: 'action_chance_range_min', upgrade_id: 'actionChance', value_name: 'range_min', value: 5, memo: 'アクションポイント: 1回に上がる発動率（百分率）の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'action_chance_range_max', upgrade_id: 'actionChance', value_name: 'range_max', value: 10, memo: 'アクションポイント: 1回に上がる発動率（百分率）の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'action_chance_max_percent', upgrade_id: 'actionChance', value_name: 'max_percent', value: 50, memo: 'アクションポイント: 発動率の合計の上限（百分率）' }),
+  Object.freeze({ flag: 1, id: 'action_chance_actions', upgrade_id: 'actionChance', value_name: 'actions', value: 1, memo: 'アクションポイント: 発動したときに増える行動の数（回）' }),
+  // 次の戦闘の間の行動
+  Object.freeze({ flag: 1, id: 'battle_action_amount', upgrade_id: 'battleAction', value_name: 'amount', value: 1, memo: '次の戦闘の間の行動: 次の戦闘の間に増える行動の数（回）' }),
+  Object.freeze({ flag: 1, id: 'battle_action_after', upgrade_id: 'battleAction', value_name: 'after', value: 'actionChance', memo: '次の戦闘の間の行動: 上限に着いた後だけ出す強化（強化の表の id。アクションポイント）' }),
+  // 控えの枠
+  Object.freeze({ flag: 1, id: 'hand_slot_amount', upgrade_id: 'handSlot', value_name: 'amount', value: 1, memo: '控えの枠: 増える控えの枠の数（枠）' }),
+  Object.freeze({ flag: 1, id: 'hand_slot_max_count', upgrade_id: 'handSlot', value_name: 'max_count', value: 1, memo: '控えの枠: 取れる回数の上限（回）' }),
+]);
