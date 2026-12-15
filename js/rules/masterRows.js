@@ -45,7 +45,7 @@
  *   （指す側の組み立てで `rowById`・`rowByRef` が確かめる）、値の範囲・意味（組み立てる側の型の確かめ）。
  *
  * 表を足すときの書き足す所
- * - `js/master/` に表のファイルを1つ作り、`js/rules/config.js` の組み立てから `activeRows`・`rowById` で読む。
+ * - `js/master/` に表のファイルを1つ作り、`js/rules/config.js` の組み立てから `activeRows`・`rowById`（ほかの表を指す `id` のときは `rowByRef`）で読む。
  * - `tools/check.mjs` は `js/master/**` の行で済むので書き足さない。
  */
 

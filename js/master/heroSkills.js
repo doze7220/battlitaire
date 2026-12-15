@@ -13,7 +13,7 @@
  * `link_suit`（放つ計算でつなぐスート）の行は、消しても起動で Error にならない（行を消すと、その英雄の札が区切りを切るようになる）。
  * レベルごとの値は、試遊で決め直す値である（今の並びは仮）。行の並びに意味はない（組み立てる並びは `buildHeroes.js` が決める）。
  * この分け方にした理由: 英雄によって持つ値の種類も数もレベルごとの並びの長さも違うので、1行＝1値にすれば、1つの表に並べ切れる。
- * 英雄を外すとき（`flag` を 0 にするとき）は、英雄の表のその英雄の行と、この表のその英雄の行も `flag` を 0 にする。
+ * 英雄を外すとき（`flag` を 0 にするとき。`js/master/heroes.js` の先頭のコメントを参照）は、英雄の表のその英雄の行と、この表のその英雄の行も `flag` を 0 にする。
  */
 
 /**
@@ -24,11 +24,11 @@ export const HERO_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'newbie_unit', hero_id: 'newbie', level: null, value_name: 'unit', value: 'attack', memo: 'ニュービー: 兵のゲージ（attack＝攻撃）' }),
   Object.freeze({ flag: 1, id: 'newbie_power_start', hero_id: 'newbie', level: null, value_name: 'power_start', value: 1, memo: 'ニュービー: 兵の強さの初め（ポイント）' }),
   Object.freeze({ flag: 1, id: 'newbie_power_step', hero_id: 'newbie', level: null, value_name: 'power_step', value: 1, memo: 'ニュービー: 放つたびに兵の強さが伸びる量（ポイント）' }),
-  Object.freeze({ flag: 1, id: 'newbie_power_cap_1', hero_id: 'newbie', level: 1, value_name: 'power_cap', value: 10, memo: 'ニュービー: 兵の強さの上限（ポイント）（Lv 1）' }),
-  Object.freeze({ flag: 1, id: 'newbie_power_cap_2', hero_id: 'newbie', level: 2, value_name: 'power_cap', value: 15, memo: 'ニュービー: 兵の強さの上限（ポイント）（Lv 2）' }),
-  Object.freeze({ flag: 1, id: 'newbie_power_cap_3', hero_id: 'newbie', level: 3, value_name: 'power_cap', value: 20, memo: 'ニュービー: 兵の強さの上限（ポイント）（Lv 3）' }),
-  Object.freeze({ flag: 1, id: 'newbie_power_cap_4', hero_id: 'newbie', level: 4, value_name: 'power_cap', value: 25, memo: 'ニュービー: 兵の強さの上限（ポイント）（Lv 4）' }),
-  Object.freeze({ flag: 1, id: 'newbie_power_cap_5', hero_id: 'newbie', level: 5, value_name: 'power_cap', value: 30, memo: 'ニュービー: 兵の強さの上限（ポイント）（Lv 5）' }),
+  Object.freeze({ flag: 1, id: 'newbie_power_cap_1', hero_id: 'newbie', level: 1, value_name: 'power_cap', value: 10, memo: 'ニュービー: 兵の強さの伸びの上限（ポイント。強さは 初めの値 ＋ この値 まで）（Lv 1）' }),
+  Object.freeze({ flag: 1, id: 'newbie_power_cap_2', hero_id: 'newbie', level: 2, value_name: 'power_cap', value: 15, memo: 'ニュービー: 兵の強さの伸びの上限（ポイント。強さは 初めの値 ＋ この値 まで）（Lv 2）' }),
+  Object.freeze({ flag: 1, id: 'newbie_power_cap_3', hero_id: 'newbie', level: 3, value_name: 'power_cap', value: 20, memo: 'ニュービー: 兵の強さの伸びの上限（ポイント。強さは 初めの値 ＋ この値 まで）（Lv 3）' }),
+  Object.freeze({ flag: 1, id: 'newbie_power_cap_4', hero_id: 'newbie', level: 4, value_name: 'power_cap', value: 25, memo: 'ニュービー: 兵の強さの伸びの上限（ポイント。強さは 初めの値 ＋ この値 まで）（Lv 4）' }),
+  Object.freeze({ flag: 1, id: 'newbie_power_cap_5', hero_id: 'newbie', level: 5, value_name: 'power_cap', value: 30, memo: 'ニュービー: 兵の強さの伸びの上限（ポイント。強さは 初めの値 ＋ この値 まで）（Lv 5）' }),
   Object.freeze({ flag: 1, id: 'saint_repair_percent_1', hero_id: 'saint', level: 1, value_name: 'repair_percent', value: 0, memo: '聖女: 防いだ量のうち城の修理に回す割合（百分率）（Lv 1）' }),
   Object.freeze({ flag: 1, id: 'saint_repair_percent_2', hero_id: 'saint', level: 2, value_name: 'repair_percent', value: 25, memo: '聖女: 防いだ量のうち城の修理に回す割合（百分率）（Lv 2）' }),
   Object.freeze({ flag: 1, id: 'saint_repair_percent_3', hero_id: 'saint', level: 3, value_name: 'repair_percent', value: 50, memo: '聖女: 防いだ量のうち城の修理に回す割合（百分率）（Lv 3）' }),
@@ -79,7 +79,7 @@ export const HERO_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'foreman_troop_power_3', hero_id: 'foreman', level: 3, value_name: 'troop_power', value: 9, memo: '親方: 出る修理の兵の強さ（ポイント）（Lv 3）' }),
   Object.freeze({ flag: 1, id: 'foreman_troop_power_4', hero_id: 'foreman', level: 4, value_name: 'troop_power', value: 10, memo: '親方: 出る修理の兵の強さ（ポイント）（Lv 4）' }),
   Object.freeze({ flag: 1, id: 'foreman_troop_power_5', hero_id: 'foreman', level: 5, value_name: 'troop_power', value: 11, memo: '親方: 出る修理の兵の強さ（ポイント）（Lv 5）' }),
-  Object.freeze({ flag: 1, id: 'foreman_link_suit', hero_id: 'foreman', level: null, value_name: 'link_suit', value: 'potion', memo: '親方: 放つ計算で修理の札1枚として数えるスート（potion＝回復薬）' }),
+  Object.freeze({ flag: 1, id: 'foreman_link_suit', hero_id: 'foreman', level: null, value_name: 'link_suit', value: 'potion', memo: '親方: 放つ計算で修理の札1枚として数えるスート（potion＝ハンマー）' }),
   Object.freeze({ flag: 1, id: 'prophet_peek_count_1', hero_id: 'prophet', level: 1, value_name: 'peek_count', value: 1, memo: '予言者: 山札の一番上に足して見える枚数（枚）（Lv 1）' }),
   Object.freeze({ flag: 1, id: 'prophet_peek_count_2', hero_id: 'prophet', level: 2, value_name: 'peek_count', value: 1, memo: '予言者: 山札の一番上に足して見える枚数（枚）（Lv 2）' }),
   Object.freeze({ flag: 1, id: 'prophet_peek_count_3', hero_id: 'prophet', level: 3, value_name: 'peek_count', value: 2, memo: '予言者: 山札の一番上に足して見える枚数（枚）（Lv 3）' }),
@@ -88,7 +88,7 @@ export const HERO_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'martial_artist_unit', hero_id: 'martialArtist', level: null, value_name: 'unit', value: 'attack', memo: '武道家: 兵のゲージ（attack＝攻撃）' }),
   Object.freeze({ flag: 1, id: 'martial_artist_power_start', hero_id: 'martialArtist', level: null, value_name: 'power_start', value: 6, memo: '武道家: 兵の強さ（ポイント。伸びないのでいつも同じ）' }),
   Object.freeze({ flag: 1, id: 'martial_artist_power_step', hero_id: 'martialArtist', level: null, value_name: 'power_step', value: 0, memo: '武道家: 放つたびに兵の強さが伸びる量（ポイント。伸びない）' }),
-  Object.freeze({ flag: 1, id: 'martial_artist_power_cap_1', hero_id: 'martialArtist', level: 1, value_name: 'power_cap', value: 0, memo: '武道家: 兵の強さの上限（ポイント。伸びないので使われない1行だけ）（Lv 1）' }),
+  Object.freeze({ flag: 1, id: 'martial_artist_power_cap_1', hero_id: 'martialArtist', level: 1, value_name: 'power_cap', value: 0, memo: '武道家: 兵の強さの伸びの上限（ポイント。伸びないので 0。どのレベルもこの1行を使う）（Lv 1）' }),
   Object.freeze({ flag: 1, id: 'martial_artist_hand_return_chance_1', hero_id: 'martialArtist', level: 1, value_name: 'hand_return_chance', value: 0.3, memo: '武道家: 放った瞬間に控えへ戻る確率（0〜1）（Lv 1）' }),
   Object.freeze({ flag: 1, id: 'martial_artist_hand_return_chance_2', hero_id: 'martialArtist', level: 2, value_name: 'hand_return_chance', value: 0.4, memo: '武道家: 放った瞬間に控えへ戻る確率（0〜1）（Lv 2）' }),
   Object.freeze({ flag: 1, id: 'martial_artist_hand_return_chance_3', hero_id: 'martialArtist', level: 3, value_name: 'hand_return_chance', value: 0.5, memo: '武道家: 放った瞬間に控えへ戻る確率（0〜1）（Lv 3）' }),

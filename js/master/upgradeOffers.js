@@ -8,7 +8,7 @@
  * `choice_count`＝札の数（英雄の枠を含む。修理の札は含まない。1 以上の整数）、`repair`＝城の修理の札を出すか、`hero_slot`＝英雄の枠を一番上に1枚出すか、`memo`＝説明（コードは読まない）。
  * 行の並びに意味がある: `RULES.upgradeOffers` のキーの順（ステージの表の `offer_kind` が指せる種類の並び）。
  * 枠と枠の重みは枠の重みの表（`js/master/upgradeOfferSlots.js`）に書き、この表には書かない。
- * 3択の表の種類を外すとき（`flag` を 0 にするとき）は、枠の重みの表のその種類の行も `flag` を 0 にし、ステージの表（`js/master/stages.js`）の `offer_kind` でその種類を指す行も直す。
+ * 3択の表の種類を外すとき（`flag` を 0 にするとき）は、枠の重みの表のその種類の行も `flag` を 0 にし、ステージの表（`js/master/stages.js`）の `offer_kind` でその種類を指す行も直す。 DEBUG の操作（`js/rules/debugControls.js` の `openActBuff`）が `'actBuff'` を直接指しているので、`actBuff` を外すときはここも見直す。
  * この分け方にした理由: 枠の数は種類ごとに違い、1つの表の列にすると空のセルが出るので、枠の重みは1行＝3択の表×枠の別の表にした。
  */
 
