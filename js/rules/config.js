@@ -27,7 +27,7 @@
  *   - 最初に出る敵を変えるときは、定数の表（`js/master/constants.js`）の `star_order_first_star_{★}` の行の `value` を変える（敵の基本データの表の `id`。その★の候補にいる敵であること。違えばステージを引いたときに Error）。
  *   - ★の種類（★4 など）を足すときは、`js/rules/config.js` の `starOrders` にその★の1行（項目は `StarOrderSpec` を参照。最初の1体を決めるなら定数の表に `star_order_first_star_{★}` の行も）と、使う排出テーブルの★の抽選の表（`js/master/enemyPoolDraws.js`）にその★の行（項目は `StarDrawSpec` を参照。列の意味は表の先頭）と、そのテーブルの中身の表にその★の敵の行と、`js/view/debugText.js` の `RULE_ITEM_TEXT` に項目名 `riseStar{★}` の1行（DEBUG の上がる量の項目は設定から組み立てる）と、`js/master/constants.js` の定数の表に `score_strong_star_{★}` の1行と、`js/rules/config.js` の `scoreItems.strong.byStar` の組み立てにその★の1つ（表にない★の点は `ScoreItemsSpec` の `strong` を参照）。どの★の敵もいない設定は起動の時点で Error。
  * - ボスを足すとき:
- *   - 敵の基本データの表に `boss` が真・`star` が空の1行と、スキルデータの表のその敵の行（★の抽選・袋には入らない。排出テーブルの中身の表に入れると起動で Error）と、ステージの表（`js/master/stages.js`）のボスの行の `boss_enemy_id` にその識別子。ACT バフの英雄の枠に英雄を出すなら、`BOSS_OFFER_HEROES` にその識別子の行（`heroes` の識別子の並び。意味は `EnemySpec` の `offerHeroes`）。
+ *   - 敵の基本データの表に `boss` が真・`star` が空の1行と、スキルデータの表のその敵の行（★の抽選・袋には入らない。排出テーブルの中身の表に入れると起動で Error）と、ステージの表（`js/master/stages.js`）のボスの行の `boss_enemy_id` にその識別子。ACT バフの英雄の枠に英雄を出すなら、ボスから出る英雄の表（`js/master/bossHeroes.js`）にその識別子の行（1行＝ボス×英雄。意味は `EnemySpec` の `offerHeroes`）。
  *   - 絵・見え方・音はほかの敵と同じ行（スプライト・`ENEMY_LOOKS`・`ENEMY_ATTACK_SE`）。強敵の点は定数の表の `score_strong_boss`（`scoreItems.strong.boss`）。行動の決まりを差し替えるときは、基本データの表の `behavior` の列とスキルデータの表の行だけ（新しい行動の決まりなら上のルール層の行に従う）。
  * - 絵:
  *   - 絵の敵・群れの敵とも、`js/view/spriteView.js` の `SPRITE_IDS` と `SPRITE_TABLE`（ユニットの絵の行は範囲を持たず `sprite` と `unit: true` だけ）と `assets/sprites/` のスプライトが要る（`js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
@@ -129,7 +129,7 @@
 /**
  * 足すときに書き足す所（3択の表の種類）:
  * - 3択の候補の表は `upgradeOffers` の行（`normal`・`actBuff`）で、表の種類で分岐する if は書かない。抽選の入口は `js/rules/upgradeOffer.js` の `drawUpgradeOffer` で、強化は `drawUpgradeChoices` が表だけを替えて同じ手続きで引く。
- * - 英雄の枠を出す表は `heroSlot: true`（枠の抽選・札の並びは `js/rules/upgradeOffer.js` の `drawHeroCard`・`offerCardsOf`。出す英雄は `BOSS_OFFER_HEROES` のボスの行）。`choiceCount` は英雄の枠を含む札の数。どの場面でどの表を出すかは、ステージの表の `offer_kind`（敵を倒した後。`defeatOfferKind` が引く）と DEBUG の操作（`js/rules/debugControls.js`）。
+ * - 英雄の枠を出す表は `heroSlot: true`（枠の抽選・札の並びは `js/rules/upgradeOffer.js` の `drawHeroCard`・`offerCardsOf`。出す英雄はボスから出る英雄の表（`js/master/bossHeroes.js`）のボスの行）。`choiceCount` は英雄の枠を含む札の数。どの場面でどの表を出すかは、ステージの表の `offer_kind`（敵を倒した後。`defeatOfferKind` が引く）と DEBUG の操作（`js/rules/debugControls.js`）。
  * - ACT バフの中身を差し替えるとき: `upgradeOffers.actBuff` の `slots`・`choiceCount`・`repair` を直す。ACT バフだけの強化は、新しい枠を `upgradeOffers.actBuff.slots` にだけ書き（ほかの表に書かなければ通常の3択に出ない）、その枠に `upgrades` の行を足す（行の足し方は「強化の種類」の段）。ACT バフから通常の枠を外すときは `actBuff.slots` からその枠を消す。
  * - 表の種類を足すとき: `upgradeOffers` に1行、`js/view/upgradeText.js` の `UPGRADE_HEADING_TEXTS`（見出しとタイトルの「再開」の下の文字）と `js/view/upgradeChoiceView.js` の `CHOICE_LOOKS`（暗幕・札の縁・見出しの色）に同じ識別子で1行、出す場面をステージの表の `offer_kind` か DEBUG の操作に書く。候補の一式に種類を保存するので、識別子を変える・消すときは `js/rules/suspendData.js` の `SUSPEND_VERSION` を上げる。
  */
@@ -148,7 +148,7 @@
  * 英雄の種類は識別子で引く表に1行ずつ足す（英雄の識別子で分岐する if は書かない）。
  * - `js/rules/config.js` の `heroes` に1行（名前・型 `type`・効き目 `effect`・行き先 `after`・レベルの上限 `maxLevel` と、効き目が使う値（`troop`: `unit`・`power`、`guard`: `repairPercents`、`berserk`: `unit`・`bonusPercents`、`income`: `gauge`・`incomeAmounts`、`archer`: `archerPowers`、`vanguard`: `unit`・`vanguardPowers`、`barrier`: `barrierAmounts`、`mend`: `unit`・`mendAmounts`・`troopPowers`、`peek`: `peekCounts`）と、行き先が使う値（`hand`: `handReturnChances`）。意味は `HeroSpec`）。
  * - 放つ計算でジョーカーを区切りにつなぐときは、行に `linkSuit`（意味は `HeroSpec`）。
- * - ACT バフの英雄の枠に出すときは、`js/rules/config.js` の `BOSS_OFFER_HEROES` のそのボスの識別子の行に、英雄の識別子を書く（ボスは敵の基本データの表の `boss` が真の行）。
+ * - ACT バフの英雄の枠に出すときは、ボスから出る英雄の表（`js/master/bossHeroes.js`）にそのボスの識別子と英雄の識別子の行を足す（ボスは敵の基本データの表の `boss` が真の行）。
  * - 型が新しいときは `js/rules/heroes.js` の `HERO_TYPES` に1行（その型が引く効き目の口の名前と、効く間ジョーカーがある場所 `resides`）と、使う効き目の行（`HERO_EFFECTS`）にその口。効き目が新しいときは `HERO_EFFECTS` に1行（放つ型の口は `HeroEffectResult` を返す。兵・守り・付け替え・先制のほかの結果を返すときは `Game.releaseColumn`・攻防・演出の見直しが要る。常駐の型（`HERO_TYPES` の `resides` が `null` でない型）の口 `reside` は `HeroResidence` を返す。金貨・弓兵・結界・城を直す量・見える枚数のほかの結果を返すときは `Game` の常駐の問い合わせ（`heroIncome`・`castleArcher`・`castleBarrier`・`castleMend`・`peekCards`）・攻防・演出の見直しが要る。常駐の型の効き目が口 `release` を持つと、放ったときにその口を引く（`heroes.js` の `releaseHookOf`））。今ある型・効き目の英雄なら `heroes.js` は要らない。
  * - 兵を出さない効き目の玉の飛ぶ先は効き目の結果の `gauge`（`null` は城）。
  * - 行き先は `js/rules/heroAfter.js` の `HERO_AFTERS` のキー（今ある行き先なら書き足さない）。行き先が新しいときは `HERO_AFTERS` に1行と、`heroAfter.js` の `sendReleasedCards`（放った札を捨て札・控えへ送る所）・`js/rules/Game.js` の `releaseColumn`・放つ動き（`js/anim/planningMotion.js` の控えに戻る札の移動）の見直しが要る。
@@ -171,6 +171,7 @@ import { UPGRADE_OFFERS } from '../master/upgradeOffers.js';
 import { UPGRADE_OFFER_SLOTS } from '../master/upgradeOfferSlots.js';
 import { HEROES } from '../master/heroes.js';
 import { HERO_SKILLS } from '../master/heroSkills.js';
+import { BOSS_HEROES } from '../master/bossHeroes.js';
 import { JOKER_RETURNS } from '../master/jokerReturns.js';
 import { rowById, rowByRef } from './masterRows.js';
 import { buildEnemies } from './buildEnemies.js';
@@ -179,6 +180,7 @@ import { buildStages } from './buildStages.js';
 import { buildUpgrades } from './buildUpgrades.js';
 import { buildUpgradeOffers } from './buildUpgradeOffers.js';
 import { buildHeroes } from './buildHeroes.js';
+import { buildBossHeroes } from './buildBossHeroes.js';
 import { buildJoker } from './buildJoker.js';
 
 /**
@@ -329,7 +331,7 @@ import { buildJoker } from './buildJoker.js';
  */
 
 /**
- * 敵の種類の設定。名前・★・ボスの印・最大 HP・1体のポイント・行動の決まりの種類・並びの組の鍵は敵の基本データの表（`js/master/enemies.js`）、そのほかの値は敵のスキルデータの表（`js/master/enemySkills.js`）に書き、`js/rules/buildEnemies.js` が組み立てる（`offerHeroes` だけは `BOSS_OFFER_HEROES`）。
+ * 敵の種類の設定。名前・★・ボスの印・最大 HP・1体のポイント・行動の決まりの種類・並びの組の鍵は敵の基本データの表（`js/master/enemies.js`）、そのほかの値は敵のスキルデータの表（`js/master/enemySkills.js`）に書き、`js/rules/buildEnemies.js` が組み立てる（`offerHeroes` は、ボスから出る英雄の表（`js/master/bossHeroes.js`）から `buildBossHeroes` で組み立てた並びを渡す）。
  * @typedef {Object} EnemySpec
  * @property {string} name 敵の名前（表示用）。
  * @property {number} [star] 敵の★（`starOrders` に書いた★のどれか。ステージの★と同じ★の敵が、その ACT の排出テーブル（`enemyPools`）の候補から選ばれる）。ボスの行（`boss: true`）は書かない。ほかの行は必須。
@@ -546,17 +548,6 @@ function textConstant(id) {
 }
 
 /**
- * ボスの英雄の枠に出る英雄の表（ボスの識別子 → `heroes` の識別子の並び）。敵の値のうちこれだけは、マスターの表に移さずここに書く。意味は `EnemySpec` の `offerHeroes` を参照。
- * `buildEnemies` に渡し、ボスの `offerHeroes` になる。
- * @type {Readonly<Record<string, readonly string[]>>}
- */
-const BOSS_OFFER_HEROES = Object.freeze({
-  emperor: Object.freeze(['newbie', 'saint', 'berserker', 'paladin', 'foreman', 'martialArtist']),
-  blackKnight: Object.freeze(['merchant', 'elf', 'cavalry', 'warder', 'prophet']),
-  demonLord: Object.freeze(['merchant', 'elf', 'cavalry', 'warder', 'prophet']),
-});
-
-/**
  * 英雄の記録の初めの英雄の識別子（定数の表の `start_hero_id`。英雄の表にある英雄であることを確かめてある）。`RULES.startHero.id` になる。
  * @type {string}
  * @throws {Error} 定数の表の `start_hero_id` が引けない・文字でないとき、英雄の表に無い（または `flag` が 0 の）英雄を指すとき（文に表 constants の行 start_hero_id を含む）
@@ -577,6 +568,12 @@ const POOL_STARS = buildPoolStars(ENEMY_POOL_DRAWS);
 const OFFER_TABLES = buildUpgradeOffers(UPGRADE_OFFERS, UPGRADE_OFFER_SLOTS);
 
 /**
+ * ボスから出る英雄の表から組み立てた、ボスの敵の識別子 → 英雄の識別子の並び（ボスの `offerHeroes` の元。意味は `EnemySpec` の `offerHeroes` を参照）。`buildEnemies` の3つ目の引数に渡す。
+ * @type {ReturnType<typeof buildBossHeroes>}
+ */
+const BOSS_OFFER_HERO_IDS = buildBossHeroes(BOSS_HEROES, ENEMIES, HEROES);
+
+/**
  * ACT の表・ステージの表から組み立てた物（`RULES.acts`・`actPools`・`actBackdrops`・`stageSpecs` の元。`buildStages` を1回だけ呼ぶ）。
  * @type {ReturnType<typeof buildStages>}
  */
@@ -586,9 +583,9 @@ const STAGE_TABLES = buildStages(ACTS, STAGES, ENEMIES, POOL_STARS, Object.keys(
  * ゲームのルールの調整値（凍結済み）。
  * 1つずつの値（札と盤面・放つ計算・城・金貨のゲージ・精鋭・激昂・★ごとの最初の1体・点の内訳の数）はマスターの定数の表から `id` で読む（各キーの `numberConstant`・`booleanConstant`・`textConstant` の呼び出しが、どの行かを示す）。
  * 移さない値: `suits`・`gauges`・`suitGauge`・`strikeOrder`・`keptGauges`・`muscleConversion.gauge` は、ゲームの形を決める識別子の並びと対応で、遊びの釣り合いの数ではないのでここに書く。
- * `enemies` は敵の基本データの表（`js/master/enemies.js`）とスキルデータの表（`js/master/enemySkills.js`）から `buildEnemies` で組み立てる。敵の値のうち、ボスの `offerHeroes` だけは `BOSS_OFFER_HEROES` としてここに書く。
+ * `enemies` は敵の基本データの表（`js/master/enemies.js`）とスキルデータの表（`js/master/enemySkills.js`）から `buildEnemies` で組み立てる。ボスの `offerHeroes` は、ボスから出る英雄の表（`js/master/bossHeroes.js`）から `buildBossHeroes` で組み立てて渡す。
  * `acts`・`actPools`・`actBackdrops`・`stageSpecs` は ACT の表（`js/master/acts.js`）とステージの表（`js/master/stages.js`）から `buildStages` で組み立てる（`acts` の `stars` は排出テーブルの★の抽選の表（`js/master/enemyPoolDraws.js`）の `buildPoolStars` の答えから）。`enemyPools` は排出テーブルの中身の表（`js/master/enemyPoolMembers.js`）から組み立てる。
- * 移さない値: `starOrders`（並び方の名前 `order`。最初の1体 `first` だけ表から読む）・`upgradeOffers`・`castleRepairPercent`・`upgrades`・`heroes`・`startHero`・`joker` は、まだマスターの表へ移していない値なので、ここに書く（敵の値のうち移していないのは `offerHeroes` だけ。ACT・ステージの値は全部表へ移した）。
+ * 移さない値: `starOrders`（並び方の名前 `order`。最初の1体 `first` だけ表から読む）・`upgradeOffers`・`castleRepairPercent`・`upgrades`・`heroes`・`startHero`・`joker` は、まだマスターの表へ移していない値なので、ここに書く（敵の値・ACT・ステージの値は全部表へ移した）。
  * DEBUG は、組み立て後の `RULES` の凍結していない写し（`createDebugRules`）を書き換える。マスターの表そのものは書き換えない。
  * @type {Readonly<Rules>}
  */
@@ -615,7 +612,7 @@ export const RULES = Object.freeze({
   allSuitsBonus: numberConstant('all_suits_bonus'),
   castleMaxHp: numberConstant('castle_max_hp'),
   strikeOrder: Object.freeze(['defense']),
-  enemies: buildEnemies(ENEMIES, ENEMY_SKILLS, BOSS_OFFER_HEROES),
+  enemies: buildEnemies(ENEMIES, ENEMY_SKILLS, BOSS_OFFER_HERO_IDS),
   acts: STAGE_TABLES.acts,
   actPools: STAGE_TABLES.actPools,
   actBackdrops: STAGE_TABLES.actBackdrops,
