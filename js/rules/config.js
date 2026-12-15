@@ -165,10 +165,13 @@ import { ENEMY_POOL_DRAWS } from '../master/enemyPoolDraws.js';
 import { ENEMY_POOL_MEMBERS } from '../master/enemyPoolMembers.js';
 import { ACTS } from '../master/acts.js';
 import { STAGES } from '../master/stages.js';
+import { UPGRADES } from '../master/upgrades.js';
+import { UPGRADE_VALUES } from '../master/upgradeValues.js';
 import { rowById } from './masterRows.js';
 import { buildEnemies } from './buildEnemies.js';
 import { buildEnemyPools, buildPoolStars } from './buildEnemyPools.js';
 import { buildStages } from './buildStages.js';
+import { buildUpgrades } from './buildUpgrades.js';
 
 /**
  * 行動の量の幅（予告を決めるたびに、この中から整数を1つ抽選する）。
@@ -654,114 +657,7 @@ export const RULES = Object.freeze({
     }),
     noDamage: Object.freeze({ points: numberConstant('score_no_damage_points') }),
   }),
-  upgrades: Object.freeze({
-    /** 城の枠: 城の最大 HP が増える（range の幅から抽選した量。取ると最大・今の HP とも増える）。 */
-    castleMaxHp: Object.freeze({
-      slot: 'castle',
-      weight: 3,
-      effect: 'castleMaxHp',
-      range: Object.freeze({ min: 5, max: 10 }),
-    }),
-    /** 城の枠の自動兵士（autoSword・autoShield・autoHammer）: 次のターンの頭から毎ターン、gauge（攻撃・防御・修理）のゲージに amount を足す（取った回数ぶん）。 */
-    autoSword: Object.freeze({ slot: 'castle', weight: 2, effect: 'autoTroop', gauge: 'attack', amount: 1 }),
-    autoShield: Object.freeze({ slot: 'castle', weight: 2, effect: 'autoTroop', gauge: 'defense', amount: 1 }),
-    autoHammer: Object.freeze({ slot: 'castle', weight: 2, effect: 'autoTroop', gauge: 'heal', amount: 1 }),
-    /**
-     * 兵士の枠の精鋭の確率（eliteSword・eliteShield・eliteHammer。効き方 eliteChance）: gauge（攻撃・防御・修理）のゲージの兵が放たれたとき、確率で精鋭になる。1回に range の百分率ぶん上がり、合計は maxPercent まで。上限に着くと3択に出ない。
-     * 兵士の枠の精鋭の能力（eliteSwordPower・eliteShieldPower・eliteHammerPower。効き方 elitePower）: 精鋭1体のポイントに amount を足す（上限なし）。requires の確率を1回以上取った後だけ3択に出る。確率 0 のゲージの能力は出ない。
-     */
-    eliteSword: Object.freeze({
-      slot: 'troop',
-      weight: 2,
-      effect: 'eliteChance',
-      gauge: 'attack',
-      range: Object.freeze({ min: 5, max: 10 }),
-      maxPercent: 50,
-    }),
-    eliteSwordPower: Object.freeze({
-      slot: 'troop',
-      weight: 1,
-      effect: 'elitePower',
-      gauge: 'attack',
-      amount: 1,
-      requires: 'eliteSword',
-    }),
-    eliteShield: Object.freeze({
-      slot: 'troop',
-      weight: 2,
-      effect: 'eliteChance',
-      gauge: 'defense',
-      range: Object.freeze({ min: 5, max: 10 }),
-      maxPercent: 50,
-    }),
-    eliteShieldPower: Object.freeze({
-      slot: 'troop',
-      weight: 1,
-      effect: 'elitePower',
-      gauge: 'defense',
-      amount: 1,
-      requires: 'eliteShield',
-    }),
-    eliteHammer: Object.freeze({
-      slot: 'troop',
-      weight: 2,
-      effect: 'eliteChance',
-      gauge: 'heal',
-      range: Object.freeze({ min: 5, max: 10 }),
-      maxPercent: 50,
-    }),
-    eliteHammerPower: Object.freeze({
-      slot: 'troop',
-      weight: 1,
-      effect: 'elitePower',
-      gauge: 'heal',
-      amount: 1,
-      requires: 'eliteHammer',
-    }),
-    /** カードの枠のスートの札（swordCards・shieldCards・hammerCards（スート識別子 potion）・goldCards（muscle）。効き方 cardSuit）: そのスートの札すべての +◯ が amount 増える。 */
-    swordCards: Object.freeze({ slot: 'card', weight: 0.5, effect: 'cardSuit', suit: 'sword', amount: 1 }),
-    shieldCards: Object.freeze({ slot: 'card', weight: 0.5, effect: 'cardSuit', suit: 'shield', amount: 1 }),
-    hammerCards: Object.freeze({ slot: 'card', weight: 0.5, effect: 'cardSuit', suit: 'potion', amount: 1 }),
-    goldCards: Object.freeze({ slot: 'card', weight: 0.5, effect: 'cardSuit', suit: 'muscle', amount: 1 }),
-    /** カードの枠の数字の札（rank1Cards〜rank7Cards。効き方 cardRank）: その数字の札すべての +◯ が amount 増える。 */
-    rank1Cards: Object.freeze({ slot: 'card', weight: 1, effect: 'cardRank', rank: 1, amount: 1 }),
-    rank2Cards: Object.freeze({ slot: 'card', weight: 1, effect: 'cardRank', rank: 2, amount: 1 }),
-    rank3Cards: Object.freeze({ slot: 'card', weight: 1, effect: 'cardRank', rank: 3, amount: 1 }),
-    rank4Cards: Object.freeze({ slot: 'card', weight: 1, effect: 'cardRank', rank: 4, amount: 1 }),
-    rank5Cards: Object.freeze({ slot: 'card', weight: 1, effect: 'cardRank', rank: 5, amount: 1 }),
-    rank6Cards: Object.freeze({ slot: 'card', weight: 1, effect: 'cardRank', rank: 6, amount: 1 }),
-    rank7Cards: Object.freeze({ slot: 'card', weight: 1, effect: 'cardRank', rank: 7, amount: 1 }),
-    /** カードの枠の allSuits: 4スートそろいの足し分が amount 増える（maxCount 回まで）。 */
-    allSuits: Object.freeze({ slot: 'card', weight: 0.5, effect: 'allSuitsBoost', amount: 1, maxCount: 3 }),
-    /** カードの枠の combo: 束の補正の1枚ごとの量と上限が伸びる（maxCount 回まで）。選択肢の説明は previewCards 枚の束の補正の前後を出す。 */
-    combo: Object.freeze({
-      slot: 'card',
-      weight: 1,
-      effect: 'comboBoost',
-      amount: 1,
-      maxCount: 3,
-      previewCards: 5,
-    }),
-    /** 特別の枠の actionChance（アクションポイント）: ターンの始まりに発動率で行動が actions 増える。1回に range の百分率ぶん上がり、合計は maxPercent まで。 */
-    actionChance: Object.freeze({
-      slot: 'special',
-      weight: 2,
-      effect: 'actionChance',
-      range: Object.freeze({ min: 5, max: 10 }),
-      maxPercent: 50,
-      actions: 1,
-    }),
-    /** 特別の枠の battleAction: 次の戦闘の間、行動が amount 増える。after のアクションポイントが上限に着いた後だけ出る。 */
-    battleAction: Object.freeze({
-      slot: 'special',
-      weight: 2,
-      effect: 'battleActions',
-      amount: 1,
-      after: 'actionChance',
-    }),
-    /** 特別の枠の handSlot: 控えの枠が amount 増える（maxCount 回まで）。 */
-    handSlot: Object.freeze({ slot: 'special', weight: 1, effect: 'handSlot', amount: 1, maxCount: 1 }),
-  }),
+  upgrades: buildUpgrades(UPGRADES, UPGRADE_VALUES),
   heroes: Object.freeze({
     newbie: Object.freeze({
       name: 'ニュービー',
