@@ -156,7 +156,10 @@
  */
 
 import { CONSTANTS } from '../master/constants.js';
+import { ENEMIES } from '../master/enemies.js';
+import { ENEMY_SKILLS } from '../master/enemySkills.js';
 import { rowById } from './masterRows.js';
+import { buildEnemies } from './buildEnemies.js';
 
 /**
  * 行動の量の幅（予告を決めるたびに、この中から整数を1つ抽選する）。
@@ -528,10 +531,22 @@ function textConstant(id) {
 }
 
 /**
+ * ボスの英雄の枠に出る英雄の表（ボスの識別子 → `heroes` の識別子の並び）。敵の値のうちこれだけは、マスターの表に移さずここに書く。意味は `EnemySpec` の `offerHeroes` を参照。
+ * `buildEnemies` に渡し、ボスの `offerHeroes` になる。
+ * @type {Readonly<Record<string, readonly string[]>>}
+ */
+const BOSS_OFFER_HEROES = Object.freeze({
+  emperor: Object.freeze(['newbie', 'saint', 'berserker', 'paladin', 'foreman', 'martialArtist']),
+  blackKnight: Object.freeze(['merchant', 'elf', 'cavalry', 'warder', 'prophet']),
+  demonLord: Object.freeze(['merchant', 'elf', 'cavalry', 'warder', 'prophet']),
+});
+
+/**
  * ゲームのルールの調整値（凍結済み）。
  * 1つずつの値（札と盤面・放つ計算・城・金貨のゲージ・精鋭・激昂・★ごとの最初の1体・点の内訳の数）はマスターの定数の表から `id` で読む（各キーの `numberConstant`・`booleanConstant`・`textConstant` の呼び出しが、どの行かを示す）。
  * 移さない値: `suits`・`gauges`・`suitGauge`・`strikeOrder`・`keptGauges`・`muscleConversion.gauge` は、ゲームの形を決める識別子の並びと対応で、遊びの釣り合いの数ではないのでここに書く。
- * 移さない値: `enemies`・`acts`・`starOrders`（並び方の名前 `order`。最初の1体 `first` だけ表から読む）・`stageGrowth`・`upgradeOffers`・`castleRepairPercent`・`upgrades`・`heroes`・`startHero`・`joker` は、敵・ACT・強化・英雄などの表と一緒に後の作業でマスターへ移す値なので、それまではここに書く。
+ * `enemies` は敵の基本データの表（`js/master/enemies.js`）とスキルデータの表（`js/master/enemySkills.js`）から `buildEnemies` で組み立てる。敵の値のうち、ボスの `offerHeroes` だけは `BOSS_OFFER_HEROES` としてここに書く。
+ * 移さない値: `acts`・`starOrders`（並び方の名前 `order`。最初の1体 `first` だけ表から読む）・`stageGrowth`・`upgradeOffers`・`castleRepairPercent`・`upgrades`・`heroes`・`startHero`・`joker` は、敵・ACT・強化・英雄などの表と一緒に後の作業でマスターへ移す値なので、それまではここに書く。
  * DEBUG は、組み立て後の `RULES` の凍結していない写し（`createDebugRules`）を書き換える。マスターの表そのものは書き換えない。
  * @type {Readonly<Rules>}
  */
@@ -558,279 +573,7 @@ export const RULES = Object.freeze({
   allSuitsBonus: numberConstant('all_suits_bonus'),
   castleMaxHp: numberConstant('castle_max_hp'),
   strikeOrder: Object.freeze(['defense']),
-  enemies: Object.freeze({
-    goblins: Object.freeze({
-      name: 'ゴブリンの軍勢',
-      star: 1,
-      maxHp: 30,
-      defense: Object.freeze({ chance: 1, range: Object.freeze({ min: 1, max: 2 }) }),
-      behavior: Object.freeze({
-        type: 'steady',
-        attackRange: Object.freeze({ min: 1, max: 3 }),
-      }),
-    }),
-    ogres: Object.freeze({
-      name: 'オーガの軍勢',
-      star: 1,
-      maxHp: 32,
-      unitPoints: 2,
-      defense: Object.freeze({ chance: 1, range: Object.freeze({ min: 2, max: 2 }) }),
-      behavior: Object.freeze({
-        type: 'steady',
-        attackRange: Object.freeze({ min: 2, max: 4 }),
-      }),
-    }),
-    wolf: Object.freeze({
-      name: '狼の群れ',
-      star: 1,
-      maxHp: 36,
-      behavior: Object.freeze({
-        type: 'buildup',
-        attackRange: Object.freeze({ min: 1, max: 3 }),
-        heavyRange: Object.freeze({ min: 7, max: 9 }),
-        chargeChance: 0.3,
-        chargeTurns: 1,
-      }),
-    }),
-    /** 猪の親子: 行動の決まりは `brood` だが、`motion: 'buildup'` で並びの組を狼の群れと同じにする。 */
-    boar: Object.freeze({
-      name: '猪の親子',
-      star: 1,
-      maxHp: 44,
-      motion: 'buildup',
-      brood: Object.freeze({
-        childPercent: 50,
-        hitOrder: Object.freeze({
-          guard: Object.freeze(['parent', 'child']),
-          default: Object.freeze(['child', 'parent']),
-        }),
-      }),
-      behavior: Object.freeze({
-        type: 'brood',
-        attackRange: Object.freeze({ min: 1, max: 2 }),
-        protectChance: 0.3,
-        protectRange: Object.freeze({ min: 4, max: 8 }),
-        rushRange: Object.freeze({ min: 4, max: 6 }),
-        rageChance: 0.3,
-        bigRushRange: Object.freeze({ min: 13, max: 16 }),
-      }),
-    }),
-    skeletons: Object.freeze({
-      name: '骸骨の軍勢',
-      star: 1,
-      maxHp: 24,
-      behavior: Object.freeze({
-        type: 'either',
-        attackChance: 0.4,
-        attackRange: Object.freeze({ min: 4, max: 6 }),
-        guardRange: Object.freeze({ min: 3, max: 5 }),
-        bigGuardChance: 0.2,
-        bigGuardRange: Object.freeze({ min: 7, max: 9 }),
-      }),
-    }),
-    /** スライム: 行動の決まりは `assault`（毎ターン攻撃だけ）だが、`motion: 'either'` で並びの組を骸骨と同じにする。`split` で子（子スライム）を持つ。 */
-    slime: Object.freeze({
-      name: 'スライム',
-      star: 1,
-      maxHp: 40,
-      motion: 'either',
-      split: Object.freeze({ percent: 30 }),
-      behavior: Object.freeze({
-        type: 'assault',
-        attackRange: Object.freeze({ min: 2, max: 3 }),
-      }),
-    }),
-    giant: Object.freeze({
-      name: '巨人',
-      star: 2,
-      maxHp: 60,
-      defense: Object.freeze({ chance: 0.75, range: Object.freeze({ min: 2, max: 6 }) }),
-      behavior: Object.freeze({
-        type: 'cycle',
-        cycleLength: 4,
-        attackRange: Object.freeze({ min: 18, max: 22 }),
-      }),
-    }),
-    mushroom: Object.freeze({
-      name: '毒キノコ',
-      star: 2,
-      maxHp: 56,
-      defense: Object.freeze({ chance: 0.75, range: Object.freeze({ min: 2, max: 4 }) }),
-      behavior: Object.freeze({
-        type: 'confuse',
-        attackRange: Object.freeze({ min: 3, max: 5 }),
-        heavyChance: 0.5,
-        heavyRange: Object.freeze({ min: 8, max: 10 }),
-        bigGuardRange: Object.freeze({ min: 8, max: 10 }),
-        firstConfuseTurn: Object.freeze({ min: 2, max: 3 }),
-        confuseInterval: Object.freeze({ min: 2, max: 3 }),
-      }),
-    }),
-    /** ネクロマンサー: `raise: true` で、死んだ自軍の兵が次のターンの攻撃に足される亡者になる。行動の決まりは `steady`＋`defense`。 */
-    necromancer: Object.freeze({
-      name: 'ネクロマンサー',
-      star: 2,
-      maxHp: 52,
-      raise: true,
-      defense: Object.freeze({ chance: 1, range: Object.freeze({ min: 1, max: 8 }) }),
-      behavior: Object.freeze({
-        type: 'steady',
-        attackRange: Object.freeze({ min: 3, max: 6 }),
-      }),
-    }),
-    /** ゴーレム: `carryDefense` で攻防の後に残った防御を次のターンへ持ち越す。`defense` は持たない（理由は先頭の「足すときに書き足す所（敵の種類）」の「ターンをまたいで防御を溜める敵」の段を参照）。 */
-    golem: Object.freeze({
-      name: 'ゴーレム',
-      star: 2,
-      maxHp: 48,
-      carryDefense: true,
-      behavior: Object.freeze({
-        type: 'hoard',
-        attackRange: Object.freeze({ min: 3, max: 5 }),
-        fortifyRange: Object.freeze({ min: 4, max: 6 }),
-        firstFortifyTurn: Object.freeze({ min: 1, max: 2 }),
-        fortifyInterval: Object.freeze({ min: 2, max: 3 }),
-        fortifyCount: Object.freeze({ min: 2, max: 3 }),
-      }),
-    }),
-    /** 帝国軍: `siege` で攻城兵器を持つ。行動の決まりは `steady`＋`defense`。 */
-    imperials: Object.freeze({
-      name: '帝国軍',
-      star: 2,
-      maxHp: 56,
-      defense: Object.freeze({ chance: 1, range: Object.freeze({ min: 2, max: 4 }) }),
-      behavior: Object.freeze({
-        type: 'steady',
-        attackRange: Object.freeze({ min: 3, max: 5 }),
-      }),
-      siege: Object.freeze({
-        hp: 15,
-        power: 20,
-        firstTurn: Object.freeze({ min: 2, max: 3 }),
-        interval: Object.freeze({ min: 2, max: 4 }),
-        fuse: Object.freeze({ min: 2, max: 3 }),
-      }),
-    }),
-    salamander: Object.freeze({
-      name: 'サラマンダー',
-      star: 2,
-      maxHp: 60,
-      defense: Object.freeze({ chance: 0.75, range: Object.freeze({ min: 2, max: 5 }) }),
-      behavior: Object.freeze({
-        type: 'inhale',
-        claw: Object.freeze({ range: Object.freeze({ min: 3, max: 5 }) }),
-        breath: Object.freeze({
-          range: Object.freeze({ min: 8, max: 10 }),
-          burn: Object.freeze({ min: 3, max: 5 }),
-        }),
-        inhaleChance: 0.3,
-      }),
-    }),
-    /** グリフォン: 行動の決まり `soar`（飛び立つ → 強襲 → 隙）。強襲は `swoop.strikeOrder` の並びで自軍の修理 → 剣 → 城 の順に当たる。ふつうのターンの防御は `defense`。 */
-    griffon: Object.freeze({
-      name: 'グリフォン',
-      star: 3,
-      maxHp: 84,
-      defense: Object.freeze({ chance: 0.75, range: Object.freeze({ min: 2, max: 5 }) }),
-      behavior: Object.freeze({
-        type: 'soar',
-        attackRange: Object.freeze({ min: 5, max: 7 }),
-        swoop: Object.freeze({
-          range: Object.freeze({ min: 16, max: 18 }),
-          strikeOrder: Object.freeze(['heal', 'attack']),
-        }),
-        firstTakeoffTurn: Object.freeze({ min: 2, max: 3 }),
-        takeoffInterval: Object.freeze({ min: 2, max: 4 }),
-      }),
-    }),
-    /** バジリスク: 行動の決まり `glare`（ふつう → 目が光る → 石化の視線）。石化の視線の攻防の頭に陣地の兵が石像になる（`petrify`）。ふつうのターンの防御は `defense`。 */
-    basilisk: Object.freeze({
-      name: 'バジリスク',
-      star: 3,
-      maxHp: 84,
-      defense: Object.freeze({ chance: 0.75, range: Object.freeze({ min: 2, max: 5 }) }),
-      behavior: Object.freeze({
-        type: 'glare',
-        attackRange: Object.freeze({ min: 5, max: 7 }),
-        firstGlintTurn: Object.freeze({ min: 2, max: 3 }),
-        glintInterval: Object.freeze({ min: 2, max: 3 }),
-      }),
-      petrify: Object.freeze({ stoneTurns: 2, crackGauge: 'defense' }),
-    }),
-    /** ヒュドラ: 行動の決まり `multihead`（噛みつき・構え・一斉攻撃・全回復の準備）。首の数は HP から決まり（`heads`）、首ごとに狙う先が決まっている。ふつうのターンの防御は `defense`、準備の防御は `prepGuardRange`。 */
-    hydra: Object.freeze({
-      name: 'ヒュドラ',
-      star: 3,
-      maxHp: 84,
-      defense: Object.freeze({ chance: 0.75, range: Object.freeze({ min: 2, max: 5 }) }),
-      heads: Object.freeze({ aims: Object.freeze(['defense', 'attack', 'heal', 'castle']) }),
-      behavior: Object.freeze({
-        type: 'multihead',
-        biteRange: Object.freeze({ min: 5, max: 7 }),
-        volleyRange: Object.freeze({ min: 5, max: 7 }),
-        prepGuardRange: Object.freeze({ min: 2, max: 5 }),
-        firstBraceTurn: Object.freeze({ min: 2, max: 3 }),
-        braceInterval: Object.freeze({ min: 2, max: 4 }),
-        regenTurns: 2,
-      }),
-    }),
-    /** セイレーン: 行動の決まり `lure`（ふつう → 歌い出す（いちばん長い束の列に ♫） → 魅了（♫ の列の束が敵につく））。ふつうのターンの防御は `defense`。ふつうのターンにときどき魅了（小）（予告なしに攻防の頭に陣地の兵を奪う）。 */
-    siren: Object.freeze({
-      name: 'セイレーン',
-      star: 3,
-      maxHp: 84,
-      defense: Object.freeze({ chance: 0.75, range: Object.freeze({ min: 2, max: 5 }) }),
-      behavior: Object.freeze({
-        type: 'lure',
-        attackRange: Object.freeze({ min: 5, max: 7 }),
-        firstSingTurn: Object.freeze({ min: 2, max: 3 }),
-        singInterval: Object.freeze({ min: 2, max: 3 }),
-        beguile: Object.freeze({
-          chance: 0.3,
-          count: Object.freeze({ min: 2, max: 3 }),
-          order: Object.freeze(['defense', 'attack', 'heal']),
-        }),
-      }),
-    }),
-    /** ボス: `boss: true` で★を持たず、★の抽選・袋に入らない。ACT の表の `boss` から出る。皇帝は自分では守らず、毎ターン駆けつける軍勢（`legion`）を盾にし、溜まると総攻撃（行動 `muster`）。黒騎士・魔王はハリボテで、行動 `assault`・防御なし（次の Phase で `behavior` を差し替える）。`offerHeroes` は倒した後の ACT バフの英雄の枠に出る英雄の表。 */
-    emperor: Object.freeze({
-      name: '皇帝',
-      boss: true,
-      offerHeroes: Object.freeze(['newbie', 'saint', 'berserker', 'paladin', 'foreman', 'martialArtist']),
-      maxHp: 100,
-      legion: Object.freeze({
-        arriveRange: Object.freeze({ min: 4, max: 6 }),
-        capPercent: 50,
-        linePercent: 25,
-      }),
-      behavior: Object.freeze({
-        type: 'muster',
-        attackRange: Object.freeze({ min: 4, max: 6 }),
-        rallyChance: 0.4,
-        rallyPercent: Object.freeze({ min: 50, max: 100 }),
-      }),
-    }),
-    blackKnight: Object.freeze({
-      name: '黒騎士（ハリボテ）',
-      boss: true,
-      offerHeroes: Object.freeze(['merchant', 'elf', 'cavalry', 'warder', 'prophet']),
-      maxHp: 150,
-      behavior: Object.freeze({
-        type: 'assault',
-        attackRange: Object.freeze({ min: 6, max: 8 }),
-      }),
-    }),
-    demonLord: Object.freeze({
-      name: '魔王（ハリボテ）',
-      boss: true,
-      offerHeroes: Object.freeze(['merchant', 'elf', 'cavalry', 'warder', 'prophet']),
-      maxHp: 200,
-      behavior: Object.freeze({
-        type: 'assault',
-        attackRange: Object.freeze({ min: 8, max: 10 }),
-      }),
-    }),
-  }),
+  enemies: buildEnemies(ENEMIES, ENEMY_SKILLS, BOSS_OFFER_HEROES),
   acts: Object.freeze([
     Object.freeze({
       stages: 10,

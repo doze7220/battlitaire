@@ -274,7 +274,7 @@ function collectSkillValues(enemyId, behaviorType, rows) {
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} skillTable 敵のスキルデータの表（`js/master/enemySkills.js` の `ENEMY_SKILLS`）
  * @param {Readonly<Record<string, ReadonlyArray<string>>>} offerHeroes ボスの敵の `id` → ACT バフの英雄の枠に出る英雄の識別子の並び（`config.js` の `BOSS_OFFER_HEROES`）
  * @returns {Readonly<Record<string, Readonly<Record<string, any>>>>} 凍結した `RULES.enemies` の形
- * @throws {Error} 表が決まりに合わないとき（どの文にも敵の `id` を含める。スキルデータの値の誤りは、値の名前・まとまりの名前・行の `id` のどれかも含む）
+ * @throws {Error} 表の形が決まりに合わないとき（`activeRows` の文）、敵の値が決まりに合わないとき（どの文にも敵の `id` を含める。スキルデータの値の誤りは、値の名前・まとまりの名前・行の `id` のどれかも含む）
  */
 export function buildEnemies(enemyTable, skillTable, offerHeroes) {
   const enemyRows = activeRows(enemyTable, 'enemies');
