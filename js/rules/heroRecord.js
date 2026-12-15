@@ -34,7 +34,8 @@
 
 /**
  * 記録の形の版。記録の形を変えたときだけ上げる。英雄を表に足すだけでは上げない（足した英雄は未解放・レベル 1 で読まれる）。
- * `SETTINGS_STORAGE.version`・中断データの `SUSPEND_VERSION` とは別。
+ * 記録の形を変えるときは、保存データの型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `XX` を上げる。この値だけを上げない。
+ * `SETTINGS_STORAGE.version` とは別。
  * @type {number}
  */
 export const HERO_RECORD_VERSION = 1;

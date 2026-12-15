@@ -1,16 +1,17 @@
 /**
- * 責務: 中断データ（ターンの始まり、または3択の段階（候補が決まった後）のゲームの状態）の形（版番号・項目の表）、ゲームからデータへの変換、データの確かめ、データからゲームへの復元。
+ * 責務: 中断データ（ターンの始まり、または3択の段階（候補が決まった後）のゲームの状態）の形（型の番号・項目の表）、ゲームからデータへの変換、データの確かめ、データからゲームへの復元。
  * 純粋な計算だけ（保存先・画面・エンジンには触れない。ルール層）。
  * ブラウザを閉じても「再開」から続けるためのデータ。
  */
 /**
  * 足すときに書き足す所（中断データの項目）:
  * - 状態が増えたときは、`js/rules/suspendData.js` の `FIELDS` に1行（`check` は形だけを見て、設定の数値と比べない。例外は `stageNumber` で、ACT の表（`hasStage`）と比べる）。
- * - 形が変わるので、`js/rules/suspendData.js` の `SUSPEND_VERSION` を上げる。
+ * - 形が変わるので、型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` を上げる。
  * - 既にある項目の中身が増えたときは、`FIELDS.enemy.check` に形の確かめを1つ足す（例 `isStoneShape`・`isIntentHeadsShape`・`isCharmShape`・`isIntentBeguileShape`。確かめはその仕組みのモジュールに書いて import する）。
  */
 
 import { RULES } from './config.js';
+import { SAVE_VERSION } from './saveVersion.js';
 import { Game } from './Game.js';
 import { hasStage, actPlaceOf } from './actPlace.js';
 import { createRng, isRngState } from './rng.js';
@@ -39,38 +40,12 @@ import { isUpgradeOffer, defeatOfferKind, offerHeroIdsOf } from './upgradeOffer.
 import { handSizeOf } from './upgradeBoosts.js';
 
 /**
- * 中断データの版番号（形が変わったら上げる。版番号はここ1か所）。
- * 並びそのものは持たず、`seed`・ステージの番号・今の敵から続く。
- * 4: 強化のカード・特別の枠（この戦闘の間の足し分 `battleActionBonus`・強化から決まる控えの枠の数）を足したとき 3 から上げた。
- * 5: 精鋭の状態 `elites` を足したとき 4 から上げた。
- * 6: スコア（結果の記録の形の変更）と戦闘の記録 `battleRecord` を足したとき 5 から上げた。
- * 7: 敵の親と子の HP `parts` を足したとき 6 から上げた。
- * 8: 敵の子の数 `minions` と予告の `minions` を足したとき 7 から上げた。
- * 9: 予告の疲弊の前の防御 `baseDefense` をなくし、激昂の倍率の前の攻撃の量 `baseAmount` を足したとき 8 から上げた。
- * 10: 予告に列の印 `mark`（毒キノコの混乱）を足したとき 9 から上げた。
- * 11: 敵の持ち越した溜め `defenseStock` と予告の `stock`・`spendStock` を足したとき 10 から上げた。
- * 12: 敵の攻城兵器の状態 `siege`（兵器の HP・最大 HP・威力の元・撃つまでのターン・このターンに出たか、次の兵器までのターン）を足したとき 11 から上げた。
- * 13: 予告に当たる順 `strikeOrder` と空振り `evade` を足したとき 12 から上げた。
- * 14: 敵の石像 `stone`（石像・残りの消える数・解けるまでのターン）と予告の `petrify`（石化の視線）を足したとき 13 から上げた。
- * 15: 予告の首ごとの量 `bites`（`baseAmount`・`amount`）と全回復までの準備の残り `regenIn` を足したとき 14 から上げた。
- * 16: 敵の魅了で敵についた兵 `charm` と予告の `charmed` を足したとき 15 から上げた。
- * 17: 予告の魅了（小）の人数 `beguile` を足したとき 16 から上げた。
- * 18: ACT の区切りを足し、ステージの番号を ACT の表の中の通しの番号に限ったとき（並びも変わった）17 から上げた。
- * 19: 3択の候補の一式に表の種類 `kind`（通常の3択・ACT バフ）を足したとき 18 から上げた。
- * 20: ジョーカーの状態 `joker`・その回の英雄 `hero`・陣地の英雄 `heroTroops` を足し、札にジョーカー（`joker: true`）を足したとき 19 から上げた。
- * 21: 3択の候補の一式に英雄の枠 `heroCard` を足したとき 20 から上げた。
- * 22: 帝国軍・サラマンダーの敵の種類の識別子を改めたとき 21 から上げた（古い識別子の入ったデータは版で読み捨てる）。
- * 23: 敵の軍勢 `legion`（人数・次の総攻撃の人数・このターンに駆けつけた人数）と予告の `rally`・`fromLegion` を足したとき 22 から上げた。
- * @type {number}
- */
-export const SUSPEND_VERSION = 23;
-
-/**
  * 中断データ（ターンの始まり、または3択の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
  * 保存しないもの: `outcome`（いつも null。決着の後は保存しない）・`config`・画面の状態。
  * 再開した3択は入りから始める。激昂の倍率は持たない（予告の `amount`・`baseAmount` は保存した値のまま）。
+ * 並びそのものは持たず、`seed`・ステージの番号・今の敵から続く。
  * @typedef {Object} SuspendData
- * @property {number} version 版番号（`SUSPEND_VERSION`）
+ * @property {string} version 保存したときの型の番号（`SAVE_VERSION`）
  * @property {number[]} rng 乱数の状態（4つの整数）
  * @property {number} seed 敵の並びの種
  * @property {number} stageNumber ACT をまたいだ通しの番号（ACT の表の中）。ACT は保存せず `actPlace()` で求める
@@ -178,7 +153,7 @@ function isIntentShape(value, config) {
 }
 
 /**
- * 項目の表（保存・確かめ・戻しを1行にまとめる。状態が増えたらここへ1行足し、`SUSPEND_VERSION` を上げる）。
+ * 項目の表（保存・確かめ・戻しを1行にまとめる。状態が増えたらここへ1行足し、型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` を上げる）。
  * @type {Readonly<Object<string, Readonly<SuspendField>>>}
  */
 const FIELDS = Object.freeze({
@@ -491,21 +466,21 @@ function hasAllCards(data, config) {
  */
 export function toSuspendData(game) {
   /** @type {Record<string, unknown>} */
-  const data = { version: SUSPEND_VERSION };
+  const data = { version: SAVE_VERSION };
   for (const [name, field] of Object.entries(FIELDS)) data[name] = field.save(game);
   return /** @type {SuspendData} */ (data);
 }
 
 /**
  * 保存されていた値を確かめ、今の設定と合えば中断データとして返す（どんな値でも例外を投げない）。
- * 版番号・各項目の形・`actionsLeft <= actionsMax`・ステージの番号が ACT の表の中か・段階の整合・控えの長さ（強化から決まる枠の数）・全部の札の組が今の設定と合うか・ジョーカーの状態がジョーカーの場所と合うか・陣地の英雄が精鋭の状態に収まり、ターンの始めでは空かを見る。敵の数値などは設定と比べない。
+ * 型の番号（今の `SAVE_VERSION` と違えば読み捨てる。番号の更新の前から開いたままのタブが、後から古い中断データを保存したときの備え）・各項目の形・`actionsLeft <= actionsMax`・ステージの番号が ACT の表の中か・段階の整合・控えの長さ（強化から決まる枠の数）・全部の札の組が今の設定と合うか・ジョーカーの状態がジョーカーの場所と合うか・陣地の英雄が精鋭の状態に収まり、ターンの始めでは空かを見る。敵の数値などは設定と比べない。
  * @param {unknown} raw 保存されていた値（`null`・配列・数・文字列・入れ子の欠けを含む）
  * @param {Readonly<import('./config.js').Rules>} [config] ルールの設定（既定は `RULES`）
  * @returns {SuspendData|null} 合えば `raw` の写し（参照を共有しない）。合わなければ `null`
  */
 export function readSuspendData(raw, config = RULES) {
   try {
-    if (!isPlain(raw) || /** @type {any} */ (raw).version !== SUSPEND_VERSION) return null;
+    if (!isPlain(raw) || /** @type {any} */ (raw).version !== SAVE_VERSION) return null;
     const source = /** @type {Record<string, unknown>} */ (raw);
     for (const [name, field] of Object.entries(FIELDS)) {
       if (!field.check(source[name], config)) return null;
@@ -518,7 +493,7 @@ export function readSuspendData(raw, config = RULES) {
     if (!isJokerConsistent(data)) return null;
     if (!isHeroConsistent(data)) return null;
     /** @type {Record<string, unknown>} */
-    const result = { version: SUSPEND_VERSION };
+    const result = { version: SAVE_VERSION };
     for (const name of Object.keys(FIELDS)) result[name] = /** @type {any} */ (data)[name];
     return /** @type {SuspendData} */ (result);
   } catch {
