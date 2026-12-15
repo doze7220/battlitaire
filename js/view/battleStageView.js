@@ -1,5 +1,5 @@
 /**
- * 責務: 最上段（戦闘）の描画（今の ACT の背景（actBackdrop.js で引く）→ 奥の兵 → 城 → 城の弓兵（castleArcherView.js）→ 城の守りの印（castleGuardView.js）→ 城の結界の印（castleBarrierView.js）→ 敵の絵（enemyView.js）→ 攻城兵器の絵（siegeView.js）→ 敵の後ろで待つ魅了の弾と攻防の終わりに散る弾（charmView.js）→ 絵の手前の子・帯で並ぶ群れの手前の兵 → 手前の兵（troopView.js。段の中で切り抜く）→ 魅了（小）の弾（beguileView.js）→ 怒りマーク（rageMarkView.js）→ 「魅了！」の文字（beguileView.js））。
+ * 責務: 最上段（戦闘）の描画（今のステージの背景（識別子で actBackdrop.js から引く）→ 奥の兵 → 城 → 城の弓兵（castleArcherView.js）→ 城の守りの印（castleGuardView.js）→ 城の結界の印（castleBarrierView.js）→ 敵の絵（enemyView.js）→ 攻城兵器の絵（siegeView.js）→ 敵の後ろで待つ魅了の弾と攻防の終わりに散る弾（charmView.js）→ 絵の手前の子・帯で並ぶ群れの手前の兵 → 手前の兵（troopView.js。段の中で切り抜く）→ 魅了（小）の弾（beguileView.js）→ 怒りマーク（rageMarkView.js）→ 「魅了！」の文字（beguileView.js））。
  * 状態は変えず、ルール層は実行時に import しない。
  */
 
@@ -16,14 +16,14 @@ import { SPRITE_IDS, SIDES, drawSpriteFit, drawUnit } from './spriteView.js';
 import { drawTroopSwarm } from './troopView.js';
 
 /**
- * 今の ACT の背景（クオータービューの空と地面のスプライト）を戦闘の段の区画いっぱいに描く。
+ * 今のステージの背景（クオータービューの空と地面のスプライト）を戦闘の段の区画いっぱいに描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置
- * @param {number} actIndex 今のステージの ACT の表の行の番号（`game.actPlace().actIndex`。背景を選ぶ。数え直さない）
+ * @param {string} backdropId 今のステージの背景の識別子（`game.backdropId()`。背景を選ぶ。表になければ `backdropOf` が Error）
  * @returns {void}
  */
-function drawBackground(ctx, battleLayout, actIndex) {
-  drawSpriteFit(ctx, backdropOf(actIndex).sprite, battleLayout.area);
+function drawBackground(ctx, battleLayout, backdropId) {
+  drawSpriteFit(ctx, backdropOf(backdropId).sprite, battleLayout.area);
 }
 
 /**
@@ -51,15 +51,15 @@ function drawTroopLayer(ctx, battleLayout, troops, layer, enemyTypeId, minionFro
  * 最上段（戦闘）を描く（背景 → 奥の兵 → 城 → 城の弓兵（castleArcher があるときだけ）→ 城の守りの印（castleGuard があるときだけ）→ 城の結界の印（castleBarrier があるときだけ）→ 敵 → 攻城兵器 → 待つ魅了の弾・散る弾（charm があるときだけ）→ 絵の手前の子・帯で並ぶ群れの手前の兵（子の配置か帯で並ぶ群れの配置を持つ敵だけ）→ 手前の兵 → 魅了（小）の弾（beguile があるときだけ）→ 怒りマーク（rageMark があるときだけ）→ 「魅了！」の文字（beguile があるときだけ））。敵の予告は描かない（右上の決まった場所に intentView.js の drawEnemyIntent が描く）。引数は読むだけで書き換えない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置
- * @param {{ enemy: { typeId: string, hp: number, maxHp: number, intent: import('../rules/combatants.js').EnemyIntent|null }, actIndex: number, figure?: { visible: boolean, dy: number, dx: number }|null, pose?: { tilt: number, scaleX: number, scaleY: number }|null, siege?: import('./siegeView.js').SiegeDrawValues|null, idle?: { count: number, scaleX: Float64Array, scaleY: Float64Array, figure: { tilt: number, scaleX: number, scaleY: number } }|null, entrance?: import('../anim/enemyEntrance.js').EnemyEntranceLook|null, troops?: import('../anim/troopSwarm.js').TroopSwarmLook|null, unitPoints?: number, rageMark?: import('./rageMarkView.js').RageMarkLook|null, heads?: ReadonlyArray<import('./headView.js').HeadPose>|null, charm?: { idle: Object<string, {count: number, suit: (string|null)}>|null, idleReady: Object<string, boolean>|null, scatter?: { idle: Object<string, {count: number, suit: (string|null)}>, orbs: ReadonlyArray<{gauge: string, index: number, suit: (string|null), progress: number, alpha: number}> }|null }|null, beguile?: import('../anim/beguileShow.js').BeguileLook|null, castleGuard?: import('../rules/heroes.js').HeroGuard|null, castleArcher?: import('../rules/heroes.js').HeroArcher|null, castleBarrier?: { heroId: string, amount: number }|null, legionArrival?: import('../anim/legionArrival.js').LegionArrivalLook|null }} state 表示する状態（legionArrival: 軍勢を持つ敵の駆けつける兵の見た目（描く人数・ずらす兵の始まりの番号・横のずれ。段取りの間だけ渡し、`drawEnemyFigure` の群れへそのまま渡す）。null か省くと今のまま。castleBarrier: 城の結界の印（英雄の識別子と量。城の守りの印の直後に守りのドームと同じ楕円へ描く。段取りの間は `game.castleBarrier()`、攻防の間は演出の見た目の値）。null か省くと描かない。castleArcher: 城の弓兵（列に常駐する英雄。城の絵の直後・守りの印の前に配置の矩形 `battleLayout.castleArcher` へ描く）。段取りの間だけ渡し、攻防の間は渡さない（名簿の弓兵の兵が描かれる）。null か省くと描かない。castleGuard: 城の守りの印（守りの効き目の英雄の識別子。城の絵の直後に配置のドーム `battleLayout.castleGuard` を描く）。null か省くと描かない。actIndex: 今のステージの ACT の表の行の番号（`game.actPlace().actIndex`。背景を選ぶ。必須で既定値なし。数え直さない）。beguile: 魅了（小）の弾と「魅了！」の見た目（`BattleLook.beguile`）。弾は手前の兵の後に、文字は怒りマークの後に描く。null か省くと描かない。charm: 魅了の見た目（待つ弾の `idle`（`game.charmedTroops()?.idle`）・ゲージごとに描いてよいか `idleReady`（null は全部）・攻防の終わりに散る弾 `scatter`（位置を求める元の `idle` と `CharmScatterOrb` の並び。null か省くと散る弾は描かない））。null か省くと待つ弾も描かない。rageMark: 敵の左上に出す怒りマーク（種類・付ける体・脈打ちの倍率）。null か省くと描かない。unitPoints: 敵の1体のポイント（既定 1。群れの体の数・傷ついた体を決める）。troops: 兵の見た目。null か省くと兵を描かない。entrance: 段取りの間の敵の入りの見た目（見えるか・横のずれ）。攻防中は渡さない。null か省くと常に見えてずれなし。idle: 段取りの間の敵の待機の伸び縮み（EnemyIdleLook）。攻防中は渡さない。null か省くと伸び縮みなし。figure: 攻防の演出中の敵の絵の見た目（倒れる動き・駆け寄りのずれ）。null か省くと段取りの絵。pose: ための姿勢（ChargePoseLook）。null か省くと姿勢なし。siege: 攻城兵器の値（兵器の絵を敵の絵の後に描く）。null か省くと兵器なし。heads: 首の姿勢（`HeadPose` の並び。敵の絵に重ねて首と首ごとの数字を描く。null か省くと首を描かない）
+ * @param {{ enemy: { typeId: string, hp: number, maxHp: number, intent: import('../rules/combatants.js').EnemyIntent|null }, backdropId: string, figure?: { visible: boolean, dy: number, dx: number }|null, pose?: { tilt: number, scaleX: number, scaleY: number }|null, siege?: import('./siegeView.js').SiegeDrawValues|null, idle?: { count: number, scaleX: Float64Array, scaleY: Float64Array, figure: { tilt: number, scaleX: number, scaleY: number } }|null, entrance?: import('../anim/enemyEntrance.js').EnemyEntranceLook|null, troops?: import('../anim/troopSwarm.js').TroopSwarmLook|null, unitPoints?: number, rageMark?: import('./rageMarkView.js').RageMarkLook|null, heads?: ReadonlyArray<import('./headView.js').HeadPose>|null, charm?: { idle: Object<string, {count: number, suit: (string|null)}>|null, idleReady: Object<string, boolean>|null, scatter?: { idle: Object<string, {count: number, suit: (string|null)}>, orbs: ReadonlyArray<{gauge: string, index: number, suit: (string|null), progress: number, alpha: number}> }|null }|null, beguile?: import('../anim/beguileShow.js').BeguileLook|null, castleGuard?: import('../rules/heroes.js').HeroGuard|null, castleArcher?: import('../rules/heroes.js').HeroArcher|null, castleBarrier?: { heroId: string, amount: number }|null, legionArrival?: import('../anim/legionArrival.js').LegionArrivalLook|null }} state 表示する状態（legionArrival: 軍勢を持つ敵の駆けつける兵の見た目（描く人数・ずらす兵の始まりの番号・横のずれ。段取りの間だけ渡し、`drawEnemyFigure` の群れへそのまま渡す）。null か省くと今のまま。castleBarrier: 城の結界の印（英雄の識別子と量。城の守りの印の直後に守りのドームと同じ楕円へ描く。段取りの間は `game.castleBarrier()`、攻防の間は演出の見た目の値）。null か省くと描かない。castleArcher: 城の弓兵（列に常駐する英雄。城の絵の直後・守りの印の前に配置の矩形 `battleLayout.castleArcher` へ描く）。段取りの間だけ渡し、攻防の間は渡さない（名簿の弓兵の兵が描かれる）。null か省くと描かない。castleGuard: 城の守りの印（守りの効き目の英雄の識別子。城の絵の直後に配置のドーム `battleLayout.castleGuard` を描く）。null か省くと描かない。backdropId: 今のステージの背景の識別子（`game.backdropId()`。背景を選ぶ。必須で既定値なし）。beguile: 魅了（小）の弾と「魅了！」の見た目（`BattleLook.beguile`）。弾は手前の兵の後に、文字は怒りマークの後に描く。null か省くと描かない。charm: 魅了の見た目（待つ弾の `idle`（`game.charmedTroops()?.idle`）・ゲージごとに描いてよいか `idleReady`（null は全部）・攻防の終わりに散る弾 `scatter`（位置を求める元の `idle` と `CharmScatterOrb` の並び。null か省くと散る弾は描かない））。null か省くと待つ弾も描かない。rageMark: 敵の左上に出す怒りマーク（種類・付ける体・脈打ちの倍率）。null か省くと描かない。unitPoints: 敵の1体のポイント（既定 1。群れの体の数・傷ついた体を決める）。troops: 兵の見た目。null か省くと兵を描かない。entrance: 段取りの間の敵の入りの見た目（見えるか・横のずれ）。攻防中は渡さない。null か省くと常に見えてずれなし。idle: 段取りの間の敵の待機の伸び縮み（EnemyIdleLook）。攻防中は渡さない。null か省くと伸び縮みなし。figure: 攻防の演出中の敵の絵の見た目（倒れる動き・駆け寄りのずれ）。null か省くと段取りの絵。pose: ための姿勢（ChargePoseLook）。null か省くと姿勢なし。siege: 攻城兵器の値（兵器の絵を敵の絵の後に描く）。null か省くと兵器なし。heads: 首の姿勢（`HeadPose` の並び。敵の絵に重ねて首と首ごとの数字を描く。null か省くと首を描かない）
  * @returns {void}
  */
-export function drawBattleStage(ctx, battleLayout, { enemy, actIndex, figure = null, pose = null, idle = null, entrance = null, troops = null, unitPoints = 1, siege = null, rageMark = null, heads = null, charm = null, beguile = null, castleGuard = null, castleArcher = null, castleBarrier = null, legionArrival = null }) {
+export function drawBattleStage(ctx, battleLayout, { enemy, backdropId, figure = null, pose = null, idle = null, entrance = null, troops = null, unitPoints = 1, siege = null, rageMark = null, heads = null, charm = null, beguile = null, castleGuard = null, castleArcher = null, castleBarrier = null, legionArrival = null }) {
   const hasMinionPlace = Object.prototype.hasOwnProperty.call(battleLayout.minionPlaces, enemy.typeId);
   const minionFront = hasMinionPlace ? battleLayout.minionPlaces[enemy.typeId].front : null;
   const hasHordePlace = Object.prototype.hasOwnProperty.call(battleLayout.hordePlaces, enemy.typeId);
   const hordeFront = hasHordePlace ? battleLayout.hordePlaces[enemy.typeId].front : null;
-  drawBackground(ctx, battleLayout, actIndex);
+  drawBackground(ctx, battleLayout, backdropId);
   if (troops !== null) drawTroopLayer(ctx, battleLayout, troops, 'back', enemy.typeId, minionFront, hordeFront);
   const castleRect = battleLayout.castle;
   drawUnit(ctx, SPRITE_IDS.castle, castleRect.x + castleRect.w / 2, castleRect.y + castleRect.h, SIDES.own);

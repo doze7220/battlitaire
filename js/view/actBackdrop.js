@@ -1,28 +1,25 @@
 /**
- * 責務: 戦闘の段の背景の行（BATTLE_STAGE_LOOKS.backdrops）を ACT の表の行の番号で引き（表より先の ACT は最後の行）、全部の背景に共通の、区画に収める倍率を求める。
- * 状態は変えず、ルール層は import しない（ACT の行の番号は呼ぶ側が game.actPlace() から渡す）。
+ * 責務: 戦闘の段の背景の行（BATTLE_STAGE_LOOKS.backdrops）を背景の識別子で引き、全部の背景に共通の、区画に収める倍率を求める。
+ * 状態は変えず、ルール層は import しない（背景の識別子は呼ぶ側が game.backdropId() から渡す）。
  */
 
 import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 import { spriteFitScale } from './spriteView.js';
 
 /**
- * ACT の表の行の番号から、戦闘の段の背景の行を引く。
- * ACT の区切りはルール層（`actPlace.js`）の答え `actIndex` を受け取るだけで数え直さない。ACT の番号で分岐しない。
- * 表より先の ACT は最後の行（ACT を足して表を書き足し忘れたときも描画は止めない。書き足す所は `js/rules/config.js` の先頭の「足すときに書き足す所（ACT）」）。
- * @param {number} actIndex ACT の表の行の番号（0 から。`game.actPlace().actIndex`）
+ * 背景の識別子から、戦闘の段の背景の行を引く。
+ * 識別子はルール層（`game.backdropId()`）の答えを受け取るだけで、ACT の番号や行の番号では分岐しない。
+ * 表になければ Error にする（黙って別の背景で描かない。ACT の表の `backdrop_id` との食い違いは確かめのスクリプトが起動前に見つける）。
+ * @param {string} backdropId 背景の識別子（`game.backdropId()`）
  * @returns {Readonly<import('../looks/battleStageLooks.js').BackdropLook>} 背景の行
- * @throws {Error} actIndex が 0 以上の整数でないとき、表が空のとき
+ * @throws {Error} 識別子が表（`BATTLE_STAGE_LOOKS.backdrops`）のキーにないとき
  */
-export function backdropOf(actIndex) {
-  if (!Number.isInteger(actIndex) || actIndex < 0) {
-    throw new Error(`backdropOf: actIndex は 0 以上の整数でなければならない: ${actIndex}`);
-  }
+export function backdropOf(backdropId) {
   const rows = BATTLE_STAGE_LOOKS.backdrops;
-  if (rows.length === 0) {
-    throw new Error('backdropOf: backdrops が空');
+  if (typeof backdropId !== 'string' || !Object.hasOwn(rows, backdropId)) {
+    throw new Error(`backdropOf: 背景の識別子が表にありません: ${backdropId}`);
   }
-  return rows[Math.min(actIndex, rows.length - 1)];
+  return rows[backdropId];
 }
 
 /**
@@ -33,7 +30,7 @@ export function backdropOf(actIndex) {
  * @throws {Error} 表が空のとき、背景によって倍率が違う（絵の範囲が違う）とき
  */
 export function backdropFitScale(rect) {
-  const rows = BATTLE_STAGE_LOOKS.backdrops;
+  const rows = Object.values(BATTLE_STAGE_LOOKS.backdrops);
   if (rows.length === 0) {
     throw new Error('backdropFitScale: backdrops が空');
   }

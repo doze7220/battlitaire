@@ -681,6 +681,15 @@ export class Game {
   }
 
   /**
+   * 今のステージの戦闘の段の背景の識別子（ACT の表の `backdrop_id`。乱数は呼ばず、状態も変えない）。
+   * ACT の行の番号は `actPlace()` の答えを使い、数え直さない。画面はこの識別子で見え方の背景の表を引く。
+   * @returns {string} 背景の識別子（`js/looks/battleStageLooks.js` の `backdrops` のキー）
+   */
+  backdropId() {
+    return this.config.actBackdrops[this.actPlace().actIndex];
+  }
+
+  /**
    * 今のステージの ACT の敵の並び（ステージ1からボスまで・ボスまでの数。乱数は呼ばず状態も変えない。毎回新しいオブジェクト）。
    * 始まりの場面はこれを読み、ACT の区切り・並び・ボスまでの数を数え直さない。
    * @returns {import('./actLineup.js').ActLineup} ACT の並び
