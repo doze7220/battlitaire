@@ -1,16 +1,22 @@
 /**
  * 責務: 今のルール層のコードの答えを書き出し、基準（`tools/baseline.json`）と突き合わせる開発用のスクリプト（遊びを変えないリファクタリングの確かめ）。
- * あわせて、基準を使わずに敵・背景の識別子のつながり（マスターの敵の表と見え方・敵情報の表、ACT の表と背景の見え方の表）も確かめる。
+ * あわせて、基準を使わずに敵・背景・強化・英雄の識別子のつながり（マスターの敵の表と見え方・敵情報の表、ACT の表と背景の見え方の表、強化・3択・枠の表と強化の文の表、英雄の表と英雄の見え方・説明の表）も確かめる。
  */
 /**
  * 実行: `node tools/compareBaseline.mjs`（突き合わせ。合えば終了コード 0）・`node tools/compareBaseline.mjs --write`（基準を書き出す。基準があれば書かずに Error で止まる）。ゲームの実行時には読まない（`tools/check.mjs` の検査の対象外）。
  * 突き合わせのときは、基準とは別の確かめ「敵の識別子のつながり」も走らせる（敵の基本データの表 `ENEMIES` の全行の `id` と、`ENEMY_LOOKS`・`ENEMY_GUIDES` のキーが同じ集まりか。基準のファイルには足さない）。もう1つ「背景の識別子のつながり」も走らせる（ACT の表 `ACTS` の全行の `backdrop_id` が `BATTLE_STAGE_LOOKS.backdrops` のキーにあるか。見え方の側の使っていない背景は違いにしない。基準のファイルには足さない）。そのため `js/master/`・`js/looks/`・`js/view/` も読む。基準の違いか識別子の違いのどれかがあれば終了コード 1。
+ * さらに「強化の識別子のつながり」（強化の表 `UPGRADES` の `id` と `UPGRADE_TEXTS`、枠の重みの表 `UPGRADE_OFFER_SLOTS` の `slot`（重なりは1つに数える）と `UPGRADE_SLOT_TEXT`、3択の表 `UPGRADE_OFFERS` の `id` と `UPGRADE_HEADING_TEXTS`。どれも `flag` が 0 の行も含め、同じ集まりか）と「英雄の識別子のつながり」（英雄の表 `HEROES` の `id` と `HERO_LOOKS`・`HERO_GUIDE_TEXTS`）も走らせる（基準のファイルには足さない）。
+ * 英雄の見え方の表 `js/view/heroStyle.js` は `assets/` のスプライトを import するので、`node:module` の `registerHooks` が使える Node（v22.15 以降。確かめた版は v24.15.0）が要る。読み込みの間だけ、`assets/` で始まる名前をプロジェクトの `assets/` の URL に読み替え（ほかの名前は読み替えない）、読み終えたら外す。
  * 基準は作り直さない。形によらない節（stages・upgradeChoices・heroes・scores・ruleItems の値）は `RULES` を直接たどらず、ルール層の引く関数（`enemySpecOf`・`heroSpecOf`・`totalStagesOf` など）を通して出す（`RULES` の形が変わったら、このスクリプトの出し方だけを直し、基準は作り直さない）。`RULES` の形を変えたトップのキーは `RULES_EXCLUDED` に理由とともに足す。
  * `RULES.heroes` だけは `RULES_INNER_ORDER_FREE` に挙げ、英雄1人の中の最上位のキーの順を問わずに比べる（英雄どうしの並び・人数・キーの有無・値は比べる。表からの組み立てでは全員同じ順になるため）。
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { registerHooks } from 'node:module';
+import { dirname, join, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+/** プロジェクトのルート（スクリプトの1つ上）。 */
+const PROJECT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** 基準のファイルの場所（スクリプトの位置から求める）。 */
 const BASELINE_PATH = join(dirname(fileURLToPath(import.meta.url)), 'baseline.json');
@@ -497,6 +503,26 @@ function compareAnswers(baseline, current) {
 }
 
 /**
+ * 2つの識別子の集まりを比べて、違いの文を作る（並びの順は問わない）。
+ * @param {string} name 比べる相手の表の名前（文に入れる）
+ * @param {string} masterName 基準にする表の名前（文に入れる）
+ * @param {Iterable<string>} masterIds 基準にする表の識別子
+ * @param {Iterable<string>} otherIds 相手の表の識別子
+ * @param {string} what 識別子の呼び名（例: 敵の識別子）
+ * @returns {string[]} 違いの文の並び（同じなら空。足りない文・余分な文の順）
+ */
+function idSetProblems(name, masterName, masterIds, otherIds, what) {
+  const master = new Set(masterIds);
+  const ids = new Set(otherIds);
+  const missing = [...master].filter((id) => !ids.has(id));
+  const extra = [...ids].filter((id) => !master.has(id));
+  const problems = [];
+  if (missing.length > 0) problems.push(`${name} に足りない${what}（${masterName} にある）: ${missing.join(', ')}`);
+  if (extra.length > 0) problems.push(`${name} に余分な${what}（${masterName} にない）: ${extra.join(', ')}`);
+  return problems;
+}
+
+/**
  * 敵の識別子のつながりの確かめ: `ENEMIES` の全行の `id`（`flag` が 0 の行も含む。無効の敵も見え方は残すため）と、`ENEMY_LOOKS`・`ENEMY_GUIDES` のキーを、並びの順は問わず同じ集まりか比べる。
  * @returns {Promise<string[]>} 違いの文の並び（同じなら空）
  */
@@ -504,18 +530,10 @@ async function checkEnemyIds() {
   const { ENEMIES } = await import('../js/master/enemies.js');
   const { ENEMY_LOOKS } = await import('../js/looks/enemyLooks.js');
   const { ENEMY_GUIDES } = await import('../js/view/enemyInfoText.js');
-  const master = new Set(ENEMIES.map((row) => row.id));
-  const others = [
-    { name: 'ENEMY_LOOKS', ids: new Set(Object.keys(ENEMY_LOOKS)) },
-    { name: 'ENEMY_GUIDES', ids: new Set(Object.keys(ENEMY_GUIDES)) },
-  ];
+  const masterIds = ENEMIES.map((row) => row.id);
   const problems = [];
-  for (const { name, ids } of others) {
-    const missing = [...master].filter((id) => !ids.has(id));
-    const extra = [...ids].filter((id) => !master.has(id));
-    if (missing.length > 0) problems.push(`${name} に足りない敵の識別子（ENEMIES にある）: ${missing.join(', ')}`);
-    if (extra.length > 0) problems.push(`${name} に余分な敵の識別子（ENEMIES にない）: ${extra.join(', ')}`);
-  }
+  problems.push(...idSetProblems('ENEMY_LOOKS', 'ENEMIES', masterIds, Object.keys(ENEMY_LOOKS), '敵の識別子'));
+  problems.push(...idSetProblems('ENEMY_GUIDES', 'ENEMIES', masterIds, Object.keys(ENEMY_GUIDES), '敵の識別子'));
   return problems;
 }
 
@@ -533,6 +551,52 @@ async function checkBackdropIds() {
     }
   }
   return problems;
+}
+
+/**
+ * 強化の識別子のつながりの確かめ（`flag` が 0 の行も含め、並びの順は問わず同じ集まりか）: `UPGRADES` の `id` と `UPGRADE_TEXTS`、`UPGRADE_OFFER_SLOTS` の `slot`（重なりは1つに数える）と `UPGRADE_SLOT_TEXT`、`UPGRADE_OFFERS` の `id` と `UPGRADE_HEADING_TEXTS`。
+ * @returns {Promise<string[]>} 違いの文の並び（同じなら空）
+ */
+async function checkUpgradeIds() {
+  const { UPGRADES } = await import('../js/master/upgrades.js');
+  const { UPGRADE_OFFER_SLOTS } = await import('../js/master/upgradeOfferSlots.js');
+  const { UPGRADE_OFFERS } = await import('../js/master/upgradeOffers.js');
+  const { UPGRADE_TEXTS, UPGRADE_SLOT_TEXT, UPGRADE_HEADING_TEXTS } = await import('../js/view/upgradeText.js');
+  return [
+    ...idSetProblems('UPGRADE_TEXTS', 'UPGRADES', UPGRADES.map((row) => row.id), Object.keys(UPGRADE_TEXTS), '強化の識別子'),
+    ...idSetProblems('UPGRADE_SLOT_TEXT', 'UPGRADE_OFFER_SLOTS', UPGRADE_OFFER_SLOTS.map((row) => row.slot), Object.keys(UPGRADE_SLOT_TEXT), '枠の識別子'),
+    ...idSetProblems('UPGRADE_HEADING_TEXTS', 'UPGRADE_OFFERS', UPGRADE_OFFERS.map((row) => row.id), Object.keys(UPGRADE_HEADING_TEXTS), '3択の識別子'),
+  ];
+}
+
+/**
+ * 英雄の識別子のつながりの確かめ（`flag` が 0 の行も含め、並びの順は問わず同じ集まりか）: `HEROES` の `id` と `HERO_LOOKS`・`HERO_GUIDE_TEXTS`。
+ * `js/view/heroStyle.js` が import する `assets/` で始まる名前だけを、読み込みの間プロジェクトの `assets/` の URL に読み替える（`node:module` の `registerHooks`。読み終えたら外す）。
+ * @returns {Promise<string[]>} 違いの文の並び（同じなら空）
+ */
+async function checkHeroIds() {
+  const assetsUrl = pathToFileURL(join(PROJECT_ROOT, 'assets') + sep).href;
+  const hook = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      if (specifier.startsWith('assets/')) {
+        return nextResolve(new URL(specifier.slice('assets/'.length), assetsUrl).href, context);
+      }
+      return nextResolve(specifier, context);
+    },
+  });
+  let HERO_LOOKS;
+  try {
+    ({ HERO_LOOKS } = await import('../js/view/heroStyle.js'));
+  } finally {
+    hook.deregister();
+  }
+  const { HEROES } = await import('../js/master/heroes.js');
+  const { HERO_GUIDE_TEXTS } = await import('../js/view/heroText.js');
+  const masterIds = HEROES.map((row) => row.id);
+  return [
+    ...idSetProblems('HERO_LOOKS', 'HEROES', masterIds, Object.keys(HERO_LOOKS), '英雄の識別子'),
+    ...idSetProblems('HERO_GUIDE_TEXTS', 'HEROES', masterIds, Object.keys(HERO_GUIDE_TEXTS), '英雄の識別子'),
+  ];
 }
 
 /**
@@ -566,8 +630,11 @@ async function main() {
   const diffs = compareAnswers(baseline, current);
   const idProblems = await checkEnemyIds();
   const backdropProblems = await checkBackdropIds();
-  if (diffs.length === 0 && idProblems.length === 0 && backdropProblems.length === 0) {
-    console.log(`compareBaseline: OK（節 ${Object.keys(current).length} 件が基準と同じ。敵・背景の識別子のつながりも同じ）`);
+  const upgradeProblems = await checkUpgradeIds();
+  const heroProblems = await checkHeroIds();
+  if (diffs.length === 0 && idProblems.length === 0 && backdropProblems.length === 0
+    && upgradeProblems.length === 0 && heroProblems.length === 0) {
+    console.log(`compareBaseline: OK（節 ${Object.keys(current).length} 件が基準と同じ。敵・背景・強化・英雄の識別子のつながりも同じ）`);
     return;
   }
   if (diffs.length > 0) {
@@ -583,6 +650,14 @@ async function main() {
   if (backdropProblems.length > 0) {
     console.error('compareBaseline: 背景の識別子のつながりが違います');
     for (const p of backdropProblems) console.error(`  ${p}`);
+  }
+  if (upgradeProblems.length > 0) {
+    console.error('compareBaseline: 強化の識別子のつながりが違います');
+    for (const p of upgradeProblems) console.error(`  ${p}`);
+  }
+  if (heroProblems.length > 0) {
+    console.error('compareBaseline: 英雄の識別子のつながりが違います');
+    for (const p of heroProblems) console.error(`  ${p}`);
   }
   process.exit(1);
 }
