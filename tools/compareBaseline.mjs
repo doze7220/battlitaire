@@ -1,6 +1,7 @@
 /**
  * 責務: 今のルール層のコードの答えを書き出し、基準（`tools/baseline.json`）と突き合わせる開発用のスクリプト（遊びを変えないリファクタリングの確かめ）。
  * 実行: `node tools/compareBaseline.mjs`（突き合わせ。合えば終了コード 0）・`node tools/compareBaseline.mjs --write`（基準を書き出す。基準があれば書かずに Error で止まる）。ゲームの実行時には読まない（`tools/check.mjs` の検査の対象外）。
+ * 突き合わせのときは、基準とは別の確かめ「敵の識別子のつながり」も走らせる（敵の基本データの表 `ENEMIES` の全行の `id` と、`ENEMY_LOOKS`・`ENEMY_GUIDES` のキーが同じ集まりか。基準のファイルには足さない）。そのため `js/master/`・`js/looks/`・`js/view/` も読む。基準の違いか識別子の違いのどちらかがあれば終了コード 1。
  * 基準は作り直さない。形によらない節（stages・upgradeChoices・heroes・scores・ruleItems の値）は `RULES` を直接たどらず、ルール層の引く関数（`enemySpecOf`・`heroSpecOf`・`totalStagesOf` など）を通して出す（`RULES` の形が変わったら、このスクリプトの出し方だけを直し、基準は作り直さない）。`RULES` の形を変えたトップのキーは `RULES_EXCLUDED` に理由とともに足す。
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -437,6 +438,29 @@ function compareAnswers(baseline, current) {
 }
 
 /**
+ * 敵の識別子のつながりの確かめ: `ENEMIES` の全行の `id`（`flag` が 0 の行も含む。無効の敵も見え方は残すため）と、`ENEMY_LOOKS`・`ENEMY_GUIDES` のキーを、並びの順は問わず同じ集まりか比べる。
+ * @returns {Promise<string[]>} 違いの文の並び（同じなら空）
+ */
+async function checkEnemyIds() {
+  const { ENEMIES } = await import('../js/master/enemies.js');
+  const { ENEMY_LOOKS } = await import('../js/looks/enemyLooks.js');
+  const { ENEMY_GUIDES } = await import('../js/view/enemyInfoText.js');
+  const master = new Set(ENEMIES.map((row) => row.id));
+  const others = [
+    { name: 'ENEMY_LOOKS', ids: new Set(Object.keys(ENEMY_LOOKS)) },
+    { name: 'ENEMY_GUIDES', ids: new Set(Object.keys(ENEMY_GUIDES)) },
+  ];
+  const problems = [];
+  for (const { name, ids } of others) {
+    const missing = [...master].filter((id) => !ids.has(id));
+    const extra = [...ids].filter((id) => !master.has(id));
+    if (missing.length > 0) problems.push(`${name} に足りない敵の識別子（ENEMIES にある）: ${missing.join(', ')}`);
+    if (extra.length > 0) problems.push(`${name} に余分な敵の識別子（ENEMIES にない）: ${extra.join(', ')}`);
+  }
+  return problems;
+}
+
+/**
  * 入口。`--write` なら基準を書き出し（あれば Error）、なければ突き合わせて終了コードを決める。
  * @returns {Promise<void>}
  */
@@ -465,13 +489,20 @@ async function main() {
   const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
   const current = computeAnswers(mods, inputsFromBaseline(baseline));
   const diffs = compareAnswers(baseline, current);
-  if (diffs.length === 0) {
-    console.log(`compareBaseline: OK（節 ${Object.keys(current).length} 件が基準と同じ）`);
+  const idProblems = await checkEnemyIds();
+  if (diffs.length === 0 && idProblems.length === 0) {
+    console.log(`compareBaseline: OK（節 ${Object.keys(current).length} 件が基準と同じ。敵の識別子のつながりも同じ）`);
     return;
   }
-  console.error(`compareBaseline: 基準と違います（最大 ${MAX_DIFFS} 件）`);
-  for (const d of diffs) {
-    console.error(`  ${d.where}\n    基準: ${d.expected}\n    今  : ${d.actual}`);
+  if (diffs.length > 0) {
+    console.error(`compareBaseline: 基準と違います（最大 ${MAX_DIFFS} 件）`);
+    for (const d of diffs) {
+      console.error(`  ${d.where}\n    基準: ${d.expected}\n    今  : ${d.actual}`);
+    }
+  }
+  if (idProblems.length > 0) {
+    console.error('compareBaseline: 敵の識別子のつながりが違います');
+    for (const p of idProblems) console.error(`  ${p}`);
   }
   process.exit(1);
 }
