@@ -17,7 +17,10 @@
  * @type {ReadonlyArray<Readonly<{flag: 0|1, id: string, backdrop_id: string, memo: string}>>}
  */
 export const ACTS = Object.freeze([
-  Object.freeze({ flag: 1, id: 'act1', backdrop_id: 'day', memo: 'ACT1（皇帝）。背景は昼' }),
-  Object.freeze({ flag: 1, id: 'act2', backdrop_id: 'evening', memo: 'ACT2（黒騎士）。背景は夕方' }),
-  Object.freeze({ flag: 1, id: 'act3', backdrop_id: 'night', memo: 'ACT3（魔王）。背景は夜' }),
+  Object.freeze({ flag: 1, id: 'act1', backdrop_id: 'day', memo: 'ACT1（ゴブリンキング）。背景は昼' }),
+  Object.freeze({ flag: 1, id: 'act2', backdrop_id: 'night', memo: 'ACT2（エルダーリッチ）。背景は夜' }),
+  Object.freeze({ flag: 1, id: 'act3', backdrop_id: 'day', memo: 'ACT3（皇帝）。背景は昼' }),
+  Object.freeze({ flag: 1, id: 'act4', backdrop_id: 'evening', memo: 'ACT4（ドラゴン）。背景は夕方' }),
+  Object.freeze({ flag: 1, id: 'act5', backdrop_id: 'night', memo: 'ACT5（黒騎士）。背景は夜' }),
+  Object.freeze({ flag: 1, id: 'act6', backdrop_id: 'night', memo: 'ACT6（魔王）。背景は夜' }),
 ]);
