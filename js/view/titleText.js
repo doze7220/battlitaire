@@ -20,7 +20,7 @@ export const TITLE_TEXT = Object.freeze({
 
 /**
  * 「再開」ボタンの下に出す、再開する場所の文字（例: `ACT 3 / STAGE 1・TURN 2`）。
- * 3択の段階なら `ACT 1 / STAGE 5・強化を選ぶ`・`ACT 1 / STAGE 10・ACT バフを選ぶ`（ステージは倒したステージ。後ろは表の種類の見出し `UPGRADE_HEADING_TEXTS`）。
+ * 3択の段階なら `ACT 1 / STAGE 3・強化を選ぶ`・`ACT 1 / STAGE 5・ACT バフを選ぶ`（ステージは倒したステージ。後ろは表の種類の見出し `UPGRADE_HEADING_TEXTS`）。
  * @param {number} act ACT の番号（1 から。`actPlaceOf` の値）
  * @param {number} actStage ACT の中のステージの番号（1 から。`actPlaceOf` の値）
  * @param {number} battleTurn 戦闘のターン

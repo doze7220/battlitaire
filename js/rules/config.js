@@ -106,7 +106,7 @@
  * - ステージ数を変える: ステージの表の行を足す・外す（`stage_no` は 1 から抜けなく。`id` は使い回さない）。ボスを変える: ボスの行の `boss_enemy_id`。強さの伸びを変える: 行の `hp_percent`・`attack_bonus`・`defense_bonus`。敵を倒した後の3択の種類を変える: 行の `offer_kind`（3択の表（`js/master/upgradeOffers.js`）の `id`。ない `id` は `buildStages` が Error にする）。
  * - 背景を足す: 絵（`js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」）と、戦闘の段の背景の表 `js/looks/battleStageLooks.js` の `backdrops` の行を足し、ACT の表の `backdrop_id` からその識別子を指す（表にない識別子は `node tools/checkIds.mjs` が見つける）。
  * - DEBUG の上がる量の項目は設定から組み立て、ACT のボタンの行き先は表から求めるので、どちらも書き足さない。
- * - 中断データは表の外のステージの番号を読み捨てる。表の中の番号のまま表（ステージ数・★）を変えると保存した敵と並びが食い違うので、表を変えたら型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` を上げるか確かめる。
+ * - 中断データは表の外のステージの番号を読み捨てるが、表の中の番号のままでは保存した敵と並びが食い違う。表を変えたら型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）を上げる: ACT の数・ステージ数・強さの伸びを変えたら `YY`（前の最高記録と比べられなくなるため。中断データも消える）、★の抽選・顔ぶれだけを変えたら `ZZ`。
  */
 /**
  * 足すときに書き足す所（強化の種類）:
@@ -140,7 +140,7 @@
  * - `js/view/scoreText.js` の `SCORE_ITEM_TEXTS` に1行（`name`・`signed`＝符号を付けるか・`counted`＝結果の画面の行に取った回数を出すか）。
  * - 戦闘の記録にない事実が要るときは、`js/rules/battleRecord.js`（生成・足し・`isBattleRecord`）と `Game` の足す所（`release`・`resolveBattle`）を直す。
  * - 結果の記録の `items`・内訳・結果の画面の行は設定の一覧から組み立てるので書き足さない。
- * - 結果の記録の形（`items` のキー）か戦闘の記録の形が変わるので、型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` は上げる（`isGameStats`・`isBattleRecord` が形を確かめるため）。
+ * - 点の項目を足す・点の決まりを変えるときは、型の番号の `YY` を上げる（前の最高記録と比べられなくなるため。記録の形が変わって前の中断データを読めなくなること（`isGameStats`・`isBattleRecord`）も、`YY` で中断データが消えるので足りる）。
  */
 /**
  * 足すときに書き足す所（英雄の種類）:

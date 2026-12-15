@@ -60,7 +60,7 @@ function showsLost(outcome) {
 }
 
 /**
- * 負けた場所の文字（「ACT 2 / STAGE 7」）。
+ * 負けた場所の文字（「ACT 2 / STAGE 5」）。
  * @param {number} act ACT の番号（1 から）
  * @param {number} actStage ACT の中のステージの番号（1 から）
  * @returns {string} 文字
@@ -79,7 +79,7 @@ export function actStageText(act, actStage) {
  * @property {Array<{ label: string, value: string }>} scoreRows 内訳の行（結果の記録の `items` のキーの順）
  * @property {{ label: string, value: string }} turnsRow 総ターン数の行
  * @property {string[]} defeatedTypeIds 倒した敵の種類の識別子（倒した順）
- * @property {{ typeId: string, text: string, place: string }|null} lost 負けた敵の種類・「名前 LvN」・負けた場所（「ACT 2 / STAGE 7」）。負けた敵の欄を出さない決着（クリア）では null
+ * @property {{ typeId: string, text: string, place: string }|null} lost 負けた敵の種類・「名前 LvN」・負けた場所（「ACT 2 / STAGE 5」）。負けた敵の欄を出さない決着（クリア）では null
  * @property {string[]} upgradeLines 取った強化の行
  * @property {Array<{ label: string, value: string }>} records 記録の行（最大の一撃・一番長いコンボ）
  * @property {Array<{ label: string, value: string, isNew: boolean }>|null} bests ベストの行。デバッグでは null（欄には「デバッグでは記録しません」の1行が出る）

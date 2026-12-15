@@ -97,7 +97,7 @@ export function debugCategoryText(id, index, count) {
  * 先の並びの一覧の1行を文字にする。今のステージの行は先頭に印「▶」を付ける。ほかの行の先頭は全角の空白。
  * ★が null の行（ボス）は★の代わりに「BOSS」。くじ袋の決まりの★の行は末尾に袋の位置を足す。行が null（表の外）なら空の文字。
  * @param {{ stageNumber: number, act: number, actStage: number, star: number|null, name: string, current: boolean, bag: { number: number, slot: number } | null } | null} row 1行の中身
- * @returns {string} 例「▶ ACT2-1（11）　★1　ゴブリンの軍勢」「　 ACT1-10（10）　BOSS　皇帝」「▶ ACT1-5（5）　★2　巨人　袋1の1番目」
+ * @returns {string} 例「▶ ACT2-1（6）　★1　ゴブリンの軍勢」「　 ACT3-6（17）　BOSS　皇帝」「▶ ACT1-4（4）　★2　巨人　袋1の1番目」
  */
 export function lineupRowText(row) {
   if (row === null) {
@@ -284,7 +284,7 @@ export const RULE_TIMING_TEXT = Object.freeze({
  * @param {string} name 項目名の識別子
  * @param {string} timing 効く時期の識別子
  * @param {number|null} [act] ACT の番号（ACT ごとの項目だけ。あれば頭に「ACT{n} 」を付ける。既定 null）
- * @returns {string} 例「最大 HP（すぐ）」「ACT2 ★3 の上がる量（次のステージから）」。表にない名前・時期は識別子そのもの
+ * @returns {string} 例「最大 HP（すぐ）」「ACT3 ★3 の上がる量（次のステージから）」。表にない名前・時期は識別子そのもの
  */
 export function ruleItemText(name, timing, act = null) {
   const prefix = act === null ? '' : `ACT${act} `;
@@ -373,7 +373,7 @@ export function hpText(hp, maxHp) {
 /**
  * ステージの表示を文字にする。
  * @param {{ act: number, actStage: number, stageNumber: number }} place 今の ACT の番号・ACT の中のステージの番号・通しの番号
- * @returns {string} 例「ACT 2 / STAGE 1（通し 11）」
+ * @returns {string} 例「ACT 2 / STAGE 1（通し 6）」
  */
 export function debugStageText({ act, actStage, stageNumber }) {
   return `ACT ${act} / STAGE ${actStage}（通し ${stageNumber}）`;
