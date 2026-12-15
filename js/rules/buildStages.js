@@ -4,9 +4,7 @@
  */
 
 /*
- * 足すときに書き足す所（ACT・ステージ）
- * - ステージを足す: ステージの表（`js/master/stages.js`）に行を足す（`stage_no` は ACT の中で 1 から抜けなく、ボスは最後に1つ）。
- * - ACT を足す: ACT の表（`js/master/acts.js`）に行を足し、その `id` を `act_id` にしたステージの行を足す。
+ * 足すときに書き足す所（ACT・ステージ）: `js/rules/config.js` の先頭の「足すときに書き足す所（ACT）」を参照する。
  *
  * 通しの並び: ACT の表の行の順 → `stage_no`。`stageSpecs` の添字 ＝ 通しの番号 − 1。
  * 確かめない線: 背景の識別子が見え方の表にあるかは確かめない（`tools/` の確かめのスクリプトが見る）。
@@ -124,7 +122,7 @@ function actShapeOf(actRow, stageRows) {
 /**
  * ACT の表とステージの表から、`RULES.acts`・`actPools`・`actBackdrops`・`stageSpecs` を組み立てる。
  * ACT の順は ACT の表の行の順、通しの並びは ACT の順 → `stage_no`。ステージ数・ボスはステージの表の行から決まる。
- * ACT の番号・`id`・ステージの種類の値で分岐する if は書かない。返す物は深く凍結する。
+ * ACT の番号・`id` で分岐する if は書かない。返す物は深く凍結する。
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} actTable ACT の表（`js/master/acts.js` の `ACTS`）
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} stageTable ステージの表（`js/master/stages.js` の `STAGES`）
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} enemyTable 敵の基本データの表（`js/master/enemies.js` の `ENEMIES`）
