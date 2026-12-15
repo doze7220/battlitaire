@@ -15,17 +15,19 @@
 *   `index.html`: ページ（import map（`oz` → `./oz/index.js`・`assets/` → `./assets/`）・canvas・`js/main.js` の読み込み・CSS）。
 *   `oz/`: エンジン（OZ Engine）。資料の入口は `oz/README.md`。`three/` は 3D の層、`tools/` は決まりの検査の共通の部分と標準の決まり。扱いは `PROJECT_CONSTITUTION.md` 3章。
 *   `js/main.js`: 起動とシーンを作る関数。import: `oz`・`js/scenes/`・`js/rules/`・`js/audio/`。
-*   `js/rules/`: ルール層（状態・操作・計算・設定）。import は中だけ。`js/rules/behaviors/` は行動の決まりの種類ごとの実装。
+*   `js/rules/`: ルール層（状態・操作・計算・設定）。import は中だけ（`config.js` は `js/master/` も）。`js/rules/behaviors/` は行動の決まりの種類ごとの実装。
+*   `js/master/`: マスターデータの表（遊びの釣り合いの値。1ファイル＝1つの表）。何も import しない。import してよいのは `js/rules/config.js`（と `tools/`）だけ（表の決まりは `js/rules/masterRows.js` の先頭）。
 *   `js/scenes/`: シーンとその補助（入力・段階の管理・保存・音のきっかけ）。import: `oz`・`js/rules/`・`js/view/`・`js/anim/`・`js/audio/`。
 *   `js/looks/`: 敵・城・自軍の兵の見え方と予告の札の値（表示の設定）。import は中だけ。import してよいのは `js/view/`・`js/anim/`。
 *   `js/view/`: 描き方・画面の配置・当たり判定。import は中と `js/looks/` だけ（例外: 2章の「スプライト」）。`js/rules/`・`js/anim/` は JSDoc の型の参照だけ。
 *   `js/anim/`: 時間で進む見た目の動き。import は中と `js/looks/` だけ（例外: `js/view/campSlots.js`・`bodyPoints.js`・`figureScale.js`）。ほかは JSDoc の型の参照だけ。
 *   `js/audio/`: 音の設定の値（何も import しない）。`js/ui/`: バーチャルパッド（使わない）。import: `oz`。
 *   `assets/`: `sprites/`（スプライトJS）・`sounds/`（効果音）・`bgm/`（BGM）（この2つの mp3 は発注者が用意）・`icon/`・`images/`。
-*   `tools/`: 開発用のスクリプト（実行時に読まない）。`check.mjs` は決まりの検査の入口（import は `oz/tools/` と `node:*` だけ）。`js/` は `oz/tools/` を import しない。
+*   `tools/`: 開発用のスクリプト（実行時に読まない）。`check.mjs` は決まりの検査の入口（import は `oz/tools/` と `node:*` だけ）。`js/` は `oz/tools/` を import しない。`compareBaseline.mjs` は「前と同じ」の確かめ（基準は `baseline.json`。import は `js/rules/` と `node:*`）。
 *   `_doc/`（発注者・設計AI用の資料）・`_log/`（REQ / RES）・`.claude/`（Claude Code の設定）。
 
 ## 2. 責務の持ち主
+*   マスターの表の読み込み（表の形の確かめ・`flag` の飛ばし・`id` で引く）: `js/rules/masterRows.js`。
 *   プレイ用の乱数: `Math.random` は `js/scenes/playRng.js` の `newPlayRng`。
 *   日付: `Engine.today`・`Date` は `js/scenes/dateSeed.js` の `todaySeed`。
 *   URL・デバッグの入口: URL は `js/main.js` の `isDebugQuery`。ほかは `Engine.debug`。
