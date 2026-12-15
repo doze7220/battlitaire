@@ -1,5 +1,7 @@
 /**
  * 責務: 今のルール層のコードの答えを書き出し、基準（`tools/baseline.json`）と突き合わせる開発用のスクリプト（遊びを変えないリファクタリングの確かめ）。
+ */
+/**
  * 実行: `node tools/compareBaseline.mjs`（突き合わせ。合えば終了コード 0）・`node tools/compareBaseline.mjs --write`（基準を書き出す。基準があれば書かずに Error で止まる）。ゲームの実行時には読まない（`tools/check.mjs` の検査の対象外）。
  * 突き合わせのときは、基準とは別の確かめ「敵の識別子のつながり」も走らせる（敵の基本データの表 `ENEMIES` の全行の `id` と、`ENEMY_LOOKS`・`ENEMY_GUIDES` のキーが同じ集まりか。基準のファイルには足さない）。そのため `js/master/`・`js/looks/`・`js/view/` も読む。基準の違いか識別子の違いのどちらかがあれば終了コード 1。
  * 基準は作り直さない。形によらない節（stages・upgradeChoices・heroes・scores・ruleItems の値）は `RULES` を直接たどらず、ルール層の引く関数（`enemySpecOf`・`heroSpecOf`・`totalStagesOf` など）を通して出す（`RULES` の形が変わったら、このスクリプトの出し方だけを直し、基準は作り直さない）。`RULES` の形を変えたトップのキーは `RULES_EXCLUDED` に理由とともに足す。

@@ -22,7 +22,7 @@
  *   - 設定は行動の決まりの `beguile`（確率・人数・奪うゲージの順 `order`。今は `lure` だけが読む）で、スキルデータの表の `beguile_chance`・`beguile_count_min`／`beguile_count_max`・`beguile_order`（1ゲージ1行）の行に書く。攻防・中断データ・演出は書き足さない（`SUSPEND_VERSION` は上げない）。
  *   - `lure` 以外の行動の決まりに付けるときは、その決まりの `planNext` で `rollBeguile`・`beguiledAction` を呼び、`js/rules/debugIntents.js` の `INTENT_TABLE`・`js/rules/debugRuleItems.js` の `BEHAVIOR_ITEMS`（`beguileItems`）にも足す（設定だけ足しても何も起きない）。
  * - ★の種類:
- *   - ★2・★3の敵を足すときは、敵の基本データの表に1行（`star` の列に 2 / 3）と、その★の敵を持つ**どの排出テーブルの中身にも**（`js/master/enemyPoolMembers.js`。1行＝テーブルの中の敵1体）同じ順の所に1行を足す（同じ★の顔ぶれ・順がテーブルの間で違えば起動で Error。足すと袋の大きさ・動きの組が変わるので、同じ日付でも★2・★3の並びが変わる）。
+ *   - 道中の敵を足すときは、敵の基本データの表の `star` の列にその★を書き、その★の敵を持つ**どの排出テーブルの中身にも**（`js/master/enemyPoolMembers.js`。1行＝テーブルの中の敵1体）同じ順の所に1行を足す（同じ★の顔ぶれ・順がテーブルの間で違えば起動で Error。足すと袋の大きさ・動きの組が変わるので、同じ日付でもその★の並びが変わる）。
  *   - 最初に出る敵を変えるときは、定数の表（`js/master/constants.js`）の `star_order_first_star_{★}` の行の `value` を変える（敵の基本データの表の `id`。その★の候補にいる敵であること。違えばステージを引いたときに Error）。
  *   - ★の種類（★4 など）を足すときは、`js/rules/config.js` の `starOrders` にその★の1行（項目は `StarOrderSpec` を参照。最初の1体を決めるなら定数の表に `star_order_first_star_{★}` の行も）と、使う排出テーブルの★の抽選の表（`js/master/enemyPoolDraws.js`）にその★の行（項目は `StarDrawSpec` を参照。列の意味は表の先頭）と、そのテーブルの中身の表にその★の敵の行と、`js/view/debugText.js` の `RULE_ITEM_TEXT` に項目名 `riseStar{★}` の1行（DEBUG の上がる量の項目は設定から組み立てる）と、`js/master/constants.js` の定数の表に `score_strong_star_{★}` の1行と、`js/rules/config.js` の `scoreItems.strong.byStar` の組み立てにその★の1つ（表にない★の点は `ScoreItemsSpec` の `strong` を参照）。どの★の敵もいない設定は起動の時点で Error。
  * - ボスを足すとき:
