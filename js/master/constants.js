@@ -6,7 +6,7 @@
  * 表の決まり（1ファイル＝1つの表・列の並び・`id` の書き方・値の型など）は `js/rules/masterRows.js` の先頭のコメントに従う。
  * 列の意味: `flag`＝0 無効・1 有効、`id`＝行の識別子（`RULES` の置き場所をもとに小文字と `_` で書いた名前。点の内訳は `score_<項目>_<値の名前>`、★ごとの点は `score_strong_star_<★>`。`RULES` の形が変わっても変えない）、
  * `value`＝値（数・真偽・文字。文字はほかの表の `id`＝敵の基本データの表の `id`・英雄の表の `id`）、`memo`＝説明（コードは読まない）。
- * ★ごとの最初の1体（`star_order_first_star_<★>`）をここに置く理由: 同じ★の中の何番目かは ACT をまたいで続くので、最初の1体はゲーム全体で★ごとに1つの値になる。排出テーブルの行に書くと同じ事実が何度も並ぶ。並び方の名前（`motion`・`bag`）は選び方の決まりなので `js/rules/config.js` の `starOrders` に残す。
+ * ★ごとの最初の1体（`star_order_first_star_<★>`）をここに置く理由: 最初の1体は「ゲームで最初のその★の敵」なので、★ごとに1つの値になる。排出テーブルの行に書くと同じ事実が何度も並ぶ。その ACT の顔ぶれにいなければ、その ACT の顔ぶれから選ぶ。並び方の名前（`motion`・`bag`）は選び方の決まりなので `js/rules/config.js` の `starOrders` に残す。
  * この分け方にした理由: ほかの値と組にならない1つずつの値は、1行に1つ置けば列が `value` の1つで済み、スプレッドシートの1シートにそのまま写せるので、1つの表にまとめた。
  * この表の行はどれも `RULES` の組み立て（`js/rules/config.js`）が `id` で引くので、`flag` を 0 にすると起動の時点で Error になる（値を外すときは組み立ての側も直す）。
  */
@@ -27,8 +27,8 @@ export const CONSTANTS = Object.freeze([
   Object.freeze({ flag: 1, id: 'release_bonus_max', value: 6, memo: '束の補正（足す量）の上限。足す量 = min(この値, 1枚ごとの量 × (同じスートの区切りの枚数 − 1))（初めの値。強化で増える分は含まない）。RULES.releaseBonus.max' }),
   Object.freeze({ flag: 1, id: 'all_suits_bonus', value: 1, memo: '4スートそろいの加算量: 放った列にすべてのスートが1枚以上あるとき、それぞれのゲージに足す量（0 で効果なし。初めの値。強化で増える分は含まない）。RULES.allSuitsBonus' }),
   Object.freeze({ flag: 1, id: 'castle_max_hp', value: 50, memo: '城の最大 HP（ゲーム開始時の城の HP でもある。初めの値。強化で増える分は含まない）。RULES.castleMaxHp' }),
-  Object.freeze({ flag: 1, id: 'star_order_first_star_2', value: 'giant', memo: '★2 の敵の並びで、最初に出る敵（敵の基本データの表の id。巨人）。同じ★の中の何番目かは ACT をまたいで続くので、★ごとに1つの値。RULES.starOrders[2].first' }),
-  Object.freeze({ flag: 1, id: 'star_order_first_star_3', value: 'griffon', memo: '★3 の敵の並びで、最初に出る敵（敵の基本データの表の id。グリフォン）。同じ★の中の何番目かは ACT をまたいで続くので、★ごとに1つの値。RULES.starOrders[3].first' }),
+  Object.freeze({ flag: 1, id: 'star_order_first_star_2', value: 'giant', memo: '★2 の敵の並びで、最初に出る敵（敵の基本データの表の id。巨人）。ゲームで最初のその★の敵なので、★ごとに1つの値。その ACT の顔ぶれにいなければ、その ACT の顔ぶれから選ぶ。RULES.starOrders[2].first' }),
+  Object.freeze({ flag: 1, id: 'star_order_first_star_3', value: 'griffon', memo: '★3 の敵の並びで、最初に出る敵（敵の基本データの表の id。グリフォン）。ゲームで最初のその★の敵なので、★ごとに1つの値。その ACT の顔ぶれにいなければ、その ACT の顔ぶれから選ぶ。RULES.starOrders[3].first' }),
   Object.freeze({ flag: 1, id: 'muscle_conversion_per', value: 5, memo: '金貨のゲージの換算: 金貨がこの量ごとに行動回数 +1。RULES.muscleConversion.per' }),
   Object.freeze({ flag: 1, id: 'muscle_conversion_max_bonus', value: 2, memo: '金貨のゲージの換算で増える行動回数の上限（最大 +この値）。RULES.muscleConversion.maxBonus' }),
   Object.freeze({ flag: 1, id: 'rage_from_turn', value: 16, memo: '激昂が始まる戦闘のターン。敵の攻撃の倍率（%）= 100 + 1ターンごとに上がる倍率 × (戦闘のターン − この値 + 1)。RULES.rage.fromTurn' }),
