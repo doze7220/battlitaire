@@ -104,7 +104,7 @@
  * ACT の構成の正本はステージの表（`js/master/stages.js`）で、ACT のステージ数・ボスはその行から `buildStages` が決める（`RULES.acts` の元）。ACT の区切りを求めるのは `js/rules/actPlace.js` だけ（ACT の数・番号で分岐する if は書かない）。
  * - ACT を足す: ACT の表（`js/master/acts.js`）に1行と、ステージの表にその ACT の行（`stage_no` は 1 から抜けなく、最後の行がボス）。道中の★・顔ぶれの排出テーブルが新しいときは、排出テーブルの2枚の表（★の抽選の表 `js/master/enemyPoolDraws.js`・中身の表 `js/master/enemyPoolMembers.js`。項目は `ActStarsSpec` を参照）に同じ `pool_id` の行を足し、ステージの表の `pool_id` から指す。
  * - ステージ数を変える: ステージの表の行を足す・外す（`stage_no` は 1 から抜けなく。`id` は使い回さない）。ボスを変える: ボスの行の `boss_enemy_id`。強さの伸びを変える: 行の `hp_percent`・`attack_bonus`・`defense_bonus`。敵を倒した後の3択の種類を変える: 行の `offer_kind`（3択の表（`js/master/upgradeOffers.js`）の `id`。ない `id` は `buildStages` が Error にする）。
- * - 背景を足す: 絵（`js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」）と、戦闘の段の背景の表 `js/looks/battleStageLooks.js` の `backdrops` の行を足し、ACT の表の `backdrop_id` からその識別子を指す（表にない識別子は `node tools/compareBaseline.mjs` が見つける）。
+ * - 背景を足す: 絵（`js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」）と、戦闘の段の背景の表 `js/looks/battleStageLooks.js` の `backdrops` の行を足し、ACT の表の `backdrop_id` からその識別子を指す（表にない識別子は `node tools/checkIds.mjs` が見つける）。
  * - DEBUG の上がる量の項目は設定から組み立て、ACT のボタンの行き先は表から求めるので、どちらも書き足さない。
  * - 中断データは表の外のステージの番号を読み捨てる。表の中の番号のまま表（ステージ数・★）を変えると保存した敵と並びが食い違うので、表を変えたら型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` を上げるか確かめる。
  */
@@ -117,7 +117,7 @@
  *   - 新しい枠に入れるときは、出したい3択の表の種類（3択の表 `js/master/upgradeOffers.js` の行）の枠の行を枠の重みの表（`js/master/upgradeOfferSlots.js`）に足し（書かない表には出ない）、`js/view/upgradeText.js` の `UPGRADE_SLOT_TEXT` に枠の名前を足す。
  *   - 兵士の枠（`slot: 'troop'`）は枠の重みの表の `normal_troop`・`act_buff_troop`（重みは表を参照）と `UPGRADE_SLOT_TEXT`（「兵士」）にすでにあるので枠の足しは要らない。精鋭の確率・能力の行（効き方 `eliteChance`・`elitePower`）は、同じ兵のゲージ（`attack`・`defense`・`heal`）の確率の行・能力の行を1つずつにする前提（`preview`・`status` が自分の行の取った記録とゲームの合計を読む）で、3つのゲージはすでに使われているので、同じゲージに行を足してはならない。足せるのは新しい兵のゲージ（新しい種類の自軍の兵）を足すときだけで、そのときは強化の表に確率の行と能力の行の2行（強化の値の表の `gauge` は新しいゲージ。能力の行は値の表の `requires` に確率の行の識別子）と、`js/view/upgradeText.js` の `UPGRADE_TEXTS` に2行（`eliteChanceText(名前)`・`elitePowerText(名前)`）に加え、`OWN_KINDS`・`TROOP_LOOKS`・`waitingElites` の形などの手直しと、見直し先（下の「新しい効き方が見た目や攻防に関わるときは」の行）が要る。
  * - 文字:
- *   - `js/view/upgradeText.js` の `UPGRADE_TEXTS` に1行（`name`・`choice(value, preview)`＝選択肢の見出しと説明・`taken(row)`＝「強化」タブの行。引数 `row` は `{ count, amount, value, limit }`（ルール層の `UpgradeRow` と同じ形。`value`・`limit` は効き方の `status` の値）。取っていない行・出さない行は `takenUpgradeLines` が作る）。キーは強化の表の `id` と一致させる（違いは `node tools/compareBaseline.mjs` が見つける）。前後の値は `preview` が返した値（任意の `left`・`cards`・`actions` も）を並べるだけにする。
+ *   - `js/view/upgradeText.js` の `UPGRADE_TEXTS` に1行（`name`・`choice(value, preview)`＝選択肢の見出しと説明・`taken(row)`＝「強化」タブの行。引数 `row` は `{ count, amount, value, limit }`（ルール層の `UpgradeRow` と同じ形。`value`・`limit` は効き方の `status` の値）。取っていない行・出さない行は `takenUpgradeLines` が作る）。キーは強化の表の `id` と一致させる（違いは `node tools/checkIds.mjs` が見つける）。前後の値は `preview` が返した値（任意の `left`・`cards`・`actions` も）を並べるだけにする。
  * - 効き方:
  *   - 効き方が既存の種類（`js/rules/upgradeEffects.js` の `UPGRADE_EFFECTS` にある種類）ならここは要らない。新しい効き方のときは、`js/rules/upgradeEffects.js` の先頭の「足すときに書き足す所（強化の効き方の種類）」に加えて、`js/rules/buildUpgrades.js` の `UPGRADE_EFFECT_NEEDS` に同じキーの1行（新しい値の名前は `UPGRADE_VALUE_DEFS` に1行と `UpgradeSpec` の項目）。
  * - ゲームの状態:

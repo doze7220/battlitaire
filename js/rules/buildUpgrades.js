@@ -9,7 +9,7 @@
  * - 新しい効き方（`js/rules/upgradeEffects.js` の `UPGRADE_EFFECTS` に1行足したとき）: `UPGRADE_EFFECT_NEEDS` に同じキーの1行（その効き方が使う値の名前の並び）。
  * - 行き先を指す値（ほかの強化の `id` を書く値）が新しいとき: `UPGRADE_REF_VALUES` に値の名前（指す先を強化の表で確かめる）。
  * - 行の足し方（強化の表・強化の値の表）は `js/master/upgrades.js`・`js/master/upgradeValues.js` の先頭のコメントを参照。
- * - 消しても起動で Error にならない値（`UPGRADE_OPTIONAL_VALUES`）は、行の消し忘れを `node tools/compareBaseline.mjs` の突き合わせが見つける。
+ * - 消しても起動で Error にならない値（`UPGRADE_OPTIONAL_VALUES`）は、行の消し忘れが起動でも `tools/` の確かめでも見つからない。行を消す・足すときは、要る行がそろっているかを目で確かめる。
  *
  * 確かめない線: 値の範囲・意味（最小 ≤ 最大、ゲージ・スート・枠の識別子が使う側の一覧にあるかなど）は確かめない（`masterRows.js` の「確かめない線」と同じ）。
  * 確かめるのは、列の型、`effect` が `UPGRADE_EFFECT_NEEDS` にあるか、値の過不足、値の表 → 強化の表、`after`・`requires` の値 → 強化の表。
