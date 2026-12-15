@@ -28,7 +28,7 @@ export const DEFAULT_BATTLE_SPEED = 'normal';
 
 /**
  * Storage.open に渡す保存の設定。
- * 中断データやベストの名前を足しても version は上げない（足した名前は Storage.open の defaults に足し、既定値で始まる。中断データの形の版は suspendData.js の SUSPEND_VERSION）。
+ * 中断データやベストの名前を足しても version は上げない（足した名前は Storage.open の defaults に足し、既定値で始まる。保存データの型の番号は js/rules/saveVersion.js の SAVE_VERSION で、この version とは別）。
  * @type {Readonly<{key: string, version: number, defaults: Readonly<{bgmVolume: number, seVolume: number, battleSpeed: string}>}>}
  */
 export const SETTINGS_STORAGE = Object.freeze({

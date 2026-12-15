@@ -16,10 +16,10 @@
  *     - `js/rules/debugRuleItems.js` の組み立てに項目（`BEHAVIOR_ITEMS` は `behavior.type` で引く）。必要なときは `js/rules/debugRules.js` の `VALIDATORS`・`js/scenes/debugRuleSliders.js` の `RULE_SLIDERS`・`js/view/debugText.js` の項目名・時期。
  *     - `js/view/debugText.js` の `INTENT_CHOICE_TEXT` に新しい行動の識別子ごとに1行（キーは行動の識別子）。
  *   - 新しい行動の中の種類（`variant`）を使うときは、`js/looks/intentLooks.js` の `actions` に1行（予告の札の絵）と `js/view/battleText.js` の `VARIANT_LABELS` に1行（量の代わりの文字を札に出すなら `BADGE_LABELS` にも）。予告の出す側の分け方を変えるときは `js/view/intentParts.js`。
- *   - 行動の `kind` が新しいときは、`js/rules/battle.js`（`kind` ごとの出来事・攻撃の量の分岐）と、`js/rules/suspendData.js` の `INTENT_KINDS` と `SUSPEND_VERSION`。画面側は `js/looks/intentLooks.js` の `actions`（`kind` で引く行）・`js/view/battleText.js` の `ACTION_LABELS`（量を出さない `kind` なら `AMOUNTLESS_KINDS` にも）、出す側の分け方を変えるときは `js/view/intentParts.js`。
+ *   - 行動の `kind` が新しいときは、`js/rules/battle.js`（`kind` ごとの出来事・攻撃の量の分岐）と、`js/rules/suspendData.js` の `INTENT_KINDS`・型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ`。画面側は `js/looks/intentLooks.js` の `actions`（`kind` で引く行）・`js/view/battleText.js` の `ACTION_LABELS`（量を出さない `kind` なら `AMOUNTLESS_KINDS` にも）、出す側の分け方を変えるときは `js/view/intentParts.js`。
  *   - ターンをまたいで持つ新しい敵の状態・予告への付け足し・攻防への新しい入力（行動の属性＝予告の行動ごとに決まる値（`kind`・`amount`・`defense`・`strikeOrder`・`evade` のようなもの）は `js/rules/enemyBattle.js` の `resolveEnemyBattle` の `enemyAction` と `js/rules/battle.js` の `BattleInput.enemyAction` に足し、敵の状態・設定から作る仕組みごとの入力は後ろの `BATTLE_INPUTS` に1行）（当たる順に盾以外を持つ行動を子・亡者を持つ敵に使うときは、`battle.js` の子の分・亡者の数え（盾の受け止めだけで数える）を見直す）・攻防の後の敵の状態のときは、`js/rules/combatants.js` の `createEnemy`（初期値）・`js/rules/enemyTurn.js` の `TURN_ADVANCES`（ターンの始まりに進める状態。行は `{ key, advance }`）・`INTENT_ADDITIONS`（予告への付け足し。行は `{ add }`）・`js/rules/enemyBattle.js` の `BATTLE_INPUTS`（攻防の計算への入力。行は `{ key, input }`）・`AFTER_BATTLE`（攻防の後の敵の状態。行は `{ key, after }`）・`js/rules/enemyCamp.js` の `RELEASE_ADJUSTS`（陣地の兵（ゲージ・精鋭）へ及ぼす放つ結果の補正。行は `{ key, adjust }`）・`TURN_START_TROOPS`（ターンの頭に陣地へ戻す兵。行は `{ key, back }`）に1行ずつ（と仕組みのモジュール・`battle.js`・`suspendData.js` の確かめ）。`Game.js` は `Object.assign` で返った項目をそのまま `enemy` に入れるので、書き足さない。
  * - 魅了（小）（攻防の頭に陣地の兵を奪う仕組み）を持つ敵を足すとき（上の各行に加えて）:
- *   - 設定は行動の決まりの `beguile`（確率・人数・奪うゲージの順 `order`。今は `lure` だけが読む）で、スキルデータの表の `beguile_chance`・`beguile_count_min`／`beguile_count_max`・`beguile_order`（1ゲージ1行）の行に書く。攻防・中断データ・演出は書き足さない（`SUSPEND_VERSION` は上げない）。
+ *   - 設定は行動の決まりの `beguile`（確率・人数・奪うゲージの順 `order`。今は `lure` だけが読む）で、スキルデータの表の `beguile_chance`・`beguile_count_min`／`beguile_count_max`・`beguile_order`（1ゲージ1行）の行に書く。攻防・中断データ・演出は書き足さない（型の番号の `ZZ` は上げない）。
  *   - `lure` 以外の行動の決まりに付けるときは、その決まりの `planNext` で `rollBeguile`・`beguiledAction` を呼び、`js/rules/debugIntents.js` の `INTENT_TABLE`・`js/rules/debugRuleItems.js` の `BEHAVIOR_ITEMS`（`beguileItems`）にも足す（設定だけ足しても何も起きない）。
  * - ★の種類:
  *   - 道中の敵を足すときは、敵の基本データの表の `star` の列にその★を書き、その★の敵を持つ**どの排出テーブルの中身にも**（`js/master/enemyPoolMembers.js`。1行＝テーブルの中の敵1体）同じ順の所に1行を足す（同じ★の顔ぶれ・順がテーブルの間で違えば起動で Error。足すと袋の大きさ・動きの組が変わるので、同じ日付でもその★の並びが変わる）。
@@ -46,14 +46,14 @@
  *   - 親と子の HP から `enemySituationOf(parts)`（`js/rules/enemyParts.js`）が決める局面（`together`＝子がいる間・`enraged`＝怒り（親だけ）・`young`＝子だけ）を局面ごとの行動の決め方に使うときは、`js/rules/behaviors/brood.js` の `planNext(behavior, state, random, unit, situation)` で同じファイルの局面ごとの表（`BROOD_PLANS`）を引く（局面は `enemyTurn.js` の `planEnemyTurn` が渡す）。`js/rules/debugIntents.js` の `ids(behavior, situation)` で局面ごとの選択肢を返す（枠の数は `debugControls.js` が局面ごとの最大で数える）。局面の数・識別子を変えるときは `ENEMY_SITUATIONS`。
  *   - 体の準備・当たりは `js/anim/enemyBody.js` の `BODY_SETUPS`・`BODY_HITS` の `brood` の行（子の当たりは群れ、親の当たりは絵）で、攻防の出来事 `enemyDamage.parts` の順に当たる先（`part`）ごとの段 `enemyHit` にする（`js/anim/battleSteps.js`）。演出は量を計算し直さない。
  *   - 画面が敵の HP を読むときは `js/view/bodyHp.js` の `hordeHpOf`（子）・`figureHpOf`（親）を使う（親子でない敵は `hp`）。始まりの場面のアイコン・結果の画面・メニューの敵情報タブの敵の絵（`js/view/enemyPortrait.js`）は、見え方の `figure` と `horde` の両方があれば、親の絵の前に子を数体描く。
- *   - 中断データ: 親と子を持つ敵は `parts` を保存する（`js/rules/suspendData.js`。形の確かめは `isEnemyPartsShape`）。`brood` を足す・外すだけでは `SUSPEND_VERSION` は上げない。
+ *   - 中断データ: 親と子を持つ敵は `parts` を保存する（`js/rules/suspendData.js`。形の確かめは `isEnemyPartsShape`）。`brood` を足す・外すだけでは型の番号の `ZZ` は上げない。
  * - 次のターンに持ち越す攻撃のユニット（子。スライムの子スライムのように）を持つ敵を足すとき（上の各行に加えて。子を持つかは設定の `split` があるか（`js/rules/enemySplit.js` の `hasMinions`。亡者の敵は `raise`）で決まる）:
  *   - スキルデータの表に `split_percent` の行を書く（意味は `EnemySplitSpec` を参照）。子を足す行動の決まりは要らない（ふつうの攻撃の行動に上乗せされる。例は `slime` の行（スキルデータの表））。
  *   - DEBUG の項目（分裂の割合。`js/rules/debugRuleItems.js` の `splitItems`）・子の数のボタン・攻防・中断データは設定から組み立てるので書き足さない。
  *   - 子の名前は `js/view/battleText.js` の `MINION_LABELS` に1行（始まりの文字の「+子スライム 8」）。
  *   - 見え方は `figure` と `minion`（`intent` は子を持つ敵の並び。子の絵と大きさ。待つ場所は絵の矩形と当たる高さから決まる上下の帯で、余白は `js/looks/battleStageLooks.js` の `minion.bandMargin`）。`horde` は `null`（書くと群れの敵として描かれる）。`show.swordsReturn` は `false`。
  *   - 子のスプライトは `js/view/spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE` と `assets/sprites/`（手順は `js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
- *   - 中断データ: 子の数 `minions` の形の確かめは `enemySplit.js` の `isEnemyMinionsShape`。子を持つ敵を足すだけでは `SUSPEND_VERSION` は上げない。
+ *   - 中断データ: 子の数 `minions` の形の確かめは `enemySplit.js` の `isEnemyMinionsShape`。子を持つ敵を足すだけでは型の番号の `ZZ` は上げない。
  * - 死んだ兵を次のターンの攻撃に足す敵（ネクロマンサーの亡者）を足すとき（子を持つ敵の手順と同じく、持つかは設定の `raise: true` があるか（`hasMinions`）で決まる。子を持つ敵との違いは次のとおり）:
  *   - スキルデータの表に、`split_percent` ではなく `raise` の行（値は `true`）を書く（子の割合は要らない。亡者の意味は `EnemySpec` の `raise`、数え方は `js/rules/enemyRaise.js` を参照）。子を足す行動の決まりは要らない（例は `necromancer` の行（スキルデータの表）。`defense` は上のルール層の行のとおり）。
  *   - DEBUG の子の数のボタン（「子・亡者 +5」「子・亡者を 0 にする」）・攻防・中断データは設定から決まる（`hasMinions`）ので書き足さない。DEBUG の項目（分裂の割合）は `split` を持つ敵だけで、亡者の敵にはない。
@@ -61,40 +61,40 @@
  *   - 見え方は子と同じく `figure`・`minion`（`horde` は `null`。`intent` は子を持つ敵の並び）。本体に当たった剣を城へ帰すなら `show.swordsReturn: true`。
  *   - 亡者のスプライトは `js/view/spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE` と `assets/sprites/`（手順は `js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
  *   - 死んだ兵が亡者に変わる見せ方（`js/anim/raiseShow.js`）は、段の出来事の `raised`・`raisedByMinions` があれば自動で働くので、敵ごとの行は要らない。子スライムの「敵の足元から生まれる」見せ方（生まれ出る位置 `hatch`）は使わない。
- *   - 中断データ: 亡者の数も子の数 `minions` に入るので、亡者の敵を足すだけでは `SUSPEND_VERSION` は上げない（形の確かめは `isEnemyMinionsShape` が `hasMinions` で行う）。
+ *   - 中断データ: 亡者の数も子の数 `minions` に入るので、亡者の敵を足すだけでは型の番号の `ZZ` は上げない（形の確かめは `isEnemyMinionsShape` が `hasMinions` で行う）。
  * - ターンをまたいで防御を溜める敵（ゴーレムのように）を足すとき（上の各行に加えて。ふつうの敵（防御は予告の `defense` だけで、攻防の後に余りは消える）との違いは、攻防の後に余った防御を溜めとして次のターンへ持ち越すことだけ。持ち越すかは設定の `carryDefense: true`（`js/rules/enemyStock.js` の `carriesDefense`）で決まる）:
  *   - スキルデータの表に `carry_defense` の行（値は `true`）を書く（意味は `EnemySpec` の `carryDefense` を参照）。溜めを攻撃に移す行動（体当たり）は、行動を作る関数（`js/rules/enemyActions.js`）が `spendStock: true` を付ける（`tackleAction` の要領）。
  *   - 溜めを予告に付ける所は `js/rules/enemyTurn.js` の `INTENT_ADDITIONS` の1行目（`stockedIntent`）、攻防の後の溜めを `enemy.defenseStock` に入れる所は `js/rules/enemyBattle.js` の `AFTER_BATTLE` の `defenseStock` の行（`stockAfterBattle`）で、どちらも `Game.js` には書き足さない。攻防・中断データ・DEBUG の溜めのボタンは設定から決まる（`carriesDefense`）ので書き足さない。
  *   - 行動の決まりが新しいときは、`js/rules/enemyBehaviors.js` の先頭の「足すときに書き足す所（行動の決まりの種類）」に従う（防御は行動が持つ量と溜めから決まるので、`defense` は書かない）。
  *   - 見え方は `figure.shieldMax`（印の上限）・`figure.shieldCount`（数字の位置）に値を書く。`show` に体当たりの駆け寄り（`attacks` の `dash` と `show.dash` の値）・大きな一撃 `heavy`・ための動き `charge` を書く。
  *   - 音は体当たりだけ鳴らす例がある（`js/scenes/soundCues.js` の `ENEMY_ATTACK_SE.golem`）。
- *   - 中断データ: 敵の `defenseStock`・予告の `stock`・`spendStock` の形の確かめは `enemyStock.js` の `isEnemyStockShape`。持ち越す敵を足すだけでは `SUSPEND_VERSION` は上げない。
+ *   - 中断データ: 敵の `defenseStock`・予告の `stock`・`spendStock` の形の確かめは `enemyStock.js` の `isEnemyStockShape`。持ち越す敵を足すだけでは型の番号の `ZZ` は上げない。
  * - 攻城兵器（敵の HP と別の HP を持つもの）を持つ敵を足すとき（上の各行に加えて。ふつうの敵との違いは、剣の当たる順が「敵の防御 → 兵器 → 本体」になることと、兵器が攻防の最後（修理の後）に撃つ（ふつうの「敵の攻撃が先」の例外）ことだけ。持つかは設定の `siege`（`js/rules/enemySiege.js` の `hasSiege`）で決まる）:
  *   - スキルデータの表に `siege_hp`・`siege_power`・`siege_first_turn`・`siege_interval`・`siege_fuse` の行（後ろの3つは幅なので `_min`・`_max` の2行ずつ。意味は `EnemySiegeSpec` を参照）を書く。行動の決まりは要らない（どの行動の決まりの敵にも付けられる。例は `imperials` の行（スキルデータの表））。
  *   - 攻防・中断データ・DEBUG の項目とボタンは設定から決まる（`hasSiege`）ので、`battle.js`・`Game.js`・`suspendData.js` は書き足さない（兵器の行は `enemyTurn.js` の `TURN_ADVANCES`・`enemyBattle.js` の `BATTLE_INPUTS`／`AFTER_BATTLE` の `siege` の行にあり、設定から決まる）。DEBUG のルールの値の項目（兵器の項目）は `debugRuleItems.js` の `siegeItems` が設定から組み立てる。
  *   - 兵器の絵が新しいときは、`js/view/spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE` と `assets/sprites/`（手順は `js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
  *   - 見え方は `siege`（絵・中心 x・高さ・当たる位置・石の出る位置。`null` なのに兵器を持つ敵を描くと Error）。群れの敵なら `horde.place` で兵器の場所を空けるように群れの範囲と陣地を決める。`show` はふつうの敵と同じ（兵器の撃つ段は `js/anim/enemyShows.js` の `SIEGE_SHOW` で全敵共通）。
  *   - 音: `js/scenes/soundCues.js` の `BATTLE_CUE_SE`（`siegeHit`・`siegeFire`）は全敵共通で、敵ごとの行は要らない。
- *   - 中断データ: 兵器の状態 `siege` の形の確かめは `enemySiege.js` の `isSiegeShape`。兵器を持つ敵を足すだけでは `SUSPEND_VERSION` は上げない。
+ *   - 中断データ: 兵器の状態 `siege` の形の確かめは `enemySiege.js` の `isSiegeShape`。兵器を持つ敵を足すだけでは型の番号の `ZZ` は上げない。
  * - 毎ターン駆けつけて溜まる軍勢（敵の HP と別の兵）を盾にする敵を足すとき（上の各行に加えて。例は `emperor` の行（スキルデータの表）。ふつうの敵との違いは、剣の当たる順が「敵の防御 → 軍勢 → 兵器 → 本体」になることと、駆けつける軍勢が毎ターン溜まることだけ。持つかは設定の `legion`（`js/rules/enemyLegion.js` の `hasLegion`）があるかで決まる）:
  *   - スキルデータの表に `legion_arrive`（幅。`_min`・`_max` の2行）・`legion_cap_percent`・`legion_line_percent` の行（意味は `EnemyLegionSpec` を参照）を書く。行動の決まり `muster`（ふつうの攻撃・総攻撃の構え・総攻撃。`js/rules/behaviors/muster.js`）の値は `attack`・`rally_chance`・`rally_percent` の行（`attack`・`rally_percent` は幅）。軍勢を持つ敵の行動の決まりは `planNext` の7番目の引数 `legion`（駆けつけた後の `LegionView`）を読める。防御（`defense`）・`brood` は持たない。
- *   - 軍勢の数え（駆けつける数・上限と線・攻めてくる人数・剣が軍勢に当たる量・攻防の後の人数）は `js/rules/enemyLegion.js` だけ。攻防（`js/rules/enemyBattle.js` の `BATTLE_INPUTS`／`AFTER_BATTLE` の行 `legion`。当たる順「敵の防御 → 軍勢 → 兵器 → 本体」は `js/rules/battle.js`）・ターンの始まり（`js/rules/enemyTurn.js` の `TURN_PREPARES`）・`js/rules/Game.js`（`legionView`）・中断データ（版 23 で足したので、使う敵を足すだけでは `SUSPEND_VERSION` を上げない。形の確かめは `js/rules/enemyLegion.js` の `isLegionShape` で、`js/rules/suspendData.js` の `FIELDS.enemy.check` から呼ばれる）・DEBUG の軍勢のボタンと項目（設定から決まる）は書き足さない。
+ *   - 軍勢の数え（駆けつける数・上限と線・攻めてくる人数・剣が軍勢に当たる量・攻防の後の人数）は `js/rules/enemyLegion.js` だけ。攻防（`js/rules/enemyBattle.js` の `BATTLE_INPUTS`／`AFTER_BATTLE` の行 `legion`。当たる順「敵の防御 → 軍勢 → 兵器 → 本体」は `js/rules/battle.js`）・ターンの始まり（`js/rules/enemyTurn.js` の `TURN_PREPARES`）・`js/rules/Game.js`（`legionView`）・中断データ（今の形にあるので、使う敵を足すだけでは型の番号の `ZZ` を上げない。形の確かめは `js/rules/enemyLegion.js` の `isLegionShape` で、`js/rules/suspendData.js` の `FIELDS.enemy.check` から呼ばれる）・DEBUG の軍勢のボタンと項目（設定から決まる）は書き足さない。
  *   - 見え方は `figure`（皇帝の絵。`legionCount` に「軍勢 N」の位置）と `horde`（`skin`＝軍勢の兵の絵・`attackSkin`＝剣の兵の絵・`place.bands: true`）、`show.body: 'legion'`・`show.attacks.onslaught: 'sortie'`・`show.heavy`・`show.charge`（総攻撃・構え）。予告の札の `intent.cards` に部分 `rally`（構えの人数）。
  *   - 総攻撃の見せ方・軍勢に当たる段・軍勢の数字の演出は `js/anim/legionShow.js`・`js/anim/legionArrival.js`・`js/view/legionCountView.js` が全敵共通で受け持つので、敵ごとの行は要らない。音は `js/scenes/soundCues.js` の `ENEMY_ATTACK_SE`（任意）。
  * - 敵の攻撃が当たる順（城より前に受け止める自軍のゲージの並び）・空振りを持つ行動を足すとき（例は `griffon` の行（スキルデータの表）。行動の決まりが新しいときは上のルール層の行に従う）:
  *   - 当たる順は行動の形の `strikeOrder`（行動を作る関数が設定から写す。`js/rules/enemyActions.js` の `swoopAction` の要領）。持たない行動は `RULES.strikeOrder` の並びで当たる。空振り（このターンは自軍の剣が当たらない）は行動の形の `evade: true`（`takeoffAction` の要領）。
- *   - 攻防の計算（`js/rules/battle.js`）・入力（`js/rules/enemyBattle.js`）・中断データ（`js/rules/suspendData.js`）は書き足さない（使う行動を足すだけでは `SUSPEND_VERSION` は上げない）。並び [盾] 以外で子・亡者を持つ敵に使うときの見直しは、上のルール層の「攻防への新しい入力」の行の括弧書きを参照。
+ *   - 攻防の計算（`js/rules/battle.js`）・入力（`js/rules/enemyBattle.js`）・中断データ（`js/rules/suspendData.js`）は書き足さない（使う行動を足すだけでは型の番号の `ZZ` は上げない）。並び [盾] 以外で子・亡者を持つ敵に使うときの見直しは、上のルール層の「攻防への新しい入力」の行の括弧書きを参照。
  *   - 予告の札は見え方の `intent.cards` に部分 `strikeOrder` を書く（始まりの文字の当たる順・空振りの文字は予告の項目から自動で付く）。
  *   - 演出は、盾以外の受け止めは段 `strikeIntercept`（打撃）、空振りの行動のターンは飛び去る・舞い戻る（見え方の `show.flight` が要る）、急降下は見せ方 `swoop`（`show.dash` と `show.flight`）。
  * - 陣地の兵を石にする（ターンをまたいで陣地に残る兵を持つ）敵を足すとき（上の各行に加えて。例は `basilisk` の行（スキルデータの表）。持つかは設定の `petrify` があるかで決まる）:
  *   - スキルデータの表に `petrify_stone_turns`・`petrify_crack_gauge` の行（意味は `EnemyPetrifySpec` を参照）を書く。石化の行動は行動の形の `petrify: true`（`js/rules/enemyActions.js` の `gazeAction` の要領）。
  *   - 石像の計算（`js/rules/enemyStone.js`）・攻防（`js/rules/battle.js`・`js/rules/enemyBattle.js` の行 `stone`）・陣地の兵の呼び合わせ（`js/rules/enemyCamp.js` の行 `stone`）・`js/rules/Game.js`・演出（`js/anim/stoneShow.js`）は書き足さない（表の行 `stone` は全敵共通）。
  *   - 音: `js/scenes/soundCues.js` の `BATTLE_CUE_SE.petrify` は全敵共通で、敵ごとの行は要らない。
- *   - 中断データ: 石像の状態 `stone` の形の確かめは `enemyStone.js` の `isStoneShape`。石化を持つ敵を足すだけでは `SUSPEND_VERSION` は上げない。
+ *   - 中断データ: 石像の状態 `stone` の形の確かめは `enemyStone.js` の `isStoneShape`。石化を持つ敵を足すだけでは型の番号の `ZZ` は上げない。
  *   - 予告の札は見え方の `intent.cards` に部分 `vanish`（石像の消える数）、添え文字は `omen` と `js/view/battleText.js` の `OMEN_LABELS`・`VARIANT_NOTES`。視線の前のための動きは、見え方の `show.charge` に中の種類を書く。
  * - 首ごとに噛む先を持つ（首の数が HP から決まり、敵の HP を戻す）敵を足すとき（上の各行に加えて。例は `hydra` の行（スキルデータの表）。持つかは設定の `heads` があるかで決まる）:
  *   - スキルデータの表に `heads_aim` の行（首ごとの狙いの並び。1首1行。`EnemyHeadsSpec`）を書く。首ごとの量の行動は行動の形の `bites`（`js/rules/enemyActions.js` の `volleyAction` の要領）、全回復の準備は `regenIn`（`regrowAction` の要領）。
- *   - 次は書き足さない（首を持つかは設定の `heads` で決まる）: 首の計算・噛む先・受け止めた量の首ごとへの割り振り・全回復（`js/rules/enemyHeads.js`。ゲージごとの受け止めの量は `js/rules/enemyStrike.js` の `absorbStrike`）、攻防（`js/rules/battle.js`・`js/rules/enemyBattle.js`）、`js/rules/Game.js`（`enemyHeads`・`biteTargets`）、中断データ（版 15 で足したので、使う敵を足すだけでは `SUSPEND_VERSION` を上げない）、演出（`js/anim/headShow.js`・首ごとの数字の段の写し `js/anim/battleSteps.js`）。
+ *   - 次は書き足さない（首を持つかは設定の `heads` で決まる）: 首の計算・噛む先・受け止めた量の首ごとへの割り振り・全回復（`js/rules/enemyHeads.js`。ゲージごとの受け止めの量は `js/rules/enemyStrike.js` の `absorbStrike`）、攻防（`js/rules/battle.js`・`js/rules/enemyBattle.js`）、`js/rules/Game.js`（`enemyHeads`・`biteTargets`）、中断データ（今の形にあるので、使う敵を足すだけでは型の番号の `ZZ` を上げない）、演出（`js/anim/headShow.js`・首ごとの数字の段の写し `js/anim/battleSteps.js`）。
  *   - 見え方は `figure.heads`（首の絵・高さ・伸びる量・首ごとの付け根）。予告の札は `intent.cards` に部分 `bites`（首ごとの噛む先と量）・`regen`（準備の文字と「全回復まで」）。
  *   - 首ごとの量の行動は、子・亡者・石化と組み合わせない。
  * - 列に印を付ける敵を足すときは、`js/rules/columnMarks.js` の先頭の「足すときに書き足す所（列の印の種類）」を参照。
@@ -106,7 +106,7 @@
  * - ステージ数を変える: ステージの表の行を足す・外す（`stage_no` は 1 から抜けなく。`id` は使い回さない）。ボスを変える: ボスの行の `boss_enemy_id`。強さの伸びを変える: 行の `hp_percent`・`attack_bonus`・`defense_bonus`。敵を倒した後の3択の種類を変える: 行の `offer_kind`（3択の表（`js/master/upgradeOffers.js`）の `id`。ない `id` は `buildStages` が Error にする）。
  * - 背景を足す: 絵（`js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」）と、戦闘の段の背景の表 `js/looks/battleStageLooks.js` の `backdrops` の行を足し、ACT の表の `backdrop_id` からその識別子を指す（表にない識別子は `node tools/compareBaseline.mjs` が見つける）。
  * - DEBUG の上がる量の項目は設定から組み立て、ACT のボタンの行き先は表から求めるので、どちらも書き足さない。
- * - 中断データは表の外のステージの番号を読み捨てる。表の中の番号のまま表（ステージ数・★）を変えると保存した敵と並びが食い違うので、表を変えたら `js/rules/suspendData.js` の `SUSPEND_VERSION` を上げるか確かめる。
+ * - 中断データは表の外のステージの番号を読み捨てる。表の中の番号のまま表（ステージ数・★）を変えると保存した敵と並びが食い違うので、表を変えたら型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` を上げるか確かめる。
  */
 /**
  * 足すときに書き足す所（強化の種類）:
@@ -121,7 +121,7 @@
  * - 効き方:
  *   - 効き方が既存の種類（`js/rules/upgradeEffects.js` の `UPGRADE_EFFECTS` にある種類）ならここは要らない。新しい効き方のときは、`js/rules/upgradeEffects.js` の先頭の「足すときに書き足す所（強化の効き方の種類）」に加えて、`js/rules/buildUpgrades.js` の `UPGRADE_EFFECT_NEEDS` に同じキーの1行（新しい値の名前は `UPGRADE_VALUE_DEFS` に1行と `UpgradeSpec` の項目）。
  * - ゲームの状態:
- *   - 効き方の `take` が `game.upgrades` 以外のゲームの状態を持つとき（例: `battleActions` が `game.battleActionBonus` を持つ）は、その状態を `Game` に足し、`js/rules/suspendData.js` の `FIELDS` にその1行（`save`・`check`・`load`）と `SUSPEND_VERSION` の更新も足す。消す時点（`battleActionBonus` は `beginUpgradeChoice` で 0）と、`untake` での戻しも書く。
+ *   - 効き方の `take` が `game.upgrades` 以外のゲームの状態を持つとき（例: `battleActions` が `game.battleActionBonus` を持つ）は、その状態を `Game` に足し、`js/rules/suspendData.js` の `FIELDS` にその1行（`save`・`check`・`load`）と型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` の更新も足す。消す時点（`battleActionBonus` は `beginUpgradeChoice` で 0）と、`untake` での戻しも書く。
  * - 新しい効き方が見た目や攻防に関わるときは（自動兵士のように陣地・兵に出す、札の +◯・行動のゲージの右の表示・控えの枠の配置のように盤面に出すなど）:
  *   - その見せ方を別に足す（強化の一覧だけでは足りない）。兵士の枠の強化（精鋭）は、陣地の青い兵（`troopView.js`・`campTroops.js`・`releaseShow.js`）・人数の表示の「+◯」（`troopCountView.js`・`boardView.js`）・山札の角（`deckView.js`）・攻防のポイントでの消し合い（`troopRoster.js`・`enemyBody.js`・`enemyAttacks.js`・`impactLog.js`・`battleTimeline.js`・`troopCounter.js`）・中断データの `elites` まで関わるので、精鋭と同じ見せ方で新しい種類の兵を足すときは、これらも見直す。
  */
@@ -130,7 +130,7 @@
  * - 3択の候補の表は 3択の表（`js/master/upgradeOffers.js`。`id` は `normal`・`actBuff`）の行と、枠の重みの表（`js/master/upgradeOfferSlots.js`）のその種類の行から `buildUpgradeOffers` が組み立てる（`RULES.upgradeOffers`）。表の種類で分岐する if は書かない。抽選の入口は `js/rules/upgradeOffer.js` の `drawUpgradeOffer` で、強化は `drawUpgradeChoices` が表だけを替えて同じ手続きで引く。
  * - 英雄の枠を出す表は 3択の表の `hero_slot` が真の行（枠の抽選・札の並びは `js/rules/upgradeOffer.js` の `drawHeroCard`・`offerCardsOf`。出す英雄はボスから出る英雄の表（`js/master/bossHeroes.js`）のボスの行）。`choice_count` は英雄の枠を含む札の数。どの場面でどの表を出すかは、ステージの表の `offer_kind`（敵を倒した後。`defeatOfferKind` が引く）と DEBUG の操作（`js/rules/debugControls.js`）。
  * - ACT バフの中身を差し替えるとき: 3択の表の `actBuff` の行（`choice_count`・`repair`）と、枠の重みの表の `offer_id` が `actBuff` の行（枠と重み。行の並びが枠の並び）を直す。ACT バフだけの強化は、新しい枠の行を `offer_id` が `actBuff` の行にだけ書き（ほかの表に書かなければ通常の3択に出ない）、その枠に強化の表の行を足す（行の足し方は「強化の種類」の段）。ACT バフから通常の枠を外すときは、枠の重みの表のその行の `flag` を 0 にする。
- * - 表の種類を足すとき: 3択の表に1行と、枠の重みの表にその種類の行（1行以上）、`js/view/upgradeText.js` の `UPGRADE_HEADING_TEXTS`（見出しとタイトルの「再開」の下の文字）と `js/view/upgradeChoiceView.js` の `CHOICE_LOOKS`（暗幕・札の縁・見出しの色）に同じ識別子で1行、出す場面をステージの表の `offer_kind` か DEBUG の操作に書く。候補の一式に種類を保存するので、識別子を変える・消すときは `js/rules/suspendData.js` の `SUSPEND_VERSION` を上げる。
+ * - 表の種類を足すとき: 3択の表に1行と、枠の重みの表にその種類の行（1行以上）、`js/view/upgradeText.js` の `UPGRADE_HEADING_TEXTS`（見出しとタイトルの「再開」の下の文字）と `js/view/upgradeChoiceView.js` の `CHOICE_LOOKS`（暗幕・札の縁・見出しの色）に同じ識別子で1行、出す場面をステージの表の `offer_kind` か DEBUG の操作に書く。候補の一式に種類を保存するので、識別子を変える・消すときは型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` を上げる。
  */
 /**
  * 足すときに書き足す所（点の項目）:
@@ -140,7 +140,7 @@
  * - `js/view/scoreText.js` の `SCORE_ITEM_TEXTS` に1行（`name`・`signed`＝符号を付けるか・`counted`＝結果の画面の行に取った回数を出すか）。
  * - 戦闘の記録にない事実が要るときは、`js/rules/battleRecord.js`（生成・足し・`isBattleRecord`）と `Game` の足す所（`release`・`resolveBattle`）を直す。
  * - 結果の記録の `items`・内訳・結果の画面の行は設定の一覧から組み立てるので書き足さない。
- * - 結果の記録の形（`items` のキー）か戦闘の記録の形が変わるので、`js/rules/suspendData.js` の `SUSPEND_VERSION` は上げる（`isGameStats`・`isBattleRecord` が形を確かめるため）。
+ * - 結果の記録の形（`items` のキー）か戦闘の記録の形が変わるので、型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` は上げる（`isGameStats`・`isBattleRecord` が形を確かめるため）。
  */
 /**
  * 足すときに書き足す所（英雄の種類）:
@@ -153,7 +153,7 @@
  * - 兵を出さない効き目の玉の飛ぶ先は効き目の結果の `gauge`（`null` は城）。
  * - 行き先は `js/rules/heroAfter.js` の `HERO_AFTERS` のキー（今ある行き先なら書き足さない）。行き先が新しいときは `HERO_AFTERS` に1行と、`heroAfter.js` の `sendReleasedCards`（放った札を捨て札・控えへ送る所）・`js/rules/Game.js` の `releaseColumn`・放つ動き（`js/anim/planningMotion.js` の控えに戻る札の移動）の見直しが要る。
  * - 絵: `assets/sprites/` に英雄の体の絵、`js/view/spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE`（先頭の「足すときに書き足す所（スプライト）」）、`js/view/heroStyle.js` の `HERO_LOOKS` に1行（体の絵・玉の色）。
- * - 中断データ: 英雄を足すだけでは `SUSPEND_VERSION` は上げない（`hero`・`heroTroops` の確かめは `heroes` の表から引く。守り `Game.heroGuard`・先制 `Game.heroFirstStrike` は攻防までの値で保存しない。常駐の結界・城を直す量はジョーカーの場所から求める問い合わせで保存しない。控えのロック `Game.handLock` は保存の時点でいつも `null` で保存しない。山札の見える枚数はジョーカーの場所から求める問い合わせで保存しない）。
+ * - 中断データ: 英雄を足すだけでは型の番号の `ZZ` は上げない（`hero`・`heroTroops` の確かめは `heroes` の表から引く。守り `Game.heroGuard`・先制 `Game.heroFirstStrike` は攻防までの値で保存しない。常駐の結界・城を直す量はジョーカーの場所から求める問い合わせで保存しない。控えのロック `Game.handLock` は保存の時点でいつも `null` で保存しない。山札の見える枚数はジョーカーの場所から求める問い合わせで保存しない）。
  * - 英雄の記録: 英雄を足すだけでは `js/rules/heroRecord.js` の `HERO_RECORD_VERSION` は上げない（足した英雄は未解放・レベル 1 で読まれる）。どの英雄がジョーカーとして入るかは記録の選んでいる英雄（初めは `startHero`。定数の表（`js/master/constants.js`）の `start_hero_id`（英雄の表の `id`）・`start_hero_level`）。
  * - 一覧の説明の文: `js/view/heroText.js` の `HERO_GUIDE_TEXTS` に1行（キーは英雄の識別子。1〜2行）。タイトルの英雄の一覧と DEBUG の英雄の段は表から並べるので書き足さない。
  */

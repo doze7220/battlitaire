@@ -11,7 +11,7 @@
  *   - 別の効き目の操作を足すなら、`Game` に問い合わせ・操作を足し、`canResolveBattle` の条件を見直すほか、`js/scenes/boardFlow.js` と `js/scenes/BoardScene.js` も見直す。
  * - `js/view/markLooks.js` の `MARK_LOOKS` に1行（色・印の絵）。
  * - `js/view/battleText.js` の `MARK_LABELS`（予告の札・始まりの文字の印の名前）と `MARK_CALL_LABELS`（ひとりでに放つときの呼び）に1行ずつ。
- * - 中断データ: 印の種類を足すだけでは `SUSPEND_VERSION` は上げない（形の確かめは `isColumnMarkShape`）。
+ * - 中断データ: 印の種類を足すだけでは型の番号の `ZZ` は上げない（形の確かめは `isColumnMarkShape`）。
  * - 印の列の選び方を変えるときは `pickMarkColumn`。
  * - 動く印（`follows`。♫）: 列は予告に保存した値を使わず `activeMark` が毎回選び直すので、印の列を読む所は `Game.columnMark()` を通す（`mark.column` を直に読まない）。
  * - 放てない印（`locks`。♫）: `Game.canRelease` が `marksLock` で表から引いて、印の列を自分で放てなくする。
