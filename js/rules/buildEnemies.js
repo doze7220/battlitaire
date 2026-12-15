@@ -1,0 +1,368 @@
+/**
+ * 責務: 敵の基本データの表・スキルデータの表（マスター）と、ボスの英雄の並びから、`RULES.enemies`（敵の種類の設定）を組み立てる純粋関数（ルール層）。
+ * 値の名前と設定の置き場の対応はこのファイルの `SKILL_VALUES` だけ。表は `config.js` が引数で渡す（マスターを import しない）。
+ */
+
+/*
+ * 足すときに書き足す所（敵の値の名前）
+ * - 新しい値の名前: `SKILL_VALUES` に1行（並びの順が、組み立てる `behavior` などの中のキーの順）と、`config.js` の型の説明（`EnemySpec` など）。
+ * - 行動の決まりが新しいとき・行動の決まりに要る値が変わるとき: `BEHAVIOR_NEEDS` の行。
+ * - `EnemySpec` の最上位の項目が新しいとき: `SPEC_KEYS`（キーの順）。
+ * - 敵のスキルデータの表（`js/master/enemySkills.js`）に行を足す。敵の基本データの表（`js/master/enemies.js`）に敵を足すときは、行の並びの意味も先頭のコメントを参照。
+ *
+ * 確かめない線: 値の範囲・意味（最小 ≤ 最大、ゲージの名前など）は確かめない（`masterRows.js` の「確かめない線」と同じ）。
+ */
+
+import { activeRows, rowById } from './masterRows.js';
+
+/**
+ * 値の名前の1行。
+ * @typedef {Object} SkillValue
+ * @property {string} name 値の名前（スキルデータの表の `value_name`。幅は `<name>_min`・`<name>_max`、並びは番号なしの `name`）
+ * @property {ReadonlyArray<string>} path `EnemySpec` の中の置き場（例 `['behavior', 'swoop', 'range']`）
+ * @property {'number'|'range'|'text'|'texts'|'true'} kind 種類（number＝数1行・range＝幅（最小と最大の2行）・text＝文字1行・texts＝文字の並び（1要素1行）・true＝真の印（`true` だけ））
+ * @property {boolean} optional 同じまとまりにほかの値があっても無くてよい値か
+ */
+
+/**
+ * 値の名前と設定の置き場の対応（この対応を持つのはこの表だけ）。並びの順が、組み立てる `behavior` などの中のキーの順。
+ * 値の意味は `config.js` の型の説明（`EnemySpec`・`EnemyBehaviorSpec` など）を参照する（ここには書き写さない）。
+ * まとまりの名前は、`behavior` の中なら `behavior.<次のキー>`、ほかは `path` の1つ目（`groupOf`）。
+ * @type {ReadonlyArray<Readonly<SkillValue>>}
+ */
+const SKILL_VALUES = Object.freeze([
+  ['carry_defense', ['carryDefense'], 'true', false],
+  ['raise', ['raise'], 'true', false],
+  ['defense_chance', ['defense', 'chance'], 'number', false],
+  ['defense', ['defense', 'range'], 'range', false],
+  ['brood_child_percent', ['brood', 'childPercent'], 'number', false],
+  ['brood_hit_order_guard', ['brood', 'hitOrder', 'guard'], 'texts', true],
+  ['brood_hit_order_default', ['brood', 'hitOrder', 'default'], 'texts', false],
+  ['split_percent', ['split', 'percent'], 'number', false],
+  ['heads_aim', ['heads', 'aims'], 'texts', false],
+  ['legion_arrive', ['legion', 'arriveRange'], 'range', false],
+  ['legion_cap_percent', ['legion', 'capPercent'], 'number', false],
+  ['legion_line_percent', ['legion', 'linePercent'], 'number', false],
+  ['attack_chance', ['behavior', 'attackChance'], 'number', false],
+  ['cycle_length', ['behavior', 'cycleLength'], 'number', false],
+  ['attack', ['behavior', 'attackRange'], 'range', false],
+  ['claw', ['behavior', 'claw', 'range'], 'range', false],
+  ['breath', ['behavior', 'breath', 'range'], 'range', false],
+  ['breath_burn', ['behavior', 'breath', 'burn'], 'range', false],
+  ['inhale_chance', ['behavior', 'inhaleChance'], 'number', false],
+  ['heavy_chance', ['behavior', 'heavyChance'], 'number', false],
+  ['heavy', ['behavior', 'heavyRange'], 'range', false],
+  ['charge_chance', ['behavior', 'chargeChance'], 'number', false],
+  ['charge_turns', ['behavior', 'chargeTurns'], 'number', false],
+  ['protect_chance', ['behavior', 'protectChance'], 'number', false],
+  ['protect', ['behavior', 'protectRange'], 'range', false],
+  ['rush', ['behavior', 'rushRange'], 'range', false],
+  ['rage_chance', ['behavior', 'rageChance'], 'number', false],
+  ['big_rush', ['behavior', 'bigRushRange'], 'range', false],
+  ['guard', ['behavior', 'guardRange'], 'range', false],
+  ['big_guard_chance', ['behavior', 'bigGuardChance'], 'number', false],
+  ['big_guard', ['behavior', 'bigGuardRange'], 'range', false],
+  ['first_confuse_turn', ['behavior', 'firstConfuseTurn'], 'range', false],
+  ['confuse_interval', ['behavior', 'confuseInterval'], 'range', false],
+  ['fortify', ['behavior', 'fortifyRange'], 'range', false],
+  ['first_fortify_turn', ['behavior', 'firstFortifyTurn'], 'range', false],
+  ['fortify_interval', ['behavior', 'fortifyInterval'], 'range', false],
+  ['fortify_count', ['behavior', 'fortifyCount'], 'range', false],
+  ['swoop', ['behavior', 'swoop', 'range'], 'range', false],
+  ['swoop_strike_order', ['behavior', 'swoop', 'strikeOrder'], 'texts', false],
+  ['first_takeoff_turn', ['behavior', 'firstTakeoffTurn'], 'range', false],
+  ['takeoff_interval', ['behavior', 'takeoffInterval'], 'range', false],
+  ['first_glint_turn', ['behavior', 'firstGlintTurn'], 'range', false],
+  ['glint_interval', ['behavior', 'glintInterval'], 'range', false],
+  ['bite', ['behavior', 'biteRange'], 'range', false],
+  ['volley', ['behavior', 'volleyRange'], 'range', false],
+  ['prep_guard', ['behavior', 'prepGuardRange'], 'range', false],
+  ['first_brace_turn', ['behavior', 'firstBraceTurn'], 'range', false],
+  ['brace_interval', ['behavior', 'braceInterval'], 'range', false],
+  ['regen_turns', ['behavior', 'regenTurns'], 'number', false],
+  ['first_sing_turn', ['behavior', 'firstSingTurn'], 'range', false],
+  ['sing_interval', ['behavior', 'singInterval'], 'range', false],
+  ['beguile_chance', ['behavior', 'beguile', 'chance'], 'number', false],
+  ['beguile_count', ['behavior', 'beguile', 'count'], 'range', false],
+  ['beguile_order', ['behavior', 'beguile', 'order'], 'texts', false],
+  ['rally_chance', ['behavior', 'rallyChance'], 'number', false],
+  ['rally_percent', ['behavior', 'rallyPercent'], 'range', false],
+  ['siege_hp', ['siege', 'hp'], 'number', false],
+  ['siege_power', ['siege', 'power'], 'number', false],
+  ['siege_first_turn', ['siege', 'firstTurn'], 'range', false],
+  ['siege_interval', ['siege', 'interval'], 'range', false],
+  ['siege_fuse', ['siege', 'fuse'], 'range', false],
+  ['petrify_stone_turns', ['petrify', 'stoneTurns'], 'number', false],
+  ['petrify_crack_gauge', ['petrify', 'crackGauge'], 'text', false],
+].map(([name, path, kind, optional]) => Object.freeze({ name, path: Object.freeze(path), kind, optional })));
+
+/**
+ * `EnemySpec` の中のキーの順（持つキーだけをこの順に並べて返す）。`behavior` の中は `type` が先頭、続けて `SKILL_VALUES` の順。
+ * @type {ReadonlyArray<string>}
+ */
+const SPEC_KEYS = Object.freeze([
+  'name', 'star', 'boss', 'offerHeroes', 'maxHp', 'unitPoints', 'motion', 'carryDefense', 'raise',
+  'defense', 'brood', 'split', 'heads', 'legion', 'behavior', 'siege', 'petrify',
+]);
+
+/**
+ * 行動の決まりの種類 → 要るまとまり（`needs`）と、あってもよいまとまり（`optional`）。まとまりの名前は `groupOf` の書き方。
+ * @type {Readonly<Record<string, Readonly<{needs: ReadonlyArray<string>, optional: ReadonlyArray<string>}>>>}
+ */
+const BEHAVIOR_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
+  steady: [['behavior.attackRange'], []],
+  assault: [['behavior.attackRange'], []],
+  cycle: [['behavior.cycleLength', 'behavior.attackRange'], []],
+  inhale: [['behavior.claw', 'behavior.breath', 'behavior.inhaleChance'], []],
+  buildup: [['behavior.attackRange', 'behavior.heavyRange', 'behavior.chargeChance', 'behavior.chargeTurns'], []],
+  either: [['behavior.attackChance', 'behavior.attackRange', 'behavior.guardRange', 'behavior.bigGuardChance', 'behavior.bigGuardRange'], []],
+  brood: [['brood', 'behavior.attackRange', 'behavior.protectChance', 'behavior.protectRange', 'behavior.rushRange', 'behavior.rageChance', 'behavior.bigRushRange'], []],
+  confuse: [['behavior.attackRange', 'behavior.heavyChance', 'behavior.heavyRange', 'behavior.bigGuardRange', 'behavior.firstConfuseTurn', 'behavior.confuseInterval'], []],
+  hoard: [['behavior.attackRange', 'behavior.fortifyRange', 'behavior.firstFortifyTurn', 'behavior.fortifyInterval', 'behavior.fortifyCount'], []],
+  soar: [['behavior.attackRange', 'behavior.swoop', 'behavior.firstTakeoffTurn', 'behavior.takeoffInterval'], []],
+  glare: [['behavior.attackRange', 'behavior.firstGlintTurn', 'behavior.glintInterval'], []],
+  lure: [['behavior.attackRange', 'behavior.firstSingTurn', 'behavior.singInterval'], ['behavior.beguile']],
+  multihead: [['heads', 'behavior.biteRange', 'behavior.volleyRange', 'behavior.prepGuardRange', 'behavior.firstBraceTurn', 'behavior.braceInterval', 'behavior.regenTurns'], []],
+  muster: [['legion', 'behavior.attackRange', 'behavior.rallyChance', 'behavior.rallyPercent'], []],
+}).map(([type, [needs, optional]]) => [type, Object.freeze({ needs: Object.freeze(needs), optional: Object.freeze(optional) })])));
+
+/**
+ * 値の置き場のまとまりの名前を返す（`behavior` の中なら `behavior.<次のキー>`、ほかは `path` の1つ目）。
+ * @param {ReadonlyArray<string>} path 値の置き場
+ * @returns {string} まとまりの名前
+ */
+function groupOf(path) {
+  return path[0] === 'behavior' ? `behavior.${path[1]}` : path[0];
+}
+
+/**
+ * スキルデータの表の `value_name` から、`SKILL_VALUES` の行と幅の最小・最大の別を引く対応。
+ * @type {ReadonlyMap<string, Readonly<{entry: Readonly<SkillValue>, part: 'whole'|'min'|'max'}>>}
+ */
+const SKILL_LOOKUP = new Map(SKILL_VALUES.flatMap((entry) => (entry.kind === 'range'
+  ? [[`${entry.name}_min`, { entry, part: 'min' }], [`${entry.name}_max`, { entry, part: 'max' }]]
+  : [[entry.name, { entry, part: 'whole' }]])));
+
+/**
+ * 値を深く凍結する（配列・プレーンなオブジェクトの中まで）。
+ * @template T
+ * @param {T} value 凍結する値
+ * @returns {T} 同じ値（凍結済み）
+ */
+function deepFreeze(value) {
+  if (value !== null && typeof value === 'object') {
+    for (const child of Object.values(value)) {
+      deepFreeze(child);
+    }
+    Object.freeze(value);
+  }
+  return value;
+}
+
+/**
+ * 値が種類に合うかを返す（幅の最小・最大は数、`true` の種類は `true` だけを通す）。
+ * @param {SkillValue['kind']} kind 種類
+ * @param {unknown} value 値
+ * @returns {boolean} 合えば true
+ */
+function fitsKind(kind, value) {
+  switch (kind) {
+    case 'number':
+    case 'range':
+      return typeof value === 'number';
+    case 'text':
+    case 'texts':
+      return typeof value === 'string';
+    case 'true':
+      return value === true;
+    default:
+      return false;
+  }
+}
+
+/**
+ * 入れ子の置き場へ値を入れる（途中のオブジェクトは無ければ作る）。
+ * @param {Record<string, any>} root 入れる先
+ * @param {ReadonlyArray<string>} path 置き場
+ * @param {unknown} value 入れる値
+ * @returns {void}
+ */
+function setPath(root, path, value) {
+  let target = root;
+  for (let at = 0; at < path.length - 1; at++) {
+    target[path[at]] ??= {};
+    target = target[path[at]];
+  }
+  target[path[path.length - 1]] = value;
+}
+
+/**
+ * 敵1種のスキルデータの行から、`SKILL_VALUES` の順に、置き場へ入れる値を取り出す（形・型・まとまりを確かめる）。
+ * @param {string} enemyId 敵の識別子（Error の文に出す）
+ * @param {string} behaviorType 行動の決まりの種類
+ * @param {ReadonlyArray<Readonly<Record<string, any>>>} rows この敵のスキルデータの行（表の順）
+ * @returns {ReadonlyArray<Readonly<{entry: Readonly<SkillValue>, value: unknown}>>} `SKILL_VALUES` の順の、持つ値
+ * @throws {Error} 値の名前・型・重なり・まとまりの不足と余りが決まりに合わないとき
+ */
+function collectSkillValues(enemyId, behaviorType, rows) {
+  /** @type {Map<string, Array<Readonly<Record<string, any>>>>} */
+  const rowsByName = new Map();
+  for (const row of rows) {
+    const hit = SKILL_LOOKUP.get(row.value_name);
+    if (hit === undefined) {
+      throw new Error(`敵 ${enemyId}: スキルデータの行 ${row.id} の値の名前 ${row.value_name} は SKILL_VALUES にありません`);
+    }
+    if (!fitsKind(hit.entry.kind, row.value)) {
+      throw new Error(`敵 ${enemyId}: スキルデータの行 ${row.id}（値の名前 ${row.value_name}）の値の型が種類 ${hit.entry.kind} と違います`);
+    }
+    const list = rowsByName.get(row.value_name) ?? [];
+    list.push(row);
+    rowsByName.set(row.value_name, list);
+    if (hit.entry.kind !== 'texts' && list.length > 1) {
+      throw new Error(`敵 ${enemyId}: 値の名前 ${row.value_name} の行が重なっています（${list.map((each) => each.id).join('・')}）`);
+    }
+  }
+
+  /** @type {Array<{entry: Readonly<SkillValue>, value: unknown}>} */
+  const found = [];
+  for (const entry of SKILL_VALUES) {
+    if (entry.kind === 'range') {
+      const minRows = rowsByName.get(`${entry.name}_min`);
+      const maxRows = rowsByName.get(`${entry.name}_max`);
+      if (minRows === undefined && maxRows === undefined) {
+        continue;
+      }
+      if (minRows === undefined || maxRows === undefined) {
+        throw new Error(`敵 ${enemyId}: 幅の値 ${entry.name} は最小（${entry.name}_min）と最大（${entry.name}_max）の両方が要ります`);
+      }
+      found.push({ entry, value: { min: minRows[0].value, max: maxRows[0].value } });
+    } else {
+      const list = rowsByName.get(entry.name);
+      if (list === undefined) {
+        continue;
+      }
+      found.push({ entry, value: entry.kind === 'texts' ? list.map((row) => row.value) : list[0].value });
+    }
+  }
+
+  const presentNames = new Set(found.map((each) => each.entry.name));
+  const presentGroups = new Set(found.map((each) => groupOf(each.entry.path)));
+  for (const entry of SKILL_VALUES) {
+    if (!entry.optional && presentGroups.has(groupOf(entry.path)) && !presentNames.has(entry.name)) {
+      throw new Error(`敵 ${enemyId}: まとまり ${groupOf(entry.path)} の値 ${entry.name} がありません`);
+    }
+  }
+
+  const rule = BEHAVIOR_NEEDS[behaviorType];
+  for (const group of rule.needs) {
+    if (!presentGroups.has(group)) {
+      throw new Error(`敵 ${enemyId}: 行動の決まり ${behaviorType} に要るまとまり ${group} がありません`);
+    }
+  }
+  for (const group of presentGroups) {
+    if (group.startsWith('behavior.') && !rule.needs.includes(group) && !rule.optional.includes(group)) {
+      throw new Error(`敵 ${enemyId}: 行動の決まり ${behaviorType} に要らないまとまり ${group} があります`);
+    }
+  }
+  return found;
+}
+
+/**
+ * 敵の基本データの表・スキルデータの表・ボスの英雄の並びから、`RULES.enemies` の形（敵の識別子 → `EnemySpec`）を組み立てる。
+ * キーの順は基本データの表の行の順（`flag` が 0 の行は飛ばす）。敵の識別子・★で分岐しない。返す物は深く凍結する。
+ * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} enemyTable 敵の基本データの表（`js/master/enemies.js` の `ENEMIES`）
+ * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} skillTable 敵のスキルデータの表（`js/master/enemySkills.js` の `ENEMY_SKILLS`）
+ * @param {Readonly<Record<string, ReadonlyArray<string>>>} offerHeroes ボスの敵の `id` → ACT バフの英雄の枠に出る英雄の識別子の並び（`config.js` の `BOSS_OFFER_HEROES`）
+ * @returns {Readonly<Record<string, Readonly<Record<string, any>>>>} 凍結した `RULES.enemies` の形
+ * @throws {Error} 表が決まりに合わないとき（どの文にも敵の `id` を含める。スキルデータの値の誤りは、値の名前・まとまりの名前・行の `id` のどれかも含む）
+ */
+export function buildEnemies(enemyTable, skillTable, offerHeroes) {
+  const enemyRows = activeRows(enemyTable, 'enemies');
+  const skillRows = activeRows(skillTable, 'enemySkills');
+
+  /** @type {Map<string, Array<Readonly<Record<string, any>>>>} */
+  const skillsByEnemy = new Map();
+  for (const row of skillRows) {
+    const list = skillsByEnemy.get(row.enemy_id) ?? [];
+    list.push(row);
+    skillsByEnemy.set(row.enemy_id, list);
+  }
+  for (const [enemyId, list] of skillsByEnemy) {
+    try {
+      rowById(enemyTable, 'enemies', enemyId);
+    } catch (error) {
+      throw new Error(`敵 ${enemyId}: スキルデータの行 ${list[0].id} の enemy_id が基本データの表で引けません（${error.message}）`, { cause: error });
+    }
+  }
+
+  for (const heroEnemyId of Object.keys(offerHeroes)) {
+    const row = rowById(enemyTable, 'enemies', heroEnemyId);
+    if (row.boss !== true) {
+      throw new Error(`敵 ${heroEnemyId}: offerHeroes の敵はボスでなければなりません`);
+    }
+  }
+
+  /** @type {Record<string, Record<string, any>>} */
+  const enemies = {};
+  for (const row of enemyRows) {
+    const id = row.id;
+    if (typeof row.name !== 'string') {
+      throw new Error(`敵 ${id}: name が文字ではありません`);
+    }
+    if (typeof row.behavior !== 'string') {
+      throw new Error(`敵 ${id}: behavior が文字ではありません`);
+    }
+    if (typeof row.boss !== 'boolean') {
+      throw new Error(`敵 ${id}: boss が真偽ではありません`);
+    }
+    if (typeof row.max_hp !== 'number') {
+      throw new Error(`敵 ${id}: max_hp が数ではありません`);
+    }
+    if (row.unit_points !== null && typeof row.unit_points !== 'number') {
+      throw new Error(`敵 ${id}: unit_points が数か空ではありません`);
+    }
+    if (row.motion !== null && typeof row.motion !== 'string') {
+      throw new Error(`敵 ${id}: motion が文字か空ではありません`);
+    }
+    if (row.boss && row.star !== null) {
+      throw new Error(`敵 ${id}: ボスなのに star があります`);
+    }
+    if (!row.boss && typeof row.star !== 'number') {
+      throw new Error(`敵 ${id}: ボスでないのに star が数ではありません`);
+    }
+    if (!Object.hasOwn(BEHAVIOR_NEEDS, row.behavior)) {
+      throw new Error(`敵 ${id}: 行動の決まり ${row.behavior} は BEHAVIOR_NEEDS にありません`);
+    }
+
+    /** @type {Record<string, any>} */
+    const parts = { name: row.name, maxHp: row.max_hp, behavior: { type: row.behavior } };
+    if (row.star !== null) {
+      parts.star = row.star;
+    }
+    if (row.boss) {
+      parts.boss = true;
+    }
+    if (Object.hasOwn(offerHeroes, id)) {
+      parts.offerHeroes = [...offerHeroes[id]];
+    }
+    if (row.unit_points !== null) {
+      parts.unitPoints = row.unit_points;
+    }
+    if (row.motion !== null) {
+      parts.motion = row.motion;
+    }
+    for (const { entry, value } of collectSkillValues(id, row.behavior, skillsByEnemy.get(id) ?? [])) {
+      setPath(parts, entry.path, value);
+    }
+
+    /** @type {Record<string, any>} */
+    const spec = {};
+    for (const key of SPEC_KEYS) {
+      if (Object.hasOwn(parts, key)) {
+        spec[key] = parts[key];
+      }
+    }
+    enemies[id] = spec;
+  }
+  return deepFreeze(enemies);
+}
