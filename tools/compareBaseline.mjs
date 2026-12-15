@@ -29,6 +29,14 @@ const RULES_EXCLUDED = Object.freeze([
     reason: '基準にない新しいキー（ACT ごとの敵の排出テーブルの `id`）。中身は節 `stages` の種ごと・ステージごとの★・敵・くじ袋の位置が基準と同じことで確かめる。',
   }),
   Object.freeze({
+    key: 'actBackdrops',
+    reason: '基準にない新しいキー（ACT ごとの戦闘の段の背景の識別子）。中身は背景の識別子の確かめで見る。',
+  }),
+  Object.freeze({
+    key: 'stageSpecs',
+    reason: '基準にない新しいキー（通しの番号ごとのステージの行）。中身は節 `stages` の `bonus`・`maxHp`・`offerKind` が基準と同じことで確かめる。',
+  }),
+  Object.freeze({
     key: 'enemyPools',
     reason: '基準にない新しいキー（敵の排出テーブルの中身）。中身は節 `stages` の種ごと・ステージごとの★・敵・くじ袋の位置が基準と同じことで確かめる。',
   }),

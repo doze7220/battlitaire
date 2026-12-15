@@ -161,9 +161,12 @@ import { ENEMIES } from '../master/enemies.js';
 import { ENEMY_SKILLS } from '../master/enemySkills.js';
 import { ENEMY_POOL_DRAWS } from '../master/enemyPoolDraws.js';
 import { ENEMY_POOL_MEMBERS } from '../master/enemyPoolMembers.js';
+import { ACTS } from '../master/acts.js';
+import { STAGES } from '../master/stages.js';
 import { rowById } from './masterRows.js';
 import { buildEnemies } from './buildEnemies.js';
-import { buildEnemyPools, buildPoolStars, poolStarsOf } from './buildEnemyPools.js';
+import { buildEnemyPools, buildPoolStars } from './buildEnemyPools.js';
+import { buildStages } from './buildStages.js';
 
 /**
  * 行動の量の幅（予告を決めるたびに、この中から整数を1つ抽選する）。
@@ -335,7 +338,7 @@ import { buildEnemyPools, buildPoolStars, poolStarsOf } from './buildEnemyPools.
  */
 
 /**
- * ACT（ステージの区切り）1つ分の設定。`stages`・`boss` は `ACT_ROWS` の行に書き、`stars` は使う排出テーブルの★の抽選の表の行から組み立てる。
+ * ACT（ステージの区切り）1つ分の設定。値は `buildStages` がステージの表（`js/master/stages.js`）の行から決める（`stages`＝その ACT の行の数、`boss`＝ボスの行の `boss_enemy_id`、`stars`＝通常の行の `pool_id` の排出テーブルの★の抽選の表の行から組み立てる）。
  * @typedef {Object} ActSpec
  * @property {number} stages ボスのステージを含むステージ数（1 以上の整数）。
  * @property {string} boss その ACT の最後のステージに出るボスの敵の識別子（`enemies` の `boss: true` の行）。
@@ -377,6 +380,13 @@ import { buildEnemyPools, buildPoolStars, poolStarsOf } from './buildEnemyPools.
  * @typedef {Object} StageGrowthSpec
  * @property {number} stagesPerChapter 1章のステージ数。
  * @property {readonly Readonly<ChapterGrowth>[]} chapters 章ごとの加算量（先頭が第1章。最後の要素をそれより先の章でも使う）。
+ */
+
+/**
+ * ステージ1つ分の設定（ステージの表（`js/master/stages.js`）の1行から `buildStages` が作る。通しの番号 − 1 の添字で `RULES.stageSpecs` に並ぶ。引くのは `stageSpecs.js` の `stageSpecOf` だけ）。
+ * @typedef {Object} StageSpec
+ * @property {import('./stageBonus.js').StageBonus} bonus そのステージの敵の加算量（`hpPercent`・`attack`・`defense`。前のステージからの増え幅ではなく、そのステージの合計）。
+ * @property {string} offerKind そのステージの敵を倒した後の3択の表の種類（`upgradeOffers` のキー）。
  */
 
 /**
@@ -473,11 +483,13 @@ import { buildEnemyPools, buildPoolStars, poolStarsOf } from './buildEnemyPools.
  * @property {number} castleMaxHp 城の最大 HP（ゲーム開始時の HP でもある）。
  * @property {readonly string[]} strikeOrder 敵の攻撃が城より前に当たる自軍のゲージの並びの既定（行動が `strikeOrder` を持たないとき。今は盾だけ＝盾 → 城）。
  * @property {Readonly<Object<string, Readonly<EnemySpec>>>} enemies 敵の種類の識別子から、敵の種類の設定への対応（敵の基本データの表（`js/master/enemies.js`）の行の順が DEBUG タブの並びになる。★の候補の並び・同じ動きの中の敵の番号は `enemyPools` の並びで決まり、この順ではない。ゲーム全体の並びの設定は持たない。足す手順は先頭の「足すときに書き足す所（敵の種類）」を参照）。
- * @property {readonly Readonly<ActSpec>[]} acts ACT の表（`ACT_ROWS` の行の順が ACT1, ACT2, …。行の数が ACT の数で、最後の行が最後の ACT。ACT の数・番号で分岐する if は書かない。区切りを求めるのは `actPlace.js` だけ。ACT ごとの背景は画面の側の表（`js/looks/battleStageLooks.js` の `backdrops`）で、同じ順）。
- * @property {readonly string[]} actPools ACT の行の番号（`acts` と同じ順）から、その ACT が使う敵の排出テーブルの `id`（`ACT_ROWS` の `pool`）への対応。★の候補は `enemyPools[actPools[ACT の番号]]` から引く。
+ * @property {readonly Readonly<ActSpec>[]} acts ACT の表（ACT の表（`js/master/acts.js`）の行の順が ACT1, ACT2, …。行の数が ACT の数で、最後の行が最後の ACT。ACT の数・番号で分岐する if は書かない。区切りを求めるのは `actPlace.js` だけ）。
+ * @property {readonly string[]} actPools ACT の行の番号（`acts` と同じ順）から、その ACT が使う敵の排出テーブルの `id`（ステージの表の通常の行の `pool_id`）への対応。★の候補は `enemyPools[actPools[ACT の番号]]` から引く。
+ * @property {readonly string[]} actBackdrops ACT の行の番号（`acts` と同じ順）から、戦闘の段の背景の識別子（ACT の表の `backdrop_id`。`js/looks/battleStageLooks.js` の `backdrops` のキー）への対応。
  * @property {Readonly<Object<string, readonly string[]>>} enemyPools 敵の排出テーブルの `id` から、そのテーブルの敵の識別子の並びへの対応（並びが★の候補の並び。排出テーブルの表から `buildEnemyPools` で組み立てる）。
  * @property {Readonly<Object<number, Readonly<StarOrderSpec>>>} starOrders ★ごとの敵の並びの決まり（キーは★。並び方の名前はここに書き、最初の1体は定数の表から読む。★の小さい順が袋の列の番号。★の数が袋の列の数。ACT の `stars` に書く★は全部ここに書く）。
  * @property {Readonly<StageGrowthSpec>} stageGrowth ステージが進むごとの敵の HP・攻撃・防御の加算量（章ごと）。
+ * @property {readonly Readonly<StageSpec>[]} stageSpecs 通しの番号の順のステージの行（添字 ＝ 通しの番号 − 1。ステージの表から組み立てる。引くのは `stageSpecs.js` の `stageSpecOf` だけ）。
  * @property {readonly string[]} keptGauges フェーズをまたいで値を残すゲージの識別子。
  * @property {Readonly<{gauge: string, per: number, maxBonus: number}>} muscleConversion 力こぶの換算。gauge のゲージが per ごとに行動回数 +1、最大 maxBonus。
  * @property {Readonly<RageSpec>} rage 激昂（長引いた戦闘で敵の攻撃の量に倍率がかかる決まり）。
@@ -548,35 +560,42 @@ const BOSS_OFFER_HEROES = Object.freeze({
 });
 
 /**
- * ACT の行（`RULES.acts`・`RULES.actPools` の元）。1行＝ACT1つ（書いた順が ACT1, ACT2, …）。
- * @typedef {Object} ActRow
- * @property {number} stages ボスのステージを含むステージ数（`ActSpec` の `stages`）。
- * @property {string} boss その ACT の最後のステージに出るボスの敵の識別子（`ActSpec` の `boss`）。
- * @property {string} pool その ACT が使う敵の排出テーブルの `id`（排出テーブルの表の `pool_id`）。
- */
-
-/**
- * ACT の行の表。ステージ数・ボス・使う排出テーブルをここに書き、★の抽選の決まりは排出テーブルの表から読む。
- * @type {ReadonlyArray<Readonly<ActRow>>}
- */
-const ACT_ROWS = Object.freeze([
-  Object.freeze({ stages: 10, boss: 'emperor', pool: 'act1' }),
-  Object.freeze({ stages: 15, boss: 'blackKnight', pool: 'act2' }),
-  Object.freeze({ stages: 20, boss: 'demonLord', pool: 'act3' }),
-]);
-
-/**
  * 排出テーブルの★の抽選の表から組み立てた、テーブルの `id` → ★の抽選の決まり（`RULES.acts` の `stars` と、`enemyPools` の組み立てに使う）。
  * @type {ReturnType<typeof buildPoolStars>}
  */
 const POOL_STARS = buildPoolStars(ENEMY_POOL_DRAWS);
 
 /**
+ * 3択の表の種類ごとの設定（`RULES.upgradeOffers` の値。種類の識別子 → 表）。ステージの表の `offer_kind` が指せる種類をこのキーで確かめるので、`RULES` の前に出している。
+ * @type {Readonly<Object<string, Readonly<UpgradeOfferSpec>>>}
+ */
+const UPGRADE_OFFERS = Object.freeze({
+  normal: Object.freeze({
+    slots: Object.freeze({ castle: 1, troop: 1, card: 1, special: 0.5 }),
+    choiceCount: 3,
+    repair: true,
+    heroSlot: false,
+  }),
+  actBuff: Object.freeze({
+    slots: Object.freeze({ castle: 1, troop: 1, card: 1, special: 0.5 }),
+    choiceCount: 3,
+    repair: false,
+    heroSlot: true,
+  }),
+});
+
+/**
+ * ACT の表・ステージの表から組み立てた物（`RULES.acts`・`actPools`・`actBackdrops`・`stageSpecs` の元。`buildStages` を1回だけ呼ぶ）。
+ * @type {ReturnType<typeof buildStages>}
+ */
+const STAGE_TABLES = buildStages(ACTS, STAGES, ENEMIES, POOL_STARS, Object.keys(UPGRADE_OFFERS));
+
+/**
  * ゲームのルールの調整値（凍結済み）。
  * 1つずつの値（札と盤面・放つ計算・城・金貨のゲージ・精鋭・激昂・★ごとの最初の1体・点の内訳の数）はマスターの定数の表から `id` で読む（各キーの `numberConstant`・`booleanConstant`・`textConstant` の呼び出しが、どの行かを示す）。
  * 移さない値: `suits`・`gauges`・`suitGauge`・`strikeOrder`・`keptGauges`・`muscleConversion.gauge` は、ゲームの形を決める識別子の並びと対応で、遊びの釣り合いの数ではないのでここに書く。
  * `enemies` は敵の基本データの表（`js/master/enemies.js`）とスキルデータの表（`js/master/enemySkills.js`）から `buildEnemies` で組み立てる。敵の値のうち、ボスの `offerHeroes` だけは `BOSS_OFFER_HEROES` としてここに書く。
- * `acts` の `stars`（★の抽選の決まり）は排出テーブルの★の抽選の表（`js/master/enemyPoolDraws.js`）から `buildPoolStars` で組み立て、ステージ数 `stages`・ボス `boss`・使うテーブル `pool` は `ACT_ROWS` としてここに書く。`actPools`・`enemyPools` は `ACT_ROWS` と排出テーブルの中身の表（`js/master/enemyPoolMembers.js`）から組み立てる。
+ * `acts`・`actPools`・`actBackdrops`・`stageSpecs` は ACT の表（`js/master/acts.js`）とステージの表（`js/master/stages.js`）から `buildStages` で組み立てる（`acts` の `stars` は排出テーブルの★の抽選の表（`js/master/enemyPoolDraws.js`）の `buildPoolStars` の答えから）。`enemyPools` は排出テーブルの中身の表（`js/master/enemyPoolMembers.js`）から組み立てる。
  * 移さない値: `starOrders`（並び方の名前 `order`。最初の1体 `first` だけ表から読む）・`stageGrowth`・`upgradeOffers`・`castleRepairPercent`・`upgrades`・`heroes`・`startHero`・`joker` は、まだマスターの表へ移していない値なので、ここに書く（敵の値のうち移していないのは `offerHeroes` だけ、ACT の値のうち移していないのは `stages`・`boss` と使うテーブルの指定だけ）。
  * DEBUG は、組み立て後の `RULES` の凍結していない写し（`createDebugRules`）を書き換える。マスターの表そのものは書き換えない。
  * @type {Readonly<Rules>}
@@ -605,16 +624,9 @@ export const RULES = Object.freeze({
   castleMaxHp: numberConstant('castle_max_hp'),
   strikeOrder: Object.freeze(['defense']),
   enemies: buildEnemies(ENEMIES, ENEMY_SKILLS, BOSS_OFFER_HEROES),
-  acts: Object.freeze(
-    ACT_ROWS.map((row) =>
-      Object.freeze({
-        stages: row.stages,
-        boss: row.boss,
-        stars: poolStarsOf(POOL_STARS, row.pool),
-      }),
-    ),
-  ),
-  actPools: Object.freeze(ACT_ROWS.map((row) => row.pool)),
+  acts: STAGE_TABLES.acts,
+  actPools: STAGE_TABLES.actPools,
+  actBackdrops: STAGE_TABLES.actBackdrops,
   enemyPools: buildEnemyPools(ENEMY_POOL_MEMBERS, ENEMIES, POOL_STARS),
   starOrders: Object.freeze({
     1: Object.freeze({ order: 'motion' }),
@@ -630,6 +642,7 @@ export const RULES = Object.freeze({
       Object.freeze({ hpPercent: 2, attack: 1.25, defense: 0.25 }),
     ]),
   }),
+  stageSpecs: STAGE_TABLES.stageSpecs,
   keptGauges: Object.freeze(['muscle']),
   muscleConversion: Object.freeze({
     gauge: 'muscle',
@@ -637,20 +650,7 @@ export const RULES = Object.freeze({
     maxBonus: numberConstant('muscle_conversion_max_bonus'),
   }),
   rage: Object.freeze({ fromTurn: numberConstant('rage_from_turn'), stepPercent: numberConstant('rage_step_percent') }),
-  upgradeOffers: Object.freeze({
-    normal: Object.freeze({
-      slots: Object.freeze({ castle: 1, troop: 1, card: 1, special: 0.5 }),
-      choiceCount: 3,
-      repair: true,
-      heroSlot: false,
-    }),
-    actBuff: Object.freeze({
-      slots: Object.freeze({ castle: 1, troop: 1, card: 1, special: 0.5 }),
-      choiceCount: 3,
-      repair: false,
-      heroSlot: true,
-    }),
-  }),
+  upgradeOffers: UPGRADE_OFFERS,
   castleRepairPercent: 30,
   eliteBasePower: numberConstant('elite_base_power'),
   scoreItems: Object.freeze({
