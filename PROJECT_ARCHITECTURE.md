@@ -23,14 +23,16 @@
 *   `js/anim/`: 時間で進む見た目の動き。import は中と `js/looks/` だけ（例外: `js/view/campSlots.js`・`bodyPoints.js`・`figureScale.js`）。ほかは JSDoc の型の参照だけ。
 *   `js/audio/`: 音の設定の値（何も import しない）。`js/ui/`: バーチャルパッド（使わない）。import: `oz`。
 *   `assets/`: `sprites/`（スプライトJS）・`sounds/`（効果音）・`bgm/`（BGM）（この2つの mp3 は発注者が用意）・`icon/`・`images/`。
-*   `tools/`: 開発用のスクリプト（実行時に読まない）。`check.mjs` は決まりの検査の入口（import は `oz/tools/` と `node:*` だけ）。`js/` は `oz/tools/` を import しない。`compareBaseline.mjs` は「前と同じ」と敵・背景の識別子のつながりの確かめ（基準は `baseline.json`。import は `js/rules/`・`js/master/`・`js/looks/`・`js/view/` と `node:*`）。
+*   `tools/`: 開発用のスクリプト（実行時に読まない）。`check.mjs` は決まりの検査の入口（import は `oz/tools/` と `node:*` だけ）。`js/` は `oz/tools/` を import しない。`compareBaseline.mjs` は「前と同じ」と敵・背景・強化・英雄の識別子のつながりの確かめ（基準は `baseline.json`。import は `js/rules/`・`js/master/`・`js/looks/`・`js/view/` と `node:*`）。
 *   `_doc/`（発注者・設計AI用の資料）・`_log/`（REQ / RES）・`.claude/`（Claude Code の設定）。
 
 ## 2. 責務の持ち主
-*   マスターの表の読み込み（表の形の確かめ・`flag` の飛ばし・`id` で引く）: `js/rules/masterRows.js`。
+*   マスターの表の読み込み（表の形の確かめ・`flag` の飛ばし・`id` で引く・ほかの表を指す `id`）: `js/rules/masterRows.js`。1行＝値1つの表の読み方は `valueRows.js`（敵は `buildEnemies.js`）。
 *   敵のマスターの値の名前と `RULES.enemies` の形の対応: `js/rules/buildEnemies.js`。
 *   敵の排出テーブルの組み立て（★の抽選の確率を戻す決まりを含む）: `js/rules/buildEnemyPools.js`。★の候補を引くのは `enemyTypes.js` の `enemyTypeIdsOfStar`。
 *   ACT の表・ステージの表の組み立て: `js/rules/buildStages.js`。通しの番号でステージの行を引くのは `stageSpecs.js` の `stageSpecOf`、敵を倒した後の3択の表の種類は `upgradeOffer.js` の `defeatOfferKind`。
+*   強化の値の名前と `RULES.upgrades` の形の対応: `js/rules/buildUpgrades.js`。3択の表・枠の重みの組み立て: `buildUpgradeOffers.js`。
+*   英雄の値の名前と `RULES.heroes` の形の対応: `js/rules/buildHeroes.js`。ボスから出る英雄: `buildBossHeroes.js`。ジョーカーの戻る確率: `buildJoker.js`。
 *   プレイ用の乱数: `Math.random` は `js/scenes/playRng.js` の `newPlayRng`。
 *   日付: `Engine.today`・`Date` は `js/scenes/dateSeed.js` の `todaySeed`。
 *   URL・デバッグの入口: URL は `js/main.js` の `isDebugQuery`。ほかは `Engine.debug`。
