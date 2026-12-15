@@ -1,5 +1,5 @@
 /**
- * 設定の敵の種類の一覧・★ごとの候補・識別子からの設定の引き方を返す純粋関数をまとめる。
+ * 設定の敵の種類の一覧・ACT の排出テーブルから引く★ごとの候補・識別子からの設定の引き方を返す純粋関数をまとめる。
  * ボスの行かの問い合わせ（isBossSpec）も持つ。
  */
 
@@ -22,13 +22,33 @@ export function isBossSpec(spec) {
 }
 
 /**
- * 指定した★の敵の種類の識別子を、書いた順に返す。ボスの行は★によらず入らない。
- * @param {{enemies: Readonly<Object<string, {star?: number, boss?: boolean}>>}} config ルールの設定。
+ * ACT の敵の排出テーブルの中身（敵の種類の識別子）を、テーブルの中身の順に返す。
+ * @param {{actPools: readonly string[], enemyPools: Readonly<Object<string, readonly string[]>>}} config ルールの設定。
+ * @param {number} actIndex ACT の表の行の番号。
+ * @returns {readonly string[]} その ACT のテーブルの敵の種類の識別子（テーブルの中身の順）。
+ * @throws {Error} その ACT の使うテーブルが `actPools` にない、またはテーブルが `enemyPools` にないとき。
+ */
+export function poolTypeIdsOf(config, actIndex) {
+  const poolId = config.actPools[actIndex];
+  if (poolId === undefined) {
+    throw new Error(`poolTypeIdsOf: ACT ${actIndex} の使う排出テーブルが actPools にありません`);
+  }
+  if (!Object.prototype.hasOwnProperty.call(config.enemyPools, poolId)) {
+    throw new Error(`poolTypeIdsOf: 排出テーブル ${poolId} が enemyPools にありません`);
+  }
+  return config.enemyPools[poolId];
+}
+
+/**
+ * その ACT の排出テーブルのうち、指定した★の敵の種類の識別子を、テーブルの中身の順に返す。ボスの行は★によらず入らない。
+ * @param {{enemies: Readonly<Object<string, {star?: number, boss?: boolean}>>, actPools: readonly string[], enemyPools: Readonly<Object<string, readonly string[]>>}} config ルールの設定。
+ * @param {number} actIndex ACT の表の行の番号。
  * @param {number} star ★。
  * @returns {string[]} その★の敵の種類の識別子（なければ空）。
+ * @throws {Error} `poolTypeIdsOf` と同じ条件のとき。
  */
-export function enemyTypeIdsOfStar(config, star) {
-  return enemyTypeIds(config).filter(
+export function enemyTypeIdsOfStar(config, actIndex, star) {
+  return poolTypeIdsOf(config, actIndex).filter(
     (typeId) => !isBossSpec(config.enemies[typeId]) && config.enemies[typeId].star === star,
   );
 }
@@ -43,15 +63,15 @@ export function motionKeyOf(spec) {
 }
 
 /**
- * 指定した★の敵を、動きの組の鍵（`motionKeyOf`）ごとに、書いた順でまとめる。
- * @param {{enemies: Readonly<Object<string, {star?: number, motion?: string, behavior: {type: string}}>>}} config ルールの設定。
- * @param {number} star ★。
- * @returns {string[][]} 組ごとの敵の種類の識別子の並び（組の現れる順。その★の敵がなければ空）。
+ * 渡した敵の候補を、動きの組の鍵（`motionKeyOf`）ごとに、渡した並びの順でまとめる。
+ * @param {{enemies: Readonly<Object<string, {motion?: string, behavior: {type: string}}>>}} config ルールの設定。
+ * @param {readonly string[]} typeIds 敵の種類の識別子の候補（並びの順）。
+ * @returns {string[][]} 組ごとの敵の種類の識別子の並び（組の現れる順。候補が空なら空）。
  */
-export function enemyMotionsOfStar(config, star) {
+export function enemyMotionsOf(config, typeIds) {
   /** @type {Map<string, string[]>} */
   const groups = new Map();
-  for (const typeId of enemyTypeIdsOfStar(config, star)) {
+  for (const typeId of typeIds) {
     const key = motionKeyOf(config.enemies[typeId]);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(typeId);

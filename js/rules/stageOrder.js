@@ -1,8 +1,8 @@
 /**
  * ステージの番号と種から、そのステージの敵の種類（ボスのステージは ACT の表のボス）と、くじ袋の決まりの★では袋の何番目かを決める純粋関数（★と同じ★の中の何番目かは `starDraw.js` の抽選の並びから。
- * ★ごとの並びの決まり（動きの組・くじ袋）は設定 `starOrders` の名前で表を引く。最初の1体は設定の `first`）。乱数は呼ばない。
+ * ★ごとの並びの決まり（動きの組・くじ袋）は設定 `starOrders` の名前で表を引く。最初の1体は設定の `first`。★の候補は、そのステージの ACT の排出テーブルから引く）。乱数は呼ばない。
  */
-import { enemyMotionsOfStar, enemySpecOf, enemyTypeIdsOfStar, isBossSpec } from './enemyTypes.js';
+import { enemyMotionsOf, enemySpecOf, enemyTypeIdsOfStar, isBossSpec } from './enemyTypes.js';
 import { actPlaceOf } from './actPlace.js';
 import { motionIndexAt } from './motionOrder.js';
 import { bagMemberAt, bagSlotOf } from './bagOrder.js';
@@ -15,7 +15,7 @@ import { starDrawAt } from './starDraw.js';
  * @property {number} star ステージの★。
  * @property {number} position 同じ★の中の何番目か（0 から）。
  * @property {number} stageNumber ステージの番号。
- * @property {string[]} members その★の敵の種類の識別子（設定に書いた順。空でない）。
+ * @property {string[]} members その★の敵の種類の識別子（その ACT の排出テーブルの中身の順。空でない）。
  * @property {string|undefined} first その★の最初の1体（行の first。なければ undefined）。
  * @property {number} lane 袋の列の番号（`starOrders` の★の小さい順の中のその★の位置。ACT によらず同じ★は同じ列）。
  * @property {number} lanes 袋の列の数（`starOrders` の★の数）。
@@ -23,7 +23,7 @@ import { starDrawAt } from './starDraw.js';
 
 /**
  * ルールの設定の形（このファイルで使う部分）。
- * @typedef {{enemies: Readonly<Object<string, {star?: number, boss?: boolean, behavior: {type: string}}>>, acts: readonly Readonly<import('./config.js').ActSpec>[], starOrders: Readonly<Object<number, Readonly<import('./config.js').StarOrderSpec>>>}} StageOrderConfig
+ * @typedef {{enemies: Readonly<Object<string, {star?: number, boss?: boolean, behavior: {type: string}}>>, acts: readonly Readonly<import('./config.js').ActSpec>[], actPools: readonly string[], enemyPools: Readonly<Object<string, readonly string[]>>, starOrders: Readonly<Object<number, Readonly<import('./config.js').StarOrderSpec>>>}} StageOrderConfig
  */
 
 /**
@@ -57,14 +57,14 @@ function motionTypeIdAt(config, seed, pick) {
   if (pick.position === 0 && pick.first !== undefined) {
     return pick.first;
   }
-  const motions = enemyMotionsOfStar(config, pick.star);
+  const motions = enemyMotionsOf(config, pick.members);
   const members = motions[motionIndexAt(seed, pick.position, motions.length)];
   return members[seededIndex(seed, STREAM.member, pick.stageNumber, members.length)];
 }
 
 /**
- * くじ袋で敵を選ぶ（その★の全種を1体ずつ袋に入れ、空になったら入れ直す）。
- * 袋の大きさはその★の全種の数で、設定に書いた順は中身の数え方だけに使う。最初の袋の先頭は、`first` があればそれ。
+ * くじ袋で敵を選ぶ（その★の候補の全種を1体ずつ袋に入れ、空になったら入れ直す）。
+ * 袋の大きさは候補 `members` の数で、`members` の並び（ACT の排出テーブルの中身の順）は中身の数え方だけに使う。最初の袋の先頭は、`first` があればそれ。
  * @param {StageOrderConfig} config ルールの設定。
  * @param {number} seed 種（整数）。
  * @param {StagePick} pick 選び方に要る値。
@@ -89,29 +89,31 @@ const STAGE_ORDERS = Object.freeze({
 
 /**
  * そのステージの選び方に要る値と、並びの決まりの表の1行を求める。
+ * 候補 `members` はそのステージの ACT の排出テーブルから引く（候補を引くのはここだけ）。
  * @param {StageOrderConfig} config ルールの設定。
  * @param {number} seed 種（整数）。
  * @param {number} stageNumber ステージの番号（1 以上の整数）。
  * @param {string} caller 呼び元の関数名（Error の文言用）。
  * @returns {{pick: StagePick, order: {typeIdAt: Function, slotAt: Function}}} 選び方に要る値と表の1行。
- * @throws {Error} stageNumber が 1 以上の整数でないとき、ACT の表の外のとき、ボスのステージのとき、★が `starOrders` にないとき、その★の敵がないとき、`first` が設定にない敵・★の違う敵のとき、知らない並びの決まりの名前のとき。
+ * @throws {Error} stageNumber が 1 以上の整数でないとき、ACT の表の外のとき、ボスのステージのとき、★が `starOrders` にないとき、ACT の排出テーブルが引けないとき、その★の敵がないとき、`first` がその★の候補に入っていないとき、知らない並びの決まりの名前のとき。
  */
 function pickOf(config, seed, stageNumber, caller) {
   if (!Number.isInteger(stageNumber) || stageNumber < 1) {
     throw new Error(`${caller}: ステージの番号は 1 以上の整数です: ${stageNumber}`);
   }
+  const { actIndex } = actPlaceOf(config.acts, stageNumber);
   const drawn = starDrawAt(config.acts, seed, stageNumber);
   if (drawn === null) {
     throw new Error(`${caller}: ボスのステージは★の並びで選びません: ${stageNumber}`);
   }
   const { star, position } = drawn;
   const rule = starRuleOf(config.starOrders, star);
-  const members = enemyTypeIdsOfStar(config, star);
+  const members = enemyTypeIdsOfStar(config, actIndex, star);
   if (members.length === 0) {
     throw new Error(`${caller}: ★${star} の敵がいません`);
   }
-  if (rule.first !== undefined && enemySpecOf(config, rule.first).star !== star) {
-    throw new Error(`${caller}: first の敵 ${rule.first} は★${star} ではありません`);
+  if (rule.first !== undefined && !members.includes(rule.first)) {
+    throw new Error(`${caller}: first の敵 ${rule.first} は ACT ${actIndex} の★${star} の候補にいません`);
   }
   const order = STAGE_ORDERS[rule.order];
   if (order === undefined) {
@@ -141,12 +143,12 @@ function bossTypeIdOf(config, actIndex) {
 /**
  * 種とステージの番号から、そのステージの敵の種類の識別子を決める。
  * ボスのステージ（ACT の最後）は ACT の表の `boss`。ほかは★と同じ★の中の何番目か（position）を `starDrawAt` の抽選の並びから求め、その★の並びの決まり（動きの組・くじ袋）の表で敵を選ぶ。
- * どの通しの番号も、種・`acts`・`starOrders`・`enemies` だけで決まる（先のステージの敵も求められる）。
+ * どの通しの番号も、種・`acts`・`actPools`・`enemyPools`・`starOrders`・`enemies` だけで決まる（先のステージの敵も求められる）。
  * @param {StageOrderConfig} config ルールの設定。
  * @param {number} seed 種（整数）。
  * @param {number} stageNumber 通しのステージの番号（1 以上の整数）。
  * @returns {string} 敵の種類の識別子。
- * @throws {Error} stageNumber が 1 以上の整数でないとき、ACT の表の外のとき、ボスが設定にない・ボスの行でないとき、★が `starOrders` にないとき、その★の敵がないとき、`first` が設定にない敵・★の違う敵のとき、知らない並びの決まりのとき。
+ * @throws {Error} stageNumber が 1 以上の整数でないとき、ACT の表の外のとき、ボスが設定にない・ボスの行でないとき、★が `starOrders` にないとき、ACT の排出テーブルが引けないとき、その★の敵がないとき、`first` がその★の候補に入っていないとき、知らない並びの決まりのとき。
  */
 export function enemyTypeIdOfStage(config, seed, stageNumber) {
   const place = actPlaceOf(config.acts, stageNumber);
