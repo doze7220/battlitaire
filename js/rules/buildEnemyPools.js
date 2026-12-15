@@ -6,7 +6,7 @@
 /*
  * 足すときに書き足す所（敵の排出テーブル）
  * - 排出テーブルを足す: ★の抽選の表（`js/master/enemyPoolDraws.js`）に同じ `pool_id` の行（外れたときの★の行を1行含む）、
- *   中身の表（`js/master/enemyPoolMembers.js`）に同じ `pool_id` の行を足し、`config.js` の `ACT_ROWS` の行の `pool` から指す。
+ *   中身の表（`js/master/enemyPoolMembers.js`）に同じ `pool_id` の行を足し、ステージの表（`js/master/stages.js`）の通常の行の `pool_id` から指す。
  * - 同じ★の敵は、その★の敵を持つテーブルの間で同じ敵・同じ順にする（違えば `buildEnemyPools` が Error）。
  *
  * 確かめない線: 確率の範囲（0〜100）・★の値の範囲は確かめない（`masterRows.js` の「確かめない線」と同じ）。

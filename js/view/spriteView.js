@@ -7,7 +7,7 @@
  * 足すときに書き足す所（スプライト）:
  * - ユニットの絵（兵・英雄・敵・子・亡者・部品・攻城兵器・城）: `assets/sprites/` に置き（ファイル名は下の「ファイル名」の項の付け方）、`js/view/spriteView.js` で import し、`SPRITE_IDS` と `SPRITE_TABLE` に `sprite` と `unit: true` だけの1行（範囲の値は書かない）。
  * - ユニットでない絵（背景・スートの絵・炎・ヒットマーク・カードの枠・裏）: 同じく置いて import し、`SPRITE_IDS` と `SPRITE_TABLE` に範囲（minX〜maxY）つきの1行。範囲は `drawSpriteFit`・`drawSpriteCentered`・`drawSpriteStretched`・`spriteFitScale` が使う（ユニットの絵を渡すと Error）。
- * - 戦闘の段の背景の絵を足す・差し替えるときは、上の1行に加えて `js/looks/battleStageLooks.js` の `backdrops` に1行（どの ACT で使うかは行の順）。背景の絵はどれも同じ範囲（今は x −360〜360・y −260〜100）で描く（城の位置の倍率を背景に共通の範囲から求めるため。違うと `js/view/actBackdrop.js` の `backdropFitScale` が Error）。
+ * - 戦闘の段の背景の絵を足す・差し替えるときは、上の1行に加えて `js/looks/battleStageLooks.js` の `backdrops` に識別子をキーにした1行（どの ACT で使うかは、ACT の表 `js/master/acts.js` の `backdrop_id` からその識別子を指して決める）。背景の絵はどれも同じ範囲（今は x −360〜360・y −260〜100）で描く（城の位置の倍率を背景に共通の範囲から求めるため。違うと `js/view/actBackdrop.js` の `backdropFitScale` が Error）。
  * - ユニットの絵の決まり: 絵は右向きに描く（絵の右側が前）。向きは描くときの陣営（`SIDES`）で決まり、自軍の側はそのまま、敵の側は描く関数が足元の縦の線を軸に左右反転する。反転するのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする。
  * - 倍率: 倍率 `UNIT_SCALE`（画面の px ＝ エディタの px × 0.5）はどの絵も同じ。基準点（エディタの座標の原点 (0, 0)）は足元＝キャラの左右の中心で地面に接する点で、ゲームはこの点をフィールドの立ち位置に合わせて置く（絵で描く敵は例外で、段の真ん中に置く。`js/view/enemyFigures.js`）。
  * - 戦闘の段の大きさには表の範囲・`bounds` を使わず決まりの倍率で描く。絵の敵の足元の高さ（置く位置）は `bounds` の上端から求める（`js/view/enemyFigures.js`。`unitBoundsOf` で読む。大きさには使わない）。枠に収める所（`drawUnitFit`・`unitFitRect`）は絵の実際の範囲（`bounds`。なければ Error）で収める。
