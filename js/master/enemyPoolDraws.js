@@ -19,11 +19,11 @@
  * @type {ReadonlyArray<Readonly<{flag: 0|1, id: string, pool_id: string, star: number, rise_percent: number|null, memo: string}>>}
  */
 export const ENEMY_POOL_DRAWS = Object.freeze([
-  Object.freeze({ flag: 1, id: 'act1_star_2', pool_id: 'act1', star: 2, rise_percent: 30, memo: 'ACT1 用: ★2 の抽選。1ステージごとに 30% ずつ上がる（出たら 0 に戻る）' }),
+  Object.freeze({ flag: 1, id: 'act1_star_2', pool_id: 'act1', star: 2, rise_percent: 30, memo: 'ACT1 用: ★2 の抽選。1ステージごとに rise_percent の値（%）ずつ上がる（出たら 0 に戻る）' }),
   Object.freeze({ flag: 1, id: 'act1_base', pool_id: 'act1', star: 1, rise_percent: null, memo: 'ACT1 用: どの抽選にも外れたときの★（★1）' }),
-  Object.freeze({ flag: 1, id: 'act2_star_3', pool_id: 'act2', star: 3, rise_percent: 8, memo: 'ACT2 用: ★3 の抽選。1ステージごとに 8% ずつ上がる（出たら 0 に戻る）' }),
-  Object.freeze({ flag: 1, id: 'act2_star_2', pool_id: 'act2', star: 2, rise_percent: 30, memo: 'ACT2 用: ★2 の抽選。1ステージごとに 30% ずつ上がる（★3 か★2 が出たら 0 に戻る）' }),
+  Object.freeze({ flag: 1, id: 'act2_star_3', pool_id: 'act2', star: 3, rise_percent: 8, memo: 'ACT2 用: ★3 の抽選。1ステージごとに rise_percent の値（%）ずつ上がる（出たら 0 に戻る）' }),
+  Object.freeze({ flag: 1, id: 'act2_star_2', pool_id: 'act2', star: 2, rise_percent: 30, memo: 'ACT2 用: ★2 の抽選。1ステージごとに rise_percent の値（%）ずつ上がる（★3 か★2 が出たら 0 に戻る）' }),
   Object.freeze({ flag: 1, id: 'act2_base', pool_id: 'act2', star: 1, rise_percent: null, memo: 'ACT2 用: どの抽選にも外れたときの★（★1）' }),
-  Object.freeze({ flag: 1, id: 'act3_star_3', pool_id: 'act3', star: 3, rise_percent: 8, memo: 'ACT3 用: ★3 の抽選。1ステージごとに 8% ずつ上がる（出たら 0 に戻る）' }),
+  Object.freeze({ flag: 1, id: 'act3_star_3', pool_id: 'act3', star: 3, rise_percent: 8, memo: 'ACT3 用: ★3 の抽選。1ステージごとに rise_percent の値（%）ずつ上がる（出たら 0 に戻る）' }),
   Object.freeze({ flag: 1, id: 'act3_base', pool_id: 'act3', star: 2, rise_percent: null, memo: 'ACT3 用: どの抽選にも外れたときの★（★2）' }),
 ]);
