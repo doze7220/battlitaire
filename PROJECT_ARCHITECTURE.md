@@ -23,7 +23,7 @@
 *   `js/anim/`: 時間で進む見た目の動き。import は中と `js/looks/` だけ（例外: `js/view/campSlots.js`・`bodyPoints.js`・`figureScale.js`）。ほかは JSDoc の型の参照だけ。
 *   `js/audio/`: 音の設定の値（何も import しない）。`js/ui/`: バーチャルパッド（使わない）。import: `oz`。
 *   `assets/`: `sprites/`（スプライトJS）・`sounds/`（効果音）・`bgm/`（BGM）（この2つの mp3 は発注者が用意）・`icon/`・`images/`。
-*   `tools/`: 開発用のスクリプト（実行時に読まない）。`check.mjs` は決まりの検査の入口（import は `oz/tools/` と `node:*` だけ）。`js/` は `oz/tools/` を import しない。`compareBaseline.mjs` は「前と同じ」と敵・背景・強化・英雄の識別子のつながりの確かめ（基準は `baseline.json`。import は `js/rules/`・`js/master/`・`js/looks/`・`js/view/` と `node:*`）。
+*   `tools/`: 開発用のスクリプト（実行時に読まない）。`check.mjs` は決まりの検査の入口（import は `oz/tools/` と `node:*` だけ）。`js/` は `oz/tools/` を import しない。`checkIds.mjs` は敵・背景・強化・英雄の識別子のつながりの確かめ（import は `js/master/`・`js/looks/`・`js/view/` と `node:*`）。
 *   `_doc/`（発注者・設計AI用の資料）・`_log/`（REQ / RES）・`.claude/`（Claude Code の設定）。
 
 ## 2. 責務の持ち主
