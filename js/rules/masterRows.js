@@ -1,6 +1,6 @@
 /**
- * 責務: マスターの表（`js/master/`）を読む処理（表の形の確かめ・`flag` が 0 の行を飛ばした行の並び・`id` で行を引く）。
- * マスターの行の読み方を決めるのはこのファイルだけ。何も import せず、状態を持たない純粋関数（ルール層）。
+ * 責務: マスターの表（`js/master/`）を読む処理（表の形の確かめ・`flag` が 0 の行を飛ばした行の並び・`id` で行を引く、ほかの表を指す `id` を引く）。
+ * マスターの行の読み方を決めるのはこのファイル（1行＝値1つの表の値の組み立ては `valueRows.js`）。何も import せず、状態を持たない純粋関数（ルール層）。
  */
 
 /*
@@ -42,7 +42,7 @@
  *   1つ目 `flag`・2つ目 `id`・最後 `memo`・3つ以上）、列の名前（`^[a-z][a-z0-9_]*$`）、`flag`（0 か 1）、
  *   `id`（空でない文字列・表の中で重ならない）、`memo`（文字列）、値の型（有限の数・文字・真偽・`null`）。
  * - 確かめないのは、`memo` の中身、`id` の書き方（既存の camelCase の識別子があるため）、ほかの表を指す `id` が実在するか
- *   （指す側の組み立てで `rowById` が確かめる）、値の範囲・意味（組み立てる側の型の確かめ）。
+ *   （指す側の組み立てで `rowById`・`rowByRef` が確かめる）、値の範囲・意味（組み立てる側の型の確かめ）。
  *
  * 表を足すときの書き足す所
  * - `js/master/` に表のファイルを1つ作り、`js/rules/config.js` の組み立てから `activeRows`・`rowById` で読む。
@@ -147,4 +147,22 @@ export function rowById(table, name, id) {
     throw new Error(`マスターの表 ${name}: id ${id} の行は flag が 0（無効）です`);
   }
   return row;
+}
+
+/**
+ * ほかの表の行を指す `id`（指す側の列の値）から、指される側の行を引く。引けないときは、どの表のどの行が指していたかを文に含めて Error にする。
+ * 今ある `rowById` を呼ぶので、表の形も確かめる（呼ぶたびに表全体）。
+ * @param {ReadonlyArray<MasterRow>} table 指される側のマスターの表
+ * @param {string} name Error の文に出す、指される側の表の名前
+ * @param {string} id 指す側の列の値（指される側の行の `id`）
+ * @param {string} where 指す側の表の名前と行の `id`（例 `heroSkills の行 saint_repair_percent_1`）
+ * @returns {MasterRow} `flag` が 1 の `id` の行（元の凍結した行）
+ * @throws {Error} 表が決まりに合わないとき、`id` の行が無いとき、`id` の行の `flag` が 0 のとき（文は `${where} が表 ${name} の id ${id} を引けません（元の文）`。`cause` に元の Error を付ける）
+ */
+export function rowByRef(table, name, id, where) {
+  try {
+    return rowById(table, name, id);
+  } catch (error) {
+    throw new Error(`${where} が表 ${name} の id ${id} を引けません（${error.message}）`, { cause: error });
+  }
 }
