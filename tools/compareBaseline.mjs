@@ -6,6 +6,7 @@
  * 実行: `node tools/compareBaseline.mjs`（突き合わせ。合えば終了コード 0）・`node tools/compareBaseline.mjs --write`（基準を書き出す。基準があれば書かずに Error で止まる）。ゲームの実行時には読まない（`tools/check.mjs` の検査の対象外）。
  * 突き合わせのときは、基準とは別の確かめ「敵の識別子のつながり」も走らせる（敵の基本データの表 `ENEMIES` の全行の `id` と、`ENEMY_LOOKS`・`ENEMY_GUIDES` のキーが同じ集まりか。基準のファイルには足さない）。もう1つ「背景の識別子のつながり」も走らせる（ACT の表 `ACTS` の全行の `backdrop_id` が `BATTLE_STAGE_LOOKS.backdrops` のキーにあるか。見え方の側の使っていない背景は違いにしない。基準のファイルには足さない）。そのため `js/master/`・`js/looks/`・`js/view/` も読む。基準の違いか識別子の違いのどれかがあれば終了コード 1。
  * 基準は作り直さない。形によらない節（stages・upgradeChoices・heroes・scores・ruleItems の値）は `RULES` を直接たどらず、ルール層の引く関数（`enemySpecOf`・`heroSpecOf`・`totalStagesOf` など）を通して出す（`RULES` の形が変わったら、このスクリプトの出し方だけを直し、基準は作り直さない）。`RULES` の形を変えたトップのキーは `RULES_EXCLUDED` に理由とともに足す。
+ * `RULES.heroes` だけは `RULES_INNER_ORDER_FREE` に挙げ、英雄1人の中の最上位のキーの順を問わずに比べる（英雄どうしの並び・人数・キーの有無・値は比べる。表からの組み立てでは全員同じ順になるため）。
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -43,6 +44,17 @@ const RULES_EXCLUDED = Object.freeze([
   Object.freeze({
     key: 'enemyPools',
     reason: '基準にない新しいキー（敵の排出テーブルの中身）。中身は節 `stages` の種ごと・ステージごとの★・敵・くじ袋の位置が基準と同じことで確かめる。',
+  }),
+]);
+
+/**
+ * `rules` の突き合わせで、持ち主（そのキーのオブジェクトの値1つ。英雄1人）の中の最上位のキーの順だけを問わないキーの表。`RULES_EXCLUDED` と違い、外さずに比べる（持ち主どうしの並び・持ち主の数・キーの有無・値、中のオブジェクトのキーの順は今までどおり比べる）。
+ * @type {ReadonlyArray<Readonly<{key: string, reason: string}>>}
+ */
+const RULES_INNER_ORDER_FREE = Object.freeze([
+  Object.freeze({
+    key: 'heroes',
+    reason: '英雄1人の中のキーの順を読むコードはなく、表からの組み立てでは全員同じ順になる（基準は英雄ごとにキーの順が違う）。',
   }),
 ]);
 
@@ -428,6 +440,38 @@ function collectDiffs(path, expected, actual, diffs) {
 }
 
 /**
+ * `rules` の `[キー, JSON]` の並びのうち `RULES_INNER_ORDER_FREE` のキーだけ、JSON を読み戻し、持ち主（値のオブジェクトの各値）ごとの最上位のキーを並べ替えて JSON に戻す。読み戻せない・形が違うものはそのまま返す（違いとして出る）。
+ * @param {any} pairs `[キー, JSON]` の並び（形が崩れていればそのまま返す）
+ * @returns {any} 並べ替えた並び
+ */
+function normalizeInnerOrder(pairs) {
+  if (!Array.isArray(pairs)) return pairs;
+  const free = new Set(RULES_INNER_ORDER_FREE.map((e) => e.key));
+  const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  return pairs.map((pair) => {
+    if (!Array.isArray(pair) || !free.has(pair[0]) || typeof pair[1] !== 'string') return pair;
+    let parsed;
+    try {
+      parsed = JSON.parse(pair[1]);
+    } catch {
+      return pair;
+    }
+    if (!isObject(parsed)) return pair;
+    const sorted = {};
+    for (const [ownerKey, owner] of Object.entries(parsed)) {
+      if (!isObject(owner)) {
+        sorted[ownerKey] = owner;
+        continue;
+      }
+      const inner = {};
+      for (const k of Object.keys(owner).sort()) inner[k] = owner[k];
+      sorted[ownerKey] = inner;
+    }
+    return [pair[0], JSON.stringify(sorted)];
+  });
+}
+
+/**
  * 基準と今の答えを節ごとに突き合わせる（`rules` は `[キー, JSON]` を `{key, json}` にして、キーの順も比べる）。
  * @param {Object<string, any>} baseline 基準
  * @param {Object<string, any>} current 今の答え
@@ -441,7 +485,7 @@ function compareAnswers(baseline, current) {
   const baseRules = Array.isArray(baseline.rules)
     ? baseline.rules.filter(([k]) => !excluded.has(k))
     : baseline.rules;
-  collectDiffs('rules', asKeyed(baseRules), asKeyed(current.rules), diffs);
+  collectDiffs('rules', asKeyed(normalizeInnerOrder(baseRules)), asKeyed(normalizeInnerOrder(current.rules)), diffs);
   for (const section of Object.keys(current)) {
     if (section === 'rules') continue;
     collectDiffs(section, baseline[section], current[section], diffs);
