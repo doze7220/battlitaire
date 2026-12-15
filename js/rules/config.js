@@ -23,17 +23,17 @@
  * - ★の種類:
  *   - ★2・★3の敵を足すときは、`enemies` に1行（★ `star: 2` / `3`）足すだけでその★の袋に入る（袋の大きさが増え、同じ日付でも★2・★3の並びが変わる）。
  *   - 最初に出る敵を変えるときは、`starOrders` のその★の行の `first` を変える（`enemies` にあり、★が同じ敵であること。違えば Error）。
- *   - ★の種類（★4 など）を足すときは、`starOrders` にその★の1行（項目は `StarOrderSpec` を参照）と、使う ACT の `acts[i].stars.draws` に1行（項目は `StarDrawSpec` を参照）と、`js/view/debugText.js` の `RULE_ITEM_TEXT` に項目名 `riseStar{★}` の1行（DEBUG の上がる量の項目は設定から組み立てる）と、`scoreItems.strong.byStar` にその★の1行（表にない★の点は `ScoreItemsSpec` の `strong` を参照）。どの★の敵もいない設定は、その★が当たったステージで Error。
+ *   - ★の種類（★4 など）を足すときは、`starOrders` にその★の1行（項目は `StarOrderSpec` を参照）と、使う ACT の `acts[i].stars.draws` に1行（項目は `StarDrawSpec` を参照）と、`js/view/debugText.js` の `RULE_ITEM_TEXT` に項目名 `riseStar{★}` の1行（DEBUG の上がる量の項目は設定から組み立てる）と、`js/master/constants.js` の定数の表に `score_strong_star_{★}` の1行と、`js/rules/config.js` の `scoreItems.strong.byStar` の組み立てにその★の1つ（表にない★の点は `ScoreItemsSpec` の `strong` を参照）。どの★の敵もいない設定は、その★が当たったステージで Error。
  * - ボスを足すとき:
  *   - `enemies` に `boss: true`・★なしの1行（★の抽選・袋には入らない）と、ACT の表 `acts[i].boss` にその識別子。ACT バフの英雄の枠に英雄を出すなら、その行に `offerHeroes`（`heroes` の識別子の並び。意味は `EnemySpec` の `offerHeroes`）。
- *   - 絵・見え方・音はほかの敵と同じ行（スプライト・`ENEMY_LOOKS`・`ENEMY_ATTACK_SE`）。強敵の点は `scoreItems.strong.boss`。行動の決まりを差し替えるときは、その行の `behavior` だけ（新しい行動の決まりなら上のルール層の行に従う）。
+ *   - 絵・見え方・音はほかの敵と同じ行（スプライト・`ENEMY_LOOKS`・`ENEMY_ATTACK_SE`）。強敵の点は定数の表の `score_strong_boss`（`scoreItems.strong.boss`）。行動の決まりを差し替えるときは、その行の `behavior` だけ（新しい行動の決まりなら上のルール層の行に従う）。
  * - 絵:
- *   - 絵の敵・群れの敵とも、`js/view/spriteView.js` の `SPRITE_IDS` と絵の範囲の表（`SPRITE_TABLE`）と `assets/sprites/` のスプライトが要る（`js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
+ *   - 絵の敵・群れの敵とも、`js/view/spriteView.js` の `SPRITE_IDS` と `SPRITE_TABLE`（ユニットの絵の行は範囲を持たず `sprite` と `unit: true` だけ）と `assets/sprites/` のスプライトが要る（`js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
  * - 見え方:
  *   - `js/looks/enemies/` に敵の種類のファイルを1つ（形は `js/looks/enemyLooks.js` の `EnemyLook`）と、`js/looks/enemyLooks.js` の `ENEMY_LOOKS` に1行。`figure`・`horde`・`minion`・`siege`・`show`・`intent` を全部書き、持たない項目は `null`（`intent` は必須）。
  *   - `intent` は予告の札の並び（`{ cards: [...] }`。形は `js/looks/enemyLooks.js` の `IntentLook`、読み方は `js/view/intentCards.js` の `intentCardsOf`）。子を持たない敵の `cards` は `[['attack', 'defense'], ['mark'], ['siege']]`、子・亡者を持つ敵の `cards` は `[['attack', 'minions'], ['defense'], ['mark'], ['siege']]`（例は `js/looks/enemies/goblins.js`・`slime.js`）。
  *   - `show` は必須（`body`・`attacks`（`js/anim/enemyShows.js` の `ATTACK_SHOWS` の名前）・`heavy`・`charge`・`hordeCharge`・`dents`・`swordsReturn`・`pace`・`dash`（駆け寄る見せ方（`js/anim/enemyShows.js` の `ATTACK_SHOWS` で `dashes` が真の見せ方。今は `dash`・`swoop`）を使う敵だけ値、ほかは `null`）・`flight`（飛ぶ見せ方を使う敵だけ値、ほかは `null`））。
- *   - 絵の敵は `figure`（`shieldMax`・`shieldCount` も書く。溜める敵でなければ `shieldMax`・`shieldCount` は `null`）、群れの敵は `horde`（`skin` と `place`。標準の大きさと範囲なら `place: null`。`place.bands` が真なら親の絵の上下の帯に並べ `area: null`）。
+ *   - 絵の敵は `figure`（項目は `js/looks/enemyLooks.js` の `FigureLook`。体の枠の `width`・`height` と、`shieldMax`・`shieldCount` も書く。溜める敵でなければ `shieldMax`・`shieldCount` は `null`）、群れの敵は `horde`（`skin` と `place`。標準の大きさと範囲なら `place: null`。`place.bands` が真なら親の絵の上下の帯に並べ `area: null`）。
  * - 音:
  *   - `js/scenes/soundCues.js` の `ENEMY_ATTACK_SE` に1行（任意。戦闘の曲は敵によらない `js/audio/soundConfig.js` の `BATTLE_BGM` なので敵ごとには足さない）。
  *   - `js/audio/soundConfig.js` の `ENEMY_HIT_RATE` に1行（任意。当たりの音の高さ。表になければ 1）。
@@ -133,7 +133,7 @@
 /**
  * 足すときに書き足す所（点の項目）:
  * 点の項目は識別子で引く表に1行ずつ足す（項目の識別子で分岐する if は書かない）。
- * - `js/rules/config.js` の `scoreItems` に1行（書いた順の意味は `Rules` の `scoreItems` を参照）。
+ * - 項目の数を `js/master/constants.js` の定数の表に、1つの数につき1行（`id` は `score_<項目>_<値の名前>` の小文字と `_`。表の決まりは `js/rules/masterRows.js` の先頭）と、`js/rules/config.js` の `scoreItems` の組み立てに、その行を `id` で読む1行（書いた順の意味は `Rules` の `scoreItems` を参照）。
  * - `js/rules/score.js` の `SCORE_RULES` に同じ識別子で1行（`points(spec, { stageNumber, boss, star, record })`）。
  * - `js/view/scoreText.js` の `SCORE_ITEM_TEXTS` に1行（`name`・`signed`＝符号を付けるか・`counted`＝結果の画面の行に取った回数を出すか）。
  * - 戦闘の記録にない事実が要るときは、`js/rules/battleRecord.js`（生成・足し・`isBattleRecord`）と `Game` の足す所（`release`・`resolveBattle`）を直す。
