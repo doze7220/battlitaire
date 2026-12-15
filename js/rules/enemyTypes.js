@@ -63,10 +63,10 @@ export function motionKeyOf(spec) {
 }
 
 /**
- * 渡した敵の候補を、動きの組の鍵（`motionKeyOf`）ごとに、渡した並びの順でまとめる。
+ * 渡した敵の候補を、動きの組の鍵（`motionKeyOf`）ごとに、渡した並びの順でまとめる（使うのは `stageOrder.js` だけ）。
  * @param {{enemies: Readonly<Object<string, {motion?: string, behavior: {type: string}}>>}} config ルールの設定。
  * @param {readonly string[]} typeIds 敵の種類の識別子の候補（並びの順）。
- * @returns {string[][]} 組ごとの敵の種類の識別子の並び（組の現れる順。候補が空なら空）。
+ * @returns {{key: string, typeIds: string[]}[]} 組ごとの鍵と敵の種類の識別子の並び（組の現れる順。候補が空なら空）。
  */
 export function enemyMotionsOf(config, typeIds) {
   /** @type {Map<string, string[]>} */
@@ -76,7 +76,7 @@ export function enemyMotionsOf(config, typeIds) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(typeId);
   }
-  return [...groups.values()];
+  return [...groups].map(([key, ids]) => ({ key, typeIds: ids }));
 }
 
 /**

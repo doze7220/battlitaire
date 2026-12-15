@@ -2,17 +2,14 @@
 
 /**
  * 用途の鍵の表（混ぜ合わせの値であり、ルールの数値ではない）。用途ごとに別の列にするために混ぜる。
- * @type {Readonly<{member: number, last: number, first: number, middle: number, star: number, bagLast: number, bagFirst: number, bagMiddle: number}>}
+ * `star` の 5 は変えない（変えると★の並びが変わる）。
+ * @type {Readonly<{member: number, motion: number, star: number, bag: number}>}
  */
 export const STREAM = Object.freeze({
   member: 1,
-  last: 2,
-  first: 3,
-  middle: 4,
+  motion: 2,
   star: 5,
-  bagLast: 6,
-  bagFirst: 7,
-  bagMiddle: 8,
+  bag: 6,
 });
 
 /**

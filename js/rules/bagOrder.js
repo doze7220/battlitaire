@@ -1,68 +1,9 @@
-/**
- * 種・袋の列・「同じ★の中の何番目か」から、くじ袋の決まりで中身の番号を決める純粋関数（袋の大きさずつの区切りの中は全部が1回ずつ・入れ直した直後は直前と違う・最初の袋の先頭は固定できる）。
- * 前の袋を順に計算せず、隣の袋の最後だけを直接求める。乱数は呼ばない。覚える写しも持たない。
- */
+/** くじ袋の決まりで敵を1体選ぶ純粋関数（袋の中は全部が1回ずつ・直前と同じ敵を続けない）と、袋の位置の分け方。乱数は呼ばず何も覚えない。 */
 import { seededIndex, STREAM } from './seededIndex.js';
 
 /**
- * 袋の列の見分け（種と、同じ種の中のどの袋の列か）。
- * @typedef {Object} BagLane
- * @property {number} seed 種（整数）。
- * @property {number} lane 袋の列の番号（0 以上 lanes 未満の整数）。
- * @property {number} lanes 袋の列の数（1 以上の整数）。
- */
-
-/**
- * 袋ごと・列ごとに別の番号になる鍵を求める（★2と★3の袋が同じ並びにならない）。
- * @param {BagLane} lane 袋の列の見分け。
- * @param {number} bag 袋の番号（0 以上）。
- * @returns {number} 鍵の番号。
- */
-function keyOf(lane, bag) {
-  return bag * lane.lanes + lane.lane;
-}
-
-/**
- * 袋の最後の中身を決める。大きさ 2 の袋は最後をいつも bag 0 と同じにする
- * （最後が袋ごとに変わると次の袋の最初の候補がなくなるため。3 は「最後を袋ごとに変えてよい大きさ」の決まりの形で、ルールの調整値ではない）。
- * bag 0 では最初の袋の先頭に固定する中身を最後にしない。
- * @param {BagLane} lane 袋の列の見分け。
- * @param {number} bag 袋の番号（0 以上）。
- * @param {number} size 袋の大きさ（2 以上）。
- * @param {number} firstIndex 最初の袋の先頭の中身の番号（なければ -1）。
- * @returns {number} 中身の番号。
- */
-function lastOfBag(lane, bag, size, firstIndex) {
-  const b = size >= 3 ? bag : 0;
-  const candidates = [];
-  for (let i = 0; i < size; i++) {
-    if (!(b === 0 && i === firstIndex)) candidates.push(i);
-  }
-  return candidates[seededIndex(lane.seed, STREAM.bagLast, keyOf(lane, b), candidates.length)];
-}
-
-/**
- * 袋の最初の中身を決める。最初の袋で firstIndex があればそれ。ほかは、この袋の最後と前の袋の最後を除いた候補から選ぶ。
- * @param {BagLane} lane 袋の列の見分け。
- * @param {number} bag 袋の番号（0 以上）。
- * @param {number} size 袋の大きさ（2 以上）。
- * @param {number} firstIndex 最初の袋の先頭の中身の番号（なければ -1）。
- * @returns {number} 中身の番号。
- */
-function firstOfBag(lane, bag, size, firstIndex) {
-  if (bag === 0 && firstIndex >= 0) return firstIndex;
-  const last = lastOfBag(lane, bag, size, firstIndex);
-  const prevLast = bag > 0 ? lastOfBag(lane, bag - 1, size, firstIndex) : -1;
-  const candidates = [];
-  for (let i = 0; i < size; i++) {
-    if (i !== last && i !== prevLast) candidates.push(i);
-  }
-  return candidates[seededIndex(lane.seed, STREAM.bagFirst, keyOf(lane, bag), candidates.length)];
-}
-
-/**
- * 「同じ★の中の何番目か」を、袋の番号と袋の何番目かに分ける。
- * @param {number} position 同じ★の中の何番目か（0 以上の整数）。
+ * 「同じ ACT の中の何番目か」を、袋の番号と袋の何番目かに分ける。
+ * @param {number} position 同じ ACT の中で、同じ★のステージが何番目か（0 以上の整数）。
  * @param {number} size 袋の大きさ（1 以上の整数）。
  * @returns {{bag: number, slot: number}} 袋の番号と袋の何番目か（どちらも 0 から）。
  * @throws {Error} position・size が条件を満たさないとき。
@@ -74,38 +15,26 @@ export function bagSlotOf(position, size) {
 }
 
 /**
- * くじ袋の決まりで、「同じ★の中の何番目か」の中身の番号を決める。
- * 袋の中は全部が1回ずつ。入れ直した直後は前の袋の最後と違う（size 2 以上）。size が 1（種類が1つの★）のときは同じ中身が続く。
- * その★の敵が増えると、同じ日付でも並びが変わる。
- * @param {BagLane} lane 袋の列の見分け。
- * @param {number} position 同じ★の中の何番目か（0 以上の整数）。
- * @param {number} size 袋の大きさ（1 以上の整数）。
- * @param {number} firstIndex 最初の袋（bag 0）の先頭に固定する中身の番号（なければ -1）。
- * @returns {number} 0 以上 size 未満の中身の番号。
- * @throws {Error} size・firstIndex・position が条件を満たさないとき。
+ * くじ袋の決まりで1体を選ぶ。種・表の値・前に出た敵だけから決まる。
+ * 決まり（ここだけで守る）:
+ * - 袋は ACT の始まりで新しくなる（袋の番号・袋の何番目かは ACT の中で数える）。袋の大きさは候補 `members` の数。
+ * - 袋の中は全部が1回ずつ: 同じ ACT の `past` の数を `bagSlotOf` で分け、今の袋で出た敵（同じ ACT の `past` の最後の `slot` 個）を除いた残りを候補にする。
+ * - 続けて同じ敵を出さない: 直前の同じ★の敵（ACT をまたぐ）を候補から除く。除くと空になる（候補が1体だけ）ときは除かない。
+ * - 残った候補から `seededIndex(seed, STREAM.bag, stageNumber, 数)` で1体選ぶ。
+ * @param {{seed: number, stageNumber: number, actIndex: number, members: readonly string[], past: readonly {actIndex: number, typeId: string}[]}} input 選び方に要る値。
+ *   `seed` 種（整数）。`stageNumber` 通しのステージの番号。`actIndex` 今の ACT の表の行の番号。`members` 今の ACT のその★の候補（空でない）。
+ *   `past` これまでに出た同じ★の敵（出た順。ACT をまたぐ）。
+ * @returns {string} 敵の種類の識別子。
  */
-export function bagMemberAt(lane, position, size, firstIndex) {
-  if (!Number.isInteger(size) || size < 1) throw new Error('bagMemberAt: size は 1 以上の整数です');
-  if (!Number.isInteger(firstIndex) || firstIndex < -1 || firstIndex >= size) {
-    throw new Error('bagMemberAt: firstIndex は -1 か 0 以上 size 未満の整数です');
+export function bagTypeIdOf({ seed, stageNumber, actIndex, members, past }) {
+  const sameAct = past.filter((p) => p.actIndex === actIndex);
+  const { slot } = bagSlotOf(sameAct.length, members.length);
+  const used = sameAct.slice(sameAct.length - slot).map((p) => p.typeId);
+  let candidates = members.filter((m) => !used.includes(m));
+  if (candidates.length === 0) candidates = [...members];
+  if (past.length > 0) {
+    const apart = candidates.filter((m) => m !== past[past.length - 1].typeId);
+    if (apart.length > 0) candidates = apart;
   }
-  if (!Number.isInteger(position) || position < 0) throw new Error('bagMemberAt: position は 0 以上の整数です');
-  if (size === 1) return 0;
-  const { bag, slot } = bagSlotOf(position, size);
-  const first = firstOfBag(lane, bag, size, firstIndex);
-  if (slot === 0) return first;
-  const last = lastOfBag(lane, bag, size, firstIndex);
-  if (slot === size - 1) return last;
-  // 残りを並べ替えて真ん中に置く（Fisher-Yates。番号は袋と手順から決める）。
-  const middle = [];
-  for (let i = 0; i < size; i++) {
-    if (i !== first && i !== last) middle.push(i);
-  }
-  for (let i = middle.length - 1; i > 0; i--) {
-    const j = seededIndex(lane.seed, STREAM.bagMiddle, keyOf(lane, bag) * size + i, i + 1);
-    const tmp = middle[i];
-    middle[i] = middle[j];
-    middle[j] = tmp;
-  }
-  return middle[slot - 1];
+  return candidates[seededIndex(seed, STREAM.bag, stageNumber, candidates.length)];
 }

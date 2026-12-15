@@ -15,7 +15,7 @@ import { actPlaceOf, hasStage } from './actPlace.js';
  * @property {number|null} star そのステージの敵の★（ボスの行は null）
  * @property {string} name そのステージの敵の名前
  * @property {boolean} current 今のステージの行か（offset が 0）
- * @property {{ number: number, slot: number } | null} bag そのステージの袋の番号と袋の何番目か（どちらも 1 から。並びの上での位置。袋の決まりでない★のステージは null）
+ * @property {{ number: number, slot: number } | null} bag そのステージの袋の番号と袋の何番目か（どちらも 1 から。袋は ACT の始まりで新しくなるので、袋の番号は ACT の中で数える。並びの上での位置。袋の決まりでない★のステージは null）
  */
 
 /**
