@@ -1,4 +1,7 @@
-/** ルールの調整値（スート・数字の範囲・数字の一周・列の数・控えの枠の数・行動回数・束の補正（足す量）の係数、城の数値、敵の種類ごとの数値（名前・最大 HP・1体のポイント（任意）・防御（張る確率と量の幅）・行動の決まり（毎ターン攻撃と防御・毎ターン攻撃だけ（防御しない）・周期の攻撃・吸い込んでからのブレス（爪・ブレス・燃やす札の枚数・吸い込む確率）・溜めてからの大攻撃・攻撃か防御のどちらか・混乱の周期（強い攻撃か厚い守り・列の印）・親と子（猪の親子。子の攻撃・守る・突進・怒りを溜める・大突進）・防御を溜めて体当たり（ゴーレム。防御を取る量・間隔・回数）・飛び立ってから強襲（グリフォン。ふつう・隙の攻撃の量・強襲の量と当たる順・最初の飛び立つのターン・次の飛び立つまでのターン）・目が光ってから石化の視線（バジリスク。ふつう・目が光るの攻撃の量・最初の目が光るのターン・視線の後のふつうのターン数）・首ごとに噛む先を持ち一斉に襲う（ヒュドラ。噛みつき・一斉攻撃の首1本の量・準備の防御・最初の構えのターン・一斉攻撃の後の噛みつきのターン数・準備のターン数）・歌い出してから魅了（セイレーン `lure`。歌い出す・魅了・魅了（小）の確率と人数）。首を持つ敵は `heads`（首ごとの狙い）。陣地の兵を石像にする敵は石化 `petrify`（石像が続く攻防の回数・砕けるゲージ）。ターンをまたいで防御を持ち越す敵は `carryDefense: true`。親と子の HP の分け方と当たる順 `brood`・分裂（子が生まれる割合）`split`・並びの組の鍵 `motion`・死んだ自軍の兵を亡者（子）にする `raise`・攻城兵器（帝国軍。兵器の HP・威力・最初の兵器のターン・次の兵器までのターン・撃つまでのターン）`siege`・軍勢（皇帝。駆けつける数・上限・線）`legion`・総攻撃（皇帝 `muster`。構えの確率と人数の割合）・ボスごとの ACT バフの英雄の枠の表 `offerHeroes` も敵の設定に持つ）と攻撃・防御の量の幅）、ACT の表（ステージ数・★の抽選・ボス）、★ごとの並びの決まり（並び方・最初の1体）、ステージごとの敵の加算量（章ごと）、力こぶの換算、激昂（長引いた戦闘で敵の攻撃が上がる倍率）、4スートそろいの加算量、3択の表（通常の3択・ACT バフごとの枠の重み・候補の数・修理の札を出すか・英雄の枠を出すか）・城の修理の割合・強化の種類ごとの設定（城・カード・特別の強化）、点の項目の設定、英雄の種類の表（名前・型・効き目・行き先・レベルの上限と、効き目が使う値（出るユニット・強さの決まり・修理の割合・上乗せの割合・金貨の量・弓兵の剣・騎兵の剣・結界の量・城を直す量・兵の強さ・つなぐスート・見える枚数）と行き先が使う値（控えに戻る確率））と英雄の記録の初め（初めて遊ぶときに解放済みで選ばれている英雄とレベル）・ジョーカーが山札へ戻る確率）を1か所に集める設定ファイル。 */
+/**
+ * 責務: ルールの調整値 `RULES` を組み立てて凍結して持つ設定ファイル（ルール層）。1つずつの値（札と盤面・放つ計算・城・金貨のゲージ・精鋭・点の内訳の数）はマスターの定数の表（`js/master/constants.js`）から `masterRows.js` で読み、マスターを import するのはこのファイルだけ（ほかは `RULES` かその写しを読む）。
+ * まだマスターへ移していない値（敵の種類・ACT の表・★ごとの並び・ステージの加算・激昂・3択の表・城の修理の割合・強化の種類・英雄の種類・英雄の記録の初め・ジョーカー）と、ゲームの形を決める識別子の並びと対応（スート・ゲージ・スートとゲージの対応・当たる順の既定・残すゲージ・金貨のゲージ）はここに書く。
+ */
 /**
  * 足すときに書き足す所（敵の種類）:
  * 敵の種類は識別子で引く表に1行ずつ足す（敵の種類の識別子で分岐する if は書かない）。
@@ -151,6 +154,9 @@
  * - 英雄の記録: 英雄を足すだけでは `js/rules/heroRecord.js` の `HERO_RECORD_VERSION` は上げない（足した英雄は未解放・レベル 1 で読まれる）。どの英雄がジョーカーとして入るかは記録の選んでいる英雄（初めは `startHero`）。
  * - 一覧の説明の文: `js/view/heroText.js` の `HERO_GUIDE_TEXTS` に1行（キーは英雄の識別子。1〜2行）。タイトルの英雄の一覧と DEBUG の英雄の段は表から並べるので書き足さない。
  */
+
+import { CONSTANTS } from '../master/constants.js';
+import { rowById } from './masterRows.js';
 
 /**
  * 行動の量の幅（予告を決めるたびに、この中から整数を1つ抽選する）。
@@ -395,7 +401,7 @@
  */
 
 /**
- * 点の項目の設定の表（敵を倒すたびに、その戦闘から項目ごとの点を出す）。
+ * 点の項目の設定の表（敵を倒すたびに、その戦闘から項目ごとの点を出す）。1つずつの数の値はマスターの定数の表から読む（`RULES` の組み立てを参照）。
  * @typedef {Object} ScoreItemsSpec
  * @property {Readonly<{base: number, perStage: number}>} defeat 討伐: base + (ステージの番号 − 1) × perStage。
  * @property {Readonly<{byStar: Readonly<Object<number, number>>, boss: number}>} strong 強敵: 敵の★ごとの点（表にない★は 0）。boss はボスの行の敵を倒したときの点（★の表は見ない）。
@@ -443,7 +449,7 @@
  */
 
 /**
- * ルールの調整値。
+ * ルールの調整値。1つずつの数の値はマスターの定数の表から読む（`RULES` の組み立てを参照）。
  * @typedef {Object} Rules
  * @property {readonly string[]} suits スートの識別子。山札の並び順でもある。
  * @property {number} minRank 各スートのカードの最小の数字。
@@ -477,18 +483,52 @@
  */
 
 /**
+ * 定数の表（`CONSTANTS`）の行の `value` を数として読む。
+ * 既定値は持たない。引けない `id`（無い・`flag` が 0）の Error は `rowById` が出す。
+ * @param {string} id 定数の表の行の `id`。
+ * @returns {number} その行の `value`（数）。
+ * @throws {Error} `id` の行が引けないとき（`rowById`）、`value` が数でないとき。
+ */
+function numberConstant(id) {
+  const value = rowById(CONSTANTS, 'constants', id).value;
+  if (typeof value !== 'number') {
+    throw new Error(`constants: ${id} の value が数ではありません`);
+  }
+  return value;
+}
+
+/**
+ * 定数の表（`CONSTANTS`）の行の `value` を真偽として読む。
+ * 既定値は持たない。引けない `id`（無い・`flag` が 0）の Error は `rowById` が出す。
+ * @param {string} id 定数の表の行の `id`。
+ * @returns {boolean} その行の `value`（真偽）。
+ * @throws {Error} `id` の行が引けないとき（`rowById`）、`value` が真偽でないとき。
+ */
+function booleanConstant(id) {
+  const value = rowById(CONSTANTS, 'constants', id).value;
+  if (typeof value !== 'boolean') {
+    throw new Error(`constants: ${id} の value が真偽ではありません`);
+  }
+  return value;
+}
+
+/**
  * ゲームのルールの調整値（凍結済み）。
+ * 1つずつの値（札と盤面・放つ計算・城・金貨のゲージ・精鋭・点の内訳の数）はマスターの定数の表から `id` で読む（各キーの `numberConstant`・`booleanConstant` の呼び出しが、どの行かを示す）。
+ * 移さない値: `suits`・`gauges`・`suitGauge`・`strikeOrder`・`keptGauges`・`muscleConversion.gauge` は、ゲームの形を決める識別子の並びと対応で、遊びの釣り合いの数ではないのでここに書く。
+ * 移さない値: `enemies`・`acts`・`starOrders`・`stageGrowth`・`rage`・`upgradeOffers`・`castleRepairPercent`・`upgrades`・`heroes`・`startHero`・`joker` は、敵・ACT・強化・英雄などの表と一緒に後の作業でマスターへ移す値なので、それまではここに書く。
+ * DEBUG は、組み立て後の `RULES` の凍結していない写し（`createDebugRules`）を書き換える。マスターの表そのものは書き換えない。
  * @type {Readonly<Rules>}
  */
 export const RULES = Object.freeze({
   suits: Object.freeze(['sword', 'shield', 'potion', 'muscle']),
-  minRank: 1,
-  maxRank: 7,
-  rankWrap: true,
-  columnCount: 4,
-  handSize: 1,
-  visibleCount: 1,
-  baseActions: 5,
+  minRank: numberConstant('min_rank'),
+  maxRank: numberConstant('max_rank'),
+  rankWrap: booleanConstant('rank_wrap'),
+  columnCount: numberConstant('column_count'),
+  handSize: numberConstant('hand_size'),
+  visibleCount: numberConstant('visible_count'),
+  baseActions: numberConstant('base_actions'),
   gauges: Object.freeze(['attack', 'defense', 'heal', 'muscle']),
   suitGauge: Object.freeze({
     sword: 'attack',
@@ -496,9 +536,12 @@ export const RULES = Object.freeze({
     potion: 'heal',
     muscle: 'muscle',
   }),
-  releaseBonus: Object.freeze({ perCard: 1, max: 6 }),
-  allSuitsBonus: 1,
-  castleMaxHp: 50,
+  releaseBonus: Object.freeze({
+    perCard: numberConstant('release_bonus_per_card'),
+    max: numberConstant('release_bonus_max'),
+  }),
+  allSuitsBonus: numberConstant('all_suits_bonus'),
+  castleMaxHp: numberConstant('castle_max_hp'),
   strikeOrder: Object.freeze(['defense']),
   enemies: Object.freeze({
     goblins: Object.freeze({
@@ -821,7 +864,11 @@ export const RULES = Object.freeze({
     ]),
   }),
   keptGauges: Object.freeze(['muscle']),
-  muscleConversion: Object.freeze({ gauge: 'muscle', per: 5, maxBonus: 2 }),
+  muscleConversion: Object.freeze({
+    gauge: 'muscle',
+    per: numberConstant('muscle_conversion_per'),
+    maxBonus: numberConstant('muscle_conversion_max_bonus'),
+  }),
   rage: Object.freeze({ fromTurn: 16, stepPercent: 20 }),
   upgradeOffers: Object.freeze({
     normal: Object.freeze({
@@ -838,13 +885,30 @@ export const RULES = Object.freeze({
     }),
   }),
   castleRepairPercent: 30,
-  eliteBasePower: 1,
+  eliteBasePower: numberConstant('elite_base_power'),
   scoreItems: Object.freeze({
-    defeat: Object.freeze({ base: 500, perStage: 20 }),
-    strong: Object.freeze({ byStar: Object.freeze({ 1: 0, 2: 200, 3: 400 }), boss: 600 }),
-    turns: Object.freeze({ base: 500, perTurn: 25, min: 0 }),
-    combo: Object.freeze({ cards: 5, points: 50 }),
-    noDamage: Object.freeze({ points: 25 }),
+    defeat: Object.freeze({
+      base: numberConstant('score_defeat_base'),
+      perStage: numberConstant('score_defeat_per_stage'),
+    }),
+    strong: Object.freeze({
+      byStar: Object.freeze({
+        1: numberConstant('score_strong_star_1'),
+        2: numberConstant('score_strong_star_2'),
+        3: numberConstant('score_strong_star_3'),
+      }),
+      boss: numberConstant('score_strong_boss'),
+    }),
+    turns: Object.freeze({
+      base: numberConstant('score_turns_base'),
+      perTurn: numberConstant('score_turns_per_turn'),
+      min: numberConstant('score_turns_min'),
+    }),
+    combo: Object.freeze({
+      cards: numberConstant('score_combo_cards'),
+      points: numberConstant('score_combo_points'),
+    }),
+    noDamage: Object.freeze({ points: numberConstant('score_no_damage_points') }),
   }),
   upgrades: Object.freeze({
     /** 城の枠: 城の最大 HP が増える（range の幅から抽選した量。取ると最大・今の HP とも増える）。 */
