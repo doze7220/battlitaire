@@ -37,6 +37,10 @@ const RULES_EXCLUDED = Object.freeze([
     reason: '基準にない新しいキー（通しの番号ごとのステージの行）。中身は節 `stages` の `bonus`・`maxHp`・`offerKind` が基準と同じことで確かめる。',
   }),
   Object.freeze({
+    key: 'stageGrowth',
+    reason: '式をやめて消したキー（行ごとの値は `stageSpecs` に移った）。全ステージの加算量・加算後の最大 HP は節 `stages` の `bonus`・`maxHp` が基準と同じことで確かめる。',
+  }),
+  Object.freeze({
     key: 'enemyPools',
     reason: '基準にない新しいキー（敵の排出テーブルの中身）。中身は節 `stages` の種ごと・ステージごとの★・敵・くじ袋の位置が基準と同じことで確かめる。',
   }),
@@ -281,7 +285,7 @@ function answerStages(mods, inputs) {
     for (let n = 1; n <= stageCount; n += 1) {
       const enemy = enemyTypeIdOfStage(RULES, seed, n);
       const place = actPlaceOf(RULES.acts, n);
-      const bonus = stageBonusOf(RULES.stageGrowth, n);
+      const bonus = stageBonusOf(RULES.stageSpecs, n);
       const spec = enemySpecOf(RULES, enemy);
       stages.push({
         stage: n,

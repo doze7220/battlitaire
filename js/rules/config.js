@@ -368,21 +368,6 @@ import { buildStages } from './buildStages.js';
  */
 
 /**
- * 章ごとの、1ステージ進むごとの加算量（形は章ごとに書ける。HP・防御は今は全章で同じ値、攻撃だけ章で違う）。
- * @typedef {Object} ChapterGrowth
- * @property {number} hpPercent 敵の最大 HP に足す百分率（整数。1ステージあたり）。
- * @property {number} attack 攻撃の値に足す量（0.01 刻み。1ステージあたり）。
- * @property {number} defense 防御の量に足す量（0.01 刻み。1ステージあたり）。
- */
-
-/**
- * ステージが進むごとの敵の加算の設定。
- * @typedef {Object} StageGrowthSpec
- * @property {number} stagesPerChapter 1章のステージ数。
- * @property {readonly Readonly<ChapterGrowth>[]} chapters 章ごとの加算量（先頭が第1章。最後の要素をそれより先の章でも使う）。
- */
-
-/**
  * ステージ1つ分の設定（ステージの表（`js/master/stages.js`）の1行から `buildStages` が作る。通しの番号 − 1 の添字で `RULES.stageSpecs` に並ぶ。引くのは `stageSpecs.js` の `stageSpecOf` だけ）。
  * @typedef {Object} StageSpec
  * @property {import('./stageBonus.js').StageBonus} bonus そのステージの敵の加算量（`hpPercent`・`attack`・`defense`。前のステージからの増え幅ではなく、そのステージの合計）。
@@ -488,7 +473,6 @@ import { buildStages } from './buildStages.js';
  * @property {readonly string[]} actBackdrops ACT の行の番号（`acts` と同じ順）から、戦闘の段の背景の識別子（ACT の表の `backdrop_id`。`js/looks/battleStageLooks.js` の `backdrops` のキー）への対応。
  * @property {Readonly<Object<string, readonly string[]>>} enemyPools 敵の排出テーブルの `id` から、そのテーブルの敵の識別子の並びへの対応（並びが★の候補の並び。排出テーブルの表から `buildEnemyPools` で組み立てる）。
  * @property {Readonly<Object<number, Readonly<StarOrderSpec>>>} starOrders ★ごとの敵の並びの決まり（キーは★。並び方の名前はここに書き、最初の1体は定数の表から読む。★の小さい順が袋の列の番号。★の数が袋の列の数。ACT の `stars` に書く★は全部ここに書く）。
- * @property {Readonly<StageGrowthSpec>} stageGrowth ステージが進むごとの敵の HP・攻撃・防御の加算量（章ごと）。
  * @property {readonly Readonly<StageSpec>[]} stageSpecs 通しの番号の順のステージの行（添字 ＝ 通しの番号 − 1。ステージの表から組み立てる。引くのは `stageSpecs.js` の `stageSpecOf` だけ）。
  * @property {readonly string[]} keptGauges フェーズをまたいで値を残すゲージの識別子。
  * @property {Readonly<{gauge: string, per: number, maxBonus: number}>} muscleConversion 力こぶの換算。gauge のゲージが per ごとに行動回数 +1、最大 maxBonus。
@@ -596,7 +580,7 @@ const STAGE_TABLES = buildStages(ACTS, STAGES, ENEMIES, POOL_STARS, Object.keys(
  * 移さない値: `suits`・`gauges`・`suitGauge`・`strikeOrder`・`keptGauges`・`muscleConversion.gauge` は、ゲームの形を決める識別子の並びと対応で、遊びの釣り合いの数ではないのでここに書く。
  * `enemies` は敵の基本データの表（`js/master/enemies.js`）とスキルデータの表（`js/master/enemySkills.js`）から `buildEnemies` で組み立てる。敵の値のうち、ボスの `offerHeroes` だけは `BOSS_OFFER_HEROES` としてここに書く。
  * `acts`・`actPools`・`actBackdrops`・`stageSpecs` は ACT の表（`js/master/acts.js`）とステージの表（`js/master/stages.js`）から `buildStages` で組み立てる（`acts` の `stars` は排出テーブルの★の抽選の表（`js/master/enemyPoolDraws.js`）の `buildPoolStars` の答えから）。`enemyPools` は排出テーブルの中身の表（`js/master/enemyPoolMembers.js`）から組み立てる。
- * 移さない値: `starOrders`（並び方の名前 `order`。最初の1体 `first` だけ表から読む）・`stageGrowth`・`upgradeOffers`・`castleRepairPercent`・`upgrades`・`heroes`・`startHero`・`joker` は、まだマスターの表へ移していない値なので、ここに書く（敵の値のうち移していないのは `offerHeroes` だけ、ACT の値のうち移していないのは `stages`・`boss` と使うテーブルの指定だけ）。
+ * 移さない値: `starOrders`（並び方の名前 `order`。最初の1体 `first` だけ表から読む）・`upgradeOffers`・`castleRepairPercent`・`upgrades`・`heroes`・`startHero`・`joker` は、まだマスターの表へ移していない値なので、ここに書く（敵の値のうち移していないのは `offerHeroes` だけ、ACT の値のうち移していないのは `stages`・`boss` と使うテーブルの指定だけ）。
  * DEBUG は、組み立て後の `RULES` の凍結していない写し（`createDebugRules`）を書き換える。マスターの表そのものは書き換えない。
  * @type {Readonly<Rules>}
  */
@@ -632,15 +616,6 @@ export const RULES = Object.freeze({
     1: Object.freeze({ order: 'motion' }),
     2: Object.freeze({ order: 'bag', first: textConstant('star_order_first_star_2') }),
     3: Object.freeze({ order: 'bag', first: textConstant('star_order_first_star_3') }),
-  }),
-  stageGrowth: Object.freeze({
-    stagesPerChapter: 5,
-    chapters: Object.freeze([
-      Object.freeze({ hpPercent: 2, attack: 0.5, defense: 0.25 }),
-      Object.freeze({ hpPercent: 2, attack: 0.75, defense: 0.25 }),
-      Object.freeze({ hpPercent: 2, attack: 1, defense: 0.25 }),
-      Object.freeze({ hpPercent: 2, attack: 1.25, defense: 0.25 }),
-    ]),
   }),
   stageSpecs: STAGE_TABLES.stageSpecs,
   keptGauges: Object.freeze(['muscle']),

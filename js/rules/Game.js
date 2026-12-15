@@ -281,7 +281,7 @@ export class Game {
    * @returns {import('./stageBonus.js').StageBonus} 加算量（HP の百分率・攻撃・防御）
    */
   stageBonus() {
-    return stageBonusOf(this.config.stageGrowth, this.stageNumber);
+    return stageBonusOf(this.config.stageSpecs, this.stageNumber);
   }
 
   /**

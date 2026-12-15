@@ -1,9 +1,10 @@
 /**
- * 責務: ステージの番号から敵の加算量（HP の百分率・攻撃・防御）を求める計算と、加算後の最大 HP の計算（純粋関数。ルール層）。
- * 加算量を求めるのはこのファイルだけ。
+ * 責務: ステージの番号から敵の加算量（HP の百分率・攻撃・防御）をステージの行から引くことと、加算後の最大 HP の計算（純粋関数。ルール層）。
+ * 加算量を引くのはこのファイルだけ。
  */
 
 import { floorToUnit } from './unitPoints.js';
+import { stageSpecOf } from './stageSpecs.js';
 
 /**
  * ステージの加算量。
@@ -14,31 +15,15 @@ import { floorToUnit } from './unitPoints.js';
  */
 
 /**
- * ステージの番号から加算量を求める（前のステージを順に計算しない）。
- * 章ごとに、その章に入る「進んだ先のステージ」（2 以上）の数を数え、章の加算量に掛けて足す。最後の章の加算量はそれより先の章でも使う。
- * @param {import('./config.js').StageGrowthSpec} stageGrowth 章ごとの加算量の設定
+ * ステージの番号から加算量を引く（ステージの表の行の値そのもの。計算はしない）。
+ * 返す物は設定の値そのものなので、読むだけで書き換えない。
+ * @param {readonly Readonly<import('./config.js').StageSpec>[]} stageSpecs 通しの番号の順のステージの行（`RULES.stageSpecs`）
  * @param {number} stageNumber ステージの番号（1 以上の整数）
- * @returns {StageBonus} 加算量（どれも 0 以上の整数。攻撃・防御は合計の小数を切り捨てる）
+ * @returns {StageBonus} 加算量（どれも 0 以上の整数）
+ * @throws {Error} 番号が範囲外のとき（`stageSpecOf` の Error）
  */
-export function stageBonusOf(stageGrowth, stageNumber) {
-  const length = stageGrowth.stagesPerChapter;
-  const chapters = stageGrowth.chapters;
-  let hpPercent = 0;
-  let attack = 0;
-  let defense = 0;
-  for (let i = 0; i < chapters.length; i += 1) {
-    const first = i * length + 1;
-    const last = i === chapters.length - 1 ? stageNumber : Math.min(stageNumber, (i + 1) * length);
-    const count = Math.max(0, last - Math.max(first, 2) + 1);
-    hpPercent += chapters[i].hpPercent * count;
-    attack += chapters[i].attack * count;
-    defense += chapters[i].defense * count;
-  }
-  return {
-    hpPercent,
-    attack: Math.floor(Math.round(attack * 100) / 100),
-    defense: Math.floor(Math.round(defense * 100) / 100),
-  };
+export function stageBonusOf(stageSpecs, stageNumber) {
+  return stageSpecOf(stageSpecs, stageNumber).bonus;
 }
 
 /**
