@@ -453,7 +453,12 @@ function collectDiffs(path, expected, actual, diffs) {
 function normalizeInnerOrder(pairs) {
   if (!Array.isArray(pairs)) return pairs;
   const free = new Set(RULES_INNER_ORDER_FREE.map((e) => e.key));
-  const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  /**
+   * 配列でない普通のオブジェクトか。
+   * @param {unknown} v
+   * @returns {boolean}
+   */
+  const isObject =(v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   return pairs.map((pair) => {
     if (!Array.isArray(pair) || !free.has(pair[0]) || typeof pair[1] !== 'string') return pair;
     let parsed;
