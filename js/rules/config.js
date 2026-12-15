@@ -167,11 +167,14 @@ import { ACTS } from '../master/acts.js';
 import { STAGES } from '../master/stages.js';
 import { UPGRADES } from '../master/upgrades.js';
 import { UPGRADE_VALUES } from '../master/upgradeValues.js';
+import { UPGRADE_OFFERS } from '../master/upgradeOffers.js';
+import { UPGRADE_OFFER_SLOTS } from '../master/upgradeOfferSlots.js';
 import { rowById } from './masterRows.js';
 import { buildEnemies } from './buildEnemies.js';
 import { buildEnemyPools, buildPoolStars } from './buildEnemyPools.js';
 import { buildStages } from './buildStages.js';
 import { buildUpgrades } from './buildUpgrades.js';
+import { buildUpgradeOffers } from './buildUpgradeOffers.js';
 
 /**
  * 行動の量の幅（予告を決めるたびに、この中から整数を1つ抽選する）。
@@ -555,29 +558,16 @@ const BOSS_OFFER_HEROES = Object.freeze({
 const POOL_STARS = buildPoolStars(ENEMY_POOL_DRAWS);
 
 /**
- * 3択の表の種類ごとの設定（`RULES.upgradeOffers` の値。種類の識別子 → 表）。ステージの表の `offer_kind` が指せる種類をこのキーで確かめるので、`RULES` の前に出している。
- * @type {Readonly<Object<string, Readonly<UpgradeOfferSpec>>>}
+ * 3択の表・枠の重みの表から組み立てた、3択の表の種類ごとの設定（`RULES.upgradeOffers` の値。種類の識別子 → 表）。ステージの表の `offer_kind` が指せる種類をこのキーで確かめるので、`RULES` の前に出している。
+ * @type {ReturnType<typeof buildUpgradeOffers>}
  */
-const UPGRADE_OFFERS = Object.freeze({
-  normal: Object.freeze({
-    slots: Object.freeze({ castle: 1, troop: 1, card: 1, special: 0.5 }),
-    choiceCount: 3,
-    repair: true,
-    heroSlot: false,
-  }),
-  actBuff: Object.freeze({
-    slots: Object.freeze({ castle: 1, troop: 1, card: 1, special: 0.5 }),
-    choiceCount: 3,
-    repair: false,
-    heroSlot: true,
-  }),
-});
+const OFFER_TABLES = buildUpgradeOffers(UPGRADE_OFFERS, UPGRADE_OFFER_SLOTS);
 
 /**
  * ACT の表・ステージの表から組み立てた物（`RULES.acts`・`actPools`・`actBackdrops`・`stageSpecs` の元。`buildStages` を1回だけ呼ぶ）。
  * @type {ReturnType<typeof buildStages>}
  */
-const STAGE_TABLES = buildStages(ACTS, STAGES, ENEMIES, POOL_STARS, Object.keys(UPGRADE_OFFERS));
+const STAGE_TABLES = buildStages(ACTS, STAGES, ENEMIES, POOL_STARS, Object.keys(OFFER_TABLES));
 
 /**
  * ゲームのルールの調整値（凍結済み）。
@@ -630,7 +620,7 @@ export const RULES = Object.freeze({
     maxBonus: numberConstant('muscle_conversion_max_bonus'),
   }),
   rage: Object.freeze({ fromTurn: numberConstant('rage_from_turn'), stepPercent: numberConstant('rage_step_percent') }),
-  upgradeOffers: UPGRADE_OFFERS,
+  upgradeOffers: OFFER_TABLES,
   castleRepairPercent: 30,
   eliteBasePower: numberConstant('elite_base_power'),
   scoreItems: Object.freeze({
