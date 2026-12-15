@@ -23,12 +23,14 @@
  *     .js・.mjs 以外の拡張子のソースを置くなら SOURCE_EXTENSIONS を直す。
  *   - 開発資料の大きさの目安を変えたら DOC_FILES を直す（開発資料の冒頭の記載方針と合わせる）。
  *
- * 表で書けない決まり（開発資料と憲法の文面で守る）:
+ * 表で書けない決まり（開発資料と憲法の文面、または読むときの確かめで守る）:
  *   (1) 層の地図に無い場所のファイルは、最後の js/** の行で import をしているものだけが違反になり、
  *       import をしていないファイルは見逃す。
  *   (2) 数値・文字列などの定数（例 export const X = 3;）と、名前の一覧の export { a, b }; ・ export default 式; には、
  *       ドキュメントコメントを求めない（oz/tools/checkSource.mjs の checkDocComments の「対象にしないもの」。
  *       憲法3章「ドキュメントコメントの義務付け」で守る）。
+ *   (3) js/master/ の表の形（列の並び・flag・id の重なり・値の型・凍結）は、表で書けないので
+ *       js/rules/masterRows.js が読むときに確かめる。
  */
 import { defineRules, runGameCheckIfDirect } from '../oz/tools/checkGame.mjs';
 
@@ -41,7 +43,9 @@ export const RULES = defineRules({
   IMPORT_MAP: { 'oz': 'oz/index.js', 'assets/': 'assets/' },
   DEPENDENCIES: [
     { from: 'js/main.js', allow: ['oz/index.js', 'js/scenes/**', 'js/rules/**', 'js/audio/**'] },
+    { from: 'js/rules/config.js', allow: ['js/rules/**', 'js/master/**'] },
     { from: 'js/rules/**', allow: ['js/rules/**'] },
+    { from: 'js/master/**', allow: [] },
     { from: 'js/scenes/**', allow: ['js/scenes/**', 'oz/index.js', 'js/rules/**', 'js/view/**', 'js/anim/**', 'js/audio/**'] },
     { from: 'js/looks/**', allow: ['js/looks/**'] },
     { from: 'js/view/spriteView.js', allow: ['js/view/**', 'js/looks/**', 'assets/sprites/**'] },
