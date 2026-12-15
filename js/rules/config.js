@@ -169,12 +169,14 @@ import { UPGRADES } from '../master/upgrades.js';
 import { UPGRADE_VALUES } from '../master/upgradeValues.js';
 import { UPGRADE_OFFERS } from '../master/upgradeOffers.js';
 import { UPGRADE_OFFER_SLOTS } from '../master/upgradeOfferSlots.js';
+import { JOKER_RETURNS } from '../master/jokerReturns.js';
 import { rowById } from './masterRows.js';
 import { buildEnemies } from './buildEnemies.js';
 import { buildEnemyPools, buildPoolStars } from './buildEnemyPools.js';
 import { buildStages } from './buildStages.js';
 import { buildUpgrades } from './buildUpgrades.js';
 import { buildUpgradeOffers } from './buildUpgradeOffers.js';
+import { buildJoker } from './buildJoker.js';
 
 /**
  * 行動の量の幅（予告を決めるたびに、この中から整数を1つ抽選する）。
@@ -621,7 +623,7 @@ export const RULES = Object.freeze({
   }),
   rage: Object.freeze({ fromTurn: numberConstant('rage_from_turn'), stepPercent: numberConstant('rage_step_percent') }),
   upgradeOffers: OFFER_TABLES,
-  castleRepairPercent: 30,
+  castleRepairPercent: numberConstant('castle_repair_percent'),
   eliteBasePower: numberConstant('elite_base_power'),
   scoreItems: Object.freeze({
     defeat: Object.freeze({
@@ -759,5 +761,5 @@ export const RULES = Object.freeze({
     }),
   }),
   startHero: Object.freeze({ id: 'newbie', level: 1 }),
-  joker: Object.freeze({ returnChances: Object.freeze([0.25, 0.5, 0.75, 1]) }),
+  joker: buildJoker(JOKER_RETURNS),
 });

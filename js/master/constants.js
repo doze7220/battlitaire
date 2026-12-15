@@ -1,5 +1,5 @@
 /**
- * 責務: マスターの定数の表（1行＝遊びの釣り合いに効く1つずつの値。札と盤面・放つ計算・城・金貨のゲージ・精鋭・激昂・★ごとの最初の1体・点の内訳の数）。
+ * 責務: マスターの定数の表（1行＝遊びの釣り合いに効く1つずつの値。札と盤面・放つ計算・城・金貨のゲージ・城の修理・精鋭・激昂・★ごとの最初の1体・点の内訳の数）。
  * 何も import せず、凍結した行の並びだけを持つ（マスターデータ）。
  */
 /**
@@ -33,6 +33,7 @@ export const CONSTANTS = Object.freeze([
   Object.freeze({ flag: 1, id: 'muscle_conversion_max_bonus', value: 2, memo: '金貨のゲージの換算で増える行動回数の上限（最大 +この値）。RULES.muscleConversion.maxBonus' }),
   Object.freeze({ flag: 1, id: 'rage_from_turn', value: 16, memo: '激昂が始まる戦闘のターン。敵の攻撃の倍率（%）= 100 + 1ターンごとに上がる倍率 × (戦闘のターン − この値 + 1)。RULES.rage.fromTurn' }),
   Object.freeze({ flag: 1, id: 'rage_step_percent', value: 20, memo: '激昂で1ターンごとに上がる倍率（%）。敵の攻撃の倍率（%）= 100 + この値 × (戦闘のターン − 始まるターン + 1)。RULES.rage.stepPercent' }),
+  Object.freeze({ flag: 1, id: 'castle_repair_percent', value: 30, memo: '城の修理で戻す量: 城の最大 HP に対する百分率（整数。量は切り捨て）。RULES.castleRepairPercent' }),
   Object.freeze({ flag: 1, id: 'elite_base_power', value: 1, memo: '精鋭の能力の初めの値（精鋭1体のポイント = 1 + 能力。初めの値。強化で増える分は含まない）。RULES.eliteBasePower' }),
   Object.freeze({ flag: 1, id: 'score_defeat_base', value: 500, memo: '点の内訳『討伐』の基本の点。討伐 = この値 + (ステージの番号 − 1) × 1ステージごとの点。RULES.scoreItems.defeat.base' }),
   Object.freeze({ flag: 1, id: 'score_defeat_per_stage', value: 20, memo: '点の内訳『討伐』の1ステージごとの上乗せ。討伐 = 基本の点 + (ステージの番号 − 1) × この値。RULES.scoreItems.defeat.perStage' }),
