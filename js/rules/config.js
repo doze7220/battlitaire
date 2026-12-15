@@ -1,7 +1,6 @@
 /**
- * 責務: ルールの調整値 `RULES` を組み立てて凍結して持つ設定ファイル（ルール層）。1つずつの値（札と盤面・放つ計算・城・金貨のゲージ・精鋭・激昂・★ごとの最初の1体・点の内訳の数）はマスターの定数の表（`js/master/constants.js`）から `masterRows.js` で読み、マスターを import するのはこのファイルだけ（ほかは `RULES` かその写しを読む）。敵の種類・★の抽選・排出テーブルの中身も、敵の基本データ・スキルデータ・排出テーブルの表（`js/master/`）から組み立てる。
- * ACT の構成（ステージ数・ボス・排出テーブル・背景）とステージごとの値（強さの伸び・3択の表の種類）も、ACT の表・ステージの表（`js/master/acts.js`・`js/master/stages.js`）から組み立てる。
- * まだマスターへ移していない値（★ごとの並び方の名前・3択の表・城の修理の割合・強化の種類・英雄の種類・英雄の記録の初め・ボスの英雄の並び・ジョーカー）と、ゲームの形を決める識別子の並びと対応（スート・ゲージ・スートとゲージの対応・当たる順の既定・残すゲージ・金貨のゲージ）はここに書く。
+ * 責務: ルールの調整値 `RULES` を組み立てて凍結して持つ設定ファイル（ルール層）。遊びの釣り合いの値（札と盤面・放つ計算・城・精鋭・激昂・点の数のような1つずつの数、敵・排出テーブル・ACT・ステージ・強化・3択の表・英雄・ボスから出る英雄・ジョーカー）は、どれもマスターの表（`js/master/`）から読む（1つずつの数は定数の表から `masterRows.js` で、残りは `js/rules/build*.js` の組み立てで）。マスターを import するのはこのファイルだけ。
+ * ここに残すのは、ゲームの形を決める識別子の並びと対応（スート・ゲージ・スートとゲージの対応・当たる順の既定・残すゲージ・金貨のゲージ）と、★ごとの並び方の決まりの名前（`starOrders` の `order`）だけ。
  */
 /**
  * 足すときに書き足す所（敵の種類）:
@@ -104,7 +103,7 @@
  * 足すときに書き足す所（ACT）:
  * ACT の構成の正本はステージの表（`js/master/stages.js`）で、ACT のステージ数・ボスはその行から `buildStages` が決める（`RULES.acts` の元）。ACT の区切りを求めるのは `js/rules/actPlace.js` だけ（ACT の数・番号で分岐する if は書かない）。
  * - ACT を足す: ACT の表（`js/master/acts.js`）に1行と、ステージの表にその ACT の行（`stage_no` は 1 から抜けなく、最後の行がボス）。道中の★・顔ぶれの排出テーブルが新しいときは、排出テーブルの2枚の表（★の抽選の表 `js/master/enemyPoolDraws.js`・中身の表 `js/master/enemyPoolMembers.js`。項目は `ActStarsSpec` を参照）に同じ `pool_id` の行を足し、ステージの表の `pool_id` から指す。
- * - ステージ数を変える: ステージの表の行を足す・外す（`stage_no` は 1 から抜けなく。`id` は使い回さない）。ボスを変える: ボスの行の `boss_enemy_id`。強さの伸びを変える: 行の `hp_percent`・`attack_bonus`・`defense_bonus`。敵を倒した後の3択の種類を変える: 行の `offer_kind`（`upgradeOffers` のキー）。
+ * - ステージ数を変える: ステージの表の行を足す・外す（`stage_no` は 1 から抜けなく。`id` は使い回さない）。ボスを変える: ボスの行の `boss_enemy_id`。強さの伸びを変える: 行の `hp_percent`・`attack_bonus`・`defense_bonus`。敵を倒した後の3択の種類を変える: 行の `offer_kind`（3択の表（`js/master/upgradeOffers.js`）の `id`。ない `id` は `buildStages` が Error にする）。
  * - 背景を足す: 絵（`js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」）と、戦闘の段の背景の表 `js/looks/battleStageLooks.js` の `backdrops` の行を足し、ACT の表の `backdrop_id` からその識別子を指す（表にない識別子は `node tools/compareBaseline.mjs` が見つける）。
  * - DEBUG の上がる量の項目は設定から組み立て、ACT のボタンの行き先は表から求めるので、どちらも書き足さない。
  * - 中断データは表の外のステージの番号を読み捨てる。表の中の番号のまま表（ステージ数・★）を変えると保存した敵と並びが食い違うので、表を変えたら `js/rules/suspendData.js` の `SUSPEND_VERSION` を上げるか確かめる。
@@ -113,14 +112,14 @@
  * 足すときに書き足す所（強化の種類）:
  * 強化の種類は識別子で引く表に1行ずつ足す（強化の識別子で分岐する if は書かない）。DEBUG タブの「{名前} を取る（今 N 回）」のボタン・メニューの「強化」タブ（行は `status` から）・3択の抽選・中断データの強化の回数の確かめは、設定の一覧（`upgrades`）から組み立てるので書き足さない。
  * - ルール層の設定:
- *   - `js/rules/config.js` の `upgrades` に1行（`slot`・`weight`・`effect` と、効き方が使う値。項目の意味と、どの効き方がどの値を使うかは `UpgradeSpec` を参照）。
- *   - 出す条件をほかの強化に結びつけるときは、`after` か `requires` にその識別子を書く（意味は `UpgradeSpec` の `after`・`requires`、例は `upgrades` の精鋭の能力の行を参照）。
- *   - 新しい枠に入れるときは、出したい表（`upgradeOffers` の行）の `slots` に枠と重みを足し（書かない表には出ない）、`js/view/upgradeText.js` の `UPGRADE_SLOT_TEXT` に枠の名前を足す。
- *   - 兵士の枠（`slot: 'troop'`）は `upgradeOffers` の表の `slots`（重み 1）と `UPGRADE_SLOT_TEXT`（「兵士」）にすでにあるので枠の足しは要らない。精鋭の確率・能力の行（効き方 `eliteChance`・`elitePower`）は、同じ兵のゲージ（`attack`・`defense`・`heal`）の確率の行・能力の行を1つずつにする前提（`preview`・`status` が自分の行の取った記録とゲームの合計を読む）で、3つのゲージはすでに使われているので、同じゲージに行を足してはならない。足せるのは新しい兵のゲージ（新しい種類の自軍の兵）を足すときだけで、そのときは `upgrades` に確率の行と能力の行の2行（`gauge` は新しいゲージ。能力の行は `requires` に確率の行）と、`js/view/upgradeText.js` の `UPGRADE_TEXTS` に2行（`eliteChanceText(名前)`・`elitePowerText(名前)`）に加え、`OWN_KINDS`・`TROOP_LOOKS`・`waitingElites` の形などの手直しと、見直し先（下の「新しい効き方が見た目や攻防に関わるときは」の行）が要る。
+ *   - 強化の表（`js/master/upgrades.js`）に1行（`id`・`slot`・`weight`・`effect`。`RULES.upgrades` の一覧の並びは行の順）と、強化の値の表（`js/master/upgradeValues.js`）にその効き方が使う値の行（1行＝値1つ。幅は `range_min`・`range_max` の2行。値の名前と、どの効き方がどの値を使うかは `js/rules/buildUpgrades.js` の `UPGRADE_VALUE_DEFS`・`UPGRADE_EFFECT_NEEDS`。項目の意味は `UpgradeSpec`）。値の過不足は起動の時点で Error。
+ *   - 出す条件をほかの強化に結びつけるときは、強化の値の表に `value_name` が `after` か `requires` の行を書く（値はその強化の識別子。意味は `UpgradeSpec` の `after`・`requires`、例は精鋭の能力の行 `elite_sword_power_requires` を参照）。
+ *   - 新しい枠に入れるときは、出したい3択の表の種類（3択の表 `js/master/upgradeOffers.js` の行）の枠の行を枠の重みの表（`js/master/upgradeOfferSlots.js`）に足し（書かない表には出ない）、`js/view/upgradeText.js` の `UPGRADE_SLOT_TEXT` に枠の名前を足す。
+ *   - 兵士の枠（`slot: 'troop'`）は枠の重みの表の `normal_troop`・`act_buff_troop`（重みは表を参照）と `UPGRADE_SLOT_TEXT`（「兵士」）にすでにあるので枠の足しは要らない。精鋭の確率・能力の行（効き方 `eliteChance`・`elitePower`）は、同じ兵のゲージ（`attack`・`defense`・`heal`）の確率の行・能力の行を1つずつにする前提（`preview`・`status` が自分の行の取った記録とゲームの合計を読む）で、3つのゲージはすでに使われているので、同じゲージに行を足してはならない。足せるのは新しい兵のゲージ（新しい種類の自軍の兵）を足すときだけで、そのときは強化の表に確率の行と能力の行の2行（強化の値の表の `gauge` は新しいゲージ。能力の行は値の表の `requires` に確率の行の識別子）と、`js/view/upgradeText.js` の `UPGRADE_TEXTS` に2行（`eliteChanceText(名前)`・`elitePowerText(名前)`）に加え、`OWN_KINDS`・`TROOP_LOOKS`・`waitingElites` の形などの手直しと、見直し先（下の「新しい効き方が見た目や攻防に関わるときは」の行）が要る。
  * - 文字:
- *   - `js/view/upgradeText.js` の `UPGRADE_TEXTS` に1行（`name`・`choice(value, preview)`＝選択肢の見出しと説明・`taken(row)`＝「強化」タブの行。引数 `row` は `{ count, amount, value, limit }`（ルール層の `UpgradeRow` と同じ形。`value`・`limit` は効き方の `status` の値）。取っていない行・出さない行は `takenUpgradeLines` が作る）。キーは `upgrades` と一致させる。前後の値は `preview` が返した値（任意の `left`・`cards`・`actions` も）を並べるだけにする。
+ *   - `js/view/upgradeText.js` の `UPGRADE_TEXTS` に1行（`name`・`choice(value, preview)`＝選択肢の見出しと説明・`taken(row)`＝「強化」タブの行。引数 `row` は `{ count, amount, value, limit }`（ルール層の `UpgradeRow` と同じ形。`value`・`limit` は効き方の `status` の値）。取っていない行・出さない行は `takenUpgradeLines` が作る）。キーは強化の表の `id` と一致させる（違いは `node tools/compareBaseline.mjs` が見つける）。前後の値は `preview` が返した値（任意の `left`・`cards`・`actions` も）を並べるだけにする。
  * - 効き方:
- *   - 効き方が既存の種類（`js/rules/upgradeEffects.js` の `UPGRADE_EFFECTS` にある種類）ならここは要らない。新しい効き方のときは、`js/rules/upgradeEffects.js` の先頭の「足すときに書き足す所（強化の効き方の種類）」を参照。
+ *   - 効き方が既存の種類（`js/rules/upgradeEffects.js` の `UPGRADE_EFFECTS` にある種類）ならここは要らない。新しい効き方のときは、`js/rules/upgradeEffects.js` の先頭の「足すときに書き足す所（強化の効き方の種類）」に加えて、`js/rules/buildUpgrades.js` の `UPGRADE_EFFECT_NEEDS` に同じキーの1行（新しい値の名前は `UPGRADE_VALUE_DEFS` に1行と `UpgradeSpec` の項目）。
  * - ゲームの状態:
  *   - 効き方の `take` が `game.upgrades` 以外のゲームの状態を持つとき（例: `battleActions` が `game.battleActionBonus` を持つ）は、その状態を `Game` に足し、`js/rules/suspendData.js` の `FIELDS` にその1行（`save`・`check`・`load`）と `SUSPEND_VERSION` の更新も足す。消す時点（`battleActionBonus` は `beginUpgradeChoice` で 0）と、`untake` での戻しも書く。
  * - 新しい効き方が見た目や攻防に関わるときは（自動兵士のように陣地・兵に出す、札の +◯・行動のゲージの右の表示・控えの枠の配置のように盤面に出すなど）:
@@ -128,10 +127,10 @@
  */
 /**
  * 足すときに書き足す所（3択の表の種類）:
- * - 3択の候補の表は `upgradeOffers` の行（`normal`・`actBuff`）で、表の種類で分岐する if は書かない。抽選の入口は `js/rules/upgradeOffer.js` の `drawUpgradeOffer` で、強化は `drawUpgradeChoices` が表だけを替えて同じ手続きで引く。
- * - 英雄の枠を出す表は `heroSlot: true`（枠の抽選・札の並びは `js/rules/upgradeOffer.js` の `drawHeroCard`・`offerCardsOf`。出す英雄はボスから出る英雄の表（`js/master/bossHeroes.js`）のボスの行）。`choiceCount` は英雄の枠を含む札の数。どの場面でどの表を出すかは、ステージの表の `offer_kind`（敵を倒した後。`defeatOfferKind` が引く）と DEBUG の操作（`js/rules/debugControls.js`）。
- * - ACT バフの中身を差し替えるとき: `upgradeOffers.actBuff` の `slots`・`choiceCount`・`repair` を直す。ACT バフだけの強化は、新しい枠を `upgradeOffers.actBuff.slots` にだけ書き（ほかの表に書かなければ通常の3択に出ない）、その枠に `upgrades` の行を足す（行の足し方は「強化の種類」の段）。ACT バフから通常の枠を外すときは `actBuff.slots` からその枠を消す。
- * - 表の種類を足すとき: `upgradeOffers` に1行、`js/view/upgradeText.js` の `UPGRADE_HEADING_TEXTS`（見出しとタイトルの「再開」の下の文字）と `js/view/upgradeChoiceView.js` の `CHOICE_LOOKS`（暗幕・札の縁・見出しの色）に同じ識別子で1行、出す場面をステージの表の `offer_kind` か DEBUG の操作に書く。候補の一式に種類を保存するので、識別子を変える・消すときは `js/rules/suspendData.js` の `SUSPEND_VERSION` を上げる。
+ * - 3択の候補の表は 3択の表（`js/master/upgradeOffers.js`。`id` は `normal`・`actBuff`）の行と、枠の重みの表（`js/master/upgradeOfferSlots.js`）のその種類の行から `buildUpgradeOffers` が組み立てる（`RULES.upgradeOffers`）。表の種類で分岐する if は書かない。抽選の入口は `js/rules/upgradeOffer.js` の `drawUpgradeOffer` で、強化は `drawUpgradeChoices` が表だけを替えて同じ手続きで引く。
+ * - 英雄の枠を出す表は 3択の表の `hero_slot` が真の行（枠の抽選・札の並びは `js/rules/upgradeOffer.js` の `drawHeroCard`・`offerCardsOf`。出す英雄はボスから出る英雄の表（`js/master/bossHeroes.js`）のボスの行）。`choice_count` は英雄の枠を含む札の数。どの場面でどの表を出すかは、ステージの表の `offer_kind`（敵を倒した後。`defeatOfferKind` が引く）と DEBUG の操作（`js/rules/debugControls.js`）。
+ * - ACT バフの中身を差し替えるとき: 3択の表の `actBuff` の行（`choice_count`・`repair`）と、枠の重みの表の `offer_id` が `actBuff` の行（枠と重み。行の並びが枠の並び）を直す。ACT バフだけの強化は、新しい枠の行を `offer_id` が `actBuff` の行にだけ書き（ほかの表に書かなければ通常の3択に出ない）、その枠に強化の表の行を足す（行の足し方は「強化の種類」の段）。ACT バフから通常の枠を外すときは、枠の重みの表のその行の `flag` を 0 にする。
+ * - 表の種類を足すとき: 3択の表に1行と、枠の重みの表にその種類の行（1行以上）、`js/view/upgradeText.js` の `UPGRADE_HEADING_TEXTS`（見出しとタイトルの「再開」の下の文字）と `js/view/upgradeChoiceView.js` の `CHOICE_LOOKS`（暗幕・札の縁・見出しの色）に同じ識別子で1行、出す場面をステージの表の `offer_kind` か DEBUG の操作に書く。候補の一式に種類を保存するので、識別子を変える・消すときは `js/rules/suspendData.js` の `SUSPEND_VERSION` を上げる。
  */
 /**
  * 足すときに書き足す所（点の項目）:
@@ -146,15 +145,16 @@
 /**
  * 足すときに書き足す所（英雄の種類）:
  * 英雄の種類は識別子で引く表に1行ずつ足す（英雄の識別子で分岐する if は書かない）。
- * - `js/rules/config.js` の `heroes` に1行（名前・型 `type`・効き目 `effect`・行き先 `after`・レベルの上限 `maxLevel` と、効き目が使う値（`troop`: `unit`・`power`、`guard`: `repairPercents`、`berserk`: `unit`・`bonusPercents`、`income`: `gauge`・`incomeAmounts`、`archer`: `archerPowers`、`vanguard`: `unit`・`vanguardPowers`、`barrier`: `barrierAmounts`、`mend`: `unit`・`mendAmounts`・`troopPowers`、`peek`: `peekCounts`）と、行き先が使う値（`hand`: `handReturnChances`）。意味は `HeroSpec`）。
- * - 放つ計算でジョーカーを区切りにつなぐときは、行に `linkSuit`（意味は `HeroSpec`）。
+ * - 英雄の表（`js/master/heroes.js`）に1行（`id`・`name`・型 `type`・効き目 `effect`・行き先 `after`・レベルの上限 `max_level`。`RULES.heroes` の一覧の並びは行の順）と、英雄のスキルデータの表（`js/master/heroSkills.js`）にその効き目・行き先が使う値の行（1行＝値1つ。レベルごとの値は1行＝1レベル。値の名前と、効き目・行き先ごとに要る値は `js/rules/buildHeroes.js` の `HERO_VALUE_DEFS`・`HERO_EFFECT_NEEDS`・`HERO_AFTER_NEEDS`。項目の意味は `HeroSpec`）。値の過不足は起動の時点で Error。
+ * - 放つ計算でジョーカーを区切りにつなぐときは、スキルデータの表に `value_name` が `link_suit` の行（意味は `HeroSpec` の `linkSuit`）。
  * - ACT バフの英雄の枠に出すときは、ボスから出る英雄の表（`js/master/bossHeroes.js`）にそのボスの識別子と英雄の識別子の行を足す（ボスは敵の基本データの表の `boss` が真の行）。
+ * - 新しい効き目（`js/rules/heroes.js` の `HERO_EFFECTS` に1行足すとき）は `js/rules/buildHeroes.js` の `HERO_EFFECT_NEEDS` に、新しい行き先（`js/rules/heroAfter.js` の `HERO_AFTERS` に1行足すとき）は `HERO_AFTER_NEEDS` にも同じキーの1行。新しい値の名前は `HERO_VALUE_DEFS` に1行と `HeroSpec` の項目。
  * - 型が新しいときは `js/rules/heroes.js` の `HERO_TYPES` に1行（その型が引く効き目の口の名前と、効く間ジョーカーがある場所 `resides`）と、使う効き目の行（`HERO_EFFECTS`）にその口。効き目が新しいときは `HERO_EFFECTS` に1行（放つ型の口は `HeroEffectResult` を返す。兵・守り・付け替え・先制のほかの結果を返すときは `Game.releaseColumn`・攻防・演出の見直しが要る。常駐の型（`HERO_TYPES` の `resides` が `null` でない型）の口 `reside` は `HeroResidence` を返す。金貨・弓兵・結界・城を直す量・見える枚数のほかの結果を返すときは `Game` の常駐の問い合わせ（`heroIncome`・`castleArcher`・`castleBarrier`・`castleMend`・`peekCards`）・攻防・演出の見直しが要る。常駐の型の効き目が口 `release` を持つと、放ったときにその口を引く（`heroes.js` の `releaseHookOf`））。今ある型・効き目の英雄なら `heroes.js` は要らない。
  * - 兵を出さない効き目の玉の飛ぶ先は効き目の結果の `gauge`（`null` は城）。
  * - 行き先は `js/rules/heroAfter.js` の `HERO_AFTERS` のキー（今ある行き先なら書き足さない）。行き先が新しいときは `HERO_AFTERS` に1行と、`heroAfter.js` の `sendReleasedCards`（放った札を捨て札・控えへ送る所）・`js/rules/Game.js` の `releaseColumn`・放つ動き（`js/anim/planningMotion.js` の控えに戻る札の移動）の見直しが要る。
  * - 絵: `assets/sprites/` に英雄の体の絵、`js/view/spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE`（先頭の「足すときに書き足す所（スプライト）」）、`js/view/heroStyle.js` の `HERO_LOOKS` に1行（体の絵・玉の色）。
  * - 中断データ: 英雄を足すだけでは `SUSPEND_VERSION` は上げない（`hero`・`heroTroops` の確かめは `heroes` の表から引く。守り `Game.heroGuard`・先制 `Game.heroFirstStrike` は攻防までの値で保存しない。常駐の結界・城を直す量はジョーカーの場所から求める問い合わせで保存しない。控えのロック `Game.handLock` は保存の時点でいつも `null` で保存しない。山札の見える枚数はジョーカーの場所から求める問い合わせで保存しない）。
- * - 英雄の記録: 英雄を足すだけでは `js/rules/heroRecord.js` の `HERO_RECORD_VERSION` は上げない（足した英雄は未解放・レベル 1 で読まれる）。どの英雄がジョーカーとして入るかは記録の選んでいる英雄（初めは `startHero`）。
+ * - 英雄の記録: 英雄を足すだけでは `js/rules/heroRecord.js` の `HERO_RECORD_VERSION` は上げない（足した英雄は未解放・レベル 1 で読まれる）。どの英雄がジョーカーとして入るかは記録の選んでいる英雄（初めは `startHero`。定数の表（`js/master/constants.js`）の `start_hero_id`（英雄の表の `id`）・`start_hero_level`）。
  * - 一覧の説明の文: `js/view/heroText.js` の `HERO_GUIDE_TEXTS` に1行（キーは英雄の識別子。1〜2行）。タイトルの英雄の一覧と DEBUG の英雄の段は表から並べるので書き足さない。
  */
 
@@ -349,7 +349,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {Readonly<EnemyPetrifySpec>} [petrify] 石化の設定（任意。書かなければ石化しない）。
  * @property {Readonly<EnemyHeadsSpec>} [heads] 首の設定（任意。書かなければ首を持たない）。
  * @property {Readonly<EnemyLegionSpec>} [legion] 軍勢の設定（任意。書かなければ軍勢を持たない。皇帝の盾になる兵）。
- * @property {readonly string[]} [offerHeroes] ボスの行だけ。ACT バフの英雄の枠に出る英雄の表（`heroes` の識別子の並び。書かなければ英雄の枠は出ない）。引くのは `upgradeOffer.js` の `offerHeroIdsOf` だけ。
+ * @property {readonly string[]} [offerHeroes] ボスの行だけ。ACT バフの英雄の枠に出る英雄の表（`heroes` の識別子の並び。値はボスから出る英雄の表（`js/master/bossHeroes.js`）のそのボスの行の `hero_id` を行の順に並べたもの。行がなければ書かない＝英雄の枠は出ない）。引くのは `upgradeOffer.js` の `offerHeroIdsOf` だけ。
  */
 
 /**
@@ -386,29 +386,29 @@ import { buildJoker } from './buildJoker.js';
  * ステージ1つ分の設定（ステージの表（`js/master/stages.js`）の1行から `buildStages` が作る。通しの番号 − 1 の添字で `RULES.stageSpecs` に並ぶ。引くのは `stageSpecs.js` の `stageSpecOf` だけ）。
  * @typedef {Object} StageSpec
  * @property {import('./stageBonus.js').StageBonus} bonus そのステージの敵の加算量（`hpPercent`・`attack`・`defense`。前のステージからの増え幅ではなく、そのステージの合計）。
- * @property {string} offerKind そのステージの敵を倒した後の3択の表の種類（`upgradeOffers` のキー）。
+ * @property {string} offerKind そのステージの敵を倒した後の3択の表の種類（ステージの表の `offer_kind`。3択の表（`js/master/upgradeOffers.js`）の `id`＝`upgradeOffers` のキー）。
  */
 
 /**
- * 3択の表1つ（種類ごとの行）。
+ * 3択の表1つ（種類ごとの行）。3択の表（`js/master/upgradeOffers.js`）の1行と、枠の重みの表（`js/master/upgradeOfferSlots.js`）のその種類の行から `buildUpgradeOffers` が組み立てる。
  * @typedef {Object} UpgradeOfferSpec
- * @property {Readonly<Object<string, number>>} slots 枠の識別子から枠の重みへの対応（書いた順が枠の並び。書いていない枠の強化はその表には出ない）。
- * @property {number} choiceCount 札の数（英雄の枠を含む。修理の札は含まない）。
- * @property {boolean} repair 城の修理の札を出すか。
- * @property {boolean} heroSlot 英雄の枠を一番上に1枚出すか（出すときは強化の数が `choiceCount - 1`）。
+ * @property {Readonly<Object<string, number>>} slots 枠の識別子から枠の重みへの対応（枠の重みの表のその種類の行の `slot`・`weight`。行の順が枠の並び。書いていない枠の強化はその表には出ない）。
+ * @property {number} choiceCount 札の数（3択の表の `choice_count`。英雄の枠を含む。修理の札は含まない）。
+ * @property {boolean} repair 城の修理の札を出すか（3択の表の `repair`）。
+ * @property {boolean} heroSlot 英雄の枠を一番上に1枚出すか（3択の表の `hero_slot`。出すときは強化の数が `choiceCount - 1`）。
  */
 
 /**
- * 強化の種類の設定。
+ * 強化の種類の設定。`slot`・`weight`・`effect` は強化の表（`js/master/upgrades.js`）の行の列、ほかの項目は強化の値の表（`js/master/upgradeValues.js`）のその強化の行（`value_name` は項目名を `_` つなぎに直した名前。例 `maxPercent` → `max_percent`。幅 `range` は `range_min`・`range_max` の2行）で、`js/rules/buildUpgrades.js` が組み立てる（値の名前と置き場の対応・どの効き方がどの値を使うかも同じファイル）。
  * @typedef {Object} UpgradeSpec
- * @property {string} slot 属する枠の識別子（`upgradeOffers` の表の `slots` のキー）。
+ * @property {string} slot 属する枠の識別子（`upgradeOffers` の表の `slots` のキー。枠の重みの表の `slot`）。
  * @property {number} weight 枠の中で選ばれる重み（0 以上。0 なら出ない）。
  * @property {string} effect 効き方の種類（`upgradeEffects.js` の `UPGRADE_EFFECTS` のキー）。
- * @property {Readonly<AmountRangeSpec>} [range] 3択が出たときに抽選する量の幅（'castleMaxHp'・'actionChance'・'eliteChance'。後ろ2つは確率の百分率の幅）。
+ * @property {Readonly<AmountRangeSpec>} [range] 3択が出たときに抽選する量の幅（'castleMaxHp'・'actionChance'・'eliteChance'。後ろ2つは確率の百分率の幅）。値の表の `range_min`・`range_max`。
  * @property {string} [gauge] 効くゲージの識別子（'autoTroop'＝ターンの頭に足すゲージ、'eliteChance'・'elitePower'＝精鋭になるゲージ）。
  * @property {number} [amount] 取った1回あたりの量（'autoTroop'・'cardSuit'・'cardRank'・'allSuitsBoost'・'comboBoost'・'battleActions'・'handSlot'・'elitePower' が使う）。
- * @property {string} [after] この強化の種類が上限に着いた後だけ出す（`upgrades` のキー）。
- * @property {string} [requires] この強化の種類を1回以上取っているときだけ出す（`upgrades` のキー）。
+ * @property {string} [after] この強化の種類が上限に着いた後だけ出す（`upgrades` のキー＝強化の表の `id`。値の表の `after` の行。行がなければ条件なし）。
+ * @property {string} [requires] この強化の種類を1回以上取っているときだけ出す（`upgrades` のキー＝強化の表の `id`。値の表の `requires` の行。行がなければ条件なし。`elitePower` だけは必須）。
  * @property {string} [suit] 札の +◯ を足すスート（'cardSuit' のみ）。
  * @property {number} [rank] 札の +◯ を足す数字（'cardRank' のみ）。
  * @property {number} [maxCount] 取れる回数の上限（'allSuitsBoost'・'comboBoost'・'handSlot' のみ）。
@@ -428,7 +428,7 @@ import { buildJoker } from './buildJoker.js';
  */
 
 /**
- * 英雄の強さの決まり。強さ = start + min(step × その回に出た回数, 伸びの上限)。
+ * 英雄の強さの決まり。強さ = start + min(step × その回に出た回数, 伸びの上限)。英雄のスキルデータの表（`js/master/heroSkills.js`）の `power_start`・`power_step`・`power_cap`（レベルごとに1行）から組み立てる。
  * @typedef {Object} HeroPowerSpec
  * @property {number} start 1回目の強さ。
  * @property {number} step 出るたびの伸び。
@@ -436,7 +436,7 @@ import { buildJoker } from './buildJoker.js';
  */
 
 /**
- * 英雄の種類の設定。
+ * 英雄の種類の設定。`name`・`type`・`effect`・`after`・`maxLevel` は英雄の表（`js/master/heroes.js`）の行の列（`maxLevel` は `max_level`）、ほかの項目は英雄のスキルデータの表（`js/master/heroSkills.js`）のその英雄の行（`value_name` は項目名を `_` つなぎに直した名前の単数形。例 `repairPercents` → `repair_percent`、`linkSuit` → `link_suit`。レベルごとの並びは1行＝1レベル。`power` は `power_start`・`power_step`・`power_cap`）で、`js/rules/buildHeroes.js` が組み立てる（値の名前と置き場の対応・効き目と行き先ごとに要る値も同じファイル）。
  * @typedef {Object} HeroSpec
  * @property {string} name 英雄の名前。
  * @property {string} type 型（`js/rules/heroes.js` の `HERO_TYPES` のキー。`'release'`＝放つと効く、`'mix'`＝束に混ぜて放つと効く、`'hand'`＝控えに常駐する、`'column'`＝列に常駐する）。
@@ -460,9 +460,9 @@ import { buildJoker } from './buildJoker.js';
  */
 
 /**
- * ジョーカーの設定。
+ * ジョーカーの設定。ジョーカーの戻る確率の表（`js/master/jokerReturns.js`）から `buildJoker` が組み立てる。
  * @typedef {Object} JokerSpec
- * @property {readonly number[]} returnChances 捨て札に行ってから山札を作り直した1回目・2回目…の、ジョーカーが山札に混ざる確率の並び（0〜1。回数が並びより多ければ最後の値）。
+ * @property {readonly number[]} returnChances 捨て札に行ってから山札を作り直した1回目・2回目…の、ジョーカーが山札に混ざる確率の並び（0〜1。表の `refill_count` の順の `chance`。回数が並びより多ければ最後の値）。
  */
 
 /**
@@ -492,14 +492,14 @@ import { buildJoker } from './buildJoker.js';
  * @property {readonly string[]} keptGauges フェーズをまたいで値を残すゲージの識別子。
  * @property {Readonly<{gauge: string, per: number, maxBonus: number}>} muscleConversion 力こぶの換算。gauge のゲージが per ごとに行動回数 +1、最大 maxBonus。
  * @property {Readonly<RageSpec>} rage 激昂（長引いた戦闘で敵の攻撃の量に倍率がかかる決まり）。
- * @property {Readonly<Object<string, Readonly<UpgradeOfferSpec>>>} upgradeOffers 3択の表の種類の識別子から表への対応（`'normal'`＝通常の3択、`'actBuff'`＝ACT バフ。足す手順は先頭の「足すときに書き足す所（3択の表の種類）」を参照）。
- * @property {number} castleRepairPercent 城の修理で戻す、最大 HP に対する百分率（整数。量は切り捨て）。
+ * @property {Readonly<Object<string, Readonly<UpgradeOfferSpec>>>} upgradeOffers 3択の表の種類の識別子から表への対応（`'normal'`＝通常の3択、`'actBuff'`＝ACT バフ。3択の表（`js/master/upgradeOffers.js`）・枠の重みの表（`js/master/upgradeOfferSlots.js`）から `buildUpgradeOffers` で組み立てる。足す手順は先頭の「足すときに書き足す所（3択の表の種類）」を参照）。
+ * @property {number} castleRepairPercent 城の修理で戻す、最大 HP に対する百分率（整数。量は切り捨て。定数の表の `castle_repair_percent`）。
  * @property {number} eliteBasePower 精鋭の能力の初めの値（精鋭1体のポイント = 1 + 能力）。
  * @property {Readonly<ScoreItemsSpec>} scoreItems 点の項目の設定の表（キーは点の項目の識別子。書いた順が内訳の並び。足す手順は先頭の「足すときに書き足す所（点の項目）」を参照）。
- * @property {Readonly<Object<string, Readonly<UpgradeSpec>>>} upgrades 強化の種類の識別子から設定への対応（書いた順が一覧の並び。足す手順は先頭の「足すときに書き足す所（強化の種類）」を参照）。
- * @property {Readonly<Object<string, Readonly<HeroSpec>>>} heroes 英雄の種類の識別子から設定への対応（足す手順は先頭の「足すときに書き足す所（英雄の種類）」を参照）。
- * @property {Readonly<{id: string, level: number}>} startHero 英雄の記録の初め（保存がないとき、この英雄がこのレベルで解放済み・選ばれている。読み方は `js/rules/heroRecord.js`）。新しいゲームの英雄は記録の選んでいる英雄（`js/scenes/heroStore.js` の `recordedHeroPick`）で、`Game` に英雄を渡さないとき（中断データから戻すときの仮の初め）だけこれを使う。
- * @property {Readonly<JokerSpec>} joker ジョーカーの設定。
+ * @property {Readonly<Object<string, Readonly<UpgradeSpec>>>} upgrades 強化の種類の識別子から設定への対応（強化の表の行の順が一覧の並び。強化の表（`js/master/upgrades.js`）・強化の値の表（`js/master/upgradeValues.js`）から `buildUpgrades` で組み立てる。足す手順は先頭の「足すときに書き足す所（強化の種類）」を参照）。
+ * @property {Readonly<Object<string, Readonly<HeroSpec>>>} heroes 英雄の種類の識別子から設定への対応（英雄の表の行の順が一覧の並び。英雄の表（`js/master/heroes.js`）・英雄のスキルデータの表（`js/master/heroSkills.js`）から `buildHeroes` で組み立てる。足す手順は先頭の「足すときに書き足す所（英雄の種類）」を参照）。
+ * @property {Readonly<{id: string, level: number}>} startHero 英雄の記録の初め（定数の表の `start_hero_id`（英雄の表にある英雄）・`start_hero_level`。保存がないとき、この英雄がこのレベルで解放済み・選ばれている。読み方は `js/rules/heroRecord.js`）。新しいゲームの英雄は記録の選んでいる英雄（`js/scenes/heroStore.js` の `recordedHeroPick`）で、`Game` に英雄を渡さないとき（中断データから戻すときの仮の初め）だけこれを使う。
+ * @property {Readonly<JokerSpec>} joker ジョーカーの設定（ジョーカーの戻る確率の表（`js/master/jokerReturns.js`）から `buildJoker` で組み立てる）。
  */
 
 /**
@@ -581,11 +581,13 @@ const STAGE_TABLES = buildStages(ACTS, STAGES, ENEMIES, POOL_STARS, Object.keys(
 
 /**
  * ゲームのルールの調整値（凍結済み）。
- * 1つずつの値（札と盤面・放つ計算・城・金貨のゲージ・精鋭・激昂・★ごとの最初の1体・点の内訳の数）はマスターの定数の表から `id` で読む（各キーの `numberConstant`・`booleanConstant`・`textConstant` の呼び出しが、どの行かを示す）。
- * 移さない値: `suits`・`gauges`・`suitGauge`・`strikeOrder`・`keptGauges`・`muscleConversion.gauge` は、ゲームの形を決める識別子の並びと対応で、遊びの釣り合いの数ではないのでここに書く。
+ * 1つずつの値（札と盤面・放つ計算・城・城の修理の割合・金貨のゲージ・精鋭・激昂・★ごとの最初の1体・英雄の記録の初め・点の内訳の数）はマスターの定数の表から `id` で読む（各キーの `numberConstant`・`booleanConstant`・`textConstant` の呼び出しが、どの行かを示す）。
+ * 移さない値: `suits`・`gauges`・`suitGauge`・`strikeOrder`・`keptGauges`・`muscleConversion.gauge`・`starOrders` の `order` は、ゲームの形を決める識別子の並びと対応・選び方の決まりの名前で、遊びの釣り合いの数ではない（変えるにはコードの直しが要る）のでここに書く。
  * `enemies` は敵の基本データの表（`js/master/enemies.js`）とスキルデータの表（`js/master/enemySkills.js`）から `buildEnemies` で組み立てる。ボスの `offerHeroes` は、ボスから出る英雄の表（`js/master/bossHeroes.js`）から `buildBossHeroes` で組み立てて渡す。
  * `acts`・`actPools`・`actBackdrops`・`stageSpecs` は ACT の表（`js/master/acts.js`）とステージの表（`js/master/stages.js`）から `buildStages` で組み立てる（`acts` の `stars` は排出テーブルの★の抽選の表（`js/master/enemyPoolDraws.js`）の `buildPoolStars` の答えから）。`enemyPools` は排出テーブルの中身の表（`js/master/enemyPoolMembers.js`）から組み立てる。
- * 移さない値: `starOrders`（並び方の名前 `order`。最初の1体 `first` だけ表から読む）・`upgradeOffers`・`castleRepairPercent`・`upgrades`・`heroes`・`startHero`・`joker` は、まだマスターの表へ移していない値なので、ここに書く（敵の値・ACT・ステージの値は全部表へ移した）。
+ * `upgradeOffers` は3択の表（`js/master/upgradeOffers.js`）と枠の重みの表（`js/master/upgradeOfferSlots.js`）から `buildUpgradeOffers` で組み立てる（答えのキーの並びを `buildStages` の `offer_kind` の確かめに渡す）。`upgrades` は強化の表（`js/master/upgrades.js`）と強化の値の表（`js/master/upgradeValues.js`）から `buildUpgrades` で組み立てる。
+ * `heroes` は英雄の表（`js/master/heroes.js`）と英雄のスキルデータの表（`js/master/heroSkills.js`）から `buildHeroes` で組み立てる。`startHero` は定数の表の `start_hero_id`・`start_hero_level` で、`start_hero_id` は英雄の表にあることを確かめて持つ。`joker` はジョーカーの戻る確率の表（`js/master/jokerReturns.js`）から `buildJoker` で組み立てる。
+ * `starOrders` の並び方の名前 `order` は選び方の決まりの名前（`stageOrder.js` の表で引く）で、最初の1体 `first` だけ定数の表から読む。
  * DEBUG は、組み立て後の `RULES` の凍結していない写し（`createDebugRules`）を書き換える。マスターの表そのものは書き換えない。
  * @type {Readonly<Rules>}
  */
