@@ -20,6 +20,7 @@
  * @typedef {Object} HeroRecordRow 一覧の行
  * @property {string} id 英雄の識別子
  * @property {string} name 英雄の名前（表から）
+ * @property {number} star ★（表から。1〜3）
  * @property {number} level レベル
  * @property {number} maxLevel レベルの上限（表から）
  * @property {boolean} unlocked 解放されているか
@@ -263,6 +264,7 @@ export function heroRecordRows(record, config) {
   return Object.keys(config.heroes).map((id) => ({
     id,
     name: config.heroes[id].name,
+    star: config.heroes[id].star,
     level: record.heroes[id].level,
     maxLevel: config.heroes[id].maxLevel,
     unlocked: record.heroes[id].unlocked,

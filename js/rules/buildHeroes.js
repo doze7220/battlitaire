@@ -5,7 +5,7 @@
 
 /*
  * 足すときに書き足す所（英雄の値の名前・効き目・行き先）
- * - 新しい値の名前: `HERO_VALUE_DEFS` に1行（並びの順が、組み立てる英雄1人の中のキーの順。`name`・`type`・`effect`・`after` の後ろ、`maxLevel` の前に続く）と、`config.js` の型の説明（`HeroSpec`）。
+ * - 新しい値の名前: `HERO_VALUE_DEFS` に1行（並びの順が、組み立てる英雄1人の中のキーの順。`name`・`star`・`type`・`effect`・`after` の後ろ、`maxLevel` の前に続く）と、`config.js` の型の説明（`HeroSpec`）。
  * - 新しい効き目（`js/rules/heroes.js` の `HERO_EFFECTS` に1行足したとき）: `HERO_EFFECT_NEEDS` に同じキーの1行（その効き目が使う値の名前の並び）。
  * - 新しい行き先（`js/rules/heroAfter.js` の `HERO_AFTERS` に1行足したとき）: `HERO_AFTER_NEEDS` に同じキーの1行（その行き先が使う値の名前の並び）。
  * - 行の足し方（英雄の表・英雄のスキルデータの表）は `js/master/heroes.js`・`js/master/heroSkills.js` の先頭のコメントを参照。
@@ -13,7 +13,7 @@
  * - 英雄1人の中のキーの順は、どの英雄も同じ（`HERO_VALUE_DEFS` の順）。英雄どうしの並びは英雄の表の行の順。
  *
  * 確かめない線: 値の範囲・意味（レベルごとの並びの長さ、ゲージ・スートの識別子が使う側の一覧にあるか、`type` が `HERO_TYPES` にあるかなど）は確かめない（`masterRows.js` の「確かめない線」と同じ）。
- * 確かめるのは、列の型、`effect`・`after` が要る値の表にあるか、値の過不足、スキルデータの表 → 英雄の表、`level` の抜け・重なり、`max_level` を超える `level`。
+ * 確かめるのは、列の型、`star` が 1〜3 の整数か、`effect`・`after` が要る値の表にあるか、値の過不足、スキルデータの表 → 英雄の表、`level` の抜け・重なり、`max_level` を超える `level`。
  */
 
 import { activeRows } from './masterRows.js';
@@ -21,7 +21,19 @@ import { groupRowsByRef, readValueRows } from './valueRows.js';
 import { deepFreeze } from './deepFreeze.js';
 
 /**
- * 値の名前と設定の置き場の対応（この対応を持つのはこの表だけ）。並びの順が、組み立てる英雄1人の中のキーの順（`name`・`type`・`effect`・`after` の後ろに続く）。
+ * ★（`star`）の下限。表の列の確かめの線で、遊びの釣り合いの値ではない。
+ * @type {number}
+ */
+const HERO_STAR_MIN = 1;
+
+/**
+ * ★（`star`）の上限。表の列の確かめの線で、遊びの釣り合いの値ではない。
+ * @type {number}
+ */
+const HERO_STAR_MAX = 3;
+
+/**
+ * 値の名前と設定の置き場の対応（この対応を持つのはこの表だけ）。並びの順が、組み立てる英雄1人の中のキーの順（`name`・`star`・`type`・`effect`・`after` の後ろに続く）。
  * 値の意味は `config.js` の型の説明（`HeroSpec`）を参照する（ここには書き写さない）。
  * @type {ReadonlyArray<Readonly<import('./valueRows.js').ValueDef>>}
  */
@@ -80,7 +92,7 @@ const HERO_OPTIONAL_VALUES = Object.freeze(['link_suit']);
 
 /**
  * 英雄の表・英雄のスキルデータの表から、`RULES.heroes` の形（英雄の識別子 → `HeroSpec`）を組み立てる。
- * キーの順は英雄の表の行の順（`flag` が 0 の行は飛ばす）。英雄1人の中のキーの順は `name`・`type`・`effect`・`after`・`HERO_VALUE_DEFS` の順の値・`maxLevel`。
+ * キーの順は英雄の表の行の順（`flag` が 0 の行は飛ばす）。英雄1人の中のキーの順は `name`・`star`・`type`・`effect`・`after`・`HERO_VALUE_DEFS` の順の値・`maxLevel`。
  * 英雄の識別子・効き目・行き先で分岐しない。レベルごとの値は `level` の順に並べる（行の順によらない）。返す物は深く凍結する。
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} heroTable 英雄の表（`js/master/heroes.js` の `HEROES`）
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} skillTable 英雄のスキルデータの表（`js/master/heroSkills.js` の `HERO_SKILLS`）
@@ -100,6 +112,10 @@ export function buildHeroes(heroTable, skillTable) {
       if (typeof row[column] !== 'string') {
         throw new Error(`${where}: ${column} が文字ではありません`);
       }
+    }
+    const star = row.star;
+    if (typeof star !== 'number' || !Number.isInteger(star) || star < HERO_STAR_MIN || star > HERO_STAR_MAX) {
+      throw new Error(`${where}: star が ${HERO_STAR_MIN}〜${HERO_STAR_MAX} の整数ではありません`);
     }
     const maxLevel = row.max_level;
     if (typeof maxLevel !== 'number' || !Number.isInteger(maxLevel) || maxLevel < 1) {
@@ -121,7 +137,7 @@ export function buildHeroes(heroTable, skillTable) {
     }
     const needs = [...new Set([...HERO_EFFECT_NEEDS[effect], ...HERO_AFTER_NEEDS[after]])];
     const values = readValueRows(where, HERO_VALUE_DEFS, skillRows, needs, HERO_OPTIONAL_VALUES);
-    heroes[id] = { name: row.name, type: row.type, effect, after, ...values, maxLevel };
+    heroes[id] = { name: row.name, star, type: row.type, effect, after, ...values, maxLevel };
   }
   return deepFreeze(heroes);
 }

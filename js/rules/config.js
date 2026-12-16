@@ -150,7 +150,7 @@
 /**
  * 足すときに書き足す所（英雄の種類）:
  * 英雄の種類は識別子で引く表に1行ずつ足す（英雄の識別子で分岐する if は書かない）。
- * - 英雄の表（`js/master/heroes.js`）に1行（`id`・`name`・型 `type`・効き目 `effect`・行き先 `after`・レベルの上限 `max_level`。`RULES.heroes` の一覧の並びは行の順）と、英雄のスキルデータの表（`js/master/heroSkills.js`）にその効き目・行き先が使う値の行（1行＝値1つ。レベルごとの値は1行＝1レベル。値の名前と、効き目・行き先ごとに要る値は `js/rules/buildHeroes.js` の `HERO_VALUE_DEFS`・`HERO_EFFECT_NEEDS`・`HERO_AFTER_NEEDS`。項目の意味は `HeroSpec`）。値の過不足は起動の時点で Error。
+ * - 英雄の表（`js/master/heroes.js`）に1行（`id`・`name`・★ `star`（1〜3 の整数。それ以外は起動で Error）・型 `type`・効き目 `effect`・行き先 `after`・レベルの上限 `max_level`。`RULES.heroes` の一覧の並びは行の順）と、英雄のスキルデータの表（`js/master/heroSkills.js`）にその効き目・行き先が使う値の行（1行＝値1つ。レベルごとの値は1行＝1レベル。値の名前と、効き目・行き先ごとに要る値は `js/rules/buildHeroes.js` の `HERO_VALUE_DEFS`・`HERO_EFFECT_NEEDS`・`HERO_AFTER_NEEDS`。項目の意味は `HeroSpec`）。値の過不足は起動の時点で Error。
  * - 放つ計算でジョーカーを区切りにつなぐときは、スキルデータの表に `value_name` が `link_suit` の行（意味は `HeroSpec` の `linkSuit`）。
  * - ACT バフの英雄の枠に出すときは、ボスから出る英雄の表（`js/master/bossHeroes.js`）にそのボスの識別子と英雄の識別子の行を足す（ボスは敵の基本データの表の `boss` が真の行）。
  * - 新しい効き目（`js/rules/heroes.js` の `HERO_EFFECTS` に1行足すとき）は `js/rules/buildHeroes.js` の `HERO_EFFECT_NEEDS` に、新しい行き先（`js/rules/heroAfter.js` の `HERO_AFTERS` に1行足すとき）は `HERO_AFTER_NEEDS` にも同じキーの1行。新しい値の名前は `HERO_VALUE_DEFS` に1行と `HeroSpec` の項目。
@@ -449,9 +449,10 @@ import { buildJoker } from './buildJoker.js';
  */
 
 /**
- * 英雄の種類の設定。`name`・`type`・`effect`・`after`・`maxLevel` は英雄の表（`js/master/heroes.js`）の行の列（`maxLevel` は `max_level`）、ほかの項目は英雄のスキルデータの表（`js/master/heroSkills.js`）のその英雄の行（`value_name` は項目名を `_` つなぎに直した名前の単数形。例 `repairPercents` → `repair_percent`、`linkSuit` → `link_suit`。レベルごとの並びは1行＝1レベル。`power` は `power_start`・`power_step`・`power_cap`）で、`js/rules/buildHeroes.js` が組み立てる（値の名前と置き場の対応・効き目と行き先ごとに要る値も同じファイル）。
+ * 英雄の種類の設定。`name`・`star`・`type`・`effect`・`after`・`maxLevel` は英雄の表（`js/master/heroes.js`）の行の列（`maxLevel` は `max_level`）、ほかの項目は英雄のスキルデータの表（`js/master/heroSkills.js`）のその英雄の行（`value_name` は項目名を `_` つなぎに直した名前の単数形。例 `repairPercents` → `repair_percent`、`linkSuit` → `link_suit`。レベルごとの並びは1行＝1レベル。`power` は `power_start`・`power_step`・`power_cap`）で、`js/rules/buildHeroes.js` が組み立てる（値の名前と置き場の対応・効き目と行き先ごとに要る値も同じファイル）。
  * @typedef {Object} HeroSpec
  * @property {string} name 英雄の名前。
+ * @property {number} star ★（1〜3）。
  * @property {string} type 型（`js/rules/heroes.js` の `HERO_TYPES` のキー。`'release'`＝放つと効く、`'mix'`＝束に混ぜて放つと効く、`'hand'`＝控えに常駐する、`'column'`＝列に常駐する）。
  * @property {string} effect 効き目（`js/rules/heroes.js` の `HERO_EFFECTS` のキー。`'troop'`＝兵が1体出る、`'guard'`＝そのターンの敵の攻撃を全て防ぐ、`'berserk'`＝束の兵を付け替えて上乗せする、`'income'`＝控えにある間ターンの頭にゲージへ足す、`'archer'`＝列にある間城の弓兵が攻防で剣として攻撃する、`'vanguard'`＝兵が1体出て（強さはレベルで決まる）そのターンの攻防が先制になる、`'barrier'`＝列にある間攻防で城の結界が敵の攻撃を受け止める、`'mend'`＝列にある間攻防で城を直し放つと兵が1体出る、`'peek'`＝控えにある間、段取りの間に山札の2枚目以降が見える）。
  * @property {string} after 放った後の行き先（`js/rules/heroAfter.js` の `HERO_AFTERS` のキー。`'discard'`＝ほかの札と一緒に捨て札へ、`'hand'`＝放った瞬間に控えに空いた枠があれば `handReturnChances` の確率で控えに戻り、攻防の後の段階を抜けるまでロックされる）。
