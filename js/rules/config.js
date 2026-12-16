@@ -512,7 +512,8 @@ import { buildJoker } from './buildJoker.js';
  * @property {Readonly<ScoreItemsSpec>} scoreItems 点の項目の設定の表（キーは点の項目の識別子。書いた順が内訳の並び。足す手順は先頭の「足すときに書き足す所（点の項目）」を参照）。
  * @property {Readonly<Object<string, Readonly<UpgradeSpec>>>} upgrades 強化の種類の識別子から設定への対応（強化の表の行の順が一覧の並び。強化の表（`js/master/upgrades.js`）・強化の値の表（`js/master/upgradeValues.js`）から `buildUpgrades` で組み立てる。足す手順は先頭の「足すときに書き足す所（強化の種類）」を参照）。
  * @property {Readonly<Object<string, Readonly<HeroSpec>>>} heroes 英雄の種類の識別子から設定への対応（英雄の表の行の順が一覧の並び。英雄の表（`js/master/heroes.js`）・英雄のスキルデータの表（`js/master/heroSkills.js`）から `buildHeroes` で組み立てる。足す手順は先頭の「足すときに書き足す所（英雄の種類）」を参照）。
- * @property {Readonly<{id: string, level: number}>} startHero 英雄の記録の初め（定数の表の `start_hero_id`（英雄の表にある英雄）・`start_hero_level`。保存がないとき、この英雄がこのレベルで解放済み・選ばれている。読み方は `js/rules/heroRecord.js`）。新しいゲームの英雄は記録の選んでいる英雄（`js/scenes/heroStore.js` の `recordedHeroPick`）で、`Game` に英雄を渡さないとき（中断データから戻すときの仮の初め）だけこれを使う。
+ * @property {Readonly<{id: string, level: number}>} startHero 英雄の記録の初め（定数の表の `start_hero_id`（英雄の表にある英雄）・`start_hero_level`。保存がないとき、この英雄がこのレベルで解放済み・選ばれている。次のステージで今の英雄が選べないときに替わる英雄でもある。読み方は `js/rules/heroRecord.js`）。新しいゲームの英雄は記録の選んでいる英雄（`js/scenes/heroStore.js` の `recordedHeroPick`）で、`Game` に英雄を渡さないとき（中断データから戻すときの仮の初め）だけこれを使う。
+ * @property {Readonly<Object<number, number>>} heroRestStages ★ → その★の英雄が出撃した後に休むステージの数（定数の表の `hero_rest_stages_star_<★>`。初めの英雄の★は 0 でなければ起動で Error）。
  * @property {Readonly<JokerSpec>} joker ジョーカーの設定（ジョーカーの戻る確率の表（`js/master/jokerReturns.js`）から `buildJoker` で組み立てる）。
  */
 
@@ -567,7 +568,11 @@ function textConstant(id) {
  * @throws {Error} 定数の表の `start_hero_id` が引けない・文字でないとき、英雄の表に無い（または `flag` が 0 の）英雄を指すとき（文に表 constants の行 start_hero_id を含む）
  */
 const START_HERO_ID = textConstant('start_hero_id');
-rowByRef(HEROES, 'heroes', START_HERO_ID, '表 constants の行 start_hero_id');
+const START_HERO_ROW = rowByRef(HEROES, 'heroes', START_HERO_ID, '表 constants の行 start_hero_id');
+// 初めの英雄は、ほかに選べる英雄がないときの受け皿なので、出撃の後に休むと遊べなくなる。
+if (numberConstant(`hero_rest_stages_star_${START_HERO_ROW.star}`) !== 0) {
+  throw new Error(`表 constants の行 hero_rest_stages_star_${START_HERO_ROW.star} は、初めの英雄（表 constants の行 start_hero_id の ${START_HERO_ID}）の★なので 0 にしてください`);
+}
 
 /**
  * 排出テーブルの★の抽選の表から組み立てた、テーブルの `id` → ★の抽選の決まり（`RULES.acts` の `stars` と、`enemyPools` の組み立てに使う）。
@@ -595,7 +600,7 @@ const STAGE_TABLES = buildStages(ACTS, STAGES, ENEMIES, POOL_STARS, Object.keys(
 
 /**
  * ゲームのルールの調整値（凍結済み）。
- * 1つずつの値（札と盤面・放つ計算・城・城の修理の割合・金貨のゲージ・精鋭・激昂・★ごとの最初の1体・英雄の記録の初め・点の内訳の数）はマスターの定数の表から `id` で読む（各キーの `numberConstant`・`booleanConstant`・`textConstant` の呼び出しが、どの行かを示す）。
+ * 1つずつの値（札と盤面・放つ計算・城・城の修理の割合・金貨のゲージ・精鋭・激昂・★ごとの最初の1体・英雄の記録の初め・英雄の休み（`heroRestStages`）・点の内訳の数）はマスターの定数の表から `id` で読む（各キーの `numberConstant`・`booleanConstant`・`textConstant` の呼び出しが、どの行かを示す）。
  * 移さない値: `suits`・`gauges`・`suitGauge`・`strikeOrder`・`keptGauges`・`muscleConversion.gauge`・`starOrders` の `order` は、ゲームの形を決める識別子の並びと対応・選び方の決まりの名前で、遊びの釣り合いの数ではない（変えるにはコードの直しが要る）のでここに書く。
  * `enemies` は敵の基本データの表（`js/master/enemies.js`）とスキルデータの表（`js/master/enemySkills.js`）から `buildEnemies` で組み立てる。ボスの `offerHeroes` は、ボスから出る英雄の表（`js/master/bossHeroes.js`）から `buildBossHeroes` で組み立てて渡す。
  * `acts`・`actPools`・`actBackdrops`・`stageSpecs` は ACT の表（`js/master/acts.js`）とステージの表（`js/master/stages.js`）から `buildStages` で組み立てる（`acts` の `stars` は排出テーブルの★の抽選の表（`js/master/enemyPoolDraws.js`）の `buildPoolStars` の答えから）。`enemyPools` は排出テーブルの中身の表（`js/master/enemyPoolMembers.js`）から組み立てる。
@@ -676,5 +681,10 @@ export const RULES = Object.freeze({
   upgrades: buildUpgrades(UPGRADES, UPGRADE_VALUES),
   heroes: buildHeroes(HEROES, HERO_SKILLS),
   startHero: Object.freeze({ id: START_HERO_ID, level: numberConstant('start_hero_level') }),
+  heroRestStages: Object.freeze({
+    1: numberConstant('hero_rest_stages_star_1'),
+    2: numberConstant('hero_rest_stages_star_2'),
+    3: numberConstant('hero_rest_stages_star_3'),
+  }),
   joker: buildJoker(JOKER_RETURNS),
 });
