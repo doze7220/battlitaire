@@ -118,7 +118,7 @@ export function drawLineupHero(ctx, layout, model) {
       { font: lk.heroButton.font, color: lk.heroButton.textColor },
       'center',
       0,
-      b.w - 16,
+      b.textMaxWidth,
     );
   }
 

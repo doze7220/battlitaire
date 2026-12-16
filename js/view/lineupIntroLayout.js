@@ -93,8 +93,19 @@ const HERO_STAR_POS = Object.freeze({ x: 90, y: 930 });
 const HERO_NAME_POS = Object.freeze({ x: 230, y: 940, maxWidth: 210 });
 /** 英雄のレベルの左端 x と中心 y。試遊で決め直す。 */
 const HERO_LEVEL_POS = Object.freeze({ x: 230, y: 1000 });
-/** 「英雄を替える」ボタンの矩形（左上の x・y と幅・高さ）と角の丸み。試遊で決め直す。 */
-const HERO_BUTTON = Object.freeze({ x: 450, y: 935, w: 190, h: 80, radius: 16 });
+/** 「英雄を替える」ボタンの幅。 */
+const HERO_BUTTON_W = 190;
+/** 「英雄を替える」ボタンの文字の左右の余白の合計（文字の最大の幅 = ボタンの幅 − これ）。試遊で決め直す。 */
+const HERO_BUTTON_TEXT_MARGIN = 16;
+/** 「英雄を替える」ボタンの矩形（左上の x・y と幅・高さ）・角の丸み・文字の最大の幅。試遊で決め直す。 */
+const HERO_BUTTON = Object.freeze({
+  x: 450,
+  y: 935,
+  w: HERO_BUTTON_W,
+  h: 80,
+  radius: 16,
+  textMaxWidth: HERO_BUTTON_W - HERO_BUTTON_TEXT_MARGIN,
+});
 /** 「〜は休み」の中心と最大の幅。試遊で決め直す。 */
 const HERO_BENCHED_POS = Object.freeze({ x: 360, y: 1092, maxWidth: 640 });
 
@@ -206,7 +217,7 @@ export const LINEUP_INTRO_LOOK = Object.freeze({
  * @property {{ x: number, y: number }} heroStar 英雄の ★ の左端 x と中心 y
  * @property {{ x: number, y: number, maxWidth: number }} heroName 英雄の名前の左端 x・中心 y・最大の幅
  * @property {{ x: number, y: number }} heroLevel 英雄のレベルの左端 x と中心 y
- * @property {{ x: number, y: number, w: number, h: number, radius: number }} heroButton 「英雄を替える」ボタンの矩形と角の丸み
+ * @property {{ x: number, y: number, w: number, h: number, radius: number, textMaxWidth: number }} heroButton 「英雄を替える」ボタンの矩形・角の丸み・文字の最大の幅
  * @property {{ x: number, y: number, maxWidth: number }} heroBenched 「〜は休み」の中心と最大の幅
  * @property {IconHorde} iconHorde アイコンの中の群れの敵の兵の並び（px）
  */
