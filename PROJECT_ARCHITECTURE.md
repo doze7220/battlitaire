@@ -40,13 +40,14 @@
 *   スプライト: `assets/sprites/` の import は `js/view/spriteView.js`、`oz` の `CanvasCache` は `troopBakes.js`。
 *   シルエット: 絵を1色に塗りつぶした焼き付けの作り方は `js/view/silhouetteBake.js`。英雄の絵を未解放でシルエットに替える判断は `heroFigure.js`。
 *   ユニットの絵の向きと大きさ: 決まりと陣営の向きは `js/view/spriteView.js`。敵の側の左右反転は `drawUnit`・`drawUnitFit` と `troopView.js` の `drawTroop` だけ（ほかは陣営を渡す）。
-*   当たり判定: `js/view/layout.js` の `hitTest`・`*HitTest`、`resultLayout.js`・`upgradeChoiceLayout.js`（`Engine.addButton` は使わない）。
+*   当たり判定: `js/view/layout.js` の `hitTest`・`*HitTest`、`resultLayout.js`・`upgradeChoiceLayout.js`・`lineupIntroLayout.js`（`Engine.addButton` は使わない）。
 *   攻防の結果: `battle.js` の `computeBattle`。当たる順（既定 `RULES.strikeOrder`）・空振りの判定・受け止めの量は `enemyStrike.js`。
 *   ステージの加算は `stageBonus.js`、激昂の倍率は `enemyRage.js`、敵の行動の形は `enemyActions.js`。束の補正の式と札ごとの合計・内訳（束の補正・4スートそろいの札への割り振り）は `release.js`。
 *   敵の仕組みの呼び合わせ: `enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` の表（`Game.js` に書かない。例外は魅了の `charmMarked`）。
 *   精鋭1体ずつのポイントの割り振り: `enemyRaise.js` の `elitePointsOf`（英雄を含む陣地の精鋭の割り振りの入口は `campElitePointsOf`）。
 *   ジョーカー: 見分けは `card.js` の `isJoker`、置ける列・決まった数字・束のつながりは `joker.js`、山札の残り・戻る抽選は `jokerDeck.js`、区切りは `release.js`。
 *   英雄: 効き目と常駐の判定・量は `heroes.js`、放った後の行き先と控えに戻る抽選は `heroAfter.js`、束の兵の付け替えと上乗せは `release.js` の `reshapeRelease`。
+*   プレイの中の英雄の選び（出撃と休みの数え・選べるかの判定・休みの後の英雄・出た回数の持ち越し・替えてよいか）: `heroRoster.js`。
 *   魅了の量と予告: `enemyCharm.js`。魅了（小）の量と人数の抽選: `enemyBeguile.js`。
 *   ACT の区切りとクリアの決着: `actPlace.js`。
 *   首ごとの噛む先と受け止めの割り振り・一斉攻撃の首1本の量・全回復の量: `enemyHeads.js`。
