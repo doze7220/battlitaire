@@ -43,7 +43,7 @@ import { rageMarkPickOf } from './rageMarkPick.js';
  * @property {string} layer 描くレイヤー名
  * @property {import('../rules/rng.js').Rng} [rng] 乱数（状態を取り出し・戻せる。ルール層へ渡す。新しいゲームのときだけ渡される。中断データから戻すときは undefined）
  * @property {number} [seed] 敵の並びを決める種（整数。始めた日付から作られる。ゲームへ渡す。新しいゲームのときだけ渡される。中断データから戻すときは undefined）
- * @property {{id: string, level: number}} [hero] その回の英雄の識別子とレベル（ゲームへ渡す。新しいゲームのときだけ渡される。中断データから戻すときは undefined で、中断データの英雄のまま）
+ * @property {{id: string, level: number}} [hero] 最初のステージの英雄の識別子とレベル（ゲームへ渡す。新しいゲームのときだけ渡される。中断データから戻すときは undefined で、中断データの英雄のまま）
  * @property {import('../rules/suspendData.js').SuspendData|null} [suspend] 中断データ（省略は null＝新しいゲーム。あれば rng・seed はその中のものを使い、渡した値は使わない）
  * @property {(target: { game: import('../rules/Game.js').Game, battleLayout: import('../view/layout.js').BattleLayout, bests: {today: {score: number, isNew: boolean}, best: {score: number, isNew: boolean}}|null }) => Scene} createResult 結果の画面のシーンを作る関数（攻防の演出のシーンへ、ベストだけを受け取る形にして渡す）
  * @property {(target: import('./boardDebug.js').BoardMenuTarget) => Scene} createMenu メニューの窓のシーンを作る関数（TURN の区画を押したとき、盤面の部品 { game, releaseShow, charmShow, flow, battleLayout } を渡して積む。使うかは関数の側が決める）
@@ -57,7 +57,7 @@ export class BoardScene extends Scene {
    */
   constructor({ screen, layer, rng, seed, hero, suspend = null, createResult, createMenu, rules }) {
     super();
-    /** @type {{id: string, level: number}|undefined} その回の英雄の識別子とレベル（ゲームへ渡す。新しいゲームのときだけ渡される） */
+    /** @type {{id: string, level: number}|undefined} 最初のステージの英雄の識別子とレベル（ゲームへ渡す。新しいゲームのときだけ渡される） */
     this.hero = hero;
     /** @type {import('../rules/suspendData.js').SuspendData|null} 戻す中断データ（なければ null＝新しいゲーム） */
     this.suspend = suspend;
@@ -116,7 +116,7 @@ export class BoardScene extends Scene {
   /**
    * ゲームと画面の配置を作る。中断データ（this.suspend）があれば restoreGame で戻し（保存はしない）、段階の管理を作った後に resumeFrom を呼ぶ。
    * 戻すときは中断データの消去もしない。
-   * なければ新しいゲームを作り（this.rules を設定として渡す。undefined なら Game の既定の RULES）、その回の英雄（this.hero。undefined なら Game の既定）も渡し、直後に最初のターンの始まりを中断データとして保存する（saveSuspend。デバッグでは何もしない）。
+   * なければ新しいゲームを作り（this.rules を設定として渡す。undefined なら Game の既定の RULES）、最初のステージの英雄（this.hero。undefined なら Game の既定）も渡し、直後に最初のターンの始まりを中断データとして保存する（saveSuspend。デバッグでは何もしない）。
    * 配置は控えの枠の数を渡さずに作り（枠の数は描く・当たり・動きのたびにゲームの控えの長さから引く）、最後に兵の焼き付けを作る（destroy で手放す）。
    * 放つ演出（ReleaseShow）には、いまの陣地の石像の値（`game.stoneTroops()`。再開した石像の間・解けるターンを含む）を渡す。
    * 配置には、ルール層の基本の行動回数（config.baseActions）と、金貨のゲージのブロックの数として力こぶの換算の per（config.muscleConversion.per）を渡す。
@@ -267,11 +267,20 @@ export class BoardScene extends Scene {
   }
 
   /**
-   * 始まりの場面のシーンを作る（段階の管理が 'lineup' を返したとき update が積む。作るだけで積まない）。閉じたとき段階の管理の `closeLineup` を呼ぶ。
+   * 始まりの場面のシーンを作る（段階の管理が 'lineup' を返したとき update が積む。作るだけで積まない）。
+   * 閉じたとき、まず `game.beginStageBattle()` を呼び（ここから後は英雄を替えられない）、次に段階の管理の `closeLineup` を呼ぶ。
    * @returns {LineupIntroScene} 始まりの場面のシーン
    */
   createLineupIntro() {
-    return new LineupIntroScene({ layer: this.layer, game: this.game, layout: this.layout, onClose: () => this.flow.closeLineup() });
+    return new LineupIntroScene({
+      layer: this.layer,
+      game: this.game,
+      layout: this.layout,
+      onClose: () => {
+        this.game.beginStageBattle();
+        this.flow.closeLineup();
+      },
+    });
   }
 
   /**

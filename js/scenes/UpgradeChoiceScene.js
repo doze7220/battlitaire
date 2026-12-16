@@ -1,10 +1,10 @@
 /**
  * 責務: 3択の画面のシーン。時計を進め、入りきった後の1タップで札を選び、反応が終わったらルール層の選ぶ操作を呼んで外れること。
- * 英雄の枠を選んだときは英雄の記録に残し（heroStore.js）、次のステージへ進んだときは最初のターンの始まりを中断データとして保存する（デバッグでは保存されない）。ゲームの状態は選ぶ操作でしか変えない。
+ * 英雄の枠を選んだときは英雄の記録に残し（heroStore.js）、次のステージへ進んだときは次のステージの英雄をルール層に決めさせ（settleHero）、最初のターンの始まりを中断データとして保存する（デバッグでは保存されない）。ゲームの状態はルール層の操作でしか変えない。
  */
 import { Engine, Scene } from 'oz';
 import { saveSuspend } from './suspendStore.js';
-import { raiseRecordedHero } from './heroStore.js';
+import { raiseRecordedHero, recordedHeroRows } from './heroStore.js';
 import { UpgradeChoiceShow } from '../anim/upgradeChoiceShow.js';
 import { createUpgradeChoiceLayout, upgradeChoiceHitTest } from '../view/upgradeChoiceLayout.js';
 import { drawUpgradeChoice, upgradeChoiceModel } from '../view/upgradeChoiceView.js';
@@ -63,7 +63,8 @@ export class UpgradeChoiceScene extends Scene {
   /**
    * 選んだ札でルール層の選ぶ操作を呼び、次のステージへ進んだら中断データを保存して、このシーンを外す（1回だけ）。
    * 札の番号と選ぶ値の対応は `game.offerCards()` の並び（ここで数え直さない）。
-   * 英雄の記録に書くのは、選ぶ操作が確定したこの1回だけ（結果の `heroCard` の英雄を `raiseRecordedHero`。中断データの保存より前。その回のジョーカーは変えない）。
+   * 英雄の記録に書くのは、選ぶ操作が確定したこの1回だけ（結果の `heroCard` の英雄を `raiseRecordedHero`。中断データの保存より前）。
+   * 次のステージへ進んだときは、その記録の行（`recordedHeroRows()`。書いた後に読む）を `game.settleHero` に渡して次のステージの英雄を決めさせ、その後に `saveSuspend` する（1ステージに1回だけ。この順を変えない）。
    * @returns {void}
    */
   finish() {
@@ -72,7 +73,10 @@ export class UpgradeChoiceScene extends Scene {
     const choice = this.game.offerCards()[index];
     const result = this.game.chooseUpgrade(choice);
     if (result !== null && result.heroCard) raiseRecordedHero(result.heroCard.id);
-    if (result !== null && result.nextPhase !== null) saveSuspend(this.game);
+    if (result !== null && result.nextPhase !== null) {
+      this.game.settleHero(recordedHeroRows());
+      saveSuspend(this.game);
+    }
     Engine.popScene();
   }
 

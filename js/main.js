@@ -45,7 +45,7 @@ function isDebugQuery(search) {
  * 盤面のシーンを作る。デバッグ（Engine.debug が真）のときは createDebugBoard の盤面。
  * Engine.start の後だけ呼ばれる（タイトル画面のゲームスタート、結果の画面の「もう一度」）。ここで今日の日付の種（todaySeed）を1回だけ読み、盤面（デバッグのときは createDebugBoard）へ渡す。
  * プレイ用の乱数（newPlayRng）も1回だけ作り、ふつうの盤面・デバッグの盤面の両方へ渡す。
- * その時点の英雄の記録の選んでいる英雄とレベル（recordedHeroPick）を1回だけ読み、両方の盤面へ渡す。プレイ中に記録が変わってもその回の英雄は変わらない。
+ * その時点の英雄の記録の選んでいる英雄とレベル（recordedHeroPick）を1回だけ読み、両方の盤面へ渡す。これは最初のステージの英雄で、プレイ中に記録が変わった解放・レベルは次のステージから効く。
  * ふつうのときは乱数と種と英雄、結果の画面を作る関数、TURN の区画で積むメニューのシーンを作る関数を渡す（DEBUG タブなし）。
  * @returns {Scene} 新しい盤面のシーン
  */
@@ -78,7 +78,7 @@ let debugRules = null;
  * ルールの値の写し（debugRules）を最初の1回だけ作り、盤面へ rules として渡す（同じ写しを次のデバッグのゲームにも渡すので、変えた値は残る）。
  * @param {number} seed 敵の並びを決める種（createBoard が読んだ今日の種）
  * @param {import('./rules/rng.js').Rng} rng プレイ用の乱数（createBoard が作ったもの）
- * @param {{id: string, level: number}} hero その回の英雄の識別子とレベル（createBoard が記録から読んだもの）
+ * @param {{id: string, level: number}} hero 最初のステージの英雄の識別子とレベル（createBoard が記録から読んだもの）
  * @returns {Scene} 新しい盤面のシーン
  */
 function createDebugBoard(seed, rng, hero) {
