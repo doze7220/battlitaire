@@ -1,6 +1,6 @@
 /**
  * 攻防の演出の設定（段・兵の動き・亡者が待つ場所へ歩く時間・弾かれて落ちる距離・燃える札・段取りの間・自動兵士と攻城兵器の現れ方・駆けつける軍勢の兵が歩いて入る時間とずれ・総攻撃で軍勢の兵が押し寄せる時間・崩れ方・石像が解ける・消える兵の印・ターンの頭の金貨の「+N」の印・石像が現れる時間・視線で石になる・石の盾が砕ける時間・石の飛び方・敵の側の兵・打撃・ヒットマークの時間と大きさ、
- * 兵ごとの動きのずれ・攻撃の兵が当たる間隔、攻防のエフェクトの値・呼吸の深さと速さ・敵の絵の呼吸の深さと速さ、首の落ちる・伸びる・生える・首ごとの数字の時間と量、魅了の待つ弾が散る時間、魅了（小）の文字と弾の時間）を1か所に凍結して持つ。これらの数値は、ほかのファイルに書かない。
+ * 兵ごとの動きのずれ・攻撃の兵が当たる間隔、攻防のエフェクトの値・呼吸の深さと速さ・敵の絵の呼吸の深さと速さ、首の落ちる・伸びる・生える・首ごとの数字の時間と量、魅了の待つ弾が散る時間、魅了（小）の文字と弾の時間、行動回数を奪われるときの金貨が飛ぶ時間）を1か所に凍結して持つ。これらの数値は、ほかのファイルに書かない。
  */
 
 /**
@@ -120,6 +120,10 @@
  * @property {number} beguileFlyMs 光の弾が敵へ飛ぶ時間（ms）。試遊で決め直す。
  * @property {number} beguileAbsorbMs 敵へ吸い込まれる弾（剣・盾）が着いてから消えるまでの時間（ms）。試遊で決め直す。
  * @property {number} beguileAfterMs 最後の弾が着いてから、魅了（小）の段が終わるまでの間（ms）。試遊で決め直す。
+ * @property {number} theftCoinsPerAction 行動回数が 1 減るごとに城から敵へ飛ぶ金貨の枚数。試遊で決め直す。
+ * @property {number} theftCoinFlyMs 金貨が城から敵へ飛ぶ時間（ms）。試遊で決め直す。
+ * @property {number} theftCoinStaggerMs 金貨が1枚ずつ出るときの1枚ごとの遅れ（ms）。試遊で決め直す。
+ * @property {number} theftCoinStaggerMaxMs 金貨が出る遅れの広がり全体の上限（ms）。試遊で決め直す。
  */
 
 /**
@@ -241,4 +245,8 @@ export const BATTLE_ANIM = Object.freeze({
   beguileFlyMs: 450,
   beguileAbsorbMs: 200,
   beguileAfterMs: 250,
+  theftCoinsPerAction: 2,
+  theftCoinFlyMs: 500,
+  theftCoinStaggerMs: 80,
+  theftCoinStaggerMaxMs: 300,
 });

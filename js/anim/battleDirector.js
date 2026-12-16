@@ -1,6 +1,6 @@
 /**
  * 攻防の演出全体の管理。時計を進め（ヒットストップ）、終わったか・次へ進んでよいか・HP が 0 になったか・直前の進みの間に起きたきっかけを答え、
- * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・予告の札に出す予告・城の守り・城の結界）を作る。描画せず、ゲームの状態に触れない。
+ * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・城から敵へ飛ぶ金貨・予告の札に出す予告・城の守り・城の結界）を作る。描画せず、ゲームの状態に触れない。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -24,6 +24,7 @@ import { sampleStoneCounts } from './stoneShow.js';
 import { sampleHeads } from './headShow.js';
 import { createCharmScatterSeeds, sampleCharmScatter } from './charmScatter.js';
 import { sampleBeguile } from './beguileShow.js';
+import { sampleTheft } from './theftShow.js';
 
 /**
  * 敵の群れの体を名簿へ置くときの兵の種類（`enemyBody.js` の置き方と同じ。ための姿勢を重ねる相手）。
@@ -47,6 +48,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {import('../view/headView.js').HeadPose[]|null} heads 首の姿勢（時間割の `heads` を演出の時計で引いた、首の番号の順の値。落ちる・伸びる・生える・首ごとの数字つき。首を持たない敵は null）
  * @property {Array<{head: number, aim: string, target: string, amount: number}>|null} bites 攻防の前の首ごとの噛む先（予告の札の絵に使う。攻防の前の写し `before.bites` の値をそのまま渡す。噛む先を持たない敵・攻撃は null）
  * @property {number} theftForecast 攻防の前の、攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（予告の札の「（AP −N）」に使う。攻防の前の写し `before.theftForecast` の値をそのまま渡す。省かれた古い写しは 0）
+ * @property {import('./theftShow.js').TheftCoinLook[]|null} theftCoins 城から敵へ飛ぶ金貨の見た目（時間割の `theft` を演出の時計で引いた、見える金貨の並び。記録がなければ null。位置は view が求める）
  * @property {number} shieldCount シールドの残りの数（剣が当たった時刻ごとに 1 ずつ減る。シールドを張らない体は 0。数字を出す絵だけが読む）
  * @property {import('./siegeShow.js').SiegeBodyLook|null} siege 攻城兵器の見た目（兵器の HP の表示値・体の見た目・飛ぶ石。兵器がある攻防だけ。ない攻防は null。読むだけ。毎回同じ入れ物）
  * @property {number} castleHp 表示する城の HP
@@ -271,6 +273,7 @@ export class BattleDirector {
       heads: tl.heads === null ? null : sampleHeads(tl.heads, this.clock),
       bites: this.before.bites ?? null,
       theftForecast: this.before.theftForecast ?? 0,
+      theftCoins: tl.theft === null ? null : sampleTheft(tl.theft, this.clock),
       shieldCount: shieldCountAt(tl.body, this.clock),
       castleHp: finished ? this.result.castleHp : sampleHp(tl.castleHpStart, tl.castleHpChanges, this.clock),
       enemyHp: finished ? this.result.enemyHp : sampleHp(tl.enemyHpStart, tl.enemyHpChanges, this.clock),

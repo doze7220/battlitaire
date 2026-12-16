@@ -1,6 +1,6 @@
 /**
  * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・城の結界の表示値の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
- * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と首の時間割）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。守りで防いだ段の止まる位置と守りの修理の段も置く。
+ * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と首の時間割）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -30,6 +30,7 @@ import { dashBack, dashForward } from './figureDash.js';
 import { addFlightLeg, swingAtNothing } from './flightShow.js';
 import { enemyDash, enemyPace } from './enemyShows.js';
 import { buildBeguileTrack } from './beguileShow.js';
+import { buildTheftTrack, theftEnd } from './theftShow.js';
 import { addEnemyShields, createEnemyBody, defeatEnemyBody, enemyBodyEnd, hitEnemyBody, hitEnemyShield, isEnemyFigureDown } from './enemyBody.js';
 import { createHitMarkList, hitMarksEnd } from './hitMarks.js';
 import { createImpactLog, recordStepImpacts, watchStep } from './impactLog.js';
@@ -64,6 +65,7 @@ import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
  * @property {import('./headShow.js').HeadTrack|null} heads 首の時間割（`sampleHeads` で時計から引く。首を持たない敵は null）
  * @property {import('./charmScatter.js').CharmScatterSpan|null} charmScatter 待つ魅了の弾が散る段の開始と長さ（散る弾の元 `idleOrbs` があるときだけ。最後の段・エフェクトなどすべてが終わった時刻から始まる。なければ null）
  * @property {import('./beguileShow.js').BeguileTrack|null} beguile 魅了（小）の演出の記録（段 `beguile` があるときだけ。なければ null）
+ * @property {import('./theftShow.js').TheftTrack|null} theft 金貨が城から敵へ飛ぶ演出の記録（`stolen` を持つ段があるときだけ。出る時刻はその段の城の HP の表示が減り始める時刻 `cueTimes[0]`。なければ null）
  * @property {Object<string, {count: number, suit: (string|null)}>|null} idleOrbs 散る段で散る弾の元（攻防の前に待つ魅了の弾 `before.charmIdle` か、魅了（小）の待つ弾 `beguile.idle`。人数が 1 以上のゲージがなければ null）
  * @property {number} castleHpStart 城の HP の表示値の初期値
  * @property {number} barrierStart 城の結界の表示値の初期値（`before.barrier?.amount ?? 0`）
@@ -93,6 +95,7 @@ import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
  * @property {import('../view/layout.js').Layout} boardLayout 盤面の配置（columnCardRects・discard と、敵の体・敵の側の兵の出る位置の battle を使う）
  * @property {number} riseEnd 亡者に変わった兵が待つ場所に着く最後の時刻（ms。なければ 0。演出の終わりに含める）
  * @property {import('./beguileShow.js').BeguileTrack|null} beguile 魅了（小）の演出の記録（段 `beguile` の builder が入れる。なければ null）
+ * @property {import('./theftShow.js').TheftTrack|null} theft 金貨が飛ぶ演出の記録（段に `stolen` があるとき、`buildBattleTimeline` の段のループが入れる。なければ null）
  */
 
 /**
@@ -619,6 +622,7 @@ const STEP_BUILDERS = {
  * 敵の体には親と子の HP（`before.enemyParts`）を渡す。攻防の前に石像があれば（`before.stone`）、状態が `'stone'` なら石像を家 0〜に置いて家の下駄を付けてから待っていた兵を出し、
  * `'thawed'` なら自動兵士の印を解けた兵の人数（`plain` + 精鋭の数）の後ろの番号から付ける。石像の人数は `before.stone` の値を読むだけで数え直さない。
  * `parallel` の段は直前の段と同じ時刻に始め、時計を進めない。使われなかった兵は最後の段（`parallel` の段を含む）の終わりから帰る。
+ * 段に `stolen`（城に通った攻撃で減る行動回数）があれば、金貨が飛ぶ記録を時間割の `theft` に入れ（出る時刻は段の `cueTimes[0]`。段の長さ・次の段の始まりは変えない）、`endTime` に最後の金貨が着く時刻を含める（なければ `theft` は null）。
  * 散る弾の元 `idleOrbs` に人数があるときだけ、ほかのすべてが終わった時刻（それまでの `endTime`）から散る段（長さ `charmScatterMs`）を足して `endTime` を延ばし、時間割の `charmScatter` に開始と長さを入れる（ないときは今と同じ時間割）。
  * 散る弾の元は時間割の `idleOrbs`（`before.charmIdle` か、魅了（小）の段の待つ弾 `beguile.idle`。両方が人数を持てば Error）。魅了（小）の段（`beguile`）があれば、その記録を時間割の `beguile` に入れる。
  * 攻防の前に城の結界があれば（`before.barrier`）、結界の表示値の初期値 `barrierStart` とし、結界の段の当たりで減る変化を `barrierChanges` に入れる（なければ 0 と空）。
@@ -656,6 +660,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     boardLayout,
     riseEnd: 0,
     beguile: null,
+    theft: null,
   };
   const stone = before.stone ?? null;
   if (stone !== null && stone.state === 'stone') placeStoneTroops(state.roster, stone, 0);
@@ -697,6 +702,10 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     const watch = watchStep(state.roster, state.hitMarks);
     const raiseWatch = watchRaise(state.roster, step);
     const duration = builder(state, step, t);
+    if (step.stolen !== undefined) {
+      if (state.theft !== null) throw new Error('buildBattleTimeline: 金貨が飛ぶ段（stolen）が2つあります');
+      state.theft = buildTheftTrack(step.stolen, state.cueTimes[0]);
+    }
     recordStepImpacts(state.impacts, watch, step, index, state.body.style);
     if (raiseWatch !== null) state.riseEnd = Math.max(state.riseEnd, raiseFallen(state.roster, raiseWatch, step.raised));
     timed.push({ ...step, start: t, end: t + duration, cueTimes: state.cueTimes });
@@ -721,6 +730,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
   for (const burn of state.burns) endTime = Math.max(endTime, burn.tween.delay + burn.tween.duration);
   endTime = Math.max(endTime, enemyBodyEnd(state.body), siegeBodyEnd(state.siege), hitMarksEnd(state.hitMarks));
   endTime = Math.max(endTime, battleFxEnd(state.impacts, timed));
+  endTime = Math.max(endTime, theftEnd(state.theft));
   const heads = buildHeadTrack(before, timed, state.enemyChanges);
   endTime = Math.max(endTime, headTrackEnd(heads));
   const idleOrbs = idleOrbsOf(before.charmIdle, state.beguile);
@@ -743,6 +753,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     heads,
     charmScatter,
     beguile: state.beguile,
+    theft: state.theft,
     idleOrbs,
     castleHpStart: before.castleHp,
     barrierStart: before.barrier?.amount ?? 0,

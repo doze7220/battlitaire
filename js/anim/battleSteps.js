@@ -62,6 +62,7 @@ import { siegeStepsOf } from './siegeShow.js';
  * @property {'defense'|'attack'|'heal'|'castle'|'guard'} [to] `dash` のみ: 絵が駆け寄る行き先（防御の兵の前・剣の兵の前・修理の兵の前・城の前・守りのドームの縁）
  * @property {boolean} [parallel] `burn`・`form` のみ: true なら次の段と同時に始める（`form` は敵の攻撃があれば攻撃の側と同時に現れる。攻撃の量が 0 なら守りだけが現れる）
  * @property {Array<{head: number, taken: number, castle: number}>} [bites] `block`・`castleHit`・`strikeBlock`・`strikeCastle`・`strikeIntercept` のみ: この段の噛む先を噛んだ首の行（出来事 `enemyAttack.bites` のうち噛む先が段に合う行の写し。合う行があるときだけ付く）
+ * @property {number} [stolen] `castleHit`・`strikeCastle` のみ（出来事 `castleDamage` から作る段。盾・守り・結界の段には付けない）: 城に通った攻撃で次のターンの行動回数から引かれる数（攻防の結果の `stolenActions` の写し。1 以上のときだけ付く。金貨が飛ぶ演出の枚数の元）
  * @property {number} [raised] `block`・`strikeBlock`・`enemyBlock`・`shieldBlock` のみ: この段で倒れた兵のうち亡者に変わる人数（出来事の `raised`（子の相打ちの段は `raisedByMinions`）の写し。出来事が持つときだけ付く）
  */
 
@@ -107,6 +108,15 @@ function biteRowsOf(enemyAttack, target) {
  */
 function raisedMarkOf(event) {
   return event.raised !== undefined ? { raised: event.raised } : {};
+}
+
+/**
+ * 攻防の結果の `stolenActions`（次のターンの行動回数から引かれる数）が 1 以上のときだけ、城への当たりの段に付ける項目を返す（そのまま写す。数え直さない）。
+ * @param {number|undefined} stolenActions 攻防の結果の `stolenActions`（省かれた古い結果は undefined）
+ * @returns {{stolen: number}|{}} 1 以上なら `{ stolen }`、なければ空
+ */
+function stolenMarkOf(stolenActions) {
+  return stolenActions !== undefined && stolenActions >= 1 ? { stolen: stolenActions } : {};
 }
 
 /**
@@ -157,6 +167,7 @@ export function snapshotBattle(game) {
  * 出来事 `beguile`（魅了（小））があれば、段の並びの一番先頭に段 `beguile`（`troops`・`added` の写しと、足した後の予告の量 `after`＝出来事 `enemyAttack`・`enemyDefend` の量の写し）を置き、ループでは読み飛ばす。
  * 自軍の突撃の量からは、奪われた剣のポイント（段の `troops.attack`）も引く。奪う兵・量は出来事の値を写すだけで、決め直さない。
  * 出来事 `archerShot`（城の弓兵の矢）からは段を作らない。自軍の突撃の量 `marchAmount` に矢の量を足し（剣の兵がいなくても弓兵が行進する）、相殺（`enemyBlock`）・兵器（`siegeHit`）・本体（`enemyHit`）の段は剣の兵と矢を合わせた出来事の量の写しのままにする。
+ * 攻防の結果の `stolenActions` が 1 以上なら、出来事 `castleDamage` から作る段（盾・守り・結界の段は除く）に `stolen`（その写し）を付ける。
  * 演出の段はどれも出来事の1つの項目をそのまま写す。当たる順・空振りは出来事（`intercept`・`swordMiss`）と予告の項目（`evade`）を読むだけで、ここでは決め直さない（段の量は出来事の量の写し）。
  * 先制の攻防（出来事 `firstStrike` があるとき。順は出来事の並びのまま読み、数え直さない）だけ組み立てが変わる。先制でない攻防の段の並びは今のまま。
  * 敵の攻撃の出だしの段（燃える札・敵の行進・子の段）は、敵の攻撃の側の最初の出来事（`ENEMY_SIDE_START`、または `siege` が真でない `guarded`・`barrier`）の前に置く（倒した攻防ではその出来事がないので出ない）。
@@ -259,10 +270,11 @@ export function buildBattleSteps(result, before) {
         const type = event.type === 'block' ? show.blockStep : show.castleStep;
         const raisedMark = raisedMarkOf(event);
         const biteMark = biteRowsOf(enemyAttack, event.type === 'block' ? 'defense' : BITE_TARGET_CASTLE);
+        const stolenMark = event.type === 'castleDamage' ? stolenMarkOf(result.stolenActions) : {};
         steps.push(
           show.unit !== null
-            ? { type, amount: own, kind: show.unit, ...heavyMark, ...raisedMark, ...biteMark }
-            : { type, amount: own, ...heavyMark, ...raisedMark, ...biteMark },
+            ? { type, amount: own, kind: show.unit, ...heavyMark, ...raisedMark, ...biteMark, ...stolenMark }
+            : { type, amount: own, ...heavyMark, ...raisedMark, ...biteMark, ...stolenMark },
         );
       }
       continue;

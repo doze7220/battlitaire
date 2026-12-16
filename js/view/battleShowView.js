@@ -1,6 +1,6 @@
 /**
  * 責務: 攻防の演出中の最上段の描画の取りまとめ（揺らして段の中で切り抜く戦闘の段（倒れる絵・兵を渡す）・ヒットマーク・エフェクト、段の暗さと光、
- * 攻城兵器の石・溜めを持つ敵のシールドの残りの数の数字・軍勢の数の数字・人数の表示（石像の人数つき）・敵の予告（右上の枠。人数の表示の直後に、揺らさず段の暗さの上に描く）・最上部の HP・敵の名前・「激昂」・TURN・金貨のゲージ・敵を倒したときの案内（「倒した！」・内訳・合計・出そろった後のタップの案内））。
+ * 攻城兵器の石・城から敵へ飛ぶ金貨・溜めを持つ敵のシールドの残りの数の数字・軍勢の数の数字・人数の表示（石像の人数つき）・敵の予告（右上の枠。人数の表示の直後に、揺らさず段の暗さの上に描く）・最上部の HP・敵の名前・「激昂」・TURN・金貨のゲージ・敵を倒したときの案内（「倒した！」・内訳・合計・出そろった後のタップの案内））。
  * 敵の左上の怒りマークは渡された種類・体と演出の脈打ちの倍率を戦闘の段へ渡す。魅了の待つ弾と散る弾は演出の見た目の値（`look.charm`）、魅了（小）の弾と「魅了！」（`look.beguile`）をそのまま戦闘の段へ渡す。予告に出す予告（`look.intent`）は人数の表示の直後の予告へ渡す。状態は変えず、ルール層・anim は実行時に import しない。
  */
 
@@ -8,6 +8,7 @@ import { drawBattleStage } from './battleStageView.js';
 import { drawSiegeShot } from './siegeView.js';
 import { drawHitMarks } from './hitMarkView.js';
 import { drawImpactFx, drawStageOverlay } from './battleFxView.js';
+import { drawTheftCoins } from './theftView.js';
 import { drawTroopCounter } from './troopCountView.js';
 import { drawEnemyIntent } from './intentView.js';
 import { drawTopGauges } from './topGaugeView.js';
@@ -79,6 +80,7 @@ function drawDefeat(ctx, battleLayout, defeat, tally) {
  * 演出中の最上段を描く。引数は読むだけで書き換えない。
  * 戦闘の段へは、敵の HP に演出の HP の表示値（`look.enemyHp`）と最大 HP を、予告に出す `look.intent`（魅了（小）がなければ `result.enemyAction` そのもの。吸い込む弾が着いた後は足した後の量）は、戦闘の段の敵に持たせたまま渡し、予告は人数の表示の直後（揺れ・段の暗さの外）に描く。ヒットマークは戦闘の段の中の兵の上に描く。
  * 人数の表示の石像の人数（`look.stoneCounts`）、首の姿勢（`look.heads`）、魅了の待つ弾・散る弾（`look.charm`。なければ null）は、演出の見た目の値をそのまま渡す（数え直さない）。予告の石像の消える数「−N」（`look.vanish`）と噛む先（`look.bites`）、次のターンの行動回数から引かれる数（`look.theftForecast`）も予告へそのまま渡す。
+ * 城から敵へ飛ぶ金貨は、演出の見た目の値（`look.theftCoins`）を、揺らして切り抜く範囲の中のエフェクトの後に描く。
  * 軍勢の数の数字は、演出の見た目の値（`look.legion`。軍勢を持たない敵は null で描かない）をシールドの数の数字と同じ所で描く。
  * 城の守りの印は、演出の見た目の値（`look.castleGuard`。演出が終わるまで攻防の前の守り）をそのまま戦闘の段へ渡す。
  * 城の結界の印は、演出の見た目の値（`look.castleBarrier`。結界が受け止めるたびに量が減る）をそのまま戦闘の段へ渡す。
@@ -131,6 +133,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
   drawSiegeShot(ctx, look.siege);
   drawHitMarks(ctx, look.hitMarks);
   drawImpactFx(ctx, look.fx);
+  drawTheftCoins(ctx, battleLayout, game.enemy.typeId, look.theftCoins);
   ctx.restore();
   drawStageOverlay(ctx, area, look.stage);
   drawTroopCounter(ctx, battleLayout.troopCounter, look.troopCounts, look.troopExtras, look.stoneCounts);
