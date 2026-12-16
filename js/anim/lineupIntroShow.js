@@ -110,6 +110,14 @@ export class LineupIntroShow {
   }
 
   /**
+   * 場面が落ち着いたか（場面の段で、時計が `settleMs()` に届いている。英雄の枠を押せる・「タップで開始」を出す条件）。
+   * @returns {boolean} 落ち着いていれば `true`
+   */
+  isSettled() {
+    return this.phase === 'lineup' && this.clock >= this.settleMs();
+  }
+
+  /**
    * 場面が消え終わったか。
    * @returns {boolean} `'done'` なら真
    */
@@ -193,6 +201,6 @@ export class LineupIntroShow {
       v.crossScale = 1;
       v.crossAlpha = 0;
     }
-    v.hint = phase === 'lineup' && clock >= this.settleMs();
+    v.hint = this.isSettled();
   }
 }

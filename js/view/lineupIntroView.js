@@ -1,5 +1,5 @@
 /**
- * 始まりの場面（暗幕・ACT の題・ACT N / STAGE M・敵のアイコンの列とつなぎ・✗・ボスの印とボスまでの数・敵の名前・案内）を描く。ゲームを読んで描く内容の組み立て（model）も持つ。
+ * 始まりの場面（暗幕・ACT の題・ACT N / STAGE M・敵のアイコンの列とつなぎ・✗・ボスの印とボスまでの数・敵の名前・英雄の枠・案内）を描く。ゲームを読んで描く内容の組み立て（model）も持つ。
  * 状態は変えず、ルール層・anim は実行時に import しない（型の参照だけ）。
  */
 
@@ -9,6 +9,7 @@ import { drawLineupSilhouette } from './lineupSilhouette.js';
 import { roundRectPath } from './cardView.js';
 import { LINEUP_INTRO_LOOK, lineupSpots } from './lineupIntroLayout.js';
 import { LINEUP_INTRO_TEXT, actTitleText, bossLeftText } from './lineupIntroText.js';
+import { drawLineupHero } from './lineupHeroView.js';
 
 /**
  * 始まりの場面の描く内容（ゲームの写し。計算しない）。
@@ -139,7 +140,7 @@ function drawCross(ctx, layout, cx, scale, alpha) {
 }
 
 /**
- * 場面の中身（見出し・アイコンの列・つなぎ・ボスの印・ボスまでの数・敵の名前・案内）を描く。濃さは呼び出し側が `globalAlpha` に入れてある。
+ * 場面の中身（見出し・アイコンの列・つなぎ・ボスの印・ボスまでの数・敵の名前・英雄の枠・案内）を描く。濃さは呼び出し側が `globalAlpha` に入れてある。
  * シルエットのアイコンは `silhouette` の焼き付けで描く（どのアイコンかは `lineupSilhouette.js` の `silhouetteIndexOf` が決め、ここでは判断しない）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {Readonly<import('./lineupIntroLayout.js').LineupIntroLayout>} layout 配置
@@ -147,9 +148,10 @@ function drawCross(ctx, layout, cx, scale, alpha) {
  * @param {LineupIntroModel} model 描く内容
  * @param {import('../anim/lineupIntroShow.js').LineupIntroLook} look 見た目
  * @param {import('./lineupSilhouette.js').LineupSilhouette|null} silhouette ボスのアイコンのシルエットの焼き付け（無ければ null）
+ * @param {import('./lineupHeroView.js').LineupHeroModel} heroModel 英雄の枠の内容
  * @returns {void}
  */
-function drawContent(ctx, layout, battleLayout, model, look, silhouette) {
+function drawContent(ctx, layout, battleLayout, model, look, silhouette, heroModel) {
   const lk = LINEUP_INTRO_LOOK;
   drawOutlinedText(ctx, actTitleText(model.act), layout.headingAct.x, layout.headingAct.y, lk.headingActFont, lk.headingActStrokeWidth);
   drawLogo(ctx, LOGO_IDS.stage, layout.headingStage.x, layout.headingStage.y, layout.headingStage.scale);
@@ -198,23 +200,25 @@ function drawContent(ctx, layout, battleLayout, model, look, silhouette) {
   }
 
   drawOutlinedText(ctx, model.enemyName, layout.enemyName.x, layout.enemyName.y, lk.enemyNameFont, lk.enemyNameStrokeWidth, layout.enemyNameMaxWidth);
+  drawLineupHero(ctx, layout, heroModel);
   if (look.hint) {
     drawPlainText(ctx, LINEUP_INTRO_TEXT.hint, layout.hint.x, layout.hint.y, lk.hint, 'center');
   }
 }
 
 /**
- * 始まりの場面を描く（暗幕 → ACT の題 → 中身の順）。状態は変えない。
- * 題・✗ の倍率と濃さは `look` の値をそのまま使い、時間に沿った補間はしない。
+ * 始まりの場面を描く（暗幕 → ACT の題 → 中身の順。中身は見出し・アイコンの列・ボスの印・敵の名前・英雄の枠・案内の順）。状態は変えない。
+ * 題・✗ の倍率と濃さは `look` の値をそのまま使い、時間に沿った補間はしない。英雄の枠の濃さは中身と同じ。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {Readonly<import('./lineupIntroLayout.js').LineupIntroLayout>} layout 始まりの場面の配置
  * @param {import('./layout.js').BattleLayout} battleLayout 盤面の攻防の配置（敵の絵の配置を読む）
  * @param {LineupIntroModel} model 描く内容
  * @param {import('../anim/lineupIntroShow.js').LineupIntroLook} look 見た目（`LineupIntroShow.look()` の値）
  * @param {import('./lineupSilhouette.js').LineupSilhouette|null} silhouette ボスのアイコンのシルエットの焼き付け（無ければ null）
+ * @param {import('./lineupHeroView.js').LineupHeroModel} heroModel 英雄の枠の内容（`lineupHeroModel` の値。描くたびに読み直す）
  * @returns {void}
  */
-export function drawLineupIntro(ctx, layout, battleLayout, model, look, silhouette) {
+export function drawLineupIntro(ctx, layout, battleLayout, model, look, silhouette, heroModel) {
   const lk = LINEUP_INTRO_LOOK;
   ctx.save();
   ctx.globalAlpha = look.dim * lk.dimAlpha;
@@ -234,7 +238,7 @@ export function drawLineupIntro(ctx, layout, battleLayout, model, look, silhouet
   if (look.contentAlpha > 0) {
     ctx.save();
     ctx.globalAlpha = look.contentAlpha;
-    drawContent(ctx, layout, battleLayout, model, look, silhouette);
+    drawContent(ctx, layout, battleLayout, model, look, silhouette, heroModel);
     ctx.restore();
   }
 }

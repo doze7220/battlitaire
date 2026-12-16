@@ -1,5 +1,5 @@
 /**
- * 始まりの場面（ACT の題・ACT N / STAGE M・敵のアイコンの列・ボスまでの数・敵の名前・案内）の配置・大きさ・色と、アイコンの列の位置（右の端のボスの置き方・隠すアイコン・つなぎ）を求める。
+ * 始まりの場面（ACT の題・ACT N / STAGE M・敵のアイコンの列・ボスまでの数・敵の名前・英雄の枠・案内）の配置・大きさ・色と、アイコンの列の位置（右の端のボスの置き方・隠すアイコン・つなぎ）、英雄の枠の当たり判定を求める。
  * 論理座標（720×1280）の定数で決め、何も import せず、状態は変えない。
  */
 
@@ -83,8 +83,44 @@ const ENEMY_NAME_STROKE_WIDTH = 12;
 /** 今の敵の名前の最大の幅。試遊で決め直す。 */
 const ENEMY_NAME_MAX_WIDTH = 640;
 
+/** 英雄の枠の矩形と角の丸み。試遊で決め直す。 */
+const HERO_PANEL = Object.freeze({ x: 60, y: 890, w: 600, h: 170, radius: 20 });
+/** 英雄の絵の枠（地を塗る矩形）の左上と一辺、絵の矩形の余白。試遊で決め直す。 */
+const HERO_FIGURE = Object.freeze({ x: 80, y: 910, size: 130, pad: 8 });
+/** 英雄の ★ の左端 x と中心 y（絵の上に縁取りの文字で描く）。試遊で決め直す。 */
+const HERO_STAR_POS = Object.freeze({ x: 90, y: 930 });
+/** 英雄の名前の左端 x・中心 y・最大の幅。試遊で決め直す。 */
+const HERO_NAME_POS = Object.freeze({ x: 230, y: 940, maxWidth: 210 });
+/** 英雄のレベルの左端 x と中心 y。試遊で決め直す。 */
+const HERO_LEVEL_POS = Object.freeze({ x: 230, y: 1000 });
+/** 「英雄を替える」ボタンの矩形（左上の x・y と幅・高さ）と角の丸み。試遊で決め直す。 */
+const HERO_BUTTON = Object.freeze({ x: 450, y: 935, w: 190, h: 80, radius: 16 });
+/** 「〜は休み」の中心と最大の幅。試遊で決め直す。 */
+const HERO_BENCHED_POS = Object.freeze({ x: 360, y: 1092, maxWidth: 640 });
+
+/** 英雄の枠の色と太さ（塗り・縁）。試遊で決め直す。 */
+const HERO_PANEL_LOOK = Object.freeze({ fill: 'rgba(16, 20, 28, 0.9)', color: '#8a94a6', width: 3 });
+/** 英雄の絵の地の角の丸み。試遊で決め直す。 */
+const HERO_FIGURE_LOOK = Object.freeze({ radius: 12 });
+/** 英雄の ★ のフォント・色・縁の太さ。試遊で決め直す。 */
+const HERO_STAR_LOOK = Object.freeze({ font: 'bold 24px sans-serif', color: '#ffd84a', strokeWidth: 4 });
+/** 英雄の名前のフォントと色。試遊で決め直す。 */
+const HERO_NAME_LOOK = Object.freeze({ font: 'bold 40px sans-serif', color: '#ffffff' });
+/** 英雄のレベルのフォントと色。試遊で決め直す。 */
+const HERO_LEVEL_LOOK = Object.freeze({ font: '30px sans-serif', color: '#ffffff' });
+/** 「英雄を替える」ボタンの塗り・縁・縁の太さ・フォント・文字の色。試遊で決め直す。 */
+const HERO_BUTTON_LOOK = Object.freeze({
+  fill: '#3a6ea5',
+  color: '#bcd6f2',
+  width: 3,
+  font: 'bold 28px sans-serif',
+  textColor: '#ffffff',
+});
+/** 「〜は休み」のフォントと色。試遊で決め直す。 */
+const HERO_BENCHED_LOOK = Object.freeze({ font: 'bold 28px sans-serif', color: '#ffd0a0' });
+
 /** 「タップで開始」の中心。試遊で決め直す。 */
-const HINT_CENTER = Object.freeze({ x: 360, y: 1000 });
+const HINT_CENTER = Object.freeze({ x: 360, y: 1170 });
 /** 「タップで開始」のフォントと色。試遊で決め直す。 */
 const HINT_LOOK = Object.freeze({ font: 'bold 32px sans-serif', color: '#ffffff' });
 
@@ -125,6 +161,13 @@ export const LINEUP_INTRO_LOOK = Object.freeze({
   bossNow: BOSS_NOW_LOOK,
   silhouette: SILHOUETTE_LOOK,
   hint: HINT_LOOK,
+  heroPanel: HERO_PANEL_LOOK,
+  heroFigure: HERO_FIGURE_LOOK,
+  heroStar: HERO_STAR_LOOK,
+  heroName: HERO_NAME_LOOK,
+  heroLevel: HERO_LEVEL_LOOK,
+  heroButton: HERO_BUTTON_LOOK,
+  heroBenched: HERO_BENCHED_LOOK,
 });
 
 /**
@@ -157,6 +200,14 @@ export const LINEUP_INTRO_LOOK = Object.freeze({
  * @property {{ x: number, y: number }} enemyName 今の敵の名前の中心
  * @property {number} enemyNameMaxWidth 今の敵の名前の最大の幅
  * @property {{ x: number, y: number }} hint 「タップで開始」の中心
+ * @property {{ x: number, y: number, w: number, h: number, radius: number }} heroPanel 英雄の枠の矩形と角の丸み
+ * @property {{ x: number, y: number, width: number, height: number }} heroFigureBox 英雄の絵の枠（地を塗る矩形）
+ * @property {{ x: number, y: number, width: number, height: number }} heroFigurePicture 英雄の絵の矩形（枠から余白を引いたもの）
+ * @property {{ x: number, y: number }} heroStar 英雄の ★ の左端 x と中心 y
+ * @property {{ x: number, y: number, maxWidth: number }} heroName 英雄の名前の左端 x・中心 y・最大の幅
+ * @property {{ x: number, y: number }} heroLevel 英雄のレベルの左端 x と中心 y
+ * @property {{ x: number, y: number, w: number, h: number, radius: number }} heroButton 「英雄を替える」ボタンの矩形と角の丸み
+ * @property {{ x: number, y: number, maxWidth: number }} heroBenched 「〜は休み」の中心と最大の幅
  * @property {IconHorde} iconHorde アイコンの中の群れの敵の兵の並び（px）
  */
 
@@ -186,12 +237,37 @@ export function createLineupIntroLayout(screen) {
     enemyName: ENEMY_NAME_CENTER,
     enemyNameMaxWidth: ENEMY_NAME_MAX_WIDTH,
     hint: HINT_CENTER,
+    heroPanel: HERO_PANEL,
+    heroFigureBox: Object.freeze({ x: HERO_FIGURE.x, y: HERO_FIGURE.y, width: HERO_FIGURE.size, height: HERO_FIGURE.size }),
+    heroFigurePicture: Object.freeze({
+      x: HERO_FIGURE.x + HERO_FIGURE.pad,
+      y: HERO_FIGURE.y + HERO_FIGURE.pad,
+      width: HERO_FIGURE.size - HERO_FIGURE.pad * 2,
+      height: HERO_FIGURE.size - HERO_FIGURE.pad * 2,
+    }),
+    heroStar: HERO_STAR_POS,
+    heroName: HERO_NAME_POS,
+    heroLevel: HERO_LEVEL_POS,
+    heroButton: HERO_BUTTON,
+    heroBenched: HERO_BENCHED_POS,
     iconHorde: Object.freeze({
       size: ICON_HORDE_RATIO.size * inner,
       dx: ICON_HORDE_RATIO.dx.map((r) => r * inner),
       dy: ICON_HORDE_RATIO.dy.map((r) => r * inner),
     }),
   });
+}
+
+/**
+ * 英雄の枠の矩形の中か（枠の中なら真。ボタンだけの判定はしない。純粋）。
+ * @param {Readonly<LineupIntroLayout>} layout 配置
+ * @param {number} x 論理座標の x
+ * @param {number} y 論理座標の y
+ * @returns {boolean} 枠の矩形の中なら `true`
+ */
+export function lineupHeroHitTest(layout, x, y) {
+  const p = layout.heroPanel;
+  return x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h;
 }
 
 /**

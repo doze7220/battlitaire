@@ -1,17 +1,18 @@
 /**
- * 始まりの場面に出す文字（ACT N・つなぎ・BOSS・ボスまで あと N・タップで開始）を作る。
+ * 始まりの場面に出す文字（ACT N・つなぎ・BOSS・ボスまで あと N・英雄を替える・タップで開始）を作る。
  * 何も import しない。
  */
 
 /**
  * 始まりの場面の固定の文字。
- * @type {Readonly<{ arrow: string, ellipsis: string, boss: string, hint: string }>}
+ * @type {Readonly<{ arrow: string, ellipsis: string, boss: string, hint: string, changeHero: string }>}
  */
 export const LINEUP_INTRO_TEXT = Object.freeze({
   arrow: '→',
   ellipsis: '…',
   boss: 'BOSS',
   hint: 'タップで開始',
+  changeHero: '英雄を替える',
 });
 
 /**

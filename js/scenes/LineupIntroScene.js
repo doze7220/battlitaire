@@ -6,6 +6,7 @@ import { Engine, Scene } from 'oz';
 import { LineupIntroShow } from '../anim/lineupIntroShow.js';
 import { createLineupIntroLayout } from '../view/lineupIntroLayout.js';
 import { drawLineupIntro, lineupIntroModel } from '../view/lineupIntroView.js';
+import { lineupHeroModel } from '../view/lineupHeroView.js';
 import { closeLineupSilhouette, openLineupSilhouette } from '../view/lineupSilhouette.js';
 
 /**
@@ -93,7 +94,7 @@ export class LineupIntroScene extends Scene {
   }
 
   /**
-   * 始まりの場面を描く（状態は変えない）。
+   * 始まりの場面を描く（状態は変えない）。英雄の枠の内容は、描くたびにゲームから読む（替えた後の英雄が出る）。敵の並びなどは `init` で読んだ内容を使う。
    * @param {CanvasRenderingContext2D} ctx 描画先
    * @param {string} layer レイヤー名
    * @returns {void}
@@ -101,6 +102,6 @@ export class LineupIntroScene extends Scene {
   draw(ctx, layer) {
     if (layer !== this.layer) return;
     if (this.finished) return;
-    drawLineupIntro(ctx, this.introLayout, this.layout.battle, this.model, this.show.look(), this.silhouette);
+    drawLineupIntro(ctx, this.introLayout, this.layout.battle, this.model, this.show.look(), this.silhouette, lineupHeroModel(this.game));
   }
 }
