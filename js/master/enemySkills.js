@@ -66,6 +66,18 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'slime_split_percent', enemy_id: 'slime', value_name: 'split_percent', value: 30, memo: 'スライム: 与えたダメージに対する、生まれる子の数の百分率（0〜100 の整数。数は切り上げ）' }),
   Object.freeze({ flag: 1, id: 'slime_attack_min', enemy_id: 'slime', value_name: 'attack_min', value: 2, memo: 'スライム: 毎ターンの攻撃の量の幅の最小' }),
   Object.freeze({ flag: 1, id: 'slime_attack_max', enemy_id: 'slime', value_name: 'attack_max', value: 3, memo: 'スライム: 毎ターンの攻撃の量の幅の最大' }),
+  // 帝国兵
+  Object.freeze({ flag: 1, id: 'imperial_soldiers_defense_chance', enemy_id: 'imperialSoldiers', value_name: 'defense_chance', value: 1, memo: '帝国兵: 毎ターン防御を張る確率（0〜1）' }),
+  Object.freeze({ flag: 1, id: 'imperial_soldiers_defense_min', enemy_id: 'imperialSoldiers', value_name: 'defense_min', value: 2, memo: '帝国兵: 防御の量（ポイント。ステージの加算の前）の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'imperial_soldiers_defense_max', enemy_id: 'imperialSoldiers', value_name: 'defense_max', value: 3, memo: '帝国兵: 防御の量（ポイント。ステージの加算の前）の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'imperial_soldiers_attack_min', enemy_id: 'imperialSoldiers', value_name: 'attack_min', value: 2, memo: '帝国兵: 毎ターンの攻撃の量の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'imperial_soldiers_attack_max', enemy_id: 'imperialSoldiers', value_name: 'attack_max', value: 3, memo: '帝国兵: 毎ターンの攻撃の量の幅の最大' }),
+  // 魔族の兵
+  Object.freeze({ flag: 1, id: 'demon_soldiers_defense_chance', enemy_id: 'demonSoldiers', value_name: 'defense_chance', value: 1, memo: '魔族の兵: 毎ターン防御を張る確率（0〜1）' }),
+  Object.freeze({ flag: 1, id: 'demon_soldiers_defense_min', enemy_id: 'demonSoldiers', value_name: 'defense_min', value: 1, memo: '魔族の兵: 防御の量（ポイント。ステージの加算の前）の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'demon_soldiers_defense_max', enemy_id: 'demonSoldiers', value_name: 'defense_max', value: 2, memo: '魔族の兵: 防御の量（ポイント。ステージの加算の前）の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'demon_soldiers_attack_min', enemy_id: 'demonSoldiers', value_name: 'attack_min', value: 2, memo: '魔族の兵: 毎ターンの攻撃の量の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'demon_soldiers_attack_max', enemy_id: 'demonSoldiers', value_name: 'attack_max', value: 4, memo: '魔族の兵: 毎ターンの攻撃の量の幅の最大' }),
   // 巨人
   Object.freeze({ flag: 1, id: 'giant_defense_chance', enemy_id: 'giant', value_name: 'defense_chance', value: 0.75, memo: '巨人: 振りかぶりのターンに防御を張る確率（0〜1）' }),
   Object.freeze({ flag: 1, id: 'giant_defense_min', enemy_id: 'giant', value_name: 'defense_min', value: 2, memo: '巨人: 防御の量（ポイント。ステージの加算の前）の幅の最小' }),

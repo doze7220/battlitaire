@@ -71,6 +71,18 @@ export const ENEMY_GUIDES = Object.freeze({
     '次のターンの攻撃に',
     '加わる。',
   ]),
+  imperialSoldiers: Object.freeze([
+    '毎ターン、攻撃と',
+    '防御を同時にする。',
+    '守りの固い兵の群れ。',
+    '攻城兵器は使わない。',
+  ]),
+  demonSoldiers: Object.freeze([
+    '毎ターン、攻撃と',
+    '防御を同時にする。',
+    'ゴブリンより攻撃が',
+    '鋭い魔王軍の兵。',
+  ]),
   giant: Object.freeze([
     '数ターンかけて',
     '振りかぶり、最後に',
