@@ -83,6 +83,13 @@ export const ENEMY_GUIDES = Object.freeze({
     'ゴブリンより攻撃が',
     '鋭い魔王軍の兵。',
   ]),
+  thieves: Object.freeze([
+    '毎ターン攻撃だけで、',
+    '防御はしない。',
+    '城に攻撃が通ると金貨を',
+    '持ち去られ、次の',
+    'ターンの行動が減る。',
+  ]),
   giant: Object.freeze([
     '数ターンかけて',
     '振りかぶり、最後に',

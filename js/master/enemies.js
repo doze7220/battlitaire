@@ -26,6 +26,7 @@ export const ENEMIES = Object.freeze([
   Object.freeze({ flag: 1, id: 'slime', name: 'スライム', star: 1, boss: false, max_hp: 40, unit_points: null, behavior: 'assault', motion: 'either', memo: '毎ターン攻撃だけ（assault）、並びの組は either（骸骨の軍勢と同じ組）。分裂で子スライムを持つ' }),
   Object.freeze({ flag: 1, id: 'imperialSoldiers', name: '帝国兵', star: 1, boss: false, max_hp: 32, unit_points: null, behavior: 'steady', motion: null, memo: '毎ターン攻撃と防御。守りが固い。攻城兵器は持たない' }),
   Object.freeze({ flag: 1, id: 'demonSoldiers', name: '魔族の兵', star: 1, boss: false, max_hp: 34, unit_points: null, behavior: 'steady', motion: null, memo: '毎ターン攻撃と防御。ゴブリンの軍勢より攻撃が強い' }),
+  Object.freeze({ flag: 1, id: 'thieves', name: '盗賊団', star: 1, boss: false, max_hp: 32, unit_points: null, behavior: 'assault', motion: 'raid', memo: '毎ターン攻撃だけ（assault）、並びの組は盗賊団だけの raid。攻撃が城に通ると次のターンの行動回数を減らす' }),
   Object.freeze({ flag: 1, id: 'giant', name: '巨人', star: 2, boss: false, max_hp: 60, unit_points: null, behavior: 'cycle', motion: null, memo: '周期の最後のターンに強い攻撃、ほかは振りかぶり' }),
   Object.freeze({ flag: 1, id: 'mushroom', name: '毒キノコ', star: 2, boss: false, max_hp: 56, unit_points: null, behavior: 'confuse', motion: null, memo: 'ときどき混乱のターン（強い攻撃か厚い守りに列の印）' }),
   Object.freeze({ flag: 1, id: 'necromancer', name: 'ネクロマンサー', star: 2, boss: false, max_hp: 52, unit_points: null, behavior: 'steady', motion: null, memo: '死んだ自軍の兵が亡者になる' }),

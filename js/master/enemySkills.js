@@ -78,6 +78,11 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'demon_soldiers_defense_max', enemy_id: 'demonSoldiers', value_name: 'defense_max', value: 2, memo: '魔族の兵: 防御の量（ポイント。ステージの加算の前）の幅の最大' }),
   Object.freeze({ flag: 1, id: 'demon_soldiers_attack_min', enemy_id: 'demonSoldiers', value_name: 'attack_min', value: 2, memo: '魔族の兵: 毎ターンの攻撃の量の幅の最小' }),
   Object.freeze({ flag: 1, id: 'demon_soldiers_attack_max', enemy_id: 'demonSoldiers', value_name: 'attack_max', value: 4, memo: '魔族の兵: 毎ターンの攻撃の量の幅の最大' }),
+  // 盗賊団
+  Object.freeze({ flag: 1, id: 'thieves_attack_min', enemy_id: 'thieves', value_name: 'attack_min', value: 2, memo: '盗賊団: 毎ターンの攻撃の量の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'thieves_attack_max', enemy_id: 'thieves', value_name: 'attack_max', value: 4, memo: '盗賊団: 毎ターンの攻撃の量の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'thieves_theft_damage_per', enemy_id: 'thieves', value_name: 'theft_damage_per', value: 5, memo: '盗賊団: 次のターンの行動回数が 1 減るごとに要る、そのターンに城が受けたダメージ（1 以上の整数）' }),
+  Object.freeze({ flag: 1, id: 'thieves_theft_max', enemy_id: 'thieves', value_name: 'theft_max', value: 2, memo: '盗賊団: 1ターンに減る行動回数の最大（0 以上の整数）' }),
   // 巨人
   Object.freeze({ flag: 1, id: 'giant_defense_chance', enemy_id: 'giant', value_name: 'defense_chance', value: 0.75, memo: '巨人: 振りかぶりのターンに防御を張る確率（0〜1）' }),
   Object.freeze({ flag: 1, id: 'giant_defense_min', enemy_id: 'giant', value_name: 'defense_min', value: 2, memo: '巨人: 防御の量（ポイント。ステージの加算の前）の幅の最小' }),
