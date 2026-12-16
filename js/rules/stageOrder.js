@@ -69,15 +69,17 @@ function motionKeysOfStar(config, actIndex, star) {
 }
 
 /**
- * 動きの組の決まりで1体を選ぶ。動きの組・最初の回の数・次の ACT の顔ぶれの鍵を集めて `motionTypeIdOf` に渡す（選び方そのものは `motionOrder.js`）。
+ * 動きの組の決まりで1体を選ぶ。動きの組・最初の回に見せる動きの組・次の ACT の顔ぶれの鍵を集めて `motionTypeIdOf` に渡す（選び方そのものは `motionOrder.js`）。
+ * 最初の回に見せる動きの組（`openingKeys`）は、ACT の表の順にその★の動きの組を引いて、初めて空でなかった並び
+ * （その★が顔ぶれに初めて出る ACT の動きの組。後の ACT だけにある動きの組は最初の回に見せない）。なければ空。
  * @param {StageOrderConfig} config ルールの設定。
  * @param {StagePick} pick 選び方に要る値。
  * @returns {string} 敵の種類の識別子。
  */
 function motionTypeIdAt(config, pick) {
-  const openingKeys = new Set();
-  for (let i = 0; i < config.acts.length; i += 1) {
-    for (const key of motionKeysOfStar(config, i, pick.star)) openingKeys.add(key);
+  let openingKeys = [];
+  for (let i = 0; i < config.acts.length && openingKeys.length === 0; i += 1) {
+    openingKeys = motionKeysOfStar(config, i, pick.star);
   }
   const nextKeys = pick.actIndex + 1 < config.acts.length ? motionKeysOfStar(config, pick.actIndex + 1, pick.star) : [];
   return motionTypeIdOf({
@@ -86,7 +88,7 @@ function motionTypeIdAt(config, pick) {
     actIndex: pick.actIndex,
     groups: enemyMotionsOf(config, pick.members),
     past: pick.past,
-    openingKeys: [...openingKeys],
+    openingKeys,
     nextKeys,
     left: pick.left,
   });

@@ -9,7 +9,7 @@
  * - `node tools/listStages.mjs --check [日数]`: 多くの日付で並びの決まりを確かめる。合格なら OK の文と終了コード 0、違反があれば日付・ステージ・破れた決まりを出して終了コード 1。日数の既定は 3,650、始まりの日は固定（2026-01-01）。
  * 知らない引数・8 桁の数でない種・1 以上の整数でない日数は、使い方の文を出して終了コード 1。ゲームの実行時には読まない（`tools/check.mjs` の検査の対象外）。
  * `--check` の確かめ（選び方の関数を呼び直さず、出た並びだけを見る）: 出た敵がその ACT の顔ぶれのその★の敵・ACT の最後がボス・ACT の最初の★が外れたときの★、
- * 動きの組の★は続けて同じ敵・同じ動きが出ない／ゲームの最初の N 回（N は全 ACT の顔ぶれの動きの組の数）に同じ動きが2回出ない、くじ袋の★は袋の中で同じ敵が2回出ない／直前と同じ敵が出ない／袋の位置が ACT の中の数えと合う、
+ * 動きの組の★は続けて同じ敵・同じ動きが出ない／ゲームの最初の N 回（N は、その★が顔ぶれに初めて出る ACT の動きの組の数）に同じ動きが2回出ず、出た動きがその組の中にある、くじ袋の★は袋の中で同じ敵が2回出ない／直前と同じ敵が出ない／袋の位置が ACT の中の数えと合う、
  * 最初の1体（`first`）、同じ種を後ろから・間に別の種を挟んで求めても並びが同じ。
  * 並びの決まりの名前（`motion`・`bag`）に対応する確かめをこのスクリプトが持つ。名前を足したときは、確かめも足す（知らない名前は違反として出す）。
  * `js/scenes/dateSeed.js` は `oz` を import するので、`node:module` の `registerHooks` が使える Node（v22.15 以降。確かめた版は v24.15.0）が要る。
@@ -365,16 +365,17 @@ function sequenceOf(seed) {
 }
 
 /**
- * ★ごとの、全 ACT の顔ぶれにある動きの組の鍵（重なりなし）を求める（ゲームの最初の N 回の N はこの数）。
+ * ★ごとの、その★が顔ぶれに初めて出る ACT の動きの組の鍵（重なりなし）を求める（ゲームの最初の N 回の N はこの数。最初の回に見せる動きはこの中だけ）。
+ * ACT の表の順に引いて、初めて空でなかった顔ぶれの鍵にする（どの ACT にもなければ空）。
  * @param {number} star ★
  * @returns {Set<string>} 動きの組の鍵
  */
 function openingKeysOf(star) {
-  const keys = new Set();
   for (let i = 0; i < RULES.acts.length; i += 1) {
-    for (const typeId of enemyTypeIdsOfStar(RULES, i, star)) keys.add(motionKeyOf(RULES.enemies[typeId]));
+    const typeIds = enemyTypeIdsOfStar(RULES, i, star);
+    if (typeIds.length > 0) return new Set(typeIds.map((typeId) => motionKeyOf(RULES.enemies[typeId])));
   }
-  return keys;
+  return new Set();
 }
 
 /**
@@ -416,6 +417,7 @@ function rosterProblems(sequence) {
       const opening = openingKeysOf(star);
       const seen = keysOf.get(star) ?? [];
       if (seen.length < opening.size && seen.includes(key)) problem(`★${star}: ゲームの最初の ${opening.size} 回に同じ動きが2回出た（${key}）`);
+      if (seen.length < opening.size && !opening.has(key)) problem(`★${star}: ゲームの最初の ${opening.size} 回に、最初の回に見せる動きでない動きが出た（${key}）`);
       if (slot !== null) problem(`★${star}: 動きの組の★に袋の位置がある`);
     } else if (row.order === 'bag') {
       const size = members.length;
