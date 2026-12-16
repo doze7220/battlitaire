@@ -95,6 +95,8 @@ const SKILL_VALUES = Object.freeze([
   ['siege_fuse', ['siege', 'fuse'], 'range', false],
   ['petrify_stone_turns', ['petrify', 'stoneTurns'], 'number', false],
   ['petrify_crack_gauge', ['petrify', 'crackGauge'], 'text', false],
+  ['theft_damage_per', ['theft', 'damagePer'], 'number', false],
+  ['theft_max', ['theft', 'max'], 'number', false],
 ].map(([name, path, kind, optional]) => Object.freeze({ name, path: Object.freeze(path), kind, optional })));
 
 /**
@@ -103,7 +105,7 @@ const SKILL_VALUES = Object.freeze([
  */
 const SPEC_KEYS = Object.freeze([
   'name', 'star', 'boss', 'offerHeroes', 'maxHp', 'unitPoints', 'motion', 'carryDefense', 'raise',
-  'defense', 'brood', 'split', 'heads', 'legion', 'behavior', 'siege', 'petrify',
+  'defense', 'brood', 'split', 'heads', 'legion', 'behavior', 'siege', 'petrify', 'theft',
 ]);
 
 /**

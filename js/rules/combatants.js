@@ -72,6 +72,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {import('./enemyStone.js').StoneState|null} stone 石像（石化の設定 `petrify` を持たない敵はいつも null。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.stone ?? null` で受ける（ほかの仕組みの項目と同じ形））
  * @property {import('./enemyCharm.js').CharmTroops|null} charm 魅了で敵についた兵（ゲージごとの人数＋精鋭の上振れ。魅了のターンの予告を作った後から攻防の後まで。ほかのときはいつも null。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.charm ?? null` で受ける）
  * @property {import('./enemyLegion.js').LegionState|null} legion 軍勢（皇帝の前に溜まる帝国兵。設定に `legion` がない敵はいつも null。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.legion ?? null` で受ける）
+ * @property {number} stolenActions 次のターンの始まりに行動回数から引く数（0 以上の整数。ターンの始まりに使うと 0 に戻る。盗まない敵はいつも 0。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.stolenActions ?? 0` で受ける）
  * @property {object} behaviorState 行動の決まりの状態（steady・either では {}、cycle では { countdown }、inhale では { lastVariant }、buildup では { turnsToHeavy, chargeTurns }、confuse では { untilConfuse }、hoard では { untilFortify, fortifiesLeft, tackleNext }、soar では { untilTakeoff, follow }、glare では { untilGlint, follow }、multihead では { untilBrace, follow, regenLeft }、lure では { untilSing, follow }）
  */
 
@@ -89,7 +90,7 @@ export function createCastle(config) {
  * @param {string} typeId 敵の種類の識別子
  * @param {import('./config.js').EnemySpec} spec 敵の種類の設定
  * @param {import('./stageBonus.js').StageBonus} bonus ステージの加算量（最大 HP に効く。最大 HP は敵の1体のポイントの倍数に切り捨てる）
- * @returns {Enemy} HP が加算後の最大で、予告が null、決まりの状態が初期値、`parts` が親と子の最大 HP（親子でない敵は null）、`minions` と `defenseStock` が 0 の敵（`siege` は兵器を持つ敵だけ `{ engine: null, untilNext: null }`、持たない敵は null。`stone`・`charm` はどの敵も null、`legion` は軍勢を持つ敵だけ `{ count: 0, rally: null, arrived: 0 }`、持たない敵は null）
+ * @returns {Enemy} HP が加算後の最大で、予告が null、決まりの状態が初期値、`parts` が親と子の最大 HP（親子でない敵は null）、`minions` と `defenseStock` が 0 の敵（`siege` は兵器を持つ敵だけ `{ engine: null, untilNext: null }`、持たない敵は null。`stone`・`charm` はどの敵も null、`legion` は軍勢を持つ敵だけ `{ count: 0, rally: null, arrived: 0 }`、持たない敵は null。`stolenActions` はどの敵も 0）
  */
 export function createEnemy(typeId, spec, bonus) {
   const maxHp = grownMaxHp(spec.maxHp, bonus, unitPointsOf(spec));
@@ -107,5 +108,6 @@ export function createEnemy(typeId, spec, bonus) {
     stone: null,
     charm: null,
     legion: createLegionState(spec),
+    stolenActions: 0,
   };
 }

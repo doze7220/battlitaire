@@ -28,6 +28,7 @@ import { createCastle, createEnemy } from './combatants.js';
 import { behaviorCountdown } from './enemyBehaviors.js';
 import { planEnemyTurn, enemyIntentOf } from './enemyTurn.js';
 import { resolveEnemyBattle } from './enemyBattle.js';
+import { theftForecastOf, actionsAfterTheft } from './enemyTheft.js';
 import { applyBurns } from './cardBurn.js';
 import { enemySpecOf, isBossSpec } from './enemyTypes.js';
 import { actPlaceOf, battleOutcomeOf } from './actPlace.js';
@@ -68,6 +69,7 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * @property {number} enemyHp 攻防の後の敵の HP
  * @property {'lose'|'clear'|null} outcome 決着（城が落ちたら 'lose'、最後の ACT のボスを倒したら 'clear'、そうでなければ null。敵を倒しただけなら null）
  * @property {{ enemyName: string, score: import('./score.js').DefeatScore }|null} defeat 敵を倒したときの倒した敵の名前とその点（項目ごとの点・合計・足した後のスコア。そうでなければ null）
+ * @property {number} stolenActions 次のターンの始まりに行動回数から引く数（`resolveEnemyBattle` が返した値。演出が読む。盗まない敵・敵を倒した攻防・決着した攻防は 0）
  */
 
 /**
@@ -87,6 +89,7 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * @property {Object<string, number>} heroIncome このフェーズの頭にゲージへ足した常駐の英雄の量（`{ ゲージ: 量 }`。商人が控えにいなければ `{}`）
  * @property {number} battleActions このフェーズの行動回数に足した「この戦闘の間」の足し分（強化がなければ 0）
  * @property {number} chanceActions このフェーズの行動回数に足したアクションポイントの発動分（発動しなければ 0）
+ * @property {number} stolenActions このフェーズの行動回数から実際に引いた数（盗まれなければ 0。引く前の行動回数が足りなければ引けた分だけ）
  * @property {import('./planningResults.js').CharmResult|null} charm このフェーズの頭に起きた魅了（前の予告の魅了する印の列を放った結果。`release` は列が空の空振りで `null`）。魅了が起きなかった（印がない・敵が入れ替わった）ときは `null`
  */
 
@@ -266,6 +269,14 @@ export class Game {
    */
   biteTargets() {
     return biteTargetsOf(enemySpecOf(this.config, this.enemy.typeId), this.enemy.intent, this.gauges);
+  }
+
+  /**
+   * 今の予告の攻撃が全部城に通ったときの、次のターンの行動回数の減り（乱数は呼ばず、状態も変えない）。予告の札はこれを読むだけで、減る量を数え直さない。呼ぶたびに今の予告の量から求めるので、激昂・DEBUG で量が変われば変わる。
+   * @returns {number} 減る量。予告が `null`・攻撃でない・盗まない敵は 0
+   */
+  theftForecast() {
+    return theftForecastOf(enemySpecOf(this.config, this.enemy.typeId), this.enemy.intent);
   }
 
   /**
@@ -989,6 +1000,7 @@ export class Game {
       enemyHp: calc.enemyHp,
       outcome,
       defeat,
+      stolenActions: enemy.stolenActions,
     };
   }
 
@@ -1088,7 +1100,7 @@ export class Game {
 
   /**
    * 次のフェーズを始める本体（条件は呼ぶ側が確かめる。`startNextPhase`・`chooseUpgrade` から呼ぶ）。ゲージの戻しの後に自動兵士の量を足し、予告を決めた後に強化の行動（この戦闘の間の足し分・発動の抽選。率 0 では乱数を呼ばない）を行動回数へ足す。
-   * 行動の数は `start.actions` + 「この戦闘の間」の足し分 + アクションポイントの発動分（金貨の換算の分とは別に数える）。発動の抽選は発動率が 0 より大きいときだけプレイ用の乱数を1回呼ぶ。発動は保存より前に決まるので、再開しても同じ行動の数になる。
+   * 行動の数は `start.actions` + 「この戦闘の間」の足し分 + アクションポイントの発動分（金貨の換算の分とは別に数える）から、盗まれた数 `enemy.stolenActions`（`actionsAfterTheft`。下限 0）を引いた数で、引いたら `enemy.stolenActions` を 0 に戻す（敵が入れ替わっても残らない）。発動の抽選は発動率が 0 より大きいときだけプレイ用の乱数を1回呼ぶ。発動は保存より前に決まるので、再開しても同じ行動の数になる。
    * 敵を倒した後のフェーズでは、3択で強化を選んだ後（`chooseUpgrade` の道だけ）に、次のステージへの入れ替えもここで（予告の前に）行う。
    * 順は 戻し（控えのロックも外す） → 常駐の英雄の金貨（`heroIncome`。ターンの頭の控えにジョーカーがあるかで決め、`computePhaseStart` の `gains` として換算の前に足す） → 金貨の換算 → 自動兵士 → 敵の入れ替え → `turnStartTroops` → `charmMarked`（前の予告の魅了する印の列を放って兵を敵につける。敵が入れ替わったターンは前の予告が null なので何もしない）→ `planIntent`（予告の量は敵についた兵から決まる）→ 強化の行動。
    * 保存は呼ぶ側が `advancePhase` の後に行うので、魅了は保存の前に済み、再開で魅了は起きない。
@@ -1129,7 +1141,9 @@ export class Game {
       this.battleActionBonus,
       this.random,
     );
-    this.actionsMax = start.actions + battleActions + chanceActions;
+    const theft = actionsAfterTheft(start.actions + battleActions + chanceActions, this.enemy.stolenActions ?? 0);
+    this.enemy.stolenActions = 0;
+    this.actionsMax = theft.actions;
     this.actionsLeft = this.actionsMax;
     this.stage = 'planning';
     return {
@@ -1147,6 +1161,7 @@ export class Game {
       heroIncome,
       battleActions,
       chanceActions,
+      stolenActions: theft.stolen,
       charm,
     };
   }

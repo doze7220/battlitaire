@@ -92,6 +92,11 @@
  *   - 音: `js/scenes/soundCues.js` の `BATTLE_CUE_SE.petrify` は全敵共通で、敵ごとの行は要らない。
  *   - 中断データ: 石像の状態 `stone` の形の確かめは `enemyStone.js` の `isStoneShape`。石化を持つ敵を足すだけでは型の番号の `ZZ` は上げない。
  *   - 予告の札は見え方の `intent.cards` に部分 `vanish`（石像の消える数）、添え文字は `omen` と `js/view/battleText.js` の `OMEN_LABELS`・`VARIANT_NOTES`。視線の前のための動きは、見え方の `show.charge` に中の種類を書く。
+ * - 攻撃が城に通ると次のターンの行動回数を減らす敵を足すとき（上の各行に加えて。例は `thieves` の行（スキルデータの表）。持つかは設定の `theft` があるかで決まる）:
+ *   - スキルデータの表に `theft_damage_per`・`theft_max` の2行（意味は `EnemyTheftSpec` を参照）を書く。片方だけ書くと起動で Error になる。2行とも書き忘れると、盗まない敵になる（起動で Error にならない）。
+ *   - 予告の札は見え方の `intent.cards` に部分 `theft`。
+ *   - 減る量の計算（`js/rules/enemyTheft.js`）・攻防（`js/rules/enemyBattle.js` の `AFTER_BATTLE` の行 `stolenActions`）・ターンの始まり（`js/rules/Game.js` の `advancePhase`）・演出・中断データ・DEBUG は設定から決まるので書き足さない。
+ *   - 足すだけでは型の番号の `ZZ` は上げない（道中に出すなら上の「★の種類」の段に従う）。
  * - 首ごとに噛む先を持つ（首の数が HP から決まり、敵の HP を戻す）敵を足すとき（上の各行に加えて。例は `hydra` の行（スキルデータの表）。持つかは設定の `heads` があるかで決まる）:
  *   - スキルデータの表に `heads_aim` の行（首ごとの狙いの並び。1首1行。`EnemyHeadsSpec`）を書く。首ごとの量の行動は行動の形の `bites`（`js/rules/enemyActions.js` の `volleyAction` の要領）、全回復の準備は `regenIn`（`regrowAction` の要領）。
  *   - 次は書き足さない（首を持つかは設定の `heads` で決まる）: 首の計算・噛む先・受け止めた量の首ごとへの割り振り・全回復（`js/rules/enemyHeads.js`。ゲージごとの受け止めの量は `js/rules/enemyStrike.js` の `absorbStrike`）、攻防（`js/rules/battle.js`・`js/rules/enemyBattle.js`）、`js/rules/Game.js`（`enemyHeads`・`biteTargets`）、中断データ（今の形にあるので、使う敵を足すだけでは型の番号の `ZZ` を上げない）、演出（`js/anim/headShow.js`・首ごとの数字の段の写し `js/anim/battleSteps.js`）。
@@ -325,6 +330,13 @@ import { buildJoker } from './buildJoker.js';
  */
 
 /**
+ * 盗みの設定（攻撃が城に通ると次のターンの行動回数を減らす敵が持つ。計算は `enemyTheft.js`）。
+ * @typedef {Object} EnemyTheftSpec
+ * @property {number} damagePer 減る 1 につき要る城のダメージ（1 以上の整数）。
+ * @property {number} max 1ターンに減る最大（0 以上の整数）。
+ */
+
+/**
  * 首の設定（首を持つ敵が持つ。計算は `enemyHeads.js`）。
  * @typedef {Object} EnemyHeadsSpec
  * @property {readonly string[]} aims 首ごとの狙い。並びの順が首の番号（0 から）で、首の最大の数はこの長さ。値は `STRIKE_GAUGES`（`attack`・`defense`・`heal`）か `'castle'`。首は後ろから落ちる。噛みつき（首1本）は首 0 の狙いから噛む先を決める。
@@ -347,6 +359,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {Readonly<EnemySiegeSpec>} [siege] 攻城兵器の設定（任意。書かなければ兵器を持たない）。
  * @property {boolean} [raise] 亡者の設定（任意。`true` の敵だけ、敵の攻撃で死んだ盾の兵・敵の防御で死んだ剣の兵が、死んだ人数だけ次のターンに襲う子（亡者）になる）。
  * @property {Readonly<EnemyPetrifySpec>} [petrify] 石化の設定（任意。書かなければ石化しない）。
+ * @property {Readonly<EnemyTheftSpec>} [theft] 盗みの設定（任意。書かなければ盗まない。攻撃が城に通ったダメージに応じて次のターンの行動回数が減る）。
  * @property {Readonly<EnemyHeadsSpec>} [heads] 首の設定（任意。書かなければ首を持たない）。
  * @property {Readonly<EnemyLegionSpec>} [legion] 軍勢の設定（任意。書かなければ軍勢を持たない。皇帝の盾になる兵）。
  * @property {readonly string[]} [offerHeroes] ボスの行だけ。ACT バフの英雄の枠に出る英雄の表（`heroes` の識別子の並び。値はボスから出る英雄の表（`js/master/bossHeroes.js`）のそのボスの行の `hero_id` を行の順に並べたもの。行がなければ書かない＝英雄の枠は出ない）。引くのは `upgradeOffer.js` の `offerHeroIdsOf` だけ。

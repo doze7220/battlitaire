@@ -41,7 +41,7 @@ import { handSizeOf } from './upgradeBoosts.js';
 
 /**
  * 中断データ（ターンの始まり、または3択の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
- * 保存しないもの: `outcome`（いつも null。決着の後は保存しない）・`config`・画面の状態。
+ * 保存しないもの: `outcome`（いつも null。決着の後は保存しない）・`config`・画面の状態・`enemy.stolenActions`（保存の時点ではいつも 0。減った回数は `actionsMax`・`actionsLeft` に入っている）。
  * 再開した3択は入りから始める。激昂の倍率は持たない（予告の `amount`・`baseAmount` は保存した値のまま）。
  * 並びそのものは持たず、`seed`・ステージの番号・今の敵から続く。
  * @typedef {Object} SuspendData
