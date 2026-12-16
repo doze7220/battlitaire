@@ -52,6 +52,7 @@
 *   ACT の区切りとクリアの決着: `actPlace.js`。
 *   首ごとの噛む先と受け止めの割り振り・全回復の量: `enemyHeads.js`。
 *   軍勢の数え（駆けつける数・上限と線・攻めてくる人数・剣が軍勢に当たる量・攻防の後の人数）: `enemyLegion.js`。
+*   城に通った攻撃で減る次のターンの行動回数（減る量・予告の量）: `enemyTheft.js`。
 *   演出のきっかけの時刻: `js/anim/battleTimeline.js`（例外: 兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`）。
 
 ## 3. ソースの引き方
