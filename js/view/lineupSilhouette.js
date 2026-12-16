@@ -3,7 +3,7 @@
  * 焼き付けは描き方の資源でゲームの状態ではない。状態は変えず、ルール層・anim は実行時に import しない（型の参照だけ）。
  */
 import { drawEnemyPortrait } from './enemyPortrait.js';
-import { createPictureBake } from './troopBakes.js';
+import { createSilhouetteBake } from './silhouetteBake.js';
 import { LINEUP_INTRO_LOOK } from './lineupIntroLayout.js';
 
 /**
@@ -29,7 +29,7 @@ export function silhouetteIndexOf(icons) {
 /**
  * シルエットの焼き付けを作る。シーンの `init` で1回だけ呼び、`draw` の中で呼ばない。
  * シルエットの形は `drawEnemyPortrait` が描いたものだけから作る。
- * 合成は焼き付けのキャンバスの中だけで行い、`ctx.filter` は使わない（端末によって効かないため）。
+ * 塗りつぶしと焼き付けの作り方の決まり（`ctx.filter` を使わないことなど）は `silhouetteBake.js` の `createSilhouetteBake` に従う。
  * @param {import('./lineupIntroLayout.js').LineupIntroLayout} layout 始まりの場面の配置（`inner`・`iconHorde` を読む）
  * @param {import('./layout.js').BattleLayout} battleLayout 盤面の攻防の配置
  * @param {ReadonlyArray<import('../rules/actLineup.js').ActLineupIcon>} icons アイコンの列
@@ -40,16 +40,10 @@ export function openLineupSilhouette(layout, battleLayout, icons) {
   if (index < 0) return null;
   const typeId = icons[index].typeId;
   const inner = layout.inner;
-  const { color, margin: m } = LINEUP_INTRO_LOOK.silhouette;
-  const source = (ctx) => {
-    ctx.save();
+  const draw = (ctx) => {
     drawEnemyPortrait(ctx, battleLayout, typeId, { x: 0, y: 0, w: inner, h: inner }, layout.iconHorde);
-    ctx.globalCompositeOperation = 'source-in';
-    ctx.fillStyle = color;
-    ctx.fillRect(-2 * m, -2 * m, inner + 4 * m, inner + 4 * m);
-    ctx.restore();
   };
-  const bake = createPictureBake(source, { minX: -m, minY: -m, maxX: inner + m, maxY: inner + m });
+  const bake = createSilhouetteBake(draw, inner, inner, LINEUP_INTRO_LOOK.silhouette);
   return { index, bake };
 }
 

@@ -128,7 +128,7 @@ export function setTroopBakesEnabled(on) {
 
 /**
  * 兵の入れ物の外で使う1枚の絵の焼き付けを作って返す。入れ物（`TroopBakeSet`・`current`）には入れず、
- * 焼き付けで描く設定（`enabled`）にも従わない。`Engine.start` の後、シーンの `init` から呼ぶこと。
+ * 焼き付けで描く設定（`enabled`）にも従わない。`Engine.start` の後、シーンの `init` か入力の処理から呼ぶこと。`draw` の中から呼ばない。
  * 使い終えたら呼ぶ側が返り値の `dispose()` で手放す。
  * @param {function(CanvasRenderingContext2D): void} source 焼き付ける描く処理（原点は呼ぶ側が決める）
  * @param {{minX: number, minY: number, maxX: number, maxY: number}} bounds 焼き付ける範囲（論理 px）
