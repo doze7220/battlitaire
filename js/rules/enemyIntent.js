@@ -5,6 +5,7 @@
 
 import { isOpeningAction } from './enemyBehaviors.js';
 import { rollDefense } from './enemyDefense.js';
+import { biteShareOf } from './enemyHeads.js';
 import { rageStatusOf, ragedAmount } from './enemyRage.js';
 import { carriesDefense, intentWithStock, stockSpentOf } from './enemyStock.js';
 import { unitPointsOf, floorToUnit } from './unitPoints.js';
@@ -16,9 +17,11 @@ import { unitPointsOf, floorToUnit } from './unitPoints.js';
  * 持たないときは、隙の行動は乱数を呼ばず防御 0、敵の設定に `defense` がなければ乱数を呼ばず防御 0、
  * それ以外は `rollDefense`（必ず2回）で、張れば量に防御の加算を足し、張らなければ 0。これが defense（激昂の倍率はかけない）。
  * 攻撃・防御に足す加算は、敵の1体のポイント（`unitPoints`）の倍数に切り捨てる（1 では今と同じ値）。倍率は乱数を使わない。
- * 行動が首ごとの量 `bites`（加算前の配列）を持つときは、首ごとに「量＋攻撃の加算」（baseAmount）と激昂の倍率をかけた量（amount）を求め、
+ * 行動が首ごとの量 `bites`（加算前の配列）を持つときは、首ごとに「量＋攻撃の加算」（baseAmount。割合の前）と、
+ * 激昂の倍率をかけて切り捨てた量に割合 `bitePercent`（行動が持つときだけ。一斉攻撃）をかけて首ごとに切り上げた量（amount。`biteShareOf`）を求め、
  * 予告の `bites` を `[{ baseAmount, amount }, …]` にし、予告の `baseAmount`・`amount` はその合計にする（首ごとに丸めてから合計し、合計に倍率はかけない）。
- * 例（量 6・5・7、加算 2、激昂 120%）: `bites` は `{8, 9}`・`{7, 8}`・`{9, 10}`、amount 27、baseAmount 24。攻防・予告の札が使う首ごとの量は `bites[i].amount` だけ。
+ * 順は「加算を足す → 激昂をかけて切り捨て → 割合をかけて切り上げ」。`bitePercent` は予告にそのまま写る（噛みつきは持たず、割合をかけない）。
+ * 例（量 7 の首4本、加算 8、激昂 120%、割合 40）: `bites` は `{15, 8}` が4つ、amount 32、baseAmount 60（15 → 18 → 18 の 40% = 7.2 → 8）。攻防・予告の札が使う首ごとの量は `bites[i].amount` だけ。
  * 総攻撃の行動（`fromLegion === true`。量は攻めてくる軍勢の人数）は、防御を決めた後に、ステージの加算も激昂の倍率もかけず `amount`・`baseAmount` を行動の量にする（乱数は防御の道だけ）。
  * 持たない行動は今のまま（キーも増えない）。`bites` は子・亡者・石化・石の盾・防御の持ち越しと組み合わせない。
  * @param {{ unitPoints?: number, behavior: { type: string }, defense?: { chance: number, range: { min: number, max: number } } }} spec 敵の種類の設定
@@ -48,7 +51,7 @@ export function createIntent(spec, action, bonus, battleTurn, rage, random) {
     const attackBonus = floorToUnit(bonus.attack, unit);
     const bites = action.bites.map((value) => {
       const biteBase = value + attackBonus;
-      return { baseAmount: biteBase, amount: ragedAmount(biteBase, percent, unit) };
+      return { baseAmount: biteBase, amount: biteShareOf(ragedAmount(biteBase, percent, unit), action.bitePercent) };
     });
     return { ...rest, bites, ...sumBites(bites), defense };
   }
@@ -78,7 +81,7 @@ function sumBites(bites) {
  * 攻撃に移した溜め（`stockSpentOf`。体当たり）は baseAmount に足してから倍率をかける（威力全体に倍率。持たない敵は 0 で baseAmount だけ）。
  * baseAmount・stock.spent・ターン・rage だけから amount を決めるので、何度通しても同じ結果になる。
  * 例（攻撃 4・溜め 5・1体のポイント 1）: 15 ターン目まで 9、16 ターン目 10、17 ターン目 12。
- * 予告が首ごとの量 `bites` を持つときは、首ごとに `baseAmount` から `amount` を求め直して合計する（溜めは足さない。合計に倍率をかけない）。持たない予告は上のとおり。
+ * 予告が首ごとの量 `bites` を持つときは、首ごとに `baseAmount` から激昂をかけ、予告の `bitePercent`（あれば。設定ではなく予告の値を読む）の割合で切り上げた `amount` を、`createIntent` と同じ式（`biteShareOf`）で求め直して合計する（溜めは足さない。合計に倍率をかけない）。持たない予告は上のとおり。
  * 魅了の予告（`charmed === true`。量は魅了で敵についた剣）は数え直さず、そのまま写す（激昂の倍率はかけない。DEBUG の戦闘のターン・激昂の値の変更でも量が動かない）。
  * 総攻撃の予告（`fromLegion === true`。量は攻めてくる軍勢の人数）も同じく、数え直さずそのまま写す。
  * @param {{ unitPoints?: number }} spec 敵の種類の設定
@@ -94,7 +97,7 @@ export function refreshIntent(spec, intent, battleTurn, rage) {
     const unit = unitPointsOf(spec);
     const bites = intent.bites.map((bite) => ({
       baseAmount: bite.baseAmount,
-      amount: ragedAmount(bite.baseAmount, percent, unit),
+      amount: biteShareOf(ragedAmount(bite.baseAmount, percent, unit), intent.bitePercent),
     }));
     return { ...intent, bites, ...sumBites(bites) };
   }

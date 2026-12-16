@@ -1,7 +1,7 @@
 /**
  * 責務: 敵の行動（EnemyAction。攻撃・振りかぶり・防御だけと、その中の種類・印の求め・溜めを移す印）を作る小さな関数。
  * 行動の決まり・DEBUG の次の行動の指定から使う。渡された乱数だけを使う純粋な関数（ルール層）。
- * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`regenIn`・`charms`・`beguile`・`rally`・`fromLegion`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
+ * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`bitePercent`・`regenIn`・`charms`・`beguile`・`rally`・`fromLegion`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
  */
 
 import { CONFUSE_MARK, SONG_MARK } from './columnMarks.js';
@@ -276,9 +276,10 @@ export function braceAction() {
 
 /**
  * 「一斉攻撃」（今の首が全部、首ごとに噛む。ヒュドラ）の行動を作る。
- * 首ごとの量の抽選で `random()` を、首 0 から順に `heads` 回呼ぶ（合計 `heads` 回）。
- * `amount` は首ごとの量の合計、`bites` は首の番号の順の加算前の量の配列（長さ `heads`）。
- * @param {{ volleyRange: { min: number, max: number } }} behavior 行動の決まりの設定
+ * ふつうの攻撃の量を噛みつきの幅（`biteRange`）から1つだけ抽選する（`random()` を1回呼ぶ。首の数によらない）。
+ * `bites` はその加算前の量を首の数（`heads`）だけ並べた配列、`amount` はその合計、`bitePercent` は首1本の量の割合（設定 `volleyPercent` の写し）。
+ * 首1本の量（加算・激昂をかけた量の `bitePercent` %、首ごとに切り上げ）は、予告にするとき `enemyIntent.js` が `enemyHeads.js` の `biteShareOf` で求める。
+ * @param {{ biteRange: { min: number, max: number }, volleyPercent: number }} behavior 行動の決まりの設定
  * @param {() => number} random 0以上1未満を返す乱数の関数
  * @param {number} unit 1体のポイント（量はこの倍数）
  * @param {number} heads 今の首の数（1 以上の整数。そうでなければ Error）
@@ -286,9 +287,9 @@ export function braceAction() {
  */
 export function volleyAction(behavior, random, unit, heads) {
   if (!Number.isInteger(heads) || heads < 1) throw new Error(`volleyAction: heads must be an integer >= 1 (got ${heads})`);
-  const bites = [];
-  for (let i = 0; i < heads; i += 1) bites.push(rollAmount(behavior.volleyRange, random, unit));
-  return { kind: 'attack', amount: bites.reduce((sum, value) => sum + value, 0), variant: 'volley', bites };
+  const rolled = rollAmount(behavior.biteRange, random, unit);
+  const bites = Array.from({ length: heads }, () => rolled);
+  return { kind: 'attack', amount: rolled * heads, variant: 'volley', bites, bitePercent: behavior.volleyPercent };
 }
 
 /**

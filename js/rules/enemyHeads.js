@@ -1,6 +1,6 @@
 /**
- * 責務: 首を持つ敵の、首の数・噛む先・噛みつきの首ごとへの割り振りと城の分・全回復の量の計算と、中断データの予告の首の項目の形の確かめ（ルール層。`js/rules/` の中だけ import する）。
- * 首を持たない敵（`spec.heads` がない）では `null`・0 を返す（形の確かめは、`bites`・`regenIn` がないときだけ通す）だけで何もしない。画面・演出は値を読むだけで、ここで決めた式を書き写さない。
+ * 責務: 首を持つ敵の、首の数・噛む先・噛みつきの首ごとへの割り振りと城の分・一斉攻撃の首1本の量（ふつうの攻撃の割合）・全回復の量の計算と、中断データの予告の首の項目の形の確かめ（ルール層。`js/rules/` の中だけ import する）。
+ * 首を持たない敵（`spec.heads` がない）では `null`・0 を返す（形の確かめは、`bites`・`bitePercent`・`regenIn` がないときだけ通す）だけで何もしない。画面・演出は値を読むだけで、ここで決めた式を書き写さない。
  */
 
 import { STRIKE_GAUGES, absorbStrike } from './enemyStrike.js';
@@ -139,6 +139,19 @@ export function absorbBites(bites, pools) {
 }
 
 /**
+ * 首1本の量を、ふつうの攻撃の量（加算・激昂をかけた後）の割合から求める。割合を持たない予告（噛みつき）は量をそのまま返す。
+ * 式: `floor((量 × 割合 + 99) ÷ 100)`（首ごとに切り上げ。整数だけで計算する）。`createIntent`・`refreshIntent` の両方がこれを呼び、式をほかに書かない。
+ * 例（量 18・割合 40）: 18 × 40 ÷ 100 = 7.2 → 8。
+ * @param {number} amount ふつうの攻撃の量（加算の後・激昂をかけて切り捨てた後の 0 以上の整数）
+ * @param {number|undefined} bitePercent 割合（0〜100 の整数。予告の `bitePercent`。無ければ割合をかけない）
+ * @returns {number} 首1本の量（0 以上の整数）
+ */
+export function biteShareOf(amount, bitePercent) {
+  if (bitePercent === undefined) return amount;
+  return Math.floor((amount * bitePercent + 99) / 100);
+}
+
+/**
  * 全回復で増える HP を返す。`regen` が真で `hp > 0` なら `maxHp - hp`、ほかは 0。
  * @param {boolean} regen 全回復する攻防か（`isRegenerating` の値）
  * @param {number} hp 攻防の後の HP
@@ -159,19 +172,22 @@ export function isRegenerating(intent) {
 }
 
 /**
- * 中断データの予告の `bites`・`regenIn` の形が正しいか（どんな値でも例外を投げない。設定の数値とは比べない）。`suspendData.js` が呼ぶ。
- * - 首を持たない敵（`spec.heads` がない）: `bites`・`regenIn` がどちらも `undefined` のときだけ通す。
+ * 中断データの予告の `bites`・`bitePercent`・`regenIn` の形が正しいか（どんな値でも例外を投げない。設定の数値とは比べない）。`suspendData.js` が呼ぶ。
+ * - 首を持たない敵（`spec.heads` がない）: `bites`・`bitePercent`・`regenIn` がどれも `undefined` のときだけ通す。
  * - 首を持つ敵: `bites` は `undefined` か、長さ 1〜`aims.length` の配列。要素は `baseAmount`・`amount` ちょうどこの 2 つのキーで、どちらも 0 以上の整数のオブジェクト（null・配列でない）。
- *   `regenIn` は `undefined` か 1 以上の整数。
+ *   `bitePercent`（一斉攻撃の割合）は `undefined` か、`bites` があるときの 0 以上の整数。`regenIn` は `undefined` か 1 以上の整数。
  * @param {{ heads?: { aims: readonly string[] } }} spec 敵の種類の設定
  * @param {unknown} intent 中断データの敵の予告（形は `suspendData.js` が先に確かめる）
  * @returns {boolean} 形が合えば true
  */
 export function isIntentHeadsShape(spec, intent) {
   if (typeof intent !== 'object' || intent === null || Array.isArray(intent)) return false;
-  const { bites, regenIn } = /** @type {{ bites?: unknown, regenIn?: unknown }} */ (intent);
-  if (!spec.heads) return bites === undefined && regenIn === undefined;
+  const { bites, bitePercent, regenIn } = /** @type {{ bites?: unknown, bitePercent?: unknown, regenIn?: unknown }} */ (intent);
+  if (!spec.heads) return bites === undefined && bitePercent === undefined && regenIn === undefined;
   if (regenIn !== undefined && !(Number.isInteger(regenIn) && /** @type {number} */ (regenIn) >= 1)) return false;
+  if (bitePercent !== undefined) {
+    if (bites === undefined || !(Number.isInteger(bitePercent) && /** @type {number} */ (bitePercent) >= 0)) return false;
+  }
   if (bites === undefined) return true;
   if (!Array.isArray(bites) || bites.length < 1 || bites.length > spec.heads.aims.length) return false;
   return bites.every((bite) => {

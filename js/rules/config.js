@@ -282,7 +282,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {Readonly<AmountRangeSpec>} [singInterval] 魅了の後に続くふつうのターン数の幅（1 以上の整数。'lure' のみ）。
  * @property {Readonly<BeguileSpec>} [beguile] ふつうのターンの魅了（小）の確率・人数の幅・奪うゲージの順（'lure' のみ。なければ魅了（小）は起きない）。
  * @property {Readonly<AmountRangeSpec>} [biteRange] 噛みつきの量の幅（加算の前。'multihead' のみ）。
- * @property {Readonly<AmountRangeSpec>} [volleyRange] 一斉攻撃の首1本の量の幅（加算の前。'multihead' のみ）。
+ * @property {number} [volleyPercent] 一斉攻撃の首1本の量の、ふつうの攻撃（噛みつきの幅から抽選し、加算・激昂をかけた量）に対する百分率（0〜100 の整数。量は首ごとに切り上げ。'multihead' のみ）。
  * @property {Readonly<AmountRangeSpec>} [prepGuardRange] 全回復の準備の防御の量の幅（加算の前。'multihead' のみ）。
  * @property {Readonly<AmountRangeSpec>} [firstBraceTurn] その戦闘で最初に構えるターンの幅（1 以上の整数。'multihead' のみ）。
  * @property {Readonly<AmountRangeSpec>} [braceInterval] 一斉攻撃の後・全回復の後に続く噛みつきのターン数の幅（1 以上の整数。'multihead' のみ）。

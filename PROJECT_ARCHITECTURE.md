@@ -48,7 +48,7 @@
 *   英雄: 効き目と常駐の判定・量は `heroes.js`、放った後の行き先と控えに戻る抽選は `heroAfter.js`、束の兵の付け替えと上乗せは `release.js` の `reshapeRelease`。
 *   魅了の量と予告: `enemyCharm.js`。魅了（小）の量と人数の抽選: `enemyBeguile.js`。
 *   ACT の区切りとクリアの決着: `actPlace.js`。
-*   首ごとの噛む先と受け止めの割り振り・全回復の量: `enemyHeads.js`。
+*   首ごとの噛む先と受け止めの割り振り・一斉攻撃の首1本の量・全回復の量: `enemyHeads.js`。
 *   軍勢の数え（駆けつける数・上限と線・攻めてくる人数・剣が軍勢に当たる量・攻防の後の人数）: `enemyLegion.js`。
 *   城に通った攻撃で減る次のターンの行動回数（減る量・予告の量）: `enemyTheft.js`。
 *   演出のきっかけの時刻: `js/anim/battleTimeline.js`（例外: 兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`）。

@@ -76,7 +76,7 @@ const SKILL_VALUES = Object.freeze([
   ['first_glint_turn', ['behavior', 'firstGlintTurn'], 'range', false],
   ['glint_interval', ['behavior', 'glintInterval'], 'range', false],
   ['bite', ['behavior', 'biteRange'], 'range', false],
-  ['volley', ['behavior', 'volleyRange'], 'range', false],
+  ['volley_percent', ['behavior', 'volleyPercent'], 'number', false],
   ['prep_guard', ['behavior', 'prepGuardRange'], 'range', false],
   ['first_brace_turn', ['behavior', 'firstBraceTurn'], 'range', false],
   ['brace_interval', ['behavior', 'braceInterval'], 'range', false],
@@ -125,7 +125,7 @@ const BEHAVIOR_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
   soar: [['behavior.attackRange', 'behavior.swoop', 'behavior.firstTakeoffTurn', 'behavior.takeoffInterval'], []],
   glare: [['behavior.attackRange', 'behavior.firstGlintTurn', 'behavior.glintInterval'], []],
   lure: [['behavior.attackRange', 'behavior.firstSingTurn', 'behavior.singInterval'], ['behavior.beguile']],
-  multihead: [['heads', 'behavior.biteRange', 'behavior.volleyRange', 'behavior.prepGuardRange', 'behavior.firstBraceTurn', 'behavior.braceInterval', 'behavior.regenTurns'], []],
+  multihead: [['heads', 'behavior.biteRange', 'behavior.volleyPercent', 'behavior.prepGuardRange', 'behavior.firstBraceTurn', 'behavior.braceInterval', 'behavior.regenTurns'], []],
   muster: [['legion', 'behavior.attackRange', 'behavior.rallyChance', 'behavior.rallyPercent'], []],
 }).map(([type, [needs, optional]]) => [type, Object.freeze({ needs: Object.freeze(needs), optional: Object.freeze(optional) })])));
 

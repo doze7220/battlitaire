@@ -254,7 +254,7 @@ const INTENT_TABLE = Object.freeze({
     chosen: (behavior, intent) => (intent.variant === 'glint' || intent.variant === 'gaze' ? intent.variant : 'normal'),
   }),
   // 噛みつき・構え・一斉攻撃・全回復の準備（ヒュドラ）。「噛みつき」は並びの数え方をそのまま残す（構えの次・準備の途中なら戦闘の始まりと同じ数え方で始め直す）。
-  // 「構え」の次は一斉攻撃（`follow: 'volley'`）。「一斉攻撃」は今の首の数（`heads`）だけ首ごとに量を引き、続けて次の構えまでの間隔を引き直す（乱数の順は 首ごとの量 → 間隔）。
+  // 「構え」の次は一斉攻撃（`follow: 'volley'`）。「一斉攻撃」は量を1つ引いて今の首の数（`heads`）だけ並べ、続けて次の構えまでの間隔を引き直す（乱数の順は 量 → 間隔）。
   // 「全回復の準備」は準備の1ターン目（`regenIn` は準備のターン数。状態は `multihead` の手順どおり。1ターンの準備なら間隔を引き直す）
   multihead: Object.freeze({
     ids: () => ['bite', 'brace', 'volley', 'regrow'],

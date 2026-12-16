@@ -21,7 +21,8 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {readonly string[]} [strikeOrder] 当たる順（任意）。持つ行動の攻撃は、この並び（`attack`・`defense`・`heal` の重ならない並び）の順に自軍のゲージが受け止めてから城に当たる。持たない行動は設定の既定 `RULES.strikeOrder`。引き方は `enemyStrike.js` の `strikeOrderOf`
  * @property {true} [evade] 真の行動（空振り）のターンの攻防では自軍の剣が敵に当たらない（任意。判定は `enemyStrike.js` の `isEvading`）
  * @property {true} [petrify] 真の行動（石化の視線）のターンの攻防の頭に、陣地にいる兵が石像になる（任意。判定は `enemyStone.js` の `isPetrifying`、攻防の入力は `enemyBattle.js`）
- * @property {readonly number[]} [bites] 首ごとの加算前の量の配列（任意。首の番号の順で、長さが噛む首の数。持つのは噛みつき・一斉攻撃だけで、`kind: 'attack'` のものだけが持つ。予告では `{ baseAmount, amount }` の配列になる）
+ * @property {readonly number[]} [bites] 首ごとの加算前の量の配列（任意。首の番号の順で、長さが噛む首の数。一斉攻撃は同じ値を首の数だけ並べる。持つのは噛みつき・一斉攻撃だけで、`kind: 'attack'` のものだけが持つ。予告では `{ baseAmount, amount }` の配列になる）
+ * @property {number} [bitePercent] 一斉攻撃が持つ、首1本の量の割合（任意。0〜100 の整数。ふつうの攻撃の量（加算・激昂をかけた後）に対する百分率で、首ごとに切り上げる。噛みつきは持たない。予告にそのまま写る）
  * @property {number} [regenIn] 全回復の準備が持つ、この準備の攻防の後に全回復するまでの攻防の回数（任意。1 以上の整数。1 ならこの攻防の終わりに全回復。予告にそのまま写る）
  * @property {true} [charms] 真の行動（魅了）の予告は、ターンの始めに魅了で敵についた兵で量を決める（任意。予告にするとき `enemyCharm.js` の `charmedIntent` が取り除くので `enemy.intent` には残らない）
  * @property {number} [beguile] 魅了（小）で攻防の頭に奪う人数（任意。1 以上の整数。`kind: 'attack'` のふつうの攻撃だけが持つ。予告にそのまま写り、予告の札・文字は読まない。奪う兵・足す量は `enemyBeguile.js` が攻防の頭に決める）
@@ -42,8 +43,8 @@ import { unitPointsOf } from './unitPoints.js';
  * その敵の `defense` は持ち越した溜めを足した後のそのターンの防御（体当たりのターンは 0）、体当たりの `amount` は溜めを足した後の量に激昂の倍率をかけた量（`enemyIntent.js` の `refreshIntent`）。
  * `EnemyAction` の `strikeOrder`・`evade`・`petrify`（石化の行動の印）はそのまま予告に写る（`EnemyIntent` の項目になる。`burn`・`spendStock` など、ほかの項目は上の各行を参照）。
  * 予告の `mark` は列の印（種類・列・済んだか）。行動の `mark`（印の求め）とは形が違い、`enemy.intent` に入る予告（`Game.intentOf` の戻り値）は必ずこちら。印を求めない行動・ほかの敵の予告は持たない。
- * 首ごとの量を持つ行動（ヒュドラの噛みつき・一斉攻撃）の予告は、`bites`（`{ baseAmount, amount }` の配列。`enemyIntent.js` が首ごとに加算・激昂をかけて作る）を持ち、
- * `baseAmount`・`amount` はその合計になる。全回復の準備の予告は `regenIn` を持つ。
+ * 首ごとの量を持つ行動（ヒュドラの噛みつき・一斉攻撃）の予告は、`bites`（`{ baseAmount, amount }` の配列。`enemyIntent.js` が首ごとに加算・激昂・割合をかけて作る。`baseAmount` は加算の後・激昂と割合の前、`amount` は激昂をかけて割合で切り上げた最後の量）を持ち、
+ * 予告の `baseAmount`・`amount` はその合計になる。一斉攻撃の予告は行動の `bitePercent` もそのまま持つ。全回復の準備の予告は `regenIn` を持つ。
  * 魅了（小）が起きるターンの予告は、行動の `beguile`（奪う人数）をそのまま持つ（予告の札・文字・攻防の前の画面は読まない）。
  * 魅了の予告（`variant: 'charm'`）は `charmed: true` を持つ。量 `amount`・`baseAmount` は魅了で敵についた剣、`defense` は敵についた盾で、加算も激昂の倍率もかけず、`refreshIntent` も数え直さない。攻防の後も `charmed: true` は残る。
  * 総攻撃の予告（`variant: 'onslaught'`）は `fromLegion: true` を持つ。量 `amount`・`baseAmount` は攻めてくる軍勢の人数で、加算も激昂の倍率もかけず、`refreshIntent` も数え直さない。総攻撃の構えの予告（`variant: 'rally'`）は `rally`（次に攻めてくる人数）を持つ。

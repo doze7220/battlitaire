@@ -185,7 +185,9 @@ const BEHAVIOR_ITEMS = Object.freeze({
   // 一斉攻撃の後の噛みつきのターン数は「次の一斉攻撃から」。準備のターン数（regenTurns）はスライダーに出さない
   multihead: (typeId, behavior, unit) => [
     ...rangeItems(`${typeId}.bite`, typeId, 'bite', 'amount', (c) => c.enemies[typeId].behavior.biteRange, unit),
-    ...rangeItems(`${typeId}.volley`, typeId, 'volley', 'amount', (c) => c.enemies[typeId].behavior.volleyRange, unit),
+    item(`${typeId}.volleyPercent`, typeId, 'percent', 'volleyPercent', 'nextIntent', null, null,
+      (c) => c.enemies[typeId].behavior.volleyPercent,
+      (c, v) => { c.enemies[typeId].behavior.volleyPercent = v; }),
     ...rangeItems(`${typeId}.prepGuard`, typeId, 'prepGuard', 'defense', (c) => c.enemies[typeId].behavior.prepGuardRange, unit),
     ...rangeItems(`${typeId}.firstBrace`, typeId, 'firstBrace', 'braceTurns',
       (c) => c.enemies[typeId].behavior.firstBraceTurn, null, 'onAppear'),
