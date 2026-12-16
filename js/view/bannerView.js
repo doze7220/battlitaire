@@ -98,7 +98,7 @@ function drawBattle(ctx, bannerLayout, look) {
 }
 
 /**
- * フェーズの始まり（PHASE・番号・予告の文字・数え下ろし）を描く。
+ * フェーズの始まり（PHASE・番号・番号の右の「AP −N」（引かれた行動回数。1 以上のときだけ）・予告の文字・数え下ろし）を描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./bannerLayout.js').BannerLayout} bannerLayout 合図の配置
  * @param {import('../anim/bannerShow.js').BannerLook} look 見た目
