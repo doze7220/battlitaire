@@ -38,6 +38,7 @@
 *   保存データの型の番号と、違う桁ごとに消す範囲: `js/rules/saveVersion.js`（保存に当てるのは `js/scenes/saveVersionStore.js`）。
 *   音: `Sound` は `js/scenes/soundCues.js`・`bgmCues.js`。
 *   スプライト: `assets/sprites/` の import は `js/view/spriteView.js`、`oz` の `CanvasCache` は `troopBakes.js`。
+*   シルエット: 絵を1色に塗りつぶした焼き付けの作り方は `js/view/silhouetteBake.js`。英雄の絵を未解放でシルエットに替える判断は `heroFigure.js`。
 *   ユニットの絵の向きと大きさ: 決まりと陣営の向きは `js/view/spriteView.js`。敵の側の左右反転は `drawUnit`・`drawUnitFit` と `troopView.js` の `drawTroop` だけ（ほかは陣営を渡す）。
 *   当たり判定: `js/view/layout.js` の `hitTest`・`*HitTest`、`resultLayout.js`・`upgradeChoiceLayout.js`（`Engine.addButton` は使わない）。
 *   攻防の結果: `battle.js` の `computeBattle`。当たる順（既定 `RULES.strikeOrder`）・空振りの判定・受け止めの量は `enemyStrike.js`。
