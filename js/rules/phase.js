@@ -1,5 +1,6 @@
 /**
- * 責務: フェーズの頭のゲージの戻しと力こぶの換算（行動回数の決定）を求める純粋な計算。
+ * 責務: フェーズの頭のゲージの戻しと力こぶの換算（行動回数の決定）、
+ * およびターンの頭に足す量を替えたときの差を求める純粋な計算。
  */
 
 /**
@@ -38,4 +39,23 @@ export function computePhaseStart(gauges, config, gains = {}) {
     muscleSpent,
     actions: config.baseActions + bonusActions,
   };
+}
+
+/**
+ * ターンの頭に足す量（`gains`）を `before` から `after` に替えたときの、ゲージごとの差と行動回数の差を求める。引数は書き換えない。
+ * `computePhaseStart` を `before` と `after` で1回ずつ計算し、`after` − `before` を返す（換算の上限・端数も `computePhaseStart` のまま合う）。
+ * `gauges` は替える前のターンの頭の計算の前のゲージ。差を今のゲージ・行動回数に足すと、`after` で直接計算したのと同じになる。
+ * @param {Object<string, number>} gauges ターンの頭の計算の前のゲージ
+ * @param {{ gauges: readonly string[], keptGauges: readonly string[], baseActions: number, muscleConversion: { gauge: string, per: number, maxBonus: number } }} config ルールの設定
+ * @param {Object<string, number>} before 前の英雄の足す量（`{ ゲージ: 量 }`）
+ * @param {Object<string, number>} after 新しい英雄の足す量（`{ ゲージ: 量 }`）
+ * @returns {{ gauges: Object<string, number>, actions: number }} ゲージごとの差（`config.gauges` の順）と行動回数の差
+ */
+export function phaseStartShift(gauges, config, before, after) {
+  const from = computePhaseStart(gauges, config, before);
+  const to = computePhaseStart(gauges, config, after);
+  /** @type {Object<string, number>} */
+  const diff = {};
+  for (const key of config.gauges) diff[key] = to.gauges[key] - from.gauges[key];
+  return { gauges: diff, actions: to.actions - from.actions };
 }

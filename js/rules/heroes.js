@@ -11,7 +11,7 @@ import { isJoker } from './card.js';
  * @typedef {Object} HeroState
  * @property {string} id 英雄の識別子（`RULES.heroes` のキー）。
  * @property {number} level レベル（1 以上）。
- * @property {number} appearances その回に出た回数（0 以上）。
+ * @property {number} appearances その回に出た回数（0 以上）。選んでいる英雄の分はここだけが持つ（選ばれていない英雄の分は `heroRoster.js` の `HeroRoster.appearances`）。
  */
 
 /**
@@ -636,7 +636,7 @@ export function campHeroesOf(released, keptHeroes, vanishedHeroes) {
  * @param {string[]} keys 期待するキー。
  * @returns {boolean} 合えば `true`。
  */
-function hasExactKeys(value, keys) {
+export function hasExactKeys(value, keys) {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) return false;
