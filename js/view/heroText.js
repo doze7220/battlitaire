@@ -1,21 +1,25 @@
 /**
- * 責務: 英雄の一覧の窓の文字（窓のタイトル・選択中・未解放）と、英雄ごとの短い説明の行（英雄の識別子がキー）を凍結した定数で持ち、レベルの文字（名前を前に付けた文字も）を作る。
- * 英雄の名前は `RULES.heroes` の `name` を使い、ここに書かない。何も import しない。
+ * 責務: 英雄の一覧の窓の文字（窓のタイトル・選択中・未解放の名前と文）と、英雄ごとの短い説明の行（英雄の識別子がキー）を凍結した定数で持ち、
+ * 星・レベル（短い形・名前を前に付けた形も）の文字を作る。英雄の名前は `RULES.heroes` の `name` を使い、ここに書かない。何も import しない。
  */
 
 /**
  * 英雄の一覧の窓に出す文字。
- * @type {Readonly<{ title: string, selected: string, locked: string }>}
+ * @type {Readonly<{ title: string, selected: string, locked: string, lockedName: string, lockedGuide: string }>}
  */
 export const HERO_LIST_TEXT = Object.freeze({
   title: '英雄',
   selected: '選択中',
   locked: '未解放',
+  lockedName: '？？？',
+  lockedGuide: 'まだ仲間になっていない英雄',
 });
 
 /**
  * 英雄ごとの短い説明の行（英雄の識別子 → 行の配列）。
  * キーは `RULES.heroes` と一致させる（`js/rules/config.js` の先頭の「足すときに書き足す所（英雄の種類）」）。1〜2行。
+ * 1行目だけを3択の英雄の枠が使う。英雄画面は1要素を1段落として幅に合わせて折り返す。
+ * 折り返しの印（`|`・`{`）は書かない（ジョーカーの説明の窓と3択の枠にそのまま出るため）。
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
  */
 export const HERO_GUIDE_TEXTS = Object.freeze({
@@ -28,7 +32,7 @@ export const HERO_GUIDE_TEXTS = Object.freeze({
   paladin: Object.freeze(['混ぜた束の兵がすべて盾になる。', 'レベルが上がると、盾の量が増える。']),
   warder: Object.freeze(['列に置いている間、毎ターン城に結界が張られ、敵の攻撃を受け止める。', 'レベルが上がると、結界が厚くなる。']),
   foreman: Object.freeze(['列に置いている間、毎ターン城を直す。放つと修理の兵として出る。', 'レベルが上がると、直す量と兵の強さが増える。']),
-  prophet: Object.freeze(['控えに置いている間、山札を選ぶかマウスを乗せると', '2枚目が見える。レベルが上がると4枚目まで見える。']),
+  prophet: Object.freeze(['控えに置いている間、山札を選ぶと2枚目が見える。', 'レベルが上がると、4枚目まで見えるようになる。']),
   martialArtist: Object.freeze(['剣の兵として出る。ときどき、次のターンに控えへ戻る。', 'レベルが上がると、戻りやすくなる。']),
 });
 
@@ -49,6 +53,24 @@ export function heroGuideLines(id) {
  */
 export function heroLevelText(level, maxLevel) {
   return `Lv ${level} / ${maxLevel}`;
+}
+
+/**
+ * ★の文字（★を星の数だけ並べる。例 `★★★`）を作る。
+ * @param {number} star ★の数（1〜3）
+ * @returns {string} ★の文字
+ */
+export function heroStarText(star) {
+  return '★'.repeat(star);
+}
+
+/**
+ * 短いレベルの文字（例 `Lv3`）を作る。
+ * @param {number} level 今のレベル
+ * @returns {string} 短いレベルの文字
+ */
+export function heroShortLevelText(level) {
+  return `Lv${level}`;
 }
 
 /**
