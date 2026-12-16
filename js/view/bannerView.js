@@ -4,7 +4,7 @@
  */
 
 import { LOGO_IDS, drawLogo, drawDigits } from './spriteView.js';
-import { enemyActionText, countdownText } from './battleText.js';
+import { enemyActionText, countdownText, stolenActionsText } from './battleText.js';
 
 /** 準備終了の暗幕の色。 */
 const READY_DIM_COLOR = '#000000';
@@ -18,6 +18,10 @@ const TEXT_STROKE = '#111827';
 const TEXT_STROKE_WIDTH = 8;
 /** 予告の文字のフォント。 */
 const INTENT_FONT = 'bold 40px sans-serif';
+/** 引かれた行動回数「AP −N」の中身の色（予告の文字の白と分ける）。 */
+const STOLEN_FILL = '#ff9a6b';
+/** 引かれた行動回数「AP −N」のフォント。 */
+const STOLEN_FONT = 'bold 40px sans-serif';
 /** 数え下ろしの文字のフォント。 */
 const COUNTDOWN_FONT = 'bold 30px sans-serif';
 
@@ -31,6 +35,7 @@ const COUNTDOWN_FONT = 'bold 30px sans-serif';
  * @property {{ power: number, turnsLeft: number }|null} [siege] 攻城兵器の値（予告の文字の最後に「兵器 20 あと1」を足す。なければ null か省く）
  * @property {Readonly<Record<string, number>>|null} [vanish] 石像がある間の、ゲージごとの残りの消える数（予告の文字の最後に「石像: 剣 −5」を足す。なければ null か省く）
  * @property {number} [theftForecast] 攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（`game.theftForecast()`。1 以上なら予告の攻撃の文字の最後に「（AP −2）」を足す。0 か省くと足さない）
+ * @property {number} [stolenActions] 今のターンの始まりに行動回数から引かれた数（`BoardScene.stolenActions`。1 以上なら TURN の番号の右に「AP −2」を描く。0 か省くと描かない）
  */
 
 /**
@@ -43,9 +48,10 @@ const COUNTDOWN_FONT = 'bold 30px sans-serif';
  * @param {number} maxW 文字の最大の幅
  * @param {number} [scale] 倍率（既定 1。文字の中心を軸にする。0 以下なら描かない）
  * @param {number} [strokeWidth] 縁の太さ（px。既定は TEXT_STROKE_WIDTH）
+ * @param {string} [fill] 中身の色（既定は TEXT_FILL の白）
  * @returns {void}
  */
-function drawOutlinedText(ctx, text, font, x, y, maxW, scale = 1, strokeWidth = TEXT_STROKE_WIDTH) {
+function drawOutlinedText(ctx, text, font, x, y, maxW, scale = 1, strokeWidth = TEXT_STROKE_WIDTH, fill = TEXT_FILL) {
   if (scale <= 0) return;
   ctx.save();
   ctx.translate(x, y);
@@ -56,7 +62,7 @@ function drawOutlinedText(ctx, text, font, x, y, maxW, scale = 1, strokeWidth = 
   ctx.lineJoin = 'round';
   ctx.lineWidth = strokeWidth;
   ctx.strokeStyle = TEXT_STROKE;
-  ctx.fillStyle = TEXT_FILL;
+  ctx.fillStyle = fill;
   ctx.strokeText(text, 0, 0, maxW);
   ctx.fillText(text, 0, 0, maxW);
   ctx.restore();
@@ -103,6 +109,9 @@ function drawPhaseIntro(ctx, bannerLayout, look, values) {
   const { intro } = bannerLayout;
   drawLogo(ctx, LOGO_IDS.phase, intro.x, intro.logoY, look.scale);
   drawDigits(ctx, values.turn, intro.x, intro.numberY, look.scale);
+  if ((values.stolenActions ?? 0) >= 1) {
+    drawOutlinedText(ctx, stolenActionsText(values.stolenActions), STOLEN_FONT, intro.stolenX, intro.numberY, intro.maxW, look.scale, TEXT_STROKE_WIDTH, STOLEN_FILL);
+  }
   if (values.intent !== null) {
     drawOutlinedText(ctx, enemyActionText(values.intent, values.enemyTypeId, values.siege ?? null, values.vanish ?? null, values.theftForecast ?? 0), INTENT_FONT, intro.x, intro.textY, intro.maxW);
   }

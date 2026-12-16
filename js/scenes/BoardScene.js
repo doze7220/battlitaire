@@ -109,6 +109,8 @@ export class BoardScene extends Scene {
     this.deckPeek = null;
     /** @type {TotalFlash|null} 合計が変わった札の右上の数字を光らせる時計（init で作る） */
     this.totalFlash = null;
+    /** @type {number} このターンの始まりに行動回数から引かれた数（`onNextPhase` が `next.stolenActions` を入れ、`startBattle` で 0 に戻す。始まりの演出の「AP −N」が読む。再開した画面では 0 のまま） */
+    this.stolenActions = 0;
   }
 
   /**
@@ -207,12 +209,13 @@ export class BoardScene extends Scene {
   }
 
   /**
-   * 次のフェーズへ進めた後（攻防の演出のシーンが呼ぶ。`BattleShowScene` の `onNextPhase`）、魅了で放った束があれば、その札を元の場所に止めて待つ（`CharmShow.hold`。TURN の表示が終わってから `'charm'` で動き出す）。
+   * 次のフェーズへ進めた後（攻防の演出のシーンが呼ぶ。`BattleShowScene` の `onNextPhase`）、まず（魅了のない早い戻りより前に）`next.stolenActions`（次のターンの始まりに引かれた行動回数）を `stolenActions` に入れる。次に、魅了で放った束があれば、その札を元の場所に止めて待つ（`CharmShow.hold`。TURN の表示が終わってから `'charm'` で動き出す）。
    * 飛ぶ先は `charmGeometry`（`game.charmedTroops()` は `charmMarked` が入れた値で、魅了が起きたときは null でない）。魅了がない・空振り（`release` が null）なら何もしない。
    * @param {import('../rules/Game.js').NextPhaseResult} next 次のフェーズへ進めた結果
    * @returns {void}
    */
   onNextPhase(next) {
+    this.stolenActions = next.stolenActions;
     const release = next.charm?.release ?? null;
     if (release === null) return;
     const game = this.game;
@@ -285,6 +288,7 @@ export class BoardScene extends Scene {
    * @returns {void}
    */
   startBattle() {
+    this.stolenActions = 0; // 3択を通って次のステージへ進む道は onNextPhase を通らないので、前のターンの値をここで戻す
     const game = this.game;
     const battleBefore = snapshotBattle(game);
     const waiting = this.releaseShow.waitingCounts();
@@ -377,6 +381,7 @@ export class BoardScene extends Scene {
       siege: game.siegeEngine(),
       vanish: game.stoneTroops()?.vanish ?? null,
       theftForecast: game.theftForecast(),
+      stolenActions: this.stolenActions,
     });
   }
 }

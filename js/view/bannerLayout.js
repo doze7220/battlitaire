@@ -21,14 +21,17 @@ export const INTRO_SUBTEXT_RATIO = 0.8;
 /** 始まりの文字の左右の余白（px）。試遊で決め直す。 */
 export const INTRO_TEXT_MARGIN_X = 40;
 
+/** 始まりの「AP −N」の中心の、段の中央からの右へのずれ（px。TURN の番号の右）。試遊で決め直す。 */
+export const INTRO_STOLEN_DX = 140;
+
 /**
  * 合図の配置。
  * @typedef {Object} BannerLayout
  * @property {{ x: number, y: number, w: number, h: number }} screen 画面全体の矩形（準備終了の暗幕）
  * @property {{ x: number, y: number }} ready 準備終了のロゴの位置（画面の中心）
  * @property {{ x: number, y: number }} battle BATTLE! のロゴの位置（戦闘の段の中央付近）
- * @property {{ x: number, logoY: number, numberY: number, textY: number, subTextY: number, maxW: number }} intro
- *   始まりの配置（x は段の中央、各 Y は中心の y、maxW は文字の最大の幅）
+ * @property {{ x: number, logoY: number, numberY: number, textY: number, subTextY: number, maxW: number, stolenX: number }} intro
+ *   始まりの配置（x は段の中央、各 Y は中心の y、maxW は文字の最大の幅、stolenX は「AP −N」の中心の x。y は numberY）
  * @property {number} enemyEntryDX 敵の入りの始めの右へのずれ（px）
  */
 
@@ -51,6 +54,7 @@ export function createBannerLayout(layout) {
       textY: area.y + area.h * INTRO_TEXT_RATIO,
       subTextY: area.y + area.h * INTRO_SUBTEXT_RATIO,
       maxW: area.w - INTRO_TEXT_MARGIN_X * 2,
+      stolenX: cx + INTRO_STOLEN_DX,
     },
     enemyEntryDX: area.w,
   };
