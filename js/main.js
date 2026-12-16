@@ -24,7 +24,7 @@ import { todaySeed } from './scenes/dateSeed.js';
 import { newPlayRng } from './scenes/playRng.js';
 import { SUSPEND_DEFAULTS } from './scenes/suspendStore.js';
 import { BEST_DEFAULTS } from './scenes/bestStore.js';
-import { HERO_RECORD_DEFAULTS, recordedHeroPick } from './scenes/heroStore.js';
+import { HERO_RECORD_DEFAULTS, recordedHeroPick, recordedHeroRows, selectRecordedHero } from './scenes/heroStore.js';
 import { SAVE_VERSION_DEFAULTS, applySaveVersion } from './scenes/saveVersionStore.js';
 
 /** 解像度（縦長の画面。論理解像度 720×1280） */
@@ -118,10 +118,17 @@ function createMenu() {
 
 /**
  * 英雄の一覧の窓のシーンを作る。タイトル画面の「英雄」で積む。開くたびに新しい窓。
+ * 使う場所ごとに違うもの（ボタンの名前・押したときの動き・暗くする条件）はここで渡す。タイトルでは、ボタンは「選択」、押すと英雄を選んで記録し（画面は開いたまま）、暗くして押せなくするのは未解放の英雄。
  * @returns {Scene} 新しい英雄の一覧のシーン
  */
 function createHeroList() {
-  return new HeroListScene({ layer: 'main' });
+  return new HeroListScene({
+    layer: 'main',
+    rows: recordedHeroRows,
+    buttonLabel: '選択',
+    onPick: selectRecordedHero,
+    dimmed: (row) => !row.unlocked,
+  });
 }
 
 /**

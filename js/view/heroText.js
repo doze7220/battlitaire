@@ -5,12 +5,11 @@
 
 /**
  * 英雄の一覧の窓に出す文字。
- * @type {Readonly<{ title: string, selected: string, locked: string, lockedName: string, lockedGuide: string }>}
+ * @type {Readonly<{ title: string, selected: string, lockedName: string, lockedGuide: string }>}
  */
 export const HERO_LIST_TEXT = Object.freeze({
   title: '英雄',
   selected: '選択中',
-  locked: '未解放',
   lockedName: '？？？',
   lockedGuide: 'まだ仲間になっていない英雄',
 });

@@ -1,49 +1,100 @@
 /**
- * 責務: 英雄の一覧の窓だけを持つシーン（タイトル画面の上に積む）。表の順に、行の絵と押すと選ぶ透明なボタンをスクロールする領域に並べ、選ぶ操作を英雄の記録の口（heroStore.js）へ渡し、ポインタ・ホイールを窓へ渡し、閉じるボタン・窓の外・Escape で外す。
- * 行の見た目は heroListView.js、配置は heroListLayout.js、文字は heroText.js。記録は描くたびに口から読み、シーンは持たない。上に積むシーンなので drawDebugModeLayer は呼ばない。
+ * 責務: 英雄の一覧の窓だけを持つシーン（上に説明1人・選ぶボタン、下にアイコンの並び）。行を読む口・押したときの動き・暗くする条件を開く側から受け取り、見ている英雄とシルエットの焼き付けを持ち、ポインタ・ホイールを窓へ渡し、閉じるボタン・窓の外・Escape で外す。
+ * 見た目は heroListView.js・heroIconView.js・heroDetailView.js、配置は heroListLayout.js、文字は heroText.js。記録は持たず、行は描くたびに口から読む。上に積むシーンなので drawDebugModeLayer は呼ばない。
  */
 import { Engine, Scene, Ui } from 'oz';
-import { recordedHeroRows, selectRecordedHero } from './heroStore.js';
-import { HERO_LIST_LAYOUT, heroRowRect } from '../view/heroListLayout.js';
-import { HERO_LIST_LOOK, drawHeroRow } from '../view/heroListView.js';
+import { HERO_LIST_LAYOUT, heroIconRect } from '../view/heroListLayout.js';
+import { HERO_LIST_LOOK } from '../view/heroListView.js';
 import { MenuPicture } from '../view/menuLook.js';
 import { HERO_LIST_TEXT } from '../view/heroText.js';
+import { drawHeroIcon } from '../view/heroIconView.js';
+import { drawHeroDetail } from '../view/heroDetailView.js';
+import { openHeroSilhouette } from '../view/heroFigure.js';
 
 /**
- * @typedef {Object} HeroListOptions HeroListScene に渡すオプション
+ * @typedef {Object} HeroListOptions HeroListScene に渡すオプション（使う場所ごとに違うものは開く側が渡す）
  * @property {string} layer 窓を描くレイヤー名
+ * @property {function(): import('../rules/heroRecord.js').HeroRecordRow[]} rows 今選ばれている英雄と一覧の行を読む口（描くたびに呼ばれ、状態を変えない）
+ * @property {string} buttonLabel 選ぶボタンの文字（空でない文字。選ばれている英雄を見ているときは「選択中」になる）
+ * @property {function(string): void} onPick 選ぶボタンを押したときの動き（引数は見ている英雄の識別子。画面を閉じるかも開く側が決める）
+ * @property {function(import('../rules/heroRecord.js').HeroRecordRow): boolean} dimmed 暗くして押せなくする条件（状態を変えない）
  */
-
-/**
- * 英雄の識別子から、今の記録の一覧の行を引く（読むたびに記録の口から取り直す）。
- * @param {string} id 英雄の識別子
- * @returns {import('../rules/heroRecord.js').HeroRecordRow | undefined} その英雄の行（表にない識別子なら undefined）
- */
-function rowOf(id) {
-  return recordedHeroRows().find((r) => r.id === id);
-}
 
 /** 英雄の一覧の窓だけを持つシーン。積んでいる間は下のシーンの update が止まり、入力も届かない */
 export class HeroListScene extends Scene {
   /**
-   * @param {HeroListOptions} options 描くレイヤー名
+   * @param {HeroListOptions} options 描くレイヤー名と、行を読む口・ボタンの文字・押したときの動き・暗くする条件
    */
-  constructor({ layer }) {
+  constructor({ layer, rows, buttonLabel, onPick, dimmed }) {
     super();
     /** @type {string} 窓を描くレイヤー名 */
     this.layer = layer;
+    /** @type {function(): import('../rules/heroRecord.js').HeroRecordRow[]} 行を読む口 */
+    this.rows = rows;
+    /** @type {string} 選ぶボタンの文字 */
+    this.buttonLabel = buttonLabel;
+    /** @type {function(string): void} 押したときの動き */
+    this.onPick = onPick;
+    /** @type {function(import('../rules/heroRecord.js').HeroRecordRow): boolean} 暗くする条件 */
+    this.dimmed = dimmed;
     /** @type {object | null} 窓（init で作る） */
     this.window = null;
     /** @type {boolean} 閉じ済みか（閉じるボタンと Escape が同じフレームで重なっても2回外さないための印） */
     this.closed = false;
+    /** @type {string | null} 説明に見ている英雄の識別子（変えるのは view だけ） */
+    this.viewedId = null;
+    /** @type {Map<string, *>} アイコンのシルエットの焼き付け（識別子 → 焼き付け。init で未解放の行の分だけ作る） */
+    this.iconBakes = new Map();
+    /** @type {* | null} 説明のシルエットの焼き付け（見ている英雄が未解放のときの1枚だけ） */
+    this.detailBake = null;
   }
 
   /**
-   * 窓とスクロールする領域を作り、表の順の英雄ごとに行の絵と押す所を足す。
-   * 行の値は描くたびに記録の口から読み、押す所は解放された英雄のときだけ押せる（押すと選ぶ）。
+   * 識別子から、今の一覧の行を引く（読むたびに `rows()` から取り直す）。
+   * @param {string | null} id 英雄の識別子
+   * @returns {import('../rules/heroRecord.js').HeroRecordRow | undefined} その英雄の行（なければ undefined）
+   */
+  rowOf(id) {
+    return this.rows().find((r) => r.id === id);
+  }
+
+  /**
+   * 見る英雄を替える（`init` とアイコンの `onPress` からだけ呼ぶ。`draw`・`read` からは呼ばない）。
+   * 同じ英雄なら何もしない。前の説明の焼き付けを手放し、新しい英雄が未解放なら説明の大きさで作り直す。
+   * @param {string} id 見る英雄の識別子
+   * @returns {void}
+   */
+  view(id) {
+    if (id === this.viewedId) return;
+    if (this.detailBake !== null) {
+      this.detailBake.dispose();
+      this.detailBake = null;
+    }
+    this.viewedId = id;
+    const row = this.rowOf(id);
+    if (row !== undefined && !row.unlocked) {
+      const picture = HERO_LIST_LAYOUT.detailParts.picture;
+      this.detailBake = openHeroSilhouette(id, picture.width, picture.height);
+    }
+  }
+
+  /**
+   * 窓・説明・選ぶボタン・アイコンの領域を作り、行の順にアイコンの絵と押す所を足す。
+   * 未解放の行の分だけアイコンのシルエットを焼き付け（同じ識別子は1回）、最初に見る英雄は選ばれている最初の英雄（なければ先頭）にする。
+   * 行の値は描くたびに `rows()` から読む。アイコンを押すと見る英雄が替わり（暗くした英雄も見られる）、選ぶボタンは選ばれていなくて暗くしない英雄のときだけ押せる。
    * @returns {void}
    */
   init() {
+    const rows = this.rows();
+    const picture = HERO_LIST_LAYOUT.iconParts.picture;
+    for (const row of rows) {
+      if (!row.unlocked && !this.iconBakes.has(row.id)) {
+        this.iconBakes.set(row.id, openHeroSilhouette(row.id, picture.width, picture.height));
+      }
+    }
+    const first = rows.find((r) => r.selected) ?? rows[0];
+    if (first !== undefined) this.view(first.id);
+
     this.window = Ui.createWindow({
       title: HERO_LIST_TEXT.title,
       width: HERO_LIST_LAYOUT.window.width,
@@ -51,27 +102,52 @@ export class HeroListScene extends Scene {
       onClose: () => this.close(),
       look: HERO_LIST_LOOK,
     });
-    const area = this.window.addScroll(HERO_LIST_LAYOUT.area);
-    recordedHeroRows()
-      .map((row) => row.id)
-      .forEach((id, i) => {
-        const rect = heroRowRect(i);
-        area.addValue({
-          ...rect,
-          label: '',
-          read: () => {
-            const row = rowOf(id);
-            return new MenuPicture((ctx, r) => drawHeroRow(ctx, r, row));
-          },
-          format: () => '',
+    this.window.addValue({
+      ...HERO_LIST_LAYOUT.detail,
+      label: '',
+      read: () => {
+        const row = this.rowOf(this.viewedId);
+        return new MenuPicture((ctx, r) => {
+          if (row !== undefined) drawHeroDetail(ctx, r, row, this.detailBake);
         });
-        area.addButton({
-          ...rect,
-          label: '',
-          enabled: () => rowOf(id).unlocked,
-          onPress: () => selectRecordedHero(id),
-        });
+      },
+      format: () => '',
+    });
+    this.window.addButton({
+      ...HERO_LIST_LAYOUT.pickButton,
+      label: () => (this.rowOf(this.viewedId)?.selected ? HERO_LIST_TEXT.selected : this.buttonLabel),
+      enabled: () => {
+        const row = this.rowOf(this.viewedId);
+        return row !== undefined && !row.selected && !this.dimmed(row);
+      },
+      onPress: () => this.onPick(this.viewedId),
+    });
+    const area = this.window.addScroll(HERO_LIST_LAYOUT.iconArea);
+    rows.map((row) => row.id).forEach((id, i) => {
+      const rect = heroIconRect(i);
+      area.addValue({
+        ...rect,
+        label: '',
+        read: () => {
+          const row = this.rowOf(id);
+          return new MenuPicture((ctx, r) => {
+            if (row === undefined) return;
+            drawHeroIcon(ctx, r, {
+              row,
+              viewed: id === this.viewedId,
+              dimmed: this.dimmed(row),
+              silhouette: this.iconBakes.get(id) ?? null,
+            });
+          });
+        },
+        format: () => '',
       });
+      area.addButton({
+        ...rect,
+        label: '',
+        onPress: () => this.view(id),
+      });
+    });
   }
 
   /**
@@ -82,6 +158,19 @@ export class HeroListScene extends Scene {
     if (this.closed) return;
     this.closed = true;
     Engine.popScene();
+  }
+
+  /**
+   * 画面を外すとき（スタックから外れたとき）に1回呼ばれ、焼き付けを全部手放して空にする。
+   * @returns {void}
+   */
+  destroy() {
+    for (const bake of this.iconBakes.values()) bake.dispose();
+    this.iconBakes.clear();
+    if (this.detailBake !== null) {
+      this.detailBake.dispose();
+      this.detailBake = null;
+    }
   }
 
   /**
