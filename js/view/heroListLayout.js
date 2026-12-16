@@ -1,5 +1,5 @@
 /**
- * 責務: 英雄の一覧の窓の大きさ、見ている英雄の説明・選ぶボタン・アイコンの領域の矩形と、説明の中・アイコンの中の位置（絵の矩形も1か所で）を定数で持ち、番号からアイコンの矩形を求める。
+ * 責務: 英雄の一覧の窓の大きさ、見ている英雄の説明・選ぶボタン・アイコンの枠と領域の矩形と、説明の中・アイコンの中の位置（絵の矩形も1か所で）を定数で持ち、番号からアイコンの矩形を求める。
  * 状態は持たない。import は menuLayout.js の MENU_LAYOUT だけ（窓の大きさをメニューの窓とそろえる）。座標は論理座標。
  */
 import { MENU_LAYOUT } from './menuLayout.js';
@@ -20,12 +20,21 @@ const PICK_Y = 440;
 const PICK_W = 360;
 /** 選ぶボタンの高さ。試遊で決め直す値。 @type {number} */
 const PICK_H = 88;
-/** アイコンの領域の上端 y（窓の内側から）。試遊で決め直す値。 @type {number} */
-const ICON_AREA_Y = 544;
+/** アイコンの枠の上端 y（窓の内側から）。試遊で決め直す値。 @type {number} */
+const ICON_FRAME_Y = 544;
+/** 枠から領域までの左・上・下の余白。試遊で決め直す値。 @type {number} */
+const ICON_FRAME_MARGIN = 16;
+/** 枠から領域までの右の余白。試遊で決め直す値。 @type {number} */
+const ICON_FRAME_MARGIN_RIGHT = 8;
+/**
+ * スクロールバーの帯の幅（領域の右端の内側）。エンジンの位置の表示の帯の幅と同じで固定（`oz/ENGINE_API_UI.md` 26章の決まり）。変えない。
+ * @type {number}
+ */
+const SCROLL_LANE_W = 12;
 /** アイコンの1辺。試遊で決め直す値。 @type {number} */
-const ICON_SIZE = 104;
+const ICON_SIZE = 100;
 /** アイコンの間。試遊で決め直す値。 @type {number} */
-const ICON_GAP = 15;
+const ICON_GAP = 12;
 /** アイコンの横の数。試遊で決め直す値。 @type {number} */
 const ICON_COLUMNS = 5;
 /** アイコンの絵の余白（枠から両側とも）。試遊で決め直す値。 @type {number} */
@@ -57,9 +66,9 @@ const ICON_STAR_X = 10;
 /** アイコンの★の中心 y（アイコンの左上から）。試遊で決め直す値。 @type {number} */
 const ICON_STAR_Y = 21;
 /** アイコンのレベルの右端 x（アイコンの左上から）。試遊で決め直す値。 @type {number} */
-const ICON_LEVEL_X = 94;
+const ICON_LEVEL_X = 90;
 /** アイコンのレベルの中心 y（アイコンの左上から）。試遊で決め直す値。 @type {number} */
-const ICON_LEVEL_Y = 83;
+const ICON_LEVEL_Y = 79;
 /** アイコンの「選択中」の左端 x（アイコンの左上から）。試遊で決め直す値。 @type {number} */
 const ICON_SELECTED_X = 10;
 /** アイコンの「選択中」の中心 y（アイコンの左上から。レベルの一段上で重ならない）。試遊で決め直す値。 @type {number} */
@@ -83,11 +92,21 @@ function pictureRect(width, height, pad) {
   return Object.freeze({ x: pad, y: pad, width: width - pad * 2, height: height - pad * 2 });
 }
 
+/** アイコンの枠の矩形（窓の内側の原点から。下端はクレジットの領域の下端）。領域はこの内側に置く。 */
+const ICON_FRAME = Object.freeze({
+  x: MENU_LAYOUT.tabs.x,
+  y: ICON_FRAME_Y,
+  width: MENU_LAYOUT.tabs.width,
+  height: MENU_LAYOUT.creditArea.y + MENU_LAYOUT.creditArea.height - ICON_FRAME_Y,
+});
+
 /**
  * 英雄の一覧の窓の配置の定数（凍結）。試遊で決め直す値。
  * `window` は窓の大きさ（メニューの窓と同じ）。
  * `detail` は見ている英雄の説明の矩形、`pickButton` は選ぶボタンの矩形（どちらも窓の内側の原点から）、
- * `iconArea` はアイコンの領域（窓の内側の原点から。下端はクレジットの領域の下端）。
+ * `iconFrame` はアイコンの一覧の見た目の枠（窓の内側の原点から。下端はクレジットの領域の下端）、
+ * `iconArea` はスクロールする領域（枠の内側。左・上・下の余白は `ICON_FRAME_MARGIN`、右の余白は `ICON_FRAME_MARGIN_RIGHT`）、
+ * `scrollLane` はスクロールバーの帯の幅（領域の右端の内側。エンジンの位置の表示の帯と同じで固定）。
  * `detailParts` は説明の中の位置（原点は説明の左上。`frame` は絵の枠、`picture` は枠の左上からの絵の矩形、
  * `nameY`・`starY`・`levelY` は文字の中心 y、`textX`・`textWidth` は文字の左端 x と幅、`guide*` は説明の文）。
  * `iconParts` はアイコンの中の位置（原点はアイコンの左上。`picture` は焼き付ける側も描く側もこれを読み、ほかで `pad` を引き直さない。
@@ -96,14 +115,16 @@ function pictureRect(width, height, pad) {
  *   window: Readonly<{ width: number, height: number }>,
  *   detail: import('./menuLayout.js').MenuRect,
  *   pickButton: import('./menuLayout.js').MenuRect,
+ *   iconFrame: import('./menuLayout.js').MenuRect,
  *   iconArea: import('./menuLayout.js').MenuRect,
+ *   scrollLane: number,
  *   detailParts: Readonly<{
  *     frame: import('./menuLayout.js').MenuRect, pad: number, picture: import('./menuLayout.js').MenuRect, radius: number,
  *     textX: number, textWidth: number, nameY: number, starY: number, levelY: number,
  *     guideY: number, guideLineH: number, guideWidth: number, guideHang: number
  *   }>,
  *   iconParts: Readonly<{
- *     size: number, pad: number, picture: import('./menuLayout.js').MenuRect, radius: number,
+ *     pad: number, picture: import('./menuLayout.js').MenuRect, radius: number,
  *     starX: number, starY: number, levelX: number, levelY: number, selectedX: number, selectedY: number
  *   }>
  * }>}
@@ -112,12 +133,14 @@ export const HERO_LIST_LAYOUT = Object.freeze({
   window: Object.freeze({ width: MENU_LAYOUT.window.width, height: MENU_LAYOUT.window.height }),
   detail: Object.freeze({ x: DETAIL_X, y: DETAIL_Y, width: DETAIL_W, height: DETAIL_H }),
   pickButton: Object.freeze({ x: PICK_X, y: PICK_Y, width: PICK_W, height: PICK_H }),
+  iconFrame: ICON_FRAME,
   iconArea: Object.freeze({
-    x: MENU_LAYOUT.tabs.x,
-    y: ICON_AREA_Y,
-    width: MENU_LAYOUT.tabs.width,
-    height: MENU_LAYOUT.creditArea.y + MENU_LAYOUT.creditArea.height - ICON_AREA_Y,
+    x: ICON_FRAME.x + ICON_FRAME_MARGIN,
+    y: ICON_FRAME.y + ICON_FRAME_MARGIN,
+    width: ICON_FRAME.width - ICON_FRAME_MARGIN - ICON_FRAME_MARGIN_RIGHT,
+    height: ICON_FRAME.height - ICON_FRAME_MARGIN * 2,
   }),
+  scrollLane: SCROLL_LANE_W,
   detailParts: Object.freeze({
     frame: Object.freeze({ x: 0, y: 0, width: DETAIL_FRAME_W, height: DETAIL_FRAME_H }),
     pad: DETAIL_PAD,
@@ -134,7 +157,6 @@ export const HERO_LIST_LAYOUT = Object.freeze({
     guideHang: DETAIL_GUIDE_HANG,
   }),
   iconParts: Object.freeze({
-    size: ICON_SIZE,
     pad: ICON_PAD,
     picture: pictureRect(ICON_SIZE, ICON_SIZE, ICON_PAD),
     radius: ICON_RADIUS,
@@ -148,7 +170,7 @@ export const HERO_LIST_LAYOUT = Object.freeze({
 });
 
 /**
- * アイコン i の矩形を返す（アイコンの領域の中身の原点から。横5列。`x = (i % 5) × 119`・`y = floor(i / 5) × 119`）。毎回新しいオブジェクト。
+ * アイコン i の矩形を返す（アイコンの領域の中身の原点から。横5列。`x = (i % 横の数) × (1辺 + 間)`・`y = floor(i / 横の数) × (1辺 + 間)`）。毎回新しいオブジェクト。
  * @param {number} i アイコンの番号（0 始まり・行の順）
  * @returns {{ x: number, y: number, width: number, height: number }} アイコンの矩形
  */

@@ -4,7 +4,7 @@
  */
 import { Engine, Scene, Ui } from 'oz';
 import { HERO_LIST_LAYOUT, heroIconRect } from '../view/heroListLayout.js';
-import { HERO_LIST_LOOK } from '../view/heroListView.js';
+import { HERO_LIST_LOOK, drawHeroListFrame } from '../view/heroListView.js';
 import { MenuPicture } from '../view/menuLook.js';
 import { HERO_LIST_TEXT } from '../view/heroText.js';
 import { drawHeroIcon } from '../view/heroIconView.js';
@@ -79,7 +79,7 @@ export class HeroListScene extends Scene {
   }
 
   /**
-   * 窓・説明・選ぶボタン・アイコンの領域を作り、行の順にアイコンの絵と押す所を足す。
+   * 窓・説明・選ぶボタン・一覧の枠・アイコンの領域を作り、行の順にアイコンの絵と押す所を足す。
    * 未解放の行の分だけアイコンのシルエットを焼き付け（同じ識別子は1回）、最初に見る英雄は選ばれている最初の英雄（なければ先頭）にする。
    * 行の値は描くたびに `rows()` から読む。アイコンを押すと見る英雄が替わり（暗くした英雄も見られる）、選ぶボタンは選ばれていなくて暗くしない英雄のときだけ押せる。
    * @returns {void}
@@ -121,6 +121,12 @@ export class HeroListScene extends Scene {
         return row !== undefined && !row.selected && !this.dimmed(row);
       },
       onPress: () => this.onPick(this.viewedId),
+    });
+    this.window.addValue({
+      ...HERO_LIST_LAYOUT.iconFrame,
+      label: '',
+      read: () => new MenuPicture(drawHeroListFrame),
+      format: () => '',
     });
     const area = this.window.addScroll(HERO_LIST_LAYOUT.iconArea);
     rows.map((row) => row.id).forEach((id, i) => {
