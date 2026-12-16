@@ -376,6 +376,7 @@ export class BoardScene extends Scene {
       countdown: game.attackCountdown(),
       siege: game.siegeEngine(),
       vanish: game.stoneTroops()?.vanish ?? null,
+      theftForecast: game.theftForecast(),
     });
   }
 }

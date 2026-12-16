@@ -155,11 +155,12 @@ function drawIntentRows(ctx, panel, cards) {
  * @param {import('./siegeView.js').SiegeDrawValues|null} [siege=null] 攻城兵器の値（なければ null、または兵器の体が見えない間は兵器の札を描かない）
  * @param {Readonly<Record<string, number>>|null} [vanish=null] 石像がある間の、ゲージごとの残りの消える数（なければ null）
  * @param {ReadonlyArray<{ head: number, target: string, amount: number }>|null} [bites=null] 首ごとの噛む先と量（`game.biteTargets()` の値。なければ null）
+ * @param {number} [theft=0] 攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（`game.theftForecast()` の値。0 なら札に出さない）
  * @returns {void}
  */
-export function drawEnemyIntent(ctx, panel, enemy, countdown, entrance, siege = null, vanish = null, bites = null) {
+export function drawEnemyIntent(ctx, panel, enemy, countdown, entrance, siege = null, vanish = null, bites = null, theft = 0) {
   const action = enemy.intent;
   if (action === null || enemy.hp <= 0) return;
   if (entrance !== null && !entrance.visible) return;
-  drawIntentRows(ctx, panel, intentCardsOf(enemy.typeId, action, countdown, siege, vanish, bites));
+  drawIntentRows(ctx, panel, intentCardsOf(enemy.typeId, action, countdown, siege, vanish, bites, theft));
 }

@@ -46,6 +46,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {Readonly<Record<string, number>>|null} vanish 攻防の前の石像の、ゲージごとの残りの消える数（予告の札の「−N」。攻防の前の写し `before.stone` の値をそのまま渡す。石像がなければ null）
  * @property {import('../view/headView.js').HeadPose[]|null} heads 首の姿勢（時間割の `heads` を演出の時計で引いた、首の番号の順の値。落ちる・伸びる・生える・首ごとの数字つき。首を持たない敵は null）
  * @property {Array<{head: number, aim: string, target: string, amount: number}>|null} bites 攻防の前の首ごとの噛む先（予告の札の絵に使う。攻防の前の写し `before.bites` の値をそのまま渡す。噛む先を持たない敵・攻撃は null）
+ * @property {number} theftForecast 攻防の前の、攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（予告の札の「（AP −N）」に使う。攻防の前の写し `before.theftForecast` の値をそのまま渡す。省かれた古い写しは 0）
  * @property {number} shieldCount シールドの残りの数（剣が当たった時刻ごとに 1 ずつ減る。シールドを張らない体は 0。数字を出す絵だけが読む）
  * @property {import('./siegeShow.js').SiegeBodyLook|null} siege 攻城兵器の見た目（兵器の HP の表示値・体の見た目・飛ぶ石。兵器がある攻防だけ。ない攻防は null。読むだけ。毎回同じ入れ物）
  * @property {number} castleHp 表示する城の HP
@@ -269,6 +270,7 @@ export class BattleDirector {
       vanish: this.before.stone?.vanish ?? null,
       heads: tl.heads === null ? null : sampleHeads(tl.heads, this.clock),
       bites: this.before.bites ?? null,
+      theftForecast: this.before.theftForecast ?? 0,
       shieldCount: shieldCountAt(tl.body, this.clock),
       castleHp: finished ? this.result.castleHp : sampleHp(tl.castleHpStart, tl.castleHpChanges, this.clock),
       enemyHp: finished ? this.result.enemyHp : sampleHp(tl.enemyHpStart, tl.enemyHpChanges, this.clock),

@@ -1,5 +1,5 @@
 /**
- * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろし・石像の消える数・首ごとの噛む先（`bites`）から、並べる札の列（中身の並び・札の下の文字）を組み立てる。
+ * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろし・石像の消える数・次のターンの行動回数から引かれる数・首ごとの噛む先（`bites`）から、並べる札の列（中身の並び・札の下の文字）を組み立てる。
  * 描かず文字の幅も測らない。状態は変えず、ルール層・anim は import しない。
  */
 /**
@@ -9,7 +9,7 @@
  * - `bites` の噛む先の絵を足すときは、`js/view/suitStyle.js` の `BITE_TARGET_SPRITES` に1行。
  */
 
-import { intentRallyText, intentAmountText, intentBadgeLabel, intentOmenLabel, regenLabelText, regenCountText, vanishCountText, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
+import { intentRallyText, intentAmountText, intentBadgeLabel, intentOmenLabel, regenLabelText, regenCountText, vanishCountText, theftNoteText, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
 import { intentParts } from './intentParts.js';
 import { SIDES } from './spriteView.js';
 import { gaugeSprite, biteTargetSprite } from './suitStyle.js';
@@ -52,6 +52,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {import('./siegeView.js').SiegeDrawValues|null} siege 攻城兵器の値
  * @property {Readonly<Record<string, number>>|null} vanish 石像がある間の、ゲージごとの残りの消える数（なければ null）
  * @property {ReadonlyArray<{ head: number, target: string, amount: number }>|null} bites 首ごとの噛む先と量（`game.biteTargets()` の値。なければ null）
+ * @property {number} theft 攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（`game.theftForecast()` の値。0 なら出さない）
  */
 
 /**
@@ -160,6 +161,11 @@ const PART_BUILDERS = Object.freeze({
     if (groups.length === 0) return null;
     return { group: groups[0], moreGroups: groups.slice(1), note: null, join: false };
   },
+  /** 次のターンの行動回数から引かれる数。「（AP −N）」を文字の見た目 label の群れで出す（渡された数を文字にするだけ。0 なら出ない）。札の下の文字は持たない。 */
+  theft: ({ theft }) => {
+    if (theft < 1) return null;
+    return { group: [text(theftNoteText(theft), 'label')], note: null, join: false };
+  },
   /** 攻城兵器。兵器の絵（敵の見え方の兵器の絵。なければ「？」）と威力。札の下の右端に「発動まで」の文字。 */
   siege: ({ look, siege }) => {
     // 兵器が落ちて現れるまで、札も「発動まで」の文字も出さない。
@@ -176,7 +182,7 @@ const PART_BUILDERS = Object.freeze({
 /**
  * 予告と敵の札の定義から、左から並べる札の列を組み立てる。引数は書き換えず、毎回新しい配列を返す。描かず、文字の幅も測らない。
  * 定義（EnemyLook.intent.cards）の読み方:
- * - 部分を出すかどうかは intentParts の判定（attack・bites・defense・regen・rally・minions・mark・strikeOrder・omen・vanish）と兵器の値があって体が見えるか（siege。isSiegeBodyShown）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
+ * - 部分を出すかどうかは intentParts の判定（attack・bites・defense・regen・rally・minions・mark・strikeOrder・omen・vanish）と、兵器の値があって体が見えるか（siege。isSiegeBodyShown）と、引かれる数が 1 以上か（theft）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
  * - 同じ札で、前に出た部分に続く minions は「+」（intentMinionJoinText）でつなぐ（前の部分の群れに「+」・子の絵・子の数を続ける。子を持つ敵の札の並び）。
  *   札の先頭に出る minions は子の絵・子の数だけ。ほかの部分は新しい群れ（側）になる。
  * - 数え下ろし（countdown が null でない）は、先頭の札の下の中央（先頭の札の notes の最後）。
@@ -191,16 +197,17 @@ const PART_BUILDERS = Object.freeze({
  * @param {import('./siegeView.js').SiegeDrawValues|null} siege 攻城兵器の値（なければ null。体が見えないうちは札を出さない）
  * @param {Readonly<Record<string, number>>|null} [vanish=null] 石像がある間の、ゲージごとの残りの消える数（なければ null）
  * @param {ReadonlyArray<{ head: number, target: string, amount: number }>|null} [bites=null] 首ごとの噛む先と量（`game.biteTargets()` の値。なければ null）
+ * @param {number} [theft=0] 攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（`game.theftForecast()` の値。0 なら出さない）
  * @returns {IntentCard[]} 左から並べる札
  */
-export function intentCardsOf(typeId, action, countdown, siege, vanish = null, bites = null) {
+export function intentCardsOf(typeId, action, countdown, siege, vanish = null, bites = null, theft = 0) {
   if (!Object.prototype.hasOwnProperty.call(ENEMY_LOOKS, typeId)) {
     throw new Error(`intentCards: 見え方のない敵の種類 ${typeId}`);
   }
   const look = ENEMY_LOOKS[typeId];
   const iconKey = typeof action.variant === 'string' ? action.variant : action.kind;
   const actionLook = Object.prototype.hasOwnProperty.call(INTENT_LOOKS.actions, iconKey) ? INTENT_LOOKS.actions[iconKey] : null;
-  const source = { action, parts: intentParts(action), look, actionLook, siege, vanish, bites };
+  const source = { action, parts: intentParts(action), look, actionLook, siege, vanish, bites, theft };
   /** @type {IntentCard[]} */
   const cards = [];
   for (const names of look.intent.cards) {

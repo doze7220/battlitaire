@@ -78,7 +78,7 @@ function drawDefeat(ctx, battleLayout, defeat, tally) {
 /**
  * 演出中の最上段を描く。引数は読むだけで書き換えない。
  * 戦闘の段へは、敵の HP に演出の HP の表示値（`look.enemyHp`）と最大 HP を、予告に出す `look.intent`（魅了（小）がなければ `result.enemyAction` そのもの。吸い込む弾が着いた後は足した後の量）は、戦闘の段の敵に持たせたまま渡し、予告は人数の表示の直後（揺れ・段の暗さの外）に描く。ヒットマークは戦闘の段の中の兵の上に描く。
- * 人数の表示の石像の人数（`look.stoneCounts`）、首の姿勢（`look.heads`）、魅了の待つ弾・散る弾（`look.charm`。なければ null）は、演出の見た目の値をそのまま渡す（数え直さない）。予告の石像の消える数「−N」（`look.vanish`）と噛む先（`look.bites`）も予告へそのまま渡す。
+ * 人数の表示の石像の人数（`look.stoneCounts`）、首の姿勢（`look.heads`）、魅了の待つ弾・散る弾（`look.charm`。なければ null）は、演出の見た目の値をそのまま渡す（数え直さない）。予告の石像の消える数「−N」（`look.vanish`）と噛む先（`look.bites`）、次のターンの行動回数から引かれる数（`look.theftForecast`）も予告へそのまま渡す。
  * 軍勢の数の数字は、演出の見た目の値（`look.legion`。軍勢を持たない敵は null で描かない）をシールドの数の数字と同じ所で描く。
  * 城の守りの印は、演出の見た目の値（`look.castleGuard`。演出が終わるまで攻防の前の守り）をそのまま戦闘の段へ渡す。
  * 城の結界の印は、演出の見た目の値（`look.castleBarrier`。結界が受け止めるたびに量が減る）をそのまま戦闘の段へ渡す。
@@ -134,7 +134,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
   ctx.restore();
   drawStageOverlay(ctx, area, look.stage);
   drawTroopCounter(ctx, battleLayout.troopCounter, look.troopCounts, look.troopExtras, look.stoneCounts);
-  drawEnemyIntent(ctx, battleLayout.intentPanel, { typeId: game.enemy.typeId, hp: look.enemyHp, intent: look.intent }, game.attackCountdown(), null, siege, look.vanish, look.bites);
+  drawEnemyIntent(ctx, battleLayout.intentPanel, { typeId: game.enemy.typeId, hp: look.enemyHp, intent: look.intent }, game.attackCountdown(), null, siege, look.vanish, look.bites, look.theftForecast);
   const conv = game.config.muscleConversion;
   drawTopGauges(ctx, battleLayout.topGauges, {
     turn: game.battleTurn,

@@ -304,18 +304,21 @@ export function defeatHintText() {
  * 首ごとの量があるとき（parts.bites）は、攻撃の側を「名前 量・量・量」（首ごとの量を「・」でつなぐ。噛む先は出さない。「噛みつき 6」「一斉攻撃 6・5・7」）にする。
  * 全回復の準備のとき（parts.regen）は、防御の側を「全回復の準備 防御 4（全回復まで あと2）」にする。
  * 石像の消える数があるとき（vanish に 1 以上の種類がある）は、最後に ` ／ 石像: 剣 −5・盾 −3` を続ける（0 の種類は出さない。名前は STRIKE_GAUGE_LABELS、vanish の並びの順）。
+ * 攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（theft）が 1 以上のときは、攻撃の側の文字の最後に「（AP −2）」を続ける（「攻撃 12（AP −2）」。渡された数を文字にするだけで、数えない）。
  * @param {import('../rules/combatants.js').EnemyIntent} action 敵の予告
  * @param {string|null} [typeId=null] 敵の種類の識別子（子の名前を MINION_LABELS で引く。null・表にない種類は「？」）
  * @param {{ power: number, turnsLeft: number }|null} [siege=null] 攻城兵器の値（なければ null で何も足さない）
  * @param {Readonly<Record<string, number>>|null} [vanish=null] 石像がある間の、ゲージごとの残りの消える数（なければ null、または全部 0 で何も足さない）
+ * @param {number} [theft=0] 引かれる数（`game.theftForecast()` の値。0 なら何も足さない）
  * @returns {string} （列の印があれば頭に「印の名前 ＋ 」）攻撃の側（表示名と量。variant が表にあればその表示名。「爪 10」「吸い込む」「ブレス 25」「振りかぶり」。種類が未知なら「？」）に子の側（「+子スライム 8」）を空白で続けたもの（予告の rally があれば、その後ろに「攻めてくる軍勢 N」）と、溜めの側（「防御を取る +5」）と、防御の側（「防御 量」）を ` ／ ` でつないだ文字（兵器・石像の消える数があれば最後に続く）
  */
-export function enemyActionText(action, typeId = null, siege = null, vanish = null) {
+export function enemyActionText(action, typeId = null, siege = null, vanish = null, theft = 0) {
   const parts = intentParts(action);
   const texts = [];
   const minionText = parts.minions ? `+${minionLabelOf(typeId)} ${intentMinionText(action)}` : null;
   const rallyText = parts.rally ? ` ${rallyLabelText()} ${intentRallyText(action)}` : '';
-  const attackText = `${attackSideText(action)}${parts.strikeOrder ? strikeOrderText(action.strikeOrder) : ''}${parts.evade ? EVADE_TEXT : ''}${variantNoteOf(action)}${rallyText}`;
+  const theftText = theft >= 1 ? theftNoteText(theft) : '';
+  const attackText = `${attackSideText(action)}${parts.strikeOrder ? strikeOrderText(action.strikeOrder) : ''}${parts.evade ? EVADE_TEXT : ''}${variantNoteOf(action)}${rallyText}${theftText}`;
   if (parts.attack || parts.bites) texts.push(minionText === null ? attackText : `${attackText} ${minionText}`);
   else if (minionText !== null) texts.push(minionText);
   if (parts.gain) texts.push(`${stockGainNameOf(action)} ${intentStockGainText(action)}`);
@@ -575,6 +578,24 @@ export function intentOmenLabel(action) {
  */
 export function vanishCountText(count) {
   return `${VANISH_SIGN}${count}`;
+}
+
+/**
+ * 次のターンの行動回数から引かれる数を「AP −N」の文字にする（予告の札・始まりの TURN の右が共用する）。渡された数を文字にするだけで、数えない。
+ * @param {number} count 引かれる数
+ * @returns {string} 「AP −数」（符号は U+2212）
+ */
+export function stolenActionsText(count) {
+  return `AP ${VANISH_SIGN}${count}`;
+}
+
+/**
+ * 予告の攻撃の文字・札に添える「（AP −N）」の文字にする。渡された数を文字にするだけで、数えない。
+ * @param {number} count 攻撃が全部城に通ったときに引かれる数
+ * @returns {string} 「（AP −数）」
+ */
+export function theftNoteText(count) {
+  return `（${stolenActionsText(count)}）`;
 }
 
 /**

@@ -31,6 +31,7 @@ import { siegeStepsOf } from './siegeShow.js';
  * @property {import('../rules/enemyHeads.js').HeadsView|null} [heads] 攻防の前の首の値（`game.enemyHeads()`。首を持たない敵は null。省かれた古い写しは null）
  * @property {Object<string, {count: number, suit: (string|null)}>|null} [charmIdle] 攻防の前に敵の後ろで待っていた魅了の弾（`game.charmedTroops()?.idle` の写し。待つ側のゲージごとの人数 `count` とスート `suit`。魅了のターンでなければ null。省かれた古い写しは null）
  * @property {Array<{head: number, aim: string, target: string, amount: number}>|null} [bites] 攻防の前の首ごとの噛む先（`game.biteTargets()`。攻防が使うのと同じ値。首を持たない敵・予告なしは null。省かれた古い写しは null）
+ * @property {number} [theftForecast] 攻防の前の、攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（`game.theftForecast()`。予告の札の「（AP −N）」に使う。省かれた古い写しは 0）
  * @property {{heroId: string, repairPercent: number}|null} [castleGuard] 攻防の前の城の守り（`game.castleGuard()` の写し。守りがなければ null。省かれた古い写しは null）
  * @property {{heroId: string, power: number}|null} [archer] 攻防の前の城の弓兵（`game.castleArcher()` の写し。弓兵がいなければ null。省かれた古い写しは null）
  * @property {import('../rules/heroes.js').HeroBarrier|null} [barrier] 攻防の前の城の結界（`game.castleBarrier()` の写し。攻防の入力 `barrier` と同じ値。結界がなければ null。省かれた古い写しは null）
@@ -133,6 +134,7 @@ export function snapshotBattle(game) {
     stone: game.stoneTroops(),
     heads: game.enemyHeads(),
     bites: game.biteTargets(),
+    theftForecast: game.theftForecast(),
     charmIdle: game.charmedTroops()?.idle ?? null,
     archer: game.castleArcher(),
     barrier: game.castleBarrier(),
