@@ -14,14 +14,14 @@ const DETAIL_W = 592;
 const DETAIL_H = 412;
 /** 選ぶボタンの x。試遊で決め直す値。 @type {number} */
 const PICK_X = 140;
-/** 選ぶボタンの y。試遊で決め直す値。 @type {number} */
-const PICK_Y = 440;
 /** 選ぶボタンの幅。試遊で決め直す値。 @type {number} */
 const PICK_W = 360;
 /** 選ぶボタンの高さ。試遊で決め直す値。 @type {number} */
 const PICK_H = 88;
 /** アイコンの枠の上端 y（窓の内側から）。試遊で決め直す値。 @type {number} */
-const ICON_FRAME_Y = 544;
+const ICON_FRAME_Y = 440;
+/** アイコンの枠の下端と選ぶボタンの上端の間。試遊で決め直す値。 @type {number} */
+const FRAME_PICK_GAP = 16;
 /** 枠から領域までの左・上・下の余白。試遊で決め直す値。 @type {number} */
 const ICON_FRAME_MARGIN = 16;
 /** 枠から領域までの右の余白。試遊で決め直す値。 @type {number} */
@@ -92,19 +92,22 @@ function pictureRect(width, height, pad) {
   return Object.freeze({ x: pad, y: pad, width: width - pad * 2, height: height - pad * 2 });
 }
 
-/** アイコンの枠の矩形（窓の内側の原点から。下端はクレジットの領域の下端）。領域はこの内側に置く。 */
+/** 選ぶボタンの y（窓の内側から）。ボタンの下端をクレジットの領域の下端にそろえて求める。 */
+const PICK_Y = MENU_LAYOUT.creditArea.y + MENU_LAYOUT.creditArea.height - PICK_H;
+
+/** アイコンの枠の矩形（窓の内側の原点から。下端は選ぶボタンの上端から `FRAME_PICK_GAP` 上）。領域はこの内側に置く。 */
 const ICON_FRAME = Object.freeze({
   x: MENU_LAYOUT.tabs.x,
   y: ICON_FRAME_Y,
   width: MENU_LAYOUT.tabs.width,
-  height: MENU_LAYOUT.creditArea.y + MENU_LAYOUT.creditArea.height - ICON_FRAME_Y,
+  height: PICK_Y - FRAME_PICK_GAP - ICON_FRAME_Y,
 });
 
 /**
  * 英雄の一覧の窓の配置の定数（凍結）。試遊で決め直す値。
  * `window` は窓の大きさ（メニューの窓と同じ）。
- * `detail` は見ている英雄の説明の矩形、`pickButton` は選ぶボタンの矩形（どちらも窓の内側の原点から）、
- * `iconFrame` はアイコンの一覧の見た目の枠（窓の内側の原点から。下端はクレジットの領域の下端）、
+ * `detail` は見ている英雄の説明の矩形、`pickButton` は選ぶボタンの矩形（どちらも窓の内側の原点から。ボタンの下端はクレジットの領域の下端）、
+ * `iconFrame` はアイコンの一覧の見た目の枠（窓の内側の原点から。下端は選ぶボタンの上端から間を引いた所）、
  * `iconArea` はスクロールする領域（枠の内側。左・上・下の余白は `ICON_FRAME_MARGIN`、右の余白は `ICON_FRAME_MARGIN_RIGHT`）、
  * `scrollLane` はスクロールバーの帯の幅（領域の右端の内側。エンジンの位置の表示の帯と同じで固定）。
  * `detailParts` は説明の中の位置（原点は説明の左上。`frame` は絵の枠、`picture` は枠の左上からの絵の矩形、
