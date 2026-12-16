@@ -33,6 +33,7 @@ import {
   openUpgradeChoice,
   openActBuff,
   putJokerOnDeck,
+  setHeroRest,
 } from '../rules/debugControls.js';
 import {
   ruleGroups,
@@ -483,5 +484,21 @@ export class BoardDebug {
    */
   putJokerOnDeck(d) {
     putJokerOnDeck(this.game, d);
+  }
+
+  /**
+   * 英雄の休みを効かせているか（`game.heroRestOn`。読むだけ）。
+   * @returns {boolean} 効かせていれば true
+   */
+  heroRest() {
+    return this.game.heroRestOn;
+  }
+
+  /**
+   * 英雄の休みの有無を替える（条件はルール層が決める。見た目は描くときにルール層を読んで合うので anim は呼ばない）。
+   * @param {boolean} on 休みを効かせるなら true
+   */
+  setHeroRest(on) {
+    setHeroRest(this.game, on);
   }
 }

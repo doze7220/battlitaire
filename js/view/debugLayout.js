@@ -90,6 +90,7 @@ const ENEMY_COLS = 2;
  * 最後の段が `ENEMY_COLS` に満たないときは、その数ぶんの幅にする。
  * `enemy` の `enemyHp` は `battleTurn` の下。`own` の `castleHp` は修理の兵のスライダーの下、`jokerLabel` は城の HP のボタンの下。
  * `upgrades.upgradeAddButtons` は強化の種類ごとの「取る」（1段に `UPGRADE_COLS` 個ずつ。今は1つずつで幅は全幅）。
+ * `heroes.heroRest`（英雄の休みの有無のボタン）は「全部解放」（`heroUnlockAll`）の右の空き（同じ段の右半分）。
  * `heroes.heroRows` は英雄ごとに `label`＝全幅の状態の行、その下に `toggle`・`levelDown`・`levelUp`＝3等分の幅のボタン。
  * @typedef {Readonly<{
  *   area: Readonly<{ x: number, y: number, width: number, height: number }>,
@@ -120,7 +121,7 @@ const ENEMY_COLS = 2;
  *     upgradeAddButtons: ReadonlyArray<object>
  *   }>,
  *   heroes: Readonly<{
- *     heroLabel: object, heroUnlockAll: object,
+ *     heroLabel: object, heroUnlockAll: object, heroRest: object,
  *     heroRows: ReadonlyArray<Readonly<{ label: object, toggle: object, levelDown: object, levelUp: object }>>
  *   }>,
  *   display: Readonly<{ fpsCheckbox: object, fpsValue: object, bakeCheckbox: object }>
@@ -306,6 +307,7 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroCount
   const heroes = Object.freeze({
     heroLabel: rect(0, LABEL_H),
     heroUnlockAll: rect(heroUnlockAllY, BUTTON_H, 0, HALF_W),
+    heroRest: rect(heroUnlockAllY, BUTTON_H, HALF_W + BUTTON_GAP, HALF_W),
     heroRows: Object.freeze(heroRows),
   });
 

@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・軍勢を足す（上限で止まる）／0 にする（軍勢を持つ敵）・持ち越した溜めの操作・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す・ジョーカーを山札の一番上へ）と問い合わせ。
+ * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・軍勢を足す（上限で止まる）／0 にする（軍勢を持つ敵）・持ち越した溜めの操作・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す・ジョーカーを山札の一番上へ・英雄の休みの有無）と問い合わせ。
  * 段取り中だけ効き、行動の回数は使わない（ルール層）。
  */
 
@@ -69,6 +69,21 @@ export function putJokerOnDeck(game, d) {
   const next = moveJokerToDeckTop(game.decks, game.discard, game.jokerState, d);
   if (next === null) return false;
   game.jokerState = next;
+  return true;
+}
+
+/**
+ * 英雄の休みの有無を替える（`game.heroRestOn`。偽にすると `heroRows` が休みを 0 として答え、選べて・「〜は休み」も出ない）。
+ * 段取り中で、今の値と違うときだけ。数えていた休み（`heroRoster.rests`）・出た回数は触らない（「あり」に戻すとその時点の休みが効く）。行動の回数は使わない。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @param {boolean} on 休みを効かせるなら true
+ * @returns {boolean} 替えたら true（条件外・今と同じなら false）
+ */
+export function setHeroRest(game, on) {
+  if (!isPlanning(game)) return false;
+  if (typeof on !== 'boolean') return false;
+  if (game.heroRestOn === on) return false;
+  game.heroRestOn = on;
   return true;
 }
 

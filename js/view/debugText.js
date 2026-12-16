@@ -1,6 +1,6 @@
 /**
  * 責務: DEBUG タブの文字を凍結した定数で持ち、カテゴリの名前・ステージの表示・ACT とステージを移るボタン・始まりの場面を出すボタン・次の行動の選択肢・HP・FPS・
- * 強化のボタン・ジョーカーのボタン・英雄の段の行・子・亡者のボタン・溜めのボタン・兵器のボタン・軍勢のボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
+ * 強化のボタン・ジョーカーのボタン・英雄の段の行・英雄の休みのボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・軍勢のボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
  */
 
 /**
@@ -50,7 +50,7 @@ export const DEBUG_TEXT = Object.freeze({
   actBuffOffer: 'ACT バフを出す',
   upgradeClear: '強化をすべて外す',
   joker: 'ジョーカー（山札・捨て札にあるとき、選んだ山札の一番上へ）',
-  heroes: '英雄の記録（次のプレイから効く・保存しない）',
+  heroes: '英雄の記録（次のステージから効く・保存しない）',
   heroUnlockAll: '全部解放',
   heroLock: '未解放にする',
   heroUnlock: '解放する',
@@ -117,6 +117,15 @@ export function lineupRowText(row) {
  */
 export function debugHeroRowText(name, unlocked, levelText) {
   return `${name}　${unlocked ? '解放' : '未解放'}・${levelText}`;
+}
+
+/**
+ * 英雄の休みの有無のボタンの文字にする。
+ * @param {boolean} on 休みを効かせているか
+ * @returns {string} 「英雄の休み: あり」「英雄の休み: なし」
+ */
+export function debugHeroRestText(on) {
+  return `英雄の休み: ${on ? 'あり' : 'なし'}`;
 }
 
 /**

@@ -8,7 +8,7 @@ import { addRuleCategory } from './debugRuleSliders.js';
 import { recordedHeroRows, recordedHeroRaises, setRecordedHeroUnlocked, setRecordedHeroLevel, unlockAllRecordedHeroes } from './heroStore.js';
 import { createDebugLayout, DEBUG_FPS_POSITION } from '../view/debugLayout.js';
 import { heroLevelText } from '../view/heroText.js';
-import { DEBUG_TEXT, debugCategoryText, debugHeroRowText, jokerDeckText, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText, legionAddText } from '../view/debugText.js';
+import { DEBUG_TEXT, debugCategoryText, debugHeroRowText, debugHeroRestText, jokerDeckText, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText, legionAddText } from '../view/debugText.js';
 import { upgradeTextOf } from '../view/upgradeText.js';
 import { troopBakesEnabled, setTroopBakesEnabled } from '../view/troopBakes.js';
 
@@ -371,19 +371,26 @@ function addUpgradeItems(area, debug, layout, close) {
 }
 
 /**
- * 「英雄」カテゴリの部品（見出し・「全部解放」・英雄ごとの状態の行と「解放する／未解放にする」「Lv −」「Lv ＋」）を足す。
- * 変えるのは英雄の記録（heroStore.js）だけ（次のプレイから効く。その回の英雄 `game.hero` は変えない。デバッグなので保存しない）。初めの英雄は未解放にできない（押せない）。
+ * 「英雄」カテゴリの部品（見出し・「全部解放」・「英雄の休み: あり／なし」・英雄ごとの状態の行と「解放する／未解放にする」「Lv −」「Lv ＋」）を足す。
+ * 英雄の記録（heroStore.js）を変える操作は次のステージから効く（プレイ中の英雄 `game.hero` は変えない。デバッグなので保存しない）。初めの英雄は未解放にできない（押せない）。
+ * 「英雄の休み」のボタンは盤面のデバッグの口（`debug.setHeroRest`）を呼び、その文字は `debug.heroRest()` を描くたびに読む。
  * @param {object} area このカテゴリのスクロールする領域のオブジェクト
+ * @param {object} debug 盤面のデバッグの口（BoardDebug）
  * @param {import('../view/debugLayout.js').DebugLayout['heroes']} layout 英雄の配置
  * @param {string[]} heroIds 英雄の識別子の並び（`layout.heroRows` と同じ順）
  * @returns {void}
  */
-function addHeroItems(area, layout, heroIds) {
+function addHeroItems(area, debug, layout, heroIds) {
   area.addValue({ ...layout.heroLabel, label: DEBUG_TEXT.heroes, read: () => '' });
   area.addButton({
     ...layout.heroUnlockAll,
     label: DEBUG_TEXT.heroUnlockAll,
     onPress: () => unlockAllRecordedHeroes(),
+  });
+  area.addButton({
+    ...layout.heroRest,
+    label: () => debugHeroRestText(debug.heroRest()),
+    onPress: () => debug.setHeroRest(!debug.heroRest()),
   });
   heroIds.forEach((id, i) => {
     const rowOf = () => recordedHeroRows().find((r) => r.id === id);
@@ -472,7 +479,7 @@ function buildDebugTab(debug, tab, close) {
   addEnemyItems(categoryArea('enemy'), debug, layout.enemy);
   addOwnItems(categoryArea('own'), debug, layout.own);
   addUpgradeItems(categoryArea('upgrades'), debug, layout.upgrades, close);
-  addHeroItems(categoryArea('heroes'), layout.heroes, heroIds);
+  addHeroItems(categoryArea('heroes'), debug, layout.heroes, heroIds);
   addRuleCategory(tab, debug, layout.area, () => isDebugCategory('rules'));
   addDisplayItems(categoryArea('display'), layout.display);
 }
