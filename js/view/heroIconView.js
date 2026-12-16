@@ -1,11 +1,11 @@
 /**
- * 責務: 英雄のアイコン1つ（地と絵・暗くする幕・見ている枠・選ばれている枠・★・短いレベル・選択中）を描く。
+ * 責務: 英雄のアイコン1つ（地と絵・暗くする幕・見ている枠・選ばれている枠・★・短いレベル・選択中・休みの「あと N」）を描く。
  * 状態は変えず、渡された行・矩形・焼き付けと、配置（heroListLayout.js）・文字（heroText.js）だけから描く。名前と説明の文は描かない。
  */
 import { roundRectPath } from './cardView.js';
 import { drawHeroFigure } from './heroFigure.js';
 import { HERO_LIST_LAYOUT } from './heroListLayout.js';
-import { HERO_LIST_TEXT, heroShortLevelText, heroStarText } from './heroText.js';
+import { HERO_LIST_TEXT, heroShortLevelText, heroShortRestText, heroStarText } from './heroText.js';
 
 /** 暗くする幕の色。試遊で決め直す値。 @type {string} */
 const DIM_FILL = 'rgba(0, 0, 0, 0.55)';
@@ -32,11 +32,16 @@ const SELECTED_FONT = 'bold 18px sans-serif';
 /** 「選択中」の色。試遊で決め直す値。 @type {string} */
 const SELECTED_TEXT_COLOR = '#ffd84a';
 
+/** 休みの「あと N」のフォント。試遊で決め直す値。 @type {string} */
+const REST_FONT = 'bold 26px sans-serif';
+/** 休みの「あと N」の色。試遊で決め直す値。 @type {string} */
+const REST_COLOR = '#ffffff';
+
 /**
  * アイコン1つの描く内容。
  * `silhouette` は未解放のときに描く焼き付け（`iconParts.picture` の大きさで作ったもの。解放済みや未作成なら null）。
  * @typedef {Object} HeroIconInfo
- * @property {{ id: string, unlocked: boolean, star: number, level: number, selected: boolean }} row 一覧の行（HeroRecordRow の形）
+ * @property {{ id: string, unlocked: boolean, star: number, level: number, selected: boolean, rest?: number }} row 一覧の行（HeroRecordRow の形。休みのある場所から開くときは `rest` も持つ）
  * @property {boolean} viewed 説明に見ている英雄か
  * @property {boolean} dimmed 暗くする条件に当たるか（開く側が決める）
  * @property {{ draw: function(CanvasRenderingContext2D): void }|null} silhouette 未解放のときに描く焼き付け
@@ -79,11 +84,12 @@ function strokeInner(ctx, box, offset, color, radius) {
 }
 
 /**
- * 英雄のアイコン1つを描く（地と絵 → 暗くする幕 → 枠 → ★ → レベル → 選択中）。
+ * 英雄のアイコン1つを描く（地と絵 → 暗くする幕 → 枠 → ★ → レベル → 休み → 選択中）。
  * `rect` は MenuPicture が渡す `{ x, y, w, h }`。状態は変えず、英雄の識別子で分岐しない。
  * 見ている枠（白）は外側、選ばれている枠（金）はいつも `FRAME_WIDTH` だけ一段内側に描き、どちらも `rect` の内側に収める。
  * 絵の矩形は `iconParts.picture` を読み（焼き付ける側と同じ。ここで `pad` を引き直さない）、文字の位置も `iconParts` を読む。
  * 「選択中」は右下のレベルの一段上（左寄せ）に置き、重ならない。
+ * 解放済みで `row.rest` が 1 以上なら、暗くする幕の上の中央に「あと N」を縁取りの太字で描く（`rest` を持たない行・未解放では描かない）。
  * 選ばれているかは `icon.row.selected` だけで決める。未解放（`row.unlocked` が偽）ならレベルを描かない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{ x: number, y: number, w: number, h: number }} rect アイコンの画面の矩形
@@ -117,6 +123,11 @@ export function drawHeroIcon(ctx, rect, icon) {
     ctx.textAlign = 'right';
     ctx.font = LEVEL_FONT;
     outlinedText(ctx, heroShortLevelText(icon.row.level), box.x + P.levelX, box.y + P.levelY, LEVEL_COLOR);
+  }
+  if (icon.row.unlocked && (icon.row.rest ?? 0) > 0) {
+    ctx.textAlign = 'center';
+    ctx.font = REST_FONT;
+    outlinedText(ctx, heroShortRestText(/** @type {number} */ (icon.row.rest)), box.x + P.restX, box.y + P.restY, REST_COLOR);
   }
   if (icon.row.selected) {
     ctx.textAlign = 'left';

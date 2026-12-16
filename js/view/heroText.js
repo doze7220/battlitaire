@@ -1,6 +1,6 @@
 /**
  * 責務: 英雄の一覧の窓の文字（窓のタイトル・選択中・未解放の名前と文）と、英雄ごとの短い説明の行（英雄の識別子がキー）を凍結した定数で持ち、
- * 星・レベル（短い形・名前を前に付けた形も）の文字を作る。英雄の名前は `RULES.heroes` の `name` を使い、ここに書かない。何も import しない。
+ * 星・レベル（短い形・名前を前に付けた形も）・休みの文字を作る。英雄の名前は `RULES.heroes` の `name` を使い、ここに書かない。何も import しない。
  */
 
 /**
@@ -70,6 +70,34 @@ export function heroStarText(star) {
  */
 export function heroShortLevelText(level) {
   return `Lv${level}`;
+}
+
+/**
+ * アイコンに出す短い休みの文字（例 `あと 2`）を作る。
+ * @param {number} n 休みの残りのステージ数（1 以上）
+ * @returns {string} 短い休みの文字
+ */
+export function heroShortRestText(n) {
+  return `あと ${n}`;
+}
+
+/**
+ * 説明に出す休みの文字（例 `休み（あと 2 ステージ）`）を作る。
+ * @param {number} n 休みの残りのステージ数（1 以上）
+ * @returns {string} 休みの文字
+ */
+export function heroRestText(n) {
+  return `休み（あと ${n} ステージ）`;
+}
+
+/**
+ * 休みに入って替わった英雄の文字（例 `エルフは休み（あと 1 ステージ）`）を作る。名前は呼ぶ側が渡す。
+ * @param {string} name 英雄の名前
+ * @param {number} n 休みの残りのステージ数（1 以上）
+ * @returns {string} 休みで替わった英雄の文字
+ */
+export function heroBenchedText(name, n) {
+  return `${name}は${heroRestText(n)}`;
 }
 
 /**

@@ -79,6 +79,12 @@ const DETAIL_NAME_Y = 40;
 const DETAIL_STAR_Y = 100;
 /** 説明のレベルの中心 y（説明の左上から）。試遊で決め直す値。 @type {number} */
 const DETAIL_LEVEL_Y = 152;
+/** 説明の休みの文字の中心 y（説明の左上から。レベルと説明の文の間）。試遊で決め直す値。 @type {number} */
+const DETAIL_REST_Y = 196;
+/** アイコンの「あと N」の中心 x（アイコンの左上から。中央）。試遊で決め直す値。 @type {number} */
+const ICON_REST_X = 50;
+/** アイコンの「あと N」の中心 y（アイコンの左上から。中央）。試遊で決め直す値。 @type {number} */
+const ICON_REST_Y = 50;
 
 /**
  * 枠の左上から、余白 `pad` を両側（左右・上下）とも引いた絵の矩形を求める。
@@ -111,9 +117,9 @@ const ICON_FRAME = Object.freeze({
  * `iconArea` はスクロールする領域（枠の内側。左・上・下の余白は `ICON_FRAME_MARGIN`、右の余白は `ICON_FRAME_MARGIN_RIGHT`）、
  * `scrollLane` はスクロールバーの帯の幅（領域の右端の内側。エンジンの位置の表示の帯と同じで固定）。
  * `detailParts` は説明の中の位置（原点は説明の左上。`frame` は絵の枠、`picture` は枠の左上からの絵の矩形、
- * `nameY`・`starY`・`levelY` は文字の中心 y、`textX`・`textWidth` は文字の左端 x と幅、`guide*` は説明の文）。
+ * `nameY`・`starY`・`levelY`・`restY` は文字の中心 y（`restY` は休みの文字。レベルと説明の文の間）、`textX`・`textWidth` は文字の左端 x と幅、`guide*` は説明の文）。
  * `iconParts` はアイコンの中の位置（原点はアイコンの左上。`picture` は焼き付ける側も描く側もこれを読み、ほかで `pad` を引き直さない。
- * `starX`・`starY` は★の左端 x と中心 y、`levelX`・`levelY` はレベルの右端 x と中心 y、`selectedX`・`selectedY` は「選択中」の左端 x と中心 y）。
+ * `starX`・`starY` は★の左端 x と中心 y、`levelX`・`levelY` はレベルの右端 x と中心 y、`selectedX`・`selectedY` は「選択中」の左端 x と中心 y、`restX`・`restY` は休みの「あと N」の中心 x・y（アイコンの中央））。
  * @type {Readonly<{
  *   window: Readonly<{ width: number, height: number }>,
  *   detail: import('./menuLayout.js').MenuRect,
@@ -124,11 +130,12 @@ const ICON_FRAME = Object.freeze({
  *   detailParts: Readonly<{
  *     frame: import('./menuLayout.js').MenuRect, pad: number, picture: import('./menuLayout.js').MenuRect, radius: number,
  *     textX: number, textWidth: number, nameY: number, starY: number, levelY: number,
- *     guideY: number, guideLineH: number, guideWidth: number, guideHang: number
+ *     guideY: number, guideLineH: number, guideWidth: number, guideHang: number, restY: number
  *   }>,
  *   iconParts: Readonly<{
  *     pad: number, picture: import('./menuLayout.js').MenuRect, radius: number,
- *     starX: number, starY: number, levelX: number, levelY: number, selectedX: number, selectedY: number
+ *     starX: number, starY: number, levelX: number, levelY: number, selectedX: number, selectedY: number,
+ *     restX: number, restY: number
  *   }>
  * }>}
  */
@@ -158,6 +165,7 @@ export const HERO_LIST_LAYOUT = Object.freeze({
     guideLineH: DETAIL_GUIDE_LINE_H,
     guideWidth: DETAIL_GUIDE_W,
     guideHang: DETAIL_GUIDE_HANG,
+    restY: DETAIL_REST_Y,
   }),
   iconParts: Object.freeze({
     pad: ICON_PAD,
@@ -169,6 +177,8 @@ export const HERO_LIST_LAYOUT = Object.freeze({
     levelY: ICON_LEVEL_Y,
     selectedX: ICON_SELECTED_X,
     selectedY: ICON_SELECTED_Y,
+    restX: ICON_REST_X,
+    restY: ICON_REST_Y,
   }),
 });
 

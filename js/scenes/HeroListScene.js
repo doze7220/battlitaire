@@ -14,7 +14,7 @@ import { openHeroSilhouette } from '../view/heroFigure.js';
 /**
  * @typedef {Object} HeroListOptions HeroListScene に渡すオプション（使う場所ごとに違うものは開く側が渡す）
  * @property {string} layer 窓を描くレイヤー名
- * @property {function(): import('../rules/heroRecord.js').HeroRecordRow[]} rows 今選ばれている英雄と一覧の行を読む口（描くたびに呼ばれ、状態を変えない）
+ * @property {function(): import('../rules/heroRecord.js').HeroRecordRow[]} rows 今選ばれている英雄と一覧の行（`HeroRecordRow`。休みのある場所から開くときは行が `rest` も持ち、画面は `rest` が 1 以上の解放済みの英雄に休みを出す）を読む口（描くたびに呼ばれ、状態を変えない）
  * @property {string} buttonLabel 選ぶボタンの文字（空でない文字。選ばれている英雄を見ているときは「選択中」になる）
  * @property {function(string): void} onPick 選ぶボタンを押したときの動き（引数は見ている英雄の識別子。画面を閉じるかも開く側が決める）
  * @property {function(import('../rules/heroRecord.js').HeroRecordRow): boolean} dimmed 暗くして押せなくする条件（状態を変えない）
