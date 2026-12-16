@@ -28,11 +28,9 @@
 
 ## 2. 責務の持ち主
 *   マスターの表の読み込み（表の形の確かめ・`flag` の飛ばし・`id` で引く・ほかの表を指す `id`）: `js/rules/masterRows.js`。1行＝値1つの表の読み方は `valueRows.js`（敵は `buildEnemies.js`）。
-*   敵のマスターの値の名前と `RULES.enemies` の形の対応: `js/rules/buildEnemies.js`。
-*   敵の排出テーブルの組み立て（★の抽選の確率を戻す決まりを含む）: `js/rules/buildEnemyPools.js`。★の候補を引くのは `enemyTypes.js` の `enemyTypeIdsOfStar`。
-*   ACT の表・ステージの表の組み立て: `js/rules/buildStages.js`。通しの番号でステージの行を引くのは `stageSpecs.js` の `stageSpecOf`、敵を倒した後の3択の表の種類は `upgradeOffer.js` の `defeatOfferKind`。
-*   強化の値の名前と `RULES.upgrades` の形の対応: `js/rules/buildUpgrades.js`。3択の表・枠の重みの組み立て: `buildUpgradeOffers.js`。
-*   英雄の値の名前と `RULES.heroes` の形の対応: `js/rules/buildHeroes.js`。ボスから出る英雄: `buildBossHeroes.js`。ジョーカーの戻る確率: `buildJoker.js`。
+*   マスターの表から `RULES` の形への組み立て（値の名前と設定の置き場の対応）: 表の種類ごとに `js/rules/build*.js` の1つ。
+*   ★の抽選の確率を戻す決まり: `buildEnemyPools.js`。★の候補を引くのは `enemyTypes.js` の `enemyTypeIdsOfStar`。
+*   通しの番号でステージの行を引く: `stageSpecs.js` の `stageSpecOf`。敵を倒した後の3択の表の種類: `upgradeOffer.js` の `defeatOfferKind`。
 *   プレイ用の乱数: `Math.random` は `js/scenes/playRng.js` の `newPlayRng`。
 *   日付: `Engine.today`・`Date` は `js/scenes/dateSeed.js` の `todaySeed`。
 *   URL・デバッグの入口: URL は `js/main.js` の `isDebugQuery`。ほかは `Engine.debug`。
