@@ -65,6 +65,8 @@ const VALIDATORS = Object.freeze({
   siegeHp: (v) => Number.isInteger(v) && v >= 1,
   siegePower: (v) => Number.isInteger(v) && v >= 1,
   siegeTurns: (v) => Number.isInteger(v) && v >= 1,
+  theftDamagePer: (v) => Number.isInteger(v) && v >= 1,
+  theftMax: (v) => Number.isInteger(v) && v >= 0,
   defense: (v) => Number.isInteger(v) && v >= 0,
   amount: (v) => Number.isInteger(v) && v >= 0,
   burn: (v) => Number.isInteger(v) && v >= 0,

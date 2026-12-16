@@ -35,6 +35,8 @@ export const RULE_SLIDERS = Object.freeze({
   siegeHp: Object.freeze({ min: 1, max: 60, step: 1 }),
   siegePower: Object.freeze({ min: 1, max: 60, step: 1 }),
   siegeTurns: Object.freeze({ min: 1, max: 6, step: 1 }),
+  theftDamagePer: Object.freeze({ min: 1, max: 20, step: 1 }),
+  theftMax: Object.freeze({ min: 0, max: 5, step: 1 }),
 });
 
 /**

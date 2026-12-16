@@ -235,6 +235,8 @@ export const RULE_ITEM_TEXT = Object.freeze({
   siegeIntervalMax: '次の兵器までのターン 最大',
   siegeFuseMin: '出てから撃つまで 最小',
   siegeFuseMax: '出てから撃つまで 最大',
+  theftDamagePer: '減り始めるダメージ',
+  theftMax: '減る数の最大',
 });
 
 /**

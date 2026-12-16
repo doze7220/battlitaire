@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブで変えられるルールの値の項目の表（RULE_ITEMS）を、`RULES` の形から城・★の抽選・激昂と敵の種類・行動の決まりの種類・分裂（子を持つ敵）・攻城兵器（兵器を持つ敵）・軍勢（軍勢を持つ敵）ごとに組み立てて持つ。
+ * 責務: DEBUG タブで変えられるルールの値の項目の表（RULE_ITEMS）を、`RULES` の形から城・★の抽選・激昂と敵の種類・行動の決まりの種類・分裂（子を持つ敵）・攻城兵器（兵器を持つ敵）・軍勢（軍勢を持つ敵）・盗み（盗みを持つ敵）ごとに組み立てて持つ。
  * 状態を持たない純粋な表と引く関数（ルール層）。
  */
 
@@ -15,7 +15,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @typedef {Object} RuleItem
  * @property {string} id 識別子（例 'castle.maxHp'、'goblins.attack.min'）。
  * @property {string} group 組（'castle'・'stageStars'（★の抽選）・'rage'（激昂）か敵の種類の識別子）。
- * @property {string} kind 値の種類（'castleMaxHp'|'enemyMaxHp'|'defense'|'amount'|'chance'|'percent'|'risePercent'|'rageTurn'|'rageStep'|'cycleLength'|'burn'|'chargeTurns'|'confuseTurns'|'fortifyTurns'|'fortifyCount'|'takeoffTurns'|'glintTurns'|'braceTurns'|'singTurns'|'beguileCount'|'siegeHp'|'siegePower'|'siegeTurns'。'beguileCount' は魅了（小）で奪う人数（1 以上の整数）、'siegeHp'・'siegePower' は攻城兵器の HP・威力（1 以上の整数）、'glintTurns' は目が光るまでのターン数・視線の後のふつうのターン数（1 以上の整数）、'singTurns' は最初の歌い出しのターン・魅了の後のふつうのターン数（1 以上の整数）、'braceTurns' は最初の構えのターン・一斉攻撃の後の噛みつきのターン数（1 以上の整数）、'siegeTurns' は兵器のターン数（1 以上の整数）、'takeoffTurns' は飛び立つまでのターン数（1 以上の整数）、'fortifyTurns' は防御を取る間隔のターン数（1 以上の整数）、'fortifyCount' は身をかがめるまでに防御を取る回数（1 以上の整数）、'percent' は 0〜100 の整数の百分率、'risePercent' は★の抽選の1ステージごとに上がる確率の量（0〜100 の整数の百分率）、'rageTurn' は激昂の始まる戦闘のターン（1 以上の整数）、'rageStep' は激昂の1ターンごとに上がる倍率の量（0 以上の整数の百分率））。
+ * @property {string} kind 値の種類（'castleMaxHp'|'enemyMaxHp'|'defense'|'amount'|'chance'|'percent'|'risePercent'|'rageTurn'|'rageStep'|'cycleLength'|'burn'|'chargeTurns'|'confuseTurns'|'fortifyTurns'|'fortifyCount'|'takeoffTurns'|'glintTurns'|'braceTurns'|'singTurns'|'beguileCount'|'siegeHp'|'siegePower'|'siegeTurns'|'theftDamagePer'|'theftMax'。'theftDamagePer' は次のターンの行動回数が 1 減るごとに要る城のダメージ（1 以上の整数）、'theftMax' は1ターンに減る行動回数の最大（0 以上の整数）、'beguileCount' は魅了（小）で奪う人数（1 以上の整数）、'siegeHp'・'siegePower' は攻城兵器の HP・威力（1 以上の整数）、'glintTurns' は目が光るまでのターン数・視線の後のふつうのターン数（1 以上の整数）、'singTurns' は最初の歌い出しのターン・魅了の後のふつうのターン数（1 以上の整数）、'braceTurns' は最初の構えのターン・一斉攻撃の後の噛みつきのターン数（1 以上の整数）、'siegeTurns' は兵器のターン数（1 以上の整数）、'takeoffTurns' は飛び立つまでのターン数（1 以上の整数）、'fortifyTurns' は防御を取る間隔のターン数（1 以上の整数）、'fortifyCount' は身をかがめるまでに防御を取る回数（1 以上の整数）、'percent' は 0〜100 の整数の百分率、'risePercent' は★の抽選の1ステージごとに上がる確率の量（0〜100 の整数の百分率）、'rageTurn' は激昂の始まる戦闘のターン（1 以上の整数）、'rageStep' は激昂の1ターンごとに上がる倍率の量（0 以上の整数の百分率））。
  * @property {string} name 項目の名前の識別子（DEBUG タブが文字を引く）。
  * @property {string} timing 今の敵（城・★の抽選）のときに効く時期（'now'|'nextIntent'|'nextCycle'|'nextCharge'|'nextConfuse'|'nextFortify'|'nextTackle'|'nextLanded'（次の隙から）|'nextGaze'（次の石化の視線から）|'nextVolley'（次の一斉攻撃から）|'nextCharm'（次の魅了から）|'nextBattle'|'nextStage'|'nextSiege'（次の兵器から）|'siegeGone'（兵器がなくなってから）|'onAppear'）。
  * @property {string|null} pairId 最小と最大の組の相手の id（組でなければ null）。
@@ -279,6 +279,24 @@ function splitItems(typeId, spec) {
 }
 
 /**
+ * 敵の盗みの項目（減り始めるダメージ・減る数の最大）を作る。盗みを持つ敵（`spec.theft` を持つ敵）だけ。どちらも次の攻防から効く。
+ * @param {string} typeId 敵の種類の識別子
+ * @param {any} spec 敵の設定
+ * @returns {Readonly<RuleItem>[]} [減り始めるダメージ, 減る数の最大]。`theft` を持たない敵は空
+ */
+function theftItems(typeId, spec) {
+  if (!spec.theft) return [];
+  return [
+    item(`${typeId}.theft.damagePer`, typeId, 'theftDamagePer', 'theftDamagePer', 'nextBattle', null, null,
+      (c) => c.enemies[typeId].theft.damagePer,
+      (c, v) => { c.enemies[typeId].theft.damagePer = v; }),
+    item(`${typeId}.theft.max`, typeId, 'theftMax', 'theftMax', 'nextBattle', null, null,
+      (c) => c.enemies[typeId].theft.max,
+      (c, v) => { c.enemies[typeId].theft.max = v; }),
+  ];
+}
+
+/**
  * ★の抽選の項目（ACT ごと・抽選の行ごとの、1ステージごとに上がる確率の量）を作る。
  * @param {any} rules ルールの調整値
  * @returns {Readonly<RuleItem>[]} ACT の表の順・抽選の行の並びごとに1つ（id `acts.{i}.star{★}.rise`・項目名 `riseStar{★}`・`act` は ACT の番号 i + 1。次のステージから効く）
@@ -329,6 +347,7 @@ function buildItems(rules) {
       ...defenseItems(typeId, rules.enemies[typeId], unit),
       ...siegeItems(typeId, rules.enemies[typeId]),
       ...legionItems(typeId, rules.enemies[typeId]),
+      ...theftItems(typeId, rules.enemies[typeId]),
     );
   }
   return items;
