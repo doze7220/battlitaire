@@ -51,7 +51,7 @@ import { growHand, shrinkHand } from './hand.js';
  * ゲームのうち、効き方の表が触る部分。
  * @typedef {Object} UpgradeTarget
  * @property {{ hp: number, maxHp: number }} castle 城。
- * @property {Object} config ルールの設定。
+ * @property {Object} config ルールの設定（`steadyActions` の `preview` は `baseActions` を読む）。
  * @property {Object} upgrades 取った強化の状態。
  * @property {Array} hand 控え（枠の並び）。
  * @property {Array} discard 捨て札。

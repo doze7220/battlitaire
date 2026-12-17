@@ -171,7 +171,7 @@ export class Game {
     this.actionsMax = config.baseActions;
     /** @type {number} 残りの行動回数 */
     this.actionsLeft = config.baseActions;
-    /** @type {number} このターンの基本の行動回数（`config.baseActions` + そのターンの頭の常時の行動の足し分。行動のゲージのブロックの数。`advancePhase` でだけ入れ直し、DEBUG で途中に強化を取る・外すときは変えない） */
+    /** @type {number} このターンの基本の行動回数（`config.baseActions` + そのターンの頭の常時の行動の足し分。行動のゲージのブロックの数。計算して入れるのは `advancePhase` だけ（再開のときは中断データが保存した値に戻す）。DEBUG で途中に強化を取る・外すときは変えない） */
     this.turnBaseActions = config.baseActions;
     /** @type {boolean} 城が一度だけ倒れないを使ったか（新しいゲームで偽。`resolveBattle` が攻防の結果 `calc.endured` で真にするだけ。使った後の入力は `castleEndure()` が `null` にする。強化の `castleEndure` の `untake`（DEBUG の「すべて外す」）が偽に戻す） */
     this.endureUsed = false;
@@ -1210,7 +1210,7 @@ export class Game {
    * 敵を倒した後のフェーズでは、3択で強化を選んだ後（`chooseUpgrade` の道だけ）に、次のステージへの入れ替えもここで（予告の前に）行い、英雄の休みを数える（`heroRoster.js` の `rosterAfterStage`。数えるのはここだけ。戦った英雄は今の `hero`）。計算の前のゲージは `turnStartGauges` に写す。
    * 順は 戻し（控えのロックも外す） → 常駐の英雄の金貨（`heroIncome`。ターンの頭の控えにジョーカーがあるかで決め、`computePhaseStart` の `gains` として換算の前に足す） → 金貨の換算 → 自動兵士 → 敵の入れ替え → `turnStartTroops` → `charmMarked`（前の予告の魅了する印の列を放って兵を敵につける。敵が入れ替わったターンは前の予告が null なので何もしない）→ `planIntent`（予告の量は敵についた兵から決まる）→ 強化の行動。
    * 保存は呼ぶ側が `advancePhase` の後に行うので、魅了は保存の前に済み、再開で魅了は起きない。
-   * `turnBaseActions`（このターンの基本の行動回数）は `config.baseActions` + 常時の行動の足し分で、入れ直すのはここだけ。
+   * `turnBaseActions`（このターンの基本の行動回数）は `config.baseActions` + 常時の行動の足し分で、計算して入れるのはここだけ（再開のときは中断データが保存した値に戻す）。
    * ゲージの戻し・精鋭を空にする・自動兵士を足す・敵の入れ替えの後、予告を決める前に、`enemyCamp.js` の `turnStartTroops` を呼び、敵の仕組みが陣地へ戻す兵（解けた石像）をゲージと精鋭に足す（石像がなければ何も足さず、今と同じ）。
    * @returns {NextPhaseResult} 結果
    */
