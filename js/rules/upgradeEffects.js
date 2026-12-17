@@ -1,12 +1,12 @@
 /**
- * 強化の「効き方の種類」ごとの表（出せるか・上限・値の抽選・DEBUG の値・取る・外す・足し分・札の +◯・発動率・控えの枠・精鋭の確率と能力・城のシールド・勝利後の回復・取る前と後の値・「強化」タブの値）。
+ * 強化の「効き方の種類」ごとの表（出せるか・上限・値の抽選・DEBUG の値・取る・外す・足し分・札の +◯・発動率・控えの枠・精鋭の確率と能力・城のシールド・勝利後の回復・常時の行動・倒れないの百分率・使い切りの印・取る前と後の値・「強化」タブの値）。
  * 強化の種類の識別子では分岐せず、設定の `effect` でこの表を引く（ルール層。渡された乱数だけを使う）。
  */
 /**
  * 足すときに書き足す所（強化の効き方の種類）:
  * - 効き方が既存の種類（`UPGRADE_EFFECTS` にある種類）ならここは要らない。新しい効き方のときだけ、`js/rules/upgradeEffects.js` の `UPGRADE_EFFECTS` に1行 `Object.freeze({ ...EFFECT_DEFAULTS, …その行の口 })`。
  * - 口は `UpgradeEffect` の各口。`roll`・`fixedValue`・`preview` は各行が必ず書き、ほかの口は既定（`EFFECT_DEFAULTS`）のままでよい。
- * - 合計は種類ごとに書き足さず、表から引く: 城の最大 HP（`castleMaxHpBonus`）・ターンの頭のゲージ（`turnGains`）の足し分は `upgrades.js`（`castleMaxHpBonus`・`turnGainsOf`）が合計し、札の +◯（`cardBoosts`）・束の補正の段・4スートそろいの足し分・発動率・控えの枠の数・精鋭の確率と能力（`eliteStatusOf`）・城のシールド・勝利後の回復は `upgradeBoosts.js` が合計する（`Game`・`release.js` は書き足さない）。
+ * - 合計は種類ごとに書き足さず、表から引く: 城の最大 HP（`castleMaxHpBonus`）・ターンの頭のゲージ（`turnGains`）の足し分は `upgrades.js`（`castleMaxHpBonus`・`turnGainsOf`）が合計し、札の +◯（`cardBoosts`）・束の補正の段・4スートそろいの足し分・発動率・控えの枠の数・精鋭の確率と能力（`eliteStatusOf`）・城のシールド・勝利後の回復・常時の行動の足し分（`steadyActionsOf`）・城が一度だけ倒れないの百分率（`castleEndureOf`）は `upgradeBoosts.js` が合計する（`Game`・`release.js` は書き足さない）。
  * - 道中と ACT バフを合わせた値（確率・発動率の頭打ちなど）が要る口（`canOffer`・`roll`・`fixedValue`）は、引数 `totals`（`upgradeBoosts.js` の `UpgradeTotals`）で受け取る。この表のファイルは `upgradeBoosts.js` を import できない（逆向きの import がある）ので、呼ぶ側が `upgradeTotalsOf` で求めて渡す。`preview` はゲームの問い合わせ `game.upgradeTotals()` を読む。
  * - `status`・`preview` はゲームの問い合わせ（`eliteStatus()`・`upgradeTotals()`。型 `UpgradeTarget`）を読んでよい。
  */
@@ -56,6 +56,7 @@ import { growHand, shrinkHand } from './hand.js';
  * @property {Array} hand 控え（枠の並び）。
  * @property {Array} discard 捨て札。
  * @property {number} battleActionBonus この戦闘の間の行動の足し分。
+ * @property {boolean} endureUsed 城が一度だけ倒れないを使ったか（状態は `Game` が持つ）。
  * @property {() => Object<string, import('./upgradeBoosts.js').EliteStatus>} eliteStatus ゲージごとの精鋭の確率・能力・ポイントの問い合わせ（状態は変えない）。
  * @property {() => import('./upgradeBoosts.js').UpgradeTotals} upgradeTotals 道中と ACT バフを合わせた値の問い合わせ（状態は変えない）。
  */
@@ -82,6 +83,9 @@ import { growHand, shrinkHand } from './hand.js';
  * @property {(spec: Object, taken: UpgradeTaken) => CardBoosts} cardBoosts 札の +◯ に足す量（スート・数字・全部の札ごと）。
  * @property {(spec: Object, taken: UpgradeTaken) => number} castleShield 城のシールドの量。
  * @property {(spec: Object, taken: UpgradeTaken) => number} victoryHeal 勝利後の城の回復の量（頭打ちする前）。
+ * @property {(spec: Object, taken: UpgradeTaken) => number} steadyActions 毎ターンの基本の行動回数に足す数。
+ * @property {(spec: Object, taken: UpgradeTaken) => number} endurePercent 城が一度だけ倒れないで残る HP の、最大 HP に対する百分率（0 は効き目なし）。
+ * @property {(game: UpgradeTarget, spec: Object, taken: UpgradeTaken) => boolean|null} oneShotUsed 使い切りの効き目を使ったか（使い切りの効き目を持たない種類は null）。
  * @property {(spec: Object, taken: UpgradeTaken) => number} comboSteps 束の補正の段。
  * @property {(spec: Object, taken: UpgradeTaken) => number} allSuitsExtra 4スートそろいの足し分。
  * @property {(spec: Object, taken: UpgradeTaken) => ChanceActions} actionChance ターンの始まりの行動の発動率と増える数。
@@ -106,6 +110,9 @@ export const EFFECT_DEFAULTS = Object.freeze({
   cardBoosts: () => ({}),
   castleShield: () => 0,
   victoryHeal: () => 0,
+  steadyActions: () => 0,
+  endurePercent: () => 0,
+  oneShotUsed: () => null,
   comboSteps: () => 0,
   allSuitsExtra: () => 0,
   actionChance: () => ({ percent: 0, actions: 0 }),
@@ -201,6 +208,29 @@ export const UPGRADE_EFFECTS = Object.freeze({
       const before = game.upgradeTotals().victoryHeal;
       return { before, after: before + value };
     },
+  }),
+  /** 常時の行動（毎ターンの基本の行動回数に足す。取ると次のターンの頭から効き、外すと次のターンの頭から戻る）。前後は合わせた基本の行動回数。 */
+  steadyActions: Object.freeze({
+    ...EFFECT_DEFAULTS,
+    roll: (spec) => spec.amount,
+    fixedValue: (spec) => spec.amount,
+    steadyActions: (spec, taken) => taken.amount,
+    preview: (game, spec, taken, value) => {
+      const before = game.config.baseActions + game.upgradeTotals().steadyActions;
+      return { before, after: before + value };
+    },
+  }),
+  /** 城が一度だけ倒れない（残る HP の百分率）。外すと使ったか（`game.endureUsed`。状態は `Game` が持つ）も偽に戻る。前後は形だけ。 */
+  castleEndure: Object.freeze({
+    ...EFFECT_DEFAULTS,
+    roll: (spec) => spec.amount,
+    fixedValue: (spec) => spec.amount,
+    untake: (game) => {
+      game.endureUsed = false;
+    },
+    endurePercent: (spec, taken) => taken.amount,
+    oneShotUsed: (game) => game.endureUsed,
+    preview: (game, spec, taken, value) => ({ before: 0, after: value }),
   }),
   /** 4スートそろいの強化。`preview`・`status` は自分の行の取った記録だけから求める（この効き方の行は道中の1行だけ。ACT バフには作らない前提）。 */
   allSuitsBoost: Object.freeze({

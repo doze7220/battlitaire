@@ -7,7 +7,7 @@ import { effectOf } from './upgradeEffects.js';
 
 /**
  * 取った強化の状態。取った種類だけが入る。★の付いた強化（ACT バフ）の回数は 1 まで（`isUpgradeSpent`）。
- * 強化で変わる値（城の最大 HP の足し分・ターンの頭の自動兵士の量・札の +◯・束の補正の段・4スートそろいの足し分・アクションポイントの発動率・控えの枠の数）は、この状態から求める（`castleMaxHpBonus`・`turnGainsOf`（`upgrades.js`）と、`upgradeBoosts.js` の `cardBonusOf`・`comboStepsOf`・`allSuitsExtraOf`・`releaseBoostOf`・`actionChanceOf`・`turnUpgradeActions`・`handSizeOf`）。
+ * 強化で変わる値（城の最大 HP の足し分・ターンの頭の自動兵士の量・札の +◯・束の補正の段・4スートそろいの足し分・アクションポイントの発動率・控えの枠の数・常時の行動の足し分）は、この状態から求める（`castleMaxHpBonus`・`turnGainsOf`（`upgrades.js`）と、`upgradeBoosts.js` の `cardBonusOf`・`comboStepsOf`・`allSuitsExtraOf`・`releaseBoostOf`・`actionChanceOf`・`turnUpgradeActions`・`handSizeOf`）。
  * @typedef {Object<string, import('./upgradeEffects.js').UpgradeTaken>} UpgradeState
  */
 
@@ -20,6 +20,7 @@ import { effectOf } from './upgradeEffects.js';
  * @property {number} value 効き方の `status` の値。
  * @property {number} limit 効き方の `status` の2つ目の値（使わなければ 0）。
  * @property {number|null} star 強化の設定の `star`（道中の強化は `null`、ACT バフは★）。
+ * @property {boolean|null} oneShotUsed 使い切りの効き目を使ったか（効き方の `oneShotUsed`。使い切りの効き目を持たない種類は `null`）。
  */
 
 /**
@@ -88,7 +89,7 @@ export function takenUpgradeList(config, state) {
 /**
  * 「強化」タブに出す行。道中の強化（`star` が `null`）を先に（一覧の順。回数 1 以上で、効き方の `status` の `shown` が真の種類だけ）、
  * 続けて★の付いた強化（ACT バフ。回数 1 以上ならいつも出し、値は取った量 `amount`、2つ目の値 `limit` は 0）を一覧の順に返す。
- * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number }, eliteStatus: () => Object }} game ゲーム（`eliteStatus` は精鋭の強化の `status` が読む）
+ * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number }, endureUsed: boolean, eliteStatus: () => Object }} game ゲーム（`eliteStatus` は精鋭の強化の `status` が読む。`endureUsed` は使い切りの印が読む）
  * @returns {UpgradeRow[]} 行の並び
  */
 export function takenUpgradeRows(game) {
@@ -98,13 +99,15 @@ export function takenUpgradeRows(game) {
     const taken = upgradeTakenOf(game.upgrades, id);
     if (taken.count < 1) continue;
     const spec = upgradeSpecOf(game.config, id);
+    const effect = effectOf(spec);
+    const oneShotUsed = effect.oneShotUsed(game, spec, taken);
     if (spec.star !== null) {
-      starRows.push({ id, count: taken.count, amount: taken.amount, value: taken.amount, limit: 0, star: spec.star });
+      starRows.push({ id, count: taken.count, amount: taken.amount, value: taken.amount, limit: 0, star: spec.star, oneShotUsed });
       continue;
     }
-    const status = effectOf(spec).status(game, spec, taken);
+    const status = effect.status(game, spec, taken);
     if (status.shown) {
-      rows.push({ id, count: taken.count, amount: taken.amount, value: status.value, limit: status.limit, star: null });
+      rows.push({ id, count: taken.count, amount: taken.amount, value: status.value, limit: status.limit, star: null, oneShotUsed });
     }
   }
   return rows.concat(starRows);

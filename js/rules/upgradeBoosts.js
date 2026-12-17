@@ -1,5 +1,5 @@
 /**
- * 責務: 取った強化（道中と ACT バフ）から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・控えの枠の数・精鋭の確率と能力・城の結界（英雄の結界と城のシールドを合わせた量）・勝利後の回復の量・合わせた値（`upgradeTotalsOf`）を求める（ルール層）。
+ * 責務: 取った強化（道中と ACT バフ）から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・控えの枠の数・精鋭の確率と能力・城の結界（英雄の結界と城のシールドを合わせた量）・勝利後の回復の量・常時の行動の足し分・城が一度だけ倒れないの百分率・合わせた値（`upgradeTotalsOf`）を求める（ルール層）。
  * 種類ごとの分岐は効き方の表に任せ、ここは表の口を引いて足し、頭打ちするだけ。乱数は渡されたものだけを使う。
  */
 
@@ -134,13 +134,46 @@ export function actionChanceOf(config, state) {
  * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
  * @param {number} battleActionBonus この戦闘の間の行動の足し分
  * @param {() => number} random 乱数の関数（`[0, 1)`）
- * @returns {{ battleActions: number, chanceActions: number }} この戦闘の間の足し分・発動で増えた行動の数
+ * @returns {{ battleActions: number, chanceActions: number, steadyActions: number }} この戦闘の間の足し分・発動で増えた行動の数・常時の行動の足し分（`steadyActionsOf`）
  */
 export function turnUpgradeActions(config, state, battleActionBonus, random) {
   const { percent, actions } = actionChanceOf(config, state);
   let chanceActions = 0;
   if (percent > 0 && random() < percent / 100) chanceActions = actions;
-  return { battleActions: battleActionBonus, chanceActions };
+  return { battleActions: battleActionBonus, chanceActions, steadyActions: steadyActionsOf(config, state) };
+}
+
+/**
+ * 毎ターンの基本の行動回数に足す数（全種類の `steadyActions` の合計）。
+ * @param {{ upgrades: Object }} config ルールの設定
+ * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
+ * @returns {number} 足し分
+ */
+export function steadyActionsOf(config, state) {
+  let total = 0;
+  for (const id of upgradeIds(config)) {
+    const spec = upgradeSpecOf(config, id);
+    total += effectOf(spec).steadyActions(spec, upgradeTakenOf(state, id));
+  }
+  return total;
+}
+
+/**
+ * 城が一度だけ倒れないの、攻防の入力（`battle.js` の `BattleInput.endure`）を作る。攻防の入力を作るのはここだけ。
+ * 全種類の `endurePercent` の大きい方（足さない。行が2つ以上になっても重ねない）。使った後・効き目がないときは null。状態は変えない。
+ * @param {{ upgrades: Object }} config ルールの設定
+ * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
+ * @param {boolean} used 使ったか（`Game.endureUsed`）
+ * @returns {{ percent: number }|null} 残る HP の百分率。使った後・百分率が 0 以下なら null
+ */
+export function castleEndureOf(config, state, used) {
+  let percent = 0;
+  for (const id of upgradeIds(config)) {
+    const spec = upgradeSpecOf(config, id);
+    percent = Math.max(percent, effectOf(spec).endurePercent(spec, upgradeTakenOf(state, id)));
+  }
+  if (used || percent <= 0) return null;
+  return { percent };
 }
 
 /**
@@ -289,6 +322,7 @@ export function victoryHealOf(config, state, castle) {
  * @property {CardBoostTotals} cards 札の +◯ の合計。
  * @property {number} castleShield 城のシールドの合計。
  * @property {number} victoryHeal 勝利後の回復の合計（頭打ちの前）。
+ * @property {number} steadyActions 毎ターンの基本の行動回数に足す数の合計（`steadyActionsOf`）。
  */
 
 /**
@@ -312,5 +346,6 @@ export function upgradeTotalsOf(config, state) {
     cards: cardBoostTotalsOf(config, state),
     castleShield: castleShieldTotalOf(config, state),
     victoryHeal: victoryHealTotalOf(config, state),
+    steadyActions: steadyActionsOf(config, state),
   };
 }

@@ -58,6 +58,8 @@ const UPGRADE_EFFECT_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
   comboBoost: ['amount', 'max_count', 'preview_cards'],
   actionChance: ['range', 'max_percent', 'actions'],
   battleActions: ['amount'],
+  steadyActions: ['amount'],
+  castleEndure: ['amount'],
   handSlot: ['amount', 'max_count'],
 }).map(([effect, needs]) => [effect, Object.freeze(needs)])));
 
