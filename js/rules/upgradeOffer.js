@@ -1,5 +1,5 @@
 /**
- * 3択の候補の表（種類ごと）の引き方、敵を倒した後にどの表で出すか、修理の札を出すか、候補の抽選（枠 → 枠の中の強化 → 足りなければ埋める → 値。`after`・`requires` の条件つき）と、英雄の枠（ボスの表の引き方・出すか・出す英雄）と札の並び、候補の形の確かめ（ルール層。渡された乱数だけを使う）。
+ * 3択の候補の表（種類ごと）の引き方、敵を倒した後にどの表で出すか、修理の札を出すか、候補の抽選（枠で引く表・★で引く表（ACT バフ）。出せるかの判定 `isOfferable`）と、英雄の枠（ボスの表の引き方・出すか・出す英雄）と札の並び、候補の形の確かめ（ルール層。渡された乱数だけを使う）。
  */
 
 import { enemySpecOf } from './enemyTypes.js';
@@ -8,7 +8,7 @@ import { HERO_RAISE_STEPS } from './heroRecord.js';
 import { stageSpecOf } from './stageSpecs.js';
 import { effectOf } from './upgradeEffects.js';
 import { upgradeTotalsOf } from './upgradeBoosts.js';
-import { upgradeIds, upgradeSpecOf, upgradeTakenOf, isUpgradeCapped } from './upgrades.js';
+import { upgradeIds, upgradeSpecOf, upgradeTakenOf, isUpgradeCapped, isUpgradeSpent } from './upgrades.js';
 
 /**
  * 3択の候補1つ。
@@ -31,7 +31,7 @@ import { upgradeIds, upgradeSpecOf, upgradeTakenOf, isUpgradeCapped } from './up
  * @typedef {Object} UpgradeOffer
  * @property {string} kind 表の種類（設定 `upgradeOffers` のキー。`'normal'`＝通常の3択、`'actBuff'`＝ACT バフ）。画面はこれを読んで見出し・色を引く。
  * @property {HeroCard|null} heroCard 英雄の枠の札（一番上。出さないときは null）。
- * @property {UpgradeChoice[]} choices 強化の候補（同じ強化は2つ出ない。英雄の枠があれば `choiceCount − 1` 個まで）。
+ * @property {UpgradeChoice[]} choices 強化の候補（同じ強化は2つ出ない。英雄の枠があれば `choiceCount − 1` 個まで）。表の `starSlot` が `null` なら枠で引いた強化、文字ならその枠の★付きの強化（ACT バフ。`drawStarChoices`）。
  * @property {'stage'|'planning'} next 選んだ後の行き先（'stage'＝次のステージ、'planning'＝今の段取りへ戻る）。敵を倒した後は 'stage'、DEBUG の「3択を出す」は 'planning'。
  */
 
@@ -119,7 +119,11 @@ export function drawHeroCard(config, kind, place, heroRaises, random) {
 export function drawUpgradeOffer(config, kind, next, place, state, heroRaises, random) {
   const heroCard = drawHeroCard(config, kind, place, heroRaises, random);
   const count = offerSpecOf(config, kind).choiceCount - (heroCard ? 1 : 0);
-  return { kind, heroCard, choices: drawUpgradeChoices(config, kind, state, random, count), next };
+  const choices =
+    offerSpecOf(config, kind).starSlot === null
+      ? drawUpgradeChoices(config, kind, state, random, count)
+      : drawStarChoices(config, kind, place, state, random, count);
+  return { kind, heroCard, choices, next };
 }
 
 /**
@@ -171,12 +175,7 @@ export function pickWeighted(weights, random) {
 export function drawUpgradeChoices(config, kind, state, random, count) {
   const { slots: slotWeights } = offerSpecOf(config, kind);
   const totals = upgradeTotalsOf(config, state);
-  const offerable = upgradeIds(config).filter((id) => {
-    const spec = upgradeSpecOf(config, id);
-    if (spec.weight <= 0 || !effectOf(spec).canOffer(spec, upgradeTakenOf(state, id), totals)) return false;
-    if (spec.requires !== undefined && upgradeTakenOf(state, spec.requires).count <= 0) return false;
-    return spec.after === undefined || isUpgradeCapped(config, state, spec.after);
-  });
+  const offerable = upgradeIds(config).filter((id) => isOfferable(config, state, id, totals));
   const slots = Object.keys(slotWeights).filter(
     (slot) =>
       slotWeights[slot] > 0 && offerable.some((id) => upgradeSpecOf(config, id).slot === slot),
@@ -205,6 +204,83 @@ export function drawUpgradeChoices(config, kind, state, random, count) {
     const spec = upgradeSpecOf(config, id);
     return { id, value: effectOf(spec).roll(spec, random, upgradeTakenOf(state, id), totals) };
   });
+}
+
+/**
+ * ある強化が今の3択に出せるかを答える。出せるかを決めるのはここだけ（道中の抽選 `drawUpgradeChoices` も ACT バフの抽選 `drawStarChoices` もこれを呼ぶ。画面・シーン・DEBUG で数え直さない）。
+ * 重み > 0・使い切っていない（`isUpgradeSpent`。★の無い強化は常に偽）・効き方の `canOffer`・`requires` の強化を1回以上取っている・`after` の強化が上限、のすべてが真のとき出せる。
+ * @param {{ upgrades: Object, gauges?: readonly string[] }} config ルールの設定
+ * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
+ * @param {string} id 強化の種類の識別子
+ * @param {import('./upgradeBoosts.js').UpgradeTotals} totals 道中と ACT バフを合わせた値（`upgradeTotalsOf`）
+ * @returns {boolean} 出せるなら true
+ */
+export function isOfferable(config, state, id, totals) {
+  const spec = upgradeSpecOf(config, id);
+  const taken = upgradeTakenOf(state, id);
+  if (spec.weight <= 0 || isUpgradeSpent(spec, taken)) return false;
+  if (!effectOf(spec).canOffer(spec, taken, totals)) return false;
+  if (spec.requires !== undefined && upgradeTakenOf(state, spec.requires).count <= 0) return false;
+  return spec.after === undefined || isUpgradeCapped(config, state, spec.after);
+}
+
+/**
+ * 引いた★から、候補を探す★の順を決める。引いた★以下の★を大きい順、続けて引いた★より上の★を小さい順（例: ★2 を引き、候補が★1・★2 になければ★3）。
+ * @param {number} drawn 引いた★
+ * @param {readonly number[]} stars 候補のある★（重なりなし）
+ * @returns {number[]} 探す順の★（`stars` の要素だけ）
+ */
+export function starFallbackOrder(drawn, stars) {
+  const lower = stars.filter((s) => s <= drawn).sort((a, b) => b - a);
+  const upper = stars.filter((s) => s > drawn).sort((a, b) => a - b);
+  return [...lower, ...upper];
+}
+
+/**
+ * ★で引く表（表の `starSlot` が文字の表）の候補を抽選する。候補は `slot` が表の `starSlot` で `isOfferable` が真の強化（強化の表の順）。
+ * 札1枚ごとに、まだ選んでいない候補が無ければ終わる（乱数を呼ばない）。あれば ★を今の ACT の割合（`config.actBuffStars[place.actIndex]`）で引き（1回）→ `starFallbackOrder` の順で最初に候補のある★を決め → その★の候補から `weight` で1つ選ぶ（1回）。
+ * 選び終えた後に、選んだ順に値（効き方の `roll`）を決める。乱数の順: ★ → 強化（札ごと）→ 値。同じ強化は重ならない。
+ * @param {{ upgrades: Object, upgradeOffers: Object<string, import('./config.js').UpgradeOfferSpec>, actBuffStars: ReadonlyArray<ReadonlyArray<{star: number, percent: number}>>, gauges: readonly string[], eliteBasePower: number, eliteChanceTotalMaxPercent: number, actionChanceTotalMaxPercent: number }} config ルールの設定
+ * @param {string} kind 表の種類（設定 `upgradeOffers` のキー。`starSlot` が文字の表）
+ * @param {import('./actPlace.js').ActPlace} place 今のステージの ACT の中の位置
+ * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
+ * @param {() => number} random 0以上1未満を返す乱数の関数
+ * @param {number} count 引く強化の数
+ * @returns {UpgradeChoice[]} 候補（0〜`count` 個。同じ強化は重ならない）
+ */
+export function drawStarChoices(config, kind, place, state, random, count) {
+  const { starSlot } = offerSpecOf(config, kind);
+  const starRows = config.actBuffStars[place.actIndex];
+  const totals = upgradeTotalsOf(config, state);
+  const offerable = upgradeIds(config).filter(
+    (id) => upgradeSpecOf(config, id).slot === starSlot && isOfferable(config, state, id, totals),
+  );
+  /** @type {string[]} */
+  const picked = [];
+  while (picked.length < count) {
+    const pool = offerable.filter((id) => !picked.includes(id));
+    if (pool.length === 0) break;
+    const drawn = starRows[pickWeighted(starRows.map((r) => r.percent), random)].star;
+    const stars = [...new Set(pool.map((id) => upgradeSpecOf(config, id).star))];
+    const star = starFallbackOrder(drawn, stars)[0];
+    const starPool = pool.filter((id) => upgradeSpecOf(config, id).star === star);
+    picked.push(starPool[pickWeighted(starPool.map((id) => upgradeSpecOf(config, id).weight), random)]);
+  }
+  return picked.map((id) => {
+    const spec = upgradeSpecOf(config, id);
+    return { id, value: effectOf(spec).roll(spec, random, upgradeTakenOf(state, id), totals) };
+  });
+}
+
+/**
+ * 候補に、使い切った（取り済みの）★の強化が入っていないかを確かめる（例外を投げない）。中断データを戻すとき、取った ACT バフが候補に残っていないかを見る。
+ * @param {{ upgrades: Object }} config ルールの設定
+ * @param {UpgradeOffer} offer 3択の候補の一式（形は `isUpgradeOffer` で確かめ済み）
+ * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
+ * @returns {boolean} 使い切った強化が無ければ true
+ */
+export function offerChoicesFresh(config, offer, state) {
+  return offer.choices.every((c) => !isUpgradeSpent(upgradeSpecOf(config, c.id), upgradeTakenOf(state, c.id)));
 }
 
 /**
@@ -240,6 +316,8 @@ export function isUpgradeOffer(value, config) {
   for (const c of choices) {
     if (typeof c !== 'object' || c === null) return false;
     if (typeof c.id !== 'string' || !Object.hasOwn(config.upgrades, c.id) || seen.has(c.id)) return false;
+    const slot = config.upgrades[c.id].slot;
+    if (spec.starSlot !== null ? slot !== spec.starSlot : !Object.hasOwn(spec.slots, slot)) return false;
     if (!Number.isInteger(c.value) || c.value < 0) return false;
     seen.add(c.id);
   }

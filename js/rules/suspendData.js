@@ -37,7 +37,7 @@ import { isGameStats } from './gameStats.js';
 import { isBattleRecord } from './battleRecord.js';
 import { isUpgradeState } from './upgrades.js';
 import { isEliteState } from './elites.js';
-import { isUpgradeOffer, defeatOfferKind, offerHeroIdsOf } from './upgradeOffer.js';
+import { isUpgradeOffer, defeatOfferKind, offerHeroIdsOf, offerChoicesFresh } from './upgradeOffer.js';
 import { handSizeOf } from './upgradeBoosts.js';
 
 /**
@@ -414,6 +414,7 @@ const FIELDS = Object.freeze({
  * 3択の段階でない敵の HP 0 のデータ・DEBUG の候補（行き先 'planning'）はここで捨てる。
  * 'choosing' の候補の種類は、倒したステージの行（ステージの表の `offer_kind`）が決めた種類（決めるのは `defeatOfferKind`。ここで数え直さない）。
  * 英雄の枠の英雄が、倒したステージの ACT のボスの表にないデータは捨てる（表を引くのは `offerHeroIdsOf`。ここで数え直さない）。
+ * 候補に使い切った ACT バフ（取り済みの★付きの強化）があるデータも捨てる（決めるのは `offerChoicesFresh`）。
  * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定（ACT の表を引く）
  * @returns {boolean} 整合していれば true
@@ -425,6 +426,7 @@ function isStageConsistent(data, config) {
     data.upgradeOffer !== null &&
     data.upgradeOffer.next === 'stage' &&
     data.upgradeOffer.kind === defeatOfferKind(config, data.stageNumber) &&
+    offerChoicesFresh(config, data.upgradeOffer, data.upgrades) &&
     (data.upgradeOffer.heroCard === null ||
       offerHeroIdsOf(config, actPlaceOf(config.acts, data.stageNumber)).includes(data.upgradeOffer.heroCard.id))
   );
