@@ -1,9 +1,9 @@
 /**
- * 責務: 首を持つ敵（ヒュドラ）の首（胴体の絵に重ねる首の絵）と、首ごとの数字（首の先に出す「受け止め N」「城 -N」）を、渡された姿勢のとおりに描く。
+ * 責務: 首を持つ敵（ヒュドラ）の首（胴体と同じ原点で描く首の絵）と、首ごとの数字（首の絵の上端の上に出す「受け止め N」「城 -N」）を、渡された姿勢のとおりに描く。
  * 状態は変えず、ルール層・anim は実行時に import しない。
  */
 
-import { drawUnit, sidePointX, unitScaleOf } from './spriteView.js';
+import { drawUnit, unitScaleOf } from './spriteView.js';
 import { biteTakenText, biteCastleText } from './battleText.js';
 import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 
@@ -32,10 +32,7 @@ const LABEL_LINE_PAD = 2;
  * 首1本の姿勢。
  * @typedef {Object} HeadPose
  * @property {number} alpha 不透明度（0 なら描かない）
- * @property {number} scale 付け根を中心にした大きさ（生えるときの 0 → 1）
- * @property {number} reach 前（右向きの絵で右。敵の側で描くと画面の左）へ伸びた割合（0〜1。`figure.heads.reach` px を掛ける）
  * @property {number} drop 下がった量（px）
- * @property {number} tilt 付け根を中心にした傾き（ラジアン）
  * @property {HeadLabelPose|null} label 首ごとの数字（出していない間は null）
  */
 
@@ -43,13 +40,13 @@ const LABEL_LINE_PAD = 2;
  * 休んでいる首の姿勢。
  * @type {Readonly<HeadPose>}
  */
-const REST_POSE = Object.freeze({ alpha: 1, scale: 1, reach: 0, drop: 0, tilt: 0, label: null });
+const REST_POSE = Object.freeze({ alpha: 1, drop: 0, label: null });
 
 /**
  * 見えない首の姿勢。
  * @type {Readonly<HeadPose>}
  */
-const HIDDEN_POSE = Object.freeze({ alpha: 0, scale: 1, reach: 0, drop: 0, tilt: 0, label: null });
+const HIDDEN_POSE = Object.freeze({ alpha: 0, drop: 0, label: null });
 
 /**
  * 段取りの間の首の姿勢の並びを作る。首 i が `count` 未満なら見える・ほかは見えない（`label` は null）。
@@ -65,7 +62,7 @@ export function restHeadPoses(heads) {
 }
 
 /**
- * 首を、今の ctx の座標（胴体の絵の矩形と同じ座標）に描く。首ごとに、付け根へ移し、傾き・大きさ・不透明度をかけ、首の絵を描く。
+ * 首を、今の ctx の座標（胴体の絵と同じ座標）に描く。首ごとに、下がった量 `drop` だけ下へずらし、不透明度 `alpha` をかけて、首の絵を胴体と同じ点（`figure.origin`）に `drawUnit` で描く（首の絵は体と同じ原点で描いてあり、移す・傾ける・縮める処理はしない）。
  * 首の数・姿勢は渡された `poses` を読むだけで、数え直さない。`alpha` 0 の首は描かない。呼ぶ側が胴体と同じ変換（ずれ・姿勢）を掛けておく。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./enemyFigures.js').EnemyFigure} figure 敵の絵の配置（`heads` が null なら何もしない）
@@ -75,25 +72,22 @@ export function restHeadPoses(heads) {
 export function drawFigureHeads(ctx, figure, poses) {
   const heads = figure.heads;
   if (heads === null) return;
-  const n = Math.min(poses.length, heads.spots.length);
+  const n = Math.min(poses.length, heads.length);
   for (let i = 0; i < n; i++) {
     const pose = poses[i];
     if (!(pose.alpha > 0)) continue;
-    const spot = heads.spots[i];
     ctx.save();
-    ctx.translate(sidePointX(spot.x, figure.side, pose.reach * heads.reach), spot.y + pose.drop);
-    ctx.rotate(pose.tilt);
-    ctx.scale(pose.scale, pose.scale);
+    ctx.translate(0, pose.drop);
     ctx.globalAlpha *= pose.alpha;
-    drawUnit(ctx, heads.sprite, 0, 0, figure.side);
+    drawUnit(ctx, heads[i].sprite, figure.origin.x, figure.origin.y, figure.side);
     ctx.restore();
   }
 }
 
 /**
- * 首ごとの数字を描く。`label` が null でない首ごとに、首の先（付け根から前〔右向きの絵で右。敵の側で描くと画面の左〕へ `reach` × `figure.heads.reach` px〔`sidePointX` で陣営の向きにする〕、首の高さの分だけ上）の上へ、
+ * 首ごとの数字を描く。`label` が null でない首ごとに、首の絵の範囲の上端（`figure.heads[i].top`）から `headLabel.above` px 上へ、
  * 「城 -N」（`castle` が 1 以上のとき。下の行）と「受け止め N」（`taken` が 1 以上のとき。その上の行）を描く。
- * `rise` と `row × headLabel.gap` の分だけ上へずらし、不透明度は `label.alpha`。値は `label` の `taken`・`castle`（出来事 `enemyAttack.bites` の写し）をそのまま文字にし、足し引きしない。
+ * `rise` と `row × headLabel.gap` の分だけ上へずらし、不透明度は `label.alpha`。数字は首の落ちる動き（`drop`）に合わせて動かさない（首は段の下まで落ちるので、一緒に動くと読めない）。値は `label` の `taken`・`castle`（出来事 `enemyAttack.bites` の写し）をそのまま文字にし、足し引きしない。
  * 文字が伸び縮みしないよう、呼ぶ側は姿勢の伸び縮みの外（胴体と同じずれだけ）で呼ぶ。`label` を持つ首がなければ何も描かない（ctx に触れない）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./enemyFigures.js').EnemyFigure} figure 敵の絵の配置（`heads` が null なら何もしない）
@@ -103,8 +97,8 @@ export function drawFigureHeads(ctx, figure, poses) {
 export function drawHeadLabels(ctx, figure, poses) {
   const heads = figure.heads;
   if (heads === null) return;
-  const n = Math.min(poses.length, heads.spots.length);
-  const { size, gap } = BATTLE_STAGE_LOOKS.headLabel;
+  const n = Math.min(poses.length, heads.length);
+  const { size, above, gap } = BATTLE_STAGE_LOOKS.headLabel;
   let saved = false;
   for (let i = 0; i < n; i++) {
     const pose = poses[i];
@@ -124,9 +118,9 @@ export function drawHeadLabels(ctx, figure, poses) {
       ctx.strokeStyle = LABEL_OUTLINE_COLOR;
       saved = true;
     }
-    const spot = heads.spots[i];
-    const x = sidePointX(spot.x, figure.side, pose.reach * heads.reach);
-    const baseY = spot.y + pose.drop - heads.height - label.rise - label.row * gap;
+    const top = heads[i].top;
+    const x = top.x;
+    const baseY = top.y - above - label.rise - label.row * gap;
     ctx.globalAlpha = label.alpha;
     for (let k = 0; k < lines.length; k++) {
       const y = baseY - (lines.length - 1 - k) * (size + LABEL_LINE_PAD);
@@ -139,7 +133,7 @@ export function drawHeadLabels(ctx, figure, poses) {
 }
 
 /**
- * 3択・結果の画面の絵に、全部の首（`figure.heads.spots` の数）を描く。胴体を枠に収めて描いたときの原点の位置と倍率（`unitFitPlacement` の結果）に、段の座標の絵の原点（`figure.origin`）を合わせて、休んでいる姿勢の首を描く。
+ * 3択・結果の画面の絵に、全部の首（`figure.heads` の数）を描く。胴体を枠に収めて描いたときの原点の位置と倍率（`unitFitPlacement` の結果）に、段の座標の絵の原点（`figure.origin`）を合わせて、休んでいる姿勢の首を描く。
  * 呼ぶ側は、同じ枠に胴体の絵を描いた後に呼ぶ。`figure.heads` が null なら何もしない。左右反転は `drawFigureHeads` が呼ぶ `drawUnit` の中で行い、ここでは反転しない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./enemyFigures.js').EnemyFigure} figure 敵の絵の配置（段の座標）
@@ -153,6 +147,6 @@ export function drawPortraitHeads(ctx, figure, placement) {
   ctx.translate(placement.originX, placement.originY);
   ctx.scale(k, k);
   ctx.translate(-figure.origin.x, -figure.origin.y);
-  drawFigureHeads(ctx, figure, restHeadPoses({ count: figure.heads.spots.length, total: figure.heads.spots.length }));
+  drawFigureHeads(ctx, figure, restHeadPoses({ count: figure.heads.length, total: figure.heads.length }));
   ctx.restore();
 }

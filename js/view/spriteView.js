@@ -11,11 +11,11 @@
  * - ユニットの絵の決まり: 絵は右向きに描く（絵の右側が前）。向きは描くときの陣営（`SIDES`）で決まり、自軍の側はそのまま、敵の側は描く関数が原点の縦の線を軸に左右反転する。反転するのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする。
  * - 倍率: 倍率 `UNIT_SCALE`（画面の px ＝ エディタの px × 0.5）はどの絵も同じ。基準点（エディタの座標の原点 (0, 0)）は絵の種類で2つに分かれる。
  *   - 足元が原点の絵（自軍の兵・英雄・群れの兵・子・亡者・攻城兵器）: 原点はキャラの左右の中心で地面に接する点（足元）で、ゲームはこの点をフィールドの立ち位置に合わせて置く。
- *   - 基準の線が原点の絵（城・絵の敵）: 原点は戦闘の段の基準の線（`js/view/layout.js` の `createBattleLayout` の `lineY`。線の決まりはそこに書く）の上の置き場所に置く（城は `BattleLayout.castlePlace`、絵の敵は `EnemyFigure.origin`）。体の枠の下端は原点ではなく、線から `bottomDy` 下にある。背景の絵も原点が基準の線の高さに来る範囲（x −360〜360・y −240〜120）で描く。
+ *   - 基準の線が原点の絵（城・絵の敵・ヒュドラの首）: 原点は戦闘の段の基準の線（`js/view/layout.js` の `createBattleLayout` の `lineY`。線の決まりはそこに書く）の上の置き場所に置く（城は `BattleLayout.castlePlace`、絵の敵は `EnemyFigure.origin`。首の絵は体と同じ点）。体の枠の下端は原点ではなく、線から `bottomDy` 下にある。背景の絵も原点が基準の線の高さに来る範囲（x −360〜360・y −240〜120）で描く。
  * - 戦闘の段の大きさには表の範囲・`bounds` を使わず決まりの倍率で描く。城・絵の敵を置く高さも `bounds` から求めず、基準の線と見え方の `bottomDy` で決める。枠に収める所（`drawUnitFit`・`unitFitRect`）は絵の実際の範囲（`bounds`。なければ Error）で収める。
- * - 絵の上の点（当たる位置・口・シールドの並べ先・首の付け根など）は右向きの絵の座標で持つ（持つ所は `js/looks/enemyLooks.js` の型）。画面の位置にするときは `sidePointX` で陣営の向きに入れ替える。
- * - ファイル名: 戦闘の背景は `background_act<番号>.js`（ACT ごとに1枚）、ユニットの絵は `unit_<名前>.js`（城は `unit_castle.js`）、英雄は `unit_hero_<名前>.js`、自軍の兵は `unit_soldier.js`・種類ごとの絵は `unit_soldier_<種類>.js`・自動兵士は `unit_soldier_<種類>_auto.js`・精鋭は `unit_soldier_<種類>_elite.js`、敵の群れの兵の種類ごとの絵は `unit_<敵>_<種類>.js`。種類の名前は剣 `sword`・盾 `shield`・修理 `hammer`。（`_doc/SPRITE_RULES.md` に発注者向けのメモもある。）
- * - スプライトは、向きを変えるために回さず、陣営の向きで描く（兵の揺れ（`drawTroopFigure` の `tilt`）と、絵の敵のための動き・待機の伸び縮み・スライムの体の大きさ（HP の割合）とへこみ（`enemyView.js` の `applyFootPose`）で、足元を軸に少し傾け・縮めるのはよい。首の落ちる傾き・生える大きさ（`headView.js`）も例外）。
+ * - 絵の上の点（絵の敵の前の縁・口・シールドの並べ先、攻城兵器の当たる位置など）は右向きの絵の座標で持つ（持つ所は `js/looks/enemyLooks.js` の型）。画面の位置にするときは `sidePointX` で陣営の向きに入れ替える。
+ * - ファイル名: 戦闘の背景は `background_act<番号>.js`（ACT ごとに1枚）、ユニットの絵は `unit_<名前>.js`（城は `unit_castle.js`）、英雄は `unit_hero_<名前>.js`、自軍の兵は `unit_soldier.js`・種類ごとの絵は `unit_soldier_<種類>.js`・自動兵士は `unit_soldier_<種類>_auto.js`・精鋭は `unit_soldier_<種類>_elite.js`、敵の群れの兵の種類ごとの絵は `unit_<敵>_<種類>.js`、首を持つ敵（ヒュドラ）の首の絵は `unit_<敵>_head<首の番号>.js`（首ごとに1枚。体と同じ原点で、その首の場所に描く）。種類の名前は剣 `sword`・盾 `shield`・修理 `hammer`。（`_doc/SPRITE_RULES.md` に発注者向けのメモもある。）
+ * - スプライトは、向きを変えるために回さず、陣営の向きで描く（兵の揺れ（`drawTroopFigure` の `tilt`）と、絵の敵のための動き・待機の伸び縮み・スライムの体の大きさ（HP の割合）とへこみ（`enemyView.js` の `applyFootPose`）で、足元を軸に少し傾け・縮めるのはよい）。
  * - 群れの敵は兵1体の絵を群れで並べて描く。
  * - 描き直して差し替えるときの値の合わせ方は、`SPRITE_TABLE` のコメントを参照。
  * - カードの表の枠・裏、ロゴ・数字、予告の絵を描くときの約束は、`CARD_ART_RANGE`・`LOGO_TABLE`・`DIGIT_SPRITES`・`DIGIT_CELL`・`INTENT_CELL` のコメントを参照。
@@ -37,7 +37,10 @@ import unitGoblinKing from 'assets/sprites/unit_goblin_king.js';
 import unitElderLich from 'assets/sprites/unit_elder_lich.js';
 import unitBasilisk from 'assets/sprites/unit_basilisk.js';
 import unitHydra from 'assets/sprites/unit_hydra.js';
-import unitHydraHead from 'assets/sprites/unit_hydra_head.js';
+import unitHydraHead1 from 'assets/sprites/unit_hydra_head1.js';
+import unitHydraHead2 from 'assets/sprites/unit_hydra_head2.js';
+import unitHydraHead3 from 'assets/sprites/unit_hydra_head3.js';
+import unitHydraHead4 from 'assets/sprites/unit_hydra_head4.js';
 import unitSiren from 'assets/sprites/unit_siren.js';
 import unitSalamander from 'assets/sprites/unit_salamander.js';
 import unitGriffon from 'assets/sprites/unit_griffon.js';
@@ -141,7 +144,7 @@ import intentBreath from 'assets/sprites/intent_breath.js';
  * `backgroundAct1`〜`backgroundAct6` は ACT ごとの戦闘の段の背景（ACT の順に1枚ずつ）、`sword`・`shield`・`hammer`・`gold` はスートの絵（カードの真ん中・ゲージ・人数の表示・予告の札）、`fire` はブレスの炎・燃える札の炎、`hit` はヒットマーク。
  * `soldier` は自軍の兵の体。種類ごとの絵は `soldierSword`・`soldierShield`・`soldierHammer`、自動兵士の絵は `soldierSwordAuto`・`soldierShieldAuto`・`soldierHammerAuto`（今は種類ごとの絵の写し）、精鋭の絵は `soldierSwordElite`・`soldierShieldElite`・`soldierHammerElite`（今は種類ごとの絵の写し）。群れの敵の兵の攻撃・守りの絵は `<敵>Sword`・`<敵>Shield`（ゴブリン以外は今は体の絵の写し）。`newbie`・`saint`・`berserker`・`merchant`・`elf`・`cavalry`・`paladin`・`warder`・`foreman`・`prophet`・`martialArtist` などの英雄の体は、`js/view/heroStyle.js` の英雄の見た目の表から引かれる（今は `unit_soldier.js` の写し）。
  * `cardFront*` はスートごとのカードの表の枠（4つ）、`cardFrontJoker` はジョーカーの札の表の枠（今は `card_front_sword.js` の写しで、ファイルの先頭のコメントは写しの元のまま）、`cardBack` はカードの裏。カードの表の枠・裏は手で書いた仮のスプライト（`source` を持ち、OZ Vector Editor の「開く」で開ける）。
- * @type {Readonly<{backgroundAct1: string, backgroundAct2: string, backgroundAct3: string, backgroundAct4: string, backgroundAct5: string, backgroundAct6: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, goblinKing: string, elderLich: string, basilisk: string, hydra: string, hydraHead: string, siren: string, salamander: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, soldier: string, soldierSword: string, soldierShield: string, soldierHammer: string, soldierSwordAuto: string, soldierShieldAuto: string, soldierHammerAuto: string, soldierSwordElite: string, soldierShieldElite: string, soldierHammerElite: string, newbie: string, saint: string, berserker: string, merchant: string, elf: string, cavalry: string, paladin: string, warder: string, foreman: string, prophet: string, martialArtist: string, imperial: string, imperialSword: string, imperialShield: string, demon: string, demonSword: string, demonShield: string, thief: string, thiefSword: string, thiefShield: string, catapult: string, goblin: string, goblinSword: string, goblinShield: string, ogre: string, ogreSword: string, ogreShield: string, skeleton: string, skeletonSword: string, skeletonShield: string, wolf: string, wolfSword: string, wolfShield: string, boar: string, uribo: string, uriboSword: string, uriboShield: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardFrontJoker: string, cardBack: string}>}
+ * @type {Readonly<{backgroundAct1: string, backgroundAct2: string, backgroundAct3: string, backgroundAct4: string, backgroundAct5: string, backgroundAct6: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, goblinKing: string, elderLich: string, basilisk: string, hydra: string, hydraHead1: string, hydraHead2: string, hydraHead3: string, hydraHead4: string, siren: string, salamander: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, soldier: string, soldierSword: string, soldierShield: string, soldierHammer: string, soldierSwordAuto: string, soldierShieldAuto: string, soldierHammerAuto: string, soldierSwordElite: string, soldierShieldElite: string, soldierHammerElite: string, newbie: string, saint: string, berserker: string, merchant: string, elf: string, cavalry: string, paladin: string, warder: string, foreman: string, prophet: string, martialArtist: string, imperial: string, imperialSword: string, imperialShield: string, demon: string, demonSword: string, demonShield: string, thief: string, thiefSword: string, thiefShield: string, catapult: string, goblin: string, goblinSword: string, goblinShield: string, ogre: string, ogreSword: string, ogreShield: string, skeleton: string, skeletonSword: string, skeletonShield: string, wolf: string, wolfSword: string, wolfShield: string, boar: string, uribo: string, uriboSword: string, uriboShield: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardFrontJoker: string, cardBack: string}>}
  */
 export const SPRITE_IDS = Object.freeze({
   backgroundAct1: 'backgroundAct1',
@@ -160,7 +163,10 @@ export const SPRITE_IDS = Object.freeze({
   elderLich: 'elderLich',
   basilisk: 'basilisk',
   hydra: 'hydra',
-  hydraHead: 'hydraHead',
+  hydraHead1: 'hydraHead1',
+  hydraHead2: 'hydraHead2',
+  hydraHead3: 'hydraHead3',
+  hydraHead4: 'hydraHead4',
   siren: 'siren',
   salamander: 'salamander',
   griffon: 'griffon',
@@ -256,7 +262,7 @@ const CARD_ART_RANGE = Object.freeze({ minX: -50, maxX: 50, minY: -70, maxY: 70 
  * 識別子 → 絵の行の凍結した表。
  * ユニットの絵の行は `sprite` と `unit: true` だけで、範囲の値を持たない。戦闘の段では決まりの倍率（UNIT_SCALE）・原点で描き、大きさに範囲を使わない。枠に収める所と焼き付ける範囲では、絵の実際の範囲（bounds。ないときは Error）を読む。
  * ユニットでない絵（背景・スートの絵・炎・ヒットマーク・カードの枠・裏）の行は範囲（minX〜maxY）つきで、範囲で描く関数が表の範囲を使う。スプライトの bounds は大きさに使わない（ただし兵1体の焼き付けに入るユニットでない絵（シールド・炎）は、焼き付ける範囲を求めるときだけ表の範囲と bounds を合わせて使う）。
- * スプライトを描き直して差し替えるときは、ユニットの絵なら行はそのまま（基準点を原点に置いて描く）、ユニットでない絵なら表の範囲を新しい絵に合わせ直す。
+ * スプライトを描き直して差し替えるときは、ユニットの絵なら行はそのまま（先頭の決まりの2種類（足元が原点の絵・基準の線が原点の絵）のどちらかに合わせて原点を置いて描く）、ユニットでない絵なら表の範囲を新しい絵に合わせ直す。
  * @type {Readonly<Record<string, Readonly<SpriteEntry>>>}
  */
 const SPRITE_TABLE = Object.freeze({
@@ -276,7 +282,10 @@ const SPRITE_TABLE = Object.freeze({
   [SPRITE_IDS.elderLich]: Object.freeze({ sprite: unitElderLich, unit: true }),
   [SPRITE_IDS.basilisk]: Object.freeze({ sprite: unitBasilisk, unit: true }),
   [SPRITE_IDS.hydra]: Object.freeze({ sprite: unitHydra, unit: true }),
-  [SPRITE_IDS.hydraHead]: Object.freeze({ sprite: unitHydraHead, unit: true }),
+  [SPRITE_IDS.hydraHead1]: Object.freeze({ sprite: unitHydraHead1, unit: true }),
+  [SPRITE_IDS.hydraHead2]: Object.freeze({ sprite: unitHydraHead2, unit: true }),
+  [SPRITE_IDS.hydraHead3]: Object.freeze({ sprite: unitHydraHead3, unit: true }),
+  [SPRITE_IDS.hydraHead4]: Object.freeze({ sprite: unitHydraHead4, unit: true }),
   [SPRITE_IDS.siren]: Object.freeze({ sprite: unitSiren, unit: true }),
   [SPRITE_IDS.salamander]: Object.freeze({ sprite: unitSalamander, unit: true }),
   [SPRITE_IDS.griffon]: Object.freeze({ sprite: unitGriffon, unit: true }),
@@ -614,7 +623,7 @@ export function sidePointX(baseX, side, dx) {
 }
 
 /**
- * ユニットの絵の範囲（原点が基準点のエディタの座標）を返す。スプライトの bounds が4つの有限の数を持てばそれ、なければ識別子つきの Error。
+ * ユニットの絵の範囲（エディタの座標。原点が基準点）を返す。スプライトの bounds が4つの有限の数を持てばそれ、なければ識別子つきの Error。
  * @param {string} id SPRITE_IDS の値（ユニットの絵。Error の識別子の表示に使う）
  * @param {Readonly<SpriteEntry>} e ユニットの絵の項目（unit: true を持つ）
  * @returns {{minX: number, minY: number, maxX: number, maxY: number}} 範囲
@@ -630,7 +639,7 @@ function unitRange(id, e) {
 }
 
 /**
- * ユニットの絵の範囲（原点が基準点のエディタの座標。y は下向き）の写しを返す。呼ぶ側が書き換えても表には響かない。
+ * ユニットの絵の範囲（エディタの座標。原点が基準点。y は下向き）の写しを返す。呼ぶ所は `enemyFigures.js` が首の絵の上端の位置を求めるとき。呼ぶ側が書き換えても表には響かない。
  * @param {string} id SPRITE_IDS の値（ユニットの絵）
  * @returns {{minX: number, minY: number, maxX: number, maxY: number}} 範囲
  * @throws {Error} 未知の識別子、ユニットの絵でない、または bounds が4つの有限の数を持たないとき

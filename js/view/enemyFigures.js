@@ -1,9 +1,9 @@
 /**
- * 責務: 敵の見え方（`js/looks/enemyLooks.js`）の `figure` から、絵で描く敵ごとの体の枠（基準の線から `bottomDy` 下に下端を置いた矩形）・シールドの並べ先・絵の前の縁の位置・口・首の置き場所（首を持つ敵だけ）・軍勢の数の数字の位置（`legionCount`。軍勢を持つ敵だけ）を組み立てる。
+ * 責務: 敵の見え方（`js/looks/enemyLooks.js`）の `figure` から、絵で描く敵ごとの体の枠（基準の線から `bottomDy` 下に下端を置いた矩形）・シールドの並べ先・絵の前の縁の位置・口・首の絵の上端の位置（首を持つ敵だけ）・軍勢の数の数字の位置（`legionCount`。軍勢を持つ敵だけ）を組み立てる。
  * 値の表は持たず、画面全体の配置も持たず、必要な基準の値は引数で受け取る。ルール層・anim は import せず、状態は変えない。
  */
 
-import { SIDES, facingSign, sidePointX } from './spriteView.js';
+import { SIDES, facingSign, sidePointX, unitBoundsOf, unitScaleOf } from './spriteView.js';
 import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
 
 /**
@@ -25,12 +25,12 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * @property {{ x: number, y: number, align: string }|null} shieldCount シールドの残りの数の数字の位置（x は揃えの側の端、y は中心。`align` は `'left'`（自軍の向き）か `'right'`（敵の側）。数字を出さない敵は null）
  * @property {{ x: number, y: number }|null} legionCount 軍勢の数の数字の位置（x は数字の中央、y は中心。`figure.legionCount` を書かない敵は null）
  * @property {number} minScale HP が 0 に近いときの体の倍率（1 なら縮まない）
- * @property {{ sprite: string, height: number, reach: number, spots: ReadonlyArray<{ x: number, y: number }> }|null} heads 首の絵・高さ・噛むとき前（右向きの絵で右）へ伸びる量・首ごとの付け根の位置（体の枠に対する割合から求めた画面の座標。首の番号の順）。`figure.heads` を書かない敵（首を持たない敵）は null
+ * @property {ReadonlyArray<{ sprite: string, top: { x: number, y: number } }>|null} heads 首の絵の識別子と、首の絵の範囲の上端（左右の真ん中）の画面の位置 `top`（首の番号の順。首の絵は体と同じ原点 `origin` に描くので、`top` は絵の範囲から求めた数字・落ちる動きの基準の点）。`figure.heads` を書かない敵（首を持たない敵）は null
  */
 
 /**
  * 敵の絵の配置の表を組み立てる。`ENEMY_LOOKS` のうち `figure` が null でない敵ごとに、絵の原点（x ＝ centerX・y ＝ `lineY`）と、体の枠（中央が x ＝ centerX・下端が y ＝ `lineY + bottomDy`、高さ h は `height` と maxHeight の小さい方、幅は `width × h / height`）と、
- * シールドの並べ先・絵の前の縁の位置・口・首の付け根の位置（首を持つ敵だけ）を求める（どれも体の枠から求める。点は右向きの絵の座標なので、`sidePointX` で敵の側の向きの画面の位置にする）。
+ * シールドの並べ先・絵の前の縁の位置・口（どれも体の枠から求める。点は右向きの絵の座標なので、`sidePointX` で敵の側の向きの画面の位置にする）と、首の絵の範囲の上端の位置（首を持つ敵だけ。首の絵の範囲 `unitBoundsOf` と倍率 `unitScaleOf` から、この関数だけで求める）を求める。
  * 体の枠の下端の y は、基準の線 `lineY`（`createBattleLayout` が持つ）に見え方の `bottomDy` を足した値。絵の範囲（`bounds`）から高さを測って求めることはしない。
  * `createBattleLayout`（`layout.js`）が呼ぶ。
  * @param {Object} params 引数
@@ -81,12 +81,14 @@ export function createEnemyFigures({ lineY, centerX, maxHeight }) {
       minScale: def.minScale,
       heads: def.heads === undefined
         ? null
-        : Object.freeze({
-          sprite: def.heads.sprite,
-          height: def.heads.height,
-          reach: def.heads.reach,
-          spots: Object.freeze(def.heads.spots.map((s) => Object.freeze({ x: px(s.x), y: rect.y + h * s.y }))),
-        }),
+        : Object.freeze(def.heads.map((sprite) => {
+          const b = unitBoundsOf(sprite);
+          const k = unitScaleOf(sprite);
+          return Object.freeze({
+            sprite,
+            top: Object.freeze({ x: sidePointX(origin.x, side, (b.minX + b.maxX) / 2 * k), y: origin.y + b.minY * k }),
+          });
+        })),
     });
   }
   return Object.freeze(figures);

@@ -100,7 +100,7 @@
  * - 首ごとに噛む先を持つ（首の数が HP から決まり、敵の HP を戻す）敵を足すとき（上の各行に加えて。例は `hydra` の行（スキルデータの表）。持つかは設定の `heads` があるかで決まる）:
  *   - スキルデータの表に `heads_aim` の行（首ごとの狙いの並び。1首1行。`EnemyHeadsSpec`）を書く。首ごとの量の行動は行動の形の `bites`（`js/rules/enemyActions.js` の `volleyAction` の要領）、全回復の準備は `regenIn`（`regrowAction` の要領）。
  *   - 次は書き足さない（首を持つかは設定の `heads` で決まる）: 首の計算・噛む先・受け止めた量の首ごとへの割り振り・全回復（`js/rules/enemyHeads.js`。ゲージごとの受け止めの量は `js/rules/enemyStrike.js` の `absorbStrike`）、攻防（`js/rules/battle.js`・`js/rules/enemyBattle.js`）、`js/rules/Game.js`（`enemyHeads`・`biteTargets`）、中断データ（今の形にあるので、使う敵を足すだけでは型の番号の `ZZ` を上げない）、演出（`js/anim/headShow.js`・首ごとの数字の段の写し `js/anim/battleSteps.js`）。
- *   - 見え方は `figure.heads`（首の絵・高さ・伸びる量・首ごとの付け根）。予告の札は `intent.cards` に部分 `bites`（首ごとの噛む先と量）・`regen`（準備の文字と「全回復まで」）。
+ *   - 見え方は `figure.heads`（首の番号の順の絵の識別子。首の絵は体と同じ原点で描いた4枚で、`assets/sprites/` に `unit_<敵>_head<首の番号>.js` として置く）。予告の札は `intent.cards` に部分 `bites`（首ごとの噛む先と量）・`regen`（準備の文字と「全回復まで」）。
  *   - 首ごとの量の行動は、子・亡者・石化と組み合わせない。
  * - 列に印を付ける敵を足すときは、`js/rules/columnMarks.js` の先頭の「足すときに書き足す所（列の印の種類）」を参照。
  */

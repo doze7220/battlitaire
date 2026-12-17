@@ -200,7 +200,7 @@
         *   `hitInset`・`bottomMargin`・`shieldHitX` を読む所が `js/`・`tools/` に残っていないことを確かめる。
         *   JSDoc の記載漏れがないことを確認し、詳細作業内容を書く。開発資料に影響が出たら「更新予定」に足す。
 
-*   [ ] タスク4: ヒュドラの首を4つの絵に分け、体と同じ原点に描く
+*   [x] タスク4: ヒュドラの首を4つの絵に分け、体と同じ原点に描く
     *   **監査** : あり（絵をずらす変更と、首の配置の作り替え）
     *   **対象ファイル** :
         *   `./assets/sprites/unit_hydra_head1.js`〜`unit_hydra_head4.js` : 新規（`unit_hydra_head.js` を動かした写し）
@@ -327,7 +327,13 @@
 
 ### タスク4: ヒュドラの首を4つの絵に分け、体と同じ原点に描く
 *   **作業内容** :
-    *   （未着手）
+    *   着手の前提: `unit_hydra_head.js` が `5bec237` と同じ（`git diff` が空）、LF・BOM なし、`const spriteData = ` の後ろが `JSON.stringify(データ, null, 2)` と1文字も違わない形であることを確かめてから、一時スクリプト（リポジトリの外）で4つの写しを作り、元のファイルを消した。`fillGradient`・`opacity` のキーは無かった。
+    *   絵: `unit_hydra_head1.js`〜`unit_hydra_head4.js`（LF）。`x`・`y` を両方持つオブジェクト（`elements`・`source` とも）を 1: (+96, −156)・2: (+58, −196)・3: (+19, −228)・4: (−19, −252) だけ動かし、`bounds` も同じ量だけ動かした（前: x −36.187〜36.429・y −102〜2）。後の範囲: 1: x 59.813〜132.429・y −258〜−154、2: x 21.813〜94.429・y −298〜−194、3: x −17.187〜55.429・y −330〜−226、4: x −55.187〜17.429・y −354〜−250。ファイルの前の説明と後ろの描く関数は元の文字のまま。`unit_hydra_head.js` は削除した。
+    *   `spriteView.js`: import・`SPRITE_IDS`（と型）・`SPRITE_TABLE` の `hydraHead` を `hydraHead1`〜`hydraHead4` に替えた。先頭の決まりは、基準の線が原点の絵に首を足し、ファイル名の項に `unit_<敵>_head<首の番号>.js` を足し、首の落ちる傾き・生える大きさを例外とした文を消した。`unitBoundsOf` の説明（読む所は `enemyFigures.js`）、`unitRange`・`unitBoundsOf` の「エディタの座標。原点が基準点」、`SPRITE_TABLE` の「描き直して差し替えるとき」の言い方（2種類のどちらかに合わせて原点を置く）、先頭の「絵の上の点」の例（絵の敵の前の縁・口・シールドの並べ先、攻城兵器の当たる位置）を直した（前のタスクの監査の指摘）。
+    *   `enemyLooks.js`: `FigureLook.heads` を `ReadonlyArray<string>` にし、`HeadsLook` を消した。`heads.spots` の説明を消した。`hydra.js`: `heads` を `['hydraHead1', …, 'hydraHead4']` にし、先頭の説明を直した（CRLF のまま）。`battleStageLooks.js`: `headLabel.above: 29` と説明を足した。
+    *   `enemyFigures.js`: `heads` を `{ sprite, top }` の並び（`top` は首の絵の範囲の上端の左右の真ん中。`unitBoundsOf`・`unitScaleOf` から、このファイルだけで求める）にした。`headView.js`: `HeadPose` を `{ alpha, drop, label }` にし、`drawFigureHeads` は `translate(0, drop)`・`globalAlpha *= alpha` だけで首を `figure.origin` に `drawUnit`、`drawHeadLabels` は `top` から `above` 上へ（`drop` は足さない）、`drawPortraitHeads` は首の数を `figure.heads.length` から数える。`enemyView.js`・`config.js` はコメントだけ直した（`enemyView.js` の `heads` の説明は、前のタスクの監査の指摘どおり「体と同じ原点に描き」に）。`headShow.js` は触っていない（まだ `scale`・`reach`・`tilt` を返すが描く側は読まない）。
+    *   確かめ（一時スクリプト）: 元の首の絵と写し4つの、`elements`・`source` の全ての数値の葉・キー・並びを突き合わせ、点の差が表の量と同じ（1e-9 以内）でほかの差がないこと、`bounds` が表の量だけ動いていることを確認した（4ファイルとも）。戦闘の段（`createEnemyFigures({ lineY: 240, centerX: 620, maxHeight: 1000 })`）の首の絵の上端 `top` は、1〜4 で (571.939, 111)・(590.939, 91)・(610.439, 75)・(629.439, 63)。変更の前の首の絵の上端（付け根の点 ＋ 絵の `bounds.minY` × 0.5。左右の真ん中は敵の側の反転込み）は y が同じ、x が 0.18px 以内の差。数字の位置（`top.y − 29`）は前（付け根 y − 80）と 82・62・46・34 で同じ。構文チェック（変えた `.js` 8本）・`node tools/check.mjs`・`node tools/checkIds.mjs` は OK。
+    *   `hydraHead`（番号なし）・`unit_hydra_head.js`・`spots`・`heads.reach`・`heads.height`・`HeadsLook` を読む所は `js/`・`tools/` に残っていない（`headShow.js` と、タスク5で消す `battleAnimConfig.js` の `headFall*`・`headLunge*` を除く）。改行は `git ls-files --eol` で確かめた（`enemyFigures.js`・`config.js`・`hydra.js` は CRLF、`spriteView.js`・`headView.js`・`enemyView.js`・`enemyLooks.js`・`battleStageLooks.js`・首の絵4つは LF）。JSDoc の記載漏れなし。開発資料への新たな影響なし（既存の更新予定のとおり）。
 
 ### タスク5: 首の動きを替える（伸びない・ぽこっと跳ねて落ちる・薄い状態から現れる）
 *   **作業内容** :
@@ -354,3 +360,5 @@
 9. （タスク2）絵の座標は、`assets/sprites/` の対象24ファイルの `elements` と `source` の両方を動かした。発注者が手元の元データ（OZ Vector Editor で開くもの）を同じ量だけずらす表は、詳細作業内容の確かめ2のとおり（背景は y に +20、城は +200 …）。ずらす前の元データのまま上書き保存すると、絵と置き場所がずれる。
 10. （タスク2）画面の見た目の目視確認: 城・絵の敵17種・背景の位置が前と同じに見えること（最大 0.25px の差）。肖像（始まりの場面・敵情報・結果）のヒュドラの首の位置。
 11. （タスク3）`dashForward` に絵の原点の x として `body.hitX`（置き場所の x。縮んでも不変）を渡している。体ごと突進する敵が城へ走り込むと、縮んだ体でも原点が城の置き場所 240 に着く（縮む軸の x と原点の x が同じなので、見た目の軸も 240）。テストプレイで、大きな敵が城へ突進して重なる深さを目視してほしい。兵がいるときの `defense`・`attack`・`heal` で兵が1体もいないときも `castle` と同じ -380 になる。
+12. （タスク4）首の絵の元データ（OZ Vector Editor で開くもの）は、手元の `unit_hydra_head` を首1〜4の別々のファイルにして、表の量（1: (+96, −156)・2: (+58, −196)・3: (+19, −228)・4: (−19, −252)）だけずらした形に差し替える必要がある。元の1つの首のまま上書き保存すると、首が体の原点に重なって出る。
+13. （タスク4）タスク4の後・タスク5の前は、`headShow.js` が `scale`・`reach`・`tilt` を返し続けるが描く側は読まない。落ちる首は傾かず下がって薄くなる。目視確認: 首4本と数字の位置が前と同じに見えること、肖像（始まりの場面・敵情報・結果）の首。

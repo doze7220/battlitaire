@@ -117,7 +117,7 @@ function drawShieldMark(ctx, rect) {
  * @param {{ count: number, scaleX: Float64Array, scaleY: Float64Array, figure: { tilt: number, scaleX: number, scaleY: number } }|null} [idle] 段取りの間の待機の伸び縮み（EnemyIdleLook。絵は足元を軸に、群れは1体ずつ。null か省くと伸び縮みなし。シールドマークは伸び縮みしない）
  * @param {import('../anim/enemyEntrance.js').EnemyEntranceLook|null} [entrance] 段取りの間の敵の入りの見た目（visible が偽なら描かない、dx は右へのずれ px。攻防の演出中は使わない。null か省くと常に見えてずれなし）
  * @param {number} [unitPoints=1] 敵の1体のポイント（群れの体の数・傷ついた体を決める。1 なら今と同じ）
- * @param {ReadonlyArray<import('./headView.js').HeadPose>|null} [heads] 首の姿勢（首の番号の順。首を持つ敵だけ。null か省くと首を描かない）。首は絵（`drawUnit`。足元を決まりの倍率で描き、敵の側は左右反転）の直後に、絵と同じ変換（切り抜き・ずれ・姿勢）の中で描き、シールドマークは首の後。首ごとの数字は文字が伸び縮みしないよう姿勢の外（絵のずれ・入りのずれは同じ）で、段取りの間はシールドマークの後に描く
+ * @param {ReadonlyArray<import('./headView.js').HeadPose>|null} [heads] 首の姿勢（首の番号の順。首を持つ敵だけ。null か省くと首を描かない）。首は絵（`drawUnit`。体と同じ原点 `figure.origin` に決まりの倍率で描き、敵の側は左右反転）の直後に、絵と同じ変換（切り抜き・ずれ・姿勢）の中で描き、シールドマークは首の後。首ごとの数字は文字が伸び縮みしないよう姿勢の外（絵のずれ・入りのずれは同じ）で、段取りの間はシールドマークの後に描く
  * @param {import('../anim/legionArrival.js').LegionArrivalLook|null} [legionArrival] 軍勢を持つ敵の駆けつける兵の見た目（段取りの間の群れだけに効く。並びの番号が visibleCount 以上の体は描かず、from 以上の体は右へ dx ずらす。null か省くと今のまま）
  * @returns {void}
  */

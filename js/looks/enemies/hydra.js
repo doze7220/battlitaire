@@ -1,11 +1,11 @@
 /**
- * 責務: ヒュドラ（hydra）1種の見え方の値（胴体の絵・首の絵と置き場所・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
+ * 責務: ヒュドラ（hydra）1種の見え方の値（胴体の絵・首の絵・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
  * 何も import しない。
  */
 
 /**
  * ヒュドラの見え方（絵の敵。攻撃は打撃で駆け寄らない。首を最大4本、胴体の絵の上に重ねて描く）。
- * `figure.heads.spots` は首の番号の順（盾・剣・修理・城の首）の付け根の位置（右向きの絵の座標で、体の枠に対する割合）。
+ * `figure.heads` は首の番号の順（盾・剣・修理・城の首）の絵の識別子。首の絵は体と同じ原点で、その首の場所に描いてある。
  * 予告の札の `bites` は首ごとの噛む先と量、`omen` は構えの次の行動の文字、`regen` は全回復の準備の文字。値はすべて初期値で、試遊で決め直す。
  * @type {import('../enemyLooks.js').EnemyLook}
  */
@@ -21,17 +21,7 @@ export const hydraLook = Object.freeze({
     shieldMax: null,
     shieldCount: null,
     minScale: 1,
-    heads: Object.freeze({
-      sprite: 'hydraHead',
-      height: 80,
-      reach: 40,
-      spots: Object.freeze([
-        Object.freeze({ x: 0.8, y: 0.40 }),
-        Object.freeze({ x: 0.68, y: 0.30 }),
-        Object.freeze({ x: 0.56, y: 0.22 }),
-        Object.freeze({ x: 0.44, y: 0.16 }),
-      ]),
-    }),
+    heads: Object.freeze(['hydraHead1', 'hydraHead2', 'hydraHead3', 'hydraHead4']),
   }),
   horde: null,
   minion: null,
