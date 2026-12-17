@@ -9,7 +9,7 @@ import { recordedHeroRows, recordedHeroRaises, setRecordedHeroUnlocked, setRecor
 import { createDebugLayout, DEBUG_FPS_POSITION } from '../view/debugLayout.js';
 import { heroLevelText } from '../view/heroText.js';
 import { DEBUG_TEXT, debugCategoryText, debugHeroRowText, debugHeroRestText, jokerDeckText, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText, legionAddText } from '../view/debugText.js';
-import { upgradeTextOf } from '../view/upgradeText.js';
+import { upgradeNameText } from '../view/upgradeText.js';
 import { troopBakesEnabled, setTroopBakesEnabled } from '../view/troopBakes.js';
 
 /**
@@ -333,7 +333,7 @@ function addOwnItems(area, debug, layout) {
 
 /**
  * 「強化」カテゴリの部品（見出し・3択を出す・強化をすべて外す・ACT バフを出す・強化ごとの「取る」）を足す。
- * 強化の「{名前} を取る（今 N 回）」は強化の一覧から組み立てる（種類を足しても書き足さない）。「3択を出す」「ACT バフを出す」は成り立ったときに窓を閉じる。
+ * 強化の「{名前} を取る（今 N 回）」は強化の一覧から組み立てる（種類を足しても書き足さない）。ACT バフ（★の付いた強化）の名前は「★1 …」と★が付く（`upgradeNameText`、★は `debug.upgradeStar`）。「3択を出す」「ACT バフを出す」は成り立ったときに窓を閉じる。
  * @param {object} area このカテゴリのスクロールする領域のオブジェクト
  * @param {object} debug 盤面のデバッグの口（BoardDebug）
  * @param {import('../view/debugLayout.js').DebugLayout['upgrades']} layout 強化の配置
@@ -364,7 +364,7 @@ function addUpgradeItems(area, debug, layout, close) {
   debug.upgradeIds().forEach((id, i) => {
     area.addButton({
       ...layout.upgradeAddButtons[i],
-      label: () => upgradeAddText(upgradeTextOf(id).name, debug.upgradeCount(id)),
+      label: () => upgradeAddText(upgradeNameText(id, debug.upgradeStar(id)), debug.upgradeCount(id)),
       onPress: () => debug.addUpgrade(id),
     });
   });

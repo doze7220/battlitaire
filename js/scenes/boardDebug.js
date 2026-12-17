@@ -44,6 +44,7 @@ import {
   resetRuleValues,
 } from '../rules/debugRules.js';
 import { stageLineupRow } from '../rules/debugLineup.js';
+import { upgradeSpecOf } from '../rules/upgrades.js';
 
 /**
  * メニューのタブが使う盤面の部品（DEBUG タブの口と敵情報タブ）。メニューを開いている間は盤面の `update` が止まって攻防に入らないので、
@@ -439,7 +440,16 @@ export class BoardDebug {
   }
 
   /**
-   * 強化を1つ取る（上限に着いていれば何もしない）。見た目は描くときにルール層を読んで合うので、anim・段階の管理の口は呼ばない。
+   * 強化の★（ACT バフのランク）。
+   * @param {string} id 強化の種類の識別子
+   * @returns {number|null} ★（道中の強化は null）
+   */
+  upgradeStar(id) {
+    return upgradeSpecOf(this.game.config, id).star;
+  }
+
+  /**
+   * 強化を1つ取る（上限に着いていれば何もしない。★の付いた強化〔ACT バフ〕は1回だけ）。見た目は描くときにルール層を読んで合うので、anim・段階の管理の口は呼ばない。
    * @param {string} id 強化の種類の識別子
    */
   addUpgrade(id) {
