@@ -1,12 +1,14 @@
 /**
- * 責務: マスターの強化の表（1行＝道中の強化1種。属する枠・枠の中の重み・効き方）。
+ * 責務: マスターの強化の表（1行＝道中の強化か ACT バフ1種。属する枠・枠（または★）の中の重み・効き方）。
  * 何も import せず、凍結した行の並びだけを持つ（マスターデータ）。
  */
 /**
  * 表の決まり（1ファイル＝1つの表・列の並び・`id` の書き方・値の型など）は `js/rules/masterRows.js` の先頭のコメントに従う。
  * 列の意味: `flag`＝0 無効・1 有効、`id`＝強化の識別子（今のまま。`eliteSword`）、`slot`＝属する枠の識別子（枠の重みの表 `js/master/upgradeOfferSlots.js` の `slot`）、
  * `star`＝`null` なら道中の強化、1〜3 なら ACT バフの★、
- * `weight`＝枠の中で選ばれる重み（0 なら出ない）、`effect`＝効き方の種類（`js/rules/upgradeEffects.js` の `UPGRADE_EFFECTS` のキー）、`memo`＝強化の説明（コードは読まない）。
+ * `weight`＝枠の中（ACT バフは同じ★の中）で選ばれる重み（0 なら出ない）、`effect`＝効き方の種類（`js/rules/upgradeEffects.js` の `UPGRADE_EFFECTS` のキー）、`memo`＝強化の説明（コードは読まない）。
+ * ACT バフの行の書き方: `slot` は `'actBuff'`（ACT バフ専用の枠。通常の3択の枠の重みの表には書かない）、`star` は 1〜3、`weight` は同じ★の中で選ばれる重み、`id` は `<道中の強化に似た名前>Star<★>`（`castleMaxHpStar1`）。
+ * ACT バフは1回取るとその回はもう出ず、取れない。道中の強化の上限の外に積む。足す手順は `js/rules/config.js` の先頭の「足すときに書き足す所（ACT バフ）」を参照。
  * 強化の効き目の値（幅・量・上限・対象のスート・数字など）は強化の値の表（`js/master/upgradeValues.js`）に1行＝1値で書く。
  * 行の並びに意味がある: `RULES.upgrades` の一覧の並びで、枠の中の抽選の並びにもなる（並べ替えると、同じ乱数の種でも出る候補が変わる）。スプレッドシートで並べ替えない。
  * 強化の名前・選択肢の説明の文は `js/view/upgradeText.js` にある（ここには書かない）。
@@ -45,4 +47,34 @@ export const UPGRADES = Object.freeze([
   Object.freeze({ flag: 1, id: 'actionChance', slot: 'special', star: null, weight: 2, effect: 'actionChance', memo: 'アクションポイント: 特別の枠: ターンの始まりに発動率で行動が増える' }),
   Object.freeze({ flag: 1, id: 'battleAction', slot: 'special', star: null, weight: 2, effect: 'battleActions', memo: '次の戦闘の間の行動: 特別の枠: 次の戦闘の間、行動が増える（after の強化が上限に着いた後だけ出る）' }),
   Object.freeze({ flag: 1, id: 'handSlot', slot: 'special', star: null, weight: 1, effect: 'handSlot', memo: '控えの枠: 特別の枠: 控えの枠が増える' }),
+  Object.freeze({ flag: 1, id: 'castleMaxHpStar1', slot: 'actBuff', star: 1, weight: 84, effect: 'castleMaxHp', memo: '★1 ACT バフ: 城の最大 HP: 取ると最大・今の HP とも増える（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'autoSwordStar1', slot: 'actBuff', star: 1, weight: 28, effect: 'autoTroop', memo: '★1 ACT バフ: 毎ターン 剣の兵: 次のターンの頭から毎ターン attack のゲージに足す（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'autoShieldStar1', slot: 'actBuff', star: 1, weight: 28, effect: 'autoTroop', memo: '★1 ACT バフ: 毎ターン 盾の兵: 次のターンの頭から毎ターン defense のゲージに足す（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'autoHammerStar1', slot: 'actBuff', star: 1, weight: 28, effect: 'autoTroop', memo: '★1 ACT バフ: 毎ターン ハンマーの兵: 次のターンの頭から毎ターン heal のゲージに足す（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'rank1CardsStar1', slot: 'actBuff', star: 1, weight: 12, effect: 'cardRank', memo: '★1 ACT バフ: 数字 1 の札: その数字の札すべての +◯ が増える（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'rank2CardsStar1', slot: 'actBuff', star: 1, weight: 12, effect: 'cardRank', memo: '★1 ACT バフ: 数字 2 の札: その数字の札すべての +◯ が増える（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'rank3CardsStar1', slot: 'actBuff', star: 1, weight: 12, effect: 'cardRank', memo: '★1 ACT バフ: 数字 3 の札: その数字の札すべての +◯ が増える（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'rank4CardsStar1', slot: 'actBuff', star: 1, weight: 12, effect: 'cardRank', memo: '★1 ACT バフ: 数字 4 の札: その数字の札すべての +◯ が増える（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'rank5CardsStar1', slot: 'actBuff', star: 1, weight: 12, effect: 'cardRank', memo: '★1 ACT バフ: 数字 5 の札: その数字の札すべての +◯ が増える（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'rank6CardsStar1', slot: 'actBuff', star: 1, weight: 12, effect: 'cardRank', memo: '★1 ACT バフ: 数字 6 の札: その数字の札すべての +◯ が増える（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'rank7CardsStar1', slot: 'actBuff', star: 1, weight: 12, effect: 'cardRank', memo: '★1 ACT バフ: 数字 7 の札: その数字の札すべての +◯ が増える（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'eliteSwordStar1', slot: 'actBuff', star: 1, weight: 28, effect: 'eliteChance', memo: '★1 ACT バフ: 剣の精鋭の確率: attack のゲージの兵が放たれたとき、確率で精鋭になる（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'eliteShieldStar1', slot: 'actBuff', star: 1, weight: 28, effect: 'eliteChance', memo: '★1 ACT バフ: 盾の精鋭の確率: defense のゲージの兵が放たれたとき、確率で精鋭になる（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'eliteHammerStar1', slot: 'actBuff', star: 1, weight: 28, effect: 'eliteChance', memo: '★1 ACT バフ: ハンマーの精鋭の確率: heal のゲージの兵が放たれたとき、確率で精鋭になる（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'eliteSwordPowerStar1', slot: 'actBuff', star: 1, weight: 28, effect: 'elitePower', memo: '★1 ACT バフ: 剣の精鋭の能力: 精鋭1体のポイントが増える（requires は書かない。そのゲージの合わせた確率が 0 より大きいときだけ出る）（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'eliteShieldPowerStar1', slot: 'actBuff', star: 1, weight: 28, effect: 'elitePower', memo: '★1 ACT バフ: 盾の精鋭の能力: 精鋭1体のポイントが増える（requires は書かない。そのゲージの合わせた確率が 0 より大きいときだけ出る）（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'eliteHammerPowerStar1', slot: 'actBuff', star: 1, weight: 28, effect: 'elitePower', memo: '★1 ACT バフ: ハンマーの精鋭の能力: 精鋭1体のポイントが増える（requires は書かない。そのゲージの合わせた確率が 0 より大きいときだけ出る）（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'handSlotStar1', slot: 'actBuff', star: 1, weight: 84, effect: 'handSlot', memo: '★1 ACT バフ: 控えの枠: 控えの枠が増える（道中の控えの枠とは別に数える）（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'swordCardsStar2', slot: 'actBuff', star: 2, weight: 21, effect: 'cardSuit', memo: '★2 ACT バフ: 剣の札: そのスートの札すべての +◯ が増える（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'shieldCardsStar2', slot: 'actBuff', star: 2, weight: 21, effect: 'cardSuit', memo: '★2 ACT バフ: 盾の札: そのスートの札すべての +◯ が増える（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'hammerCardsStar2', slot: 'actBuff', star: 2, weight: 21, effect: 'cardSuit', memo: '★2 ACT バフ: ハンマーの札: そのスートの札すべての +◯ が増える（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'goldCardsStar2', slot: 'actBuff', star: 2, weight: 21, effect: 'cardSuit', memo: '★2 ACT バフ: 金貨の札: そのスートの札すべての +◯ が増える（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'actionChanceStar2', slot: 'actBuff', star: 2, weight: 84, effect: 'actionChance', memo: '★2 ACT バフ: アクションポイント: ターンの始まりに発動率で行動が増える（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'comboStar2', slot: 'actBuff', star: 2, weight: 84, effect: 'comboBoost', memo: '★2 ACT バフ: コンボ: 束の補正の1枚ごとの量と上限が伸びる（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'allTroopsStar2', slot: 'actBuff', star: 2, weight: 84, effect: 'cardAll', memo: '★2 ACT バフ: 全ての兵: 4スートすべての札の +◯ が増える（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'eliteSwordStar2', slot: 'actBuff', star: 2, weight: 28, effect: 'eliteChance', memo: '★2 ACT バフ: 剣の精鋭の確率: attack のゲージの兵が放たれたとき、確率で精鋭になる（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'eliteShieldStar2', slot: 'actBuff', star: 2, weight: 28, effect: 'eliteChance', memo: '★2 ACT バフ: 盾の精鋭の確率: defense のゲージの兵が放たれたとき、確率で精鋭になる（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'eliteHammerStar2', slot: 'actBuff', star: 2, weight: 28, effect: 'eliteChance', memo: '★2 ACT バフ: ハンマーの精鋭の確率: heal のゲージの兵が放たれたとき、確率で精鋭になる（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'castleShieldStar2', slot: 'actBuff', star: 2, weight: 84, effect: 'castleShield', memo: '★2 ACT バフ: 城のシールド: 毎ターン、攻防で受け止める城の結界が増える（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'victoryHealStar2', slot: 'actBuff', star: 2, weight: 84, effect: 'victoryHeal', memo: '★2 ACT バフ: 勝利後の回復: 戦闘に勝つと城の HP が回復する（道中の上限の外に積む・その回に1回だけ）' }),
 ]);

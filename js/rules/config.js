@@ -121,7 +121,7 @@
  *   - 強化の表（`js/master/upgrades.js`）に1行（`id`・`slot`・`weight`・`effect`。`RULES.upgrades` の一覧の並びは行の順）と、強化の値の表（`js/master/upgradeValues.js`）にその効き方が使う値の行（1行＝値1つ。幅は `range_min`・`range_max` の2行。値の名前と、どの効き方がどの値を使うかは `js/rules/buildUpgrades.js` の `UPGRADE_VALUE_DEFS`・`UPGRADE_EFFECT_NEEDS`。項目の意味は `UpgradeSpec`）。値の過不足は起動の時点で Error。
  *   - 出す条件をほかの強化に結びつけるときは、強化の値の表に `value_name` が `after` か `requires` の行を書く（値はその強化の識別子。意味は `UpgradeSpec` の `after`・`requires`、例は精鋭の能力の行 `elite_sword_power_requires` を参照）。
  *   - 新しい枠に入れるときは、出したい3択の表の種類（3択の表 `js/master/upgradeOffers.js` の行）の枠の行を枠の重みの表（`js/master/upgradeOfferSlots.js`）に足し（書かない表には出ない）、`js/view/upgradeText.js` の `UPGRADE_SLOT_TEXT` に枠の名前を足す。
- *   - 兵士の枠（`slot: 'troop'`）は枠の重みの表の `normal_troop`・`act_buff_troop`（重みは表を参照）と `UPGRADE_SLOT_TEXT`（「兵士」）にすでにあるので枠の足しは要らない。精鋭の確率・能力の行（効き方 `eliteChance`・`elitePower`）は、同じ兵のゲージ（`attack`・`defense`・`heal`）の確率の行・能力の行を1つずつにする前提（`preview`・`status` が自分の行の取った記録とゲームの合計を読む）で、3つのゲージはすでに使われているので、同じゲージに行を足してはならない。足せるのは新しい兵のゲージ（新しい種類の自軍の兵）を足すときだけで、そのときは強化の表に確率の行と能力の行の2行（強化の値の表の `gauge` は新しいゲージ。能力の行は値の表の `requires` に確率の行の識別子）と、`js/view/upgradeText.js` の `UPGRADE_TEXTS` に2行（`eliteChanceText(名前)`・`elitePowerText(名前)`）に加え、`OWN_KINDS`・`TROOP_LOOKS`・`waitingElites` の形などの手直しと、見直し先（下の「新しい効き方が見た目や攻防に関わるときは」の行）が要る。
+ *   - 兵士の枠（`slot: 'troop'`）は枠の重みの表の `normal_troop`（重みは表を参照）と `UPGRADE_SLOT_TEXT`（「兵士」）にすでにあるので枠の足しは要らない（ACT バフは枠の重みの表を使わず、★で引く）。精鋭の確率・能力の道中の行（`star` が `null`。効き方 `eliteChance`・`elitePower`）は、同じ兵のゲージ（`attack`・`defense`・`heal`）に1行ずつにする前提（`status` が自分の行の取った記録を読む）で、3つのゲージはすでに使われているので、同じゲージに道中の行を足してはならない。★の付いた行（ACT バフ）は同じゲージに足してよく、前後の値は道中と ACT バフを合わせた合計（`upgradeTotalsOf`）から出す。足せるのは新しい兵のゲージ（新しい種類の自軍の兵）を足すときだけで、そのときは強化の表に確率の行と能力の行の2行（強化の値の表の `gauge` は新しいゲージ。能力の行は値の表の `requires` に確率の行の識別子）と、`js/view/upgradeText.js` の `UPGRADE_TEXTS` に2行（`eliteChanceText(名前)`・`elitePowerText(名前)`）に加え、`OWN_KINDS`・`TROOP_LOOKS`・`waitingElites` の形などの手直しと、見直し先（下の「新しい効き方が見た目や攻防に関わるときは」の行）が要る。
  * - 文字:
  *   - `js/view/upgradeText.js` の `UPGRADE_TEXTS` に1行（`name`・`choice(value, preview)`＝選択肢の見出しと説明・`taken(row)`＝「強化」タブの行。引数 `row` は `{ count, amount, value, limit }`（ルール層の `UpgradeRow` と同じ形。`value`・`limit` は効き方の `status` の値）。取っていない行・出さない行は `takenUpgradeLines` が作る）。キーは強化の表の `id` と一致させる（違いは `node tools/checkIds.mjs` が見つける）。前後の値は `preview` が返した値（任意の `left`・`cards`・`actions` も）を並べるだけにする。
  * - 効き方:
@@ -130,6 +130,15 @@
  *   - 効き方の `take` が `game.upgrades` 以外のゲームの状態を持つとき（例: `battleActions` が `game.battleActionBonus` を持つ）は、その状態を `Game` に足し、`js/rules/suspendData.js` の `FIELDS` にその1行（`save`・`check`・`load`）と型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` の更新も足す。消す時点（`battleActionBonus` は `beginUpgradeChoice` で 0）と、`untake` での戻しも書く。
  * - 新しい効き方が見た目や攻防に関わるときは（自動兵士のように陣地・兵に出す、札の +◯・行動のゲージの右の表示・控えの枠の配置のように盤面に出すなど）:
  *   - その見せ方を別に足す（強化の一覧だけでは足りない）。兵士の枠の強化（精鋭）は、陣地の青い兵（`troopView.js`・`campTroops.js`・`releaseShow.js`）・人数の表示の「+◯」（`troopCountView.js`・`boardView.js`）・山札の角（`deckView.js`）・攻防のポイントでの消し合い（`troopRoster.js`・`enemyBody.js`・`enemyAttacks.js`・`impactLog.js`・`battleTimeline.js`・`troopCounter.js`）・中断データの `elites` まで関わるので、精鋭と同じ見せ方で新しい種類の兵を足すときは、これらも見直す。
+ */
+/**
+ * 足すときに書き足す所（ACT バフ）:
+ * ACT バフは強化の表の1行＝1種で、道中の強化と同じ「取った強化の状態」「効き方の表」「強化の値の表」を使う。ボスの後の場面（3択の表の `star_slot` が `actBuff`）が★で引く。3択の札・「強化」タブ・結果の画面・DEBUG の「取る」は `RULES.upgrades` から並ぶので書き足さない。
+ * - 強化の表（`js/master/upgrades.js`）に1行（`slot` は `'actBuff'`・`star` は 1 以上・`weight` は同じ★の中で選ばれる重み・`effect`）。強化の値の表（`js/master/upgradeValues.js`）にその効き方が使う値の行（`id` は `<強化の識別子を小文字と _ に直したもの>_<値の名前>`。上限の値はその行だけの上限）。
+ * - 文字: `js/view/upgradeText.js` の `UPGRADE_TEXTS` に1行（キーは強化の表の `id`。`taken` は★を付けない文字で、★は `takenUpgradeLines` が付ける）。
+ * - 新しい効き方のとき: 「足すときに書き足す所（強化の種類）」の効き方の項に従う。
+ * - 取れるのはその回に1回だけ（`js/rules/upgrades.js` の `isUpgradeSpent`）。見送った ACT バフは取っていないので後でまた出る。道中の上限の外に積み、確率・発動率は定数の表の合わせた上限で頭打ちになる。
+ * - ★の割合は ACT バフの★の割合の表（`js/master/actBuffStars.js`）。★を足す（★4 など）ときは、その表に行と `js/view/upgradeChoiceView.js` の `STAR_LOOKS` に1行（札の縁の色）。
  */
 /**
  * 足すときに書き足す所（3択の表の種類）:
