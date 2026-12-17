@@ -93,20 +93,8 @@
 ## 261217 の資料の片付けで移したもの（元の文のまま）
 `COWORK_STATUS.md` が約 49,000 字になったので、15,000 字を目安に縮めた。要点だけを残した項目と、書かないことにした項目の元の文をここに移した。1章（現況の説明）とエンジンの載せ替えの経緯は移していない（コミット `8068a33` の `_doc/COWORK_STATUS.md` にある）。ここの「注意」は書いた時点のもので、後の変更で古くなっていることがある。
 
-### コメントの片付けの残り（261217 の Interrupt の後）
-動きに影響しない。どれも REQ で直す対象にしていなかったので、Interrupt では直していない（RES `_log/res/closed/261217_1047_RES_Interrupt_開発資料を縮め古いコメントを直す.md` 5章）。
-* `js/rules/Game.js` の `releaseColumn` の説明の「区切りの扱いは `computeRelease`」: 組み立ては `release.js` の `runsOf`。
-* `js/rules/enemyStock.js` の `stockAfterBattle` の「城が落ちた攻防は `enemyBlock` がない」: 先制の攻防と、兵器の一撃で城が落ちた攻防では合わない。
-* `js/anim/siegeShow.js` の `SiegeBody.rect` の「絵の矩形」: 実際に入るのは体の枠（`js/view/siegePlaces.js` の `rect`）。
-* `js/rules/upgradeBoosts.js` の `cardBonusOf` の `export`: 今はファイルの中だけで使う。
-* `js/view/enemyPortrait.js` の `BroodPortrait` の `young` の説明の「手前から奥へ描く順」: 実際は後に描く3体目が、前の2体の手前に重なる（RES `_log/res/closed/261217_1204_RES_Interrupt_猪の親子のアイコンの並びを変える.md` 6章）。
-* `js/view/lineupIntroLayout.js` の `createLineupIntroLayout` の説明の「絵の敵・親子の敵（`drawEnemyPortrait` が矩形に収める）」: 軍勢を持つ敵（皇帝）も同じ並びで収める（同上）。
-* `js/view/spriteView.js` の `LOGO_TABLE` の説明の「ゲームは px をそのまま（倍率 1）描く」: 実際は `drawLogo` が倍率を受け取り、始まりの場面の「STAGE」は 0.6 倍で描く（RES `_log/res/closed/261217_1253_RES_Interrupt_始まりの場面の見出しと敵の名前の配置を直す.md` 6章）。
-* （P19 の後。19-02・19-03・19-05 RES 5章と完了報告）`js/rules/upgrades.js` の `UpgradeState` の説明（10行目）の「強化で変わる値」の一覧に、英雄の枠の数（`heroSlotCountOf`）と枠ごとのジョーカーの枚数（`jokerCountsOf`）がない。
-* `js/rules/upgrades.js` の `clearUpgrades` の `game` の型に `endureUsed` がない。
-* `js/rules/enemyCamp.js` の `adjustRelease` の `heroes` の説明（65行目付近）が「`releaseHeroes` の `troops`」: 今は `heroes.js` の `releaseSlotHeroes` の `troops` が渡る。
-* `js/view/resultText.js` の `resultModel` の `source.upgradeRows` の型（94行目付近）に `oneShotUsed` がない。
-* `js/scenes/BattleShowScene.js` の `BattleShowOptions.layout` の説明「BoardScene と同じもの」: 列の部分だけ今の列の数に合わせた配置になる。
+### コメントの片付けの残り
+* (なし)。261217 の Interrupt の後に見つかった12件は、Interrupt（REQ `_log/req/261217_2319_Interrupt_開発資料を縮めコメントの片付けの残りを直す.md`、RES `_log/res/261217_2319_RES_Interrupt_開発資料を縮めコメントの片付けの残りを直す.md`）で直した。新しく見つけたら、ここに足す（行番号ではなく、ファイル・関数の名前と今の形で書く）。
 
 ### コメントの片付けの一覧（261217。済み）
 **261217 の Interrupt（REQ `_log/req/closed/261217_1047_Interrupt_開発資料を縮め古いコメントを直す.md`）で片付けた。** 次の4つは行わないと決めた（理由は REQ の要件4）: ACT のボスの識別子を引く1行の重なり、マスターの値の読み方の重なり（`buildEnemies.js`・`valueRows.js`）、オーガの大きさ 24 の焼き付け、`enemyRage.js` の例の数字。`BattleResult.minions` は、コードを変えずに説明のほうを合わせた。`tools/listStages.mjs` の「出うる敵」と `bagOrder.js` の通らない分岐は、説明だけを足した。以下は片付ける前の元の文。
