@@ -5,7 +5,7 @@
 import { HeroListScene } from './HeroListScene.js';
 import { recordedHeroRows } from './heroStore.js';
 import { saveSuspend } from './suspendStore.js';
-import { heroOtherSlotLabel, HERO_LIST_TEXT } from '../view/heroText.js';
+import { heroOtherSlotLabel, HERO_LIST_TEXT, HERO_SELECTED_LABEL } from '../view/heroText.js';
 
 /**
  * 始まりの場面から開く英雄画面（`HeroListScene`）を作る（開くたびに新しい窓。積むのは呼ぶ側）。
@@ -39,10 +39,7 @@ export function createStageHeroList({ layer, game, slot }) {
     onPick: (id) => change(id),
     dimmed: (row) => !row.pickable,
     initialId: game.heroOfSlot(slot)?.id ?? null,
-    selectedLabel: (row) =>
-      row.slot === slot
-        ? { badge: HERO_LIST_TEXT.selected, button: HERO_LIST_TEXT.selected }
-        : heroOtherSlotLabel(row.slot),
+    selectedLabel: (row) => (row.slot === slot ? HERO_SELECTED_LABEL : heroOtherSlotLabel(row.slot)),
     clearButton: game.canClearHero(slot) ? { label: HERO_LIST_TEXT.clear, onPress: () => change(null) } : null,
   });
   return scene;

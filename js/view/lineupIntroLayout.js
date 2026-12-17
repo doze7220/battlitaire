@@ -110,7 +110,7 @@ const HERO_BUTTON_OFFSET = Object.freeze({
 const HERO_BENCHED_POS = Object.freeze({ x: 360, maxWidth: 640 });
 
 /**
- * 英雄の枠の数ごとの値の表（枠の数 → 値）。枠の数が 1 のときは今までの値のまま。どれも試遊で決め直す。
+ * 英雄の枠の数ごとの値の表（枠の数 → 値）。どれも試遊で決め直す。
  * `panelYs` は枠ごとの枠の上端の y（絶対値。1つ目が上）、`benchedGap` は「〜は休み」の中心の y の枠の下端からのずれ（どの枠も同じ）、`hintY` は「タップで開始」の中心の y（絶対値）。
  * 枠の数が 2 のときは、枠の間が狭いので休みの知らせを 1 のときより詰め、敵の列・ボスの印・大きい「BOSS」と重ならない位置にする。
  * @type {Readonly<Record<number, Readonly<{ panelYs: ReadonlyArray<number>, benchedGap: number, hintY: number }>>>}

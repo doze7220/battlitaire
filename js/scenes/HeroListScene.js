@@ -6,7 +6,7 @@ import { Engine, Scene, Ui } from 'oz';
 import { HERO_LIST_LAYOUT, heroIconRect } from '../view/heroListLayout.js';
 import { HERO_LIST_LOOK, drawHeroListFrame } from '../view/heroListView.js';
 import { MenuPicture } from '../view/menuLook.js';
-import { HERO_LIST_TEXT } from '../view/heroText.js';
+import { HERO_LIST_TEXT, HERO_SELECTED_LABEL } from '../view/heroText.js';
 import { drawHeroIcon } from '../view/heroIconView.js';
 import { drawHeroDetail } from '../view/heroDetailView.js';
 import { openHeroSilhouette } from '../view/heroFigure.js';
@@ -24,11 +24,11 @@ import { openHeroSilhouette } from '../view/heroFigure.js';
  */
 
 /**
- * 選ばれている行の印とボタンの文字の既定（両方「選択中」）。
+ * 選ばれている行の印とボタンの文字の既定（`HERO_SELECTED_LABEL`）。
  * @returns {{ badge: string, button: string }} 印とボタンの文字
  */
 function defaultSelectedLabel() {
-  return { badge: HERO_LIST_TEXT.selected, button: HERO_LIST_TEXT.selected };
+  return HERO_SELECTED_LABEL;
 }
 
 /** 英雄の一覧の窓だけを持つシーン。積んでいる間は下のシーンの update が止まり、入力も届かない */

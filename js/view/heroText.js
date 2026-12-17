@@ -17,6 +17,15 @@ export const HERO_LIST_TEXT = Object.freeze({
 });
 
 /**
+ * 選ばれている行の、アイコンの印とボタンの文字の既定（両方「選択中」）。一覧の窓の既定と、開いた枠で選ばれている行の両方が使う。
+ * @type {Readonly<{ badge: string, button: string }>}
+ */
+export const HERO_SELECTED_LABEL = Object.freeze({
+  badge: HERO_LIST_TEXT.selected,
+  button: HERO_LIST_TEXT.selected,
+});
+
+/**
  * 英雄の枠の名前（添字＝枠の番号。1つ目の枠が先）。
  * @type {ReadonlyArray<string>}
  */
