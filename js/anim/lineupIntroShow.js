@@ -1,5 +1,5 @@
 /**
- * 始まりの場面の段（ACT の題・場面・消え）と時計、タップで飛ばす扱い、見た目の値（暗幕・題・中身の濃さ・中央の添字・✗ の進み・案内）を持ち答える。
+ * 始まりの場面の段（ACT の題・場面・消え）と時計、タップで飛ばす扱い、見た目の値（暗幕・題・中身の濃さ・中央の添字・✗ の進み・案内・敵の名前を出すか）を持ち答える。
  * 描画・ゲームの状態の変更・音は行わない。
  */
 
@@ -20,6 +20,7 @@ import { clamp01, lerp, easeOutCubic } from './easing.js';
  * @property {number} crossScale その ✗ の今の倍率
  * @property {number} crossAlpha その ✗ の今の濃さ
  * @property {boolean} hint 「タップで開始」を出すか
+ * @property {boolean} enemyName 今の敵の名前を出すか（列のずれがなければ初めから真。あれば、ずれが終わってから真。消えの間も真）
  */
 
 /**
@@ -60,6 +61,7 @@ export class LineupIntroShow {
       crossScale: 1,
       crossAlpha: 0,
       hint: false,
+      enemyName: false,
     };
     this.sample();
   }
@@ -202,5 +204,6 @@ export class LineupIntroShow {
       v.crossAlpha = 0;
     }
     v.hint = this.isSettled();
+    v.enemyName = !this.moving || shiftP >= 1;
   }
 }

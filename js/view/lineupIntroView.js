@@ -3,11 +3,11 @@
  * 状態は変えず、ルール層・anim は実行時に import しない（型の参照だけ）。
  */
 
-import { LOGO_IDS, drawLogo, drawDigits } from './spriteView.js';
+import { LOGO_IDS, drawLogo, drawDigits, logoWidth, digitsWidth } from './spriteView.js';
 import { drawEnemyPortrait } from './enemyPortrait.js';
 import { drawLineupSilhouette } from './lineupSilhouette.js';
 import { roundRectPath } from './cardView.js';
-import { LINEUP_INTRO_LOOK, lineupSpots } from './lineupIntroLayout.js';
+import { LINEUP_INTRO_LOOK, lineupSpots, headingStageSpots } from './lineupIntroLayout.js';
 import { LINEUP_INTRO_TEXT, actTitleText, bossLeftText } from './lineupIntroText.js';
 import { drawLineupHero } from './lineupHeroView.js';
 import { drawLineupText } from './lineupTextView.js';
@@ -91,7 +91,7 @@ function drawCross(ctx, layout, cx, scale, alpha) {
 }
 
 /**
- * 場面の中身（見出し・アイコンの列・つなぎ・ボスの印・ボスまでの数・敵の名前・英雄の枠・案内）を描く。濃さは呼び出し側が `globalAlpha` に入れてある。
+ * 場面の中身（見出し・アイコンの列・つなぎ・ボスの印・ボスまでの数・敵の名前（`look.enemyName` が真のときだけ）・英雄の枠・案内）を描く。「STAGE」のロゴと番号の x は `headingStageSpots` が求めた値を使う。濃さは呼び出し側が `globalAlpha` に入れてある。
  * シルエットのアイコンは `silhouette` の焼き付けで描く（どのアイコンかは `lineupSilhouette.js` の `silhouetteIndexOf` が決め、ここでは判断しない）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {Readonly<import('./lineupIntroLayout.js').LineupIntroLayout>} layout 配置
@@ -105,8 +105,10 @@ function drawCross(ctx, layout, cx, scale, alpha) {
 function drawContent(ctx, layout, battleLayout, model, look, silhouette, heroModel) {
   const lk = LINEUP_INTRO_LOOK;
   drawLineupText(ctx, actTitleText(model.act), layout.headingAct.x, layout.headingAct.y, { font: lk.headingActFont, color: lk.textFill }, 'center', lk.headingActStrokeWidth);
-  drawLogo(ctx, LOGO_IDS.stage, layout.headingStage.x, layout.headingStage.y, layout.headingStage.scale);
-  drawDigits(ctx, model.actStage, layout.headingDigits.x, layout.headingDigits.y, layout.headingDigits.scale);
+  const stage = layout.headingStage;
+  const stageSpots = headingStageSpots(layout, logoWidth(LOGO_IDS.stage, stage.logoScale), digitsWidth(model.actStage, stage.digitsScale));
+  drawLogo(ctx, LOGO_IDS.stage, stageSpots.logoX, stage.y, stage.logoScale);
+  drawDigits(ctx, model.actStage, stageSpots.digitsX, stage.y, stage.digitsScale);
 
   const spots = lineupSpots(layout, model.icons.length, look.centerIndex);
   for (const x of spots.arrows) {
@@ -150,7 +152,9 @@ function drawContent(ctx, layout, battleLayout, model, look, silhouette, heroMod
     }
   }
 
-  drawLineupText(ctx, model.enemyName, layout.enemyName.x, layout.enemyName.y, { font: lk.enemyNameFont, color: lk.textFill }, 'center', lk.enemyNameStrokeWidth, layout.enemyNameMaxWidth);
+  if (look.enemyName) {
+    drawLineupText(ctx, model.enemyName, layout.enemyName.x, layout.enemyName.y, { font: lk.enemyNameFont, color: lk.textFill }, 'center', lk.enemyNameStrokeWidth, layout.enemyNameMaxWidth);
+  }
   drawLineupHero(ctx, layout, heroModel);
   if (look.hint) {
     drawLineupText(ctx, LINEUP_INTRO_TEXT.hint, layout.hint.x, layout.hint.y, lk.hint, 'center', 0);

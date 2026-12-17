@@ -16,22 +16,22 @@ const TITLE_FONT = 'bold 128px sans-serif';
 const TITLE_STROKE_WIDTH = 14;
 
 /** 見出しの「ACT N」の中心。試遊で決め直す。 */
-const HEADING_ACT_CENTER = Object.freeze({ x: 300, y: 380 });
+const HEADING_ACT_CENTER = Object.freeze({ x: 360, y: 380 });
 /** 見出しの「ACT N」のフォント。試遊で決め直す。 */
 const HEADING_ACT_FONT = 'bold 72px sans-serif';
 /** 見出しの「ACT N」の縁の太さ。試遊で決め直す。 */
 const HEADING_ACT_STROKE_WIDTH = 10;
-/** 見出しの「STAGE」のロゴの中心。試遊で決め直す。 */
-const HEADING_STAGE_CENTER = Object.freeze({ x: 400, y: 470 });
+/** 見出しの「STAGE」のロゴと番号を並べた組の全体の中心。試遊で決め直す。 */
+const HEADING_STAGE_CENTER = Object.freeze({ x: 360, y: 470 });
 /** 見出しの「STAGE」のロゴの倍率。試遊で決め直す。 */
-const HEADING_STAGE_SCALE = 0.6;
-/** 見出しの ACT の中の番号（数字の絵）の中心。試遊で決め直す。 */
-const HEADING_DIGITS_CENTER = Object.freeze({ x: 590, y: 470 });
+const HEADING_STAGE_LOGO_SCALE = 0.6;
 /** 見出しの ACT の中の番号（数字の絵）の倍率。試遊で決め直す。 */
-const HEADING_DIGITS_SCALE = 0.7;
+const HEADING_STAGE_DIGITS_SCALE = 0.7;
+/** 見出しの「STAGE」のロゴと番号の間隔（ロゴの右端から番号の左端まで）。試遊で決め直す。 */
+const HEADING_STAGE_GAP = 8;
 
 /** アイコンの列の中心の y。試遊で決め直す。 */
-const ROW_Y = 640;
+const ROW_Y = 680;
 /** 列の中央（今のステージ）の x。試遊で決め直す。 */
 const ROW_CENTER_X = 360;
 /** アイコンの枠の一辺。試遊で決め直す。 */
@@ -74,12 +74,12 @@ const BOSS_NOW_LOOK = Object.freeze({ gap: 40, font: 'bold 40px sans-serif', col
 /** ボスのアイコンのシルエットの色（不透明に塗りつぶす）と、焼き付ける範囲を枠の内側の矩形からはみ出させる幅（論理 px）。試遊で決め直す。 */
 const SILHOUETTE_LOOK = Object.freeze({ color: '#000000', margin: 8 });
 
-/** 今の敵の名前の中心。試遊で決め直す。 */
-const ENEMY_NAME_CENTER = Object.freeze({ x: 360, y: 820 });
+/** 今の敵の名前の中心（真ん中のアイコンのすぐ上）。試遊で決め直す。 */
+const ENEMY_NAME_CENTER = Object.freeze({ x: 360, y: 560 });
 /** 今の敵の名前のフォント。試遊で決め直す。 */
-const ENEMY_NAME_FONT = 'bold 60px sans-serif';
+const ENEMY_NAME_FONT = 'bold 44px sans-serif';
 /** 今の敵の名前の縁の太さ。試遊で決め直す。 */
-const ENEMY_NAME_STROKE_WIDTH = 12;
+const ENEMY_NAME_STROKE_WIDTH = 9;
 /** 今の敵の名前の最大の幅。試遊で決め直す。 */
 const ENEMY_NAME_MAX_WIDTH = 640;
 
@@ -197,8 +197,7 @@ export const LINEUP_INTRO_LOOK = Object.freeze({
  * @property {Rect} curtain 暗幕（画面全体）
  * @property {{ x: number, y: number }} title ACT の題の中心
  * @property {{ x: number, y: number }} headingAct 見出しの「ACT N」の中心
- * @property {{ x: number, y: number, scale: number }} headingStage 見出しの「STAGE」のロゴの中心と倍率
- * @property {{ x: number, y: number, scale: number }} headingDigits 見出しの ACT の中の番号（数字の絵）の中心と倍率
+ * @property {{ x: number, y: number, logoScale: number, digitsScale: number, gap: number }} headingStage 見出しの「STAGE」のロゴと番号を並べた組の全体の中心・ロゴの倍率・番号の倍率・ロゴと番号の間隔（ロゴと番号それぞれの中心の x は `headingStageSpots` で求める）
  * @property {number} rowY アイコンの列の中心の y
  * @property {number} centerX 列の中央の x
  * @property {number} iconSize アイコンの枠の一辺
@@ -234,8 +233,12 @@ export function createLineupIntroLayout(screen) {
     curtain: Object.freeze({ x: 0, y: 0, w: screen.width, h: screen.height }),
     title: TITLE_CENTER,
     headingAct: HEADING_ACT_CENTER,
-    headingStage: Object.freeze({ ...HEADING_STAGE_CENTER, scale: HEADING_STAGE_SCALE }),
-    headingDigits: Object.freeze({ ...HEADING_DIGITS_CENTER, scale: HEADING_DIGITS_SCALE }),
+    headingStage: Object.freeze({
+      ...HEADING_STAGE_CENTER,
+      logoScale: HEADING_STAGE_LOGO_SCALE,
+      digitsScale: HEADING_STAGE_DIGITS_SCALE,
+      gap: HEADING_STAGE_GAP,
+    }),
     rowY: ROW_Y,
     centerX: ROW_CENTER_X,
     iconSize: ICON_SIZE,
@@ -267,6 +270,24 @@ export function createLineupIntroLayout(screen) {
       dy: ICON_HORDE_RATIO.dy.map((r) => r * inner),
     }),
   });
+}
+
+/**
+ * 見出しの「STAGE」のロゴと番号の、それぞれの中心の x を求める（純粋）。
+ * 組の幅 = ロゴの幅 ＋ 間隔 ＋ 番号の幅。組の中心が `headingStage.x` になるよう、左からロゴ・間隔・番号の順に詰めて並べる。
+ * 描く側は計算せず、この値をそのまま使う。
+ * @param {Readonly<LineupIntroLayout>} layout 配置
+ * @param {number} logoWidth ロゴの描く幅（`spriteView.js` の `logoWidth`）
+ * @param {number} digitsWidth 番号の描く幅（`spriteView.js` の `digitsWidth`）
+ * @returns {{ logoX: number, digitsX: number }} ロゴの中心の x と番号の中心の x
+ */
+export function headingStageSpots(layout, logoWidth, digitsWidth) {
+  const g = layout.headingStage;
+  const left = g.x - (logoWidth + g.gap + digitsWidth) / 2;
+  return {
+    logoX: left + logoWidth / 2,
+    digitsX: left + logoWidth + g.gap + digitsWidth / 2,
+  };
 }
 
 /**
