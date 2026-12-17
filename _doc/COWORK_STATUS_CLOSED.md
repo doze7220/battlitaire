@@ -99,6 +99,7 @@
 * `js/rules/upgradeBoosts.js` の `cardBonusOf` の `export`: 今はファイルの中だけで使う。
 * `js/view/enemyPortrait.js` の `BroodPortrait` の `young` の説明の「手前から奥へ描く順」: 実際は後に描く3体目が、前の2体の手前に重なる（RES `_log/res/261217_1204_RES_Interrupt_猪の親子のアイコンの並びを変える.md` 6章）。
 * `js/view/lineupIntroLayout.js` の `createLineupIntroLayout` の説明の「絵の敵・親子の敵（`drawEnemyPortrait` が矩形に収める）」: 軍勢を持つ敵（皇帝）も同じ並びで収める（同上）。
+* `js/view/spriteView.js` の `LOGO_TABLE` の説明の「ゲームは px をそのまま（倍率 1）描く」: 実際は `drawLogo` が倍率を受け取り、始まりの場面の「STAGE」は 0.6 倍で描く（RES `_log/res/261217_1253_RES_Interrupt_始まりの場面の見出しと敵の名前の配置を直す.md` 6章）。
 
 ### コメントの片付けの一覧（261217。済み）
 **261217 の Interrupt（REQ `_log/req/261217_1047_Interrupt_開発資料を縮め古いコメントを直す.md`）で片付けた。** 次の4つは行わないと決めた（理由は REQ の要件4）: ACT のボスの識別子を引く1行の重なり、マスターの値の読み方の重なり（`buildEnemies.js`・`valueRows.js`）、オーガの大きさ 24 の焼き付け、`enemyRage.js` の例の数字。`BattleResult.minions` は、コードを変えずに説明のほうを合わせた。`tools/listStages.mjs` の「出うる敵」と `bagOrder.js` の通らない分岐は、説明だけを足した。以下は片付ける前の元の文。
