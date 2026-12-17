@@ -94,7 +94,6 @@
 ### コメントの片付けの残り（261217 の Interrupt の後）
 動きに影響しない。どれも REQ で直す対象にしていなかったので、Interrupt では直していない（RES `_log/res/261217_1047_RES_Interrupt_開発資料を縮め古いコメントを直す.md` 5章）。
 * `js/rules/Game.js` の `releaseColumn` の説明の「区切りの扱いは `computeRelease`」: 組み立ては `release.js` の `runsOf`。
-* `js/view/enemyPortrait.js` の `BroodPortrait`・`BROOD_PORTRAIT` の説明と、`js/rules/config.js` の先頭の `enemyPortrait.js` の文: 絵と群れを両方持つ敵を「親子の敵」と呼ぶが、軍勢を持つ敵（皇帝）も同じ並びで描く。
 * `js/rules/enemyStock.js` の `stockAfterBattle` の「城が落ちた攻防は `enemyBlock` がない」: 先制の攻防と、兵器の一撃で城が落ちた攻防では合わない。
 * `js/anim/siegeShow.js` の `SiegeBody.rect` の「絵の矩形」: 実際に入るのは体の枠（`js/view/siegePlaces.js` の `rect`）。
 * `js/rules/upgradeBoosts.js` の `cardBonusOf` の `export`: 今はファイルの中だけで使う。

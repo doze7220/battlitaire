@@ -16,24 +16,24 @@ import { drawPortraitHeads } from './headView.js';
  */
 
 /**
- * 群れの絵と絵の両方を持つ敵（親子の敵）の絵の並び。値はすべて矩形に対する割合。
+ * 絵（`figure`）と群れ（`horde`）の両方を持つ敵（猪の親子のような親子の敵と、皇帝のような軍勢を持つ敵）の絵の並び。「親」は `figure` の絵、「子」は群れ（軍勢）の兵の体を指す。値はすべて矩形に対する割合。
  * @typedef {Object} BroodPortrait
- * @property {number} parentScale 親の絵を収める矩形の幅・高さの、矩形に対する倍率（右下にそろえる）
+ * @property {number} parentScale 親の絵を収める矩形の幅・高さの、矩形に対する倍率（左下にそろえる）
  * @property {number} youngSize 子（群れの体）の大きさの、矩形の高さに対する倍率
  * @property {{ x: number, y: number }[]} young 子の足元の位置（矩形の左上から、矩形の幅・高さに対する割合。手前から奥へ描く順）
  */
 
 /**
- * 親子の敵の絵の並び（親は右下、子は手前の左下に3体）。
+ * 絵と群れの両方を持つ敵（親子の敵・軍勢を持つ敵）の絵の並び（親は左下、子は手前の右下に3体）。親は左を向くので、顔を隠さないよう子を後ろ側（右）に置く。
  * @type {Readonly<BroodPortrait>}
  */
 const BROOD_PORTRAIT = Object.freeze({
   parentScale: 0.8,
   youngSize: 0.3,
   young: Object.freeze([
-    Object.freeze({ x: 0.14, y: 1 }),
-    Object.freeze({ x: 0.32, y: 1 }),
-    Object.freeze({ x: 0.23, y: 0.9 }),
+    Object.freeze({ x: 0.85, y: 1 }),
+    Object.freeze({ x: 0.67, y: 1 }),
+    Object.freeze({ x: 0.76, y: 0.9 }),
   ]),
 });
 
@@ -69,7 +69,7 @@ export function drawEnemyPortrait(ctx, battleLayout, typeId, rect, horde) {
   if (skin !== null && figure !== null) {
     const pw = rect.w * BROOD_PORTRAIT.parentScale;
     const ph = rect.h * BROOD_PORTRAIT.parentScale;
-    drawUnitFit(ctx, figure.sprite, { x: rect.x + rect.w - pw, y: rect.y + rect.h - ph, w: pw, h: ph }, figure.side);
+    drawUnitFit(ctx, figure.sprite, { x: rect.x, y: rect.y + rect.h - ph, w: pw, h: ph }, figure.side);
     const size = rect.h * BROOD_PORTRAIT.youngSize;
     for (const p of BROOD_PORTRAIT.young) {
       drawYoung(ctx, skin.body, rect.x + rect.w * p.x, rect.y + rect.h * p.y, size);
