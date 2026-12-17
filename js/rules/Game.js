@@ -22,7 +22,7 @@ import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
 import { computeRelease, reshapeRelease, columnCardTotals, looseCardTotal } from './release.js';
 import { isJoker } from './card.js';
 import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.js';
-import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf, castleBarrierOf, victoryHealOf } from './upgradeBoosts.js';
+import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf, castleBarrierOf, castleEndureOf, victoryHealOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
 import { createCastle, createEnemy } from './combatants.js';
 import { behaviorCountdown } from './enemyBehaviors.js';
@@ -173,6 +173,8 @@ export class Game {
     this.actionsLeft = config.baseActions;
     /** @type {number} このターンの基本の行動回数（`config.baseActions` + そのターンの頭の常時の行動の足し分。行動のゲージのブロックの数。`advancePhase` でだけ入れ直し、DEBUG で途中に強化を取る・外すときは変えない） */
     this.turnBaseActions = config.baseActions;
+    /** @type {boolean} 城が一度だけ倒れないを使ったか（新しいゲームで偽。`resolveBattle` が攻防の結果 `calc.endured` で真にするだけ。使った後の入力は `castleEndure()` が `null` にする。強化の `castleEndure` の `untake`（DEBUG の「すべて外す」）が偽に戻す） */
+    this.endureUsed = false;
     /** @type {number} 今のフェーズの番号（1から。通しの番号。結果の画面の「総ターン数」（結果の記録の `phases`）と、フェーズの始まりを出したかの印（`boardFlow.js` の `introPhase`）はこちら） */
     this.phase = 1;
     /** @type {number} いまの敵との戦闘で何ターン目か（1 から。敵が替わると 1 に戻る。画面の TURN の番号（最上部・始まりの演出）はこちら。次のフェーズへ進むとき、敵が替われば 1、そうでなければ +1 し、予告を決める前に更新する） */
@@ -962,6 +964,14 @@ export class Game {
   }
 
   /**
+   * 城が一度だけ倒れないの攻防の入力。状態は変えない（求めるのは `upgradeBoosts.js` の `castleEndureOf`。使った後・効き目なしは `null`）。
+   * @returns {{ percent: number }|null} 残る HP の百分率。使った後・なければ `null`
+   */
+  castleEndure() {
+    return castleEndureOf(this.config, this.upgrades, this.endureUsed);
+  }
+
+  /**
    * 列に常駐する英雄が攻防で城を直す量。状態は変えない（量は `heroes.js` の `heroMendOf` が求める）。
    * @returns {import('./heroes.js').HeroMend|null} 城を直す量。なければ `null`
    */
@@ -1042,6 +1052,7 @@ export class Game {
    * 攻防を計算し、城・敵の HP と段階を更新する。条件を満たさなければ何もしない。
    * 決着（`battleOutcomeOf` で決める。城が落ちたら負け、最後の ACT のボスを倒したらクリア）しなければ段階は 'result'、決着したら 'over' になる（敵を倒しただけなら 'result'。クリアでは3択を始められない）。
    * 攻防を計算した直後に英雄の守り `heroGuard`・先制 `heroFirstStrike` を `null` に戻す（守り・先制はその回の攻防だけ）。
+   * `calc.endured` が真なら `endureUsed` を真にする（残った攻防は、同じ攻防の後の被害でまた 0 にならなければ `calc.outcome` が null で、負けでは決着しない。決着は前の行のとおり `battleOutcomeOf` が決める）。
    * 敵は入れ替えない（入れ替わりは次のフェーズの頭）。行動の `burn` があれば列の札を燃やして捨て札へ移す。
    * 攻防の計算と攻防の後の敵の状態（亡者の兵・持ち越す防御の溜め・攻城兵器・石像・親子の HP など）は `enemyBattle.js` の `resolveEnemyBattle` に任せ、返った値を城・敵の状態に入れる。
    * 最大の一撃の記録（`tallyBattle`）に渡す剣の量は、敵に当たりに行けた剣の量 `calc.strikingAttack`（受け止めで倒れた剣・空振りの剣を除く。ふつうの敵では放った剣の量と同じ。城の弓兵（`castleArcher`）の矢を含める）。先制の攻防では、当たりが受け止めの前なので受け止めで倒れる剣も含む（空振りの剣は除く）。
@@ -1056,6 +1067,7 @@ export class Game {
     this.heroGuard = null; // 英雄の守りはその回の攻防だけ
     this.heroFirstStrike = null; // 先制はその回の攻防だけ
     this.castle.hp = calc.castleHp;
+    if (calc.endured) this.endureUsed = true;
     Object.assign(this.enemy, enemy);
     this.stats = tallyBattle(this.stats, calc.events, calc.strikingAttack);
     this.battleRecord = recordBattle(this.battleRecord, calc.events);
