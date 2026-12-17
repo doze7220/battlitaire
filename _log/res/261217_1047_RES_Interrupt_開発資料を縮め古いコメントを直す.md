@@ -192,7 +192,7 @@
         *   2章の要件3の表の 1・2・3・4・7 を行う。書き換わる関数の JSDoc も今の形に直す。
         *   3 と 4 は、`ca6c3ea` のコードと今のコードを同じ入力・同じ乱数の並びで比べ、答えと乱数を呼んだ回数が同じことを確かめる。1・2・7 は語で探して確かめる。
         *   JSDoc コメントの記載漏れがないことを確かめ、比べた組の数と結果を含めて本 RES の4章に記入する。要件1の本文に影響が出る場合は、資料は直さず『開発資料の更新予定』に追記する。
-*   [ ] タスク4: 要件3の 5（陣地の兵の分け方を `enemyRaise.js` の1つにまとめる）
+*   [x] タスク4: 要件3の 5（陣地の兵の分け方を `enemyRaise.js` の1つにまとめる）
     *   **監査** : あり（ルール層の計算の置き場が変わる）
     *   **対象ファイル** :
         *   `./js/rules/enemyRaise.js`・`enemyStone.js`・`enemyBeguile.js` :（更新）
@@ -253,7 +253,13 @@
 
 ### タスク4: 要件3の 5
 *   **作業内容** :
-    *   （未実施）
+    *   `enemyRaise.js` に `splitCampTroops(gauge, elite, heroes = [])` を足した（`{ plain, elites }` を返す。中で `troopPointsOf`・`campElitePointsOf` を呼ぶ。JSDoc に引数・戻り値・例を書いた）。先頭の責務定義は3行のまま、責務の行に「陣地の兵の分け方（石像・魅了（小）が使う）」を足した。
+    *   `enemyStone.js` の `campTroops` と `enemyBeguile.js` の `beguileTakenOf` はこれを呼ぶ形にし、使わなくなった `campElitePointsOf`・`troopPointsOf` の import を外した。「変えるときは両方をそろえる」は消し、`splitCampTroops` を指す書き方にした。
+    *   確かめ: 3つの `.js` の構文チェックは通り、`node tools/check.mjs` は `OK（334 ファイル）`。
+    *   比べ: `ca6c3ea` を `git archive` で作業用の場所に取り出し、今のコードと総当たりで比べた。英雄 5 通り（0〜2体・同じゲージに2体・強さ 1 を含む）× 攻ゲージ 0〜8 × 防ゲージ 0〜8 × 攻の精鋭の数（なし・0〜4）× 防の精鋭の数（なし・0〜3）× 攻の上振れ 7 通り × 防の上振れ 4 通り × 奪う人数 6 通りで、合わせて 2,041,200 組。`stoneAfterBattle`（石化の予告）と `beguileTakenOf` の答え（JSON。例外も含む）がすべて同じ（違い 0）。
+    *   JSDoc の記載漏れ: なし（新しい関数 `splitCampTroops` に JSDoc を書いた）。
+    *   開発資料への影響: なし。
+    *   `enemyRaise.js` の例の値（ゲージ 6・精鋭 2 体・上振れ 0 → `{ plain: 6, elites: [] }`、上振れ 4 → `{ plain: 0, elites: [3, 3] }`）は式から手で確かめた。
 
 ### タスク5: 要件3の 6
 *   **作業内容** :

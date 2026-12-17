@@ -3,7 +3,7 @@
  * 呼ぶのは `enemyBattle.js`・`enemyCamp.js` の表の行・`suspendData.js`・`Game.stoneTroops()` だけ。import は `js/rules/` の中だけ（ルール層。乱数は呼ばない）。
  */
 
-import { campElitePointsOf, troopPointsOf } from './enemyRaise.js';
+import { splitCampTroops } from './enemyRaise.js';
 import { heroPowersByGauge } from './heroes.js';
 
 /**
@@ -123,8 +123,7 @@ function crackTroop(troop, amount) {
 
 /**
  * 陣地の兵（ゲージ・精鋭・陣地の英雄）から、ゲージごとの石像の兵を作る。
- * 英雄は精鋭1体として数え、ポイント（強さ）はそのまま持つ（`campElitePointsOf` の並びに含まれる）。
- * この分け方は `enemyBeguile.js` の `beguileTakenOf` と同じ（どちらも取り出した後に昇順）。変えるときは両方をそろえる。
+ * 英雄は精鋭1体として数え、ポイント（強さ）はそのまま持つ。分け方は `enemyRaise.js` の `splitCampTroops`（`enemyBeguile.js` の `beguileTakenOf` と同じ関数）。
  * @param {{ gauges: Object<string, number>, elites: Object<string, { count: number, extra: number }>, heroTroops?: import('./heroes.js').HeroTroop[], config: { gauges: readonly string[], keptGauges: readonly string[] } }} game ゲーム（読むだけ）
  * @returns {Object<string, { plain: number, elites: number[] }>} 石になるゲージごとの兵（ポイント 1 の精鋭は `plain` に数える）
  */
@@ -132,11 +131,7 @@ function campTroops(game) {
   const troops = {};
   const heroPowers = heroPowersByGauge(game.heroTroops ?? []);
   for (const gauge of stoneGaugesOf(game.config)) {
-    const points = troopPointsOf(game.gauges[gauge] ?? 0, game.elites?.[gauge], heroPowers[gauge] ?? []);
-    const all = campElitePointsOf(points);
-    const elites = all.filter((point) => point >= 2).sort((a, b) => a - b);
-    const plain = Math.max(0, points.people - points.elites) + all.filter((point) => point === 1).length;
-    troops[gauge] = { plain, elites };
+    troops[gauge] = splitCampTroops(game.gauges[gauge] ?? 0, game.elites?.[gauge], heroPowers[gauge] ?? []);
   }
   return troops;
 }

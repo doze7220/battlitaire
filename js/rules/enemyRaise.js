@@ -1,5 +1,5 @@
 /**
- * 責務: 死んだ自軍の兵を亡者（次のターンに持ち越す攻撃のユニット）にする敵の純粋な計算（前から使ったポイントで死んだ兵の人数・攻防に渡す兵のポイントの形）と、精鋭1体ずつのポイントの割り振り（陣地の英雄を最後に含む。亡者・石像・魅了（小）が使う）。
+ * 責務: 死んだ自軍の兵を亡者（次のターンに持ち越す攻撃のユニット）にする敵の純粋な計算（前から使ったポイントで死んだ兵の人数・攻防に渡す兵のポイントの形）と、精鋭1体ずつのポイントの割り振り（陣地の英雄を最後に含む。亡者・石像・魅了（小）が使う）と、陣地の兵の分け方（石像・魅了（小）が使う）。
  * 何も import しない（ルール層）。
  * 襲い方・予告・状態・中断データは `enemySplit.js` の子と同じ仕組みで、違いは数の決まり方だけ。
  */
@@ -40,6 +40,24 @@ export function campElitePointsOf(troops) {
     ...elitePointsOf(troops.elites - heroes.length, Math.max(0, troops.extra - heroExtra)),
     ...heroes,
   ];
+}
+
+/**
+ * 陣地の兵を「ふつうの兵」と「2 ポイント以上の精鋭」に分ける（石像・魅了（小）が使う。この分け方はここだけ）。
+ * `troopPointsOf` と `campElitePointsOf` の並び（陣地の英雄を含む）から、ポイント 1 の精鋭はふつうの兵に数え、
+ * 2 ポイント以上の精鋭のポイントは取り出した後に昇順に並べ直す。
+ * 例: ゲージ 6・精鋭 2 体（上振れ 0）なら `{ plain: 6, elites: [] }`、ゲージ 6・精鋭 2 体（上振れ 4）なら `{ plain: 0, elites: [3, 3] }`。
+ * @param {number} gauge ゲージの値（0 以上の整数）
+ * @param {{ count: number, extra: number }|undefined} elite `game.elites` のそのゲージの精鋭の状態（`undefined` は精鋭なし）
+ * @param {readonly number[]} [heroes] そのゲージの陣地の英雄1体ずつのポイント（`heroPowersByGauge` の値。省くと英雄なし）
+ * @returns {{ plain: number, elites: number[] }} `plain` はふつうの兵の人数（ポイント 1 の精鋭を含む）、`elites` は 2 ポイント以上の精鋭のポイントの昇順の並び
+ */
+export function splitCampTroops(gauge, elite, heroes = []) {
+  const points = troopPointsOf(gauge, elite, heroes);
+  const all = campElitePointsOf(points);
+  const elites = all.filter((point) => point >= 2).sort((a, b) => a - b);
+  const plain = Math.max(0, points.people - points.elites) + all.filter((point) => point === 1).length;
+  return { plain, elites };
 }
 
 /**
