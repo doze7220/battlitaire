@@ -117,7 +117,7 @@ export class BoardScene extends Scene {
    * ゲームと画面の配置を作る。中断データ（this.suspend）があれば restoreGame で戻し（保存はしない）、段階の管理を作った後に resumeFrom を呼ぶ。
    * 戻すときは中断データの消去もしない。
    * なければ新しいゲームを作り（this.rules を設定として渡す。undefined なら Game の既定の RULES）、最初のステージの英雄（this.hero。undefined なら Game の既定）も渡し、直後に最初のターンの始まりを中断データとして保存する（saveSuspend。デバッグでは何もしない）。
-   * 配置は控えの枠の数を渡さずに作り（枠の数は描く・当たり・動きのたびにゲームの控えの長さから引く）、最後に兵の焼き付けを作る（destroy で手放す）。
+   * 配置は控えの枠の数を渡さずに作り（枠の数は描く・当たり・動きのたびにゲームの控えの長さから引く）、列の部分も描く・当たり・動きのたびに `boardLayout()` で今の列の数に合わせる（`this.layout` の列の部分は init の時点の列の数）、最後に兵の焼き付けを作る（destroy で手放す）。
    * 放つ演出（ReleaseShow）には、いまの陣地の石像の値（`game.stoneTroops()`。再開した石像の間・解けるターンを含む）を渡す。
    * 配置には、金貨のゲージのブロックの数として力こぶの換算の per（config.muscleConversion.per）を渡す（行動のゲージのブロックの数は渡さない。描くたびに game.turnBaseActions から決まる）。
    * @returns {void}
@@ -218,7 +218,7 @@ export class BoardScene extends Scene {
     const release = next.charm?.release ?? null;
     if (release === null) return;
     const game = this.game;
-    this.charmShow.hold(release, charmGeometry(this.layout, release, game.enemy.typeId, game.charmedTroops(), game.config.muscleConversion.gauge));
+    this.charmShow.hold(release, charmGeometry(this.boardLayout(), release, game.enemy.typeId, game.charmedTroops(), game.config.muscleConversion.gauge));
   }
 
   /**
@@ -246,7 +246,8 @@ export class BoardScene extends Scene {
    */
   showPlanningResult(result, before, beforeTotals = null) {
     const game = this.game;
-    this.animator.start(buildPlanningMotion(result, before, snapshotBoard(game), this.layout));
+    const layout = this.boardLayout();
+    this.animator.start(buildPlanningMotion(result, before, snapshotBoard(game), layout));
     if (beforeTotals !== null && result.type !== 'release') {
       this.totalFlash.start(changedTotalIds(beforeTotals, snapshotTotals(game)));
     }
@@ -254,7 +255,7 @@ export class BoardScene extends Scene {
       this.releaseShow.start(
         result,
         releaseGeometry(
-          this.layout,
+          layout,
           result.columnIndex,
           result.cards.length,
           result.sequence.map((p) => p.gauge),
@@ -308,7 +309,7 @@ export class BoardScene extends Scene {
     this.battleShow = new BattleShowScene({
       layer: this.layer,
       game,
-      layout: this.layout,
+      layout: this.boardLayout(),
       before: battleBefore,
       result: this.lastResult,
       createResult: (bests) => this.createResult({ game, battleLayout: this.layout.battle, bests }),
@@ -346,7 +347,7 @@ export class BoardScene extends Scene {
       this.selection = null;
       return;
     }
-    const hit = this.layout.hitTest(pointer.x, pointer.y, game.columns.map((col) => col.length), game.hand.length);
+    const hit = this.boardLayout().hitTest(pointer.x, pointer.y, game.columns.map((col) => col.length), game.hand.length);
     const before = snapshotBoard(game);
     const beforeTotals = snapshotTotals(game);
     const prevSelection = this.selection;
@@ -358,6 +359,16 @@ export class BoardScene extends Scene {
       this.lastResult = step.result;
       this.showPlanningResult(step.result, before, beforeTotals);
     }
+  }
+
+  /**
+   * 今の列の数（`game.columns.length`）に合わせた盤面の配置を返す（状態は変えない）。
+   * 列に関わる配置（描く・当たり・動き・放つ演出・魅了の演出・攻防の演出に渡す配置）は、いつもここで今の列の数に合わせた配置を引く。
+   * `this.layout` の列の部分は init の時点の列の数なので、列に関わる所で直に使わない。
+   * @returns {import('../view/layout.js').Layout} 列の部分が今の列の数の配置
+   */
+  boardLayout() {
+    return this.layout.forColumns(this.game.columns.length);
   }
 
   /**
@@ -380,7 +391,7 @@ export class BoardScene extends Scene {
     const game = this.game;
     const burn = this.battleShow === null ? null : this.battleShow.boardLook();
     const held = this.flow.isTurnStartPending(game) ? turnStartHeld(game.autoTroopGains(), game.stoneTroops()) : null;
-    drawBoard(ctx, this.layout, game, boardUiFor(game, this.selection), this.animator.view(), this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null }, this.deckPeek.look(), this.totalFlash.look(), this.legionArrival.look(game.legionView(), this.flow.isTurnStartPending(game)));
+    drawBoard(ctx, this.boardLayout(), game, boardUiFor(game, this.selection), this.animator.view(), this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null }, this.deckPeek.look(), this.totalFlash.look(), this.legionArrival.look(game.legionView(), this.flow.isTurnStartPending(game)));
     drawBanner(ctx, this.bannerLayout, this.flow.bannerLook(), {
       turn: game.battleTurn,
       enemyTypeId: game.enemy.typeId,

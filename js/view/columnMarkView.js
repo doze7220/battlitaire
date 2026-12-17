@@ -23,7 +23,7 @@ const MARK_ICON_EDGE = '#e9d5ff';
 const MARK_CALL_Y_RATIO = 0.5;
 /** 「混乱！」の文字 */
 const MARK_CALL_FONT = 'bold 44px sans-serif';
-/** 「混乱！」の文字の最大の幅（px） */
+/** 「混乱！」の文字の最大の幅（px）。列1本の受け持つ幅（`slotW`）が狭ければそちらを使う（`drawMarkCall`）。 */
 const MARK_CALL_MAX_W = 170;
 /** 「混乱！」の文字の芯の色 */
 const MARK_CALL_FILL = '#ffffff';
@@ -92,13 +92,15 @@ export function drawColumnMarkIcon(ctx, columnLayout, releaseRect, kind) {
 
 /**
  * 「混乱！」の文字を列の上に描く（縁取りの文字。倍率・濃さをかける）。`look` が null なら描かない。
+ * 文字の最大の幅は `Math.min(MARK_CALL_MAX_W, columnLayout.slotW)`（列1本の受け持つ幅に収める）。
  * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {{ x: number, y: number, w: number, h: number }} columnLayout 印の列の領域
+ * @param {{ x: number, y: number, w: number, h: number, slotW: number }} columnLayout 印の列の領域（`slotW` は列1本の受け持つ幅）
  * @param {MarkCallLook|null} look 見た目の値
  * @returns {void}
  */
 export function drawMarkCall(ctx, columnLayout, look) {
   if (look === null || look.scale <= 0 || look.alpha <= 0) return;
+  const maxW = Math.min(MARK_CALL_MAX_W, columnLayout.slotW);
   const markLook = markLookOf(look.kind);
   if (markLook === null) return;
   const x = columnLayout.x + columnLayout.w / 2;
@@ -115,7 +117,7 @@ export function drawMarkCall(ctx, columnLayout, look) {
   ctx.strokeStyle = markLook.badgeFill;
   ctx.fillStyle = MARK_CALL_FILL;
   const text = markCallText(look.kind);
-  ctx.strokeText(text, 0, 0, MARK_CALL_MAX_W);
-  ctx.fillText(text, 0, 0, MARK_CALL_MAX_W);
+  ctx.strokeText(text, 0, 0, maxW);
+  ctx.fillText(text, 0, 0, maxW);
   ctx.restore();
 }

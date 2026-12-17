@@ -37,6 +37,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {number} step カードの重ねのずらし幅
  * @property {number} cardW カードの幅
  * @property {number} cardH カードの高さ
+ * @property {number} slotW 列1本の受け持つ横幅（左右の余白を除いた幅を列の数で割った値。4本で 170、5本で 136。「混乱！」の文字の最大の幅の上限）
  */
 
 /**
@@ -203,14 +204,15 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {Rect[]} decks 山札の表の札の矩形（選択枠・「捨てる」の帯・めくれ・飛ぶ札の始まり・精鋭の角・空き枠を出す。裏の札の重なりはこの上へ伸びる）
  * @property {DeckStackLayout} deckStack 山札の裏の札の重なりの形（描く側はこの値だけを読む）
  * @property {Rect} discard 捨て札の領域
- * @property {ColumnLayout[]} columns 列の領域
+ * @property {ColumnLayout[]} columns 列の領域（その配置の列の数の分）
  * @property {HandLayout} hand 控えの枠
- * @property {Rect[]} releaseButtons 放つボタンの領域
+ * @property {Rect[]} releaseButtons 放つボタンの領域（その配置の列の数の分）
  * @property {ActionGaugeLayout} actionGauge 行動のゲージの帯とブロックと帯の上のラベル
  * @property {BattleLayout} battle 最上段（戦闘）
  * @property {import('./heroTipLayout.js').HeroTipLayout} heroTip 英雄の説明の窓の配置（山札の裏の札の重なりの場所の上。当たり判定には入れない）
- * @property {function(number, number): Rect[]} columnCardRects 列の番号と枚数から、下から順の各カードの矩形（長い列の詰めを含む）
- * @property {function(number, number, number[]=, number=): (Hit|null)} hitTest 座標（と列ごとのカードの枚数・控えの枠の数）から当たったものを返す（山札は表の札の矩形と重なりの場所を合わせた矩形で当たる）
+ * @property {function(number, number): Rect[]} columnCardRects 列の番号と枚数から、下から順の各カードの矩形（長い列の詰めを含む。その配置の列の数の分）
+ * @property {function(number, number, number[]=, number=): (Hit|null)} hitTest 座標（と列ごとのカードの枚数・控えの枠の数）から当たったものを返す（山札は表の札の矩形と重なりの場所を合わせた矩形で当たる。列・放つボタンはその配置の列の数の分）
+ * @property {function(number): Layout} forColumns 列の数から、列の部分（`columns`・`releaseButtons`・`columnCardRects`・`hitTest`）だけをその数で作り直した配置を返す（純粋。列の数が同じならこの配置そのもの。ほかの項目は同じ物を共有し、覚えない。返した配置も `forColumns` を持つ）
  * @property {function(number, number): boolean} turnHitTest 座標が最上部の「TURN」の区画の押せる範囲（`topGauges.turnHit`。右端・下端は含まない）に入るか（`hitTest` には混ぜない）
  */
 
@@ -830,7 +832,7 @@ function createBattleLayout(width, coinBlockCount) {
 }
 
 /**
- * 盤面の配置を作る。画面は上から戦闘（`BATTLE_H`）・行動のゲージの帯（`ACTION_BAR_H`）・ソリティア（残り）で、ほかの段の位置・大きさはそこと画面の大きさから計算する。
+ * 盤面の配置を作る（列の部分は `columnCount` 本。別の列の数の配置は返した配置の `forColumns` で引く）。画面は上から戦闘（`BATTLE_H`）・行動のゲージの帯（`ACTION_BAR_H`）・ソリティア（残り）で、ほかの段の位置・大きさはそこと画面の大きさから計算する。
  * @param {Object} params 引数
  * @param {{ width: number, height: number }} params.screen 画面の大きさ
  * @param {number} params.deckCount 山札の数
@@ -909,63 +911,72 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
   const releaseY = sections.solitaire.y + sections.solitaire.h - SOLITAIRE_PAD_BOTTOM - RELEASE_H;
   const areaH = releaseY - COLUMN_BOTTOM_GAP - columnTop;
   const step = COLUMN_STEP_DEFAULT;
-  const pitch = (W - SIDE_MARGIN * 2) / columnCount;
-
-  const columns = [];
-  const releaseButtons = [];
-  for (let i = 0; i < columnCount; i++) {
-    const x = SIDE_MARGIN + pitch * i + (pitch - cardW) / 2;
-    columns.push({ x, y: columnTop, w: cardW, h: areaH, step, cardW, cardH });
-    releaseButtons.push({ x, y: releaseY, w: cardW, h: RELEASE_H });
-  }
 
   const battle = createBattleLayout(W, coinBlockCount);
 
   /**
-   * 列のカードの矩形を下から順に求める（`columnCardYs` を使うので長い列の詰めを含む）。
-   * @param {number} c 列の番号
-   * @param {number} count 列のカードの枚数
-   * @returns {Rect[]} 下から数えた各カードの矩形（長さ count）
+   * 列の部分（列・放つボタン・列のカードの矩形・当たり判定）を、列の数 `count` から作る。列の x の式（列1本の受け持つ幅 `slotW` を等分した中にカードを中央寄せ）はここだけに書く。
+   * @param {number} count 列の数
+   * @returns {{ columns: ColumnLayout[], releaseButtons: Rect[], columnCardRects: Layout['columnCardRects'], hitTest: Layout['hitTest'] }} 列の部分
    */
-  function columnCardRects(c, count) {
-    const col = columns[c];
-    return columnCardYs(col, count).map((y) => ({ x: col.x, y, w: col.cardW, h: col.cardH }));
-  }
+  function createColumnPart(count) {
+    const pitch = (W - SIDE_MARGIN * 2) / count;
+    const columns = [];
+    const releaseButtons = [];
+    for (let i = 0; i < count; i++) {
+      const x = SIDE_MARGIN + pitch * i + (pitch - cardW) / 2;
+      columns.push({ x, y: columnTop, w: cardW, h: areaH, step, cardW, cardH, slotW: pitch });
+      releaseButtons.push({ x, y: releaseY, w: cardW, h: RELEASE_H });
+    }
 
-  /**
-   * 座標から当たったものを返す（放つボタン → 山札 → 控えの枠 → 列 の順）。
-   * 山札は、表の札の矩形とその上の重なりの場所（`DECK_STACK_MAX` 枚分。裏の札が描かれていない所を含む）を合わせた矩形で当たる（山札が空でも同じ）。
-   * 控えの枠は後ろの番号（手前）から調べる（2枠以上で重なる所は手前の枠、奥の枠は手前に隠れていない所で当たる）。
-   * @param {number} x x 座標
-   * @param {number} y y 座標
-   * @param {number[]} [columnLengths] 列ごとのカードの枚数（列のカードの当たりに使う）
-   * @param {number} [handCount] 控えの枠の数（控えの枠の当たりに使う。既定 1）
-   * @returns {Hit|null} 当たったもの。なければ null
-   */
-  function hitTest(x, y, columnLengths = [], handCount = 1) {
-    for (let i = 0; i < releaseButtons.length; i++) {
-      if (inRect(releaseButtons[i], x, y)) return { kind: 'release', index: i };
+    /**
+     * 列のカードの矩形を下から順に求める（`columnCardYs` を使うので長い列の詰めを含む）。
+     * @param {number} c 列の番号
+     * @param {number} cardCount 列のカードの枚数
+     * @returns {Rect[]} 下から数えた各カードの矩形（長さ cardCount）
+     */
+    function columnCardRects(c, cardCount) {
+      const col = columns[c];
+      return columnCardYs(col, cardCount).map((y) => ({ x: col.x, y, w: col.cardW, h: col.cardH }));
     }
-    for (let i = 0; i < deckHits.length; i++) {
-      if (inRect(deckHits[i], x, y)) return { kind: 'deck', index: i };
-    }
-    const handSlots = hand.slotsFor(handCount);
-    for (let i = handSlots.length - 1; i >= 0; i--) {
-      if (inRect(handSlots[i], x, y)) return { kind: 'hand', index: i };
-    }
-    for (let i = 0; i < columns.length; i++) {
-      if (!inRect(columns[i], x, y)) continue;
-      const ys = columnCardYs(columns[i], columnLengths[i] ?? 0);
-      let cardIndex = null;
-      for (let k = ys.length - 1; k >= 0; k--) {
-        if (y >= ys[k] && y < ys[k] + columns[i].cardH) {
-          cardIndex = k;
-          break;
-        }
+
+    /**
+     * 座標から当たったものを返す（放つボタン → 山札 → 控えの枠 → 列 の順）。
+     * 山札は、表の札の矩形とその上の重なりの場所（`DECK_STACK_MAX` 枚分。裏の札が描かれていない所を含む）を合わせた矩形で当たる（山札が空でも同じ）。
+     * 控えの枠は後ろの番号（手前）から調べる（2枠以上で重なる所は手前の枠、奥の枠は手前に隠れていない所で当たる）。
+     * @param {number} x x 座標
+     * @param {number} y y 座標
+     * @param {number[]} [columnLengths] 列ごとのカードの枚数（列のカードの当たりに使う）
+     * @param {number} [handCount] 控えの枠の数（控えの枠の当たりに使う。既定 1）
+     * @returns {Hit|null} 当たったもの。なければ null
+     */
+    function hitTest(x, y, columnLengths = [], handCount = 1) {
+      for (let i = 0; i < releaseButtons.length; i++) {
+        if (inRect(releaseButtons[i], x, y)) return { kind: 'release', index: i };
       }
-      return { kind: 'column', index: i, cardIndex };
+      for (let i = 0; i < deckHits.length; i++) {
+        if (inRect(deckHits[i], x, y)) return { kind: 'deck', index: i };
+      }
+      const handSlots = hand.slotsFor(handCount);
+      for (let i = handSlots.length - 1; i >= 0; i--) {
+        if (inRect(handSlots[i], x, y)) return { kind: 'hand', index: i };
+      }
+      for (let i = 0; i < columns.length; i++) {
+        if (!inRect(columns[i], x, y)) continue;
+        const ys = columnCardYs(columns[i], columnLengths[i] ?? 0);
+        let cardIndex = null;
+        for (let k = ys.length - 1; k >= 0; k--) {
+          if (y >= ys[k] && y < ys[k] + columns[i].cardH) {
+            cardIndex = k;
+            break;
+          }
+        }
+        return { kind: 'column', index: i, cardIndex };
+      }
+      return null;
     }
-    return null;
+
+    return { columns, releaseButtons, columnCardRects, hitTest };
   }
 
   /**
@@ -978,7 +989,41 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
     return inRect(battle.topGauges.turnHit, x, y);
   }
 
-  return { screen, sections, card: { w: cardW, h: cardH }, decks, deckStack: Object.freeze({ step: DECK_STACK_STEP, maxCards: DECK_STACK_MAX, peekStep: DECK_PEEK_STEP }), discard, columns, hand, releaseButtons, actionGauge, battle, heroTip: createHeroTipLayout(W, stackTop), columnCardRects, hitTest, turnHitTest };
+  /** 列の数に関わらず共有する項目（`screen`・`sections`・`card`・`decks`・`deckStack`・`discard`・`hand`・`actionGauge`・`battle`・`heroTip`・`turnHitTest`） */
+  const shared = {
+    screen,
+    sections,
+    card: { w: cardW, h: cardH },
+    decks,
+    deckStack: Object.freeze({ step: DECK_STACK_STEP, maxCards: DECK_STACK_MAX, peekStep: DECK_PEEK_STEP }),
+    discard,
+    hand,
+    actionGauge,
+    battle,
+    heroTip: createHeroTipLayout(W, stackTop),
+    turnHitTest,
+  };
+
+  /**
+   * 共有する項目に、列の数 `count` の列の部分を組み合わせた配置を作る。
+   * @param {number} count 列の数
+   * @returns {Layout} 配置（`forColumns` を持つ）
+   */
+  function assemble(count) {
+    const part = createColumnPart(count);
+    /** @type {Layout} */
+    const layout = {
+      ...shared,
+      columns: part.columns,
+      releaseButtons: part.releaseButtons,
+      columnCardRects: part.columnCardRects,
+      hitTest: part.hitTest,
+      forColumns: (c) => (c === count ? layout : assemble(c)),
+    };
+    return layout;
+  }
+
+  return assemble(columnCount);
 }
 
 /**
