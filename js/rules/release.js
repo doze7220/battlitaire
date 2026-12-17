@@ -1,9 +1,9 @@
 /**
  * 責務: 列のカードから「放ったときのゲージの加算量」を求める純粋な計算（状態は変えない。強化の足し分を受ける）。
- * 同じスートが続く区切りごとに足す量と加算量を出し、4スートそろい（全スート）の足す量も求める。束の補正の式もここに置く（式は `scaledReleaseBonus`・`bundleBonus` の1か所）。ジョーカーは区切りを切り（つなぐスートを渡されたときはそのスートの1枚として区切りに数える）、合計に足さない。束の兵の付け替えと上乗せ（`reshapeRelease`）、札ごとの合計と内訳（加算量の札ごとの割り振り。`columnCardTotals`）も持つ。
+ * 同じスートが続く区切りごとに足す量と加算量を出し、4スートそろい（全スート）の足す量も求める。束の補正の式もここに置く（式は `scaledReleaseBonus`・`bundleBonus` の1か所）。ジョーカーは区切りを切り（札の枠のつなぐスートを渡されたときはそのスートの1枚として区切りに数える）、合計に足さない。束の兵の付け替えと上乗せ（`reshapeRelease`）、札ごとの合計と内訳（加算量の札ごとの割り振り。`columnCardTotals`）も持つ。
  */
 
-import { isJoker } from './card.js';
+import { isJoker, heroSlotOf } from './card.js';
 
 /**
  * 同じスートが続く1つの区切りの計算結果。
@@ -96,15 +96,17 @@ function computeAllSuits(cards, config, extra) {
 /**
  * 列のカード（下から順）を区切りに分ける。区切りの扱い（ジョーカーで切る・つなぐ）を決めるのはここだけ。
  * ジョーカーは区切りを切る（剣 → Joker → 剣 は剣1枚の区切りが2つ。ジョーカーはどの区切りにも入らない）。
- * つなぐスートを渡されたときは、ジョーカーをそのスートの札1枚として区切りに数える（同じスートの区切りにつながる。
- * ほかのスートの札とは区切りが切れ、ジョーカーだけの区切りになる）。スートが変われば区切りを切る。
- * 例: 修理・修理・Joker・修理 は修理4枚の区切り、剣・Joker・剣 は剣1枚・修理（Joker だけ）・剣1枚。
+ * つなぐスートは札ごとに決める: ジョーカー1枚ごとに `linkSuits[heroSlotOf(card)]`（その札の英雄の枠のつなぐスート）を引き、
+ * スートがあればそのスートの札1枚として区切りに数える（同じスートの区切りにつながる。
+ * ほかのスートの札とは区切りが切れ、ジョーカーだけの区切りになる）。`null`（引けない・空の枠・つなぐスートのない英雄）のジョーカーは区切りを切る。スートが変われば区切りを切る。
+ * 例（修理は親方のつなぐスート、騎兵はつなぐスートなし）: 修理・修理・親方の J・修理 は修理4枚の区切り、剣・親方の J・剣 は剣1枚・修理（親方の J だけ）・剣1枚、
+ * 修理・親方の J・騎兵の J・修理 は 修理2枚の区切り（修理・親方の J）・修理1枚の区切り（騎兵の J で切れる）。
  * 引数は書き換えない。
  * @param {import('./card.js').Card[]} cards 列のカード（[0] が一番下）
- * @param {string|null} linkSuit ジョーカーをつなぐスート。`null` はつながない
+ * @param {ReadonlyArray<string|null>} linkSuits 枠ごとのつなぐスート（添字＝枠の番号。`heroes.js` の `heroLinkSuitsOf` の値）。`null` はつながない
  * @returns {CardRun[]} 区切りの並び（列の下から順）
  */
-function runsOf(cards, linkSuit) {
+function runsOf(cards, linkSuits) {
   /** @type {CardRun[]} */
   const runs = [];
   /** @type {CardRun|null} */
@@ -112,6 +114,7 @@ function runsOf(cards, linkSuit) {
 
   cards.forEach((card, index) => {
     if (isJoker(card)) {
+      const linkSuit = linkSuits[/** @type {number} */ (heroSlotOf(card))] ?? null;
       if (linkSuit === null) {
         current = null;
         return;
@@ -163,12 +166,12 @@ export function looseCardTotal(card, boost) {
  * @param {import('./card.js').Card[]} cards 列のカード（[0] が一番下）
  * @param {{ suits: readonly string[], gauges: readonly string[], suitGauge: Object<string, string>, releaseBonus: { perCard: number, max: number }, allSuitsBonus: number }} config ルールの設定
  * @param {ReleaseBoost} [boost] 強化の足し分（札の +◯・束の補正の段・4スートそろいの足し分。省くと足し分なし）
- * @param {string|null} [linkSuit] ジョーカーをつなぐスート（英雄の種類の表の値。`heroes.js` の `heroLinkSuitOf` が引き、`Game.releaseColumn` が渡す。省く・`null` はつながない）
+ * @param {ReadonlyArray<string|null>} [linkSuits] 枠ごとのつなぐスートの並び（`heroes.js` の `heroLinkSuitsOf`。`Game` が `cardTotals`・`releaseColumn` の両方に同じ値を渡す。省くとつながない）
  * @returns {ReleaseCalc} 計算結果
  */
-export function computeRelease(cards, config, boost = NO_RELEASE_BOOST, linkSuit = null) {
+export function computeRelease(cards, config, boost = NO_RELEASE_BOOST, linkSuits = []) {
   /** @type {ReleaseSegment[]} */
-  const segments = runsOf(cards, linkSuit).map((run) => {
+  const segments = runsOf(cards, linkSuits).map((run) => {
     /** @type {ReleaseSegment} */
     const seg = {
       suit: run.suit,
@@ -238,14 +241,14 @@ function bundleShares(count, bonus) {
  * @param {import('./card.js').Card[]} cards 列のカード（[0] が一番下）
  * @param {{ suits: readonly string[], gauges: readonly string[], suitGauge: Object<string, string>, releaseBonus: { perCard: number, max: number }, allSuitsBonus: number }} config ルールの設定
  * @param {ReleaseBoost} [boost] 強化の足し分（省くと足し分なし）
- * @param {string|null} [linkSuit] ジョーカーをつなぐスート（`computeRelease` と同じ）
+ * @param {ReadonlyArray<string|null>} [linkSuits] 枠ごとのつなぐスートの並び（`computeRelease` と同じ。省くとつながない）
  * @returns {Array<CardTotal|null>} `cards` と同じ長さ。ジョーカーの位置は `null`
  */
-export function columnCardTotals(cards, config, boost = NO_RELEASE_BOOST, linkSuit = null) {
+export function columnCardTotals(cards, config, boost = NO_RELEASE_BOOST, linkSuits = []) {
   const totals = cards.map((card) => (isJoker(card) ? null : looseCardTotal(card, boost)));
 
   const bonus = scaledReleaseBonus(config.releaseBonus, boost.comboSteps);
-  for (const run of runsOf(cards, linkSuit)) {
+  for (const run of runsOf(cards, linkSuits)) {
     const shares = bundleShares(run.members.length, bonus);
     run.members.forEach((index, k) => {
       let target = null;

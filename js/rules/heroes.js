@@ -439,13 +439,14 @@ export function heroPeekCountOf(hero, places, config) {
 }
 
 /**
- * 放つ計算でジョーカーをつなぐスートを引く。区切りの組み立ては `release.js` の `runsOf`（`computeRelease`・`columnCardTotals` が使う）が行う。
- * @param {HeroState} hero 選んでいる英雄の状態。
+ * 放つ計算でジョーカーをつなぐスートを枠ごとに引く。区切りの組み立ては `release.js` の `runsOf`（`computeRelease`・`columnCardTotals` が使う）が行い、札の枠で並びを引く。
+ * 添字は枠の番号。空の枠・`linkSuit` を持たない英雄は `null`。
+ * @param {ReadonlyArray<HeroState|null>} heroes 枠ごとの英雄の状態（`Game.heroes`。空の枠は `null`）。
  * @param {HeroConfig} config 設定。
- * @returns {string|null} つなぐスートの識別子（英雄の種類が `linkSuit` を持たなければ `null`）。
+ * @returns {(string|null)[]} 枠ごとのつなぐスートの識別子（`heroes` と同じ長さ）。
  */
-export function heroLinkSuitOf(hero, config) {
-  return heroSpecOf(config, hero.id).linkSuit ?? null;
+export function heroLinkSuitsOf(heroes, config) {
+  return heroes.map((hero) => (hero === null ? null : (heroSpecOf(config, hero.id).linkSuit ?? null)));
 }
 
 /**
