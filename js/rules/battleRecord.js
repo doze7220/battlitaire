@@ -61,6 +61,7 @@ export function recordRelease(record, segments) {
 
 /**
  * 1回の攻防を記録に足す（引数は書き換えない）。
+ * 倒れずに残った攻防（出来事 `endure`）も `castleDamage`・`siegeFire`（量 1 以上）があるので被害を受けた攻防になり、その戦闘の無傷の点は付かない。
  * @param {BattleRecord} record 今の記録
  * @param {ReadonlyArray<{type: string, amount: number}>} events 攻防の出来事の並び
  * @returns {BattleRecord} `turns` を 1 足し、出来事に城の被害（`castleDamage`・`siegeFire` の量が 1 以上）があれば `castleDamaged` を真にした新しい記録
