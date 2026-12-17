@@ -119,7 +119,7 @@ export class BoardScene extends Scene {
    * なければ新しいゲームを作り（this.rules を設定として渡す。undefined なら Game の既定の RULES）、最初のステージの英雄（this.hero。undefined なら Game の既定）も渡し、直後に最初のターンの始まりを中断データとして保存する（saveSuspend。デバッグでは何もしない）。
    * 配置は控えの枠の数を渡さずに作り（枠の数は描く・当たり・動きのたびにゲームの控えの長さから引く）、最後に兵の焼き付けを作る（destroy で手放す）。
    * 放つ演出（ReleaseShow）には、いまの陣地の石像の値（`game.stoneTroops()`。再開した石像の間・解けるターンを含む）を渡す。
-   * 配置には、ルール層の基本の行動回数（config.baseActions）と、金貨のゲージのブロックの数として力こぶの換算の per（config.muscleConversion.per）を渡す。
+   * 配置には、金貨のゲージのブロックの数として力こぶの換算の per（config.muscleConversion.per）を渡す（行動のゲージのブロックの数は渡さない。描くたびに game.turnBaseActions から決まる）。
    * @returns {void}
    */
   init() {
@@ -133,7 +133,6 @@ export class BoardScene extends Scene {
       screen: this.screen,
       deckCount: this.game.decks.length,
       columnCount: this.game.columns.length,
-      actionBlockCount: this.game.config.baseActions,
       coinBlockCount: this.game.config.muscleConversion.per,
     });
     this.selection = null;

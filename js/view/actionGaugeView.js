@@ -36,16 +36,18 @@ function clamp(v, lo, hi) {
 }
 
 /**
- * 行動のゲージの帯を描く。n = ブロックの数、filled = clamp(actionsLeft, 0, n)、
+ * 行動のゲージの帯を描く。n = ブロックの数（`blockCount`＝そのターンの基本の行動回数）、filled = clamp(actionsLeft, 0, n)、
  * bonus = clamp(actionsLeft - n, 0, n)。ブロック i は i < bonus なら金貨の色、
  * そうでなく i < filled なら埋まった色、それ以外は空の色（左から埋まる）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').ActionGaugeLayout} actionLayout 行動のゲージの配置
  * @param {number} actionsLeft 残りの行動の数
+ * @param {number} blockCount ブロックの数（そのターンの基本の行動回数。呼ぶ側がルール層から読んで渡す）
  * @returns {void}
  */
-export function drawActionGauge(ctx, actionLayout, actionsLeft) {
-  const { band, blocks } = actionLayout;
+export function drawActionGauge(ctx, actionLayout, actionsLeft, blockCount) {
+  const { band } = actionLayout;
+  const blocks = actionLayout.blocksFor(blockCount);
   const n = blocks.length;
   const filled = clamp(actionsLeft, 0, n);
   const bonus = clamp(actionsLeft - n, 0, n);

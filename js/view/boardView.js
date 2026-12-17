@@ -154,7 +154,7 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
   if (!game.isChoosingUpgrade()) drawTroopCounter(ctx, layout.battle.troopCounter, troopCounts(game, release), troopExtras(game, release), release.stoneCounts);
   if (charmLook === null || !charmLook.intentHidden) drawEnemyIntent(ctx, layout.battle.intentPanel, game.enemy, game.attackCountdown(), entrance, siege, game.stoneTroops()?.vanish ?? null, game.biteTargets(), game.theftForecast());
   drawTopGauges(ctx, layout.battle.topGauges, topGaugeValues(game, release, siege));
-  drawActionGauge(ctx, layout.actionGauge, game.actionsLeft);
+  drawActionGauge(ctx, layout.actionGauge, game.actionsLeft, game.turnBaseActions);
   drawActionGaugeLabel(ctx, layout.actionGauge, game.actionUpgradeStatus());
 
   // 札の表に出す値はルール層の答えを入れるだけで、足し算も割り振りもしない。演出の途中の数字を別に持たない。

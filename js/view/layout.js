@@ -43,7 +43,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * 行動のゲージの配置（戦闘の段とソリティアの段の間の帯。押せない）。
  * @typedef {Object} ActionGaugeLayout
  * @property {Rect} band 帯（`sections.actionBar`）
- * @property {Rect[]} blocks ブロックの矩形（左から `actionBlockCount` 個。0 以下なら空）
+ * @property {(count: number) => Rect[]} blocksFor 帯の中に `count` 個のブロックを左から並べた矩形の並びを返す純粋な関数（呼ぶたびに作り、覚えない。0 以下なら空。個数はそのターンの基本の行動回数で、描くたびにゲームから決まる）
  * @property {{x: number, y: number, size: number, statusGap: number}} label 帯の上の「ACTION POINT」のラベル（x は左端、y は中心、size は文字の大きさ px、statusGap はラベルと右の強化の表示の間 px）
  */
 
@@ -835,11 +835,10 @@ function createBattleLayout(width, coinBlockCount) {
  * @param {{ width: number, height: number }} params.screen 画面の大きさ
  * @param {number} params.deckCount 山札の数
  * @param {number} params.columnCount 列の数
- * @param {number} params.actionBlockCount 行動のゲージのブロックの数（シーンがルール層の基本の行動回数を渡す）
  * @param {number} params.coinBlockCount 金貨のゲージのブロックの数（シーンがルール層の力こぶの換算の per を渡す）
- * @returns {Layout} 配置
+ * @returns {Layout} 配置（行動のゲージのブロックの数は、描くたびに `actionGauge.blocksFor` へ渡す）
  */
-export function createLayout({ screen, deckCount, columnCount, actionBlockCount, coinBlockCount }) {
+export function createLayout({ screen, deckCount, columnCount, coinBlockCount }) {
   const W = screen.width;
   const H = screen.height;
   const sections = {
@@ -848,21 +847,29 @@ export function createLayout({ screen, deckCount, columnCount, actionBlockCount,
     solitaire: { x: 0, y: BATTLE_H + ACTION_BAR_H, w: W, h: H - BATTLE_H - ACTION_BAR_H },
   };
 
-  const blockCount = Math.max(0, actionBlockCount);
-  const blockW = (W - SIDE_MARGIN * 2 - ACTION_BLOCK_GAP * (blockCount - 1)) / blockCount;
-  const blocks = [];
-  for (let i = 0; i < blockCount; i++) {
-    blocks.push({
-      x: SIDE_MARGIN + (blockW + ACTION_BLOCK_GAP) * i,
-      y: sections.actionBar.y + ACTION_BLOCK_PAD_Y,
-      w: blockW,
-      h: sections.actionBar.h - ACTION_BLOCK_PAD_Y * 2,
-    });
-  }
+  /**
+   * 帯の中に count 個のブロックを左から並べた矩形の並びを作る（純粋。覚えない）。
+   * @param {number} count ブロックの数（0 以下なら空）
+   * @returns {Rect[]} ブロックの矩形
+   */
+  const blocksFor = (count) => {
+    const blockCount = Math.max(0, count);
+    const blockW = (W - SIDE_MARGIN * 2 - ACTION_BLOCK_GAP * (blockCount - 1)) / blockCount;
+    const blocks = [];
+    for (let i = 0; i < blockCount; i++) {
+      blocks.push({
+        x: SIDE_MARGIN + (blockW + ACTION_BLOCK_GAP) * i,
+        y: sections.actionBar.y + ACTION_BLOCK_PAD_Y,
+        w: blockW,
+        h: sections.actionBar.h - ACTION_BLOCK_PAD_Y * 2,
+      });
+    }
+    return blocks;
+  };
   /** @type {ActionGaugeLayout} */
   const actionGauge = {
     band: sections.actionBar,
-    blocks,
+    blocksFor,
     label: { x: SIDE_MARGIN, y: sections.actionBar.y - ACTION_LABEL_DY, size: ACTION_LABEL_SIZE, statusGap: ACTION_STATUS_GAP },
   };
 
