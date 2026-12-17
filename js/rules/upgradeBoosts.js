@@ -267,7 +267,7 @@ export function columnCountOf(config, state) {
 
 /**
  * ジョーカーの枚数（設定の初めの枚数 + 全種類の `jokerCards` の合計）。ジョーカーの枚数を求めるのはここだけ。
- * ゲームのジョーカーの状態の長さ `game.jokerState.length` はいつもこの値に等しい（足す・取り除くのは効き方 `extraJoker` の `take`・`untake` だけ。ジョーカーの状態を札ごとにした後で成り立つ）。
+ * ゲームのジョーカーの状態の長さ `game.jokerState.length` はいつもこの値に等しい（足す・取り除くのは効き方 `extraJoker` の `take`・`untake` だけ）。
  * 中断データの確かめはこれと比べる。
  * @param {{ jokerCount: number, upgrades: Object }} config ルールの設定
  * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
