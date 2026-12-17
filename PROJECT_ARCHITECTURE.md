@@ -12,55 +12,50 @@
 ※ `_log/dir/` は本資料に記載しない（DIRは実装AIに直接読ませない設計のため。`_doc/PROJECT_PHASE_TRANSITION_CLEANUP.md` 4章参照）。
 
 ## 1. 層の地図
-*   `index.html`: ページ（import map（`oz` → `./oz/index.js`・`assets/` → `./assets/`）・canvas・`js/main.js` の読み込み・CSS）。
-*   `oz/`: エンジン（OZ Engine）。資料の入口は `oz/README.md`。`three/` は 3D の層、`tools/` は決まりの検査の共通の部分と標準の決まり。扱いは `PROJECT_CONSTITUTION.md` 3章。
+*   `index.html`: ページ。import map は `oz` → `./oz/index.js`・`assets/` → `./assets/`。
+*   `oz/`: エンジン（OZ Engine）。資料の入口は `oz/README.md`。`three/` は 3D の層（使わない）、`tools/` は決まりの検査の共通の部分と標準の決まり。扱いは `PROJECT_CONSTITUTION.md` 3章。
 *   `js/main.js`: 起動とシーンを作る関数。import: `oz`・`js/scenes/`・`js/rules/`・`js/audio/`。
 *   `js/rules/`: ルール層（状態・操作・計算・設定）。import は中だけ（`config.js` は `js/master/` も）。`js/rules/behaviors/` は行動の決まりの種類ごとの実装。
-*   `js/master/`: マスターデータの表（遊びの釣り合いの値。1ファイル＝1つの表）。何も import しない。import してよいのは `js/rules/config.js`（と `tools/`）だけ（表の決まりは `js/rules/masterRows.js` の先頭）。
+*   `js/master/`: マスターデータの表（遊びの釣り合いの値。決まりは `js/rules/masterRows.js` の先頭）。何も import しない。import してよいのは `js/rules/config.js`（と `tools/`）だけ。
 *   `js/scenes/`: シーンとその補助（入力・段階の管理・保存・音のきっかけ）。import: `oz`・`js/rules/`・`js/view/`・`js/anim/`・`js/audio/`。
 *   `js/looks/`: 敵・城・自軍の兵の見え方と予告の札の値（表示の設定）。import は中だけ。import してよいのは `js/view/`・`js/anim/`（と `tools/`）。
 *   `js/view/`: 描き方・画面の配置・当たり判定。import は中と `js/looks/` だけ（例外: 2章の「スプライト」）。`js/rules/`・`js/anim/` は JSDoc の型の参照だけ。
 *   `js/anim/`: 時間で進む見た目の動き。import は中と `js/looks/` だけ（例外: `js/view/campSlots.js`・`bodyPoints.js`・`figureScale.js`）。ほかは JSDoc の型の参照だけ。
 *   `js/audio/`: 音の設定の値（何も import しない）。`js/ui/`: バーチャルパッド（使わない）。import: `oz`。
 *   `assets/`: `sprites/`（スプライトJS）・`sounds/`（効果音）・`bgm/`（BGM）（この2つの mp3 は発注者が用意）・`icon/`・`images/`。
-*   `tools/`: 開発用のスクリプト（実行時に読まない）。`js/` は `oz/tools/` を import しない。`check.mjs`＝決まりの検査の入口（import は `oz/tools/` と `node:*` だけ）、`checkIds.mjs`＝識別子のつながりの確かめ（`js/master/`・`js/looks/`・`js/view/`・`node:*`）、`listStages.mjs`＝ステージの一覧と敵の並びの確かめ（`js/rules/`・`js/view/`・`js/scenes/dateSeed.js`・`node:*`）。
+*   `tools/`: 開発用のスクリプト（実行時に読まない）。`check.mjs`＝決まりの検査の入口（import は `oz/tools/` と `node:*` だけ）、`checkIds.mjs`＝識別子のつながりの確かめ、`listStages.mjs`＝ステージの一覧と敵の並びの確かめ。
 *   `_doc/`（発注者・設計AI用の資料）・`_log/`（REQ / RES）・`.claude/`（Claude Code の設定）。
 
 ## 2. 責務の持ち主
-*   マスターの表の読み込み（表の形の確かめ・`flag` の飛ばし・`id` で引く・ほかの表を指す `id`）: `js/rules/masterRows.js`。1行＝値1つの表の読み方は `valueRows.js`（敵は `buildEnemies.js`）。
-*   マスターの表から `RULES` の形への組み立て（値の名前と設定の置き場の対応）: 表の種類ごとに `js/rules/build*.js` の1つ。
-*   ★の抽選の確率を戻す決まり: `buildEnemyPools.js`。★の候補を引くのは `enemyTypes.js` の `enemyTypeIdsOfStar`。
-*   通しの番号でステージの行を引く: `stageSpecs.js` の `stageSpecOf`。敵を倒した後の3択の表の種類: `upgradeOffer.js` の `defeatOfferKind`。
+*   マスターの表の行の読み方: `js/rules/masterRows.js`。1行＝値1つの表は `valueRows.js`（敵は `buildEnemies.js`）。値の名前と設定の置き場の対応: 表の種類ごとに `build*.js` の1つ。
+*   ★の抽選の確率を戻す決まり: `buildEnemyPools.js`。★の候補: `enemyTypes.js` の `enemyTypeIdsOfStar`。
+*   通しの番号で引くステージの行: `stageSpecs.js` の `stageSpecOf`。敵を倒した後の3択の表の種類: `upgradeOffer.js` の `defeatOfferKind`。
 *   プレイ用の乱数: `Math.random` は `js/scenes/playRng.js` の `newPlayRng`。
 *   日付: `Engine.today`・`Date` は `js/scenes/dateSeed.js` の `todaySeed`。
 *   URL・デバッグの入口: URL は `js/main.js` の `isDebugQuery`。ほかは `Engine.debug`。
 *   保存: `Storage` は `js/main.js`（`Storage.open`）と `js/scenes/settingsStore.js`・`suspendStore.js`・`bestStore.js`・`heroStore.js`・`saveVersionStore.js`。
-*   保存データの型の番号と、違う桁ごとに消す範囲: `js/rules/saveVersion.js`（保存に当てるのは `js/scenes/saveVersionStore.js`）。
+*   保存データの型の番号と、消す範囲: `js/rules/saveVersion.js`。
 *   音: `Sound` は `js/scenes/soundCues.js`・`bgmCues.js`。
 *   スプライト: `assets/sprites/` の import は `js/view/spriteView.js`、`oz` の `CanvasCache` は `troopBakes.js`。
-*   シルエット: 絵を1色に塗りつぶした焼き付けの作り方は `js/view/silhouetteBake.js`。英雄の絵を未解放でシルエットに替える判断は `heroFigure.js`。
-*   ユニットの絵の向きと大きさ: 決まりと陣営の向きは `js/view/spriteView.js`。敵の側の左右反転は `drawUnit`・`drawUnitFit` と `troopView.js` の `drawTroop` だけ（ほかは陣営を渡す）。
+*   シルエットの作り方: `js/view/silhouetteBake.js`。未解放の英雄を替える判断: `heroFigure.js`。
+*   ユニットの絵の向きと大きさ: `js/view/spriteView.js`。敵の側の左右反転は `drawUnit`・`drawUnitFit` と `troopView.js` の `drawTroop` だけ（ほかは陣営を渡す）。
 *   戦闘の段の基準の線（y）と、城・絵の敵の置き場所: `js/view/layout.js` の `createBattleLayout`（x の値は `js/looks/battleStageLooks.js`）。
-*   当たり判定: `js/view/layout.js` の `hitTest`・`*HitTest`、`resultLayout.js`・`upgradeChoiceLayout.js`・`lineupIntroLayout.js`（`Engine.addButton` は使わない）。
-*   攻防の結果: `battle.js` の `computeBattle`。当たる順（既定 `RULES.strikeOrder`）・空振りの判定・受け止めの量は `enemyStrike.js`。
-*   ステージの加算は `stageBonus.js`、激昂の倍率は `enemyRage.js`、敵の行動の形は `enemyActions.js`。束の補正の式と札ごとの合計・内訳（束の補正・4スートそろいの札への割り振り）は `release.js`。
+*   当たり判定: `js/view/layout.js`・`resultLayout.js`・`upgradeChoiceLayout.js`・`lineupIntroLayout.js`（`Engine.addButton` は使わない）。
+*   攻防の結果: `battle.js` の `computeBattle`。当たる順・空振りの判定・受け止めの量は `enemyStrike.js`。
+*   ステージの加算は `stageBonus.js`、激昂の倍率は `enemyRage.js`、敵の行動の形は `enemyActions.js`。束の補正の式と、札ごとの合計・内訳は `release.js`。
 *   敵の仕組みの呼び合わせ: `enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` の表（`Game.js` に書かない。例外は魅了の `charmMarked`）。
-*   精鋭1体ずつのポイントの割り振り: `enemyRaise.js` の `elitePointsOf`（英雄を含む陣地の精鋭の割り振りの入口は `campElitePointsOf`）。
+*   精鋭1体ずつのポイントの割り振り: `enemyRaise.js` の `elitePointsOf`（英雄を含む陣地の割り振りの入口は `campElitePointsOf`）。
 *   ジョーカー: 見分けは `card.js` の `isJoker`、置ける列・決まった数字・束のつながりは `joker.js`、山札の残り・戻る抽選は `jokerDeck.js`、区切りは `release.js`。
-*   英雄: 効き目と常駐の判定・量は `heroes.js`、放った後の行き先と控えに戻る抽選は `heroAfter.js`、束の兵の付け替えと上乗せは `release.js` の `reshapeRelease`。
-*   プレイの中の英雄の選び（出撃と休みの数え・選べるかの判定・休みの後の英雄・出た回数の持ち越し・替えてよいか）: `heroRoster.js`。
+*   英雄: 効き目と常駐の判定・量は `heroes.js`、放った後の行き先と控えに戻る抽選は `heroAfter.js`、束の兵の付け替えと上乗せは `release.js` の `reshapeRelease`、出撃と休み・選べるか・替えてよいかは `heroRoster.js`。
 *   魅了の量と予告: `enemyCharm.js`。魅了（小）の量と人数の抽選: `enemyBeguile.js`。
 *   ACT の区切りとクリアの決着: `actPlace.js`。
-*   首ごとの噛む先と受け止めの割り振り・一斉攻撃の首1本の量・全回復の量: `enemyHeads.js`。
-*   軍勢の数え（駆けつける数・上限と線・攻めてくる人数・剣が軍勢に当たる量・攻防の後の人数）: `enemyLegion.js`。
-*   城に通った攻撃で減る次のターンの行動回数（減る量・予告の量）: `enemyTheft.js`。
-*   演出のきっかけの時刻: `js/anim/battleTimeline.js`（例外: 兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`）。
+*   首ごとの噛む先と受け止めの割り振り・一斉攻撃と全回復の量: `enemyHeads.js`。
+*   軍勢の数え（駆けつける数・上限と線・攻めてくる人数・攻防の後の人数）: `enemyLegion.js`。城に通った攻撃で減る行動回数: `enemyTheft.js`。
+*   演出のきっかけの時刻: `js/anim/battleTimeline.js`（例外: `siegeShow.js` の `addSiegeHit`・`legionShow.js` の `addLegionHit`・`headShow.js` の `addRegrow`）。
 
 ## 3. ソースの引き方
 *   全ファイルの先頭の責務定義を並べて読む（Git Bash）: `for f in $(git ls-files 'js/*.js'); do echo "== $f"; sed -n '0,/\*\//p' "$f"; done`
-*   パス: フォルダを書かない `.js` のファイル名は、同じ項目で前にあるいちばん近い `js/` からのパスと同じフォルダ（フォルダならその中）。無ければ `js/rules/`。
+*   パス: フォルダを書かない `.js` のファイル名は、同じ項目で前にあるいちばん近い `js/` からのパスと同じフォルダ。無ければ `js/rules/`。
 *   書き足す手順は、その種類の一覧・表を持つファイルの先頭のコメントにある。探し方: `git grep -l 書き足す -- 'js/*.js'`
 *   シーンを足すときの決まりは `js/scenes/debugModeLayer.js` の `drawDebugModeLayer`。
 *   識別子と画面の名前の対応: スート `sword`＝剣・`shield`＝盾・`potion`＝ハンマー・`muscle`＝金貨、ゲージ・出来事の `heal`＝修理、`phase`＝画面の「ターン」。コード・コメントは識別子の側の呼び名で書く。
-*   ゲームの REQ で参照してよいエンジンの資料: `oz/README.md`・`oz/ENGINE_API.md`・`oz/ENGINE_API_UI.md`（3D の層は使わない）。中身は本資料に書き写さない。
-*   決まりの検査: 表は `tools/check.mjs`（変えるときの手順は先頭）、処理と標準の決まりは1章 `oz/` の行の `tools/`。
