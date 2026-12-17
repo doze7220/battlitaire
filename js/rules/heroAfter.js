@@ -5,7 +5,7 @@
  */
 import { isJoker } from './card.js';
 import { heroSpecOf, heroReturnChanceOf } from './heroes.js';
-import { hasCardInSlot } from './hand.js';
+import { hasCardInSlot, isEmptySlot } from './hand.js';
 
 /**
  * 行き先の表（行き先の識別子＝`HeroSpec.after` → `{ backToHand }`）。
@@ -43,7 +43,7 @@ function afterOf(spec) {
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順。書き換えない）
  * @param {import('./hand.js').Hand} hand 控え（戻ったら書き換わる）
  * @param {import('./card.js').Card[]} discard 捨て札（書き換わる）
- * @param {import('./heroes.js').HeroState} hero その回の英雄
+ * @param {import('./heroes.js').HeroState} hero 選んでいる英雄
  * @param {import('./heroes.js').HeroConfig} config 設定
  * @param {() => number} random 乱数の関数
  * @param {boolean} [toEnemy] 魅了で敵につくときは true（抽選しない）
@@ -51,7 +51,7 @@ function afterOf(spec) {
  */
 export function sendReleasedCards(cards, hand, discard, hero, config, random, toEnemy = false) {
   const cardIndex = cards.findIndex(isJoker);
-  const slotIndex = hand.indexOf(null);
+  const slotIndex = hand.findIndex((_, s) => isEmptySlot(hand, s));
   const back =
     cardIndex >= 0 &&
     !toEnemy &&

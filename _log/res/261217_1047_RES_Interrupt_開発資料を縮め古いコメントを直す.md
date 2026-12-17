@@ -183,7 +183,7 @@
         *   `絵の矩形`・`絵の左端` を `js/` で語で探し、残ったものが「直さない所」と、渡された矩形に絵を収めて描く所だけであることを確かめる。
         *   変わった行がコメントだけであることを確かめる。
         *   JSDoc コメントの記載漏れがないことを確かめ、本 RES の4章に記入する。要件1の本文に影響が出る場合は、資料は直さず『開発資料の更新予定』に追記する。
-*   [ ] タスク3: 要件3の 1〜4・7（名前・`export`・引数・空き枠の探し方・`cardBonus`）
+*   [x] タスク3: 要件3の 1〜4・7（名前・`export`・引数・空き枠の探し方・`cardBonus`）
     *   **監査** : あり（実行される行が変わる）
     *   **対象ファイル** :
         *   `./js/view/troopView.js` :（更新。定数の名前）
@@ -240,7 +240,16 @@
 
 ### タスク3: 要件3の 1〜4・7
 *   **作業内容** :
-    *   （未実施）
+    *   1: `troopView.js` の `AUTO_FILL_RATIO` を `WOUNDED_STONE_FILL_RATIO` に変えた（定数・`drawWoundedFigure` の説明と本体の3か所）。値 0.84 はそのまま。`js/`・`tools/` で `AUTO_FILL_RATIO` を探して残りなし。
+    *   2: `starDraw.js` の `PERCENT` の `export` を外した。`js/`・`tools/` に import なし。
+    *   3: `upgradeOffer.js` の `drawUpgradeChoices` の `count` を必須にし、`n = count ?? choiceCount` と `choiceCount` の取り出しをなくした（`n` は `count` に置き換え）。説明の「`choiceCount` 個」は「`count` 個」に、「省くと…」は「呼ぶ側の `drawUpgradeOffer` が決める」に直し、`@param` の `[count]` を `count` にした。呼ぶ所は `drawUpgradeOffer` だけ。
+    *   4: `heroAfter.js` の `sendReleasedCards` の `hand.indexOf(null)` を `hand.findIndex((_, s) => isEmptySlot(hand, s))` にし、`isEmptySlot` を import に足した。`@param hero` の「その回の英雄」は「選んでいる英雄」。
+    *   7: `Game.js` の `cardBonus` を消し、`cardBonusOf` を import から外した。`release.js`・`upgradeEffects.js`・`upgradeBoosts.js` は触っていない。`.cardBonus(` の呼び出しで `Game` のものを呼ぶ所は `js/` に残っていない（残りは `boost.cardBonus`・効き方の `cardBonus` だけ）。
+    *   確かめ: 変えた5つの `.js` の構文チェックは通り、`node tools/check.mjs` は `OK（334 ファイル）`。
+    *   3 の比べ: `ca6c3ea` を `git archive` で作業用の場所に取り出し、今のコードと同じ入力・同じ種の乱数（呼んだ回数を数える）で比べた。`drawUpgradeOffer` を 4000 組（表の種類・ACT の位置・強化の状態・英雄の上げ方・乱数の種を変えた）と、`drawUpgradeChoices` を同じ4000組 × `count` 0〜4 の 20000 組、合わせて 24000 組。答え（JSON）・例外・乱数の呼んだ回数がすべて同じ（違い 0）。`RULES` の JSON も同じ。
+    *   4 の比べ: 20000 組（控えの大きさ 0〜5 と空き枠の位置・ジョーカーの有無・英雄とレベル・魅了・乱数の種を変えた）。答え・控え・捨て札・例外・乱数の呼んだ回数がすべて同じ（違い 0）。別に、控えに空きがありジョーカーを放つ場合 3000 回のうち 886 回が戻る当たりで、当たり・外れの両方を通っている。控えの空きが 0 の組も含む。
+    *   JSDoc の記載漏れ: なし（新しい関数・型は足していない。`drawUpgradeChoices` の `@param` を直した）。
+    *   開発資料への影響: なし。
 
 ### タスク4: 要件3の 5
 *   **作業内容** :

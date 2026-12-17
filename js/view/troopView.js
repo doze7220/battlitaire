@@ -16,7 +16,7 @@ const WOUND_TILT = 0.25;
 /** 傷ついた体の円に重ねる暗い色。試遊で決め直す値（ルールの値ではない）。 */
 const WOUND_SHADE = 'rgba(0, 0, 0, 0.35)';
 /** 傷ついた石像の塗りの半径の、体の半径に対する割合（1 未満で体の黒い線を残す）。試遊で決め直す値（ルールの値ではない）。 */
-const AUTO_FILL_RATIO = 0.84;
+const WOUNDED_STONE_FILL_RATIO = 0.84;
 /** 石像の体の円に重ねる灰色（体の上に半透明で重ねる）。試遊で決め直す値（ルールの値ではない）。 */
 const STONE_TINT = 'rgba(128, 128, 128, 0.72)';
 
@@ -89,7 +89,7 @@ function woundedBake(bake) {
 /**
  * 傷ついた体の絵を、足元を原点に描く（焼き付けと直接描くときの両方がこの1つを呼ぶ）。
  * 体を足元を軸に WOUND_TILT だけ傾けて描き、同じ傾きで体の円（中心 (0, −size/2)・半径 size/2）に WOUND_SHADE を重ねる。ctx の状態は戻す。
- * tint が色のとき（傷ついた石像。drawTroop は STONE_TINT を渡す）は、体 → 同じ傾きで体の円の内側（半径 size/2 × AUTO_FILL_RATIO）の tint の塗り → WOUND_SHADE の順に描く。
+ * tint が色のとき（傷ついた石像。drawTroop は STONE_TINT を渡す）は、体 → 同じ傾きで体の円の内側（半径 size/2 × WOUNDED_STONE_FILL_RATIO）の tint の塗り → WOUND_SHADE の順に描く。
  * @param {CanvasRenderingContext2D} ctx 描画先（足元が原点）
  * @param {Readonly<TroopLook>} look 見た目
  * @param {number} size 体の直径
@@ -103,7 +103,7 @@ function drawWoundedFigure(ctx, look, size, tint = null) {
     ctx.rotate(WOUND_TILT);
     ctx.fillStyle = tint;
     ctx.beginPath();
-    ctx.arc(0, -size / 2, (size / 2) * AUTO_FILL_RATIO, 0, Math.PI * 2);
+    ctx.arc(0, -size / 2, (size / 2) * WOUNDED_STONE_FILL_RATIO, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }

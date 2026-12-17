@@ -22,7 +22,7 @@ import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
 import { computeRelease, reshapeRelease, columnCardTotals, looseCardTotal } from './release.js';
 import { isJoker } from './card.js';
 import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.js';
-import { cardBonusOf, releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf } from './upgradeBoosts.js';
+import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
 import { createCastle, createEnemy } from './combatants.js';
 import { behaviorCountdown } from './enemyBehaviors.js';
@@ -634,15 +634,6 @@ export class Game {
    */
   eliteBoost() {
     return structuredClone(this.elites);
-  }
-
-  /**
-   * 札の +◯（取った強化から求める。札そのものは書き換えない。山札・控え・列・捨て札のどこにある札でも同じ）。
-   * @param {{ suit: string, rank: number }} card 札
-   * @returns {number} 札の +◯
-   */
-  cardBonus(card) {
-    return cardBonusOf(this.config, this.upgrades, card);
   }
 
   /**

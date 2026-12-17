@@ -11,7 +11,7 @@ import { actPlaceOf } from './actPlace.js';
  * 確率も抽選の値も整数どうしで比べ、浮動小数の誤差で並びが変わらないようにする。
  * @type {number}
  */
-export const PERCENT = 100;
+const PERCENT = 100;
 
 /**
  * 覚えた並び（計算結果の写し）。外へは渡さない。

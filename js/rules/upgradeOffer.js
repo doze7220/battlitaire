@@ -156,20 +156,19 @@ export function pickWeighted(weights, random) {
 
 /**
  * 3択の候補を抽選する（出せる強化は、重み > 0・`canOffer` が真・`after` があればその強化が上限・`requires` があればその強化を1回以上取っている）。乱数の順: 枠（1つにつき1回）→ 枠の中の強化（1つにつき1回）→ 足りなければ埋める（1つにつき1回）→ 値（効き方の `roll`）。
- * 強化の種類は設定 `upgrades` の `slot` で枠に属し、枠の重みと候補の数は表の種類 `kind` の行（`offerSpecOf` で引く `slots`・`choiceCount`。表の種類で分岐する if は書かない）。出せる強化のある枠（重み 0 でない）から、重みで枠を重ならないように最大 `choiceCount` 個選び（`pickWeighted`）、それぞれの枠の中から重みで強化を1つ選ぶ。
- * 枠が `choiceCount` 個に満たないときは、
+ * 強化の種類は設定 `upgrades` の `slot` で枠に属し、枠の重みは表の種類 `kind` の行（`offerSpecOf` で引く `slots`。表の種類で分岐する if は書かない）。出せる強化のある枠（重み 0 でない）から、重みで枠を重ならないように最大 `count` 個選び（`pickWeighted`）、それぞれの枠の中から重みで強化を1つ選ぶ。
+ * 枠が `count` 個に満たないときは、
  * 候補の枠（重みが 0 より大きく出せる強化がある枠）に属する、まだ選ばれていない出せる強化から重みで埋める（枠は選び直さない。重み 0 の枠の強化は出ない）。出せる強化が足りなければ候補は少なくなる（なければ空）。
- * 値（`roll`）には取った記録も渡す。`count`（引く強化の数）を省くと表の `choiceCount`（英雄の枠があるときは呼ぶ側が `choiceCount − 1` を渡す）。
+ * 値（`roll`）には取った記録も渡す。`count`（引く強化の数）は呼ぶ側の `drawUpgradeOffer` が決める（表の `choiceCount`。英雄の枠があるときは `choiceCount − 1`）。
  * @param {{ upgrades: Object, upgradeOffers: Object<string, import('./config.js').UpgradeOfferSpec> }} config ルールの設定
  * @param {string} kind 表の種類（設定 `upgradeOffers` のキー）
  * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
  * @param {() => number} random 0以上1未満を返す乱数の関数
- * @param {number} [count] 引く強化の数（省くと表の `choiceCount`）
+ * @param {number} count 引く強化の数
  * @returns {UpgradeChoice[]} 候補（0〜`count` 個。同じ強化は重ならない）
  */
 export function drawUpgradeChoices(config, kind, state, random, count) {
-  const { slots: slotWeights, choiceCount } = offerSpecOf(config, kind);
-  const n = count ?? choiceCount;
+  const { slots: slotWeights } = offerSpecOf(config, kind);
   const offerable = upgradeIds(config).filter((id) => {
     const spec = upgradeSpecOf(config, id);
     if (spec.weight <= 0 || !effectOf(spec).canOffer(spec, upgradeTakenOf(state, id))) return false;
@@ -184,7 +183,7 @@ export function drawUpgradeChoices(config, kind, state, random, count) {
   const picked = [];
   const slotPool = [...slots];
   const slotOrder = [];
-  while (slotOrder.length < Math.min(n, slots.length)) {
+  while (slotOrder.length < Math.min(count, slots.length)) {
     const i = pickWeighted(slotPool.map((s) => slotWeights[s]), random);
     slotOrder.push(slotPool[i]);
     slotPool.splice(i, 1);
@@ -193,7 +192,7 @@ export function drawUpgradeChoices(config, kind, state, random, count) {
     const pool = offerable.filter((id) => upgradeSpecOf(config, id).slot === slot);
     picked.push(pool[pickWeighted(pool.map((id) => upgradeSpecOf(config, id).weight), random)]);
   }
-  while (picked.length < n) {
+  while (picked.length < count) {
     const pool = offerable.filter(
       (id) => !picked.includes(id) && slots.includes(upgradeSpecOf(config, id).slot),
     );
