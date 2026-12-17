@@ -399,7 +399,7 @@ export function heroArcherOf(hero, place, config) {
 }
 
 /**
- * 城の結界を求める。結界の量を求めるのはここだけ（`Game.castleBarrier` が呼ぶ。攻防・画面・演出は読むだけ）。
+ * 英雄の結界を求める。英雄の結界の量を求めるのはここだけ（`Game.castleBarrier` が呼ぶ）。城のシールドと合わせるのは `upgradeBoosts.js` の `castleBarrierOf`（攻防・画面・演出は `Game.castleBarrier()` を読むだけ）。
  * @param {HeroState} hero 選んでいる英雄の状態。
  * @param {string|null} place ジョーカーの場所（`joker.js` の `jokerPlaceOf` の値。`'deck'|'discard'|'column'|'hand'|null`）。
  * @param {HeroConfig} config 設定。

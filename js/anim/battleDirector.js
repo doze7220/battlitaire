@@ -59,7 +59,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {number} markScale 怒りマークの脈打ちの倍率（演出の時計から求める。ヒットストップの間は時計と一緒に止まる。1 で等倍）
  * @property {{count: number, ready: boolean}|null} legion 軍勢の数の見た目（`count` は時間割の `legion` を演出の時計で引いた表示値、`ready` は攻防の前の写し `before.legion.ready` のまま。軍勢を持たない敵は null。読むだけ）
  * @property {{heroId: string, repairPercent: number}|null} castleGuard 城の守り（攻防の前の写し `before.castleGuard` をそのまま渡す。演出が終わったら null。守りがなければ・古い写しなら null。守りの印は読むだけ）
- * @property {{heroId: string, amount: number}|null} castleBarrier 城の結界（攻防の前の写し `before.barrier` があれば、英雄の識別子と時間割の `barrierChanges` を演出の時計で引いた量。演出が終わったら・結界がなければ・古い写しなら null）
+ * @property {{heroId: string|null, amount: number}|null} castleBarrier 城の結界（攻防の前の写し `before.barrier` があれば、英雄の識別子と時間割の `barrierChanges` を演出の時計で引いた量。演出が終わったら・結界がなければ・古い写しなら null）
  * @property {boolean} finished 演出が終わったか
  */
 

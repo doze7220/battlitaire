@@ -19,17 +19,20 @@ const BARRIER_COUNT_DX = 14;
 /** 数字の中心の、楕円の頂からの上のずれ（px。試遊で決め直す初期値）。 */
 const BARRIER_COUNT_GAP = 18;
 
+/** 英雄の結界がない（城のシールドだけ）ときの結界の色（試遊で決め直す初期値）。 */
+const CASTLE_SHIELD_COLOR = '#8fd3ff';
+
 /**
- * 城の結界の印を描く。守りのドームと同じ楕円の上半分を結界師の玉の色で淡く塗って破線の縁を引き、楕円の頂の上に結界の量の数字を描く。
+ * 城の結界の印を描く。守りのドームと同じ楕円の上半分を結界師の玉の色（英雄がいなければ城のシールドの色）で淡く塗って破線の縁を引き、楕円の頂の上に結界の量の数字を描く。
  * 量が 0 以下か null なら何も描かない（受け止めで量が尽きると消える）。引数は書き換えない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{ cx: number, baseY: number, rx: number, ry: number }} dome 結界の楕円（`BattleLayout.castleGuard`）
- * @param {{ heroId: string, amount: number }|null} barrier 城の結界（`game.castleBarrier()` か演出の見た目の値 `look.castleBarrier`。null か量が 0 以下なら何も描かない）
+ * @param {{ heroId: string|null, amount: number }|null} barrier 城の結界（`game.castleBarrier()` か演出の見た目の値 `look.castleBarrier`。null か量が 0 以下なら何も描かない）
  * @returns {void}
  */
 export function drawCastleBarrier(ctx, dome, barrier) {
   if (barrier === null || !(barrier.amount > 0)) return;
-  const color = heroLook(barrier.heroId).orbColor;
+  const color = barrier.heroId === null ? CASTLE_SHIELD_COLOR : heroLook(barrier.heroId).orbColor;
   ctx.save();
   ctx.beginPath();
   ctx.ellipse(dome.cx, dome.baseY, dome.rx, dome.ry, 0, Math.PI, Math.PI * 2);

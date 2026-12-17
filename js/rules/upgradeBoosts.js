@@ -1,5 +1,5 @@
 /**
- * 責務: 取った強化（道中と ACT バフ）から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・控えの枠の数・精鋭の確率と能力・合わせた値（`upgradeTotalsOf`）を求める（ルール層）。
+ * 責務: 取った強化（道中と ACT バフ）から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・控えの枠の数・精鋭の確率と能力・城の結界（英雄の結界と城のシールドを合わせた量）・勝利後の回復の量・合わせた値（`upgradeTotalsOf`）を求める（ルール層）。
  * 種類ごとの分岐は効き方の表に任せ、ここは表の口を引いて足し、頭打ちするだけ。乱数は渡されたものだけを使う。
  */
 
@@ -243,6 +243,38 @@ function victoryHealTotalOf(config, state) {
     total += effectOf(spec).victoryHeal(spec, upgradeTakenOf(state, id));
   }
   return total;
+}
+
+/**
+ * 城の結界（英雄の結界と城のシールドを合わせた1つの結界）。
+ * @typedef {Object} CastleBarrier
+ * @property {string|null} heroId 結界師がいればその英雄の識別子、いなければ `null`（印の色を決める）。
+ * @property {number} amount 結界の量（1 以上）。
+ */
+
+/**
+ * 城の結界の量を合わせる（英雄の結界の量 + 城のシールドの合計）。城の結界の量を合わせるのはここだけ。
+ * 攻防・画面・演出は `Game.castleBarrier()` を読むだけで、攻防の計算（`battle.js`）に2つ目の受け止めは作らない。状態は変えない。
+ * @param {{ upgrades: Object }} config ルールの設定
+ * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
+ * @param {import('./heroes.js').HeroBarrier|null} heroBarrier 英雄の結界（`heroes.js` の `heroBarrierOf` の答え。なければ `null`）
+ * @returns {CastleBarrier|null} 合わせた結界。量が 1 未満なら `null`
+ */
+export function castleBarrierOf(config, state, heroBarrier) {
+  const amount = (heroBarrier?.amount ?? 0) + castleShieldTotalOf(config, state);
+  if (amount < 1) return null;
+  return { heroId: heroBarrier?.heroId ?? null, amount };
+}
+
+/**
+ * 勝利後の回復の量（回復の合計を、城の最大 HP を超えない分に頭打ちにする）。状態は変えない（城の HP を足すのは呼ぶ側 `Game.beginUpgradeChoice`）。
+ * @param {{ upgrades: Object }} config ルールの設定
+ * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
+ * @param {{ hp: number, maxHp: number }} castle 城（今の HP と最大 HP）
+ * @returns {number} 足す HP（0 以上）
+ */
+export function victoryHealOf(config, state, castle) {
+  return Math.max(0, Math.min(victoryHealTotalOf(config, state), castle.maxHp - castle.hp));
 }
 
 /**

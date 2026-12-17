@@ -22,7 +22,7 @@ import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
 import { computeRelease, reshapeRelease, columnCardTotals, looseCardTotal } from './release.js';
 import { isJoker } from './card.js';
 import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.js';
-import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf } from './upgradeBoosts.js';
+import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf, castleBarrierOf, victoryHealOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
 import { createCastle, createEnemy } from './combatants.js';
 import { behaviorCountdown } from './enemyBehaviors.js';
@@ -951,11 +951,11 @@ export class Game {
   }
 
   /**
-   * 列に常駐する英雄の、城の結界。状態は変えない（画面・攻防・演出はこれを読むだけ。量は `heroes.js` の `heroBarrierOf` が求める）。
-   * @returns {import('./heroes.js').HeroBarrier|null} 城の結界。なければ `null`
+   * 城の結界（列に常駐する英雄の結界と城のシールドを合わせた1つ）。状態は変えない（画面・攻防・演出はこれを読むだけ。合わせた量は `upgradeBoosts.js` の `castleBarrierOf` が求める。英雄の結界の量は `heroes.js` の `heroBarrierOf`）。
+   * @returns {import('./upgradeBoosts.js').CastleBarrier|null} 城の結界。なければ `null`
    */
   castleBarrier() {
-    return heroBarrierOf(this.hero, jokerPlaceOf(this), this.config);
+    return castleBarrierOf(this.config, this.upgrades, heroBarrierOf(this.hero, jokerPlaceOf(this), this.config));
   }
 
   /**
@@ -1096,7 +1096,7 @@ export class Game {
 
   /**
    * 3択を始める（敵を倒した直後の `'result'` から）。候補を引いて段階を `'choosing'` にする。条件を満たさなければ何もしない。
-   * 引く表の種類は、倒したステージの行（ステージの表の `offer_kind`）が決める（種類を決めるのは `upgradeOffer.js` の `defeatOfferKind` で、ここでは数え直さない）。最後の ACT のボスは決着（段階 `'over'`）になり、ここへ来ない。控えのロック（`handLock`）を外す（3択の段階の保存の前）。
+   * 引く表の種類は、倒したステージの行（ステージの表の `offer_kind`）が決める（種類を決めるのは `upgradeOffer.js` の `defeatOfferKind` で、ここでは数え直さない）。最後の ACT のボスは決着（段階 `'over'`）になり、ここへ来ない。控えのロック（`handLock`）を外す（3択の段階の保存の前）。勝利後の回復（`upgradeBoosts.js` の `victoryHealOf`）は3択を引く前・保存の前に城の HP へ足す（修理の札の前後の値は回復の後の HP から出る。再開しても重ならない）。
    * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} [heroRaises] 英雄ごとの、選んだら記録がどう変わるか（`heroRecord.js` の `heroRaisesOf` の値。シーンが3択を始める時点の記録から作って渡す。渡さなければどの英雄も枠に出ない）
    * @returns {import('./upgradeOffer.js').UpgradeOffer|null} 候補の写し（行き先 `'stage'`）。始められなければ `null`
    */
@@ -1104,6 +1104,7 @@ export class Game {
     if (!this.canBeginUpgradeChoice()) return null;
     this.battleActionBonus = 0;
     this.handLock = null; // 控えのロックは攻防の後の段階を抜けるときに外れる（heroAfter.js）
+    this.castle.hp += victoryHealOf(this.config, this.upgrades, this.castle);
     this.offerUpgrades(defeatOfferKind(this.config, this.stageNumber), 'stage', heroRaises);
     return {
       kind: this.upgradeOffer.kind,
