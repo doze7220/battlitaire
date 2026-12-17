@@ -268,7 +268,7 @@ function createHeroSlotLayout(panelY, benchedGap) {
 
 /**
  * 始まりの場面の配置を作る。
- * 群れの敵の体の大きさ・並びを枠の内側の矩形に合わせ（`iconHorde`）、絵の敵・親子の敵（`drawEnemyPortrait` が矩形に収める）と見た目の大きさをそろえる。
+ * 群れだけの敵の体の大きさ・並びを枠の内側の矩形に合わせ（`iconHorde`）、`drawEnemyPortrait` が矩形に収める敵（絵を持つ敵）と見た目の大きさをそろえる。
  * 英雄の枠（`heroSlots`）と「タップで開始」（`hint`）は、枠の数ごとの値の表（`HERO_SLOT_TABLE`）から作る。表にない枠の数は渡さない（1 か 2。ルール層の `heroSlotCount()` の値）。
  * @param {{ width: number, height: number }} screen 画面の大きさ
  * @param {number} slotCount 英雄の枠の数（`game.heroSlotCount()`。場面の間は変わらない）

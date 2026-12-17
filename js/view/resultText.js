@@ -91,7 +91,7 @@ export function actStageText(act, actStage) {
  * @param {Object} source 元の値
  * @param {'lose'|'clear'} source.outcome 決着（結果の画面は決着してから開く。表にない決着は負けた敵の欄を出す）
  * @param {import('../rules/gameStats.js').GameStats} source.stats 結果の記録
- * @param {Array<{ id: string, count: number, amount: number, value: number, limit: number, star: number|null }>} source.upgradeRows 取った強化の行（`game.takenUpgradeRows()`）
+ * @param {Array<{ id: string, count: number, amount: number, value: number, limit: number, star: number|null, oneShotUsed: boolean|null }>} source.upgradeRows 取った強化の行（`game.takenUpgradeRows()`）
  * @param {boolean} source.anyTaken 強化を1つでも取っているか
  * @param {{ typeId: string, name: string, stageNumber: number, act: number, actStage: number }} source.lostEnemy 負けた敵（最後の敵。`stageNumber` は通しの番号（Lv）、`act`・`actStage` は `game.actPlace()` の値）
  * @param {{ today: { score: number, isNew: boolean }, best: { score: number, isNew: boolean } }|null} source.bests ベスト。デバッグでは null

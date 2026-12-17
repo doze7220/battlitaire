@@ -20,7 +20,7 @@ import { drawPortraitHeads } from './headView.js';
  * @typedef {Object} BroodPortrait
  * @property {number} parentScale 親の絵を収める矩形の幅・高さの、矩形に対する倍率（左下にそろえる）
  * @property {number} youngSize 子（群れの体）の大きさの、矩形の高さに対する倍率
- * @property {{ x: number, y: number }[]} young 子の足元の位置（矩形の左上から、矩形の幅・高さに対する割合。手前から奥へ描く順）
+ * @property {{ x: number, y: number }[]} young 子の足元の位置（矩形の左上から、矩形の幅・高さに対する割合。この順に描き、後の子が前の子の手前に重なる）
  */
 
 /**

@@ -23,7 +23,7 @@ import { isHeavySiegeFire } from './enemyShows.js';
  * 攻防の兵器の体の記録。`present` が偽なら空の記録（どの関数も何もしない）。
  * @typedef {Object} SiegeBody
  * @property {boolean} present 攻防の前に兵器があったか
- * @property {{x: number, y: number, w: number, h: number}|null} rect 絵の矩形（なければ null）
+ * @property {{x: number, y: number, w: number, h: number}|null} rect 体の枠（`js/view/siegePlaces.js` の `rect`。なければ null）
  * @property {number} hitX 剣が当たって止まる足元の x（なければ 0）
  * @property {{x: number, y: number}|null} shotFrom 石が出る位置（なければ null）
  * @property {number} hpStart 攻防の前の兵器の HP（なければ 0）

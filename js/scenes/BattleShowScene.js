@@ -23,7 +23,7 @@ import { drawActionGaugeLabel } from '../view/actionGaugeView.js';
  * @typedef {Object} BattleShowOptions BattleShowScene に渡すオプション
  * @property {string} layer 描くレイヤー名
  * @property {import('../rules/Game.js').Game} game ルール層のゲーム（次のフェーズの操作・3択の段階への移行・集計とゲームの種の読み取りなどに使う）
- * @property {import('../view/layout.js').Layout} layout 画面の配置（BoardScene と同じもの）
+ * @property {import('../view/layout.js').Layout} layout 画面の配置（`BoardScene.js` の `boardLayout()` が返す、列の部分が今の列の数の配置。`BoardScene` の `this.layout` とは列の部分が違いうる）
  * @property {import('../anim/battleSteps.js').BattleSnapshot} before 攻防の前の値の写し
  * @property {import('../rules/Game.js').BattleResult} result game.resolveBattle() の戻り値
  * @property {(bests: {today: {score: number, isNew: boolean}, best: {score: number, isNew: boolean}}|null) => Scene} createResult 結果の画面のシーンを作る関数（決着（負け・クリア）が出たとき、記録したベスト（デバッグは null）を渡して積む）

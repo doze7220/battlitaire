@@ -370,7 +370,7 @@ export const LOGO_IDS = Object.freeze({
 
 /**
  * ロゴの識別子 → スプライトの凍結した表。
- * エディタで描くときの約束: 原点 (0, 0) を絵の中心にして描き、ゲームは px をそのまま（倍率 1）描く。bounds は描く大きさには使わない（`logoWidth` が幅を測るときだけ読む）。
+ * エディタで描くときの約束: 原点 (0, 0) を絵の中心にして描き、ゲームは `drawLogo` が受け取る倍率をかけて描く（1 で等倍）。bounds は描く大きさには使わない（`logoWidth` が幅を測るときだけ読む）。
  * 大きさの目安（板を含む）は、準備終了・BATTLE! が幅 640 以内・高さ 120 以内、TURN・STAGE が幅 480 以内・高さ 80 以内。
  * @type {Readonly<Record<string, {draw: function(CanvasRenderingContext2D): void, bounds: {minX: number, minY: number, maxX: number, maxY: number}}>>}
  */
