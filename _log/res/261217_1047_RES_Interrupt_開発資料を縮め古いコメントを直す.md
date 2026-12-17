@@ -288,7 +288,7 @@
 ### 表にない古いコメント（直さない）
 * `js/rules/Game.js` の `releaseColumn` の説明の「区切りの扱いは `computeRelease`」: 組み立ては `release.js` の `runsOf`（`heroLinkSuitOf` の行と同じ食い違い）。
 * `js/view/enemyPortrait.js` の `BroodPortrait`・`BROOD_PORTRAIT` の説明と、`js/rules/config.js` の先頭の `enemyPortrait.js` の文: 絵と群れを両方持つ敵を「親子の敵」と呼ぶが、軍勢を持つ敵（皇帝）も同じ並びで描く。
-* `js/rules/enemyStock.js` の `stockAfterBattle` の「城が落ちた攻防は `enemyBlock` がない（剣が当たる前に終わる）」: 先制の攻防と、兵器の一撃（`siegeFire`）で城が落ちた攻防では合わない。`battle.js` では先に `strikeEnemy` が `enemyBlock` を入れてから城が落ちる（`lostBattle` に `strike.enemyBlockEvent` を渡す）。
+* `js/rules/enemyStock.js` の `stockAfterBattle` の「城が落ちた攻防は `enemyBlock` がない（剣が当たる前に終わる）」: 先制の攻防と、兵器の一撃（`siegeFire`）で城が落ちた攻防では合わない。`battle.js` では先に `strikeEnemy` が `enemyBlock` を入れてから城が落ちる（先制では `lostBattle` に `strike.enemyBlockEvent` を渡す。兵器の一撃は `strikeEnemy` の後の `siegeFire` で落ちる）。
 
 ### 判断したこと・知っておくとよいこと
 * **REQ に名前のないファイル**: 「ほかにもあれば同じ」に当たるのは `js/view/enemyView.js` の `applyFootPose` だけだった。
@@ -304,3 +304,4 @@
 
 ### 目視で確かめてほしい所
 * 2章の要件5のテストプレイの4つ。特に始まりの場面の文字（タスク5で描く処理をまとめるため）。
+* **テストプレイの結果**: 発注者が「OK」と答えた（4項目を依頼し、違う所の指摘はなかった）。
