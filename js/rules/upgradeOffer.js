@@ -107,7 +107,8 @@ export function drawHeroCard(config, kind, place, heroRaises, random) {
 
 /**
  * 3択の候補の一式を引く。乱数の順は 英雄の枠 → 強化。英雄の枠があれば強化は `choiceCount − 1` 個。
- * @param {{ upgrades: Object, upgradeOffers: Object<string, import('./config.js').UpgradeOfferSpec>, acts: ReadonlyArray<{boss: string}>, enemies: Object, heroes: Object }} config ルールの設定
+ * 表の `starSlot` が空なら枠で（`drawUpgradeChoices`）、文字なら★で（`drawStarChoices`）引く。
+ * @param {{ upgrades: Object, upgradeOffers: Object<string, import('./config.js').UpgradeOfferSpec>, acts: ReadonlyArray<{boss: string}>, enemies: Object, heroes: Object, actBuffStars: ReadonlyArray<ReadonlyArray<{star: number, percent: number}>>, gauges: readonly string[], eliteBasePower: number, eliteChanceTotalMaxPercent: number, actionChanceTotalMaxPercent: number }} config ルールの設定
  * @param {string} kind 表の種類
  * @param {'stage'|'planning'} next 選んだ後の行き先
  * @param {import('./actPlace.js').ActPlace} place 今のステージの ACT の中の位置
@@ -160,7 +161,7 @@ export function pickWeighted(weights, random) {
 }
 
 /**
- * 3択の候補を抽選する（出せる強化は、重み > 0・`canOffer` が真・`after` があればその強化が上限・`requires` があればその強化を1回以上取っている）。乱数の順: 枠（1つにつき1回）→ 枠の中の強化（1つにつき1回）→ 足りなければ埋める（1つにつき1回）→ 値（効き方の `roll`）。
+ * 3択の候補を抽選する（出せる強化は `isOfferable` が真の強化）。乱数の順: 枠（1つにつき1回）→ 枠の中の強化（1つにつき1回）→ 足りなければ埋める（1つにつき1回）→ 値（効き方の `roll`）。
  * 強化の種類は設定 `upgrades` の `slot` で枠に属し、枠の重みは表の種類 `kind` の行（`offerSpecOf` で引く `slots`。表の種類で分岐する if は書かない）。出せる強化のある枠（重み 0 でない）から、重みで枠を重ならないように最大 `count` 個選び（`pickWeighted`）、それぞれの枠の中から重みで強化を1つ選ぶ。
  * 枠が `count` 個に満たないときは、
  * 候補の枠（重みが 0 より大きく出せる強化がある枠）に属する、まだ選ばれていない出せる強化から重みで埋める（枠は選び直さない。重み 0 の枠の強化は出ない）。出せる強化が足りなければ候補は少なくなる（なければ空）。
