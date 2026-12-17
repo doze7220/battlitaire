@@ -1,6 +1,6 @@
 /**
  * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・城の結界の表示値の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
- * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と、落ちる・生える首の時間割。落ちる首は段の下端 `boardLayout.battle.area` と首の絵の上端を読む）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。
+ * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と、落ちる・生える首の時間割。落ちる首は段の下端 `boardLayout.battle.area` と首の絵の上端を読む）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。城が一度だけ倒れないで残る段（城の HP の表示が 0 で止まって戻る時刻と「不屈！」の出る時刻。式はここと `endureShow.js` の段の長さだけ）も置く。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -30,6 +30,7 @@ import { dashBack, dashForward } from './figureDash.js';
 import { addFlightLeg, swingAtNothing } from './flightShow.js';
 import { enemyDash, enemyPace } from './enemyShows.js';
 import { buildBeguileTrack } from './beguileShow.js';
+import { endureStepMs } from './endureShow.js';
 import { buildTheftTrack, theftEnd } from './theftShow.js';
 import { addEnemyShields, createEnemyBody, defeatEnemyBody, enemyBodyEnd, hitEnemyBody, hitEnemyShield, isEnemyFigureDown } from './enemyBody.js';
 import { createHitMarkList, hitMarksEnd } from './hitMarks.js';
@@ -66,6 +67,7 @@ import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
  * @property {import('./charmScatter.js').CharmScatterSpan|null} charmScatter 待つ魅了の弾が散る段の開始と長さ（散る弾の元 `idleOrbs` があるときだけ。最後の段・エフェクトなどすべてが終わった時刻から始まる。なければ null）
  * @property {import('./beguileShow.js').BeguileTrack|null} beguile 魅了（小）の演出の記録（段 `beguile` があるときだけ。なければ null）
  * @property {import('./theftShow.js').TheftTrack|null} theft 金貨が城から敵へ飛ぶ演出の記録（`stolen` を持つ段があるときだけ。出る時刻はその段の城の HP の表示が減り始める時刻 `cueTimes[0]`。なければ null）
+ * @property {import('./endureShow.js').EndureTrack|null} endure 城が一度だけ倒れないで残る演出の記録（段 `endure` があるときだけ。「不屈！」の出る時刻を持つ。なければ null）
  * @property {Object<string, {count: number, suit: (string|null)}>|null} idleOrbs 散る段で散る弾の元（攻防の前に待つ魅了の弾 `before.charmIdle` か、魅了（小）の待つ弾 `beguile.idle`。人数が 1 以上のゲージがなければ null）
  * @property {number} castleHpStart 城の HP の表示値の初期値
  * @property {number} barrierStart 城の結界の表示値の初期値（`before.barrier?.amount ?? 0`）
@@ -96,6 +98,7 @@ import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
  * @property {number} riseEnd 亡者に変わった兵が待つ場所に着く最後の時刻（ms。なければ 0。演出の終わりに含める）
  * @property {import('./beguileShow.js').BeguileTrack|null} beguile 魅了（小）の演出の記録（段 `beguile` の builder が入れる。なければ null）
  * @property {import('./theftShow.js').TheftTrack|null} theft 金貨が飛ぶ演出の記録（段に `stolen` があるとき、`buildBattleTimeline` の段のループが入れる。なければ null）
+ * @property {import('./endureShow.js').EndureTrack|null} endure 城が残る演出の記録（段 `endure` の builder が入れる。なければ null）
  */
 
 /**
@@ -566,6 +569,25 @@ function addGuardRepair(state, step, t) {
 }
 
 /**
+ * 城が一度だけ倒れないで残る段。城の HP の表示は 0 のまま `endureDelayMs` 止まり、そこから `endureRiseMs` かけて残る HP（段の `amount`）まで戻る。
+ * 「不屈！」の文字は戻り始める時刻から出る（時間割の `endure`。2つあれば Error）。きっかけは足さない（新しい効果音は作らない）。長さは `endureStepMs()`。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {import('./battleSteps.js').BattleStep} step 段（`amount` は残る HP）
+ * @param {number} t 開始時刻（ms）
+ * @returns {number} 段の長さ（ms）
+ * @throws {Error} 残る段が2つあるとき
+ */
+function addEndure(state, step, t) {
+  if (state.endure !== null) throw new Error('buildBattleTimeline: 城が残る段（endure）が2つあります');
+  const start = t + BATTLE_ANIM.endureDelayMs;
+  const to = state.castleShown + step.amount;
+  state.castleChanges.push(createHpChange({ from: state.castleShown, to, start, duration: BATTLE_ANIM.endureRiseMs }));
+  state.castleShown = to;
+  state.endure = { start };
+  return endureStepMs();
+}
+
+/**
  * 視線の段。段の始めの時刻をきっかけにし（音は `soundCues.js` の表）、陣地の生きた兵が石像に変わる（`petrifyTroops`）。長さは `petrifyDelayMs + petrifyAfterMs`。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段（`amounts` は石になるポイント）
@@ -606,6 +628,7 @@ const STEP_BUILDERS = {
   beguile: addBeguile,
   heal: addHeal,
   guardRepair: addGuardRepair,
+  endure: addEndure,
   burn: addBurn,
   charge: addCharge,
   dash: addDash,
@@ -661,6 +684,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     riseEnd: 0,
     beguile: null,
     theft: null,
+    endure: null,
   };
   const stone = before.stone ?? null;
   if (stone !== null && stone.state === 'stone') placeStoneTroops(state.roster, stone, 0);
@@ -754,6 +778,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     charmScatter,
     beguile: state.beguile,
     theft: state.theft,
+    endure: state.endure,
     idleOrbs,
     castleHpStart: before.castleHp,
     barrierStart: before.barrier?.amount ?? 0,

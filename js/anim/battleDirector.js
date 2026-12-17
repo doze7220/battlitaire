@@ -1,6 +1,6 @@
 /**
  * 攻防の演出全体の管理。時計を進め（ヒットストップ）、終わったか・次へ進んでよいか・HP が 0 になったか・直前の進みの間に起きたきっかけを答え、
- * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・城から敵へ飛ぶ金貨・予告の札に出す予告・城の守り・城の結界）を作る。描画せず、ゲームの状態に触れない。
+ * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・城が倒れずに残るときの「不屈！」の文字・城から敵へ飛ぶ金貨・予告の札に出す予告・城の守り・城の結界）を作る。描画せず、ゲームの状態に触れない。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -25,6 +25,7 @@ import { sampleHeads } from './headShow.js';
 import { createCharmScatterSeeds, sampleCharmScatter } from './charmScatter.js';
 import { sampleBeguile } from './beguileShow.js';
 import { sampleTheft } from './theftShow.js';
+import { endureCallLook } from './endureShow.js';
 
 /**
  * 敵の群れの体を名簿へ置くときの兵の種類（`enemyBody.js` の置き方と同じ。ための姿勢を重ねる相手）。
@@ -56,6 +57,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {{idle: Object<string, {count: number, suit: (string|null)}>|null, scatter: {idle: Object<string, {count: number, suit: (string|null)}>, orbs: import('./charmScatter.js').CharmScatterOrb[]}|null}|null} charm 魅了の待つ弾の見た目（散る段がなければ null。`idle` は散る段の開始の前だけ非 null（攻防の前の待つ弾の写し。なければ null。位置は view が求める）。`scatter` は散る段の開始から非 null（`idle` は位置を求める元の写し、`orbs` は弾ごとの進み具合と透明度））
  * @property {import('../rules/combatants.js').EnemyAction} intent 予告の札に出す予告（魅了（小）で吸い込む弾が着いた後は、足した後の量 `after` に置き換えた予告。それ以外は `result.enemyAction` そのまま）
  * @property {import('./beguileShow.js').BeguileLook|null} beguile 魅了（小）の弾と「魅了！」の見た目（魅了（小）の段がなければ null。位置は view が求める）
+ * @property {import('./endureShow.js').EndureCallLook|null} endure 「不屈！」の文字の倍率と濃さ（城が倒れずに残る段の時間割 `endure` を演出の時計で引いた値。出ていないとき・演出が終わったら・段がなければ null。位置は view が求める）
  * @property {number} markScale 怒りマークの脈打ちの倍率（演出の時計から求める。ヒットストップの間は時計と一緒に止まる。1 で等倍）
  * @property {{count: number, ready: boolean}|null} legion 軍勢の数の見た目（`count` は時間割の `legion` を演出の時計で引いた表示値、`ready` は攻防の前の写し `before.legion.ready` のまま。軍勢を持たない敵は null。読むだけ）
  * @property {{heroId: string, repairPercent: number}|null} castleGuard 城の守り（攻防の前の写し `before.castleGuard` をそのまま渡す。演出が終わったら null。守りがなければ・古い写しなら null。守りの印は読むだけ）
@@ -280,6 +282,7 @@ export class BattleDirector {
       charm: this.charmLook(),
       intent: this.intentLook(),
       beguile: this.beguileLook(),
+      endure: finished ? null : endureCallLook(tl.endure, this.clock),
       markScale: rageMarkScale(this.clock),
       legion: this.legionLook(),
       castleGuard: finished ? null : this.before.castleGuard ?? null,

@@ -44,13 +44,17 @@ export function buildBattleCues(timedSteps) {
 
 /**
  * HP が 0 になる時刻を、時間割の HP の変化の記録から読む（時刻の式は持たない）。
- * 城の変化の並びから `to <= 0` の最初の変化を探し、あればその終わり（`hpChangeEnd`）。なければ敵の変化の並びで同じく探す。
+ * 城の変化の並びから、`to <= 0` で、その後に `to > 0` の変化（倒れずに残るときの HP の戻り）が続かない最初の変化を探し、あればその終わり（`hpChangeEnd`）。
+ * その後に城の HP が戻る変化が続く 0 は数えない（残った攻防では城の 0 を決着と見ず、BGM を止めない。残った後の兵器の一撃で 0 になれば、その時刻）。
+ * なければ敵の変化の並びで `to <= 0` の最初の変化を同じく探す。
  * @param {import('./hpTrack.js').HpChange[]} castleHpChanges 城の HP の変化（時刻の順）
  * @param {import('./hpTrack.js').HpChange[]} enemyHpChanges 敵の HP の変化（時刻の順）
  * @returns {number|null} HP が 0 になる時刻（演出の時計の ms）。決着も敵の撃破もない攻防は null
  */
 export function knockoutTime(castleHpChanges, enemyHpChanges) {
-  const castle = castleHpChanges.find((change) => change.to <= 0);
+  const castle = castleHpChanges.find(
+    (change, index) => change.to <= 0 && !castleHpChanges.slice(index + 1).some((later) => later.to > 0),
+  );
   if (castle !== undefined) return hpChangeEnd(castle);
   const enemy = enemyHpChanges.find((change) => change.to <= 0);
   if (enemy !== undefined) return hpChangeEnd(enemy);
