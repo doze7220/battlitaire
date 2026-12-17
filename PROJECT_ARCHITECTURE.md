@@ -30,7 +30,7 @@
 *   マスターの表の行の読み方: `js/rules/masterRows.js`。1行＝値1つの表は `valueRows.js`（敵は `buildEnemies.js`）。値の名前と設定の置き場の対応: 表の種類ごとに `build*.js` の1つ。
 *   ★の抽選の確率を戻す決まり: `buildEnemyPools.js`。★の候補: `enemyTypes.js` の `enemyTypeIdsOfStar`。
 *   通しの番号で引くステージの行: `stageSpecs.js` の `stageSpecOf`。敵を倒した後の3択の表の種類: `upgradeOffer.js` の `defeatOfferKind`。ACT バフの★の抽選・出せるかの判定は同じファイルの `drawStarChoices`・`isOfferable`。
-*   強化の合計（道中と ACT バフを合わせた確率・発動率の頭打ち、札の +◯、城の結界とシールドを合わせた量、勝利後の回復）: `upgradeBoosts.js`（`upgradeTotalsOf`・`castleBarrierOf`）。
+*   強化の合計（道中と ACT バフを合わせた確率・発動率の頭打ち、札の +◯、城の結界とシールドを合わせた量、勝利後の回復、常時の行動の足し分、城が一度だけ倒れないの入力）: `upgradeBoosts.js`（`upgradeTotalsOf`・`castleBarrierOf`・`castleEndureOf`）。
 *   プレイ用の乱数: `Math.random` は `js/scenes/playRng.js` の `newPlayRng`。
 *   日付: `Engine.today`・`Date` は `js/scenes/dateSeed.js` の `todaySeed`。
 *   URL・デバッグの入口: URL は `js/main.js` の `isDebugQuery`。ほかは `Engine.debug`。
@@ -42,7 +42,7 @@
 *   ユニットの絵の向きと大きさ: `js/view/spriteView.js`。敵の側の左右反転は `drawUnit`・`drawUnitFit` と `troopView.js` の `drawTroop` だけ（ほかは陣営を渡す）。
 *   戦闘の段の基準の線（y）と、城・絵の敵の置き場所: `js/view/layout.js` の `createBattleLayout`（x の値は `js/looks/battleStageLooks.js`）。
 *   当たり判定: `js/view/layout.js`・`resultLayout.js`・`upgradeChoiceLayout.js`・`lineupIntroLayout.js`（`Engine.addButton` は使わない）。
-*   攻防の結果: `battle.js` の `computeBattle`。当たる順・空振りの判定・受け止めの量は `enemyStrike.js`。
+*   攻防の結果（城が一度だけ倒れないの判定と残る HP を含む）: `battle.js` の `computeBattle`。当たる順・空振りの判定・受け止めの量は `enemyStrike.js`。
 *   ステージの加算は `stageBonus.js`、激昂の倍率は `enemyRage.js`、敵の行動の形は `enemyActions.js`。束の補正の式と、札ごとの合計・内訳は `release.js`。
 *   敵の仕組みの呼び合わせ: `enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` の表（`Game.js` に書かない。例外は魅了の `charmMarked`）。
 *   精鋭1体ずつのポイントの割り振り: `enemyRaise.js` の `elitePointsOf`（英雄を含む陣地の割り振りの入口は `campElitePointsOf`）。
