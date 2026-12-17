@@ -12,7 +12,7 @@
  * - 消しても起動で Error にならない値（`UPGRADE_OPTIONAL_VALUES`）は、行の消し忘れが起動でも `tools/` の確かめでも見つからない。行を消す・足すときは、要る行がそろっているかを目で確かめる。
  *
  * 確かめない線: 値の範囲・意味（最小 ≤ 最大、ゲージ・スート・枠の識別子が使う側の一覧にあるかなど）は確かめない（`masterRows.js` の「確かめない線」と同じ）。
- * 確かめるのは、列の型、`effect` が `UPGRADE_EFFECT_NEEDS` にあるか、値の過不足、値の表 → 強化の表、`after`・`requires` の値 → 強化の表。
+ * 確かめるのは、列の型（`star` は `null` か 1 以上の整数）、`effect` が `UPGRADE_EFFECT_NEEDS` にあるか、値の過不足、値の表 → 強化の表、`after`・`requires` の値 → 強化の表。
  */
 
 import { activeRows, rowByRef } from './masterRows.js';
@@ -20,7 +20,7 @@ import { groupRowsByRef, readValueRows } from './valueRows.js';
 import { deepFreeze } from './deepFreeze.js';
 
 /**
- * 値の名前と設定の置き場の対応（この対応を持つのはこの表だけ）。並びの順が、組み立てる強化1つの中のキーの順（`slot`・`weight`・`effect` の後ろに続く）。
+ * 値の名前と設定の置き場の対応（この対応を持つのはこの表だけ）。並びの順が、組み立てる強化1つの中のキーの順（`slot`・`star`・`weight`・`effect` の後ろに続く）。
  * 値の意味は `config.js` の型の説明（`UpgradeSpec`）を参照する（ここには書き写さない）。
  * @type {ReadonlyArray<Readonly<import('./valueRows.js').ValueDef>>}
  */
@@ -91,6 +91,9 @@ export function buildUpgrades(upgradeTable, valueTable) {
     if (typeof row.slot !== 'string') {
       throw new Error(`${where}: slot が文字ではありません`);
     }
+    if (row.star !== null && !(Number.isInteger(row.star) && row.star >= 1)) {
+      throw new Error(`${where}: star が null でも 1 以上の整数でもありません`);
+    }
     if (typeof row.weight !== 'number') {
       throw new Error(`${where}: weight が数ではありません`);
     }
@@ -107,7 +110,7 @@ export function buildUpgrades(upgradeTable, valueTable) {
         rowByRef(upgradeTable, 'upgrades', valueRow.value, `表 upgradeValues の行 ${valueRow.id}（列 value）`);
       }
     }
-    upgrades[id] = { slot: row.slot, weight: row.weight, effect: row.effect, ...values };
+    upgrades[id] = { slot: row.slot, star: row.star, weight: row.weight, effect: row.effect, ...values };
   }
   return deepFreeze(upgrades);
 }

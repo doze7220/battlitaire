@@ -1,12 +1,12 @@
 /**
- * 取った強化の状態（種類 → 回数と効いた量）の生成・問い合わせ・取る・外す、上限、「強化」タブの行、城の修理の量、取る前と後の値（ルール層。純粋な計算だけ）。
+ * 取った強化の状態（種類 → 回数と効いた量）の生成・問い合わせ・取る・外す、上限・使い切り、「強化」タブの行、城の修理の量、取る前と後の値（ルール層。純粋な計算だけ）。
  * 敵を1体倒すたびに、強化を1つ選ぶ3択（通常の3択では「城を修理」も選べる。ボスの後は ACT バフ。表は設定の `upgradeOffers`）が出る。ルール層（`upgradeEffects.js`・`upgrades.js`・`upgradeOffer.js`・`Game.js`）が持ち、画面は読むだけ。種類ごとの分岐は `upgradeEffects.js` の表に任せる。
  */
 
 import { effectOf } from './upgradeEffects.js';
 
 /**
- * 取った強化の状態。取った種類だけが入る。
+ * 取った強化の状態。取った種類だけが入る。★の付いた強化（ACT バフ）の回数は 1 まで（`isUpgradeSpent`）。
  * 強化で変わる値（城の最大 HP の足し分・ターンの頭の自動兵士の量・札の +◯・束の補正の段・4スートそろいの足し分・アクションポイントの発動率・控えの枠の数）は、この状態から求める（`castleMaxHpBonus`・`turnGainsOf`（`upgrades.js`）と、`upgradeBoosts.js` の `cardBonusOf`・`comboStepsOf`・`allSuitsExtraOf`・`releaseBoostOf`・`actionChanceOf`・`turnUpgradeActions`・`handSizeOf`）。
  * @typedef {Object<string, import('./upgradeEffects.js').UpgradeTaken>} UpgradeState
  */
@@ -19,6 +19,7 @@ import { effectOf } from './upgradeEffects.js';
  * @property {number} amount 効いた量の合計。
  * @property {number} value 効き方の `status` の値。
  * @property {number} limit 効き方の `status` の2つ目の値（使わなければ 0）。
+ * @property {number|null} star 強化の設定の `star`（道中の強化は `null`、ACT バフは★）。
  */
 
 /**
@@ -85,22 +86,28 @@ export function takenUpgradeList(config, state) {
 }
 
 /**
- * 「強化」タブに出す行（一覧の順。回数 1 以上で、効き方の `status` の `shown` が真の種類だけ）。
+ * 「強化」タブに出す行。道中の強化（`star` が `null`）を先に（一覧の順。回数 1 以上で、効き方の `status` の `shown` が真の種類だけ）、
+ * 続けて★の付いた強化（ACT バフ。回数 1 以上ならいつも出し、値は取った量 `amount`、2つ目の値 `limit` は 0）を一覧の順に返す。
  * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number }, eliteStatus: () => Object }} game ゲーム（`eliteStatus` は精鋭の強化の `status` が読む）
  * @returns {UpgradeRow[]} 行の並び
  */
 export function takenUpgradeRows(game) {
   const rows = [];
+  const starRows = [];
   for (const id of upgradeIds(game.config)) {
     const taken = upgradeTakenOf(game.upgrades, id);
     if (taken.count < 1) continue;
     const spec = upgradeSpecOf(game.config, id);
+    if (spec.star !== null) {
+      starRows.push({ id, count: taken.count, amount: taken.amount, value: taken.amount, limit: 0, star: spec.star });
+      continue;
+    }
     const status = effectOf(spec).status(game, spec, taken);
     if (status.shown) {
-      rows.push({ id, count: taken.count, amount: taken.amount, value: status.value, limit: status.limit });
+      rows.push({ id, count: taken.count, amount: taken.amount, value: status.value, limit: status.limit, star: null });
     }
   }
-  return rows;
+  return rows.concat(starRows);
 }
 
 /**
@@ -146,8 +153,20 @@ export function fixedUpgradeValue(config, state, id) {
 }
 
 /**
+ * 強化を使い切ったか。★（`spec.star`）が `null` でない強化（ACT バフ）はその回に1回だけで、1回取るともう出ず・取れない。
+ * 出すか（`upgradeOffer.js`）と DEBUG の「取る」（`isUpgradeCapped`）はこれで決める。★の無い強化では常に偽。
+ * @param {import('./config.js').UpgradeSpec} spec 強化の設定
+ * @param {import('./upgradeEffects.js').UpgradeTaken} taken 取った記録
+ * @returns {boolean} 使い切っていれば true
+ */
+export function isUpgradeSpent(spec, taken) {
+  return spec.star !== null && taken.count >= 1;
+}
+
+/**
  * 強化が上限に着いたか。
  * 取れる回数に上限がある強化は、上限に着くと効き方の `canOffer` が偽になり3択に出ない。DEBUG の「取る」も止まる。
+ * ★の付いた強化（ACT バフ）は `isUpgradeSpent`（1回取ったら上限）。
  * @param {{ upgrades: Object }} config ルールの設定
  * @param {UpgradeState} state 取った強化の状態
  * @param {string} id 強化の種類の識別子
@@ -155,7 +174,9 @@ export function fixedUpgradeValue(config, state, id) {
  */
 export function isUpgradeCapped(config, state, id) {
   const spec = upgradeSpecOf(config, id);
-  return effectOf(spec).isCapped(spec, upgradeTakenOf(state, id));
+  const taken = upgradeTakenOf(state, id);
+  if (spec.star !== null) return isUpgradeSpent(spec, taken);
+  return effectOf(spec).isCapped(spec, taken);
 }
 
 /**
@@ -243,6 +264,7 @@ export function isUpgradeState(value, config) {
     if (typeof taken !== 'object' || taken === null) return false;
     if (!Number.isInteger(taken.count) || taken.count < 1) return false;
     if (!Number.isInteger(taken.amount) || taken.amount < 0) return false;
+    if (config.upgrades[key].star !== null && taken.count > 1) return false;
   }
   return true;
 }

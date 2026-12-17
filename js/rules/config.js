@@ -417,10 +417,11 @@ import { buildJoker } from './buildJoker.js';
  */
 
 /**
- * 強化の種類の設定。`slot`・`weight`・`effect` は強化の表（`js/master/upgrades.js`）の行の列、ほかの項目は強化の値の表（`js/master/upgradeValues.js`）のその強化の行（`value_name` は項目名を `_` つなぎに直した名前。例 `maxPercent` → `max_percent`。幅 `range` は `range_min`・`range_max` の2行）で、`js/rules/buildUpgrades.js` が組み立てる（値の名前と置き場の対応・どの効き方がどの値を使うかも同じファイル）。
+ * 強化の種類の設定。`slot`・`star`・`weight`・`effect` は強化の表（`js/master/upgrades.js`）の行の列、ほかの項目は強化の値の表（`js/master/upgradeValues.js`）のその強化の行（`value_name` は項目名を `_` つなぎに直した名前。例 `maxPercent` → `max_percent`。幅 `range` は `range_min`・`range_max` の2行）で、`js/rules/buildUpgrades.js` が組み立てる（値の名前と置き場の対応・どの効き方がどの値を使うかも同じファイル）。
  * @typedef {Object} UpgradeSpec
  * @property {string} slot 属する枠の識別子（`upgradeOffers` の表の `slots` のキー。枠の重みの表の `slot`）。
- * @property {number} weight 枠の中で選ばれる重み（0 以上。0 なら出ない）。
+ * @property {number|null} star ACT バフの★（1 以上の整数）。道中の強化は `null`（★の付いた強化はその回に1回だけ取れる）。
+ * @property {number} weight 枠の中（ACT バフは同じ★の中）で選ばれる重み（0 以上。0 なら出ない）。
  * @property {string} effect 効き方の種類（`upgradeEffects.js` の `UPGRADE_EFFECTS` のキー）。
  * @property {Readonly<AmountRangeSpec>} [range] 3択が出たときに抽選する量の幅（'castleMaxHp'・'actionChance'・'eliteChance'。後ろ2つは確率の百分率の幅）。値の表の `range_min`・`range_max`。
  * @property {string} [gauge] 効くゲージの識別子（'autoTroop'＝ターンの頭に足すゲージ、'eliteChance'・'elitePower'＝精鋭になるゲージ）。
