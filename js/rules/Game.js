@@ -90,6 +90,7 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * @property {Object<string, number>} heroIncome このフェーズの頭にゲージへ足した常駐の英雄の量（`{ ゲージ: 量 }`。商人が控えにいなければ `{}`）
  * @property {number} battleActions このフェーズの行動回数に足した「この戦闘の間」の足し分（強化がなければ 0）
  * @property {number} chanceActions このフェーズの行動回数に足したアクションポイントの発動分（発動しなければ 0）
+ * @property {number} steadyActions このフェーズの行動回数に足した常時の行動の足し分（強化がなければ 0。記録のため）
  * @property {number} stolenActions このフェーズの行動回数から実際に引いた数（盗まれなければ 0。引く前の行動回数が足りなければ引けた分だけ）
  * @property {import('./planningResults.js').CharmResult|null} charm このフェーズの頭に起きた魅了（前の予告の魅了する印の列を放った結果。`release` は列が空の空振りで `null`）。魅了が起きなかった（印がない・敵が入れ替わった）ときは `null`
  */
@@ -170,6 +171,8 @@ export class Game {
     this.actionsMax = config.baseActions;
     /** @type {number} 残りの行動回数 */
     this.actionsLeft = config.baseActions;
+    /** @type {number} このターンの基本の行動回数（`config.baseActions` + そのターンの頭の常時の行動の足し分。行動のゲージのブロックの数。`advancePhase` でだけ入れ直し、DEBUG で途中に強化を取る・外すときは変えない） */
+    this.turnBaseActions = config.baseActions;
     /** @type {number} 今のフェーズの番号（1から。通しの番号。結果の画面の「総ターン数」（結果の記録の `phases`）と、フェーズの始まりを出したかの印（`boardFlow.js` の `introPhase`）はこちら） */
     this.phase = 1;
     /** @type {number} いまの敵との戦闘で何ターン目か（1 から。敵が替わると 1 に戻る。画面の TURN の番号（最上部・始まりの演出）はこちら。次のフェーズへ進むとき、敵が替われば 1、そうでなければ +1 し、予告を決める前に更新する） */
@@ -924,7 +927,7 @@ export class Game {
 
   /**
    * 英雄を入れ替える内部の口（`settleHero`・`changeHero` だけが呼ぶ）。ターンの頭から札・行動が動いていない間だけ呼ぶ（`open` の間）。
-   * ターンの頭の金貨・行動回数は、替える前後の `heroIncome` の差（`phase.js` の `phaseStartShift`、基準は `turnStartGauges`）だけ `gauges`・`actionsMax`・`actionsLeft` に足す。乱数は呼ばない。
+   * ターンの頭の金貨・行動回数は、替える前後の `heroIncome` の差（`phase.js` の `phaseStartShift`、基準は `turnStartGauges`）だけ `gauges`・`actionsMax`・`actionsLeft` に足す。常時の行動の足し分は前後で同じなので差に入らない（`turnBaseActions` も変えない）。乱数は呼ばない。
    * @param {{ id: string, level: number }} pick 新しい英雄の識別子とレベル
    * @param {string|null} benched 休みで替わった英雄の識別子（なければ `null`）
    * @returns {void}
@@ -1191,10 +1194,11 @@ export class Game {
 
   /**
    * 次のフェーズを始める本体（条件は呼ぶ側が確かめる。`startNextPhase`・`chooseUpgrade` から呼ぶ）。ゲージの戻しの後に自動兵士の量を足し、予告を決めた後に強化の行動（この戦闘の間の足し分・発動の抽選。率 0 では乱数を呼ばない）を行動回数へ足す。
-   * 行動の数は `start.actions` + 「この戦闘の間」の足し分 + アクションポイントの発動分（金貨の換算の分とは別に数える）から、盗まれた数 `enemy.stolenActions`（`actionsAfterTheft`。下限 0）を引いた数で、引いたら `enemy.stolenActions` を 0 に戻す（敵が入れ替わっても残らない）。発動の抽選は発動率が 0 より大きいときだけプレイ用の乱数を1回呼ぶ。発動は保存より前に決まるので、再開しても同じ行動の数になる。
+   * 行動の数は `start.actions` + 常時の行動の足し分（`steadyActions`。足すのはここの1か所） + 「この戦闘の間」の足し分 + アクションポイントの発動分（金貨の換算の分とは別に数える）から、盗まれた数 `enemy.stolenActions`（`actionsAfterTheft`。下限 0）を引いた数で、引いたら `enemy.stolenActions` を 0 に戻す（敵が入れ替わっても残らない）。発動の抽選は発動率が 0 より大きいときだけプレイ用の乱数を1回呼ぶ。発動は保存より前に決まるので、再開しても同じ行動の数になる。
    * 敵を倒した後のフェーズでは、3択で強化を選んだ後（`chooseUpgrade` の道だけ）に、次のステージへの入れ替えもここで（予告の前に）行い、英雄の休みを数える（`heroRoster.js` の `rosterAfterStage`。数えるのはここだけ。戦った英雄は今の `hero`）。計算の前のゲージは `turnStartGauges` に写す。
    * 順は 戻し（控えのロックも外す） → 常駐の英雄の金貨（`heroIncome`。ターンの頭の控えにジョーカーがあるかで決め、`computePhaseStart` の `gains` として換算の前に足す） → 金貨の換算 → 自動兵士 → 敵の入れ替え → `turnStartTroops` → `charmMarked`（前の予告の魅了する印の列を放って兵を敵につける。敵が入れ替わったターンは前の予告が null なので何もしない）→ `planIntent`（予告の量は敵についた兵から決まる）→ 強化の行動。
    * 保存は呼ぶ側が `advancePhase` の後に行うので、魅了は保存の前に済み、再開で魅了は起きない。
+   * `turnBaseActions`（このターンの基本の行動回数）は `config.baseActions` + 常時の行動の足し分で、入れ直すのはここだけ。
    * ゲージの戻し・精鋭を空にする・自動兵士を足す・敵の入れ替えの後、予告を決める前に、`enemyCamp.js` の `turnStartTroops` を呼び、敵の仕組みが陣地へ戻す兵（解けた石像）をゲージと精鋭に足す（石像がなければ何も足さず、今と同じ）。
    * @returns {NextPhaseResult} 結果
    */
@@ -1228,14 +1232,18 @@ export class Game {
     Object.assign(this.enemy, back.enemy);
     const charm = this.charmMarked();
     this.planIntent();
-    const { battleActions, chanceActions } = turnUpgradeActions(
+    const { battleActions, chanceActions, steadyActions } = turnUpgradeActions(
       this.config,
       this.upgrades,
       this.battleActionBonus,
       this.random,
     );
-    const theft = actionsAfterTheft(start.actions + battleActions + chanceActions, this.enemy.stolenActions ?? 0);
+    const theft = actionsAfterTheft(
+      start.actions + steadyActions + battleActions + chanceActions,
+      this.enemy.stolenActions ?? 0,
+    );
     this.enemy.stolenActions = 0;
+    this.turnBaseActions = this.config.baseActions + steadyActions;
     this.actionsMax = theft.actions;
     this.actionsLeft = this.actionsMax;
     this.stage = 'planning';
@@ -1254,6 +1262,7 @@ export class Game {
       heroIncome,
       battleActions,
       chanceActions,
+      steadyActions,
       stolenActions: theft.stolen,
       charm,
     };
