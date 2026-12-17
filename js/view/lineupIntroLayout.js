@@ -83,31 +83,42 @@ const ENEMY_NAME_STROKE_WIDTH = 9;
 /** 今の敵の名前の最大の幅。試遊で決め直す。 */
 const ENEMY_NAME_MAX_WIDTH = 640;
 
-/** 英雄の枠の矩形と角の丸み。試遊で決め直す。 */
-const HERO_PANEL = Object.freeze({ x: 60, y: 890, w: 600, h: 170, radius: 20 });
-/** 英雄の絵の枠（地を塗る矩形）の左上と一辺、絵の矩形の余白。試遊で決め直す。 */
-const HERO_FIGURE = Object.freeze({ x: 80, y: 910, size: 130, pad: 8 });
-/** 英雄の ★ の左端 x と中心 y（絵の上に縁取りの文字で描く）。試遊で決め直す。 */
-const HERO_STAR_POS = Object.freeze({ x: 90, y: 930 });
-/** 英雄の名前の左端 x・中心 y・最大の幅。試遊で決め直す。 */
-const HERO_NAME_POS = Object.freeze({ x: 230, y: 940, maxWidth: 210 });
-/** 英雄のレベルの左端 x と中心 y。試遊で決め直す。 */
-const HERO_LEVEL_POS = Object.freeze({ x: 230, y: 1000 });
+/** 英雄の枠1つの左端 x・幅・高さ・角の丸み（枠の上端の y は枠の数ごとの表 `HERO_SLOT_TABLE` が持つ）。試遊で決め直す。 */
+const HERO_PANEL = Object.freeze({ x: 60, w: 600, h: 170, radius: 20 });
+/** 英雄の絵の枠（地を塗る矩形）の枠の左上からのずれと一辺、絵の矩形の余白。試遊で決め直す。 */
+const HERO_FIGURE = Object.freeze({ dx: 20, dy: 20, size: 130, pad: 8 });
+/** 英雄の ★ の左端の枠の左上からのずれ（絵の上に縁取りの文字で描く）。試遊で決め直す。 */
+const HERO_STAR_OFFSET = Object.freeze({ dx: 30, dy: 40 });
+/** 英雄の名前の左端・中心の枠の左上からのずれと最大の幅。試遊で決め直す。 */
+const HERO_NAME_OFFSET = Object.freeze({ dx: 170, dy: 50, maxWidth: 210 });
+/** 英雄のレベルの左端・中心の枠の左上からのずれ。試遊で決め直す。 */
+const HERO_LEVEL_OFFSET = Object.freeze({ dx: 170, dy: 110 });
 /** 「英雄を替える」ボタンの幅。 */
 const HERO_BUTTON_W = 190;
 /** 「英雄を替える」ボタンの文字の左右の余白の合計（文字の最大の幅 = ボタンの幅 − これ）。試遊で決め直す。 */
 const HERO_BUTTON_TEXT_MARGIN = 16;
-/** 「英雄を替える」ボタンの矩形（左上の x・y と幅・高さ）・角の丸み・文字の最大の幅。試遊で決め直す。 */
-const HERO_BUTTON = Object.freeze({
-  x: 450,
-  y: 935,
+/** 「英雄を替える」ボタンの矩形の枠の左上からのずれと幅・高さ・角の丸み・文字の最大の幅。試遊で決め直す。 */
+const HERO_BUTTON_OFFSET = Object.freeze({
+  dx: 390,
+  dy: 45,
   w: HERO_BUTTON_W,
   h: 80,
   radius: 16,
   textMaxWidth: HERO_BUTTON_W - HERO_BUTTON_TEXT_MARGIN,
 });
-/** 「〜は休み」の中心と最大の幅。試遊で決め直す。 */
-const HERO_BENCHED_POS = Object.freeze({ x: 360, y: 1092, maxWidth: 640 });
+/** 「〜は休み」の中心の x と最大の幅（y は枠の数ごとの表の `benchedGap` から求める）。試遊で決め直す。 */
+const HERO_BENCHED_POS = Object.freeze({ x: 360, maxWidth: 640 });
+
+/**
+ * 英雄の枠の数ごとの値の表（枠の数 → 値）。枠の数が 1 のときは今までの値のまま。どれも試遊で決め直す。
+ * `panelYs` は枠ごとの枠の上端の y（絶対値。1つ目が上）、`benchedGap` は「〜は休み」の中心の y の枠の下端からのずれ（どの枠も同じ）、`hintY` は「タップで開始」の中心の y（絶対値）。
+ * 枠の数が 2 のときは、枠の間が狭いので休みの知らせを 1 のときより詰め、敵の列・ボスの印・大きい「BOSS」と重ならない位置にする。
+ * @type {Readonly<Record<number, Readonly<{ panelYs: ReadonlyArray<number>, benchedGap: number, hintY: number }>>>}
+ */
+const HERO_SLOT_TABLE = Object.freeze({
+  1: Object.freeze({ panelYs: Object.freeze([890]), benchedGap: 32, hintY: 1170 }),
+  2: Object.freeze({ panelYs: Object.freeze([795, 1015]), benchedGap: 26, hintY: 1252 }),
+});
 
 /** 英雄の枠の色と太さ（塗り・縁）。試遊で決め直す。 */
 const HERO_PANEL_LOOK = Object.freeze({ fill: 'rgba(16, 20, 28, 0.9)', color: '#8a94a6', width: 3 });
@@ -130,8 +141,8 @@ const HERO_BUTTON_LOOK = Object.freeze({
 /** 「〜は休み」のフォントと色。試遊で決め直す。 */
 const HERO_BENCHED_LOOK = Object.freeze({ font: 'bold 28px sans-serif', color: '#ffd0a0' });
 
-/** 「タップで開始」の中心。試遊で決め直す。 */
-const HINT_CENTER = Object.freeze({ x: 360, y: 1170 });
+/** 「タップで開始」の中心の x（y は枠の数ごとの表の `hintY`）。試遊で決め直す。 */
+const HINT_X = 360;
 /** 「タップで開始」のフォントと色。試遊で決め直す。 */
 const HINT_LOOK = Object.freeze({ font: 'bold 32px sans-serif', color: '#ffffff' });
 
@@ -192,6 +203,19 @@ export const LINEUP_INTRO_LOOK = Object.freeze({
  */
 
 /**
+ * 英雄の枠1つの配置。
+ * @typedef {Object} HeroSlotLayout
+ * @property {{ x: number, y: number, w: number, h: number, radius: number }} panel 枠の矩形と角の丸み
+ * @property {{ x: number, y: number, width: number, height: number }} figureBox 英雄の絵の枠（地を塗る矩形）
+ * @property {{ x: number, y: number, width: number, height: number }} figurePicture 英雄の絵の矩形（枠から余白を引いたもの）
+ * @property {{ x: number, y: number }} star ★ の左端 x と中心 y
+ * @property {{ x: number, y: number, maxWidth: number }} name 名前の左端 x・中心 y・最大の幅
+ * @property {{ x: number, y: number }} level レベルの左端 x と中心 y
+ * @property {{ x: number, y: number, w: number, h: number, radius: number, textMaxWidth: number }} button 「英雄を替える」「英雄を選ぶ」ボタンの矩形・角の丸み・文字の最大の幅
+ * @property {{ x: number, y: number, maxWidth: number }} benched 「〜は休み」の中心と最大の幅
+ */
+
+/**
  * 始まりの場面の配置。
  * @typedef {Object} LineupIntroLayout
  * @property {Rect} curtain 暗幕（画面全体）
@@ -210,25 +234,49 @@ export const LINEUP_INTRO_LOOK = Object.freeze({
  * @property {{ x: number, y: number }} enemyName 今の敵の名前の中心
  * @property {number} enemyNameMaxWidth 今の敵の名前の最大の幅
  * @property {{ x: number, y: number }} hint 「タップで開始」の中心
- * @property {{ x: number, y: number, w: number, h: number, radius: number }} heroPanel 英雄の枠の矩形と角の丸み
- * @property {{ x: number, y: number, width: number, height: number }} heroFigureBox 英雄の絵の枠（地を塗る矩形）
- * @property {{ x: number, y: number, width: number, height: number }} heroFigurePicture 英雄の絵の矩形（枠から余白を引いたもの）
- * @property {{ x: number, y: number }} heroStar 英雄の ★ の左端 x と中心 y
- * @property {{ x: number, y: number, maxWidth: number }} heroName 英雄の名前の左端 x・中心 y・最大の幅
- * @property {{ x: number, y: number }} heroLevel 英雄のレベルの左端 x と中心 y
- * @property {{ x: number, y: number, w: number, h: number, radius: number, textMaxWidth: number }} heroButton 「英雄を替える」ボタンの矩形・角の丸み・文字の最大の幅
- * @property {{ x: number, y: number, maxWidth: number }} heroBenched 「〜は休み」の中心と最大の幅
+ * @property {ReadonlyArray<Readonly<HeroSlotLayout>>} heroSlots 英雄の枠ごとの配置（添字＝枠の番号。1つ目が上。長さは枠の数）
  * @property {IconHorde} iconHorde アイコンの中の群れの敵の兵の並び（px）
  */
 
 /**
+ * 英雄の枠1つの配置を、枠の上端の y から作る（枠の中の位置は枠の左上からのずれ。枠の数によらず1つ）。
+ * @param {number} panelY 枠の上端の y
+ * @param {number} benchedGap 「〜は休み」の中心の y の枠の下端からのずれ
+ * @returns {Readonly<HeroSlotLayout>} 枠1つの配置
+ */
+function createHeroSlotLayout(panelY, benchedGap) {
+  const px = HERO_PANEL.x;
+  const fx = px + HERO_FIGURE.dx;
+  const fy = panelY + HERO_FIGURE.dy;
+  const b = HERO_BUTTON_OFFSET;
+  return Object.freeze({
+    panel: Object.freeze({ x: px, y: panelY, w: HERO_PANEL.w, h: HERO_PANEL.h, radius: HERO_PANEL.radius }),
+    figureBox: Object.freeze({ x: fx, y: fy, width: HERO_FIGURE.size, height: HERO_FIGURE.size }),
+    figurePicture: Object.freeze({
+      x: fx + HERO_FIGURE.pad,
+      y: fy + HERO_FIGURE.pad,
+      width: HERO_FIGURE.size - HERO_FIGURE.pad * 2,
+      height: HERO_FIGURE.size - HERO_FIGURE.pad * 2,
+    }),
+    star: Object.freeze({ x: px + HERO_STAR_OFFSET.dx, y: panelY + HERO_STAR_OFFSET.dy }),
+    name: Object.freeze({ x: px + HERO_NAME_OFFSET.dx, y: panelY + HERO_NAME_OFFSET.dy, maxWidth: HERO_NAME_OFFSET.maxWidth }),
+    level: Object.freeze({ x: px + HERO_LEVEL_OFFSET.dx, y: panelY + HERO_LEVEL_OFFSET.dy }),
+    button: Object.freeze({ x: px + b.dx, y: panelY + b.dy, w: b.w, h: b.h, radius: b.radius, textMaxWidth: b.textMaxWidth }),
+    benched: Object.freeze({ x: HERO_BENCHED_POS.x, y: panelY + HERO_PANEL.h + benchedGap, maxWidth: HERO_BENCHED_POS.maxWidth }),
+  });
+}
+
+/**
  * 始まりの場面の配置を作る。
  * 群れの敵の体の大きさ・並びを枠の内側の矩形に合わせ（`iconHorde`）、絵の敵・親子の敵（`drawEnemyPortrait` が矩形に収める）と見た目の大きさをそろえる。
+ * 英雄の枠（`heroSlots`）と「タップで開始」（`hint`）は、枠の数ごとの値の表（`HERO_SLOT_TABLE`）から作る。表にない枠の数は渡さない（1 か 2。ルール層の `heroSlotCount()` の値）。
  * @param {{ width: number, height: number }} screen 画面の大きさ
+ * @param {number} slotCount 英雄の枠の数（`game.heroSlotCount()`。場面の間は変わらない）
  * @returns {Readonly<LineupIntroLayout>} 配置
  */
-export function createLineupIntroLayout(screen) {
+export function createLineupIntroLayout(screen, slotCount) {
   const inner = ICON_SIZE - ICON_PAD * 2;
+  const slots = HERO_SLOT_TABLE[slotCount];
   return Object.freeze({
     curtain: Object.freeze({ x: 0, y: 0, w: screen.width, h: screen.height }),
     title: TITLE_CENTER,
@@ -250,20 +298,8 @@ export function createLineupIntroLayout(screen) {
     ellipsisW: ELLIPSIS_W,
     enemyName: ENEMY_NAME_CENTER,
     enemyNameMaxWidth: ENEMY_NAME_MAX_WIDTH,
-    hint: HINT_CENTER,
-    heroPanel: HERO_PANEL,
-    heroFigureBox: Object.freeze({ x: HERO_FIGURE.x, y: HERO_FIGURE.y, width: HERO_FIGURE.size, height: HERO_FIGURE.size }),
-    heroFigurePicture: Object.freeze({
-      x: HERO_FIGURE.x + HERO_FIGURE.pad,
-      y: HERO_FIGURE.y + HERO_FIGURE.pad,
-      width: HERO_FIGURE.size - HERO_FIGURE.pad * 2,
-      height: HERO_FIGURE.size - HERO_FIGURE.pad * 2,
-    }),
-    heroStar: HERO_STAR_POS,
-    heroName: HERO_NAME_POS,
-    heroLevel: HERO_LEVEL_POS,
-    heroButton: HERO_BUTTON,
-    heroBenched: HERO_BENCHED_POS,
+    hint: Object.freeze({ x: HINT_X, y: slots.hintY }),
+    heroSlots: Object.freeze(slots.panelYs.map((y) => createHeroSlotLayout(y, slots.benchedGap))),
     iconHorde: Object.freeze({
       size: ICON_HORDE_RATIO.size * inner,
       dx: ICON_HORDE_RATIO.dx.map((r) => r * inner),
@@ -291,15 +327,18 @@ export function headingStageSpots(layout, logoWidth, digitsWidth) {
 }
 
 /**
- * 英雄の枠の矩形の中か（枠の中なら真。ボタンだけの判定はしない。純粋）。
+ * 押した所の英雄の枠の番号を求める（どの枠の矩形の中でもなければ `null`。ボタンだけの判定はしない。純粋）。
  * @param {Readonly<LineupIntroLayout>} layout 配置
  * @param {number} x 論理座標の x
  * @param {number} y 論理座標の y
- * @returns {boolean} 枠の矩形の中なら `true`
+ * @returns {number|null} 枠の番号（`heroSlots` の添字）。どの枠の中でもなければ `null`
  */
-export function lineupHeroHitTest(layout, x, y) {
-  const p = layout.heroPanel;
-  return x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h;
+export function lineupHeroSlotAt(layout, x, y) {
+  for (let slot = 0; slot < layout.heroSlots.length; slot += 1) {
+    const p = layout.heroSlots[slot].panel;
+    if (x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h) return slot;
+  }
+  return null;
 }
 
 /**

@@ -1,13 +1,13 @@
 /**
  * 責務: 始まりの場面（ACT の題を含む）のシーン（盤面のシーンの上に積む）。時計を進め、タップで動きを飛ばし・閉じ、閉じたら呼ぶ側の口（onClose）を呼んで外れる。
- * 英雄の枠を押したら英雄画面（stageHeroList.js）を積む。ゲームの状態は、英雄のほかは変えない（英雄は英雄画面がルール層の操作で替える）。ボスのシルエットの焼き付け（描き方の資源）を init で作り destroy で手放す。
+ * 押した英雄の枠の英雄画面（stageHeroList.js）を積む。ゲームの状態は、英雄のほかは変えない（英雄は英雄画面がルール層の操作で替える）。ボスのシルエットの焼き付け（描き方の資源）を init で作り destroy で手放す。
  */
 import { Engine, Scene } from 'oz';
 import { LineupIntroShow } from '../anim/lineupIntroShow.js';
-import { createLineupIntroLayout, lineupHeroHitTest } from '../view/lineupIntroLayout.js';
+import { createLineupIntroLayout, lineupHeroSlotAt } from '../view/lineupIntroLayout.js';
 import { createStageHeroList } from './stageHeroList.js';
 import { drawLineupIntro, lineupIntroModel } from '../view/lineupIntroView.js';
-import { lineupHeroModel } from '../view/lineupHeroView.js';
+import { lineupHeroModels } from '../view/lineupHeroView.js';
 import { closeLineupSilhouette, openLineupSilhouette } from '../view/lineupSilhouette.js';
 
 /**
@@ -20,7 +20,7 @@ import { closeLineupSilhouette, openLineupSilhouette } from '../view/lineupSilho
 
 /**
  * ステージの始まりの場面（ACT N / STAGE M・敵のアイコンの列・敵の名前・英雄の枠・タップで開始。ACT の中のステージ1では先に ACT の題）を見せるシーン。
- * 英雄の枠を押すと英雄画面（stageHeroList.js）を積む。
+ * 英雄の枠（使える枠の数だけ）を押すと、その枠の英雄画面（stageHeroList.js）を積む。
  * 盤面のシーンの上に積む（`Engine.changeScene` で切り替わるシーンではないので `drawDebugModeLayer` は呼ばない）。
  * 場面が出ている間は盤面のシーンに入力が届かず `update` も止まる。時計は演出の速さの設定に合わせない（一定の長さ）。
  */
@@ -51,12 +51,12 @@ export class LineupIntroScene extends Scene {
   }
 
   /**
-   * 描く内容・配置・時計・ボスのシルエットの焼き付けを作る（敵の並びなどは場面の間変わらないので、内容は1回だけ読む。焼き付けも1回だけ作る。英雄の枠は描くたびに読む）。
+   * 描く内容・配置（使える英雄の枠の数で作る）・時計・ボスのシルエットの焼き付けを作る（敵の並びなどは場面の間変わらないので、内容は1回だけ読む。焼き付けも1回だけ作る。英雄の枠は描くたびに読む）。
    * @returns {void}
    */
   init() {
     this.model = lineupIntroModel(this.game);
-    this.introLayout = createLineupIntroLayout(this.layout.screen);
+    this.introLayout = createLineupIntroLayout(this.layout.screen, this.game.heroSlotCount());
     this.show = new LineupIntroShow(this.model.currentIndex);
     this.silhouette = openLineupSilhouette(this.introLayout, this.layout.battle, this.model.icons);
   }
@@ -86,7 +86,7 @@ export class LineupIntroScene extends Scene {
   }
 
   /**
-   * 押したとき（'down'）だけ反応する。動きが落ち着いていて、英雄を替えてよく、英雄の枠の中を押したなら英雄画面を積む。ほかはどこを押しても動きを飛ばす・閉じる。
+   * 押したとき（'down'）だけ反応する。動きが落ち着いていて、英雄を替えてよく、英雄の枠の中を押したなら、その枠の英雄画面を積む。ほかはどこを押しても動きを飛ばす・閉じる。
    * 枠を押した 'down' では英雄画面を積んで `show.tap()` を呼ばずに戻るので、戦闘は始まらない。
    * 英雄画面のボタン・閉じるボタン・窓の外は離したとき（'up'）に反応し、この場面は 'down' だけを見るので、英雄画面を閉じた操作で戦闘が始まることはない。
    * @param {{ type: string, x: number, y: number }} pointer ポインタ入力
@@ -94,9 +94,12 @@ export class LineupIntroScene extends Scene {
    */
   onPointer(pointer) {
     if (pointer.type !== 'down' || this.finished) return;
-    if (this.show.isSettled() && this.game.canChangeHero() && lineupHeroHitTest(this.introLayout, pointer.x, pointer.y)) {
-      Engine.pushScene(createStageHeroList({ layer: this.layer, game: this.game }));
-      return;
+    if (this.show.isSettled() && this.game.canChangeHero()) {
+      const slot = lineupHeroSlotAt(this.introLayout, pointer.x, pointer.y);
+      if (slot !== null) {
+        Engine.pushScene(createStageHeroList({ layer: this.layer, game: this.game, slot }));
+        return;
+      }
     }
     this.show.tap();
   }
@@ -110,6 +113,6 @@ export class LineupIntroScene extends Scene {
   draw(ctx, layer) {
     if (layer !== this.layer) return;
     if (this.finished) return;
-    drawLineupIntro(ctx, this.introLayout, this.layout.battle, this.model, this.show.look(), this.silhouette, lineupHeroModel(this.game));
+    drawLineupIntro(ctx, this.introLayout, this.layout.battle, this.model, this.show.look(), this.silhouette, lineupHeroModels(this.game));
   }
 }

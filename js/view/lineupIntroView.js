@@ -9,7 +9,7 @@ import { drawLineupSilhouette } from './lineupSilhouette.js';
 import { roundRectPath } from './cardView.js';
 import { LINEUP_INTRO_LOOK, lineupSpots, headingStageSpots } from './lineupIntroLayout.js';
 import { LINEUP_INTRO_TEXT, actTitleText, bossLeftText } from './lineupIntroText.js';
-import { drawLineupHero } from './lineupHeroView.js';
+import { drawLineupHeroes } from './lineupHeroView.js';
 import { drawLineupText } from './lineupTextView.js';
 
 /**
@@ -99,10 +99,10 @@ function drawCross(ctx, layout, cx, scale, alpha) {
  * @param {LineupIntroModel} model 描く内容
  * @param {import('../anim/lineupIntroShow.js').LineupIntroLook} look 見た目
  * @param {import('./lineupSilhouette.js').LineupSilhouette|null} silhouette ボスのアイコンのシルエットの焼き付け（無ければ null）
- * @param {import('./lineupHeroView.js').LineupHeroModel} heroModel 英雄の枠の内容
+ * @param {import('./lineupHeroView.js').LineupHeroModel[]} heroModels 英雄の枠ごとの内容
  * @returns {void}
  */
-function drawContent(ctx, layout, battleLayout, model, look, silhouette, heroModel) {
+function drawContent(ctx, layout, battleLayout, model, look, silhouette, heroModels) {
   const lk = LINEUP_INTRO_LOOK;
   drawLineupText(ctx, actTitleText(model.act), layout.headingAct.x, layout.headingAct.y, { font: lk.headingActFont, color: lk.textFill }, 'center', lk.headingActStrokeWidth);
   const stage = layout.headingStage;
@@ -155,7 +155,7 @@ function drawContent(ctx, layout, battleLayout, model, look, silhouette, heroMod
   if (look.enemyName) {
     drawLineupText(ctx, model.enemyName, layout.enemyName.x, layout.enemyName.y, { font: lk.enemyNameFont, color: lk.textFill }, 'center', lk.enemyNameStrokeWidth, layout.enemyNameMaxWidth);
   }
-  drawLineupHero(ctx, layout, heroModel);
+  drawLineupHeroes(ctx, layout, heroModels);
   if (look.hint) {
     drawLineupText(ctx, LINEUP_INTRO_TEXT.hint, layout.hint.x, layout.hint.y, lk.hint, 'center', 0);
   }
@@ -170,10 +170,10 @@ function drawContent(ctx, layout, battleLayout, model, look, silhouette, heroMod
  * @param {LineupIntroModel} model 描く内容
  * @param {import('../anim/lineupIntroShow.js').LineupIntroLook} look 見た目（`LineupIntroShow.look()` の値）
  * @param {import('./lineupSilhouette.js').LineupSilhouette|null} silhouette ボスのアイコンのシルエットの焼き付け（無ければ null）
- * @param {import('./lineupHeroView.js').LineupHeroModel} heroModel 英雄の枠の内容（`lineupHeroModel` の値。描くたびに読み直す）
+ * @param {import('./lineupHeroView.js').LineupHeroModel[]} heroModels 英雄の枠ごとの内容（`lineupHeroModels` の値。描くたびに読み直す）
  * @returns {void}
  */
-export function drawLineupIntro(ctx, layout, battleLayout, model, look, silhouette, heroModel) {
+export function drawLineupIntro(ctx, layout, battleLayout, model, look, silhouette, heroModels) {
   const lk = LINEUP_INTRO_LOOK;
   ctx.save();
   ctx.globalAlpha = look.dim * lk.dimAlpha;
@@ -193,7 +193,7 @@ export function drawLineupIntro(ctx, layout, battleLayout, model, look, silhouet
   if (look.contentAlpha > 0) {
     ctx.save();
     ctx.globalAlpha = look.contentAlpha;
-    drawContent(ctx, layout, battleLayout, model, look, silhouette, heroModel);
+    drawContent(ctx, layout, battleLayout, model, look, silhouette, heroModels);
     ctx.restore();
   }
 }
