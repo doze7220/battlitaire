@@ -339,6 +339,14 @@ export const UPGRADE_TEXTS = Object.freeze({
     }),
     taken: (row) => (row.oneShotUsed ? '城が一度だけ倒れない（使った）' : '城が一度だけ倒れない（残り 1 回）'),
   }),
+  columnSlotStar3: Object.freeze({
+    name: '列',
+    choice: (value, preview) => ({
+      title: `列 +${value}`,
+      detail: `列 ${preview.before}本 → ${preview.after}本`,
+    }),
+    taken: (row) => `列 +${row.value}`,
+  }),
 });
 
 /**
