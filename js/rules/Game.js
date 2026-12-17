@@ -1,11 +1,11 @@
 /**
- * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・選んでいる英雄と英雄の選びの状態と陣地の英雄・英雄の守りと先制・控えのロック）の保持と、問い合わせ・操作（置く・捨てる・放つ・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え）の提供。
+ * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制・控えのロック）の保持と、問い合わせ・操作（置く・捨てる・放つ・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え）の提供。
  * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札の行き先（控えに戻る抽選）と控えのロックの判定は `heroAfter.js` に任せる。
  * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js` に任せる。`suspendData.js` は import しない。
  */
 
 import { RULES } from './config.js';
-import { createDecks, takeTop, refillEmptyDecks } from './piles.js';
+import { createDecks, jokerCardsOf, takeTop, refillEmptyDecks } from './piles.js';
 import { createColumns, placeableColumnIndices, runStartIndex } from './columns.js';
 import {
   createJokerState,
@@ -16,14 +16,14 @@ import {
   jokerRankOf,
   jokerPlacesOf,
 } from './joker.js';
-import { returnJokers, hiddenCountOf } from './jokerDeck.js';
-import { createHeroState, heroSpecOf, releaseHeroes, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitOf, jokerHeroOf } from './heroes.js';
+import { returnJokers, hiddenCountOf, fitSlotJokers } from './jokerDeck.js';
+import { heroSpecOf, releaseSlotHeroes, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitsOf, jokerHeroOf } from './heroes.js';
 import { sendReleasedCards, isLockedSlot, lockedSlotsOf } from './heroAfter.js';
 import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
 import { computeRelease, reshapeRelease, columnCardTotals, looseCardTotal } from './release.js';
-import { isJoker, heroSlotOf, LEAD_HERO_SLOT } from './card.js';
+import { isJoker, heroSlotOf, LEAD_HERO_SLOT, SECOND_HERO_SLOT } from './card.js';
 import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.js';
-import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf, castleBarrierOf, castleEndureOf, victoryHealOf, jokerCountOf } from './upgradeBoosts.js';
+import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf, castleBarrierOf, castleEndureOf, victoryHealOf, jokerCountsOf, heroSlotCountOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
 import { createCastle, createEnemy } from './combatants.js';
 import { behaviorCountdown } from './enemyBehaviors.js';
@@ -45,7 +45,7 @@ import { rageStatusOf } from './enemyRage.js';
 import { stageBonusOf } from './stageBonus.js';
 import { unitPointsOf } from './unitPoints.js';
 import { computePhaseStart, phaseStartShift } from './phase.js';
-import { createHeroRoster, rosterAfterStage, playHeroRows, nextStageHero, switchHero, closeHeroPick } from './heroRoster.js';
+import { createHeroRoster, createHeroSlots, heroIdsOf, rosterAfterStage, playHeroRows, nextStageHeroes, canClearSlot, pickForSlot, switchHeroes, withoutExtraHeroes, closeHeroPick } from './heroRoster.js';
 import { createGameStats, tallyBattle, addRelease, addDefeat } from './gameStats.js';
 import { createBattleRecord, recordRelease, recordBattle, countedSegmentsOf } from './battleRecord.js';
 import { scoreDefeat } from './score.js';
@@ -118,7 +118,7 @@ export class Game {
    * @param {import('./rng.js').Rng} options.rng 乱数（必須。`rng.next` は `[0, 1)` の値を返す。敵の並び以外の抽選（山札・敵の行動・防御・燃える札など）に使う。再開のときは、中断データの `rng` の状態から作り直したものを渡す）
    * @param {number} options.seed 敵の並びを決める種（整数・必須。始めた日付から作られる。`rng` とは別で、並びの決定には乱数を呼ばない）
    * @param {Readonly<import('./config.js').Rules>} [options.config] ルールの設定（既定は `RULES`）
-   * @param {{id: string, level: number}} [options.hero] 最初のステージの英雄の識別子とレベル（既定は config.startHero。新しいゲームでは呼ぶ側が記録で選んでいる英雄を渡す。中断データから戻すときは渡さず、restoreGame が中断データの英雄で上書きする）
+   * @param {{id: string, level: number}} [options.hero] 最初のステージの1つ目の枠の英雄の識別子とレベル（既定は config.startHero。新しいゲームでは呼ぶ側が記録で選んでいる英雄を渡す。中断データから戻すときは渡さず、restoreGame が中断データの英雄で上書きする）
    * @throws {Error} `rng.next` が関数でないとき、`seed` が整数でないとき、英雄が表にない・レベルが範囲外のとき
    */
   constructor({ rng, seed, config = RULES, hero = config.startHero } = {}) {
@@ -136,19 +136,19 @@ export class Game {
     this.random = rng.next;
     /** @type {number} 敵の並びを決める種（整数。ステージの番号と合わせて敵の種類を決める） */
     this.seed = seed;
+    /** @type {(import('./heroes.js').HeroState|null)[]} 枠ごとの英雄（添字＝枠の番号。長さは `card.js` の `HERO_SLOT_COUNT`。`[LEAD_HERO_SLOT]` はいつも英雄、ほかは英雄か `null`（空）。使える枠（`heroSlotCount()`）の外は `null`。識別子・レベル・その英雄の出た回数。渡された英雄とレベル・回数 0 から。ステージの始まりの場面で替えられる。枠から引くのは `heroOfSlot`）。山札より前に作る（ジョーカーの枚数を枠ごとに求めるため） */
+    this.heroes = createHeroSlots(config, hero);
     /** @type {import('./piles.js').Deck[]} 山札（スートごと） */
-    this.decks = createDecks(config, this.random, jokerCountOf(config, createUpgradeState()));
+    this.decks = createDecks(config, this.random, jokerCountsOf(config, createUpgradeState(), this.heroes));
     /** @type {import('./card.js').Card[]} 捨て札（1つの山。放った束のカードと、置けずに捨てたカードが入る） */
     this.discard = [];
     /** @type {import('./card.js').Card[][]} 列（長さは `upgradeBoosts.js` の `columnCountOf` と等しい。足す・減らすのは効き方 `columnSlot`） */
     this.columns = createColumns(config.columnCount);
     /** @type {import('./hand.js').Hand} 控え（枠ごとにカードか `null`）。フェーズをまたいで残る */
     this.hand = createHand(config.handSize);
-    /** @type {import('./joker.js').JokerState} ジョーカーの状態（札ごとの `{ id, rank, refills }`。`rank` は列にあるときの決まった数字で未定・列にないときは `null`、`refills` は捨て札に行ってから山札を作り直した回数。長さは `upgradeBoosts.js` の `jokerCountOf` と等しい） */
+    /** @type {import('./joker.js').JokerState} ジョーカーの状態（札ごとの `{ id, rank, refills }`。`rank` は列にあるときの決まった数字で未定・列にないときは `null`、`refills` は捨て札に行ってから山札を作り直した回数。長さは `upgradeBoosts.js` の `jokerCountOf(config, state, heroes)` と等しい） */
     this.jokerState = createJokerState(this.decks);
-    /** @type {import('./heroes.js').HeroState} 選んでいる英雄（識別子・レベル・その英雄の出た回数。渡された英雄とレベル・回数 0 から。ステージの始まりの場面で替えられる） */
-    this.hero = createHeroState(config, hero);
-    /** @type {import('./heroRoster.js').HeroRoster} 英雄の選びの状態（休み・選んでいない英雄の出た回数・替えてよいか・休みで替わった英雄。決めるのは `heroRoster.js`） */
+    /** @type {import('./heroRoster.js').HeroRoster} 英雄の選びの状態（休み・どの枠にも選ばれていない英雄の出た回数・替えてよいか・枠ごとの休みで替わった英雄。決めるのは `heroRoster.js`） */
     this.heroRoster = createHeroRoster();
     /** @type {Object<string, number>} そのターンの頭の計算（`computePhaseStart`）の前のゲージの写し（始まりの場面で英雄を替えたときの金貨・行動回数の差を求める基準。初めは全部 0） */
     this.turnStartGauges = {};
@@ -361,7 +361,7 @@ export class Game {
    */
   peekCards(d) {
     if (!this.canSelectDeck(d)) return [];
-    const count = heroPeekCountOf(this.heroOfSlot(LEAD_HERO_SLOT), this.leadJokerPlaces(), this.config);
+    const count = heroPeekCountOf(this.heroes, this.jokerPlacesBySlot(), this.config);
     return this.decks[d].cards.slice(this.config.visibleCount, this.config.visibleCount + count);
   }
 
@@ -652,17 +652,17 @@ export class Game {
   }
 
   /**
-   * 全部の列の数字の札ごとの合計と内訳（札の上に出す値）。放つ計算（`releaseColumn` の `computeRelease`）と同じ強化の足し分（`releaseBoostOf`）とつなぐスート（`heroLinkSuitOf`）を渡すので、放つ計算と食い違わない。
+   * 全部の列の数字の札ごとの合計と内訳（札の上に出す値）。放つ計算（`releaseColumn` の `computeRelease`）と同じ強化の足し分（`releaseBoostOf`）と枠ごとのつなぐスート（`linkSuits()`。求めるのは `heroes.js` の `heroLinkSuitsOf`）を渡すので、放つ計算と食い違わない。
    * 状態は変えず、乱数は呼ばない。画面は答えを読むだけで、足し算・割り振りを数え直さない。
    * @returns {Map<number, import('./release.js').CardTotal>} 数字の札の id → 合計と内訳（ジョーカーは入らない）
    */
   cardTotals() {
     const boost = releaseBoostOf(this.config, this.upgrades);
-    const linkSuit = heroLinkSuitOf(this.hero, this.config);
+    const linkSuits = this.linkSuits();
     /** @type {Map<number, import('./release.js').CardTotal>} */
     const totals = new Map();
     for (const column of this.columns) {
-      const row = columnCardTotals(column, this.config, boost, linkSuit);
+      const row = columnCardTotals(column, this.config, boost, linkSuits);
       column.forEach((card, i) => {
         const total = row[i];
         if (total) totals.set(card.id, total);
@@ -687,25 +687,43 @@ export class Game {
    */
   jokerHero(card) {
     const slot = heroSlotOf(card);
-    return slot === null ? null : jokerHeroOf(this.heroOfSlot(slot), this.config);
+    if (slot === null) return null;
+    const hero = this.heroOfSlot(slot);
+    return hero === null ? null : jokerHeroOf(hero, this.config);
   }
 
   /**
-   * 枠の英雄を引く。枠から英雄を引くのはここだけ（今の枠は `LEAD_HERO_SLOT` の1つだけで、選んでいる英雄 `this.hero` を返す）。
-   * 枠の番号と組にして英雄を使う所（`jokerHero(card)`・`releaseColumn` の `releaseHeroes`・`sendReleasedCards`・常駐の問い合わせ・効き方 `extraJoker` の `preview`）は、これで引き、`this.hero` を直接読まない。
+   * 枠の英雄を引く。枠から英雄を引くのはここだけ（空の枠・使えない枠は `null`）。
+   * 枠の番号と組にして英雄を使う所（`jokerHero(card)`・効き方 `extraJoker` の `preview`・画面の枠の内容）は、これで引き、`this.heroes` を直接読まない。
    * @param {number} slot 英雄の枠の番号（`card.js` の `heroSlotOf` の値）
-   * @returns {import('./heroes.js').HeroState} その枠の英雄の状態
+   * @returns {import('./heroes.js').HeroState|null} その枠の英雄の状態（空の枠は `null`）
    */
   heroOfSlot(slot) {
-    return this.hero;
+    return this.heroes[slot] ?? null;
   }
 
   /**
-   * 選んでいる英雄の枠（`LEAD_HERO_SLOT`）のジョーカーの札ごとの場所（常駐の問い合わせに渡す。札が何枚あっても1回分かは `heroes.js` の `residenceOf` が決める）。状態は変えない。
-   * @returns {Array<'deck'|'discard'|'column'|'hand'>} 場所の並び（どこにもなければ空）
+   * 使える英雄の枠の数（`upgradeBoosts.js` の `heroSlotCountOf`。取る前は 1、取ると 2）。状態は変えない。画面・効き方 `heroSlot` の `preview` が読む。
+   * @returns {number} 使える枠の数
    */
-  leadJokerPlaces() {
-    return jokerPlacesOf(this, LEAD_HERO_SLOT);
+  heroSlotCount() {
+    return heroSlotCountOf(this.config, this.upgrades);
+  }
+
+  /**
+   * 枠ごとのジョーカーの札ごとの場所（常駐の問い合わせに渡す。添字＝枠の番号。札が何枚あっても1回分かは `heroes.js` の `residenceOf` が決める）。状態は変えない。
+   * @returns {Array<Array<'deck'|'discard'|'column'|'hand'>>} 枠ごとの場所の並び（札がなければ空）
+   */
+  jokerPlacesBySlot() {
+    return this.heroes.map((_, slot) => jokerPlacesOf(this, slot));
+  }
+
+  /**
+   * 枠ごとのつなぐスート（`heroes.js` の `heroLinkSuitsOf`。`cardTotals` と `releaseColumn` の両方に同じ値を渡す内部の口）。状態は変えない。
+   * @returns {(string|null)[]} 枠ごとのつなぐスート（添字＝枠の番号）
+   */
+  linkSuits() {
+    return heroLinkSuitsOf(this.heroes, this.config);
   }
 
   /**
@@ -883,16 +901,17 @@ export class Game {
    * @returns {Object<string, number>} `{ ゲージ: 量 }`。常駐していなければ `{}`
    */
   heroIncome() {
-    return heroTurnGainsOf(this.heroOfSlot(LEAD_HERO_SLOT), this.leadJokerPlaces(), this.config);
+    return heroTurnGainsOf(this.heroes, this.jokerPlacesBySlot(), this.config);
   }
 
   /**
    * 英雄の記録の行に、プレイの中の選び・休み・選べるかを付けた行（選べるかを決めるのは `heroRoster.js` の `playHeroRows`。状態は変えない）。`heroRestOn` が偽なら休みを 0 として答える。
    * @param {readonly import('./heroRecord.js').HeroRecordRow[]} recordRows 英雄の記録の行（`heroStore.js` の `recordedHeroRows()`）
-   * @returns {import('./heroRoster.js').PlayHeroRow[]} 行（`selected` は今選んでいる英雄）
+   * @param {number} [slot] 英雄画面を開いた枠の番号（その枠に選べるかで答える。既定は `LEAD_HERO_SLOT`）
+   * @returns {import('./heroRoster.js').PlayHeroRow[]} 行（`selected` はどれかの枠で選ばれている英雄、`slot` はその枠の番号）
    */
-  heroRows(recordRows) {
-    return playHeroRows(recordRows, [this.hero.id], this.heroRoster, this.heroRestOn);
+  heroRows(recordRows, slot = LEAD_HERO_SLOT) {
+    return playHeroRows(recordRows, this.heroes, this.heroRoster, this.heroRestOn, slot);
   }
 
   /**
@@ -904,11 +923,21 @@ export class Game {
   }
 
   /**
-   * 休みに入って替わった英雄（画面の「〜は休み」用）。状態は変えない。
+   * その枠を空にしてよいか（英雄画面の「外す」ボタンを出すかを決める。答えは `heroRoster.js` の `canClearSlot` で、呼び出しだけ。替えてよいか `canChangeHero` は別に見る。英雄画面は替えてよいときだけ開く）。状態は変えない。
+   * @param {number} slot 英雄の枠の番号
+   * @returns {boolean} 空にしてよければ `true`（1つ目の枠・空の枠・使えない枠は `false`）
+   */
+  canClearHero(slot) {
+    return canClearSlot(this.heroes, slot, this.heroSlotCount());
+  }
+
+  /**
+   * 休みに入って替わった英雄（画面の「〜は休み」用。枠ごと）。状態は変えない。
+   * @param {number} slot 英雄の枠の番号
    * @returns {{ name: string, rest: number }|null} 名前と残りの休み。いない・DEBUG で休みを効かせていない・休みが残っていなければ `null`
    */
-  benchedHero() {
-    const id = this.heroRoster.benched;
+  benchedHero(slot) {
+    const id = this.heroRoster.benched[slot] ?? null;
     if (id === null || !this.heroRestOn) return null;
     const rest = this.heroRoster.rests[id] ?? 0;
     if (rest < 1) return null;
@@ -916,28 +945,29 @@ export class Game {
   }
 
   /**
-   * 次のステージの英雄を決めて替える（今の英雄が選べなければ初めの英雄。休みで替わったときだけ `benched` に入る）。`open` のときだけ。
-   * 呼ぶのは1ステージに1回だけ、英雄の記録を書いた後・中断データの保存の前（2回呼ぶと `benched` が消える）。決め方は `heroRoster.js` の `nextStageHero`。
+   * 次のステージの枠ごとの英雄を決めて替える（今の英雄が選べなければ1つ目の枠は初めの英雄、2つ目の枠は空。休みで替わった枠だけ `benched` に入る）。`open` のときだけ。
+   * 呼ぶのは1ステージに1回だけ、英雄の記録を書いた後・中断データの保存の前（2回呼ぶと `benched` が消える）。決め方は `heroRoster.js` の `nextStageHeroes`。
    * @param {readonly import('./heroRecord.js').HeroRecordRow[]} recordRows 英雄の記録の行（`heroStore.js` の `recordedHeroRows()`）
    * @returns {void}
    */
   settleHero(recordRows) {
     if (!this.heroRoster.open) return;
-    const next = nextStageHero(this.heroRows(recordRows), this.hero.id, this.config);
-    this.takeHero({ id: next.id, level: next.level }, next.benched);
+    const next = nextStageHeroes(this.heroRows(recordRows), this.heroes, this.config);
+    this.takeHeroes(next.picks, next.benched);
   }
 
   /**
-   * 始まりの場面で英雄を替える。`open` で、行が選べて、今と違う英雄のときだけ替えて `true`（`benched` は `null` になる）。ほかは何もせず `false`。乱数は呼ばない。
-   * @param {string} id 替える英雄の識別子
+   * 始まりの場面で1つの枠の英雄を替える・空にする。`open` で、`heroRoster.js` の `pickForSlot` が替えてよいとしたときだけ替えて `true`（その枠の `benched` は `null` になる）。ほかは何もせず `false`。乱数は呼ばない。
+   * @param {number} slot 替える枠の番号
+   * @param {string|null} id 替える英雄の識別子。`null` なら枠を空にする
    * @param {readonly import('./heroRecord.js').HeroRecordRow[]} recordRows 英雄の記録の行（`heroStore.js` の `recordedHeroRows()`）
    * @returns {boolean} 替えたら `true`
    */
-  changeHero(id, recordRows) {
-    if (!this.heroRoster.open || id === this.hero.id) return false;
-    const row = this.heroRows(recordRows).find((r) => r.id === id);
-    if (!row || !row.pickable) return false;
-    this.takeHero({ id: row.id, level: row.level }, null);
+  changeHero(slot, id, recordRows) {
+    if (!this.heroRoster.open) return false;
+    const picked = pickForSlot(this.heroRows(recordRows, slot), this.heroes, this.heroRoster, slot, id, this.heroSlotCount());
+    if (picked === null) return false;
+    this.takeHeroes(picked.picks, picked.benched);
     return true;
   }
 
@@ -950,17 +980,20 @@ export class Game {
   }
 
   /**
-   * 英雄を入れ替える内部の口（`settleHero`・`changeHero` だけが呼ぶ）。ターンの頭から札・行動が動いていない間だけ呼ぶ（`open` の間）。
-   * ターンの頭の金貨・行動回数は、替える前後の `heroIncome` の差（`phase.js` の `phaseStartShift`、基準は `turnStartGauges`）だけ `gauges`・`actionsMax`・`actionsLeft` に足す。常時の行動の足し分は前後で同じなので差に入らない（`turnBaseActions` も変えない）。乱数は呼ばない。
-   * @param {{ id: string, level: number }} pick 新しい英雄の識別子とレベル
-   * @param {string|null} benched 休みで替わった英雄の識別子（なければ `null`）
+   * 枠ごとの英雄を入れ替える内部の口（`settleHero`・`changeHero` だけが呼ぶ）。ターンの頭から札・行動が動いていない間だけ呼ぶ（`open` の間）。
+   * 順は、替える前の `heroIncome`（金貨の前）→ `switchHeroes`（替える）→ `fitExtraHeroJokers`（2人目の札の出し入れ）→ 替えた後の `heroIncome`（金貨の後）で差を取る。
+   * ターンの頭の金貨・行動回数は、その前後の差（`phase.js` の `phaseStartShift`、基準は `turnStartGauges`）だけ `gauges`・`actionsMax`・`actionsLeft` に足す。
+   * どちらの枠を替えても行動のゲージのブロックの数（`turnBaseActions`）は変えない。差は「替える前の英雄たち」と「替えた後の英雄たち」の金貨の差なので、何度替えても「はじめからその英雄たちでターンが始まったとき」と同じになる（2つ目の枠の札が控えから取り除かれて金貨がなくなるときも、札を出し入れした後の `heroIncome` で差を取る）。常時の行動の足し分は前後で同じなので差に入らない。乱数は呼ばない。
+   * @param {({ id: string, level: number }|null)[]} picks 枠ごとの新しい英雄の識別子とレベル（空の枠は `null`）
+   * @param {(string|null)[]} benched 枠ごとの休みで替わった英雄の識別子（なければ `null`）
    * @returns {void}
    */
-  takeHero(pick, benched) {
+  takeHeroes(picks, benched) {
     const before = this.heroIncome();
-    const switched = switchHero(this.heroRoster, this.hero, pick, benched, this.config);
+    const switched = switchHeroes(this.heroRoster, this.heroes, picks, benched, this.config);
     this.heroRoster = switched.roster;
-    this.hero = switched.hero;
+    this.heroes = switched.heroes;
+    this.fitExtraHeroJokers();
     const shift = phaseStartShift(this.turnStartGauges, this.config, before, this.heroIncome());
     for (const gauge of Object.keys(shift.gauges)) {
       this.gauges[gauge] = (this.gauges[gauge] ?? 0) + shift.gauges[gauge];
@@ -970,11 +1003,32 @@ export class Game {
   }
 
   /**
+   * 2つ目の枠の札を、今の枠の英雄に合わせて場に出し入れする（札の枚数は `upgradeBoosts.js` の `jokerCountsOf`、札は `piles.js` の `jokerCardsOf`、出し入れと入れる位置は `jokerDeck.js` の `fitSlotJokers`。呼び出しだけ。乱数は呼ばない）。
+   * 呼ぶのは `takeHeroes`・`clearExtraHeroes` だけ。
+   * @returns {void}
+   */
+  fitExtraHeroJokers() {
+    const counts = jokerCountsOf(this.config, this.upgrades, this.heroes);
+    this.jokerState = fitSlotJokers(this, this.jokerState, SECOND_HERO_SLOT, jokerCardsOf(this.config, SECOND_HERO_SLOT, counts[SECOND_HERO_SLOT]), this.seed, this.stageNumber, this.config);
+  }
+
+  /**
+   * 1つ目の枠のほかの英雄を空にし、2人目の札を取り除く（効き方 `heroSlot` の外す＝DEBUG の「すべて外す」だけが呼ぶ）。金貨・行動回数の差は足さない（段取り中で、ターンの頭の計算を戻さない）。
+   * @returns {void}
+   */
+  clearExtraHeroes() {
+    const cleared = withoutExtraHeroes(this.heroRoster, this.heroes, this.config);
+    this.heroRoster = cleared.roster;
+    this.heroes = cleared.heroes;
+    this.fitExtraHeroJokers();
+  }
+
+  /**
    * 列に常駐する英雄の、城の弓兵。状態は変えない（画面・攻防はこれを読むだけ。剣の量は `heroes.js` の `heroArcherOf` が求める）。
    * @returns {import('./heroes.js').HeroArcher|null} 城の弓兵。いなければ `null`
    */
   castleArcher() {
-    return heroArcherOf(this.heroOfSlot(LEAD_HERO_SLOT), this.leadJokerPlaces(), this.config);
+    return heroArcherOf(this.heroes, this.jokerPlacesBySlot(), this.config);
   }
 
   /**
@@ -982,7 +1036,7 @@ export class Game {
    * @returns {import('./upgradeBoosts.js').CastleBarrier|null} 城の結界。なければ `null`
    */
   castleBarrier() {
-    return castleBarrierOf(this.config, this.upgrades, heroBarrierOf(this.heroOfSlot(LEAD_HERO_SLOT), this.leadJokerPlaces(), this.config));
+    return castleBarrierOf(this.config, this.upgrades, heroBarrierOf(this.heroes, this.jokerPlacesBySlot(), this.config));
   }
 
   /**
@@ -998,13 +1052,13 @@ export class Game {
    * @returns {import('./heroes.js').HeroMend|null} 城を直す量。なければ `null`
    */
   castleMend() {
-    return heroMendOf(this.heroOfSlot(LEAD_HERO_SLOT), this.leadJokerPlaces(), this.config);
+    return heroMendOf(this.heroes, this.jokerPlacesBySlot(), this.config);
   }
 
   /**
    * 列のカードをすべて放つ本体（条件は呼ぶ側が確かめる）。`spendAction` が偽なら行動を使わない（ほかは自分で放つのと同じ）。
    * `toEnemy` が真（魅了）なら、`recordRelease`・`addRelease`（戦闘の記録・最長の束）を呼ばず、ゲージ・`elites` に足さない。放つ計算・精鋭の抽選（乱数）・補正・捨て札・山札の補充（乱数）は同じ道で、敵についた兵（`charmedTroopsOf`）を結果の `charmed` に入れる。偽なら結果に `charmed` のキーは付かない（今と同じ）。
-   * 順は、英雄の数え（`releaseHeroes`。放つたびに数え、同じ枠の札が何枚あっても1回分（`heroCardIndexOf`）で、ここで強さを数え直さない。効き目の付け替え・守り・先制も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま）→ 精鋭の抽選 → 補正（石像で英雄も消える）→ 記録（石像で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 放った札の行き先（`heroAfter.js` の `sendReleasedCards`。行き先が控えの英雄は、魅了でなく控えに空きがあるときだけ戻る抽選で乱数を1回呼び、当たればジョーカーは控えへ入り `handLock` でロックされる。ほかは捨て札へ）・行動 → 山札の作り直しとジョーカーが山札へ戻る抽選（`refillDecks`）。放ったジョーカーは行き先に従う（今の英雄の多くは捨て札へ）。放つ計算には選んでいる英雄のつなぐスート（`heroLinkSuitOf`）を渡す（区切りの扱いは `computeRelease`）。
+   * 順は、英雄の数え（`releaseSlotHeroes`。枠ごとに放つたびに数え、同じ枠の札が何枚あっても1回分（`heroCardIndexOf`）で、ここで強さを数え直さない。効き目の付け替え（重なったときの上下の比べも）・守り・先制も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま）→ 精鋭の抽選 → 補正（石像で英雄も消える）→ 記録（石像で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 放った札の行き先（`heroAfter.js` の `sendReleasedCards`。行き先が控えの英雄は、魅了でなく控えに空きがあるときだけ戻る抽選で乱数を1回呼び、当たればジョーカーは控えへ入り `handLock` でロックされる。ほかは捨て札へ）・行動 → 山札の作り直しとジョーカーが山札へ戻る抽選（`refillDecks`）。放ったジョーカーは行き先に従う（今の英雄の多くは捨て札へ）。放つ計算には枠ごとのつなぐスート（`linkSuits()`。`heroLinkSuitsOf`）を渡す（区切りの扱いは `computeRelease`）。
    * 精鋭の抽選の後に `adjustRelease` を呼び、石像がある間は放った兵が消える（消えた分はゲージ・`elites` に足さない）。結果の `gains`・`segments`・`allSuits`・`elites` は消える前の放った量のまま、消えた量は `vanished` に出す（石像がなければ `vanished` は `null` で、結果は今と同じ）。
    * @param {number} c 列の番号
    * @param {boolean} spendAction 行動を 1 使うか
@@ -1015,12 +1069,12 @@ export class Game {
     const cards = this.columns[c].splice(0);
     this.jokerState = jokerAfterLeaving(this.jokerState, cards);
     // 英雄は放つたびに数える（強さを数え直さない。乱数は呼ばない）。付け替え（混ぜて放つ型 `mix`）は放つ計算の後に掛ける
-    const appeared = releaseHeroes(this.heroOfSlot(LEAD_HERO_SLOT), LEAD_HERO_SLOT, cards, this.config, toEnemy);
-    this.hero = appeared.hero;
+    const appeared = releaseSlotHeroes(this.heroes, cards, this.config, toEnemy);
+    this.heroes = appeared.heroes;
     if (appeared.guard) this.heroGuard = appeared.guard;
     if (appeared.firstStrike) this.heroFirstStrike = appeared.firstStrike;
     const calc = reshapeRelease(
-      computeRelease(cards, this.config, releaseBoostOf(this.config, this.upgrades), heroLinkSuitOf(this.hero, this.config)),
+      computeRelease(cards, this.config, releaseBoostOf(this.config, this.upgrades), this.linkSuits()),
       appeared.reshape,
       this.config,
     );
@@ -1046,7 +1100,7 @@ export class Game {
       this.heroTroops = this.heroTroops.concat(camp.troops);
     }
     Object.assign(this.enemy, kept.enemy);
-    const sent = sendReleasedCards(cards, this.hand, this.discard, this.heroOfSlot(LEAD_HERO_SLOT), LEAD_HERO_SLOT, this.config, this.random, toEnemy);
+    const sent = sendReleasedCards(cards, this.hand, this.discard, this.heroes, this.config, this.random, toEnemy);
     if (sent.lock !== null) this.handLock = sent.lock;
     if (spendAction) this.actionsLeft -= 1;
     const refills = this.refillDecks();
@@ -1229,7 +1283,7 @@ export class Game {
   /**
    * 次のフェーズを始める本体（条件は呼ぶ側が確かめる。`startNextPhase`・`chooseUpgrade` から呼ぶ）。ゲージの戻しの後に自動兵士の量を足し、予告を決めた後に強化の行動（この戦闘の間の足し分・発動の抽選。率 0 では乱数を呼ばない）を行動回数へ足す。
    * 行動の数は `start.actions` + 常時の行動の足し分（`steadyActions`。足すのはここの1か所） + 「この戦闘の間」の足し分 + アクションポイントの発動分（金貨の換算の分とは別に数える）から、盗まれた数 `enemy.stolenActions`（`actionsAfterTheft`。下限 0）を引いた数で、引いたら `enemy.stolenActions` を 0 に戻す（敵が入れ替わっても残らない）。発動の抽選は発動率が 0 より大きいときだけプレイ用の乱数を1回呼ぶ。発動は保存より前に決まるので、再開しても同じ行動の数になる。
-   * 敵を倒した後のフェーズでは、3択で強化を選んだ後（`chooseUpgrade` の道だけ）に、次のステージへの入れ替えもここで（予告の前に）行い、英雄の休みを数える（`heroRoster.js` の `rosterAfterStage`。数えるのはここだけ。戦った英雄は今の `hero`）。計算の前のゲージは `turnStartGauges` に写す。
+   * 敵を倒した後のフェーズでは、3択で強化を選んだ後（`chooseUpgrade` の道だけ）に、次のステージへの入れ替えもここで（予告の前に）行い、英雄の休みを数える（`heroRoster.js` の `rosterAfterStage`。数えるのはここだけ。戦った英雄は今の枠ごとの英雄 `heroes`）。計算の前のゲージは `turnStartGauges` に写す。
    * 順は 戻し（控えのロックも外す） → 常駐の英雄の金貨（`heroIncome`。ターンの頭の控えにジョーカーがあるかで決め、`computePhaseStart` の `gains` として換算の前に足す） → 金貨の換算 → 自動兵士 → 敵の入れ替え → `turnStartTroops` → `charmMarked`（前の予告の魅了する印の列を放って兵を敵につける。敵が入れ替わったターンは前の予告が null なので何もしない）→ `planIntent`（予告の量は敵についた兵から決まる）→ 強化の行動。
    * 保存は呼ぶ側が `advancePhase` の後に行うので、魅了は保存の前に済み、再開で魅了は起きない。
    * `turnBaseActions`（このターンの基本の行動回数）は `config.baseActions` + 常時の行動の足し分で、計算して入れるのはここだけ（再開のときは中断データが保存した値に戻す）。
@@ -1254,7 +1308,7 @@ export class Game {
     const enemyChanged = this.enemy.hp === 0;
     if (enemyChanged) {
       this.enterStage(this.stageNumber + 1);
-      this.heroRoster = rosterAfterStage(this.heroRoster, [this.hero.id], this.config);
+      this.heroRoster = rosterAfterStage(this.heroRoster, heroIdsOf(this.heroes), this.config);
     } else {
       this.battleTurn += 1;
     }

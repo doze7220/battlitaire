@@ -372,7 +372,7 @@ function addUpgradeItems(area, debug, layout, close) {
 
 /**
  * 「英雄」カテゴリの部品（見出し・「全部解放」・「英雄の休み: あり／なし」・英雄ごとの状態の行と「解放する／未解放にする」「Lv −」「Lv ＋」）を足す。
- * 英雄の記録（heroStore.js）を変える操作は次のステージから効く（プレイ中の英雄 `game.hero` は変えない。デバッグなので保存しない）。初めの英雄は未解放にできない（押せない）。
+ * 英雄の記録（heroStore.js）を変える操作は次のステージから効く（プレイ中の英雄 `game.heroes` は変えない。デバッグなので保存しない）。初めの英雄は未解放にできない（押せない）。
  * 「英雄の休み」のボタンは盤面のデバッグの口（`debug.setHeroRest`）を呼び、その文字は `debug.heroRest()` を描くたびに読む。
  * @param {object} area このカテゴリのスクロールする領域のオブジェクト
  * @param {object} debug 盤面のデバッグの口（BoardDebug）
