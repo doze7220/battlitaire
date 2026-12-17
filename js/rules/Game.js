@@ -22,7 +22,7 @@ import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
 import { computeRelease, reshapeRelease, columnCardTotals, looseCardTotal } from './release.js';
 import { isJoker } from './card.js';
 import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.js';
-import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf, castleBarrierOf, castleEndureOf, victoryHealOf } from './upgradeBoosts.js';
+import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf, castleBarrierOf, castleEndureOf, victoryHealOf, jokerCountOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
 import { createCastle, createEnemy } from './combatants.js';
 import { behaviorCountdown } from './enemyBehaviors.js';
@@ -136,7 +136,7 @@ export class Game {
     /** @type {number} 敵の並びを決める種（整数。ステージの番号と合わせて敵の種類を決める） */
     this.seed = seed;
     /** @type {import('./piles.js').Deck[]} 山札（スートごと） */
-    this.decks = createDecks(config, this.random);
+    this.decks = createDecks(config, this.random, jokerCountOf(config, createUpgradeState()));
     /** @type {import('./card.js').Card[]} 捨て札（1つの山。放った束のカードと、置けずに捨てたカードが入る） */
     this.discard = [];
     /** @type {import('./card.js').Card[][]} 列（長さは `upgradeBoosts.js` の `columnCountOf` と等しい。足す・減らすのは効き方 `columnSlot`） */

@@ -1,6 +1,6 @@
-/** 山札のデータ構造と、ジョーカーを入れた山札の生成・一番上の取り出し・捨て札からの空の山札の補充を担う。 */
+/** 山札のデータ構造と、ジョーカーを入れた山札の生成・ジョーカーの札の id と枠・一番上の取り出し・捨て札からの空の山札の補充を担う。 */
 
-import { createCard, createJokerCard } from './card.js';
+import { createCard, createJokerCard, LEAD_HERO_SLOT } from './card.js';
 import { insertJokerAtStart } from './jokerDeck.js';
 import { shuffle } from './shuffle.js';
 
@@ -20,13 +20,35 @@ import { shuffle } from './shuffle.js';
  */
 
 /**
+ * ふつうの札（ジョーカーを除く）の枚数。`createDecks` のふつうの札の作り方と食い違わないようにここで求める。
+ * @param {{suits: readonly string[], minRank: number, maxRank: number}} config ルールの設定。
+ * @returns {number} ふつうの札の枚数（スートの数 × 数字の数）。
+ */
+function normalCardCount(config) {
+  return config.suits.length * (config.maxRank - config.minRank + 1);
+}
+
+/**
+ * `index` 番目（0 から）のジョーカーの札を作る。
+ * ジョーカーの札の id と枠を決めるのはここだけ（始めの札も後から足す札も、中断データの札の組の確かめも、これで作る）。
+ * id はふつうの札の続き（ふつうの札の枚数 + `index`）、枠は `LEAD_HERO_SLOT`。
+ * @param {{suits: readonly string[], minRank: number, maxRank: number}} config ルールの設定。
+ * @param {number} index ジョーカーの通し番号（0 から）。
+ * @returns {import('./card.js').Card} 作ったジョーカーの札。
+ */
+export function jokerCardOf(config, index) {
+  return createJokerCard(normalCardCount(config) + index, LEAD_HERO_SLOT);
+}
+
+/**
  * 設定に従って山札を作る。`config.suits` の順に、各スートの最小〜最大の数字のカードを
- * 通し番号の ID で作り、混ぜる。その後、ジョーカーを1枚入れる（id はふつうの札の続き。乱数はふつうの札を混ぜた後に2回）。
+ * 通し番号の ID で作り、混ぜる。その後、ジョーカーを `jokerCount` 枚入れる（札は `jokerCardOf`。乱数はふつうの札を混ぜた後に1枚ごとに2回）。
  * @param {{suits: readonly string[], minRank: number, maxRank: number}} config ルールの設定。
  * @param {() => number} random `[0, 1)` の値を返す乱数の関数。
- * @returns {Deck[]} 混ぜ済みの山札（`config.suits` と同じ並び。どれか1つにジョーカーが1枚入る）。
+ * @param {number} jokerCount ジョーカーの枚数（呼ぶ側が `upgradeBoosts.js` の `jokerCountOf` で求めて渡す）。
+ * @returns {Deck[]} 混ぜ済みの山札（`config.suits` と同じ並び。ジョーカーが `jokerCount` 枚入る）。
  */
-export function createDecks(config, random) {
+export function createDecks(config, random, jokerCount) {
   let nextId = 0;
   const decks = config.suits.map((suit) => {
     const cards = [];
@@ -35,7 +57,7 @@ export function createDecks(config, random) {
     }
     return { suit, cards: shuffle(cards, random) };
   });
-  insertJokerAtStart(decks, createJokerCard(nextId), random);
+  for (let i = 0; i < jokerCount; i++) insertJokerAtStart(decks, jokerCardOf(config, i), random);
   return decks;
 }
 

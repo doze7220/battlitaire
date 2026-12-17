@@ -6,7 +6,7 @@
  * 足すときに書き足す所（強化の効き方の種類）:
  * - 効き方が既存の種類（`UPGRADE_EFFECTS` にある種類）ならここは要らない。新しい効き方のときだけ、`js/rules/upgradeEffects.js` の `UPGRADE_EFFECTS` に1行 `Object.freeze({ ...EFFECT_DEFAULTS, …その行の口 })`。
  * - 口は `UpgradeEffect` の各口。`roll`・`fixedValue`・`preview` は各行が必ず書き、ほかの口は既定（`EFFECT_DEFAULTS`）のままでよい。
- * - 合計は種類ごとに書き足さず、表から引く: 城の最大 HP（`castleMaxHpBonus`）・ターンの頭のゲージ（`turnGains`）の足し分は `upgrades.js`（`castleMaxHpBonus`・`turnGainsOf`）が合計し、札の +◯（`cardBoosts`）・束の補正の段・4スートそろいの足し分・発動率・控えの枠の数・列の数（`columnCountOf`）・精鋭の確率と能力（`eliteStatusOf`）・城のシールド・勝利後の回復・常時の行動の足し分（`steadyActionsOf`）・城が一度だけ倒れないの百分率（`castleEndureOf`）は `upgradeBoosts.js` が合計する（`Game`・`release.js` は書き足さない）。
+ * - 合計は種類ごとに書き足さず、表から引く: 城の最大 HP（`castleMaxHpBonus`）・ターンの頭のゲージ（`turnGains`）の足し分は `upgrades.js`（`castleMaxHpBonus`・`turnGainsOf`）が合計し、札の +◯（`cardBoosts`）・束の補正の段・4スートそろいの足し分・発動率・控えの枠の数・列の数（`columnCountOf`）・ジョーカーの枚数（`jokerCountOf`）・精鋭の確率と能力（`eliteStatusOf`）・城のシールド・勝利後の回復・常時の行動の足し分（`steadyActionsOf`）・城が一度だけ倒れないの百分率（`castleEndureOf`）は `upgradeBoosts.js` が合計する（`Game`・`release.js` は書き足さない）。
  * - 道中と ACT バフを合わせた値（確率・発動率の頭打ちなど）が要る口（`canOffer`・`roll`・`fixedValue`）は、引数 `totals`（`upgradeBoosts.js` の `UpgradeTotals`）で受け取る。この表のファイルは `upgradeBoosts.js` を import できない（逆向きの import がある）ので、呼ぶ側が `upgradeTotalsOf` で求めて渡す。`preview` はゲームの問い合わせ `game.upgradeTotals()` を読む。
  * - `status`・`preview` はゲームの問い合わせ（`eliteStatus()`・`upgradeTotals()`。型 `UpgradeTarget`）を読んでよい。
  */
@@ -97,6 +97,7 @@ import { jokerAfterLeaving } from './joker.js';
  * @property {(spec: Object, taken: UpgradeTaken) => ChanceActions} actionChance ターンの始まりの行動の発動率と増える数。
  * @property {(spec: Object, taken: UpgradeTaken) => number} handSlots 控えの枠の足し分。
  * @property {(spec: Object, taken: UpgradeTaken) => number} columnSlots 列の数の足し分。
+ * @property {(spec: Object, taken: UpgradeTaken) => number} jokerCards ジョーカーの札の枚数の足し分。
  * @property {(spec: Object, taken: UpgradeTaken) => Object<string, number>} eliteChance 精鋭になる確率の百分率（ゲージ → 百分率）。
  * @property {(spec: Object, taken: UpgradeTaken) => Object<string, number>} elitePower 精鋭の能力の足し分（ゲージ → 量）。
  * @property {(game: UpgradeTarget, spec: Object, taken: UpgradeTaken) => UpgradeStatus} status 「強化」タブの行に出すか・値。
@@ -125,6 +126,7 @@ export const EFFECT_DEFAULTS = Object.freeze({
   actionChance: () => ({ percent: 0, actions: 0 }),
   handSlots: () => 0,
   columnSlots: () => 0,
+  jokerCards: () => 0,
   eliteChance: () => ({}),
   elitePower: () => ({}),
   status: (game, spec, taken) => ({ shown: true, value: taken.amount, limit: 0 }),

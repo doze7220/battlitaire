@@ -16,7 +16,7 @@ import { Game } from './Game.js';
 import { hasStage, actPlaceOf } from './actPlace.js';
 import { createRng, isRngState } from './rng.js';
 import { createDecks } from './piles.js';
-import { isJoker } from './card.js';
+import { isJoker, heroSlotOf } from './card.js';
 import { isJokerState, isJokerStateConsistent } from './joker.js';
 import { isHeroState, isHeroTroops, heroTroopsFitElites } from './heroes.js';
 import { isHeroRoster, isHeroRosterConsistent } from './heroRoster.js';
@@ -38,7 +38,7 @@ import { isBattleRecord } from './battleRecord.js';
 import { isUpgradeState } from './upgrades.js';
 import { isEliteState } from './elites.js';
 import { isUpgradeOffer, defeatOfferKind, offerHeroIdsOf, offerChoicesFresh } from './upgradeOffer.js';
-import { handSizeOf, columnCountOf } from './upgradeBoosts.js';
+import { handSizeOf, columnCountOf, jokerCountOf } from './upgradeBoosts.js';
 
 /**
  * 中断データ（ターンの始まり、または3択の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
@@ -105,14 +105,14 @@ function isIntFrom(value, min) {
 }
 
 /**
- * 値がカード（`id`・`suit`・`rank`）の形か。ふつうの札（`suit` が文字列・`rank` が整数・`joker` のキーなし）か、ジョーカー（`joker: true`・`suit`・`rank` が null）。
+ * 値がカード（`id`・`suit`・`rank`）の形か。ふつうの札（`suit` が文字列・`rank` が整数・`joker`・`heroSlot` のキーなし）か、ジョーカー（`joker: true`・`suit`・`rank` が null・`heroSlot` が 0 以上の整数）。
  * @param {unknown} value 調べる値
  * @returns {boolean} 形が合えば true
  */
 function isCardShape(value) {
   if (!isPlain(value) || !Number.isInteger(value.id)) return false;
-  if (isJoker(/** @type {any} */ (value))) return value.suit === null && value.rank === null;
-  return !('joker' in value) && typeof value.suit === 'string' && Number.isInteger(value.rank);
+  if (isJoker(/** @type {any} */ (value))) return value.suit === null && value.rank === null && isIntFrom(value.heroSlot, 0);
+  return !('joker' in value) && !('heroSlot' in value) && typeof value.suit === 'string' && Number.isInteger(value.rank);
 }
 
 /**
@@ -502,13 +502,13 @@ function isRosterConsistent(data) {
 
 /**
  * 全部の札（山札・捨て札・列・控え）が、今の設定で作る札とちょうど一致するか（欠け・重なり・知らない札を見つける）。
- * 札の id の決め方は書き写さず、`createDecks` で作った札（ジョーカーを含む）と比べる。
+ * 札の id の決め方は書き写さず、`createDecks` で作った札（ジョーカーを含む。枚数は取った強化から `jokerCountOf` で求める）と比べる。
  * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定
- * @returns {boolean} 枚数・id・スート・数字・ジョーカーかどうかがちょうど一致すれば true
+ * @returns {boolean} 枚数・id・スート・数字・ジョーカーかどうか・ジョーカーの英雄の枠がちょうど一致すれば true
  */
 function hasAllCards(data, config) {
-  const reference = createDecks(config, () => 0).flatMap((deck) => deck.cards);
+  const reference = createDecks(config, () => 0, jokerCountOf(config, data.upgrades)).flatMap((deck) => deck.cards);
   const byId = new Map(reference.map((card) => [card.id, card]));
   const all = [
     ...data.decks.flatMap((deck) => deck.cards),
@@ -522,6 +522,7 @@ function hasAllCards(data, config) {
     const expected = byId.get(card.id);
     if (expected === undefined || seen.has(card.id)) return false;
     if (expected.suit !== card.suit || expected.rank !== card.rank || Boolean(expected.joker) !== Boolean(card.joker)) return false;
+    if (heroSlotOf(expected) !== heroSlotOf(card)) return false;
     seen.add(card.id);
   }
   return true;

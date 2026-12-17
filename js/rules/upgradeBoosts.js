@@ -1,5 +1,5 @@
 /**
- * 責務: 取った強化（道中と ACT バフ）から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・控えの枠の数・列の数・精鋭の確率と能力・城の結界（英雄の結界と城のシールドを合わせた量）・勝利後の回復の量・常時の行動の足し分・城が一度だけ倒れないの百分率・合わせた値（`upgradeTotalsOf`）を求める（ルール層）。
+ * 責務: 取った強化（道中と ACT バフ）から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・控えの枠の数・列の数・ジョーカーの枚数・精鋭の確率と能力・城の結界（英雄の結界と城のシールドを合わせた量）・勝利後の回復の量・常時の行動の足し分・城が一度だけ倒れないの百分率・合わせた値（`upgradeTotalsOf`）を求める（ルール層）。
  * 種類ごとの分岐は効き方の表に任せ、ここは表の口を引いて足し、頭打ちするだけ。乱数は渡されたものだけを使う。
  */
 
@@ -261,6 +261,23 @@ export function columnCountOf(config, state) {
   for (const id of upgradeIds(config)) {
     const spec = upgradeSpecOf(config, id);
     total += effectOf(spec).columnSlots(spec, upgradeTakenOf(state, id));
+  }
+  return total;
+}
+
+/**
+ * ジョーカーの枚数（設定の初めの枚数 + 全種類の `jokerCards` の合計）。ジョーカーの枚数を求めるのはここだけ。
+ * ゲームのジョーカーの状態の長さ `game.jokerState.length` はいつもこの値に等しい（足す・取り除くのは効き方 `extraJoker` の `take`・`untake` だけ。ジョーカーの状態を札ごとにした後で成り立つ）。
+ * 中断データの確かめはこれと比べる。
+ * @param {{ jokerCount: number, upgrades: Object }} config ルールの設定
+ * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
+ * @returns {number} ジョーカーの枚数
+ */
+export function jokerCountOf(config, state) {
+  let total = config.jokerCount;
+  for (const id of upgradeIds(config)) {
+    const spec = upgradeSpecOf(config, id);
+    total += effectOf(spec).jokerCards(spec, upgradeTakenOf(state, id));
   }
   return total;
 }

@@ -503,6 +503,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {boolean} rankWrap 列の一番上が minRank のとき maxRank を置けるか（数字の一周）。
  * @property {number} columnCount 列の数。
  * @property {number} handSize 控えの枠の数。
+ * @property {number} jokerCount ジョーカーの枚数（初めの値。ACT バフで増える分は `upgradeBoosts.js` の `jokerCountOf`）。
  * @property {number} visibleCount 山札で表向きに見える枚数。
  * @property {number} baseActions 1フェーズの基本の行動回数。
  * @property {readonly string[]} gauges ゲージの識別子。ゲージの並び順でもある。
@@ -640,6 +641,7 @@ export const RULES = Object.freeze({
   rankWrap: booleanConstant('rank_wrap'),
   columnCount: numberConstant('column_count'),
   handSize: numberConstant('hand_size'),
+  jokerCount: numberConstant('joker_count'),
   visibleCount: numberConstant('visible_count'),
   baseActions: numberConstant('base_actions'),
   gauges: Object.freeze(['attack', 'defense', 'heal', 'muscle']),

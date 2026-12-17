@@ -21,6 +21,7 @@ export const CONSTANTS = Object.freeze([
   Object.freeze({ flag: 1, id: 'rank_wrap', value: true, memo: '数字の一周: 列の一番上が最小の数字のとき最大の数字を置けるか（真なら 1 の上に 7）。RULES.rankWrap' }),
   Object.freeze({ flag: 1, id: 'column_count', value: 4, memo: '列の数（盤面に並ぶ列の本数）。RULES.columnCount' }),
   Object.freeze({ flag: 1, id: 'hand_size', value: 1, memo: '控えの枠の数（山札から引いた札を置いておける枚数。初めの値。強化で増える分は含まない）。RULES.handSize' }),
+  Object.freeze({ flag: 1, id: 'joker_count', value: 1, memo: 'ジョーカーの枚数（初めの値。ACT バフで増える分は含まない）。RULES.jokerCount' }),
   Object.freeze({ flag: 1, id: 'visible_count', value: 1, memo: '山札で表向きに見える枚数。RULES.visibleCount' }),
   Object.freeze({ flag: 1, id: 'base_actions', value: 5, memo: '1フェーズの基本の行動回数（初めの値。金貨のゲージの換算・強化で増える分は含まない）。RULES.baseActions' }),
   Object.freeze({ flag: 1, id: 'release_bonus_per_card', value: 1, memo: '束の補正（足す量）の係数: 同じスートの区切りの枚数 − 1 につき足す量。足す量 = min(最大, この値 × (同じスートの区切りの枚数 − 1))、加算量 = 合計 + 足す量（初めの値。強化で増える分は含まない）。RULES.releaseBonus.perCard' }),
