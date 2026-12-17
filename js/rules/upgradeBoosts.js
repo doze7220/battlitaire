@@ -43,7 +43,7 @@ export function cardBoostTotalsOf(config, state) {
  * @param {{ suit: string|null, rank: number|null }} card 札
  * @returns {number} 札の +◯
  */
-export function cardBonusOf(config, state, card) {
+function cardBonusOf(config, state, card) {
   if (isJoker(card)) return 0;
   const totals = cardBoostTotalsOf(config, state);
   return (totals.suits[card.suit] ?? 0) + (totals.ranks[card.rank] ?? 0) + totals.all;

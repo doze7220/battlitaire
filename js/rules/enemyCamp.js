@@ -62,7 +62,7 @@ const TURN_START_TROOPS = Object.freeze([
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
  * @param {{ segments: Array<object>, gains: Object<string, number>, allSuits: object|null }} calc `computeRelease` の結果
  * @param {import('./elites.js').EliteDraw} draw 精鋭の抽選の結果
- * @param {import('./heroes.js').HeroRelease[]} [heroes] 放った英雄（`releaseHeroes` の `troops`。なければ空）
+ * @param {import('./heroes.js').HeroRelease[]} [heroes] 放った英雄（`heroes.js` の `releaseSlotHeroes` の答えの `troops`。`Game.js` の `releaseColumn` が渡す。なければ空）
  * @returns {{ gains: Object<string, number>, draw: import('./elites.js').EliteDraw, heroes: import('./heroes.js').HeroRelease[], vanished: object|null, enemy: Object<string, unknown> }}
  *   `gains`・`draw` は補正の後（ゲージと精鋭の状態へ足す値）、`heroes` は補正の後に残った英雄（陣地へ足す。魅了では敵につく）、`vanished` は消えた兵の量（なければ `null`。形は `enemyStone.js` の `VanishedTroops`）、`enemy` は `game.enemy` に入れる値（`key` → `value`）
  */
