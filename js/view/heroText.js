@@ -1,18 +1,37 @@
 /**
- * 責務: 英雄の一覧の窓の文字（窓のタイトル・選択中・未解放の名前と文）と、英雄ごとの短い説明の行（英雄の識別子がキー）を凍結した定数で持ち、
+ * 責務: 英雄の一覧の窓の文字（窓のタイトル・選択中・外す・枠の名前・未解放の名前と文）と、英雄ごとの短い説明の行（英雄の識別子がキー）を凍結した定数で持ち、
  * 星・レベル（短い形・名前を前に付けた形も）・休みの文字を作る。英雄の名前は `RULES.heroes` の `name` を使い、ここに書かない。何も import しない。
  */
 
 /**
  * 英雄の一覧の窓に出す文字。
- * @type {Readonly<{ title: string, selected: string, lockedName: string, lockedGuide: string }>}
+ * `clear` は「外す」ボタン（開く側が渡したときだけ出る）の文字。
+ * @type {Readonly<{ title: string, selected: string, lockedName: string, lockedGuide: string, clear: string }>}
  */
 export const HERO_LIST_TEXT = Object.freeze({
   title: '英雄',
   selected: '選択中',
   lockedName: '？？？',
   lockedGuide: 'まだ仲間になっていない英雄',
+  clear: '外す',
 });
+
+/**
+ * 英雄の枠の名前（添字＝枠の番号。1つ目の枠が先）。
+ * @type {ReadonlyArray<string>}
+ */
+export const HERO_SLOT_NAMES = Object.freeze(['1人目', '2人目']);
+
+/**
+ * 開いた枠とは別の枠で選ばれている英雄の、アイコンの印とボタンの文字を作る（例 `{ badge: '2人目', button: '2人目で選択中' }`）。
+ * 枠の名前は `HERO_SLOT_NAMES`。表にない枠の番号は空の名前になる（呼ぶ側は `row.slot` が数のときだけ呼ぶ）。
+ * @param {number} slot 選ばれている枠の番号
+ * @returns {{ badge: string, button: string }} アイコンの印と選ぶボタンの文字
+ */
+export function heroOtherSlotLabel(slot) {
+  const name = HERO_SLOT_NAMES[slot] ?? '';
+  return { badge: name, button: `${name}で選択中` };
+}
 
 /**
  * 英雄ごとの短い説明の行（英雄の識別子 → 行の配列）。

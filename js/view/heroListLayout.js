@@ -1,5 +1,5 @@
 /**
- * 責務: 英雄の一覧の窓の大きさ、見ている英雄の説明・選ぶボタン・アイコンの枠と領域の矩形と、説明の中・アイコンの中の位置（絵の矩形も1か所で）を定数で持ち、番号からアイコンの矩形を求める。
+ * 責務: 英雄の一覧の窓の大きさ、見ている英雄の説明・選ぶボタン・アイコンの枠と領域の矩形と、外すボタンがあるときのボタンの並び、説明の中・アイコンの中の位置（絵の矩形も1か所で）を定数で持ち、番号からアイコンの矩形を求める。
  * 状態は持たない。import は menuLayout.js の MENU_LAYOUT だけ（窓の大きさをメニューの窓とそろえる）。座標は論理座標。
  */
 import { MENU_LAYOUT } from './menuLayout.js';
@@ -18,6 +18,14 @@ const PICK_X = 140;
 const PICK_W = 360;
 /** 選ぶボタンの高さ。試遊で決め直す値。 @type {number} */
 const PICK_H = 88;
+/** 「外す」ボタンがあるときの、選ぶボタンの x。試遊で決め直す値。 @type {number} */
+const PAIR_PICK_X = 40;
+/** 「外す」ボタンがあるときの、選ぶボタンの幅。試遊で決め直す値。 @type {number} */
+const PAIR_PICK_W = 340;
+/** 「外す」ボタンの x。試遊で決め直す値。 @type {number} */
+const PAIR_CLEAR_X = 400;
+/** 「外す」ボタンの幅。試遊で決め直す値。 @type {number} */
+const PAIR_CLEAR_W = 200;
 /** アイコンの枠の上端 y（窓の内側から）。試遊で決め直す値。 @type {number} */
 const ICON_FRAME_Y = 440;
 /** アイコンの枠の下端と選ぶボタンの上端の間。試遊で決め直す値。 @type {number} */
@@ -113,6 +121,7 @@ const ICON_FRAME = Object.freeze({
  * 英雄の一覧の窓の配置の定数（凍結）。試遊で決め直す値。
  * `window` は窓の大きさ（メニューの窓と同じ）。
  * `detail` は見ている英雄の説明の矩形、`pickButton` は選ぶボタンの矩形（どちらも窓の内側の原点から。ボタンの下端はクレジットの領域の下端）、
+ * `pickButtonPair` は「外す」ボタンがあるときの選ぶボタン `pick` と外すボタン `clear` の矩形（y・高さは `pickButton` と同じ）、
  * `iconFrame` はアイコンの一覧の見た目の枠（窓の内側の原点から。下端は選ぶボタンの上端から間を引いた所）、
  * `iconArea` はスクロールする領域（枠の内側。左・上・下の余白は `ICON_FRAME_MARGIN`、右の余白は `ICON_FRAME_MARGIN_RIGHT`）、
  * `scrollLane` はスクロールバーの帯の幅（領域の右端の内側。エンジンの位置の表示の帯と同じで固定）。
@@ -124,6 +133,7 @@ const ICON_FRAME = Object.freeze({
  *   window: Readonly<{ width: number, height: number }>,
  *   detail: import('./menuLayout.js').MenuRect,
  *   pickButton: import('./menuLayout.js').MenuRect,
+ *   pickButtonPair: Readonly<{ pick: import('./menuLayout.js').MenuRect, clear: import('./menuLayout.js').MenuRect }>,
  *   iconFrame: import('./menuLayout.js').MenuRect,
  *   iconArea: import('./menuLayout.js').MenuRect,
  *   scrollLane: number,
@@ -143,6 +153,10 @@ export const HERO_LIST_LAYOUT = Object.freeze({
   window: Object.freeze({ width: MENU_LAYOUT.window.width, height: MENU_LAYOUT.window.height }),
   detail: Object.freeze({ x: DETAIL_X, y: DETAIL_Y, width: DETAIL_W, height: DETAIL_H }),
   pickButton: Object.freeze({ x: PICK_X, y: PICK_Y, width: PICK_W, height: PICK_H }),
+  pickButtonPair: Object.freeze({
+    pick: Object.freeze({ x: PAIR_PICK_X, y: PICK_Y, width: PAIR_PICK_W, height: PICK_H }),
+    clear: Object.freeze({ x: PAIR_CLEAR_X, y: PICK_Y, width: PAIR_CLEAR_W, height: PICK_H }),
+  }),
   iconFrame: ICON_FRAME,
   iconArea: Object.freeze({
     x: ICON_FRAME.x + ICON_FRAME_MARGIN,

@@ -1,5 +1,5 @@
 /**
- * 責務: 英雄の一覧の窓だけを持つシーン（上から説明1人・アイコンの並び・選ぶボタン）。行を読む口・押したときの動き・暗くする条件を開く側から受け取り、見ている英雄とシルエットの焼き付けを持ち、ポインタ・ホイールを窓へ渡し、閉じるボタン・窓の外・Escape で外す。
+ * 責務: 英雄の一覧の窓だけを持つシーン（上から説明1人・アイコンの並び・選ぶボタン・開く側が渡すときだけ外すボタン）。行を読む口・押したときの動き・暗くする条件を開く側から受け取り、見ている英雄とシルエットの焼き付けを持ち、ポインタ・ホイールを窓へ渡し、閉じるボタン・窓の外・Escape で外す。
  * 見た目は heroListView.js・heroIconView.js・heroDetailView.js、配置は heroListLayout.js、文字は heroText.js。記録は持たず、行は描くたびに口から読む。上に積むシーンなので drawDebugModeLayer は呼ばない。
  */
 import { Engine, Scene, Ui } from 'oz';
@@ -18,14 +18,25 @@ import { openHeroSilhouette } from '../view/heroFigure.js';
  * @property {string} buttonLabel 選ぶボタンの文字（空でない文字。選ばれている英雄を見ているときは「選択中」になる）
  * @property {function(string): void} onPick 選ぶボタンを押したときの動き（引数は見ている英雄の識別子。画面を閉じるかも開く側が決める）
  * @property {function(import('../rules/heroRecord.js').HeroRecordRow): boolean} dimmed 暗くして押せなくする条件（状態を変えない）
+ * @property {string | null} [initialId] 最初に説明に出す英雄の識別子（省略・null・行にない識別子なら、選ばれている最初の英雄、なければ先頭）
+ * @property {function(import('../rules/heroRecord.js').HeroRecordRow): { badge: string, button: string }} [selectedLabel] 選ばれている行の、アイコンに出す印 `badge` と選ぶボタンの文字 `button`（省略なら両方「選択中」）
+ * @property {{ label: string, onPress: function(): void } | null} [clearButton] あれば選ぶボタンの横に押せる「外す」ボタンを出す（出すかどうかは開く側がルール層の答えで決める。このシーンは判断しない。省略・null なら出さない）
  */
+
+/**
+ * 選ばれている行の印とボタンの文字の既定（両方「選択中」）。
+ * @returns {{ badge: string, button: string }} 印とボタンの文字
+ */
+function defaultSelectedLabel() {
+  return { badge: HERO_LIST_TEXT.selected, button: HERO_LIST_TEXT.selected };
+}
 
 /** 英雄の一覧の窓だけを持つシーン。積んでいる間は下のシーンの update が止まり、入力も届かない */
 export class HeroListScene extends Scene {
   /**
    * @param {HeroListOptions} options 描くレイヤー名と、行を読む口・ボタンの文字・押したときの動き・暗くする条件
    */
-  constructor({ layer, rows, buttonLabel, onPick, dimmed }) {
+  constructor({ layer, rows, buttonLabel, onPick, dimmed, initialId = null, selectedLabel = defaultSelectedLabel, clearButton = null }) {
     super();
     /** @type {string} 窓を描くレイヤー名 */
     this.layer = layer;
@@ -37,6 +48,12 @@ export class HeroListScene extends Scene {
     this.onPick = onPick;
     /** @type {function(import('../rules/heroRecord.js').HeroRecordRow): boolean} 暗くする条件 */
     this.dimmed = dimmed;
+    /** @type {string | null} 最初に説明に出す英雄の識別子（null なら選ばれている最初の英雄） */
+    this.initialId = initialId;
+    /** @type {function(import('../rules/heroRecord.js').HeroRecordRow): { badge: string, button: string }} 選ばれている行の印とボタンの文字 */
+    this.selectedLabel = selectedLabel;
+    /** @type {{ label: string, onPress: function(): void } | null} 外すボタン（null なら出さない） */
+    this.clearButton = clearButton;
     /** @type {object | null} 窓（init で作る） */
     this.window = null;
     /** @type {boolean} 閉じ済みか（閉じるボタンと Escape が同じフレームで重なっても2回外さないための印） */
@@ -80,7 +97,7 @@ export class HeroListScene extends Scene {
 
   /**
    * 窓・説明・選ぶボタン・一覧の枠・アイコンの領域を作り、行の順にアイコンの絵と押す所を足す。
-   * 未解放の行の分だけアイコンのシルエットを焼き付け（同じ識別子は1回）、最初に見る英雄は選ばれている最初の英雄（なければ先頭）にする。
+   * 未解放の行の分だけアイコンのシルエットを焼き付け（同じ識別子は1回）、最初に見る英雄は `initialId` の英雄（なければ選ばれている最初の英雄、それもなければ先頭）にする。
    * 行の値は描くたびに `rows()` から読む。アイコンを押すと見る英雄が替わり（暗くした英雄も見られる）、選ぶボタンは選ばれていなくて暗くしない英雄のときだけ押せる。
    * @returns {void}
    */
@@ -92,7 +109,7 @@ export class HeroListScene extends Scene {
         this.iconBakes.set(row.id, openHeroSilhouette(row.id, picture.width, picture.height));
       }
     }
-    const first = rows.find((r) => r.selected) ?? rows[0];
+    const first = rows.find((r) => r.id === this.initialId) ?? rows.find((r) => r.selected) ?? rows[0];
     if (first !== undefined) this.view(first.id);
 
     this.window = Ui.createWindow({
@@ -114,14 +131,25 @@ export class HeroListScene extends Scene {
       format: () => '',
     });
     this.window.addButton({
-      ...HERO_LIST_LAYOUT.pickButton,
-      label: () => (this.rowOf(this.viewedId)?.selected ? HERO_LIST_TEXT.selected : this.buttonLabel),
+      ...(this.clearButton === null ? HERO_LIST_LAYOUT.pickButton : HERO_LIST_LAYOUT.pickButtonPair.pick),
+      label: () => {
+        const row = this.rowOf(this.viewedId);
+        return row?.selected ? this.selectedLabel(row).button : this.buttonLabel;
+      },
       enabled: () => {
         const row = this.rowOf(this.viewedId);
         return row !== undefined && !row.selected && !this.dimmed(row);
       },
       onPress: () => this.onPick(this.viewedId),
     });
+    if (this.clearButton !== null) {
+      const clear = this.clearButton;
+      this.window.addButton({
+        ...HERO_LIST_LAYOUT.pickButtonPair.clear,
+        label: () => clear.label,
+        onPress: () => clear.onPress(),
+      });
+    }
     this.window.addValue({
       ...HERO_LIST_LAYOUT.iconFrame,
       label: '',
@@ -142,6 +170,7 @@ export class HeroListScene extends Scene {
               row,
               viewed: id === this.viewedId,
               dimmed: this.dimmed(row),
+              badge: row.selected ? this.selectedLabel(row).badge : null,
               silhouette: this.iconBakes.get(id) ?? null,
             });
           });
