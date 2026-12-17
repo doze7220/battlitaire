@@ -5,48 +5,48 @@
  */
 const spriteData = {
   "format": "oz-vector-editor-sprite",
-  "formatVersion": 7,
+  "formatVersion": 8,
   "bounds": {
-    "minX": -17.186598292614995,
-    "minY": -330,
-    "maxX": 55.42932315836619,
-    "maxY": -226
+    "minX": -46.186598292614995,
+    "minY": -133,
+    "maxX": 26.429323158366188,
+    "maxY": 41.2525939852672
   },
   "elements": [
     {
       "kind": "polyline",
       "points": [
         {
-          "x": 31,
-          "y": -228
-        },
-        {
           "x": 7,
-          "y": -228
+          "y": 39
         },
         {
-          "x": 3,
-          "y": -258
+          "x": -29,
+          "y": 35
         },
         {
-          "x": -1,
-          "y": -288
+          "x": -26,
+          "y": -61
         },
         {
-          "x": 9,
-          "y": -308
+          "x": -30,
+          "y": -91
         },
         {
-          "x": 25,
-          "y": -308
+          "x": -20,
+          "y": -111
         },
         {
-          "x": 27,
-          "y": -283
+          "x": -4,
+          "y": -111
         },
         {
-          "x": 29,
-          "y": -258
+          "x": -2,
+          "y": -86
+        },
+        {
+          "x": 0,
+          "y": -61
         }
       ],
       "closed": true,
@@ -58,28 +58,28 @@ const spriteData = {
       "kind": "polyline",
       "points": [
         {
-          "x": 49,
-          "y": -304
+          "x": 20,
+          "y": -107
         },
         {
-          "x": 23,
-          "y": -298
+          "x": -6,
+          "y": -101
         },
         {
-          "x": -11,
-          "y": -300
+          "x": -40,
+          "y": -103
         },
         {
-          "x": -3,
-          "y": -290
+          "x": -32,
+          "y": -93
         },
         {
-          "x": 25,
-          "y": -290
+          "x": -4,
+          "y": -93
         },
         {
-          "x": 45,
-          "y": -296
+          "x": 16,
+          "y": -99
         }
       ],
       "closed": true,
@@ -91,32 +91,32 @@ const spriteData = {
       "kind": "polyline",
       "points": [
         {
-          "x": 53,
-          "y": -314
+          "x": 24,
+          "y": -117
         },
         {
-          "x": 27,
-          "y": -328
+          "x": -2,
+          "y": -131
         },
         {
-          "x": -5,
-          "y": -328
+          "x": -34,
+          "y": -131
         },
         {
-          "x": -15,
-          "y": -316
+          "x": -44,
+          "y": -119
         },
         {
-          "x": -11,
-          "y": -300
+          "x": -40,
+          "y": -103
         },
         {
-          "x": 23,
-          "y": -298
+          "x": -6,
+          "y": -101
         },
         {
-          "x": 49,
-          "y": -302
+          "x": 20,
+          "y": -105
         }
       ],
       "closed": true,
@@ -128,20 +128,20 @@ const spriteData = {
       "kind": "polyline",
       "points": [
         {
-          "x": 25,
-          "y": -320
+          "x": -4,
+          "y": -123
         },
         {
-          "x": 19,
-          "y": -324
+          "x": -10,
+          "y": -127
         },
         {
-          "x": 13,
-          "y": -319
+          "x": -16,
+          "y": -122
         },
         {
-          "x": 19,
-          "y": -316
+          "x": -10,
+          "y": -119
         }
       ],
       "closed": true,
@@ -152,43 +152,43 @@ const spriteData = {
   ],
   "source": {
     "format": "oz-vector-editor",
-    "version": 8,
+    "version": 9,
     "shapes": [
       {
         "type": "path",
-        "id": "shape-1",
+        "id": "shape-561",
         "points": [
           {
-            "x": 31,
-            "y": -228
-          },
-          {
             "x": 7,
-            "y": -228
+            "y": 39
           },
           {
-            "x": 3,
-            "y": -258
+            "x": -29,
+            "y": 35
           },
           {
-            "x": -1,
-            "y": -288
+            "x": -26,
+            "y": -61
           },
           {
-            "x": 9,
-            "y": -308
+            "x": -30,
+            "y": -91
           },
           {
-            "x": 25,
-            "y": -308
+            "x": -20,
+            "y": -111
           },
           {
-            "x": 27,
-            "y": -283
+            "x": -4,
+            "y": -111
           },
           {
-            "x": 29,
-            "y": -258
+            "x": -2,
+            "y": -86
+          },
+          {
+            "x": 0,
+            "y": -61
           }
         ],
         "closed": true,
@@ -227,31 +227,31 @@ const spriteData = {
       },
       {
         "type": "path",
-        "id": "shape-2",
+        "id": "shape-562",
         "points": [
           {
-            "x": 49,
-            "y": -304
+            "x": 20,
+            "y": -107
           },
           {
-            "x": 23,
-            "y": -298
+            "x": -6,
+            "y": -101
           },
           {
-            "x": -11,
-            "y": -300
+            "x": -40,
+            "y": -103
           },
           {
-            "x": -3,
-            "y": -290
+            "x": -32,
+            "y": -93
           },
           {
-            "x": 25,
-            "y": -290
+            "x": -4,
+            "y": -93
           },
           {
-            "x": 45,
-            "y": -296
+            "x": 16,
+            "y": -99
           }
         ],
         "closed": true,
@@ -284,35 +284,35 @@ const spriteData = {
       },
       {
         "type": "path",
-        "id": "shape-3",
+        "id": "shape-563",
         "points": [
           {
-            "x": 53,
-            "y": -314
+            "x": 24,
+            "y": -117
           },
           {
-            "x": 27,
-            "y": -328
+            "x": -2,
+            "y": -131
           },
           {
-            "x": -5,
-            "y": -328
+            "x": -34,
+            "y": -131
           },
           {
-            "x": -15,
-            "y": -316
+            "x": -44,
+            "y": -119
           },
           {
-            "x": -11,
-            "y": -300
+            "x": -40,
+            "y": -103
           },
           {
-            "x": 23,
-            "y": -298
+            "x": -6,
+            "y": -101
           },
           {
-            "x": 49,
-            "y": -302
+            "x": 20,
+            "y": -105
           }
         ],
         "closed": true,
@@ -348,23 +348,23 @@ const spriteData = {
       },
       {
         "type": "path",
-        "id": "shape-4",
+        "id": "shape-564",
         "points": [
           {
-            "x": 25,
-            "y": -320
+            "x": -4,
+            "y": -123
           },
           {
-            "x": 19,
-            "y": -324
+            "x": -10,
+            "y": -127
           },
           {
-            "x": 13,
-            "y": -319
+            "x": -16,
+            "y": -122
           },
           {
-            "x": 19,
-            "y": -316
+            "x": -10,
+            "y": -119
           }
         ],
         "closed": true,
@@ -760,7 +760,7 @@ function drawClip(ctx, element) {
  * kind が clip の要素は drawClip で描く（切り抜きの描き方はそちらに書く）。
  * kind が group の要素は中の elements を drawElements で描く（elements が配列でなければ何も描かない。不透明度は呼び出し側の drawWithOpacity がかける）。
  * kind が compoundPath の要素は drawCompoundPath で描く（塗りの規則はそちらに書く）。
- * ほかの要素で塗るのは、fillColor が文字列で、かつ kind が polyline・ellipse・bezierPath のいずれかで closed が true の要素だけ（fillOutline の evenOdd は false。fill() は引数なし）。
+ * ほかの要素で塗るのは、fillColor が文字列で、かつ kind が polyline・ellipse・bezierPath のいずれかの要素（closed を問わない。開いた輪郭は始点と終点を結んだ形として塗り、線は開いたまま描く。fillOutline の evenOdd は false。fill() は引数なし）。
  * 線を描くのは strokeColor が文字列の要素だけ。どちらも描かない要素はパスも組み立てない。
  * 線は strokeOutline で線の位置（element.strokePosition）に従って描き分ける（内側の clip は塗りと同じ引数なしの nonzero）。
  * 形の項目が足りない要素・未知の kind の要素は塗りも線も描かない。
@@ -781,7 +781,7 @@ function drawElement(ctx, element) {
         return;
     }
     const shouldStroke = typeof element.strokeColor === 'string';
-    const shouldFill = typeof element.fillColor === 'string' && element.closed === true
+    const shouldFill = typeof element.fillColor === 'string'
         && (element.kind === 'polyline' || element.kind === 'ellipse' || element.kind === 'bezierPath');
     if (!shouldStroke && !shouldFill) {
         return;

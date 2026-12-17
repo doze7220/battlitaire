@@ -5,48 +5,118 @@
  */
 const spriteData = {
   "format": "oz-vector-editor-sprite",
-  "formatVersion": 7,
+  "formatVersion": 8,
   "bounds": {
-    "minX": 59.813401707385005,
-    "minY": -258,
-    "maxX": 132.42932315836617,
-    "maxY": -154
+    "minX": -140.186598292615,
+    "minY": -158,
+    "maxX": -67.57067684163381,
+    "maxY": 16.252593985267197
   },
   "elements": [
     {
       "kind": "polyline",
       "points": [
         {
-          "x": 108,
+          "x": -87,
+          "y": 14
+        },
+        {
+          "x": -123,
+          "y": 10
+        },
+        {
+          "x": -120,
+          "y": -86
+        },
+        {
+          "x": -124,
+          "y": -116
+        },
+        {
+          "x": -114,
+          "y": -136
+        },
+        {
+          "x": -98,
+          "y": -136
+        },
+        {
+          "x": -96,
+          "y": -111
+        },
+        {
+          "x": -94,
+          "y": -86
+        }
+      ],
+      "closed": true,
+      "strokeColor": "#000000",
+      "strokeWidth": 4,
+      "fillColor": "#0d7615"
+    },
+    {
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -74,
+          "y": -132
+        },
+        {
+          "x": -100,
+          "y": -126
+        },
+        {
+          "x": -134,
+          "y": -128
+        },
+        {
+          "x": -126,
+          "y": -118
+        },
+        {
+          "x": -98,
+          "y": -118
+        },
+        {
+          "x": -78,
+          "y": -124
+        }
+      ],
+      "closed": true,
+      "strokeColor": "#000000",
+      "strokeWidth": 4,
+      "fillColor": "#0d7615"
+    },
+    {
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -70,
+          "y": -142
+        },
+        {
+          "x": -96,
           "y": -156
         },
         {
-          "x": 84,
+          "x": -128,
           "y": -156
         },
         {
-          "x": 80,
-          "y": -186
+          "x": -138,
+          "y": -144
         },
         {
-          "x": 76,
-          "y": -216
+          "x": -134,
+          "y": -128
         },
         {
-          "x": 86,
-          "y": -236
+          "x": -100,
+          "y": -126
         },
         {
-          "x": 102,
-          "y": -236
-        },
-        {
-          "x": 104,
-          "y": -211
-        },
-        {
-          "x": 106,
-          "y": -186
+          "x": -74,
+          "y": -130
         }
       ],
       "closed": true,
@@ -58,90 +128,20 @@ const spriteData = {
       "kind": "polyline",
       "points": [
         {
-          "x": 126,
-          "y": -232
+          "x": -98,
+          "y": -148
         },
         {
-          "x": 100,
-          "y": -226
+          "x": -104,
+          "y": -152
         },
         {
-          "x": 66,
-          "y": -228
+          "x": -110,
+          "y": -147
         },
         {
-          "x": 74,
-          "y": -218
-        },
-        {
-          "x": 102,
-          "y": -218
-        },
-        {
-          "x": 122,
-          "y": -224
-        }
-      ],
-      "closed": true,
-      "strokeColor": "#000000",
-      "strokeWidth": 4,
-      "fillColor": "#0d7615"
-    },
-    {
-      "kind": "polyline",
-      "points": [
-        {
-          "x": 130,
-          "y": -242
-        },
-        {
-          "x": 104,
-          "y": -256
-        },
-        {
-          "x": 72,
-          "y": -256
-        },
-        {
-          "x": 62,
-          "y": -244
-        },
-        {
-          "x": 66,
-          "y": -228
-        },
-        {
-          "x": 100,
-          "y": -226
-        },
-        {
-          "x": 126,
-          "y": -230
-        }
-      ],
-      "closed": true,
-      "strokeColor": "#000000",
-      "strokeWidth": 4,
-      "fillColor": "#0d7615"
-    },
-    {
-      "kind": "polyline",
-      "points": [
-        {
-          "x": 102,
-          "y": -248
-        },
-        {
-          "x": 96,
-          "y": -252
-        },
-        {
-          "x": 90,
-          "y": -247
-        },
-        {
-          "x": 96,
-          "y": -244
+          "x": -104,
+          "y": -144
         }
       ],
       "closed": true,
@@ -152,242 +152,1337 @@ const spriteData = {
   ],
   "source": {
     "format": "oz-vector-editor",
-    "version": 8,
+    "version": 9,
     "shapes": [
       {
-        "type": "path",
-        "id": "shape-1",
-        "points": [
+        "type": "group",
+        "id": "group-609",
+        "name": "フォルダ 5",
+        "visible": false,
+        "locked": false,
+        "children": [
           {
-            "x": 108,
-            "y": -156
+            "type": "path",
+            "id": "shape-504",
+            "points": [
+              {
+                "x": -49.5,
+                "y": -10.5
+              },
+              {
+                "x": 24.5,
+                "y": 25.5
+              },
+              {
+                "x": -14.5,
+                "y": 129.5
+              },
+              {
+                "x": -140.5,
+                "y": 146.5
+              },
+              {
+                "x": -317.5,
+                "y": 114.5
+              },
+              {
+                "x": -365.5,
+                "y": 143.5
+              },
+              {
+                "x": -428.5,
+                "y": 27.5
+              },
+              {
+                "x": -374.5,
+                "y": 75.5
+              },
+              {
+                "x": -317.5,
+                "y": 55.5
+              },
+              {
+                "x": -246.5,
+                "y": 74.5
+              },
+              {
+                "x": -197.5,
+                "y": 46.5
+              },
+              {
+                "x": -149.5,
+                "y": -15.5
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "bezier",
+                "control1": {
+                  "x": -317.5,
+                  "y": 114.5
+                },
+                "control2": {
+                  "x": -359.5,
+                  "y": 145.5
+                }
+              },
+              {
+                "kind": "bezier",
+                "control1": {
+                  "x": -371.5,
+                  "y": 141.5
+                },
+                "control2": {
+                  "x": -428.5,
+                  "y": 27.5
+                }
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#19690a",
+            "name": "パス 13",
+            "visible": true,
+            "locked": true
           },
           {
-            "x": 84,
-            "y": -156
+            "type": "path",
+            "id": "shape-505",
+            "points": [
+              {
+                "x": -207.5,
+                "y": 129.5
+              },
+              {
+                "x": -214.5,
+                "y": 156.5
+              },
+              {
+                "x": -170.5,
+                "y": 173.5
+              },
+              {
+                "x": -166.5,
+                "y": 162.5
+              },
+              {
+                "x": -152.5,
+                "y": 163.5
+              },
+              {
+                "x": -165.5,
+                "y": 152.5
+              },
+              {
+                "x": -175.5,
+                "y": 136.5
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "bezier",
+                "control1": {
+                  "x": -208.5,
+                  "y": 125.5
+                },
+                "control2": {
+                  "x": -214.5,
+                  "y": 156.5
+                }
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "bezier",
+                "control1": {
+                  "x": -175.5,
+                  "y": 136.5
+                },
+                "control2": {
+                  "x": -206.5,
+                  "y": 133.5
+                }
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#19690a",
+            "name": "パス 14",
+            "visible": true,
+            "locked": true
           },
           {
-            "x": 80,
-            "y": -186
+            "type": "path",
+            "id": "shape-506",
+            "points": [
+              {
+                "x": -55.5,
+                "y": 129.5
+              },
+              {
+                "x": -41.5,
+                "y": 163.5
+              },
+              {
+                "x": -35.5,
+                "y": 172.5
+              },
+              {
+                "x": -51.5,
+                "y": 175.5
+              },
+              {
+                "x": -68.5,
+                "y": 164.5
+              },
+              {
+                "x": -74.5,
+                "y": 125.5
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#19690a",
+            "name": "パス 15",
+            "visible": true,
+            "locked": true
           },
           {
-            "x": 76,
-            "y": -216
+            "type": "path",
+            "id": "shape-507",
+            "points": [
+              {
+                "x": -19.5,
+                "y": 117.5
+              },
+              {
+                "x": 8.5,
+                "y": 144.5
+              },
+              {
+                "x": -11.5,
+                "y": 156.5
+              },
+              {
+                "x": -27.5,
+                "y": 146.5
+              },
+              {
+                "x": -31.5,
+                "y": 117.5
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#19690a",
+            "name": "パス 16",
+            "visible": true,
+            "locked": true
           },
           {
-            "x": 86,
-            "y": -236
-          },
-          {
-            "x": 102,
-            "y": -236
-          },
-          {
-            "x": 104,
-            "y": -211
-          },
-          {
-            "x": 106,
-            "y": -186
+            "type": "path",
+            "id": "shape-508",
+            "points": [
+              {
+                "x": -132.5,
+                "y": 136.5
+              },
+              {
+                "x": -118.5,
+                "y": 154.5
+              },
+              {
+                "x": -138.5,
+                "y": 157.5
+              },
+              {
+                "x": -153.5,
+                "y": 141.5
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#19690a",
+            "name": "パス 17",
+            "visible": true,
+            "locked": true
           }
-        ],
-        "closed": true,
-        "segments": [
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          }
-        ],
-        "strokeColor": "#000000",
-        "strokeWidth": 4,
-        "fillColor": "#0d7615",
-        "name": "パス 1",
-        "visible": true,
-        "locked": false
+        ]
       },
       {
-        "type": "path",
-        "id": "shape-2",
-        "points": [
+        "type": "group",
+        "id": "group-528",
+        "name": "フォルダ 4",
+        "visible": false,
+        "locked": false,
+        "children": [
           {
-            "x": 126,
-            "y": -232
+            "type": "path",
+            "id": "shape-1",
+            "points": [
+              {
+                "x": 7,
+                "y": 39
+              },
+              {
+                "x": -29,
+                "y": 35
+              },
+              {
+                "x": -26,
+                "y": -61
+              },
+              {
+                "x": -30,
+                "y": -91
+              },
+              {
+                "x": -20,
+                "y": -111
+              },
+              {
+                "x": -4,
+                "y": -111
+              },
+              {
+                "x": -2,
+                "y": -86
+              },
+              {
+                "x": 0,
+                "y": -61
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#0d7615",
+            "name": "パス 1",
+            "visible": true,
+            "locked": false
           },
           {
-            "x": 100,
-            "y": -226
+            "type": "path",
+            "id": "shape-2",
+            "points": [
+              {
+                "x": 20,
+                "y": -107
+              },
+              {
+                "x": -6,
+                "y": -101
+              },
+              {
+                "x": -40,
+                "y": -103
+              },
+              {
+                "x": -32,
+                "y": -93
+              },
+              {
+                "x": -4,
+                "y": -93
+              },
+              {
+                "x": 16,
+                "y": -99
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#0d7615",
+            "name": "パス 2",
+            "visible": true,
+            "locked": false
           },
           {
-            "x": 66,
-            "y": -228
+            "type": "path",
+            "id": "shape-3",
+            "points": [
+              {
+                "x": 24,
+                "y": -117
+              },
+              {
+                "x": -2,
+                "y": -131
+              },
+              {
+                "x": -34,
+                "y": -131
+              },
+              {
+                "x": -44,
+                "y": -119
+              },
+              {
+                "x": -40,
+                "y": -103
+              },
+              {
+                "x": -6,
+                "y": -101
+              },
+              {
+                "x": 20,
+                "y": -105
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#0d7615",
+            "name": "パス 3",
+            "visible": true,
+            "locked": false
           },
           {
-            "x": 74,
-            "y": -218
-          },
-          {
-            "x": 102,
-            "y": -218
-          },
-          {
-            "x": 122,
-            "y": -224
+            "type": "path",
+            "id": "shape-4",
+            "points": [
+              {
+                "x": -4,
+                "y": -123
+              },
+              {
+                "x": -10,
+                "y": -127
+              },
+              {
+                "x": -16,
+                "y": -122
+              },
+              {
+                "x": -10,
+                "y": -119
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#ffffff",
+            "name": "パス 4",
+            "visible": true,
+            "locked": false
           }
-        ],
-        "closed": true,
-        "segments": [
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          }
-        ],
-        "strokeColor": "#000000",
-        "strokeWidth": 4,
-        "fillColor": "#0d7615",
-        "name": "パス 2",
-        "visible": true,
-        "locked": false
+        ]
       },
       {
-        "type": "path",
-        "id": "shape-3",
-        "points": [
+        "type": "group",
+        "id": "group-527",
+        "name": "フォルダ 3",
+        "visible": false,
+        "locked": false,
+        "children": [
           {
-            "x": 130,
-            "y": -242
+            "type": "path",
+            "id": "shape-513",
+            "points": [
+              {
+                "x": -38,
+                "y": 24
+              },
+              {
+                "x": -74,
+                "y": 20
+              },
+              {
+                "x": -71,
+                "y": -76
+              },
+              {
+                "x": -75,
+                "y": -106
+              },
+              {
+                "x": -65,
+                "y": -126
+              },
+              {
+                "x": -49,
+                "y": -126
+              },
+              {
+                "x": -47,
+                "y": -101
+              },
+              {
+                "x": -45,
+                "y": -76
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#0d7615",
+            "name": "パス 1",
+            "visible": true,
+            "locked": false
           },
           {
-            "x": 104,
-            "y": -256
+            "type": "path",
+            "id": "shape-514",
+            "points": [
+              {
+                "x": -25,
+                "y": -122
+              },
+              {
+                "x": -51,
+                "y": -116
+              },
+              {
+                "x": -85,
+                "y": -118
+              },
+              {
+                "x": -77,
+                "y": -108
+              },
+              {
+                "x": -49,
+                "y": -108
+              },
+              {
+                "x": -29,
+                "y": -114
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#0d7615",
+            "name": "パス 2",
+            "visible": true,
+            "locked": false
           },
           {
-            "x": 72,
-            "y": -256
+            "type": "path",
+            "id": "shape-515",
+            "points": [
+              {
+                "x": -21,
+                "y": -132
+              },
+              {
+                "x": -47,
+                "y": -146
+              },
+              {
+                "x": -79,
+                "y": -146
+              },
+              {
+                "x": -89,
+                "y": -134
+              },
+              {
+                "x": -85,
+                "y": -118
+              },
+              {
+                "x": -51,
+                "y": -116
+              },
+              {
+                "x": -25,
+                "y": -120
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#0d7615",
+            "name": "パス 3",
+            "visible": true,
+            "locked": false
           },
           {
-            "x": 62,
-            "y": -244
-          },
-          {
-            "x": 66,
-            "y": -228
-          },
-          {
-            "x": 100,
-            "y": -226
-          },
-          {
-            "x": 126,
-            "y": -230
+            "type": "path",
+            "id": "shape-516",
+            "points": [
+              {
+                "x": -49,
+                "y": -138
+              },
+              {
+                "x": -55,
+                "y": -142
+              },
+              {
+                "x": -61,
+                "y": -137
+              },
+              {
+                "x": -55,
+                "y": -134
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#ffffff",
+            "name": "パス 4",
+            "visible": true,
+            "locked": false
           }
-        ],
-        "closed": true,
-        "segments": [
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          }
-        ],
-        "strokeColor": "#000000",
-        "strokeWidth": 4,
-        "fillColor": "#0d7615",
-        "name": "パス 3",
-        "visible": true,
-        "locked": false
+        ]
       },
       {
-        "type": "path",
-        "id": "shape-4",
-        "points": [
-          {
-            "x": 102,
-            "y": -248
-          },
-          {
-            "x": 96,
-            "y": -252
-          },
-          {
-            "x": 90,
-            "y": -247
-          },
-          {
-            "x": 96,
-            "y": -244
-          }
-        ],
-        "closed": true,
-        "segments": [
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          },
-          {
-            "kind": "line"
-          }
-        ],
-        "strokeColor": "#000000",
-        "strokeWidth": 4,
-        "fillColor": "#ffffff",
-        "name": "パス 4",
+        "type": "group",
+        "id": "group-526",
+        "name": "フォルダ 2",
         "visible": true,
-        "locked": false
+        "locked": false,
+        "children": [
+          {
+            "type": "path",
+            "id": "shape-517",
+            "points": [
+              {
+                "x": -87,
+                "y": 14
+              },
+              {
+                "x": -123,
+                "y": 10
+              },
+              {
+                "x": -120,
+                "y": -86
+              },
+              {
+                "x": -124,
+                "y": -116
+              },
+              {
+                "x": -114,
+                "y": -136
+              },
+              {
+                "x": -98,
+                "y": -136
+              },
+              {
+                "x": -96,
+                "y": -111
+              },
+              {
+                "x": -94,
+                "y": -86
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#0d7615",
+            "name": "パス 1",
+            "visible": true,
+            "locked": false
+          },
+          {
+            "type": "path",
+            "id": "shape-518",
+            "points": [
+              {
+                "x": -74,
+                "y": -132
+              },
+              {
+                "x": -100,
+                "y": -126
+              },
+              {
+                "x": -134,
+                "y": -128
+              },
+              {
+                "x": -126,
+                "y": -118
+              },
+              {
+                "x": -98,
+                "y": -118
+              },
+              {
+                "x": -78,
+                "y": -124
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#0d7615",
+            "name": "パス 2",
+            "visible": true,
+            "locked": false
+          },
+          {
+            "type": "path",
+            "id": "shape-519",
+            "points": [
+              {
+                "x": -70,
+                "y": -142
+              },
+              {
+                "x": -96,
+                "y": -156
+              },
+              {
+                "x": -128,
+                "y": -156
+              },
+              {
+                "x": -138,
+                "y": -144
+              },
+              {
+                "x": -134,
+                "y": -128
+              },
+              {
+                "x": -100,
+                "y": -126
+              },
+              {
+                "x": -74,
+                "y": -130
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#0d7615",
+            "name": "パス 3",
+            "visible": true,
+            "locked": false
+          },
+          {
+            "type": "path",
+            "id": "shape-520",
+            "points": [
+              {
+                "x": -98,
+                "y": -148
+              },
+              {
+                "x": -104,
+                "y": -152
+              },
+              {
+                "x": -110,
+                "y": -147
+              },
+              {
+                "x": -104,
+                "y": -144
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#ffffff",
+            "name": "パス 4",
+            "visible": true,
+            "locked": false
+          }
+        ]
+      },
+      {
+        "type": "group",
+        "id": "group-525",
+        "name": "フォルダ 1",
+        "visible": false,
+        "locked": false,
+        "children": [
+          {
+            "type": "path",
+            "id": "shape-521",
+            "points": [
+              {
+                "x": -20,
+                "y": 70
+              },
+              {
+                "x": -56,
+                "y": 66
+              },
+              {
+                "x": -53,
+                "y": -30
+              },
+              {
+                "x": -57,
+                "y": -60
+              },
+              {
+                "x": -47,
+                "y": -80
+              },
+              {
+                "x": -31,
+                "y": -80
+              },
+              {
+                "x": -29,
+                "y": -55
+              },
+              {
+                "x": -27,
+                "y": -30
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#0d7615",
+            "name": "パス 1",
+            "visible": true,
+            "locked": false
+          },
+          {
+            "type": "path",
+            "id": "shape-522",
+            "points": [
+              {
+                "x": -7,
+                "y": -76
+              },
+              {
+                "x": -33,
+                "y": -70
+              },
+              {
+                "x": -67,
+                "y": -72
+              },
+              {
+                "x": -59,
+                "y": -62
+              },
+              {
+                "x": -31,
+                "y": -62
+              },
+              {
+                "x": -11,
+                "y": -68
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#0d7615",
+            "name": "パス 2",
+            "visible": true,
+            "locked": false
+          },
+          {
+            "type": "path",
+            "id": "shape-523",
+            "points": [
+              {
+                "x": -3,
+                "y": -86
+              },
+              {
+                "x": -29,
+                "y": -100
+              },
+              {
+                "x": -61,
+                "y": -100
+              },
+              {
+                "x": -71,
+                "y": -88
+              },
+              {
+                "x": -67,
+                "y": -72
+              },
+              {
+                "x": -33,
+                "y": -70
+              },
+              {
+                "x": -7,
+                "y": -74
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#0d7615",
+            "name": "パス 3",
+            "visible": true,
+            "locked": false
+          },
+          {
+            "type": "path",
+            "id": "shape-524",
+            "points": [
+              {
+                "x": -31,
+                "y": -92
+              },
+              {
+                "x": -37,
+                "y": -96
+              },
+              {
+                "x": -43,
+                "y": -91
+              },
+              {
+                "x": -37,
+                "y": -88
+              }
+            ],
+            "closed": true,
+            "segments": [
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              },
+              {
+                "kind": "line"
+              }
+            ],
+            "strokeColor": "#000000",
+            "strokeWidth": 4,
+            "fillColor": "#ffffff",
+            "name": "パス 4",
+            "visible": true,
+            "locked": false
+          }
+        ]
       }
     ]
   }
@@ -760,7 +1855,7 @@ function drawClip(ctx, element) {
  * kind が clip の要素は drawClip で描く（切り抜きの描き方はそちらに書く）。
  * kind が group の要素は中の elements を drawElements で描く（elements が配列でなければ何も描かない。不透明度は呼び出し側の drawWithOpacity がかける）。
  * kind が compoundPath の要素は drawCompoundPath で描く（塗りの規則はそちらに書く）。
- * ほかの要素で塗るのは、fillColor が文字列で、かつ kind が polyline・ellipse・bezierPath のいずれかで closed が true の要素だけ（fillOutline の evenOdd は false。fill() は引数なし）。
+ * ほかの要素で塗るのは、fillColor が文字列で、かつ kind が polyline・ellipse・bezierPath のいずれかの要素（closed を問わない。開いた輪郭は始点と終点を結んだ形として塗り、線は開いたまま描く。fillOutline の evenOdd は false。fill() は引数なし）。
  * 線を描くのは strokeColor が文字列の要素だけ。どちらも描かない要素はパスも組み立てない。
  * 線は strokeOutline で線の位置（element.strokePosition）に従って描き分ける（内側の clip は塗りと同じ引数なしの nonzero）。
  * 形の項目が足りない要素・未知の kind の要素は塗りも線も描かない。
@@ -781,7 +1876,7 @@ function drawElement(ctx, element) {
         return;
     }
     const shouldStroke = typeof element.strokeColor === 'string';
-    const shouldFill = typeof element.fillColor === 'string' && element.closed === true
+    const shouldFill = typeof element.fillColor === 'string'
         && (element.kind === 'polyline' || element.kind === 'ellipse' || element.kind === 'bezierPath');
     if (!shouldStroke && !shouldFill) {
         return;

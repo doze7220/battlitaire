@@ -5,12 +5,12 @@
  */
 const spriteData = {
   "format": "oz-vector-editor-sprite",
-  "formatVersion": 7,
+  "formatVersion": 8,
   "bounds": {
-    "minX": -37.00000000000001,
-    "minY": -43,
-    "maxX": 37.00000000000002,
-    "maxY": 6.9999999999999964
+    "minX": -36.00000000000001,
+    "minY": -42,
+    "maxX": 36.00000000000002,
+    "maxY": 5.9999999999999964
   },
   "elements": [
     {
@@ -141,7 +141,7 @@ const spriteData = {
         }
       ],
       "strokeColor": "#050505",
-      "strokeWidth": 6,
+      "strokeWidth": 4,
       "fillColor": "#6ec6ee"
     },
     {
@@ -155,13 +155,13 @@ const spriteData = {
       "endAngle": 6.283185307179586,
       "closed": true,
       "strokeColor": "#000000",
-      "strokeWidth": 6,
+      "strokeWidth": 4,
       "fillColor": "#dff4ff"
     }
   ],
   "source": {
     "format": "oz-vector-editor",
-    "version": 8,
+    "version": 9,
     "shapes": [
       {
         "type": "path",
@@ -292,7 +292,7 @@ const spriteData = {
           }
         ],
         "strokeColor": "#050505",
-        "strokeWidth": 6,
+        "strokeWidth": 4,
         "fillColor": "#6ec6ee",
         "name": "弧 1",
         "visible": true,
@@ -324,7 +324,7 @@ const spriteData = {
           }
         ],
         "strokeColor": "#000000",
-        "strokeWidth": 6,
+        "strokeWidth": 4,
         "fillColor": "#dff4ff",
         "name": "円 1",
         "visible": true,
@@ -701,7 +701,7 @@ function drawClip(ctx, element) {
  * kind が clip の要素は drawClip で描く（切り抜きの描き方はそちらに書く）。
  * kind が group の要素は中の elements を drawElements で描く（elements が配列でなければ何も描かない。不透明度は呼び出し側の drawWithOpacity がかける）。
  * kind が compoundPath の要素は drawCompoundPath で描く（塗りの規則はそちらに書く）。
- * ほかの要素で塗るのは、fillColor が文字列で、かつ kind が polyline・ellipse・bezierPath のいずれかで closed が true の要素だけ（fillOutline の evenOdd は false。fill() は引数なし）。
+ * ほかの要素で塗るのは、fillColor が文字列で、かつ kind が polyline・ellipse・bezierPath のいずれかの要素（closed を問わない。開いた輪郭は始点と終点を結んだ形として塗り、線は開いたまま描く。fillOutline の evenOdd は false。fill() は引数なし）。
  * 線を描くのは strokeColor が文字列の要素だけ。どちらも描かない要素はパスも組み立てない。
  * 線は strokeOutline で線の位置（element.strokePosition）に従って描き分ける（内側の clip は塗りと同じ引数なしの nonzero）。
  * 形の項目が足りない要素・未知の kind の要素は塗りも線も描かない。
@@ -722,7 +722,7 @@ function drawElement(ctx, element) {
         return;
     }
     const shouldStroke = typeof element.strokeColor === 'string';
-    const shouldFill = typeof element.fillColor === 'string' && element.closed === true
+    const shouldFill = typeof element.fillColor === 'string'
         && (element.kind === 'polyline' || element.kind === 'ellipse' || element.kind === 'bezierPath');
     if (!shouldStroke && !shouldFill) {
         return;

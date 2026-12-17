@@ -5,118 +5,48 @@
  */
 const spriteData = {
   "format": "oz-vector-editor-sprite",
-  "formatVersion": 7,
+  "formatVersion": 8,
   "bounds": {
-    "minX": -55.186598292614995,
-    "minY": -354,
-    "maxX": 17.429323158366188,
-    "maxY": -250
+    "minX": -73.186598292615,
+    "minY": -102,
+    "maxX": -0.5706768416338122,
+    "maxY": 72.2525939852672
   },
   "elements": [
     {
       "kind": "polyline",
       "points": [
         {
-          "x": -7,
-          "y": -252
+          "x": -20,
+          "y": 70
         },
         {
-          "x": -31,
-          "y": -252
-        },
-        {
-          "x": -35,
-          "y": -282
-        },
-        {
-          "x": -39,
-          "y": -312
-        },
-        {
-          "x": -29,
-          "y": -332
-        },
-        {
-          "x": -13,
-          "y": -332
-        },
-        {
-          "x": -11,
-          "y": -307
-        },
-        {
-          "x": -9,
-          "y": -282
-        }
-      ],
-      "closed": true,
-      "strokeColor": "#000000",
-      "strokeWidth": 4,
-      "fillColor": "#0d7615"
-    },
-    {
-      "kind": "polyline",
-      "points": [
-        {
-          "x": 11,
-          "y": -328
-        },
-        {
-          "x": -15,
-          "y": -322
-        },
-        {
-          "x": -49,
-          "y": -324
-        },
-        {
-          "x": -41,
-          "y": -314
-        },
-        {
-          "x": -13,
-          "y": -314
-        },
-        {
-          "x": 7,
-          "y": -320
-        }
-      ],
-      "closed": true,
-      "strokeColor": "#000000",
-      "strokeWidth": 4,
-      "fillColor": "#0d7615"
-    },
-    {
-      "kind": "polyline",
-      "points": [
-        {
-          "x": 15,
-          "y": -338
-        },
-        {
-          "x": -11,
-          "y": -352
-        },
-        {
-          "x": -43,
-          "y": -352
+          "x": -56,
+          "y": 66
         },
         {
           "x": -53,
-          "y": -340
+          "y": -30
         },
         {
-          "x": -49,
-          "y": -324
+          "x": -57,
+          "y": -60
         },
         {
-          "x": -15,
-          "y": -322
+          "x": -47,
+          "y": -80
         },
         {
-          "x": 11,
-          "y": -326
+          "x": -31,
+          "y": -80
+        },
+        {
+          "x": -29,
+          "y": -55
+        },
+        {
+          "x": -27,
+          "y": -30
         }
       ],
       "closed": true,
@@ -128,20 +58,90 @@ const spriteData = {
       "kind": "polyline",
       "points": [
         {
-          "x": -13,
-          "y": -344
+          "x": -7,
+          "y": -76
         },
         {
-          "x": -19,
-          "y": -348
+          "x": -33,
+          "y": -70
         },
         {
-          "x": -25,
-          "y": -343
+          "x": -67,
+          "y": -72
         },
         {
-          "x": -19,
-          "y": -340
+          "x": -59,
+          "y": -62
+        },
+        {
+          "x": -31,
+          "y": -62
+        },
+        {
+          "x": -11,
+          "y": -68
+        }
+      ],
+      "closed": true,
+      "strokeColor": "#000000",
+      "strokeWidth": 4,
+      "fillColor": "#0d7615"
+    },
+    {
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -3,
+          "y": -86
+        },
+        {
+          "x": -29,
+          "y": -100
+        },
+        {
+          "x": -61,
+          "y": -100
+        },
+        {
+          "x": -71,
+          "y": -88
+        },
+        {
+          "x": -67,
+          "y": -72
+        },
+        {
+          "x": -33,
+          "y": -70
+        },
+        {
+          "x": -7,
+          "y": -74
+        }
+      ],
+      "closed": true,
+      "strokeColor": "#000000",
+      "strokeWidth": 4,
+      "fillColor": "#0d7615"
+    },
+    {
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -31,
+          "y": -92
+        },
+        {
+          "x": -37,
+          "y": -96
+        },
+        {
+          "x": -43,
+          "y": -91
+        },
+        {
+          "x": -37,
+          "y": -88
         }
       ],
       "closed": true,
@@ -152,43 +152,43 @@ const spriteData = {
   ],
   "source": {
     "format": "oz-vector-editor",
-    "version": 8,
+    "version": 9,
     "shapes": [
       {
         "type": "path",
-        "id": "shape-1",
+        "id": "shape-605",
         "points": [
           {
-            "x": -7,
-            "y": -252
+            "x": -20,
+            "y": 70
+          },
+          {
+            "x": -56,
+            "y": 66
+          },
+          {
+            "x": -53,
+            "y": -30
+          },
+          {
+            "x": -57,
+            "y": -60
+          },
+          {
+            "x": -47,
+            "y": -80
           },
           {
             "x": -31,
-            "y": -252
-          },
-          {
-            "x": -35,
-            "y": -282
-          },
-          {
-            "x": -39,
-            "y": -312
+            "y": -80
           },
           {
             "x": -29,
-            "y": -332
+            "y": -55
           },
           {
-            "x": -13,
-            "y": -332
-          },
-          {
-            "x": -11,
-            "y": -307
-          },
-          {
-            "x": -9,
-            "y": -282
+            "x": -27,
+            "y": -30
           }
         ],
         "closed": true,
@@ -227,31 +227,31 @@ const spriteData = {
       },
       {
         "type": "path",
-        "id": "shape-2",
+        "id": "shape-606",
         "points": [
           {
-            "x": 11,
-            "y": -328
+            "x": -7,
+            "y": -76
           },
           {
-            "x": -15,
-            "y": -322
+            "x": -33,
+            "y": -70
           },
           {
-            "x": -49,
-            "y": -324
+            "x": -67,
+            "y": -72
           },
           {
-            "x": -41,
-            "y": -314
+            "x": -59,
+            "y": -62
           },
           {
-            "x": -13,
-            "y": -314
+            "x": -31,
+            "y": -62
           },
           {
-            "x": 7,
-            "y": -320
+            "x": -11,
+            "y": -68
           }
         ],
         "closed": true,
@@ -284,35 +284,35 @@ const spriteData = {
       },
       {
         "type": "path",
-        "id": "shape-3",
+        "id": "shape-607",
         "points": [
           {
-            "x": 15,
-            "y": -338
+            "x": -3,
+            "y": -86
           },
           {
-            "x": -11,
-            "y": -352
+            "x": -29,
+            "y": -100
           },
           {
-            "x": -43,
-            "y": -352
+            "x": -61,
+            "y": -100
           },
           {
-            "x": -53,
-            "y": -340
+            "x": -71,
+            "y": -88
           },
           {
-            "x": -49,
-            "y": -324
+            "x": -67,
+            "y": -72
           },
           {
-            "x": -15,
-            "y": -322
+            "x": -33,
+            "y": -70
           },
           {
-            "x": 11,
-            "y": -326
+            "x": -7,
+            "y": -74
           }
         ],
         "closed": true,
@@ -348,23 +348,23 @@ const spriteData = {
       },
       {
         "type": "path",
-        "id": "shape-4",
+        "id": "shape-608",
         "points": [
           {
-            "x": -13,
-            "y": -344
+            "x": -31,
+            "y": -92
           },
           {
-            "x": -19,
-            "y": -348
+            "x": -37,
+            "y": -96
           },
           {
-            "x": -25,
-            "y": -343
+            "x": -43,
+            "y": -91
           },
           {
-            "x": -19,
-            "y": -340
+            "x": -37,
+            "y": -88
           }
         ],
         "closed": true,
@@ -760,7 +760,7 @@ function drawClip(ctx, element) {
  * kind が clip の要素は drawClip で描く（切り抜きの描き方はそちらに書く）。
  * kind が group の要素は中の elements を drawElements で描く（elements が配列でなければ何も描かない。不透明度は呼び出し側の drawWithOpacity がかける）。
  * kind が compoundPath の要素は drawCompoundPath で描く（塗りの規則はそちらに書く）。
- * ほかの要素で塗るのは、fillColor が文字列で、かつ kind が polyline・ellipse・bezierPath のいずれかで closed が true の要素だけ（fillOutline の evenOdd は false。fill() は引数なし）。
+ * ほかの要素で塗るのは、fillColor が文字列で、かつ kind が polyline・ellipse・bezierPath のいずれかの要素（closed を問わない。開いた輪郭は始点と終点を結んだ形として塗り、線は開いたまま描く。fillOutline の evenOdd は false。fill() は引数なし）。
  * 線を描くのは strokeColor が文字列の要素だけ。どちらも描かない要素はパスも組み立てない。
  * 線は strokeOutline で線の位置（element.strokePosition）に従って描き分ける（内側の clip は塗りと同じ引数なしの nonzero）。
  * 形の項目が足りない要素・未知の kind の要素は塗りも線も描かない。
@@ -781,7 +781,7 @@ function drawElement(ctx, element) {
         return;
     }
     const shouldStroke = typeof element.strokeColor === 'string';
-    const shouldFill = typeof element.fillColor === 'string' && element.closed === true
+    const shouldFill = typeof element.fillColor === 'string'
         && (element.kind === 'polyline' || element.kind === 'ellipse' || element.kind === 'bezierPath');
     if (!shouldStroke && !shouldFill) {
         return;
