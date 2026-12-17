@@ -91,7 +91,17 @@
 ## 261217 の資料の片付けで移したもの（元の文のまま）
 `COWORK_STATUS.md` が約 49,000 字になったので、15,000 字を目安に縮めた。要点だけを残した項目と、書かないことにした項目の元の文をここに移した。1章（現況の説明）とエンジンの載せ替えの経緯は移していない（コミット `8068a33` の `_doc/COWORK_STATUS.md` にある）。ここの「注意」は書いた時点のもので、後の変更で古くなっていることがある。
 
-### コメントの片付けの一覧（261217）
+### コメントの片付けの残り（261217 の Interrupt の後）
+動きに影響しない。どれも REQ で直す対象にしていなかったので、Interrupt では直していない（RES `_log/res/261217_1047_RES_Interrupt_開発資料を縮め古いコメントを直す.md` 5章）。
+* `js/rules/Game.js` の `releaseColumn` の説明の「区切りの扱いは `computeRelease`」: 組み立ては `release.js` の `runsOf`。
+* `js/view/enemyPortrait.js` の `BroodPortrait`・`BROOD_PORTRAIT` の説明と、`js/rules/config.js` の先頭の `enemyPortrait.js` の文: 絵と群れを両方持つ敵を「親子の敵」と呼ぶが、軍勢を持つ敵（皇帝）も同じ並びで描く。
+* `js/rules/enemyStock.js` の `stockAfterBattle` の「城が落ちた攻防は `enemyBlock` がない」: 先制の攻防と、兵器の一撃で城が落ちた攻防では合わない。
+* `js/anim/siegeShow.js` の `SiegeBody.rect` の「絵の矩形」: 実際に入るのは体の枠（`js/view/siegePlaces.js` の `rect`）。
+* `js/rules/upgradeBoosts.js` の `cardBonusOf` の `export`: 今はファイルの中だけで使う。
+
+### コメントの片付けの一覧（261217。済み）
+**261217 の Interrupt（REQ `_log/req/261217_1047_Interrupt_開発資料を縮め古いコメントを直す.md`）で片付けた。** 次の4つは行わないと決めた（理由は REQ の要件4）: ACT のボスの識別子を引く1行の重なり、マスターの値の読み方の重なり（`buildEnemies.js`・`valueRows.js`）、オーガの大きさ 24 の焼き付け、`enemyRage.js` の例の数字。`BattleResult.minions` は、コードを変えずに説明のほうを合わせた。`tools/listStages.mjs` の「出うる敵」と `bagOrder.js` の通らない分岐は、説明だけを足した。以下は片付ける前の元の文。
+
 動きに影響しない、古い・誤解しやすいコメントと、使われなくなった名前・重なった処理。Interrupt で直すときの材料。行番号は書いた時点のもの。
 * （コードの片付け・コメントだけ。動きに影響なし）09-01 で敵の仕組みの呼び合わせを `enemyTurn.js`・`enemyBattle.js` に移したが、変更対象外だった `js/rules/combatants.js` の `EnemyAction`・`EnemyIntent` の JSDoc（「`Game.intentOf` が `withMarkColumn` で…」「`Game.intentOf` の `stockedIntent`」）と `js/rules/battle.js` 65 行目付近の JSDoc（「防御を持ち越す敵の余りは、出来事から `Game` が `enemyStock.js` で求める」）が古い置き場所の書き方のまま。誤りではないが、次にこれらのファイルを触るときに `enemyTurn.js` の `enemyIntentOf`・`enemyBattle.js` の `AFTER_BATTLE` を指す形に直す（09-01 RES 5章）。同じ扱いで、`js/view/debugLayout.js` の `enemyMinionButtons` の説明（83 行目付近）の「子スライム +5・子スライムを 0 にする」はボタンの文字「子・亡者 +5」「子・亡者を 0 にする」と食い違い、`js/rules/battle.js` の `heal` の説明（17 行目付近）の「回復ゲージ」は画面の呼び名「修理」とずれる（開発資料 3章の対応 `heal`＝修理。Interrupt「開発資料の冗長な記述の片付け」RES 5章）。また、`js/rules/gameStats.js` の `tallyBattle` の引数の説明（54 行目付近）は「攻撃のゲージ」のままだが、今は `Game.resolveBattle` が `calc.strikingAttack`（空振り・受け止めで倒れた剣を除いた量）を渡す。`js/anim/enemyBody.js` の `EnemyFigureLook.dy` の説明（「駆け寄りの跳ねの持ち上がり」）は、飛び方の上下の高さ（`rise`）も含む今の動きに合っていない（10-01 RES 5章）。`js/anim/battleCues.js` の、きっかけの種類を説明するコメントに `petrify`（石化の視線）と `regrow`（ヒュドラの全回復）が入っていない（音や動きへの影響はない）。ルールの値の時期を返す `ruleTiming` の説明（`js/rules/debugRules.js` の 181 行あたり）が、もとから実際の動きとずれている（10-03 完了報告。10-03 の変更とは関係しない）。同じ DEBUG のルールの値の時期の表示で、グリフォン・バジリスク・ヒュドラの最初の行動のターン（`firstTakeoff`・`firstGlint`・`firstBrace`）は「出てきたときから」と出るが、DEBUG で並びの途中に「ふつう」を指定すると戦闘の途中でも効く（`ruleTiming` のずれと同じ原因かもしれない。10-01 RES 5章）。`js/rules/enemyRaise.js` のコメント「亡者・石像が使う」は、魅了（小）も使うようになって古い。陣地の兵のふつうの兵と精鋭の分け方が、`js/rules/enemyStone.js` の非公開関数 `campTroops` と `js/rules/enemyBeguile.js` の2か所に同じ式で書いてある（直すなら1か所にまとめる。10-04b 完了報告・RES 5章）。 `js/view/battleText.js` の 135 行目あたりの首ごとの数字の説明「首の先に出す」も、今の位置（首の絵の上端の上）と合わない（261217 の Interrupt で対象外だった）。
 * （コメントとコードの食い違い。今は画面に出ない）`js/rules/battle.js` の `BattleResult.minions` の説明は「城が落ちた攻防は 0」だが、兵器の一撃（`siegeFire`）で城が落ちた攻防では `computeBattle` が生まれた子・亡者の数（`born + raisedTotal`）をそのまま返す（敵の攻撃で落ちた攻防は 0）。兵器と子（`split`・`raise`）を両方持つ敵がいないことと、負けで終わることから、今は見た目にも結果にも出ない。そうした敵を足すときか、`battle.js` を触るときに、コードか説明のどちらに合わせるかを決める（Interrupt「開発資料の冗長な記述の片付け」の後の `COWORK_STATUS.md` の見直しで見つけた）。
