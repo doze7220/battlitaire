@@ -11,10 +11,22 @@
  */
 
 /**
- * 選んでいる英雄の枠の番号（今の枠はこの1つだけ。後の作業で2人目の枠の番号を足す）。
+ * 1つ目の枠（いつも英雄がいる枠）の番号。
  * @type {number}
  */
 export const LEAD_HERO_SLOT = 0;
+
+/**
+ * 2つ目の枠（空になれる枠）の番号。
+ * @type {number}
+ */
+export const SECOND_HERO_SLOT = 1;
+
+/**
+ * 英雄の枠の数の上限（英雄を3人以上にしない）。使える枠の数は取った強化で決まる（`upgradeBoosts.js` の `heroSlotCountOf`）。
+ * @type {number}
+ */
+export const HERO_SLOT_COUNT = 2;
 
 /**
  * カードを1枚作る。

@@ -1,6 +1,6 @@
 /** 山札のデータ構造と、ジョーカーを入れた山札の生成・ジョーカーの札の id と枠・一番上の取り出し・捨て札からの空の山札の補充を担う。 */
 
-import { createCard, createJokerCard, LEAD_HERO_SLOT } from './card.js';
+import { createCard, createJokerCard, HERO_SLOT_COUNT } from './card.js';
 import { insertJokerAtStart } from './jokerDeck.js';
 import { shuffle } from './shuffle.js';
 
@@ -31,24 +31,41 @@ function normalCardCount(config) {
 /**
  * `index` 番目（0 から）のジョーカーの札を作る。
  * ジョーカーの札の id と枠を決めるのはここだけ（始めの札も後から足す札も、中断データの札の組の確かめも、これで作る）。
- * id はふつうの札の続き（ふつうの札の枚数 + `index`）、枠は `LEAD_HERO_SLOT`。
+ * id は「ふつうの札の枚数 + `index` × `HERO_SLOT_COUNT` + `slot`」、枠は `slot`（枠ごとに id がかち合わない）。
+ * 1つ目の枠の1枚目の id はふつうの札の枚数（今と同じ）。1つ目の枠の2枚目（ジョーカーを1枚追加）は +2、2つ目の枠の1枚目は +1。
  * @param {{suits: readonly string[], minRank: number, maxRank: number}} config ルールの設定。
- * @param {number} index ジョーカーの通し番号（0 から）。
+ * @param {number} slot 英雄の枠の番号。
+ * @param {number} index その枠のジョーカーの通し番号（0 から）。
  * @returns {import('./card.js').Card} 作ったジョーカーの札。
  */
-export function jokerCardOf(config, index) {
-  return createJokerCard(normalCardCount(config) + index, LEAD_HERO_SLOT);
+export function jokerCardOf(config, slot, index) {
+  return createJokerCard(normalCardCount(config) + index * HERO_SLOT_COUNT + slot, slot);
+}
+
+/**
+ * 枠 `slot` のジョーカーの札の並び（`index` = 0 … `count − 1`。札は `jokerCardOf`）。
+ * @param {{suits: readonly string[], minRank: number, maxRank: number}} config ルールの設定。
+ * @param {number} slot 英雄の枠の番号。
+ * @param {number} count その枠のジョーカーの枚数。
+ * @returns {import('./card.js').Card[]} ジョーカーの札の並び。
+ */
+export function jokerCardsOf(config, slot, count) {
+  /** @type {import('./card.js').Card[]} */
+  const cards = [];
+  for (let index = 0; index < count; index++) cards.push(jokerCardOf(config, slot, index));
+  return cards;
 }
 
 /**
  * 設定に従って山札を作る。`config.suits` の順に、各スートの最小〜最大の数字のカードを
- * 通し番号の ID で作り、混ぜる。その後、ジョーカーを `jokerCount` 枚入れる（札は `jokerCardOf`。乱数はふつうの札を混ぜた後に1枚ごとに2回）。
+ * 通し番号の ID で作り、混ぜる。その後、ジョーカーを枠の順・番号の順に入れる（札は `jokerCardOf`。乱数はふつうの札を混ぜた後に1枚ごとに2回）。
+ * 新しいゲーム（`[1, 0]`）は今と同じ並び。
  * @param {{suits: readonly string[], minRank: number, maxRank: number}} config ルールの設定。
  * @param {() => number} random `[0, 1)` の値を返す乱数の関数。
- * @param {number} jokerCount ジョーカーの枚数（呼ぶ側が `upgradeBoosts.js` の `jokerCountOf` で求めて渡す）。
- * @returns {Deck[]} 混ぜ済みの山札（`config.suits` と同じ並び。ジョーカーが `jokerCount` 枚入る）。
+ * @param {readonly number[]} jokerCounts 枠ごとのジョーカーの枚数（呼ぶ側が `upgradeBoosts.js` の `jokerCountsOf` で求めて渡す）。
+ * @returns {Deck[]} 混ぜ済みの山札（`config.suits` と同じ並び。ジョーカーが枠ごとに `jokerCounts` の枚数入る）。
  */
-export function createDecks(config, random, jokerCount) {
+export function createDecks(config, random, jokerCounts) {
   let nextId = 0;
   const decks = config.suits.map((suit) => {
     const cards = [];
@@ -57,7 +74,9 @@ export function createDecks(config, random, jokerCount) {
     }
     return { suit, cards: shuffle(cards, random) };
   });
-  for (let i = 0; i < jokerCount; i++) insertJokerAtStart(decks, jokerCardOf(config, i), random);
+  jokerCounts.forEach((count, slot) => {
+    for (const joker of jokerCardsOf(config, slot, count)) insertJokerAtStart(decks, joker, random);
+  });
   return decks;
 }
 
