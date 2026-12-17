@@ -30,7 +30,7 @@ import { blackKnightLook } from './enemies/blackKnight.js';
 import { demonLordLook } from './enemies/demonLord.js';
 
 /**
- * 絵で描く敵の絵の設定（絵・体の枠・シールド・当たる位置・口・シールドの印・縮み・首 `heads`）。
+ * 絵で描く敵の絵の設定（絵・体の枠・シールド・絵の前の縁の位置・口・シールドの印・縮み・首 `heads`）。
  * 体の枠は、足元を下端の中央に置いた幅 `width`・高さ `height` の矩形（画面の px。絵の大きさには使わない。絵の大きさは決まりの倍率で決まる）。
  * 点（`shield`・`hit`・`mouth`・`shieldCount`・`heads.spots`）は、右向きに描いた絵の座標で、体の枠に対する割合（x は左端から、y は上端から）で持つ。
  * 敵の側で描くと `enemyFigures.js` が左右を入れ替える。下端の高さは基準の線（`layout.js` の `lineY`）からの距離 `bottomDy` で持つ（絵の範囲からは計算しない）。
@@ -41,7 +41,7 @@ import { demonLordLook } from './enemies/demonLord.js';
  * @property {number} height 体の枠の高さ（画面の px。絵の大きさには使わない）
  * @property {number} bottomDy 体の枠の下端の、基準の線（`layout.js` の `lineY`）からの下向きの距離（画面の px。`width`・`height` と同じ原寸）。絵の範囲から計算しない値で、絵の大きさ・形を大きく変えたら手で直す
  * @property {{ cx: number, cy: number, w: number, h: number }|null} shield シールドマークを並べる矩形（右向きの絵の座標で、体の枠に対する割合。cx・cy は中心、w・h は幅・高さ。シールドを張らない敵は null）
- * @property {number} hit 攻撃の兵が当たって止まる x の、右向きの絵の座標での体の枠の幅に対する割合（左端から。試遊で決め直す）
+ * @property {number} hit 絵の前の縁の x の、右向きの絵の座標での体の枠の幅に対する割合（左端から。体ごと突進する敵が、途中の兵・守りのドームの手前で止まる所。剣・城へは絵の置き場所まで走り込むので、これは使わない。試遊で決め直す）
  * @property {{ x: number, y: number }|null} mouth 炎が出る位置の、右向きの絵の座標での体の枠に対する割合（口のない敵は null。試遊で決め直す）
  * @property {number|null} shieldMax シールドの印の上限（null は上限なし。防御がこれを越えても印はこの数で止まる）
  * @property {{ x: number, y: number }|null} shieldCount シールドの残りの数の数字の位置の、右向きの絵の座標での体の枠に対する割合（x は数字の左端、y は中心。敵の側では右揃えで、揃えの端は左右が入れ替わる。null は数字を出さない。試遊で決め直す）
@@ -143,7 +143,7 @@ import { demonLordLook } from './enemies/demonLord.js';
  * @property {readonly string[]} heavy 大きな一撃とみなす攻撃の中の種類の並び（中の種類のない行動は `default`）
  * @property {readonly string[]} charge ための動きを見せる振りかぶりの中の種類の並び（中の種類のない行動は `default`）
  * @property {boolean} dents 体に当たるとへこむか（スライムだけ真）
- * @property {boolean} swordsReturn 真なら絵の本体に当たった剣は落ちず、当たる位置の手前で止まり、すべての段の後に使われなかった兵と一緒に城へ帰る（`troopRoster.js` の `chargePoints` の `keep` に渡る。群れの体の当たりには効かない）
+ * @property {boolean} swordsReturn 真なら絵の本体に当たった剣は落ちず、絵の置き場所で止まり、すべての段の後に使われなかった兵と一緒に城へ帰る（`troopRoster.js` の `chargePoints` の `keep` に渡る。群れの体の当たりには効かない）
  * @property {boolean} hordeCharge 群れの体が、ための段の間にための姿勢（反って膨らむ）を見せるか（並んでいる群れの体の全員が見せる。`troopSwarm.js` の `applyChargePose` を参照。狼の群れだけ真）
  * @property {PaceLook} pace 動きの速さと止めの長さ
  * @property {DashLook|null} dash 駆け寄りの値（駆け寄る見せ方（`ATTACK_SHOWS` で `dashes` が真の見せ方。今は `dash`・`swoop`）を使う敵だけ。ほかは null）

@@ -15,12 +15,9 @@ import { isWoundedBody, splitPoints } from '../view/bodyPoints.js';
  * 敵の体の記録。
  * @typedef {Object} EnemyBody
  * @property {'horde'|'figure'|'brood'|'legion'} style 体の見せ方（`brood`＝群れと絵の両方、`legion`＝軍勢の群れと絵の両方）
- * @property {number|null} hitX 絵に当たる位置の x（攻防の前の HP の倍率をかけた位置。群れは null）
- * @property {number|null} shieldHitX シールドに当たる位置の x（攻防の前の HP の倍率をかけた位置。群れはシールドがないので null）
- * @property {import('../view/enemyFigures.js').EnemyFigure|null} figure 絵の配置（体に当たる位置を HP の倍率で求めるのに読む。群れは null）
- * @property {number} maxHp 敵の最大 HP（倍率を求めるのに使う。群れは 0）
+ * @property {number|null} hitX 絵・シールドに当たる剣が止まる位置の x（絵の置き場所の x `figure.origin.x`。縮む軸の x と同じなので縮んでも変わらない。体ごと突進する敵が絵の原点を合わせる x にも使う。群れは null）
  * @property {import('./figureDash.js').FigureDash|null} dash 絵の駆け寄りの記録（絵だけ。群れは null）
- * @property {number|null} contactX 絵の左の縁の x（攻防の前の HP の倍率をかけた位置。駆け寄りの行き先から横のずれを求める。群れは null）
+ * @property {number|null} contactX 絵の前の縁の x（`figure.frontX` に攻防の前の HP の倍率をかけた位置。駆け寄りの行き先から横のずれを求める。群れは null）
  * @property {number[]|null} dents 体に当たった兵の着いた時刻（ms。昇順。当たるとへこむ敵だけ。へこまない敵・群れは null）
  * @property {import('./troopMotion.js').TroopUnit|null} fall 倒れる動きだけに使う1体（群れは null。名簿には入れない）
  * @property {number} fallOutY 絵が消える足元の y（群れは 0）
@@ -74,9 +71,6 @@ const BODY_SETUPS = Object.freeze({
       body: {
         style: 'horde',
         hitX: null,
-        shieldHitX: null,
-        figure: null,
-        maxHp: 0,
         dash: null,
         contactX: null,
         dents: null,
@@ -101,16 +95,12 @@ const BODY_SETUPS = Object.freeze({
     }
     const figure = figures[typeId];
     const scale = bodyScale(figure.minScale, hp, maxHp);
-    const hitX = scaledX(figure, figure.hitX, scale);
     return {
       body: {
         style: 'figure',
-        hitX,
-        shieldHitX: hitX,
-        figure,
-        maxHp,
+        hitX: figure.origin.x,
         dash: createFigureDash(),
-        contactX: hitX,
+        contactX: scaledX(figure, figure.frontX, scale),
         dents: enemyDents(typeId) ? [] : null,
         fall: createTroopUnit('figure', 0, figure.rect.x + figure.rect.w / 2, figure.rect.y + figure.rect.h, 0, 0),
         fallOutY: battleLayout.area.y + battleLayout.area.h + figure.rect.h,
@@ -149,29 +139,29 @@ const BODY_SETUPS = Object.freeze({
 /**
  * 体の見せ方ごとの、攻撃の兵が敵に当たる動き（当たりを着く時刻の昇順で返す）。
  * 敵に当たる間隔（`hitStaggerMs`・上限 `hitStaggerMaxMs`）で1体ずつずらす。
- * 絵は、兵が「その前の表示 HP（shownHp − 前の兵までに使ったポイント）」の倍率の位置へ着く。
+ * 絵は、兵が絵の置き場所の x（`body.hitX`）へ着く。
  * 親子の体（`brood`）は当たる先 `part` で分け、`child` は群れの当たり、`parent` は絵の当たり。
- * @type {Readonly<Record<string, function(EnemyBody, import('./troopRoster.js').TroopRoster, number, number, number, ('parent'|'child'|null)=): import('./troopRoster.js').TroopHit[]>>}
+ * @type {Readonly<Record<string, function(EnemyBody, import('./troopRoster.js').TroopRoster, number, number, ('parent'|'child'|null)=): import('./troopRoster.js').TroopHit[]>>}
  */
 const BODY_HITS = Object.freeze({
   horde: (body, roster, count, t) => chargePairs(roster, 'attack', 'goblin', count, t, BATTLE_ANIM.hitMoveMs, 'hit'),
-  figure: (body, roster, count, t, shownHp) => chargePoints(
+  figure: (body, roster, count, t) => chargePoints(
     roster,
     'attack',
     count,
-    (spent) => scaledX(body.figure, body.figure.hitX, bodyScale(body.figure.minScale, shownHp - spent, body.maxHp)),
+    body.hitX,
     t,
     BATTLE_ANIM.hitMoveMs,
     'hit',
     body.swordsReturn,
   ),
-  brood: (body, roster, count, t, shownHp, part) => {
-    if (part === 'child') return BODY_HITS.horde(body, roster, count, t, shownHp);
-    if (part === 'parent') return BODY_HITS.figure(body, roster, count, t, shownHp);
+  brood: (body, roster, count, t, part) => {
+    if (part === 'child') return BODY_HITS.horde(body, roster, count, t);
+    if (part === 'parent') return BODY_HITS.figure(body, roster, count, t);
     throw new Error(`enemyBody: 親子の体の当たる先が不正です ${part}`);
   },
   // 軍勢の体の当たりは絵（皇帝本人）への当たり。軍勢の兵に当たる剣は別の段（`legionShow.js`）が扱う
-  legion: (body, roster, count, t, shownHp) => BODY_HITS.figure(body, roster, count, t, shownHp),
+  legion: (body, roster, count, t) => BODY_HITS.figure(body, roster, count, t),
 });
 
 /**
@@ -209,7 +199,7 @@ export function createEnemyBody(roster, battleLayout, typeId, hp, defense, maxHp
 }
 
 /**
- * 攻撃の兵を前から count ポイントぶん、シールドに当たる位置へ進め、着いた時刻に兵が自分のポイントを使い（精鋭は1回で複数。使い切れば落ち、残れば傷ついて残る）、
+ * 攻撃の兵を前から count ポイントぶん、シールドに当たる位置（絵の置き場所の x）へ進め、着いた時刻に兵が自分のポイントを使い（精鋭は1回で複数。使い切れば落ち、残れば傷ついて残る）、
  * 使ったポイントの数だけ前からのシールドを同じ時刻に跳ねて落とす（HP は変わらない）。
  * 印の数に上限 `shieldMax` がある体は、残りが上限以下になってからのポイントだけ印を落とし、上限を越えている間は印を落とさない
  * （当たった時刻は上限に関わらず `shieldDrops` に記録し、`shieldCountAt` が数字の減りを答える）。
@@ -222,7 +212,7 @@ export function createEnemyBody(roster, battleLayout, typeId, hp, defense, maxHp
  * @throws {Error} シールド・攻撃の兵のポイントが足りないとき
  */
 export function hitEnemyShield(body, roster, count, t) {
-  const hits = chargePoints(roster, 'attack', count, body.shieldHitX, t, BATTLE_ANIM.hitMoveMs, 'hit');
+  const hits = chargePoints(roster, 'attack', count, body.hitX, t, BATTLE_ANIM.hitMoveMs, 'hit');
   const popTimes = [];
   for (const hit of hits) {
     for (let i = 0; i < hit.points; i++) {
@@ -292,13 +282,12 @@ export function shieldCountAt(body, clock) {
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿（`strikes` に足す）
  * @param {number} count 当たるポイントの量
  * @param {number} t 段の始め（ms）
- * @param {number} shownHp 段の始めの敵の HP の表示値（絵の当たる位置の倍率を求める。兵は `shownHp − 前の兵までに使ったポイント`）
  * @param {'parent'|'child'|null} [part] 当たる先（親子の体だけが読み、当たった量だけ `body.partHp` の残りを減らす）
  * @returns {import('./troopRoster.js').TroopHit[]} 当たり（着く時刻の昇順）
  * @throws {Error} ポイントが足りないとき、親子の体の当たる先が不正なとき
  */
-export function hitEnemyBody(body, roster, count, t, shownHp, part = null) {
-  const hits = BODY_HITS[body.style](body, roster, count, t, shownHp, part);
+export function hitEnemyBody(body, roster, count, t, part = null) {
+  const hits = BODY_HITS[body.style](body, roster, count, t, part);
   if (body.partHp !== null) body.partHp[part] -= count;
   for (const hit of hits) {
     roster.strikes.push({ time: hit.time, points: hit.points, bodies: hit.bodies });

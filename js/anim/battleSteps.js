@@ -59,7 +59,7 @@ import { siegeStepsOf } from './siegeShow.js';
  * @property {number} [barrier] `castleHit`・`strikeCastle`・`siegeFire` のみ: この段で城の結界が受け止める量（出来事 `barrier` の量（子の段は `minions`）の写し。結界が受け止めるときだけ付く）。`guarded` も付く段は結界の縁（守りのドームと同じ楕円の縁）で止まり、城の HP は減らない。`guarded` のない `siegeFire` は、城の被害 `amount` と別に結界が受け止めた量
  * @property {'enemy'|'flame'|'minion'} [kind] `enemyMarch`・`block`・`castleHit` のみ: 敵の側の兵の種類（'minion' は子の相打ち・城への当たり）
  * @property {'offscreen'|'mouth'|'legion'} [from] `enemyMarch` のみ: 敵の側の兵の出る場所（'legion' は軍勢の兵と入れ替えて出る）
- * @property {'defense'|'attack'|'heal'|'castle'|'guard'} [to] `dash` のみ: 絵が駆け寄る行き先（防御の兵の前・剣の兵の前・修理の兵の前・城の前・守りのドームの縁）
+ * @property {'defense'|'attack'|'heal'|'castle'|'guard'} [to] `dash` のみ: 絵が駆け寄る行き先（防御の兵の前・剣の兵の前・修理の兵の前・城の置き場所・守りのドームの縁）
  * @property {boolean} [parallel] `burn`・`form` のみ: true なら次の段と同時に始める（`form` は敵の攻撃があれば攻撃の側と同時に現れる。攻撃の量が 0 なら守りだけが現れる）
  * @property {Array<{head: number, taken: number, castle: number}>} [bites] `block`・`castleHit`・`strikeBlock`・`strikeCastle`・`strikeIntercept` のみ: この段の噛む先を噛んだ首の行（出来事 `enemyAttack.bites` のうち噛む先が段に合う行の写し。合う行があるときだけ付く）
  * @property {number} [stolen] `castleHit`・`strikeCastle` のみ（出来事 `castleDamage` から作る段。盾・守り・結界の段には付けない）: 城に通った攻撃で次のターンの行動回数から引かれる数（攻防の結果の `stolenActions` の写し。1 以上のときだけ付く。金貨が飛ぶ演出の枚数の元）

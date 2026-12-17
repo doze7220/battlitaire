@@ -104,13 +104,13 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {number} fieldBottom 兵の足元の範囲の下端の y（groundY）
  * @property {number} contactTop 兵が城・敵に当たる・城に入るときの足元の y の上端（兵の足元の範囲の中央から `BATTLE_STAGE_LOOKS.troops.contactHalfH` 上。陣地での高さの割合のまま、この範囲へ縮めて当てる）
  * @property {number} contactBottom 兵が城・敵に当たる・城に入るときの足元の y の下端（兵の足元の範囲の中央から `BATTLE_STAGE_LOOKS.troops.contactHalfH` 下。陣地での高さの割合のまま、この範囲へ縮めて当てる）
- * @property {number} castleHitX 城に当たる位置の x（城の右端の少し内側）
+ * @property {number} castleHitX 城に当たる位置の x（城の置き場所の x `castlePlace.x`。敵の側の兵・炎・襲う子と、体ごと突進する敵の絵の原点が、ここまで走り込む）
  * @property {number} offscreenX 敵の側の兵が現れる・帰る画面の外の x（段の右端 + 兵の大きさ。大きな体の敵は、その大きさ）
  * @property {Rect} castleHitArea 城の打撃のヒットマークを出す範囲（城の枠の内側）
  * @property {number} guardHitX 守りのドームの右の縁の x（兵が当たる高さの中央 `(contactTop + contactBottom) / 2` での楕円の縁。守りで防いだ敵の兵が止まる位置）
  * @property {Rect} guardHitArea 守りのドームの縁の当たりの範囲（防いだ打撃のヒットマーク・兵器の石が着く所。`castleHitArea` と同じ高さで、右端が `guardHitX`）
  * @property {{ x: number, y: number }} archerHome 城の弓兵の足元の点（凍結。城の枠と `BATTLE_STAGE_LOOKS.castle.archer` で決まる。攻防の名簿の弓兵の兵の家。`BattleLayout.castleArcher` の下端中央）
- * @property {number} castleEntryX 修理の兵・帰る兵が城に入って消える位置の x（城の中心）
+ * @property {number} castleEntryX 修理の兵・帰る兵が城に入って消える位置の x（城の置き場所の x `castlePlace.x`）
  * @property {number} fallOutY 落ちる兵の足元がこれより下に来たら消える y（描く大きさが `size` より大きい兵は、その差だけ下へ延ばす）
  * @property {Object<string, number>} kindSizes 兵の種類 → 描く大きさ（直径。表にない種類・標準は空で、配置の兵の大きさのまま。子を持つ敵との攻防だけ minion・minionBorn）
  */
@@ -613,12 +613,12 @@ function createBattleLayout(width, coinBlockCount) {
     fieldBottom: groundY,
     contactTop,
     contactBottom,
-    castleHitX: castle.x + castle.w - castleLook.hitInset,
+    castleHitX: castlePlace.x,
     offscreenX: area.x + area.w + troopSize,
     castleHitArea,
     guardHitX,
     guardHitArea: { x: guardHitX - guardLook.hitW, y: castleHitArea.y, w: guardLook.hitW, h: castleHitArea.h },
-    castleEntryX: castle.x + castle.w / 2,
+    castleEntryX: castlePlace.x,
     fallOutY: BATTLE_H + troopSize,
     campBands: {},
     kindSizes: {},

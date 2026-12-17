@@ -36,27 +36,31 @@ import { frontTroopX } from './troopRoster.js';
  */
 
 /**
- * 自軍のある種類の一番前の兵の右（絵の左の縁が着く x）を返す。兵がいなければ城に当たる位置。行き先の `defense`・`attack`・`heal` が共有する。
+ * 自軍のある種類の一番前の兵に向かう、絵の横のずれ（dx）を返す。兵がいれば、絵の前の縁が一番前の兵の右（`contactGap` だけ離れた所）に着くずれ。
+ * 兵がいなければ、絵の原点が城の置き場所に着くずれ（`castle` と同じ）。行き先の `defense`・`attack`・`heal` が共有する。
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿
  * @param {string} kind 兵の種類（`defense`・`attack`・`heal`）
- * @returns {number} 絵の左の縁が着く x
+ * @param {number} originX 絵の原点の x（駆け寄る前の位置。体の倍率に関わらず置き場所の x）
+ * @param {number} contactX 絵の前の縁の x（駆け寄る前の位置。体の倍率をかけた値）
+ * @returns {number} 横のずれ（px。左へ行くと負）
  */
-function frontTroopTarget(roster, kind) {
+function frontTroopDx(roster, kind, originX, contactX) {
   const x = frontTroopX(roster, kind);
-  return x === null ? roster.layout.castleHitX : x + roster.layout.contactGap;
+  return x === null ? roster.layout.castleHitX - originX : x + roster.layout.contactGap - contactX;
 }
 
 /**
- * 行き先の名前 → 絵の左の縁が着く x を求める関数の表。
- * `castle` は城に当たる位置、`guard` は守りのドームの縁（`guardHitX`。守りで防いだ打撃の行き先）、`defense`・`attack`・`heal` はその種類の一番前の兵の右（兵がいなければ `castle`）。
- * @type {Readonly<Record<string, function(import('./troopRoster.js').TroopRoster): number>>}
+ * 行き先の名前 → 絵の横のずれ（dx）を求める関数の表（引数は名簿・絵の原点の x・絵の前の縁の x）。
+ * `castle` は絵の原点が城の置き場所（`castleHitX`）に着くずれ、`guard` は絵の前の縁が守りのドームの縁（`guardHitX`。守りで防いだ打撃の行き先）に着くずれ、
+ * `defense`・`attack`・`heal` はその種類の一番前の兵の右に絵の前の縁が着くずれ（兵がいなければ `castle` と同じ）。
+ * @type {Readonly<Record<string, function(import('./troopRoster.js').TroopRoster, number, number): number>>}
  */
 const DASH_TARGETS = Object.freeze({
-  castle: (roster) => roster.layout.castleHitX,
-  guard: (roster) => roster.layout.guardHitX,
-  defense: (roster) => frontTroopTarget(roster, 'defense'),
-  attack: (roster) => frontTroopTarget(roster, 'attack'),
-  heal: (roster) => frontTroopTarget(roster, 'heal'),
+  castle: (roster, originX) => roster.layout.castleHitX - originX,
+  guard: (roster, originX, contactX) => roster.layout.guardHitX - contactX,
+  defense: (roster, originX, contactX) => frontTroopDx(roster, 'defense', originX, contactX),
+  attack: (roster, originX, contactX) => frontTroopDx(roster, 'attack', originX, contactX),
+  heal: (roster, originX, contactX) => frontTroopDx(roster, 'heal', originX, contactX),
 });
 
 /**
@@ -86,23 +90,24 @@ function addDashLeg(dash, start, duration, toDx, hops, hopHeight, power) {
 }
 
 /**
- * 絵を行き先へ駆け寄らせる脚を足す。絵の左の縁（`contactX`）が行き先の x に着く横のずれにする。
+ * 絵を行き先へ駆け寄らせる脚を足す。城へは絵の原点（`originX`）が城の置き場所に、兵・守りのドームへは絵の前の縁（`contactX`）がその手前に着く横のずれにする。
  * すでに駆け寄っている（最初の行きの後）ときの2本目は、短く詰める（`advanceMs`・`advanceHops`）。
  * 上がった後（`riseTo` の脚の後）の最初の行きは `goMs`（`riseTo` の脚は `power` が null なので最初の行きとみなされる）で、高さは 0 へ降りる。
  * @param {FigureDash} dash 記録
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿（行き先の兵（盾・剣・修理）・城の位置を読む）
- * @param {number} contactX 絵の左の縁の x（駆け寄る前の位置。体の倍率をかけた値）
+ * @param {number} originX 絵の原点の x（駆け寄る前の位置。絵の置き場所の x）
+ * @param {number} contactX 絵の前の縁の x（駆け寄る前の位置。体の倍率をかけた値）
  * @param {string} to 行き先の名前（`castle`・`guard`・`defense`・`attack`・`heal`）
  * @param {Readonly<import('../looks/enemyLooks.js').DashLook>} style 駆け寄りの値（`enemyShows.js` の `enemyDash` で引いた値）
  * @param {number} t 段の始め（ms）
  * @returns {number} 段の長さ（ms）
  * @throws {Error} 未知の行き先のとき
  */
-export function dashForward(dash, roster, contactX, to, style, t) {
+export function dashForward(dash, roster, originX, contactX, to, style, t) {
   if (!Object.prototype.hasOwnProperty.call(DASH_TARGETS, to)) {
     throw new Error(`figureDash: 未知の駆け寄りの行き先 ${to}`);
   }
-  const toDx = DASH_TARGETS[to](roster) - contactX;
+  const toDx = DASH_TARGETS[to](roster, originX, contactX);
   const last = dash.legs.length > 0 ? dash.legs[dash.legs.length - 1] : null;
   const advancing = last !== null && last.power !== null;
   return advancing

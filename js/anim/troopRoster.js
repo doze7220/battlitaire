@@ -812,7 +812,7 @@ export function chargeTo(roster, kind, count, targetX, t, moveMs, pace = 'move')
  * @param {TroopRoster} roster 名簿
  * @param {string} kind 種類
  * @param {number} amount 使うポイントの量
- * @param {number|function(number): number} targetX 行き先の x（関数なら、前の兵までに使ったポイントの合計 → その兵の行き先）
+ * @param {number} targetX 行き先の x
  * @param {number} t 段の始め（ms）
  * @param {number} moveMs 移動の時間（ms）
  * @param {string} [pace] 遅れの決め方（`'move'`＝移動の遅れ、`'hit'`＝敵に当たる間隔。省くと `'move'`）
@@ -824,19 +824,17 @@ export function chargePoints(roster, kind, amount, targetX, t, moveMs, pace = 'm
   const active = activeOf(roster, kind);
   const picks = spendFromFront(active.map((u) => u.points), Math.max(0, amount));
   const m = picks.length;
-  let spent = 0;
   /** @type {TroopHit[]} */
   const hits = [];
   for (let k = 0; k < m; k++) {
     const unit = active[picks[k].index];
     const start = Math.max(t + chargeDelay(pace, k, m), unit.freeAt);
-    addTroopLeg(unit, start, typeof targetX === 'function' ? targetX(spent) : targetX, contactY(roster, unit.y), moveMs);
+    addTroopLeg(unit, start, targetX, contactY(roster, unit.y), moveMs);
     if (keep) {
       touchTroopPoints(unit, picks[k].points, unit.freeAt);
     } else {
       spendTroopPoints(unit, picks[k].points, unit.freeAt, fallOutOf(roster, unit));
     }
-    spent += picks[k].points;
     hits.push({ time: unit.freeAt, points: picks[k].points, unit, bodies: [{ unit, time: unit.freeAt }] });
   }
   return hits.sort((a, b) => a.time - b.time);

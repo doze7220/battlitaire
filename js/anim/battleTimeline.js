@@ -277,7 +277,7 @@ function dropEnemyHpByHits(state, amount, hits, t) {
 
 /**
  * 城への当たりの位置と城の HP の減る量を決める。守りで防いだ段（`step.guarded` が真）は守りのドームの縁で止まり、城の HP の表示は減らない（量 0）。
- * そうでなければ城に当たる位置で、段の量だけ減る。位置は名簿の配置（`state.roster.layout`）から読むだけ。
+ * そうでなければ城の置き場所の x（`castleHitX`）まで走り込み、段の量だけ減る。位置は名簿の配置（`state.roster.layout`）から読むだけ。
  * 結界の段も `guarded` が付くので守りのドームの縁で止まる（結界の印は同じ楕円）。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
@@ -321,7 +321,7 @@ function addCastleHit(state, step, t) {
  * @returns {number} 段の長さ（ms）
  */
 function addEnemyHit(state, step, t) {
-  const hits = hitEnemyBody(state.body, state.roster, step.amount, t, state.enemyShown, step.part ?? null);
+  const hits = hitEnemyBody(state.body, state.roster, step.amount, t, step.part ?? null);
   const d = dropEnemyHpByHits(state, step.amount, hits, t);
   if (isEnemyFigureDown(state.body, state.enemyShown)) {
     defeatEnemyBody(state.body, t + d);
@@ -467,7 +467,7 @@ function addCharge(state, step, t) {
 }
 
 /**
- * 絵が駆け寄る段。行き先（防御の兵・修理の兵・剣の兵の前、城の前）に絵の左の縁が着く。きっかけの時刻はない。
+ * 絵が駆け寄る段。行き先（防御の兵・修理の兵・剣の兵の前、守りのドームの縁）に絵の前の縁が、城に絵の原点が着く（兵がいなければ城へ）。きっかけの時刻はない。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）
@@ -477,7 +477,7 @@ function addCharge(state, step, t) {
 function addDash(state, step, t) {
   const body = state.body;
   if (body.dash === null) throw new Error(`buildBattleTimeline: 駆け寄れない敵の体です（${state.typeId}）`);
-  return dashForward(body.dash, state.roster, body.contactX, step.to ?? 'castle', enemyDash(state.typeId), t);
+  return dashForward(body.dash, state.roster, body.hitX, body.contactX, step.to ?? 'castle', enemyDash(state.typeId), t);
 }
 
 /**

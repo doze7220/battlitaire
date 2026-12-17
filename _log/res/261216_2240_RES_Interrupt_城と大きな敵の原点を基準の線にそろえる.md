@@ -178,7 +178,7 @@
             4. 枠に収める所（`unitFitPlacement` で求める絵の左上・大きさと、肖像の首の位置）が、変更の前と同じこと。
         *   JSDoc の記載漏れがないことを確認し、詳細作業内容を書く。開発資料に影響が出たら「更新予定」に足す。
 
-*   [ ] タスク3: 突進を相手の置き場所まで走り込ませる
+*   [x] タスク3: 突進を相手の置き場所まで走り込ませる
     *   **監査** : あり（当たる所の決め方を替える、ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/view/layout.js` : 更新（`castleHitX`・`castleEntryX` と型の説明）
@@ -312,7 +312,18 @@
 
 ### タスク3: 突進を相手の置き場所まで走り込ませる
 *   **作業内容** :
-    *   （未着手）
+    *   `layout.js`: `castleHitX`・`castleEntryX` を `castlePlace.x`（240）から取り、型の説明を直した。`battleStageLooks.js`: `castle.hitInset` を型の説明ごと消した。
+    *   `enemyFigures.js`: `EnemyFigure.hitX` を `frontX`（式は `px(def.hit)` のまま）に改名し説明を直した。`enemyLooks.js`: `FigureLook.hit`・`ShowLook.swordsReturn` の説明を直した。`figureScale.js`: 先頭の責務定義の言葉だけ「絵の前の縁の位置」に直した。
+    *   `enemyBody.js`: `EnemyBody.hitX` を `figure.origin.x`、`contactX` を `scaledX(figure, figure.frontX, scale)` にし、`shieldHitX`・`figure`・`maxHp` を消した。`BODY_HITS` の各関数と `hitEnemyBody` から `shownHp` を消し（呼び出しは `battleTimeline.js` の `addEnemyHit` だけで、そこも直した）、絵の行は `body.hitX` を `chargePoints` へ数値で渡す。`hitEnemyShield` も `body.hitX`。
+    *   `troopRoster.js`: `chargePoints` の `typeof targetX === 'function'` の分岐と `spent` を消し、`targetX` の JSDoc を `{number}` にした（`chargeTo` は触っていない）。直す前に、`chargePoints` を呼ぶ所（`battleTimeline.js`・`flightShow.js`・`siegeShow.js`・`enemyBody.js`）は数値しか渡していないことを確かめた。
+    *   `figureDash.js`: `DASH_TARGETS` を横のずれ dx を返す表（引数は名簿・`originX`・`contactX`）にし、`frontTroopTarget` を `frontTroopDx` に替えた。`dashForward(dash, roster, originX, contactX, to, style, t)`。`battleTimeline.js` の `addDash` が `body.hitX`・`body.contactX` を渡す。`castleTargetOf`・`addCastleHit`・`addDash` の説明と、`flightShow.js`・`dashSteps.js`・`battleSteps.js`・`enemyShows.js` の説明のコメントを今の形に直した（コードは変えていない）。
+    *   確かめ（一時スクリプトで、`git archive 5bec237` の展開物と現在を `registerHooks` で読み替えて比べた。敵17種×HP 満タンと 10/100 の縮み）:
+        *   剣（`hitEnemyShield`・`hitEnemyBody` の後の剣の止まる x）: 前→後 猪の親 568.32→620、スライム（HP 最大）562.81→620、巨人・ゴーレム・皇帝・黒騎士 571.735→620、ネクロマンサー・エルダーリッチ 581.395→620、ゴブリンキング 557→620 ほか全17種が 620。縮んだスライム（HP 10/100）は前 588.5455 → 後 620。
+        *   体ごとの突進 → 城（dx）: 猪の親 −265.82→−380、スライム（HP 最大）−260.31→−380（HP 10/100 は前 −286.0455→−380）、巨人 −269.235→−380、ネクロマンサー −278.895→−380。全17種で −380。
+        *   守り（`guard`）・兵がいるときの `attack`・`defense` の突進の dx は、全17種・両 HP で前と完全に同じ。
+        *   `TroopLayout`: `castleHitX` 302.5→240、`castleEntryX` 240→240、`guardHitX` 317.5701…→317.5701…（同じ）。
+    *   変えた `.js` 13本の構文チェック・`node tools/check.mjs`・`node tools/checkIds.mjs` は OK。`hitInset`・`bottomMargin`・`shieldHitX` を読む所は `js/`・`tools/` に残っていない。JSDoc の記載漏れなし。開発資料への新たな影響なし（既存の更新予定のとおり）。
+    *   監査の指摘で、`enemyFigures.js`・`enemyLooks.js` のコメントの「当たる位置」（見え方の `figure.hit` から求めるもの）を「絵の前の縁の位置」に直した（コメントのみ。動き・値は変えない）。
 
 ### タスク4: ヒュドラの首を4つの絵に分け、体と同じ原点に描く
 *   **作業内容** :
@@ -342,3 +353,4 @@
 8. （タスク2）`unitBoundsOf`（`spriteView.js`）は、読む所が `js/` に無くなった（絵の敵の置く高さを `bounds` から求める式が無くなったため）。タスク4で首の置き場所を求めるのに使う前提なので、この時点では消さず、説明の「`enemyFigures.js` が読む」の1行だけ外した。タスク4で説明を直す。
 9. （タスク2）絵の座標は、`assets/sprites/` の対象24ファイルの `elements` と `source` の両方を動かした。発注者が手元の元データ（OZ Vector Editor で開くもの）を同じ量だけずらす表は、詳細作業内容の確かめ2のとおり（背景は y に +20、城は +200 …）。ずらす前の元データのまま上書き保存すると、絵と置き場所がずれる。
 10. （タスク2）画面の見た目の目視確認: 城・絵の敵17種・背景の位置が前と同じに見えること（最大 0.25px の差）。肖像（始まりの場面・敵情報・結果）のヒュドラの首の位置。
+11. （タスク3）`dashForward` に絵の原点の x として `body.hitX`（置き場所の x。縮んでも不変）を渡している。体ごと突進する敵が城へ走り込むと、縮んだ体でも原点が城の置き場所 240 に着く（縮む軸の x と原点の x が同じなので、見た目の軸も 240）。テストプレイで、大きな敵が城へ突進して重なる深さを目視してほしい。兵がいるときの `defense`・`attack`・`heal` で兵が1体もいないときも `castle` と同じ -380 になる。

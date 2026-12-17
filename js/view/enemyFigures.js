@@ -1,5 +1,5 @@
 /**
- * 責務: 敵の見え方（`js/looks/enemyLooks.js`）の `figure` から、絵で描く敵ごとの体の枠（基準の線から `bottomDy` 下に下端を置いた矩形）・シールドの並べ先・当たる位置・口・首の置き場所（首を持つ敵だけ）・軍勢の数の数字の位置（`legionCount`。軍勢を持つ敵だけ）を組み立てる。
+ * 責務: 敵の見え方（`js/looks/enemyLooks.js`）の `figure` から、絵で描く敵ごとの体の枠（基準の線から `bottomDy` 下に下端を置いた矩形）・シールドの並べ先・絵の前の縁の位置・口・首の置き場所（首を持つ敵だけ）・軍勢の数の数字の位置（`legionCount`。軍勢を持つ敵だけ）を組み立てる。
  * 値の表は持たず、画面全体の配置も持たず、必要な基準の値は引数で受け取る。ルール層・anim は import せず、状態は変えない。
  */
 
@@ -19,7 +19,7 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * @property {{ x: number, y: number }} origin 絵の原点の画面の位置（絵を描く点。置き場所の x と基準の線の y。`rect` の下端ではない）
  * @property {string} side 描くときの陣営（`SIDES.enemy`。絵の上の点は右向きの絵の座標で持ち、この陣営の向きで画面の位置にした）
  * @property {Rect|null} shieldArea シールドマークを並べる矩形（シールドを張らない敵は null）
- * @property {number} hitX 攻撃の兵が当たって止まる足元の x（足元から、体の枠の幅 × (`hit` − 0.5) だけ前へ。`sidePointX` で求める）
+ * @property {number} frontX 絵の前の縁の x（原点から、体の枠の幅 × (`hit` − 0.5) だけ前へ。`sidePointX` で求める。体ごと突進する敵が、途中の兵・守りのドームの手前で止まる所。剣・城へ走り込む行き先ではない）
  * @property {{ x: number, y: number }|null} mouth 炎が出る口の位置（口のない敵は null）
  * @property {number|null} shieldMax 体の前に並べるシールドの印の上限（null なら防御の量の数だけ並べる）
  * @property {{ x: number, y: number, align: string }|null} shieldCount シールドの残りの数の数字の位置（x は揃えの側の端、y は中心。`align` は `'left'`（自軍の向き）か `'right'`（敵の側）。数字を出さない敵は null）
@@ -30,7 +30,7 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
 
 /**
  * 敵の絵の配置の表を組み立てる。`ENEMY_LOOKS` のうち `figure` が null でない敵ごとに、絵の原点（x ＝ centerX・y ＝ `lineY`）と、体の枠（中央が x ＝ centerX・下端が y ＝ `lineY + bottomDy`、高さ h は `height` と maxHeight の小さい方、幅は `width × h / height`）と、
- * シールドの並べ先・当たる位置・口・首の付け根の位置（首を持つ敵だけ）を求める（どれも体の枠から求める。点は右向きの絵の座標なので、`sidePointX` で敵の側の向きの画面の位置にする）。
+ * シールドの並べ先・絵の前の縁の位置・口・首の付け根の位置（首を持つ敵だけ）を求める（どれも体の枠から求める。点は右向きの絵の座標なので、`sidePointX` で敵の側の向きの画面の位置にする）。
  * 体の枠の下端の y は、基準の線 `lineY`（`createBattleLayout` が持つ）に見え方の `bottomDy` を足した値。絵の範囲（`bounds`）から高さを測って求めることはしない。
  * `createBattleLayout`（`layout.js`）が呼ぶ。
  * @param {Object} params 引数
@@ -69,7 +69,7 @@ export function createEnemyFigures({ lineY, centerX, maxHeight }) {
       origin,
       side,
       shieldArea,
-      hitX: px(def.hit),
+      frontX: px(def.hit),
       mouth: def.mouth === null ? null : { x: px(def.mouth.x), y: rect.y + h * def.mouth.y },
       shieldMax: def.shieldMax,
       shieldCount: def.shieldCount === null

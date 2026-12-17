@@ -202,7 +202,7 @@ export function enemyFlight(typeId) {
 }
 
 /**
- * 絵の体に当たった攻撃の兵が、落ちずに城へ帰るか（`swordsReturn`）を返す。真なら当たる位置の手前で止まり、すべての段の後に使われなかった兵と一緒に城へ帰る（`troopRoster.js` の `chargePoints` の `keep` に渡る）。
+ * 絵の体に当たった攻撃の兵が、落ちずに城へ帰るか（`swordsReturn`）を返す。真なら絵の置き場所で止まり、すべての段の後に使われなかった兵と一緒に城へ帰る（`troopRoster.js` の `chargePoints` の `keep` に渡る）。
  * @param {string} typeId 敵の種類の識別子
  * @returns {boolean} 城へ帰るなら true
  */

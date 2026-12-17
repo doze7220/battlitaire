@@ -64,7 +64,7 @@ export function addFlightLeg(body, typeId, type, t) {
 }
 
 /**
- * 剣が空振りする段。残りの剣を前から `amount` ポイントぶん、飛び去った絵の当たる位置（`body.hitX`）へ進め、
+ * 剣が空振りする段。残りの剣を前から `amount` ポイントぶん、飛び去った絵の置き場所（`body.hitX`）へ進め、
  * 着いても落ちずに残し（`keep`）、最後に使われなかった兵と一緒に城へ帰す。名簿の `strikes` にもヒットマークにも足さないので、ダメージの数字・光・HP の減りは出ない。
  * @param {import('./enemyBody.js').EnemyBody} body 敵の体（`hitX` を読む）
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿（攻撃の兵を動かす）
