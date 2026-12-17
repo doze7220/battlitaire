@@ -136,7 +136,7 @@ export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = 
       const withHeads = heads !== null && fig.heads !== null;
       if (withHeads) ctx.save();
       applyFootPose(ctx, fig.rect, pose === null ? NO_POSE : pose, scale);
-      drawUnit(ctx, fig.sprite, fig.foot.x, fig.foot.y, fig.side);
+      drawUnit(ctx, fig.sprite, fig.origin.x, fig.origin.y, fig.side);
       if (withHeads) {
         drawFigureHeads(ctx, fig, heads);
         ctx.restore();
@@ -159,7 +159,7 @@ export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = 
     const fig = battleLayout.enemyFigures[enemy.typeId];
     ctx.save();
     applyFootPose(ctx, fig.rect, idle === null ? NO_POSE : idle.figure, scale);
-    drawUnit(ctx, fig.sprite, fig.foot.x, fig.foot.y, fig.side);
+    drawUnit(ctx, fig.sprite, fig.origin.x, fig.origin.y, fig.side);
     if (heads !== null) drawFigureHeads(ctx, fig, heads);
     ctx.restore();
   }

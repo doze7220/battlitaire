@@ -141,6 +141,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {Rect} area 段全体
  * @property {number} groundY 地面の下端の y（兵の足元の範囲の下端。兵を奥と手前に分けて描く境目）
  * @property {Rect} castle 城の枠（足元を下端の中央に置く矩形）
+ * @property {{ x: number, y: number }} castlePlace 城の絵の原点の画面の位置（凍結。x は城の置き場所 `BATTLE_STAGE_LOOKS.castle.cx`、y は基準の線 `lineY`。`battleStageView.js` がこの点に城の絵を描く）
  * @property {{ cx: number, baseY: number, rx: number, ry: number }} castleGuard 城の守りのドームの楕円（凍結。`cx` は城の枠の中心の x、`baseY` は城の枠の下端、`rx`・`ry` は横・縦の半径。上半分を描く。描く側（守りの印）と動く側（防いだ段の当たりの位置 `troops.guardHitX`・`guardHitArea`）が同じ値を読む）
  * @property {Rect} castleArcher 城の弓兵の絵の矩形（凍結。大きさは兵の大きさ `troops.size`（四方）、下端が足元 `troops.archerHome`。段取りの間に `castleArcherView.js` が描く）
  * @property {Object<string, import('./enemyFigures.js').EnemyFigure>} enemyFigures 敵の種類の識別子 → 敵の絵の配置（凍結。絵を持たない敵は含まれない）
@@ -513,6 +514,7 @@ function createBattleLayout(width, coinBlockCount) {
     w: castleLook.width * backgroundScale,
     h: castleLook.height * backgroundScale,
   };
+  const castlePlace = Object.freeze({ x: castleLook.cx, y: lineY });
   /** 標準の群れの敵（ゴブリン・骸骨）の群れの足元の中心が入る範囲 */
   const hordeArea = { x: enemyLook.hordeAreaX.x, y: groundY - fieldH, w: enemyLook.hordeAreaX.w, h: fieldH };
   const counterBox = { x: SIDE_MARGIN, y: TOP_GAUGES_BOTTOM + TROOP_COUNTER_GAP_Y, w: TROOP_COUNTER_W, h: BOX_H };
@@ -792,7 +794,7 @@ function createBattleLayout(width, coinBlockCount) {
       if (!Object.prototype.hasOwnProperty.call(enemyFigures, typeId)) return null;
       const fig = enemyFigures[typeId];
       return {
-        x: sidePointX(fig.foot.x, fig.side, (fig.rect.w / 2) * scale - rageMark.inset.x),
+        x: sidePointX(fig.origin.x, fig.side, (fig.rect.w / 2) * scale - rageMark.inset.x),
         y: scaledTopLeft(fig, scale).y + rageMark.inset.y,
       };
     }
@@ -805,6 +807,7 @@ function createBattleLayout(width, coinBlockCount) {
     area,
     groundY,
     castle,
+    castlePlace,
     castleGuard,
     castleArcher,
     topGauges: createTopGaugeLayout(width, coinBlockCount, intentBottom + SIEGE_GAUGE_GAP_Y),

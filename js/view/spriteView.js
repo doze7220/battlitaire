@@ -1,16 +1,18 @@
 /**
  * 責務: スプライトJSの import と識別子の表（ユニットでない絵は絵の範囲つき）、ユニットの絵の決まり（倍率・基準点・向き）と陣営の向き（反転の符号・絵の上の点の左右の入れ替え）、ロゴ・数字・予告の絵の表を持ち、draw(ctx) を呼ぶ。
- * ユニットの絵は決まりの倍率・足元で描き、敵の側は左右反転する。兵1体の焼き付ける範囲も求める。
+ * ユニットの絵は決まりの倍率・原点で描き、敵の側は左右反転する。兵1体の焼き付ける範囲も求める。
  * assets/sprites/ を import するのはこのモジュールだけ。状態は変えず、ルール層・anim は import しない。
  */
 /**
  * 足すときに書き足す所（スプライト）:
  * - ユニットの絵（兵・英雄・敵・子・亡者・部品・攻城兵器・城）: `assets/sprites/` に置き（ファイル名は下の「ファイル名」の項の付け方）、`js/view/spriteView.js` で import し、`SPRITE_IDS` と `SPRITE_TABLE` に `sprite` と `unit: true` だけの1行（範囲の値は書かない）。
  * - ユニットでない絵（背景・スートの絵・炎・ヒットマーク・カードの枠・裏）: 同じく置いて import し、`SPRITE_IDS` と `SPRITE_TABLE` に範囲（minX〜maxY）つきの1行。範囲は `drawSpriteFit`・`drawSpriteCentered`・`drawSpriteStretched`・`spriteFitScale` が使う（ユニットの絵を渡すと Error）。
- * - 戦闘の段の背景の絵を足す・差し替えるときは、上の1行に加えて `js/looks/battleStageLooks.js` の `backdrops` に識別子をキーにした1行（どの ACT で使うかは、ACT の表 `js/master/acts.js` の `backdrop_id` からその識別子を指して決める）。背景の絵はどれも同じ範囲（今は x −360〜360・y −260〜100）で描き、`SPRITE_TABLE` の範囲も同じ値にする（城の位置の倍率を背景に共通の範囲から求めるため）。`js/view/actBackdrop.js` の `backdropFitScale` が比べるのは、`SPRITE_TABLE` に手で書いた範囲（から求める倍率）だけで、背景の間で違うと起動の後に Error になる。絵のファイルの実際の範囲（`bounds`）は見ないので、違う範囲で描いた絵に差し替えても止まらず、絵がはみ出したり隙間が空いたりする。
- * - ユニットの絵の決まり: 絵は右向きに描く（絵の右側が前）。向きは描くときの陣営（`SIDES`）で決まり、自軍の側はそのまま、敵の側は描く関数が足元の縦の線を軸に左右反転する。反転するのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする。
- * - 倍率: 倍率 `UNIT_SCALE`（画面の px ＝ エディタの px × 0.5）はどの絵も同じ。基準点（エディタの座標の原点 (0, 0)）は足元＝キャラの左右の中心で地面に接する点で、ゲームはこの点をフィールドの立ち位置に合わせて置く（絵で描く敵は例外で、段の真ん中に置く。`js/view/enemyFigures.js`）。
- * - 戦闘の段の大きさには表の範囲・`bounds` を使わず決まりの倍率で描く。絵の敵の足元の高さ（置く位置）は `bounds` の上端から求める（`js/view/enemyFigures.js`。`unitBoundsOf` で読む。大きさには使わない）。枠に収める所（`drawUnitFit`・`unitFitRect`）は絵の実際の範囲（`bounds`。なければ Error）で収める。
+ * - 戦闘の段の背景の絵を足す・差し替えるときは、上の1行に加えて `js/looks/battleStageLooks.js` の `backdrops` に識別子をキーにした1行（どの ACT で使うかは、ACT の表 `js/master/acts.js` の `backdrop_id` からその識別子を指して決める）。背景の絵はどれも同じ範囲（今は x −360〜360・y −240〜120。原点の高さが戦闘の段の基準の線）で描き、`SPRITE_TABLE` の範囲も同じ値にする（城の位置の倍率を背景に共通の範囲から求めるため）。`js/view/actBackdrop.js` の `backdropFitScale` が比べるのは、`SPRITE_TABLE` に手で書いた範囲（から求める倍率）だけで、背景の間で違うと起動の後に Error になる。絵のファイルの実際の範囲（`bounds`）は見ないので、違う範囲で描いた絵に差し替えても止まらず、絵がはみ出したり隙間が空いたりする。
+ * - ユニットの絵の決まり: 絵は右向きに描く（絵の右側が前）。向きは描くときの陣営（`SIDES`）で決まり、自軍の側はそのまま、敵の側は描く関数が原点の縦の線を軸に左右反転する。反転するのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする。
+ * - 倍率: 倍率 `UNIT_SCALE`（画面の px ＝ エディタの px × 0.5）はどの絵も同じ。基準点（エディタの座標の原点 (0, 0)）は絵の種類で2つに分かれる。
+ *   - 足元が原点の絵（自軍の兵・英雄・群れの兵・子・亡者・攻城兵器）: 原点はキャラの左右の中心で地面に接する点（足元）で、ゲームはこの点をフィールドの立ち位置に合わせて置く。
+ *   - 基準の線が原点の絵（城・絵の敵）: 原点は戦闘の段の基準の線（`js/view/layout.js` の `createBattleLayout` の `lineY`。線の決まりはそこに書く）の上の置き場所に置く（城は `BattleLayout.castlePlace`、絵の敵は `EnemyFigure.origin`）。体の枠の下端は原点ではなく、線から `bottomDy` 下にある。背景の絵も原点が基準の線の高さに来る範囲（x −360〜360・y −240〜120）で描く。
+ * - 戦闘の段の大きさには表の範囲・`bounds` を使わず決まりの倍率で描く。城・絵の敵を置く高さも `bounds` から求めず、基準の線と見え方の `bottomDy` で決める。枠に収める所（`drawUnitFit`・`unitFitRect`）は絵の実際の範囲（`bounds`。なければ Error）で収める。
  * - 絵の上の点（当たる位置・口・シールドの並べ先・首の付け根など）は右向きの絵の座標で持つ（持つ所は `js/looks/enemyLooks.js` の型）。画面の位置にするときは `sidePointX` で陣営の向きに入れ替える。
  * - ファイル名: 戦闘の背景は `background_act<番号>.js`（ACT ごとに1枚）、ユニットの絵は `unit_<名前>.js`（城は `unit_castle.js`）、英雄は `unit_hero_<名前>.js`、自軍の兵は `unit_soldier.js`・種類ごとの絵は `unit_soldier_<種類>.js`・自動兵士は `unit_soldier_<種類>_auto.js`・精鋭は `unit_soldier_<種類>_elite.js`、敵の群れの兵の種類ごとの絵は `unit_<敵>_<種類>.js`。種類の名前は剣 `sword`・盾 `shield`・修理 `hammer`。（`_doc/SPRITE_RULES.md` に発注者向けのメモもある。）
  * - スプライトは、向きを変えるために回さず、陣営の向きで描く（兵の揺れ（`drawTroopFigure` の `tilt`）と、絵の敵のための動き・待機の伸び縮み・スライムの体の大きさ（HP の割合）とへこみ（`enemyView.js` の `applyFootPose`）で、足元を軸に少し傾け・縮めるのはよい。首の落ちる傾き・生える大きさ（`headView.js`）も例外）。
@@ -252,18 +254,18 @@ const CARD_ART_RANGE = Object.freeze({ minX: -50, maxX: 50, minY: -70, maxY: 70 
 
 /**
  * 識別子 → 絵の行の凍結した表。
- * ユニットの絵の行は `sprite` と `unit: true` だけで、範囲の値を持たない。戦闘の段では決まりの倍率（UNIT_SCALE）・足元で描き、大きさに範囲を使わない。枠に収める所と焼き付ける範囲では、絵の実際の範囲（bounds。ないときは Error）を読む。
+ * ユニットの絵の行は `sprite` と `unit: true` だけで、範囲の値を持たない。戦闘の段では決まりの倍率（UNIT_SCALE）・原点で描き、大きさに範囲を使わない。枠に収める所と焼き付ける範囲では、絵の実際の範囲（bounds。ないときは Error）を読む。
  * ユニットでない絵（背景・スートの絵・炎・ヒットマーク・カードの枠・裏）の行は範囲（minX〜maxY）つきで、範囲で描く関数が表の範囲を使う。スプライトの bounds は大きさに使わない（ただし兵1体の焼き付けに入るユニットでない絵（シールド・炎）は、焼き付ける範囲を求めるときだけ表の範囲と bounds を合わせて使う）。
- * スプライトを描き直して差し替えるときは、ユニットの絵なら行はそのまま（基準点を足元に置いて描く）、ユニットでない絵なら表の範囲を新しい絵に合わせ直す。
+ * スプライトを描き直して差し替えるときは、ユニットの絵なら行はそのまま（基準点を原点に置いて描く）、ユニットでない絵なら表の範囲を新しい絵に合わせ直す。
  * @type {Readonly<Record<string, Readonly<SpriteEntry>>>}
  */
 const SPRITE_TABLE = Object.freeze({
-  [SPRITE_IDS.backgroundAct1]: Object.freeze({ sprite: backgroundAct1, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
-  [SPRITE_IDS.backgroundAct2]: Object.freeze({ sprite: backgroundAct2, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
-  [SPRITE_IDS.backgroundAct3]: Object.freeze({ sprite: backgroundAct3, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
-  [SPRITE_IDS.backgroundAct4]: Object.freeze({ sprite: backgroundAct4, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
-  [SPRITE_IDS.backgroundAct5]: Object.freeze({ sprite: backgroundAct5, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
-  [SPRITE_IDS.backgroundAct6]: Object.freeze({ sprite: backgroundAct6, minX: -360, maxX: 360, minY: -260, maxY: 100 }),
+  [SPRITE_IDS.backgroundAct1]: Object.freeze({ sprite: backgroundAct1, minX: -360, maxX: 360, minY: -240, maxY: 120 }),
+  [SPRITE_IDS.backgroundAct2]: Object.freeze({ sprite: backgroundAct2, minX: -360, maxX: 360, minY: -240, maxY: 120 }),
+  [SPRITE_IDS.backgroundAct3]: Object.freeze({ sprite: backgroundAct3, minX: -360, maxX: 360, minY: -240, maxY: 120 }),
+  [SPRITE_IDS.backgroundAct4]: Object.freeze({ sprite: backgroundAct4, minX: -360, maxX: 360, minY: -240, maxY: 120 }),
+  [SPRITE_IDS.backgroundAct5]: Object.freeze({ sprite: backgroundAct5, minX: -360, maxX: 360, minY: -240, maxY: 120 }),
+  [SPRITE_IDS.backgroundAct6]: Object.freeze({ sprite: backgroundAct6, minX: -360, maxX: 360, minY: -240, maxY: 120 }),
   [SPRITE_IDS.castle]: Object.freeze({ sprite: unitCastle, unit: true }),
   [SPRITE_IDS.giant]: Object.freeze({ sprite: unitGiant, unit: true }),
   [SPRITE_IDS.golem]: Object.freeze({ sprite: unitGolem, unit: true }),
@@ -429,7 +431,7 @@ export const INTENT_CELL = Object.freeze({ w: 40, h: 40 });
 export const UNIT_SCALE = 0.5;
 
 /**
- * 陣営（描くときの向きを決める）。`own` は自軍の側（絵をそのまま描く）、`enemy` は敵の側（足元の縦の線を軸に左右反転して描く）。
+ * 陣営（描くときの向きを決める）。`own` は自軍の側（絵をそのまま描く）、`enemy` は敵の側（原点の縦の線を軸に左右反転して描く）。
  * @type {Readonly<{own: string, enemy: string}>}
  */
 export const SIDES = Object.freeze({ own: 'own', enemy: 'enemy' });
@@ -600,8 +602,8 @@ export function unitFacing(id, side) {
 
 /**
  * 右向きの絵の上の点の横のずれを、陣営の向きで画面の x にする。右向きの絵の上の点を画面の位置にする式はここだけ（baseX + 向きの符号 × dx）。
- * dx は足元の縦の線から前（右向きの絵の右）へ測ったずれ。自軍は右へ、敵の側は左へ置かれる。
- * @param {number} baseX 足元の x
+ * dx は原点（足元・置き場所）の縦の線から前（右向きの絵の右）へ測ったずれ。自軍は右へ、敵の側は左へ置かれる。
+ * @param {number} baseX 原点の x
  * @param {string} side SIDES の値
  * @param {number} dx 右向きの絵の座標での横のずれ（前が正）
  * @returns {number} 画面の x
@@ -612,7 +614,7 @@ export function sidePointX(baseX, side, dx) {
 }
 
 /**
- * ユニットの絵の範囲（足元が原点のエディタの座標）を返す。スプライトの bounds が4つの有限の数を持てばそれ、なければ識別子つきの Error。
+ * ユニットの絵の範囲（原点が基準点のエディタの座標）を返す。スプライトの bounds が4つの有限の数を持てばそれ、なければ識別子つきの Error。
  * @param {string} id SPRITE_IDS の値（ユニットの絵。Error の識別子の表示に使う）
  * @param {Readonly<SpriteEntry>} e ユニットの絵の項目（unit: true を持つ）
  * @returns {{minX: number, minY: number, maxX: number, maxY: number}} 範囲
@@ -628,8 +630,7 @@ function unitRange(id, e) {
 }
 
 /**
- * ユニットの絵の範囲（足元が原点のエディタの座標。y は下向き）の写しを返す。呼ぶ側が書き換えても表には響かない。
- * 絵の敵の足元の高さを決める `enemyFigures.js` が読む（大きさには使わない）。
+ * ユニットの絵の範囲（原点が基準点のエディタの座標。y は下向き）の写しを返す。呼ぶ側が書き換えても表には響かない。
  * @param {string} id SPRITE_IDS の値（ユニットの絵）
  * @returns {{minX: number, minY: number, maxX: number, maxY: number}} 範囲
  * @throws {Error} 未知の識別子、ユニットの絵でない、または bounds が4つの有限の数を持たないとき
@@ -639,35 +640,36 @@ export function unitBoundsOf(id) {
 }
 
 /**
- * ユニットの絵を、基準点（足元。キャラの左右の中心で地面に接する点。フィールドの立ち位置）を (footX, footY) に置き、決まりの倍率で描く（戦闘の段で描く入口）。
- * 敵の側なら足元の縦の線を軸に左右反転する。表の範囲・bounds は大きさに使わない。
+ * ユニットの絵を、基準点（エディタの座標の原点）を (originX, originY) に置き、決まりの倍率で描く（戦闘の段で描く入口）。
+ * 原点は、足元が原点の絵（自軍の兵・英雄・群れの兵・子・亡者・攻城兵器）では足元（キャラの左右の中心で地面に接する点。フィールドの立ち位置）、基準の線が原点の絵（城・絵の敵）では基準の線の上の置き場所（城 `BattleLayout.castlePlace`・絵の敵 `EnemyFigure.origin`）。
+ * 敵の側なら原点の縦の線を軸に左右反転する。表の範囲・bounds は大きさに使わない。
  * 左右反転して描くのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする（`drawTroop` は陣営から `unitFacing` で向きを引き、足元へ移して傾き・伸び縮みをかけた後に反転する）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {string} id SPRITE_IDS の値（ユニットの絵）
- * @param {number} footX 足元の x
- * @param {number} footY 足元の y
+ * @param {number} originX 原点の x
+ * @param {number} originY 原点の y
  * @param {string} side SIDES の値
  * @returns {void}
  * @throws {Error} 未知の識別子・ユニットの絵でない・陣営が SIDES の値でないとき
  */
-export function drawUnit(ctx, id, footX, footY, side) {
+export function drawUnit(ctx, id, originX, originY, side) {
   const e = lookupUnit(id);
   const sign = facingSign(side);
   const s = unitScaleOf(id);
   ctx.save();
-  ctx.translate(footX, footY);
+  ctx.translate(originX, originY);
   ctx.scale(sign * s, s);
   e.sprite.draw(ctx);
   ctx.restore();
 }
 
 /**
- * ユニットの絵（実際の範囲）を rect に縦横比を保って収め、横は中央・縦は下端そろえにしたときの、足元の位置と倍率を求める。
+ * ユニットの絵（実際の範囲）を rect に縦横比を保って収め、横は中央・縦は下端そろえにしたときの、原点（基準点）の位置と倍率を求める。
  * 自軍は絵の左端、敵の側は絵の右端（反転後の左端）を収める位置の左端に合わせる。drawUnitFit と、首の肖像の重ね合わせが使う。
  * @param {string} id SPRITE_IDS の値（ユニットの絵）
  * @param {Rect} rect 絵を収める矩形
  * @param {string} side SIDES の値
- * @returns {{footX: number, footY: number, scale: number}} 足元の画面の位置と、エディタの px に対する倍率
+ * @returns {{originX: number, originY: number, scale: number}} 原点の画面の位置と、エディタの px に対する倍率
  * @throws {Error} 未知の識別子・ユニットの絵でない・陣営が SIDES の値でないとき
  */
 export function unitFitPlacement(id, rect, side) {
@@ -678,14 +680,14 @@ export function unitFitPlacement(id, rect, side) {
   const bh = r.maxY - r.minY;
   const scale = Math.min(rect.w / bw, rect.h / bh);
   const left = rect.x + (rect.w - bw * scale) / 2;
-  const footX = sign === 1 ? left - r.minX * scale : left + r.maxX * scale;
-  const footY = rect.y + rect.h - r.maxY * scale;
-  return { footX, footY, scale };
+  const originX = sign === 1 ? left - r.minX * scale : left + r.maxX * scale;
+  const originY = rect.y + rect.h - r.maxY * scale;
+  return { originX, originY, scale };
 }
 
 /**
  * ユニットの絵を、絵の実際の範囲（bounds。なければ Error）で rect に収めて描く（戦闘の段以外の枠に収める入口）。
- * 縦横比を保ち、横は中央・縦は下端そろえ。敵の側なら足元の縦の線を軸に左右反転する。
+ * 縦横比を保ち、横は中央・縦は下端そろえ。敵の側なら原点の縦の線を軸に左右反転する。
  * 左右反転して描くのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、ほかの描く所は陣営を渡すだけにする（`drawTroop` は陣営から `unitFacing` で向きを引き、足元へ移して傾き・伸び縮みをかけた後に反転する）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {string} id SPRITE_IDS の値（ユニットの絵）
@@ -699,7 +701,7 @@ export function drawUnitFit(ctx, id, rect, side) {
   const sign = facingSign(side);
   const p = unitFitPlacement(id, rect, side);
   ctx.save();
-  ctx.translate(p.footX, p.footY);
+  ctx.translate(p.originX, p.originY);
   ctx.scale(sign * p.scale, p.scale);
   e.sprite.draw(ctx);
   ctx.restore();

@@ -154,7 +154,7 @@
         *   確かめ: 変更の前と後で、絵の敵17種の `rect`・`foot`・`shieldArea`・`mouth`・`shieldCount`・`legionCount`・`hitX`・首の付け根、`rageMarkCenter`（倍率 1 と 0.5）、`minionPlaces`、`hordePlaces` の帯、`charmAbsorbSpot`・`charmIdleSpots`、城の `castle`・`castleGuard`・`castleArcher`・`troops.archerHome`・`castleHitArea`・`guardHitX`・`guardHitArea`・`contactTop`・`contactBottom` の差を計算し、どれも 0.25px 以内（丸めの誤差 1e-9 まで許す）であることを詳細作業内容に書く。
         *   JSDoc の記載漏れがないことを確認し、詳細作業内容を書く。開発資料に影響が出たら「更新予定」に足す。
 
-*   [ ] タスク2: 背景・城・敵17種の絵をずらし、原点を置き場所に合わせて描く
+*   [x] タスク2: 背景・城・敵17種の絵をずらし、原点を置き場所に合わせて描く
     *   **監査** : あり（絵をずらす変更）
     *   **対象ファイル** :
         *   `./assets/sprites/background_act1.js`〜`background_act6.js`・`unit_castle.js`・要件2の表の敵の絵17枚 : 更新（座標の平行移動だけ。首の絵 `unit_hydra_head.js` はこのタスクでは触らない）
@@ -269,7 +269,46 @@
 
 ### タスク2: 背景・城・敵17種の絵をずらし、原点を置き場所に合わせて描く
 *   **作業内容** :
-    *   （未着手）
+    *   着手の前提: `git diff --stat 5bec237 -- assets/sprites` が空であることを確かめてから着手した。
+    *   絵のずらし（一時スクリプト。リポジトリの外）: 24ファイル（背景6・城・敵17）を要件2の手順（読み込んだデータの `JSON.stringify(データ, null, 2)` が `const spriteData = ` の直後にそのままあることを確かめ、`x`・`y` を両方持つオブジェクトの `y` に dy を足し、`bounds` の `minY`・`maxY` に dy を足して、同じ形で差し替え）で書き換えた。dx は全て 0 なので x には触れていない。キーの集まりは children・closed・control1・control2・endAngle・fillColor・format・id・kind・locked・name・points・radiusX・radiusY・rotation・segments・shapes・startAngle・strokeColor・strokePosition・strokeWidth・type・version・visible・x・y のみで、`fillGradient`・`opacity` は無かった。LF・BOM なしのまま。
+    *   `spriteView.js`: `SPRITE_TABLE` の背景6行を `minY: -240, maxY: 120` に直した（`backdropFitScale` の確かめは残した）。`drawUnit` の引数を `originX`・`originY`、`unitFitPlacement` の戻り値を `{ originX, originY, scale }` に替え、`drawUnitFit` を合わせた。先頭の決まり（倍率の項を「足元が原点の絵」と「基準の線が原点の絵（城・絵の敵）」の2種類に分け、背景の範囲 x −360〜360・y −240〜120、絵の敵・城を置く高さは `bounds` を使わず基準の線と `bottomDy` で決めること）、`SPRITE_TABLE` と `drawUnit`・`unitFitPlacement`・`sidePointX`・`unitRange`・`SIDES` などの説明の「足元」を「原点」に直した。`unitBoundsOf` の説明は「`enemyFigures.js` が読む」の1行だけ消した（読む所が今は無い。残りの説明はタスク4で直す）。首の項（先頭の決まりの例外の文）はタスク4で直すので触っていない。
+    *   `layout.js`: `BattleLayout.castlePlace`（`Object.freeze({ x: castleLook.cx, y: lineY })`。型の説明つき）を足し、返す値に入れた。`rageMarkCenter` は `fig.origin.x` を読む。
+    *   `enemyFigures.js`: `EnemyFigure.foot` を `origin`（`{ x: centerX, y: lineY }`）に置き換え（`foot` は残していない）。体の枠は `rect = { x: origin.x - w / 2, y: lineY + bottomDy - h, w, h }`（式の値は変わらない）、`px` は `origin.x` から求める。型と関数の説明を直した。
+    *   `battleStageView.js`: 城を `castlePlace` に `drawUnit`（城の枠 `castle` から足元を求める式を消した）。`enemyView.js`: 2か所の `drawUnit` を `fig.origin`、`applyFootPose` は変えていない。`headView.js`: `drawPortraitHeads` が `placement.originX/originY` と `figure.origin` を使う（首の絵は、タスク4まで元の `hydraHead` を体の枠の付け根に描く）。`charmLayout.js`: `fig.origin.x` と説明。`battleStageLooks.js`: `castle.cx`・`enemy.cx` の説明を「置き場所の x」に直した（値は変えていない）。
+    *   確かめ（一時スクリプトで、`git archive 5bec237` の展開物と `git archive HEAD`（タスク1の後）の展開物と現在を、`registerHooks` で `assets/` を読み替えて突き合わせた）:
+        1. ずらした24ファイルごとに、前と後の `elements`・`source` の全ての数値の葉・キー・並びを突き合わせ、点（`x` と `y` を両方持つオブジェクト）の `y` の差が表の量と同じ（1e-9 以内）、ほかの数値・文字・キーの差がなく、`bounds` の `minX`・`maxX` は不変・`minY`・`maxY` は表の量だけ動き、`const spriteData = ` の前と `};` の後の文字が1文字も変わっていないことを確認した（24ファイルとも OK。`git diff --stat 5bec237 -- assets/sprites` の変更ファイルは24ファイルだけ）。
+        2. ずらした量と前後の範囲の表（座標の数は、動かした `x`・`y` を持つオブジェクトの数。`elements` と `source` の合計）:
+
+| ファイル | 動かした (x, y) | 前の範囲（x / y） | 後の y の範囲（x は不変） | 動かした点の数 |
+| --- | --- | --- | --- | --- |
+| `background_act1.js` | (0, +20) | -360〜360 / -260〜100 | -240〜120 | 400 |
+| `background_act2.js` | (0, +20) | -360〜360 / -260〜100 | -240〜120 | 416 |
+| `background_act3.js` | (0, +20) | -360〜360 / -260〜100 | -240〜120 | 400 |
+| `background_act4.js` | (0, +20) | -360〜360 / -260〜100 | -240〜120 | 400 |
+| `background_act5.js` | (0, +20) | -360〜360 / -260〜100 | -240〜120 | 416 |
+| `background_act6.js` | (0, +20) | -360〜360 / -260〜100 | -240〜120 | 416 |
+| `unit_castle.js` | (0, +200) | -145.334〜144.084 / -596.702〜1.079 | -396.702〜201.079 | 734 |
+| `unit_giant.js` | (0, +185) | -152.062〜123.236 / -370.725〜31.222 | -185.725〜216.222 | 72 |
+| `unit_golem.js` | (0, +195) | -151.093〜142.354 / -390.244〜28.333 | -195.244〜223.333 | 96 |
+| `unit_dragon.js` | (0, +185) | -182.904〜138 / -369.131〜31.128 | -184.131〜216.128 | 188 |
+| `unit_salamander.js` | (0, +185) | -198.904〜122 / -369.131〜31.128 | -184.131〜216.128 | 188 |
+| `unit_griffon.js` | (0, +187) | -201.904〜119 / -373.131〜27.128 | -186.131〜214.128 | 188 |
+| `unit_goblin_king.js` | (0, +140) | -140.8〜217.629 / -280.508〜12.8 | -140.508〜152.8 | 22 |
+| `unit_necromancer.js` | (0, +124) | -122〜135.35 / -247.024〜16.158 | -123.024〜140.158 | 318 |
+| `unit_elder_lich.js` | (0, +124) | -122〜135.35 / -247.024〜16.158 | -123.024〜140.158 | 318 |
+| `unit_slime.js` | (0, +121) | -202〜189 / -241〜18 | -120〜139 | 144 |
+| `unit_mushroom.js` | (0, +91) | -105.438〜91 / -181.5〜12.007 | -90.5〜103.007 | 354 |
+| `unit_boar.js` | (0, +90) | -135.229〜171.367 / -180.313〜17.759 | -90.313〜107.759 | 228 |
+| `unit_siren.js` | (0, +89) | -119.407〜42.426 / -177.933〜8.913 | -88.933〜97.913 | 78 |
+| `unit_hydra.js` | (0, +84) | -338.433〜123.512 / -167.55〜27.613 | -83.55〜111.613 | 84 |
+| `unit_emperor.js` | (0, +71) | -55.821〜51.236 / -141.399〜12.222 | -70.399〜83.222 | 60 |
+| `unit_black_knight.js` | (0, +71) | -55.821〜51.236 / -141.399〜12.222 | -70.399〜83.222 | 60 |
+| `unit_demon_lord.js` | (0, +71) | -55.821〜51.236 / -141.399〜12.222 | -70.399〜83.222 | 60 |
+| `unit_basilisk.js` | (0, +52) | -197.854〜132.808 / -103.582〜45.993 | -51.582〜97.993 | 122 |
+
+        3. 画面の範囲（置く点 ＋ `bounds` × 0.5。敵は左右反転）の変更の前（`5bec237`）との差は、絵の敵17種で最大 0.25px（slime。ほかは giant 0.181・necromancer/elderLich 0.244・salamander/griffon/dragon 0.217・emperor/blackKnight/demonLord 0.150・goblinKing 0.127・mushroom 0.125・hydra 0.113・basilisk 0.105・boar 0.078・golem 0.061・siren 0.017。タスク1の差と同じ）。城の範囲は 4 辺とも差 0（置く点 (240, 240)）。`castlePlace` は `{ x: 240, y: 240 }`（`lineY`）、城の枠 `castle` は HEAD と同じ。背景は `drawSpriteFit` が出す原点が前 (360, 260) → 後 (360, 240) で倍率 1（背景の範囲が段の区画 720×360 ちょうど。原点が (360, `lineY`) に来る）、絵は 20 ずらしたので画面の中身の位置は同じ。ヒュドラの首（元の絵 `hydraHead` の位置）は、`heads` の全項目・`rect` ほかが HEAD と完全に同じ（`foot` を除く）。タスク1で見た点（`rect`・`shieldArea`・`mouth` ほか）も、HEAD との比較で `rect` の差 0、`foot` を除く配置の JSON が全 17 種で一致した。
+        4. `unitFitPlacement` で求める枠に収める所（枠 (100, 50, 200, 220) で17種）は、前の足元から求めた絵の左上・倍率と、今の原点から求めた絵の左上・倍率の差が 3e-14 以下。肖像のヒュドラの首の位置（`placement` の原点・倍率に段の座標の点を写した位置）も前との差 3e-14。
+    *   構文チェック（変えた `.js` 8本）・`node tools/check.mjs`・`node tools/checkIds.mjs` は OK。JSDoc の記載漏れなし。`fig.foot`・`figure.foot`・`placement.foot*` を読む所は `js/`・`tools/` に残っていない（攻城兵器の `SiegePlace.foot` は別の意味で残る）。開発資料への新たな影響なし（既存の更新予定のとおり）。
 
 ### タスク3: 突進を相手の置き場所まで走り込ませる
 *   **作業内容** :
@@ -300,3 +339,6 @@
 5. **猪の親子・皇帝に当たる剣**: 帯で並ぶ群れの敵では、足元の y が下の帯（y 280 以上）にある間の兵は、絵の手前に描かれる（今の決まり）。剣が今より深く入るので、走り込む途中で絵の手前から奥へ切り替わる所が、今より絵の中に寄ることがある。奥と手前の境目は変えない決まりなので、そのままにする。
 6. **読んだ範囲**: REQ の範囲の外で次を読んだ。`js/anim/troopRoster.js`（剣・敵の兵の行き先の受け方）、`js/anim/battleDirector.js`（首の姿勢と体のずれを渡す所）、`js/anim/battleSteps.js`・`enemyShows.js`・`impactLog.js`・`minionShow.js`・`siegeShow.js`（止まる位置を使う所と説明の有無）、`js/view/troopView.js`（兵の奥と手前の決まり）、`js/view/boardView.js`・`battleShowView.js`（首・数字を渡す所）、`js/view/silhouetteBake.js`、`js/rules/enemyHeads.js`（落ちる境目 `fallAt` の意味）、`js/rules/config.js` の先頭のコメント。
 7. **テストプレイで見てほしい所**: REQ の「テストプレイで確かめること」のとおり。コードと計算では、絵の見え方・手応え・コンソールのエラーの有無までは確かめられない。
+8. （タスク2）`unitBoundsOf`（`spriteView.js`）は、読む所が `js/` に無くなった（絵の敵の置く高さを `bounds` から求める式が無くなったため）。タスク4で首の置き場所を求めるのに使う前提なので、この時点では消さず、説明の「`enemyFigures.js` が読む」の1行だけ外した。タスク4で説明を直す。
+9. （タスク2）絵の座標は、`assets/sprites/` の対象24ファイルの `elements` と `source` の両方を動かした。発注者が手元の元データ（OZ Vector Editor で開くもの）を同じ量だけずらす表は、詳細作業内容の確かめ2のとおり（背景は y に +20、城は +200 …）。ずらす前の元データのまま上書き保存すると、絵と置き場所がずれる。
+10. （タスク2）画面の見た目の目視確認: 城・絵の敵17種・背景の位置が前と同じに見えること（最大 0.25px の差）。肖像（始まりの場面・敵情報・結果）のヒュドラの首の位置。

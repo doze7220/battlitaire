@@ -139,20 +139,20 @@ export function drawHeadLabels(ctx, figure, poses) {
 }
 
 /**
- * 3択・結果の画面の絵に、全部の首（`figure.heads.spots` の数）を描く。胴体を枠に収めて描いたときの足元の位置と倍率（`unitFitPlacement` の結果）に、段の座標の足元（`figure.foot`）を合わせて、休んでいる姿勢の首を描く。
+ * 3択・結果の画面の絵に、全部の首（`figure.heads.spots` の数）を描く。胴体を枠に収めて描いたときの原点の位置と倍率（`unitFitPlacement` の結果）に、段の座標の絵の原点（`figure.origin`）を合わせて、休んでいる姿勢の首を描く。
  * 呼ぶ側は、同じ枠に胴体の絵を描いた後に呼ぶ。`figure.heads` が null なら何もしない。左右反転は `drawFigureHeads` が呼ぶ `drawUnit` の中で行い、ここでは反転しない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./enemyFigures.js').EnemyFigure} figure 敵の絵の配置（段の座標）
- * @param {{ footX: number, footY: number, scale: number }} placement 胴体の絵の足元の画面の位置と、エディタの px に対する倍率（`unitFitPlacement` の結果）
+ * @param {{ originX: number, originY: number, scale: number }} placement 胴体の絵の原点の画面の位置と、エディタの px に対する倍率（`unitFitPlacement` の結果）
  * @returns {void}
  */
 export function drawPortraitHeads(ctx, figure, placement) {
   if (figure.heads === null) return;
   const k = placement.scale / unitScaleOf(figure.sprite);
   ctx.save();
-  ctx.translate(placement.footX, placement.footY);
+  ctx.translate(placement.originX, placement.originY);
   ctx.scale(k, k);
-  ctx.translate(-figure.foot.x, -figure.foot.y);
+  ctx.translate(-figure.origin.x, -figure.origin.y);
   drawFigureHeads(ctx, figure, restHeadPoses({ count: figure.heads.spots.length, total: figure.heads.spots.length }));
   ctx.restore();
 }

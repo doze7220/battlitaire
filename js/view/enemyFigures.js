@@ -15,8 +15,8 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * 敵の絵1体の配置。
  * @typedef {Object} EnemyFigure
  * @property {string} sprite スプライトの識別子（SPRITE_IDS の値）
- * @property {Rect} rect 体の枠（下端の中央を `foot` に置いた矩形。下端の y は基準の線から `bottomDy` 下（`createEnemyFigures` の説明）。絵の大きさには使わない）
- * @property {{ x: number, y: number }} foot 体の枠の下端の中央（絵を描く点でもある）。x は `rect` の中央、y は `rect` の下端
+ * @property {Rect} rect 体の枠（中央の x が `origin.x`。下端の y は基準の線から `bottomDy` 下（`createEnemyFigures` の説明）。絵の大きさには使わない）
+ * @property {{ x: number, y: number }} origin 絵の原点の画面の位置（絵を描く点。置き場所の x と基準の線の y。`rect` の下端ではない）
  * @property {string} side 描くときの陣営（`SIDES.enemy`。絵の上の点は右向きの絵の座標で持ち、この陣営の向きで画面の位置にした）
  * @property {Rect|null} shieldArea シールドマークを並べる矩形（シールドを張らない敵は null）
  * @property {number} hitX 攻撃の兵が当たって止まる足元の x（足元から、体の枠の幅 × (`hit` − 0.5) だけ前へ。`sidePointX` で求める）
@@ -29,7 +29,7 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  */
 
 /**
- * 敵の絵の配置の表を組み立てる。`ENEMY_LOOKS` のうち `figure` が null でない敵ごとに、体の枠（下端の中央が x ＝ centerX・y ＝ `lineY + bottomDy`、高さ h は `height` と maxHeight の小さい方、幅は `width × h / height`）と、
+ * 敵の絵の配置の表を組み立てる。`ENEMY_LOOKS` のうち `figure` が null でない敵ごとに、絵の原点（x ＝ centerX・y ＝ `lineY`）と、体の枠（中央が x ＝ centerX・下端が y ＝ `lineY + bottomDy`、高さ h は `height` と maxHeight の小さい方、幅は `width × h / height`）と、
  * シールドの並べ先・当たる位置・口・首の付け根の位置（首を持つ敵だけ）を求める（どれも体の枠から求める。点は右向きの絵の座標なので、`sidePointX` で敵の側の向きの画面の位置にする）。
  * 体の枠の下端の y は、基準の線 `lineY`（`createBattleLayout` が持つ）に見え方の `bottomDy` を足した値。絵の範囲（`bounds`）から高さを測って求めることはしない。
  * `createBattleLayout`（`layout.js`）が呼ぶ。
@@ -47,11 +47,11 @@ export function createEnemyFigures({ lineY, centerX, maxHeight }) {
     if (def === null) continue;
     const h = Math.min(def.height, maxHeight);
     const w = def.width * h / def.height;
-    const foot = { x: centerX, y: lineY + def.bottomDy };
-    const rect = { x: foot.x - w / 2, y: foot.y - h, w, h };
+    const origin = { x: centerX, y: lineY };
+    const rect = { x: origin.x - w / 2, y: lineY + def.bottomDy - h, w, h };
     const side = SIDES.enemy;
     /** 右向きの絵の座標の割合 fx から、画面の x にする。 */
-    const px = (fx) => sidePointX(foot.x, side, (fx - 0.5) * w);
+    const px = (fx) => sidePointX(origin.x, side, (fx - 0.5) * w);
     let shieldArea = null;
     if (def.shield !== null) {
       const sw = w * def.shield.w;
@@ -66,7 +66,7 @@ export function createEnemyFigures({ lineY, centerX, maxHeight }) {
     figures[typeId] = Object.freeze({
       sprite: def.sprite,
       rect,
-      foot,
+      origin,
       side,
       shieldArea,
       hitX: px(def.hit),

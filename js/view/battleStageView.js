@@ -61,8 +61,7 @@ export function drawBattleStage(ctx, battleLayout, { enemy, backdropId, figure =
   const hordeFront = hasHordePlace ? battleLayout.hordePlaces[enemy.typeId].front : null;
   drawBackground(ctx, battleLayout, backdropId);
   if (troops !== null) drawTroopLayer(ctx, battleLayout, troops, 'back', enemy.typeId, minionFront, hordeFront);
-  const castleRect = battleLayout.castle;
-  drawUnit(ctx, SPRITE_IDS.castle, castleRect.x + castleRect.w / 2, castleRect.y + castleRect.h, SIDES.own);
+  drawUnit(ctx, SPRITE_IDS.castle, battleLayout.castlePlace.x, battleLayout.castlePlace.y, SIDES.own);
   drawCastleArcher(ctx, battleLayout.castleArcher, castleArcher);
   drawCastleGuard(ctx, battleLayout.castleGuard, castleGuard);
   drawCastleBarrier(ctx, battleLayout.castleGuard, castleBarrier);

@@ -22,7 +22,7 @@ import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
  * 待つ側のゲージの、弾の並び（`k` 番目）の待つ場所を求める。
  * 先頭（`k` = 0）は右向きの絵の体の枠に対する比（`BATTLE_STAGE_LOOKS.charm.spotX`・`spotY`。後ろ＝左）の位置で、ゲージの番号 `row` ごとに上へ `rowGap`、同じゲージの弾は前（右向きの絵で右。敵の側で描くと画面の左）へずれる。x は `sidePointX` で陣営の向きにする。
  * 弾の間隔は、`count` が 1 以下なら 0、それ以外は `min(orbGap, rowWidth / (count - 1))`（何個でも先頭から `rowWidth` の内側に収まり、多いときは重なって並ぶ）。
- * @param {import('./enemyFigures.js').EnemyFigure} fig 魅了した敵の絵の配置（体の枠 `rect`・足元 `foot`・陣営 `side`）
+ * @param {import('./enemyFigures.js').EnemyFigure} fig 魅了した敵の絵の配置（体の枠 `rect`・絵の原点 `origin`・陣営 `side`）
  * @param {number} row 待つ側のゲージの並びの番号（0 始まり）
  * @param {number} k そのゲージの弾の番号（0 始まり）
  * @param {number} count そのゲージの弾の数
@@ -33,7 +33,7 @@ function idleSpot(fig, row, k, count) {
   const look = BATTLE_STAGE_LOOKS.charm;
   const gap = count <= 1 ? 0 : Math.min(look.orbGap, look.rowWidth / (count - 1));
   return {
-    x: sidePointX(fig.foot.x, fig.side, (look.spotX - 0.5) * rect.w + k * gap),
+    x: sidePointX(fig.origin.x, fig.side, (look.spotX - 0.5) * rect.w + k * gap),
     y: rect.y + rect.h * look.spotY - row * look.rowGap,
   };
 }
