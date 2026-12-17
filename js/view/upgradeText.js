@@ -49,7 +49,7 @@ export const UPGRADE_NONE_TEXT = 'まだ強化を取っていません';
 
 /**
  * 「強化」タブの行の値（ルール層の UpgradeRow と同じ形）。
- * @typedef {{ count: number, amount: number, value: number, limit: number, star: number|null }} UpgradeRowLike
+ * @typedef {{ count: number, amount: number, value: number, limit: number, star: number|null, oneShotUsed: boolean|null }} UpgradeRowLike
  */
 
 /**
@@ -322,6 +322,22 @@ export const UPGRADE_TEXTS = Object.freeze({
       detail: `戦闘に勝つと城の HP +${preview.before} → +${preview.after}`,
     }),
     taken: (row) => `勝利後の回復 +${row.value}`,
+  }),
+  steadyActionsStar3: Object.freeze({
+    name: '常時 行動',
+    choice: (value, preview) => ({
+      title: `常時 行動 +${value}`,
+      detail: `毎ターン 行動 ${preview.before} → ${preview.after}`,
+    }),
+    taken: (row) => `常時 行動 +${row.value}`,
+  }),
+  castleEndureStar3: Object.freeze({
+    name: '城が一度だけ倒れない',
+    choice: (value) => ({
+      title: '城が一度だけ倒れない',
+      detail: `HP が 0 になっても1度だけ最大 HP の ${value}% で残る`,
+    }),
+    taken: (row) => (row.oneShotUsed ? '城が一度だけ倒れない（使った）' : '城が一度だけ倒れない（残り 1 回）'),
   }),
 });
 

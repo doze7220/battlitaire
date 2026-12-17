@@ -77,4 +77,6 @@ export const UPGRADES = Object.freeze([
   Object.freeze({ flag: 1, id: 'eliteHammerStar2', slot: 'actBuff', star: 2, weight: 28, effect: 'eliteChance', memo: '★2 ACT バフ: ハンマーの精鋭の確率: heal のゲージの兵が放たれたとき、確率で精鋭になる（道中の上限の外に積む・その回に1回だけ）' }),
   Object.freeze({ flag: 1, id: 'castleShieldStar2', slot: 'actBuff', star: 2, weight: 84, effect: 'castleShield', memo: '★2 ACT バフ: 城のシールド: 毎ターン、攻防で受け止める城の結界が増える（道中の上限の外に積む・その回に1回だけ）' }),
   Object.freeze({ flag: 1, id: 'victoryHealStar2', slot: 'actBuff', star: 2, weight: 84, effect: 'victoryHeal', memo: '★2 ACT バフ: 勝利後の回復: 戦闘に勝つと城の HP が回復する（道中の上限の外に積む・その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'steadyActionsStar3', slot: 'actBuff', star: 3, weight: 84, effect: 'steadyActions', memo: '★3 ACT バフ: 常時 行動: 取った次のターンの頭から、毎ターンの基本の行動回数が増える（その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'castleEndureStar3', slot: 'actBuff', star: 3, weight: 84, effect: 'castleEndure', memo: '★3 ACT バフ: 城が一度だけ倒れない: 1回の遊びで1回だけ、城の HP が 0 になる攻撃を受けても最大 HP の百分率で残る（その回に1回だけ）' }),
 ]);
