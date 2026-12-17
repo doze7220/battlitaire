@@ -9,6 +9,7 @@ import { drawSiegeShot } from './siegeView.js';
 import { drawHitMarks } from './hitMarkView.js';
 import { drawImpactFx, drawStageOverlay } from './battleFxView.js';
 import { drawTheftCoins } from './theftView.js';
+import { drawEndureCall } from './endureView.js';
 import { drawTroopCounter } from './troopCountView.js';
 import { drawEnemyIntent } from './intentView.js';
 import { drawTopGauges } from './topGaugeView.js';
@@ -84,6 +85,7 @@ function drawDefeat(ctx, battleLayout, defeat, tally) {
  * 軍勢の数の数字は、演出の見た目の値（`look.legion`。軍勢を持たない敵は null で描かない）をシールドの数の数字と同じ所で描く。
  * 城の守りの印は、演出の見た目の値（`look.castleGuard`。演出が終わるまで攻防の前の守り）をそのまま戦闘の段へ渡す。
  * 城の結界の印は、演出の見た目の値（`look.castleBarrier`。結界が受け止めるたびに量が減る）をそのまま戦闘の段へ渡す。
+ * 城が倒れずに残ったときの「不屈！」の文字は、演出の見た目の値（`look.endure`。出ていないときは null）を、揺れの外・段の暗さの上（`drawStageOverlay` の後・人数の表示の前）に描く。
  * 最上部のゲージは戦闘の段の中のほかの表示より手前に、敵を倒したときの案内の暗幕の下に描き、人数の表示とともに揺れ（`look.stage.shakeX`・`shakeY`）では揺らさない。
  * 最上部の HP ゲージと数字は演出の HP の表示値（`look.enemyHp`・`look.castleHp`）で縮み・減る（城の HP は修理で増える）。
  * @param {CanvasRenderingContext2D} ctx 描画先
@@ -136,6 +138,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
   drawTheftCoins(ctx, battleLayout, game.enemy.typeId, look.theftCoins);
   ctx.restore();
   drawStageOverlay(ctx, area, look.stage);
+  drawEndureCall(ctx, battleLayout, look.endure);
   drawTroopCounter(ctx, battleLayout.troopCounter, look.troopCounts, look.troopExtras, look.stoneCounts);
   drawEnemyIntent(ctx, battleLayout.intentPanel, { typeId: game.enemy.typeId, hp: look.enemyHp, intent: look.intent }, game.attackCountdown(), null, siege, look.vanish, look.bites, look.theftForecast);
   const conv = game.config.muscleConversion;

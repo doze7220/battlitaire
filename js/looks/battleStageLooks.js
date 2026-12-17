@@ -1,5 +1,5 @@
 /**
- * 責務: 戦闘の段の、敵ごとでない見え方の値（識別子で引く背景の表・地面・城・自軍の兵と兵の動く範囲・敵の置き場の基準・子の帯・シールドマーク・怒りマーク・首ごとの数字・英雄の強さの数字・魅了の待つ弾の置き場所と光の縁と散る欠片・魅了（小）の「魅了！」の文字・盗まれた金貨の見え方）を凍結して持つ。
+ * 責務: 戦闘の段の、敵ごとでない見え方の値（識別子で引く背景の表・地面・城・自軍の兵と兵の動く範囲・敵の置き場の基準・子の帯・シールドマーク・怒りマーク・首ごとの数字・英雄の強さの数字・魅了の待つ弾の置き場所と光の縁と散る欠片・魅了（小）の「魅了！」の文字・城が倒れずに残ったときの「不屈！」の文字・盗まれた金貨の見え方）を凍結して持つ。
  * 何も import しない値の表だけで、組み立てる関数は持たない（組み立ては js/view/ が行う）。
  */
 
@@ -24,6 +24,7 @@
  * @property {{ size: number, gap: number }} heroPowerLabel 英雄の頭の上の強さの数字（初期値。試遊で決め直す）。`size` は文字の大きさ（px）、`gap` は頭の上と文字の下端の間（px）。色・縁取りは `js/view/heroStyle.js` の `HERO_POWER_LABEL`
  * @property {{ spotX: number, spotY: number, rowGap: number, orbGap: number, rowWidth: number, orbSize: number, glowWidth: number, glowColor: string, scatterPieces: number, scatterPieceBudget: number, scatterDistance: number }} charm 魅了の待つ弾（敵の後ろで待つ弾）。`spotX`・`spotY` は先頭の待つ場所の右向きの絵の体の枠に対する比（x は枠の左端から幅に対する比で、後ろ＝左。2個目以降は絵の前（右向きの絵で右）へずれる。敵の側で描くと左右が入れ替わる。y は上端から高さに対する比）、`rowGap` は待つ側のゲージごとに上へずらす間（px）、`orbGap` は同じゲージの弾どうしを前へずらす間（px。多いときは `rowWidth` に収まるまで詰める）、`rowWidth` は1ゲージの列の先頭からの最大の幅（px）、`orbSize` は待つ弾の直径（px）、`glowWidth` は光の縁の太さ（px）、`glowColor` は光の縁の色、`scatterPieces` は散る1個の弾が分かれる欠片の数（上限）、`scatterPieceBudget` は散る弾全体の欠片の総数の上限、`scatterDistance` は欠片が散る距離（px）
  * @property {{ textX: number, textY: number, intentGapY: number, font: string, color: string, strokeColor: string, strokeWidth: number }} beguile 魅了（小）の「魅了！」の文字。`textX`・`textY` は文字の中心の敵の体の枠に対する比（x は左端から幅に対する比、y は上端から高さに対する比。ただし中心 y は予告の下端から `intentGapY` より上に出さない（`js/view/beguileView.js` の `drawBeguileCall`））、`intentGapY` は予告の下端（`BattleLayout.intentBottom`）から文字の中心までの最小の距離（px。文字の高さの半分と縁の太さの半分に、出る瞬間の倍率（`js/anim/battleAnimConfig.js` の `beguileCallPopScale`）をかけた値より大きくする（太字 44px・縁 6・倍率 1.4 で約 35）。字体・縁・その倍率を変えたら見直す）、`font` は字体、`color` は文字の色、`strokeColor`・`strokeWidth` は縁の色と太さ（px）。弾の大きさと光の縁は `charm` の値を使う
+ * @property {{ offsetX: number, offsetY: number, font: string, color: string, strokeColor: string, strokeWidth: number }} endure 城が倒れずに残ったときの「不屈！」の文字（初期値。試遊で決め直す）。`offsetX`・`offsetY` は城の絵の原点（`BattleLayout.castlePlace`。足元の基準の線の上）から文字の中心までのずらし量（px。上は負）、`font` は字体、`color` は文字の色、`strokeColor`・`strokeWidth` は縁の色と太さ（px）
  * @property {{ coinSize: number, arcH: number, spreadY: number }} theft 行動回数を奪われるときの金貨（城の当たりの範囲の中心から敵の体の中心へ飛ぶ）。`coinSize` は金貨の絵の長い方の辺（px）、`arcH` は弧の頂点の持ち上がり（px）、`spreadY` は着く位置を金貨の番号ごとに縦にずらす幅（px。試遊で決め直す初期値）
  */
 
@@ -98,6 +99,14 @@ export const BATTLE_STAGE_LOOKS = Object.freeze({
     font: 'bold 44px sans-serif',
     color: '#ffd6f0',
     strokeColor: 'rgba(80, 20, 70, 0.9)',
+    strokeWidth: 6,
+  }),
+  endure: Object.freeze({
+    offsetX: 0,
+    offsetY: -170,
+    font: 'bold 44px sans-serif',
+    color: '#fff2b0',
+    strokeColor: 'rgba(90, 60, 10, 0.9)',
     strokeWidth: 6,
   }),
   theft: Object.freeze({ coinSize: 28, arcH: 70, spreadY: 16 }),
