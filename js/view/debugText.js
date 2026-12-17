@@ -49,7 +49,7 @@ export const DEBUG_TEXT = Object.freeze({
   upgradeOffer: '3択を出す',
   actBuffOffer: 'ACT バフを出す',
   upgradeClear: '強化をすべて外す',
-  joker: 'ジョーカー（山札・捨て札にあるとき、選んだ山札の一番上へ）',
+  joker: 'ジョーカー（山札・捨て札にあるとき、選んだ山札の一番上へ。2枚以上なら押すたびに入れ替わる）',
   heroes: '英雄の記録（次のステージから効く・保存しない）',
   heroUnlockAll: '全部解放',
   heroLock: '未解放にする',

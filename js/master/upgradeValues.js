@@ -219,4 +219,7 @@ export const UPGRADE_VALUES = Object.freeze([
 
   // ★3 列（columnSlotStar3）
   Object.freeze({ flag: 1, id: 'column_slot_star3_amount', upgrade_id: 'columnSlotStar3', value_name: 'amount', value: 1, memo: '★3 列: 増える列の数（本）' }),
+
+  // ★3 ジョーカー（extraJokerStar3）
+  Object.freeze({ flag: 1, id: 'extra_joker_star3_amount', upgrade_id: 'extraJokerStar3', value_name: 'amount', value: 1, memo: '★3 ジョーカー: 増えるジョーカーの札の枚数（枚）' }),
 ]);

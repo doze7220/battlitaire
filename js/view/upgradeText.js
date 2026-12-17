@@ -44,7 +44,7 @@ export const UPGRADE_NONE_TEXT = 'まだ強化を取っていません';
 
 /**
  * 選択肢の取る前と後（ルール層の UpgradePreview と同じ形）。
- * @typedef {{ before: number, after: number, left?: number, cards?: number, actions?: number }} UpgradePreviewLike
+ * @typedef {{ before: number, after: number, left?: number, cards?: number, actions?: number, heroName?: string }} UpgradePreviewLike
  */
 
 /**
@@ -346,6 +346,14 @@ export const UPGRADE_TEXTS = Object.freeze({
       detail: `列 ${preview.before}本 → ${preview.after}本`,
     }),
     taken: (row) => `列 +${row.value}`,
+  }),
+  extraJokerStar3: Object.freeze({
+    name: 'ジョーカーを1枚追加',
+    choice: (value, preview) => ({
+      title: `ジョーカーを${value}枚追加`,
+      detail: `${preview.heroName}の札が山札に ${preview.before}枚 → ${preview.after}枚`,
+    }),
+    taken: (row) => `ジョーカー +${row.value}枚`,
   }),
 });
 
