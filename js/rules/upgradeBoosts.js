@@ -1,5 +1,5 @@
 /**
- * 責務: 取った強化（道中と ACT バフ）から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・控えの枠の数・精鋭の確率と能力・城の結界（英雄の結界と城のシールドを合わせた量）・勝利後の回復の量・常時の行動の足し分・城が一度だけ倒れないの百分率・合わせた値（`upgradeTotalsOf`）を求める（ルール層）。
+ * 責務: 取った強化（道中と ACT バフ）から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・控えの枠の数・列の数・精鋭の確率と能力・城の結界（英雄の結界と城のシールドを合わせた量）・勝利後の回復の量・常時の行動の足し分・城が一度だけ倒れないの百分率・合わせた値（`upgradeTotalsOf`）を求める（ルール層）。
  * 種類ごとの分岐は効き方の表に任せ、ここは表の口を引いて足し、頭打ちするだけ。乱数は渡されたものだけを使う。
  */
 
@@ -244,6 +244,23 @@ export function handSizeOf(config, state) {
   for (const id of upgradeIds(config)) {
     const spec = upgradeSpecOf(config, id);
     total += effectOf(spec).handSlots(spec, upgradeTakenOf(state, id));
+  }
+  return total;
+}
+
+/**
+ * 列の数（設定の初めの列の数 + 全種類の `columnSlots` の合計）。列の数を求めるのはここだけ。
+ * ゲームの列の長さ `game.columns.length` はいつもこの値に等しい（足す・減らすのは効き方 `columnSlot` の `take`・`untake` だけ）。
+ * 画面は `game.columns.length` を読み、中断データの確かめはこれと比べる（設定の `columnCount` とだけ比べない）。
+ * @param {{ columnCount: number, upgrades: Object }} config ルールの設定
+ * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
+ * @returns {number} 列の数
+ */
+export function columnCountOf(config, state) {
+  let total = config.columnCount;
+  for (const id of upgradeIds(config)) {
+    const spec = upgradeSpecOf(config, id);
+    total += effectOf(spec).columnSlots(spec, upgradeTakenOf(state, id));
   }
   return total;
 }

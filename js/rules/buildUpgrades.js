@@ -61,6 +61,7 @@ const UPGRADE_EFFECT_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
   steadyActions: ['amount'],
   castleEndure: ['amount'],
   handSlot: ['amount', 'max_count'],
+  columnSlot: ['amount'],
 }).map(([effect, needs]) => [effect, Object.freeze(needs)])));
 
 /**

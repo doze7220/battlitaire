@@ -1,6 +1,6 @@
 /**
  * 責務: 列の印（敵が予告で列に付ける印。予告の任意の項目 `mark`）の種類の表・印を付ける列の選び方・今出ている印（選び直しを含む）・印を済みにすること・
- * 印の種類ごとの効き目の判定（ひとりでに放つ・列を選び直す・放てなくする・魅了する）・中断データの印の形の確かめ（純粋関数。ルール層）。乱数は呼ばない。放つ計算は release.js の computeRelease をそのまま使う。
+ * 印の種類ごとの効き目の判定（ひとりでに放つ・列を選び直す・放てなくする・魅了する）・列が減ったときに印を範囲に収めること・中断データの印の形の確かめ（純粋関数。ルール層）。乱数は呼ばない。放つ計算は release.js の computeRelease をそのまま使う。
  */
 /**
  * 足すときに書き足す所（列の印の種類）:
@@ -13,6 +13,7 @@
  * - `js/view/battleText.js` の `MARK_LABELS`（予告の札・始まりの文字の印の名前）と `MARK_CALL_LABELS`（ひとりでに放つときの呼び）に1行ずつ。
  * - 中断データ: 印の種類を足すだけでは型の番号の `ZZ` は上げない（形の確かめは `isColumnMarkShape`）。
  * - 印の列の選び方を変えるときは `pickMarkColumn`。
+ * - 列の数が減ったときに印を範囲に収めるのは `markWithinColumns`（新しい印の種類は `follows` の有無で扱いが決まる）。
  * - 動く印（`follows`。♫）: 列は予告に保存した値を使わず `activeMark` が毎回選び直すので、印の列を読む所は `Game.columnMark()` を通す（`mark.column` を直に読まない）。
  * - 放てない印（`locks`。♫）: `Game.canRelease` が `marksLock` で表から引いて、印の列を自分で放てなくする。
  * - ターンの始めに放って兵を敵につける印（`charms`。♫）: 放つ操作は `Game.charmMarked`（`releaseColumn` の `toEnemy`）、敵についた兵の数え方・予告の付け足し・形の確かめは `js/rules/enemyCharm.js`、
@@ -107,6 +108,23 @@ export function activeMark(intent, columns, config, boost) {
   const { kind } = intent.mark;
   if (marksFollow(kind)) return { kind, column: pickMarkColumn(columns, config, boost) };
   return { kind, column: intent.mark.column };
+}
+
+/**
+ * 予告の列の印が列の範囲（0 以上 `columnCount` 未満）の外を指すときだけ直した新しい予告を返す（乱数なし。元の予告は書き換えない）。
+ * 列が減ったとき（DEBUG の「すべて外す」で列の強化を外したとき）に呼ぶ。
+ * 動く印（`follows`。♫）は印を外さず、保存した列だけを `columnCount - 1` にする（列は読むたびに `activeMark` が今の列から選び直すので外した列を指すことはなく、
+ * 保存した列は中断データの形の確かめ `isColumnMarkShape` を通すためだけに範囲へ収める）。動かない印（混乱。済みの印も同じ）は `mark` を取り除く（印を外す）。
+ * @param {Object|null} intent 予告
+ * @param {number} columnCount 今の列の数
+ * @returns {Object|null} 印がない・範囲の中なら引数の予告そのもの。範囲の外なら直した新しい予告
+ */
+export function markWithinColumns(intent, columnCount) {
+  if (!intent || !intent.mark || intent.mark.column < columnCount) return intent;
+  if (marksFollow(intent.mark.kind)) return { ...intent, mark: { ...intent.mark, column: columnCount - 1 } };
+  const rest = { ...intent };
+  delete rest.mark;
+  return rest;
 }
 
 /**

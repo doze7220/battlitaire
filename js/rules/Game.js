@@ -139,7 +139,7 @@ export class Game {
     this.decks = createDecks(config, this.random);
     /** @type {import('./card.js').Card[]} 捨て札（1つの山。放った束のカードと、置けずに捨てたカードが入る） */
     this.discard = [];
-    /** @type {import('./card.js').Card[][]} 列 */
+    /** @type {import('./card.js').Card[][]} 列（長さは `upgradeBoosts.js` の `columnCountOf` と等しい。足す・減らすのは効き方 `columnSlot`） */
     this.columns = createColumns(config.columnCount);
     /** @type {import('./hand.js').Hand} 控え（枠ごとにカードか `null`）。フェーズをまたいで残る */
     this.hand = createHand(config.handSize);

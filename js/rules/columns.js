@@ -1,4 +1,4 @@
-/** 列の生成と、置ける並び（数字の一周・数字が未定の札を含む）・置けるか・束の範囲の判定を担う。 */
+/** 列の生成・列を増やす／減らす操作と、置ける並び（数字の一周・数字が未定の札を含む）・置けるか・束の範囲の判定を担う。 */
 
 /**
  * 置ける並びの判定に必要な設定のキー（構造型）。
@@ -15,6 +15,29 @@
  */
 export function createColumns(count) {
   return Array.from({ length: count }, () => []);
+}
+
+/**
+ * 右端に空の列を足した新しい列の並びを作る（元の並びは変えない。今ある列の配列はそのまま共有する）。
+ * @param {import('./card.js').Card[][]} columns 列の並び。
+ * @param {number} count 足す列の数。
+ * @returns {import('./card.js').Card[][]} 元の列の右に `count` 本の空の列を足した新しい並び。
+ */
+export function growColumns(columns, count) {
+  return [...columns, ...createColumns(count)];
+}
+
+/**
+ * 列の並びを先頭（左）の `count` 本にした新しい並びを作り、外した列にあった札を返す（元の並びは変えない）。
+ * @param {import('./card.js').Card[][]} columns 列の並び。
+ * @param {number} count 残す列の数（先頭から）。
+ * @returns {{ columns: import('./card.js').Card[][], removed: import('./card.js').Card[] }} 先頭 `count` 本の新しい並びと、外した列にあった札（列の順・各列の下から順）。
+ */
+export function shrinkColumns(columns, count) {
+  return {
+    columns: columns.slice(0, count),
+    removed: columns.slice(count).flat(),
+  };
 }
 
 /**
