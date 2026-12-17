@@ -55,6 +55,8 @@ import { handSizeOf } from './upgradeBoosts.js';
  * @property {number} battleTurn 戦闘のターン
  * @property {number} actionsMax そのターンの行動の回数
  * @property {number} actionsLeft 残りの行動の回数
+ * @property {number} turnBaseActions そのターンの基本の行動回数（行動のゲージのブロックの数。再開した盤面のゲージの形を保つため）
+ * @property {boolean} endureUsed 城が一度だけ倒れないを使ったか
  * @property {{ suit: string, cards: import('./card.js').Card[] }[]} decks 山札（並びの順）
  * @property {import('./card.js').Card[]} discard 捨て札
  * @property {import('./card.js').Card[][]} columns 列
@@ -226,6 +228,20 @@ const FIELDS = Object.freeze({
     check: (value) => isIntFrom(value, 0),
     load: (game, value) => {
       game.actionsLeft = /** @type {number} */ (value);
+    },
+  }),
+  turnBaseActions: Object.freeze({
+    save: (game) => game.turnBaseActions,
+    check: (value) => isIntFrom(value, 0),
+    load: (game, value) => {
+      game.turnBaseActions = /** @type {number} */ (value);
+    },
+  }),
+  endureUsed: Object.freeze({
+    save: (game) => game.endureUsed,
+    check: (value) => typeof value === 'boolean',
+    load: (game, value) => {
+      game.endureUsed = /** @type {boolean} */ (value);
     },
   }),
   decks: Object.freeze({

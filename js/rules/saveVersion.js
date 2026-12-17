@@ -15,7 +15,7 @@
  * 今の保存データの型の番号（`XX.YY.ZZ`）。
  * @type {string}
  */
-export const SAVE_VERSION = '01.04.02';
+export const SAVE_VERSION = '01.04.03';
 
 /**
  * 消す範囲（真なら消す）。設定（音量・演出の速さ）はどの場合も消さないので、ここには入れない。
