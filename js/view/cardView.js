@@ -82,7 +82,7 @@ export function roundRectPath(ctx, x, y, w, h, r) {
  * 札の表に出す値（ルール層の答えをそのまま渡す。足し算・割り振り・強さの計算は描く側でしない）。どの項目も省略できる。
  * @typedef {Object} CardFaceValues
  * @property {import('../rules/release.js').CardTotal|null} [total] 数字の札の合計と内訳（null・省略なら左上の数字だけを描く。ジョーカーでは使わない）
- * @property {number|null} [jokerRank] ジョーカーの決まった数字（`game.jokerRank()` をそのまま。未定・ジョーカーでない札では null）
+ * @property {number|null} [jokerRank] ジョーカーの決まった数字（`game.jokerRank(card)` をそのまま。未定・ジョーカーでない札では null）
  * @property {import('../rules/heroes.js').JokerHero|null} [hero] ジョーカーの札に出す英雄の値（null・省略なら中央は「Joker」の文字）
  * @property {number} [glow] 合計の光りの強さ（0〜1。0・省略なら光らせない。数字の札の合計だけに使う）
  */

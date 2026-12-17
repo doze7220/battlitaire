@@ -382,7 +382,7 @@ export const UPGRADE_EFFECTS = Object.freeze({
   }),
   /**
    * 列の数の強化（取るとその場で右端に空の列が増え、外すと右端から元の数に戻り、外した列の札は捨て札の後ろへ移る。
-   * ジョーカーの数字は未定に、外した列を指す印は `markWithinColumns` で収める）。`status` は書かない（★の行は「強化」タブで `amount` を出す）。
+   * 外した列にあったジョーカーの数字だけ未定に、外した列を指す印は `markWithinColumns` で収める）。`status` は書かない（★の行は「強化」タブで `amount` を出す）。
    */
   columnSlot: Object.freeze({
     ...EFFECT_DEFAULTS,

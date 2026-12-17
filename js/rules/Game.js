@@ -13,9 +13,10 @@ import {
   runBottomForMove,
   jokerAfterLanding,
   jokerAfterLeaving,
+  jokerRankOf,
   jokerPlaceOf,
 } from './joker.js';
-import { returnJoker, hiddenCountOf } from './jokerDeck.js';
+import { returnJokers, hiddenCountOf } from './jokerDeck.js';
 import { createHeroState, heroSpecOf, releaseHeroes, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitOf, jokerHeroOf } from './heroes.js';
 import { sendReleasedCards, isLockedSlot, lockedSlotsOf } from './heroAfter.js';
 import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
@@ -143,8 +144,8 @@ export class Game {
     this.columns = createColumns(config.columnCount);
     /** @type {import('./hand.js').Hand} 控え（枠ごとにカードか `null`）。フェーズをまたいで残る */
     this.hand = createHand(config.handSize);
-    /** @type {import('./joker.js').JokerState} ジョーカーの状態（`rank` は列にあるときの決まった数字で未定・列にないときは `null`、`refills` は捨て札に行ってから山札を作り直した回数） */
-    this.jokerState = createJokerState();
+    /** @type {import('./joker.js').JokerState} ジョーカーの状態（札ごとの `{ id, rank, refills }`。`rank` は列にあるときの決まった数字で未定・列にないときは `null`、`refills` は捨て札に行ってから山札を作り直した回数。長さは `upgradeBoosts.js` の `jokerCountOf` と等しい） */
+    this.jokerState = createJokerState(this.decks);
     /** @type {import('./heroes.js').HeroState} 選んでいる英雄（識別子・レベル・その英雄の出た回数。渡された英雄とレベル・回数 0 から。ステージの始まりの場面で替えられる） */
     this.hero = createHeroState(config, hero);
     /** @type {import('./heroRoster.js').HeroRoster} 英雄の選びの状態（休み・選んでいない英雄の出た回数・替えてよいか・休みで替わった英雄。決めるのは `heroRoster.js`） */
@@ -365,11 +366,12 @@ export class Game {
   }
 
   /**
-   * ジョーカーの決まった数字（列にあるときの数字。未定・列にないときは `null`）。画面が列の札の表に出す。数え直さない。
+   * その札の決まった数字。ジョーカーでない札・未定・列にないときは `null`。画面が札ごとに読んで列の札の表に出す。数え直さない。
+   * @param {import('./card.js').Card} card 札
    * @returns {number|null} 決まった数字
    */
-  jokerRank() {
-    return this.jokerState.rank;
+  jokerRank(card) {
+    return jokerRankOf(this.jokerState, card.id);
   }
 
   /**
@@ -377,7 +379,7 @@ export class Game {
    * @returns {import('./card.js').Card[][]} 数字が入った列の並び
    */
   rankedColumns() {
-    return rankedColumns(this.columns, this.jokerState.rank);
+    return rankedColumns(this.columns, this.jokerState);
   }
 
   /**
@@ -396,7 +398,7 @@ export class Game {
    */
   refillDecks() {
     const refills = refillEmptyDecks(this.decks, this.discard, this.random);
-    this.jokerState = returnJoker(this.decks, this.discard, this.jokerState, refills, this.config, this.random);
+    this.jokerState = returnJokers(this.decks, this.discard, this.jokerState, refills, this.config, this.random);
     return refills;
   }
 
@@ -506,7 +508,7 @@ export class Game {
   runTargetColumns(c) {
     const start = this.runStart(c);
     if (start < 0 || !this.canSelectRun(c, start)) return [];
-    const bottom = runBottomForMove(this.columns[c], start, this.jokerState.rank);
+    const bottom = runBottomForMove(this.columns[c], start, this.jokerState);
     return placeableColumnIndices(this.rankedColumns(), bottom, this.config).filter((to) => to !== c);
   }
 

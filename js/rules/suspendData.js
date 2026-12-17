@@ -70,7 +70,7 @@ import { handSizeOf, columnCountOf, jokerCountOf } from './upgradeBoosts.js';
  * @property {import('./upgrades.js').UpgradeState} upgrades 取った強化
  * @property {import('./elites.js').EliteState} elites ゲージごとの精鋭の数と上振れ（ターンの始まりはいつも 0、3択の段階は攻防のターンの値）
  * @property {import('./upgradeOffer.js').UpgradeOffer|null} upgradeOffer 3択の候補（種類 `kind`・英雄の枠 `heroCard`（なければ null）を含む。3択の段階のときだけ。それ以外は null）
- * @property {import('./joker.js').JokerState} joker ジョーカーの状態（列にあるときの決まった数字・捨て札に行ってから山札を作り直した回数）
+ * @property {import('./joker.js').JokerState} joker ジョーカーの状態（札ごとの `{ id, rank, refills }`。列にあるときの決まった数字・捨て札に行ってから山札を作り直した回数）
  * @property {import('./heroes.js').HeroState} hero 選んでいる英雄（識別子・レベル・出た回数）
  * @property {Object<string, number>} turnStartGauges ターンの頭の計算の前のゲージ（英雄を替えたときの金貨・行動回数の差の基準）
  * @property {import('./heroRoster.js').HeroRoster} heroRoster 英雄の選びの状態（休み・選んでいない英雄の出た回数・替えてよいか・休みで替わった英雄）
@@ -395,10 +395,10 @@ const FIELDS = Object.freeze({
     },
   }),
   joker: Object.freeze({
-    save: (game) => ({ ...game.jokerState }),
+    save: (game) => game.jokerState.map((row) => ({ ...row })),
     check: (value) => isJokerState(value),
     load: (game, value) => {
-      game.jokerState = { ...(/** @type {any} */ (value)) };
+      game.jokerState = /** @type {any[]} */ (value).map((row) => ({ ...row }));
     },
   }),
   hero: Object.freeze({
@@ -472,12 +472,13 @@ function isColumnsConsistent(data, config) {
 }
 
 /**
- * ジョーカーの状態が、ジョーカーの場所と合うか（決まった数字は列に、作り直しの回数は捨て札にあるときだけ。決めるのは `isJokerStateConsistent`）。
+ * ジョーカーの状態が、ジョーカーの枚数（取った強化から決まる。決めるのは `jokerCountOf`）・場所と合うか（決まった数字は列に、作り直しの回数は捨て札にあるときだけ。決めるのは `isJokerStateConsistent`）。設定の `jokerCount` とは直接比べない。
  * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
+ * @param {Readonly<import('./config.js').Rules>} config ルールの設定
  * @returns {boolean} 合えば true
  */
-function isJokerConsistent(data) {
-  return isJokerStateConsistent(data.joker, data);
+function isJokerConsistent(data, config) {
+  return isJokerStateConsistent(data.joker, data, jokerCountOf(config, data.upgrades));
 }
 
 /**
@@ -561,7 +562,7 @@ export function readSuspendData(raw, config = RULES) {
     if (!isHandConsistent(data, config)) return null;
     if (!isColumnsConsistent(data, config)) return null;
     if (!hasAllCards(data, config)) return null;
-    if (!isJokerConsistent(data)) return null;
+    if (!isJokerConsistent(data, config)) return null;
     if (!isHeroConsistent(data)) return null;
     if (!isRosterConsistent(data)) return null;
     /** @type {Record<string, unknown>} */
