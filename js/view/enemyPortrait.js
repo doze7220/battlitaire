@@ -38,7 +38,7 @@ const BROOD_PORTRAIT = Object.freeze({
 });
 
 /**
- * 群れの兵・子の体の絵を、足元 (footX, footY)・大きさ size の正方形（下端の中央が足元）に、絵の実際の範囲で収めて敵の側で描く（持ち物は描かない）。
+ * 群れの兵・子の体の絵を、足元 (footX, footY)・大きさ size の正方形（下端の中央が足元）に、絵の実際の範囲で収めて敵の側で描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {string} body 体の絵の識別子
  * @param {number} footX 足元の x
@@ -58,7 +58,7 @@ function drawYoung(ctx, body, footX, footY, size) {
  * @param {import('./layout.js').BattleLayout} battleLayout 盤面の攻防の配置（enemyFigures を読む）
  * @param {string} typeId 敵の種類の識別子
  * @param {{ x: number, y: number, w: number, h: number }} rect 絵の矩形
- * @param {HordeLayout} horde 群れの敵の兵の並び（親子の敵では使わない）
+ * @param {HordeLayout} horde 群れだけの敵の兵の並び（絵（`figure`）と群れを両方持つ敵は `BROOD_PORTRAIT` の並びで描くので使わない。絵だけの敵も使わない）
  * @returns {void}
  */
 export function drawEnemyPortrait(ctx, battleLayout, typeId, rect, horde) {

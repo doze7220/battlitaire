@@ -53,7 +53,7 @@ function figureOf(battleLayout, typeId) {
 }
 
 /**
- * 吸い込む先（魅了した敵の絵の矩形の中心）を求める（魅了の放つ演出の飛ぶ先と、魅了（小）の吸い込む弾の飛ぶ先で共用）。
+ * 吸い込む先（魅了した敵の体の枠の中心）を求める（魅了の放つ演出の飛ぶ先と、魅了（小）の吸い込む弾の飛ぶ先で共用）。
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置（`layout.battle`）
  * @param {string} typeId 魅了した敵の種類の識別子
  * @returns {IdleSpot} 吸い込む先（玉の中心）
@@ -89,7 +89,7 @@ export function charmIdleSpots(battleLayout, typeId, idle) {
 /**
  * 魅了の放つ演出の配置を求める。
  * `releaseGeometry` の札の矩形・合体する位置・4スートそろいの文字と玉の現れる位置をそのまま使い、飛ぶ先（玉の `targets` は `release.sequence` の順（放った札の順の区切りと英雄）の各 `gauge`、4スートそろいの `allSuits.targets` はその玉の `gauge`）だけを置き換える。
- * そのゲージが `split.absorbed` のキーなら敵の絵の矩形の中心（吸い込む）、`split.idle` のキーなら敵の後ろのそのゲージの先頭の待つ場所（待つ）。
+ * そのゲージが `split.absorbed` のキーなら敵の体の枠の中心（吸い込む）、`split.idle` のキーなら敵の後ろのそのゲージの先頭の待つ場所（待つ）。
  * @param {import('./layout.js').Layout} layout 画面の配置
  * @param {import('../rules/planningResults.js').ReleaseResult} release 魅了で放った結果（`NextPhaseResult.charm.release`）
  * @param {string} typeId 魅了した敵の種類の識別子（`game.enemy.typeId`）

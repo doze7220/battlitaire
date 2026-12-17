@@ -10,29 +10,29 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * 子を持つ敵の種類ごとの配置。
  * @typedef {Object} MinionPlace
  * @property {number} size 子の体の大きさ（直径）
- * @property {Array<{ x: number, y: number, w: number, h: number }>} bands 待つ場所の帯 `[上の帯（奥）, 下の帯（手前）]`（子の足元の中心が入る範囲。親の絵と同じ横の範囲で、当たる高さの上と下）
- * @property {{ x: number, y: number }} front 絵の手前に描く子の範囲（家の足元の y が y 以上・いまの足元の x が x 以上。y は下の帯の上端、x は親の絵の左端）
- * @property {{ x: number, y: number }} hatch 生まれ出る足元の位置（その敵の絵の足元（矩形の下端）の中央から少しだけ上）
+ * @property {Array<{ x: number, y: number, w: number, h: number }>} bands 待つ場所の帯 `[上の帯（奥）, 下の帯（手前）]`（子の足元の中心が入る範囲。親の体の枠と同じ横の範囲で、当たる高さの上と下）
+ * @property {{ x: number, y: number }} front 絵の手前に描く子の範囲（家の足元の y が y 以上・いまの足元の x が x 以上。y は下の帯の上端、x は親の体の枠の左端）
+ * @property {{ x: number, y: number }} hatch 生まれ出る足元の位置（その敵の体の枠の下端の中央から少しだけ上）
  */
 
 /**
  * 親の絵の上下の帯と、絵の手前に描く範囲。
  * @typedef {Object} FigureBands
  * @property {ReadonlyArray<{ x: number, y: number, w: number, h: number }>} bands 帯 `[上の帯（奥）, 下の帯（手前）]`（足元の中心が入る範囲）
- * @property {{ x: number, y: number }} front 絵の手前に描く範囲（足元の y が y 以上・いまの足元の x が x 以上。y は下の帯の上端、x は親の絵の左端）
+ * @property {{ x: number, y: number }} front 絵の手前に描く範囲（足元の y が y 以上・いまの足元の x が x 以上。y は下の帯の上端、x は親の体の枠の左端）
  */
 
 /**
- * 親の絵の矩形の上下の帯と絵の手前の範囲を作る純粋関数（子の待つ場所と、帯で並べる群れの敵が使う）。
+ * 親の体の枠の上下の帯と絵の手前の範囲を作る純粋関数（子の待つ場所と、帯で並べる群れの敵が使う）。
  * 上の帯（奥）は y = groundY − fieldH から contactTop − `BATTLE_STAGE_LOOKS.minion.bandMargin` まで、
- * 下の帯（手前）は y = contactBottom + `bandMargin` から groundY まで。横は親の絵の矩形の範囲。
+ * 下の帯（手前）は y = contactBottom + `bandMargin` から groundY まで。横は親の体の枠の範囲。
  * @param {string} typeId 敵の種類の識別子（Error の文に使う）
  * @param {Object} params 引数
  * @param {number} params.groundY 地面の下端の y（足元の範囲の下端）
  * @param {number} params.fieldH 兵の足元の範囲の高さ
  * @param {number} params.contactTop 兵が城・敵に当たるときの足元の y の上端
  * @param {number} params.contactBottom 兵が城・敵に当たるときの足元の y の下端
- * @param {{ x: number, y: number, w: number, h: number }} params.rect 親の絵の矩形
+ * @param {{ x: number, y: number, w: number, h: number }} params.rect 親の体の枠
  * @returns {Readonly<FigureBands>} 帯と絵の手前の範囲（凍結）
  * @throws {Error} 帯の幅か高さが 0 以下になるとき
  */
@@ -55,8 +55,8 @@ export function createFigureBands(typeId, { groundY, fieldH, contactTop, contact
 
 /**
  * 子を持つ敵（見え方の `minion` が null でない敵）の種類ごとの配置を作る。子の大きさは `minion.size`。子の絵 `minion.skin` は `minionSkins.js` の `MINION_SKINS`（`horde` とは別）。
- * 子は待つ間、親の絵と同じ横の範囲の、当たる高さの上と下の2つの帯に控え、剣の通り道に控えない。`layout.js` が呼ぶ。帯と `front`（親の絵の配置の矩形 `rect` の横の範囲）の作りは `createFigureBands` に任せる。
- * 生まれ出る位置は、その敵の絵の矩形の下端の中央の x（体が縮んでも足元の中央は動かない）と、y = 絵の矩形の下端 − `BATTLE_STAGE_LOOKS.minion.hatchRise`（絵の足元から `hatchRise` 上）。
+ * 子は待つ間、親の体の枠と同じ横の範囲の、当たる高さの上と下の2つの帯に控え、剣の通り道に控えない。`layout.js` が呼ぶ。帯と `front`（親の体の枠 `rect` の横の範囲）の作りは `createFigureBands` に任せる。
+ * 生まれ出る位置は、その敵の体の枠の下端の中央の x（体が縮んでも足元の中央は動かない）と、y = 体の枠の下端 − `BATTLE_STAGE_LOOKS.minion.hatchRise`（体の枠の下端から `hatchRise` 上）。
  * @param {Object} params 引数
  * @param {number} params.groundY 地面の下端の y（足元の範囲の下端）
  * @param {number} params.fieldH 兵の足元の範囲の高さ

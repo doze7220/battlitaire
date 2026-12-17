@@ -75,10 +75,10 @@ function drawMinions(ctx, battleLayout, typeId, minions, front) {
 }
 
 /**
- * 絵の足元（矩形の下端の中央）を軸に、傾け・伸ばし・体の大きさの倍率をかける変換を ctx に重ねる（傾き 0・伸び 1・1・倍率 1 なら何もしない）。
+ * 体の枠の下端の中央（絵の足元）を軸に、傾け・伸ばし・体の大きさの倍率をかける変換を ctx に重ねる（傾き 0・伸び 1・1・倍率 1 なら何もしない）。
  * 呼ぶ側が ctx.save()／restore() で囲む。
  * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {import('./layout.js').Rect} rect 絵の矩形
+ * @param {import('./layout.js').Rect} rect 敵の体の枠（`fig.rect`）
  * @param {{ tilt: number, scaleX: number, scaleY: number }} pose 姿勢（傾き・横と縦の伸び縮み）
  * @param {number} scale 体の大きさの倍率（横も縦もかける。1 なら体の大きさは変えない）
  * @returns {void}

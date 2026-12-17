@@ -1,5 +1,5 @@
 /**
- * 責務: 状態は変えず、兵（攻撃・防御・修理の兵と石像、敵兵・敵の守り・HP の群れの兵・子（子スライム）・シールド・炎）を1体ずつ描き、城・敵の絵の足元の y で奥・手前に分けて描く（下の帯の子と、帯で並ぶ群れの手前の範囲の兵は絵の手前の層）こと。
+ * 責務: 状態は変えず、兵（攻撃・防御・修理の兵と石像、敵兵・敵の守り・HP の群れの兵・子（子スライム）・シールド・炎）を1体ずつ描き、地面の下端の y（`BattleLayout` の `groundY`）で奥・手前に分けて描く（下の帯の子と、帯で並ぶ群れの手前の範囲の兵は絵の手前の層）こと。
  * 見た目と大きさごとの焼き付けの一覧を作り、焼き付けがあればそれで描く（描き分けは drawTroop の1か所。自動兵士は自動兵士の絵・精鋭は精鋭の絵・英雄は英雄ごとの体（drawTroop の引数 hero）と頭の上の強さの数字）。ルール層・anim は実行時に import しない。
  */
 
@@ -37,7 +37,7 @@ const STONE_TINT = 'rgba(128, 128, 128, 0.72)';
  * 兵の種類 → 見た目の表。自軍は剣・盾・修理の構えの絵、敵の側は群れの敵の絵（enemy＝攻撃の兵は `attackSkin`・enemyGuard＝守りの兵は `guardSkin`・goblin＝HP の群れは `skin`。行の `horde` がどの項目かを持つ。
  * 敵の種類ごとの絵は見え方の `horde` から作る hordeSkins.js。行の体は絵を引けないときの既定で、攻撃の兵・守りの兵はゴブリンの構えの絵、HP の群れは今のゴブリンの体）、
  * minion・minionBorn は子を持つ敵の子（待っている・襲う子と、その攻防で生まれた子。敵の種類ごとの絵は見え方の `minion.skin` から作る minionSkins.js）、
- * shield はシールドを張る絵の敵（巨人・サラマンダー・スライム）のシールド（盾の絵）、flame はブレスの炎（炎の絵）、
+ * shield はシールドを張る絵の敵のシールド（盾の絵）、flame はブレスの炎（炎の絵）、
  * attackStone・defenseStone・healStone は陣地に残る石像（体は自軍の同じゲージの兵と同じ構えの絵で、灰色を重ねる）。
  * 自軍の兵と石像の行は `eliteLook`（精鋭の見た目。体は精鋭の絵。焼き付けの識別子は `attackElite` など）を持つ（石像の精鋭は精鋭の絵に同じ灰色）。
  * 自軍の兵の行（attack・defense・heal）は `autoLook`（自動兵士の見た目。体は自動兵士の絵。焼き付けの識別子は `attackAuto` など）も持つ。
@@ -293,16 +293,16 @@ export function drawTroop(ctx, kind, x, footY, size, tilt, alpha, scaleX, scaleY
 }
 
 /**
- * 城・敵の絵の足元の y によらず、絵の手前に描く兵の種類（体に並ぶシールド・口から出る炎）。
+ * 地面の下端の y（`BattleLayout` の `groundY`）によらず、絵の手前に描く兵の種類（体に並ぶシールド・口から出る炎）。
  * @type {ReadonlySet<string>}
  */
 const OVER_FIGURE_KINDS = Object.freeze(new Set(['shield', 'flame']));
 
 /**
  * 兵の名簿の見た目を、order の順（奥から手前）に、見えている兵だけ描く。読むだけで書き換えない。
- * layer で、城・敵の絵の足元の y（depthY）を境目に奥の兵・手前の兵の片方だけを描ける。
- * 絵の手前の子は、`minionFront` が null でなく、子の兵の種類（`TROOP_LOOKS` の `minion` が真）で、sortY が depthY より小さく、`isMinionInFront(minionFront, homeY, x)` が真の兵（下の帯に家があり、絵の左端より右にいる子）。
- * 帯で並ぶ群れの手前の兵は、`hordeFront` が null でなく、sortY が depthY より小さく、絵の手前に描く種類でなく、`isMinionInFront(hordeFront, sortY[i], x[i])` が真の兵（いま地面の上の足元の y が手前の範囲の上端以上で、x が絵の左端以上に立っている兵。種類によらない）。これも層 `'minionFront'`。
+ * layer で、地面の下端の y（`BattleLayout` の `groundY`。depthY）を境目に奥の兵・手前の兵の片方だけを描ける。
+ * 絵の手前の子は、`minionFront` が null でなく、子の兵の種類（`TROOP_LOOKS` の `minion` が真）で、sortY が depthY より小さく、`isMinionInFront(minionFront, homeY, x)` が真の兵（下の帯に家があり、体の枠の左端より右にいる子）。
+ * 帯で並ぶ群れの手前の兵は、`hordeFront` が null でなく、sortY が depthY より小さく、絵の手前に描く種類でなく、`isMinionInFront(hordeFront, sortY[i], x[i])` が真の兵（いま地面の上の足元の y が手前の範囲の上端以上で、x が体の枠の左端以上に立っている兵。種類によらない）。これも層 `'minionFront'`。
  * 奥の兵は sortY が depthY より小さく、絵の手前に描く種類でなく、絵の手前の子でも帯の群れの手前の兵でもない兵。手前の兵は奥の兵でも絵の手前の層の兵でもない兵（`minionFront`・`hordeFront` が null なら今と同じ奥・手前）。
  * 名簿の自動兵士・精鋭の印（`auto`・`elite`）は、`drawTroop` の引数 `auto`・`elite` へ渡す。
  * 名簿の英雄の識別子（`hero`。なければ null）は `drawTroop` の引数 `hero` へ渡し、英雄の兵には続けて頭の上に強さの数字（名簿の `heroPower`）を描く（文字だけ `drawHeroPower`）。
@@ -310,7 +310,7 @@ const OVER_FIGURE_KINDS = Object.freeze(new Set(['shield', 'flame']));
  * @param {import('../anim/troopSwarm.js').TroopSwarmLook} troops 名簿の見た目
  * @param {number} size 兵の大きさ（直径。兵ごとの大きさが 0 のときに使う）
  * @param {'all'|'back'|'minionFront'|'front'} [layer='all'] 描く層（'all' 全員・'back' 奥の兵だけ・'minionFront' 絵の手前の子だけ・'front' 手前の兵だけ）
- * @param {number} [depthY=0] 奥と手前の境目の y（城・敵の絵の足元の y。'all' では使わない）
+ * @param {number} [depthY=0] 奥と手前の境目の y（地面の下端の y。`BattleLayout` の `groundY`。'all' では使わない）
  * @param {string|null} [enemyTypeId=null] 敵の種類の識別子（群れの敵の兵の絵を選ぶ。null は既定のゴブリンの絵。子（`minion`・`minionBorn`）の兵では子の絵（`minionSkins.js`）も選ぶ）
  * @param {{ x: number, y: number }|null} [minionFront=null] 絵の手前に描く子の範囲（`MinionPlace.front`。null なら絵の手前の子はいない）
  * @param {{ x: number, y: number }|null} [hordeFront=null] 帯で並ぶ群れの絵の手前に描く範囲（`HordePlace.front`。null なら帯の群れの手前の兵はいない）

@@ -315,7 +315,7 @@ const COLUMN_KEEP_TOP = 3;
 const BOX_H = 40;
 /** 最上部のゲージの下端と人数の表示の枠の上端の間。試遊で決め直す。 */
 const TROOP_COUNTER_GAP_Y = 6;
-/** 人数の表示の枠の幅（数 3桁 + 精鋭の上振れ「+99」が項目に収まる幅。右端は x 298。TURN の見た目の区画（turnBox）とは重ならない。押せる範囲 turnHit（x 210〜330・y 0〜88）とは一部重なるが、人数の表示は押せない部品）。試遊で決め直す。右上の敵の予告の枠の並べてよい左端（intentPanel.left）もこの値から求める。 */
+/** 人数の表示の枠の幅（数 3桁 + 精鋭の上振れ「+99」が項目に収まる幅。右端は x 298。TURN の見た目の区画（turnBox）とは重ならない。画面の幅 720 では押せる範囲 turnHit は x 300〜420・y 0〜88 で、人数の表示の右端 x 298 とは重ならない）。試遊で決め直す。右上の敵の予告の枠の並べてよい左端（intentPanel.left）もこの値から求める。 */
 const TROOP_COUNTER_W = 278;
 /** 人数の表示のアイコンの大きさ（右上の敵の予告の枠も同じ値を使う） */
 const TROOP_COUNTER_ICON = 24;
@@ -515,7 +515,7 @@ function createBattleLayout(width, coinBlockCount) {
     h: castleLook.height * backgroundScale,
   };
   const castlePlace = Object.freeze({ x: castleLook.cx, y: lineY });
-  /** 標準の群れの敵（ゴブリン・骸骨）の群れの足元の中心が入る範囲 */
+  /** 標準の群れの敵（見え方の `horde.place` が `null` の敵）の群れの足元の中心が入る範囲 */
   const hordeArea = { x: enemyLook.hordeAreaX.x, y: groundY - fieldH, w: enemyLook.hordeAreaX.w, h: fieldH };
   const counterBox = { x: SIDE_MARGIN, y: TOP_GAUGES_BOTTOM + TROOP_COUNTER_GAP_Y, w: TROOP_COUNTER_W, h: BOX_H };
   const counterItemW = (counterBox.w - TROOP_COUNTER_PAD_X * 2) / TROOP_COUNTER_ITEMS;
@@ -633,7 +633,7 @@ function createBattleLayout(width, coinBlockCount) {
     camps: Object.freeze({ enemy: troops.camps.enemy, enemyGuard: troops.camps.enemyGuard }),
   });
   /**
-   * 帯で並べる群れの敵の、親の絵の上下の帯と絵の手前の範囲を返す（`createFigureBands` が帯と `front` を親の絵の矩形・当たる高さから作り、`createHordePlaces` へ渡す）。
+   * 帯で並べる群れの敵の、親の絵の上下の帯と絵の手前の範囲を返す（`createFigureBands` が帯と `front` を親の体の枠・当たる高さから作り、`createHordePlaces` へ渡す）。
    * 群れと親の絵は、その敵の見え方の別々の項目 `horde`・`figure` で描く。
    * @param {string} typeId 敵の種類の識別子（`enemyFigures` に行があるもの）
    * @returns {import('./minionPlaces.js').FigureBands} 帯と絵の手前の範囲

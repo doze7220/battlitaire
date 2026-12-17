@@ -185,7 +185,7 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroCount
   const enemyButtonsY = enemyHpY + LABEL_H;
   /** 子を 0 にする・親を 0 にするボタンの y（敵の HP のボタンの下）。 */
   const enemyPartButtonsY = enemyButtonsY + BUTTON_H + GAP;
-  /** 子スライムを足す・子スライムを 0 にするボタンの y（子を 0 にする・親を 0 にするの下）。 */
+  /** 「子・亡者 +5」「子・亡者を 0 にする」のボタンの y（子を 0 にする・親を 0 にするの下）。 */
   const enemyMinionButtonsY = enemyPartButtonsY + BUTTON_H + GAP;
   /** 溜め +5・溜めを 0 にするボタンの y（子・亡者のボタンの下）。 */
   const enemyStockButtonsY = enemyMinionButtonsY + BUTTON_H + GAP;

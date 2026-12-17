@@ -35,7 +35,7 @@ import { isWoundedBody, splitPoints } from '../view/bodyPoints.js';
  * 倒れる絵の見た目（描画が読む）。
  * @typedef {Object} EnemyFigureLook
  * @property {boolean} visible 描くか
- * @property {number} dy 足元の y のずれ（倒れる動きと駆け寄りの跳ねの持ち上がりを合わせたもの）
+ * @property {number} dy 足元の y のずれ（倒れる動きに、駆け寄りの跳ねの持ち上がりと飛び方の上下の高さ（`figureDash.js` の `lift`）を合わせたもの）
  * @property {number} dx 足元の x のずれ（駆け寄り・戻り）
  */
 
@@ -347,7 +347,7 @@ export function enemyFigureFallAt(body) {
 }
 
 /**
- * 時計からの絵の見た目を `out` に書き込む（オブジェクトを作らない）。倒れる動きの `dy` に駆け寄りの跳ねの持ち上がりと横のずれ `dx` を合わせる。
+ * 時計からの絵の見た目を `out` に書き込む（オブジェクトを作らない）。倒れる動きの `dy` に、駆け寄りの跳ねの持ち上がりと飛び方の上下の高さ（`figureDash.js` の `lift`）と、横のずれ `dx` を合わせる。
  * @param {EnemyBody} body 敵の体
  * @param {number} clock 時計の値（ms）
  * @param {EnemyFigureLook} out 書き込み先

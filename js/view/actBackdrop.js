@@ -24,10 +24,10 @@ export function backdropOf(backdropId) {
 
 /**
  * 全部の背景に共通の、区画 rect に収める倍率を求める。
- * 城の位置は背景と同じ倍率で決める（`layout.js` の `createBattleLayout`）。背景は ACT で替わるが城は動かさないので、全部の背景が同じ範囲であることに頼る。ここで確かめる。
+ * 城の位置は背景と同じ倍率で決める（`layout.js` の `createBattleLayout`）。背景は ACT で替わるが城は動かさないので、全部の背景が同じ範囲であることに頼る。ここで確かめる。比べるのは `spriteView.js` の `SPRITE_TABLE` に書いた範囲（`minX` など）で、絵そのものは見ない。
  * @param {{ x: number, y: number, w: number, h: number }} rect 背景を収める矩形
  * @returns {number} 倍率
- * @throws {Error} 表が空のとき、背景によって倍率が違う（絵の範囲が違う）とき
+ * @throws {Error} 表が空のとき、背景によって倍率が違う（`SPRITE_TABLE` に書いた範囲が違う）とき
  */
 export function backdropFitScale(rect) {
   const rows = Object.values(BATTLE_STAGE_LOOKS.backdrops);

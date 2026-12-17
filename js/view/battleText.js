@@ -132,7 +132,7 @@ const STRIKE_GAUGE_LABELS = Object.freeze({
 /** 首ごとの量を並べる文字（始まりの文字の「一斉攻撃 6・6・6」） */
 const BITES_SEPARATOR = '・';
 
-/** 首ごとの数字の文字の部品（首の先に出す「受け止め N」「城 -N」） */
+/** 首ごとの数字の文字の部品（首の絵の上端の上に出す「受け止め N」「城 -N」） */
 const BITE_TAKEN_PREFIX = '受け止め ';
 const BITE_CASTLE_PREFIX = '城 -';
 

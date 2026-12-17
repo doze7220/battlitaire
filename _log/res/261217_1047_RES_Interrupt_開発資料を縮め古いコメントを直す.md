@@ -171,7 +171,7 @@
         *   `その回の英雄`・`狂戦士` を対象ファイルで語で探し、残りがないことを確かめる。
         *   変わった行がコメントだけであること、`RULES` の JSON の sha1 と `node tools/listStages.mjs` の出力の sha1 が変わらないこと、`node tools/checkIds.mjs` の `OK` を確かめる。
         *   JSDoc コメントの記載漏れがないことを確かめ、本 RES の4章に記入する。要件1の本文に影響が出る場合は、資料は直さず『開発資料の更新予定』に追記する。
-*   [ ] タスク2: 要件2の見え方・描き方・動き・音のコメント
+*   [x] タスク2: 要件2の見え方・描き方・動き・音のコメント
     *   **監査** : なし（コメントだけ。`git diff` で確かめる）
     *   **対象ファイル** :
         *   `./js/view/troopView.js`・`enemyPortrait.js`・`spriteView.js`・`actBackdrop.js`・`layout.js`・`debugLayout.js`・`battleText.js`・`beguileView.js`・`charmLayout.js`・`minionPlaces.js`・`enemyView.js` :（更新。コメントだけ）
@@ -232,7 +232,11 @@
 
 ### タスク2: 要件2の見え方・描き方・動き・音のコメント
 *   **作業内容** :
-    *   （未実施）
+    *   要件2の表「見え方・描き方・動き・音（タスク2）」の全行と「体の枠」の表の全行を直した（`troopView.js`・`enemyPortrait.js`・`spriteView.js`・`actBackdrop.js`・`layout.js`・`debugLayout.js`・`battleText.js`・`beguileView.js`・`charmLayout.js`・`minionPlaces.js`・`enemyView.js`・`battleStageLooks.js`・`enemies/emperor.js`・`enemyBody.js`・`battleCues.js`・`battleTimeline.js`・`soundCues.js`）。`AUTO_FILL_RATIO` は触っていない。
+    *   `絵の矩形`・`絵の左端` を `js/` で探した結果、残りは「直さない所」（`castleArcher`・`castleArcherView.js`・`siegeShow.js`・`enemyPortrait.js` の `rect`・英雄の絵・結果の画面）と、渡された矩形に絵を収めて描く所（英雄の絵の焼き付け・`spriteView.js` の左端合わせなど）だけ。
+    *   確かめ: `git diff -U0` の足した行・消した行はすべてコメントの行。変えた `.js` の構文チェックは通り、`node tools/check.mjs` は `OK`。
+    *   JSDoc の記載漏れ: なし（新しい関数・型は足していない）。
+    *   開発資料への影響: なし。`battleTimeline.js` の先頭に `addRegrow` を書き足した（要件1の外した事実の置き場）。
 
 ### タスク3: 要件3の 1〜4・7
 *   **作業内容** :
