@@ -1,5 +1,5 @@
 /**
- * 3択の画面・「強化」タブの文字（表の種類ごとの見出し・枠の名前・強化の種類ごとの文字の表・修理の文字・英雄の枠の札の文字・取っていないときの文字）を持つ。
+ * 3択の画面・「強化」タブの文字（表の種類ごとの見出し・枠の名前（★付きを含む）・強化の種類ごとの文字の表（ACT バフを含む）・修理・英雄の枠の札の文字・取った強化の行の文字）を持つ。
  * 何も import せず、値を並べるだけで前後の値の計算はしない（前後の値はルール層の preview が返す）。
  */
 
@@ -15,6 +15,30 @@ export const UPGRADE_HEADING_TEXTS = Object.freeze({ normal: '強化を選ぶ', 
  */
 export const UPGRADE_SLOT_TEXT = Object.freeze({ castle: '城', troop: '兵士', card: 'カード', special: '特別' });
 
+/**
+ * ★の付いた札（ACT バフ）の枠の名前（「★★ ACT バフ」）。
+ * @param {number} star ★の数（1 以上）
+ * @returns {string} 枠の名前
+ */
+export function actBuffSlotText(star) {
+  return `${'★'.repeat(star)} ACT バフ`;
+}
+
+/**
+ * 強化の名前（DEBUG の「取る」ボタンなど）。★があれば先頭に「★1 」を付ける。
+ * @param {string} id 強化の種類の識別子
+ * @param {number|null} star 強化の設定の `star`（道中の強化は `null`）
+ * @returns {string} 名前
+ * @throws {Error} 表にない識別子のとき
+ */
+export function upgradeNameText(id, star) {
+  const name = upgradeTextOf(id).name;
+  return star === null ? name : `★${star} ${name}`;
+}
+
+/** 「強化」タブ・結果の画面で、★の付いた行（ACT バフ）の前に入れる見出しの行。 */
+export const ACT_BUFF_GROUP_TEXT = '― ACT バフ ―';
+
 /** 取った強化がないときの「強化」タブの文字。 */
 export const UPGRADE_NONE_TEXT = 'まだ強化を取っていません';
 
@@ -25,7 +49,7 @@ export const UPGRADE_NONE_TEXT = 'まだ強化を取っていません';
 
 /**
  * 「強化」タブの行の値（ルール層の UpgradeRow と同じ形）。
- * @typedef {{ count: number, amount: number, value: number, limit: number }} UpgradeRowLike
+ * @typedef {{ count: number, amount: number, value: number, limit: number, star: number|null }} UpgradeRowLike
  */
 
 /**
@@ -133,6 +157,20 @@ function rankCardsText(rank) {
 }
 
 /**
+ * ACT バフの精鋭の確率の強化の文字を作る（選択肢は道中と同じ。取った行は★を付けない文字で、★は `takenUpgradeLines` が付ける）。
+ * @param {string} suitName スートの名前（「剣」など）
+ * @returns {Readonly<UpgradeTextSpec>} 文字の定義
+ */
+function eliteChanceStarText(suitName) {
+  const base = eliteChanceText(suitName);
+  return Object.freeze({
+    name: base.name,
+    choice: base.choice,
+    taken: (row) => `${suitName}の精鋭の確率 +${row.value}%`,
+  });
+}
+
+/**
  * 強化の種類の識別子 → 文字の表。
  * @type {Readonly<Record<string, Readonly<UpgradeTextSpec>>>}
  */
@@ -205,6 +243,86 @@ export const UPGRADE_TEXTS = Object.freeze({
     }),
     taken: (row) => `控えの枠 ${row.value}枠`,
   }),
+  // ---- ACT バフ（★の付いた行。取った行は★を付けない文字で、★は takenUpgradeLines が付ける）----
+  castleMaxHpStar1: Object.freeze({
+    name: '城の最大 HP',
+    choice: (value, preview) => ({
+      title: `城の最大 HP +${value}`,
+      detail: `最大 HP ${preview.before} → ${preview.after}`,
+    }),
+    taken: (row) => `城の最大 HP +${row.value}`,
+  }),
+  autoSwordStar1: autoTroopText('毎ターン 剣の兵'),
+  autoShieldStar1: autoTroopText('毎ターン 盾の兵'),
+  autoHammerStar1: autoTroopText('毎ターン ハンマーの兵'),
+  rank1CardsStar1: rankCardsText(1),
+  rank2CardsStar1: rankCardsText(2),
+  rank3CardsStar1: rankCardsText(3),
+  rank4CardsStar1: rankCardsText(4),
+  rank5CardsStar1: rankCardsText(5),
+  rank6CardsStar1: rankCardsText(6),
+  rank7CardsStar1: rankCardsText(7),
+  eliteSwordStar1: eliteChanceStarText('剣'),
+  eliteShieldStar1: eliteChanceStarText('盾'),
+  eliteHammerStar1: eliteChanceStarText('ハンマー'),
+  eliteSwordPowerStar1: elitePowerText('剣'),
+  eliteShieldPowerStar1: elitePowerText('盾'),
+  eliteHammerPowerStar1: elitePowerText('ハンマー'),
+  handSlotStar1: Object.freeze({
+    name: '控えの枠',
+    choice: (value, preview) => ({
+      title: `控えの枠 +${value}`,
+      detail: `控え ${preview.before}枠 → ${preview.after}枠`,
+    }),
+    taken: (row) => `控えの枠 +${row.value}`,
+  }),
+  swordCardsStar2: suitCardsText('剣'),
+  shieldCardsStar2: suitCardsText('盾'),
+  hammerCardsStar2: suitCardsText('ハンマー'),
+  goldCardsStar2: suitCardsText('金貨'),
+  actionChanceStar2: Object.freeze({
+    name: 'アクションポイント',
+    choice: (value, preview) => ({
+      title: `アクションポイント +${value}%`,
+      detail: `行動 +${preview.actions} の発動率 ${preview.before}% → ${preview.after}%`,
+    }),
+    taken: (row) => `アクションポイント +${row.value}%`,
+  }),
+  comboStar2: Object.freeze({
+    name: 'コンボ',
+    choice: (value, preview) => ({
+      title: `コンボ +${value}段`,
+      detail: `${preview.cards}枚の束 +${preview.before} → +${preview.after}`,
+    }),
+    taken: (row) => `コンボ +${row.value}段`,
+  }),
+  allTroopsStar2: Object.freeze({
+    name: '全ての兵',
+    choice: (value, preview) => ({
+      title: `全ての兵 +${value}`,
+      detail: `4スートの札すべて +${preview.before} → +${preview.after}`,
+    }),
+    taken: (row) => `全ての兵 +${row.value}`,
+  }),
+  eliteSwordStar2: eliteChanceStarText('剣'),
+  eliteShieldStar2: eliteChanceStarText('盾'),
+  eliteHammerStar2: eliteChanceStarText('ハンマー'),
+  castleShieldStar2: Object.freeze({
+    name: '城のシールド',
+    choice: (value, preview) => ({
+      title: `城のシールド +${value}`,
+      detail: `毎ターン 城のシールド ${preview.before} → ${preview.after}`,
+    }),
+    taken: (row) => `城のシールド +${row.value}`,
+  }),
+  victoryHealStar2: Object.freeze({
+    name: '勝利後の回復',
+    choice: (value, preview) => ({
+      title: `勝利後の回復 +${value}`,
+      detail: `戦闘に勝つと城の HP +${preview.before} → +${preview.after}`,
+    }),
+    taken: (row) => `勝利後の回復 +${row.value}`,
+  }),
 });
 
 /**
@@ -267,9 +385,13 @@ export function nextEnemyText(name, stageNumber) {
  * 「強化」タブの行の文字にする。
  * @param {Array<UpgradeRowLike & { id: string }>} rows 表示する行（game.takenUpgradeRows() の結果）
  * @param {boolean} anyTaken 強化を1つでも取っているか（取った回数で判定した結果）
- * @returns {string[]} 行の文字の並び（取っていなければ取っていないときの文字1行。取っていて表示する行が無ければ空）
+ * @returns {string[]} 行の文字の並び（取っていなければ取っていないときの文字1行。取っていて表示する行が無ければ空）。
+ *   道中の行（`star` が `null`）を先に、★の付いた行があれば見出しの行 `ACT_BUFF_GROUP_TEXT` を1行入れて `★<★> <文字>` の行を続ける
+ *   （最大の行の数は強化の種類の数 + 1。`upgradeTab.js` の行の数と結びつく）
  */
 export function takenUpgradeLines(rows, anyTaken) {
   if (!anyTaken) return [UPGRADE_NONE_TEXT];
-  return rows.map((row) => upgradeTextOf(row.id).taken(row));
+  const plain = rows.filter((row) => row.star === null).map((row) => upgradeTextOf(row.id).taken(row));
+  const starred = rows.filter((row) => row.star !== null).map((row) => `★${row.star} ${upgradeTextOf(row.id).taken(row)}`);
+  return starred.length === 0 ? plain : plain.concat([ACT_BUFF_GROUP_TEXT], starred);
 }

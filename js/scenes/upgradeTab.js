@@ -8,7 +8,7 @@ import { takenUpgradeLines } from '../view/upgradeText.js';
 import { upgradeIds, takenUpgradeList } from '../rules/upgrades.js';
 
 /**
- * 「強化」タブに、スクロールする領域と行を足す。行の数は強化の種類の数（最低 1）。
+ * 「強化」タブに、スクロールする領域と行を足す。行の数は強化の種類の数 + 1（ACT バフの見出しの行の分。`takenUpgradeLines` の最大の行の数）。
  * @param {import('../rules/Game.js').Game} game ゲーム（読むだけ）
  * @param {object} tab addTabs が返したタブのオブジェクト
  * @returns {void}
@@ -16,7 +16,7 @@ import { upgradeIds, takenUpgradeList } from '../rules/upgrades.js';
 function buildUpgradeTab(game, tab) {
   const area = tab.addScroll(MENU_LAYOUT.upgradeArea);
   const line = MENU_LAYOUT.upgradeLine;
-  const rowCount = Math.max(1, upgradeIds(game.config).length);
+  const rowCount = upgradeIds(game.config).length + 1;
   for (let i = 0; i < rowCount; i++) {
     area.addValue({
       x: 0,

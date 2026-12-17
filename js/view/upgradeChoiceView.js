@@ -4,7 +4,7 @@
  */
 
 import { roundRectPath } from './cardView.js';
-import { UPGRADE_HEADING_TEXTS, UPGRADE_SLOT_TEXT, HERO_SLOT_TEXT, upgradeTextOf, repairChoiceText, heroChoiceText } from './upgradeText.js';
+import { UPGRADE_HEADING_TEXTS, UPGRADE_SLOT_TEXT, HERO_SLOT_TEXT, actBuffSlotText, upgradeTextOf, repairChoiceText, heroChoiceText } from './upgradeText.js';
 import { heroGuideLines } from './heroText.js';
 
 /**
@@ -23,6 +23,11 @@ const CHOICE_LOOKS = Object.freeze({
   normal: Object.freeze({ backdropFill: 'rgba(0, 0, 0, 0.72)', panelStroke: '#8a94a6', headingColor: '#f0f0f0' }),
   actBuff: Object.freeze({ backdropFill: 'rgba(28, 18, 0, 0.78)', panelStroke: '#e8b84a', headingColor: '#ffd24a' }),
 });
+/**
+ * ★の付いた札（ACT バフ）の縁の色（★ → `panelStroke`）。色は試遊で決め直す。★を足すときはここに1行足す。
+ * @type {Readonly<Record<number, string>>}
+ */
+const STAR_LOOKS = Object.freeze({ 1: '#a8c8e8', 2: '#ffd24a', 3: '#ff7ae0' });
 /** 板・札の塗りの色。 */
 const PANEL_FILL = 'rgba(16, 20, 28, 0.94)';
 /** 板・札の縁の太さ。 */
@@ -50,7 +55,7 @@ const FLASH_COLOR = '255, 255, 255';
  * 3択の画面の描く内容（文字だけ。ゲームを読んで作る）。
  * @typedef {Object} UpgradeChoiceModel
  * @property {string} kind 3択の表の種類（`'normal'`・`'actBuff'`。見出しと色を引くキー）
- * @property {Array<{ slot: string, title: string, titleAccent: string, detail: string }>} cards 候補の札（slot は枠の名前の文字、titleAccent は見出しの後ろの金色の文字で無ければ空）
+ * @property {Array<{ slot: string, star: number|null, title: string, titleAccent: string, detail: string }>} cards 候補の札（slot は枠の名前の文字（★があれば「★★ ACT バフ」）、star は強化の設定の★（英雄の枠・道中の強化は null）、titleAccent は見出しの後ろの金色の文字で無ければ空）
  * @property {{ title: string, detail: string }|null} repair 修理の札（出さないときは null）
  */
 
@@ -59,7 +64,7 @@ const FLASH_COLOR = '255, 255, 255';
  * 札の並びは `game.offerCards()` の順（`'hero'` は英雄の枠、番号は強化、`'repair'` は修理の札で `repair` に入れる）。
  * 英雄の枠の札は上限・次のレベルを数え直さず、`heroCard` の値を並べるだけ。
  * @param {{
- *   config: { upgrades: Object<string, { slot: string }>, heroes: Object<string, { name: string }> },
+ *   config: { upgrades: Object<string, { slot: string, star: number|null }>, heroes: Object<string, { name: string }> },
  *   upgradeOffer: {
  *     kind: string,
  *     choices: Array<{ id: string, value: number }>,
@@ -80,12 +85,13 @@ export function upgradeChoiceModel(game) {
         const hero = game.upgradeOffer.heroCard;
         const name = game.config.heroes[hero.id].name;
         const text = heroChoiceText(hero, name, heroGuideLines(hero.id)[0] ?? '');
-        return { slot: HERO_SLOT_TEXT, title: text.title, titleAccent: '', detail: text.detail };
+        return { slot: HERO_SLOT_TEXT, star: null, title: text.title, titleAccent: '', detail: text.detail };
       }
       const c = game.upgradeOffer.choices[entry];
       const text = upgradeTextOf(c.id).choice(c.value, game.upgradePreview(c.id, c.value));
-      const slot = game.config.upgrades[c.id].slot;
-      return { slot: UPGRADE_SLOT_TEXT[slot] ?? slot, title: text.title, titleAccent: text.titleAccent ?? '', detail: text.detail };
+      const { slot, star } = game.config.upgrades[c.id];
+      const slotText = star !== null ? actBuffSlotText(star) : (UPGRADE_SLOT_TEXT[slot] ?? slot);
+      return { slot: slotText, star, title: text.title, titleAccent: text.titleAccent ?? '', detail: text.detail };
     });
   return {
     kind: game.upgradeOffer.kind,
@@ -165,6 +171,7 @@ function drawCard(ctx, rect, spots, card, item, slideDistance, stroke) {
 /**
  * 3択の画面（暗幕・見出し・候補と、あれば修理の札）を描く。状態は変えない。
  * 暗幕・見出しの文字と色・札の縁は `model.kind` で表（`UPGRADE_HEADING_TEXTS`・`CHOICE_LOOKS`）から引く。
+ * ★の付いた札（`card.star` が null でない）の縁は `STAR_LOOKS`（★が表に無ければ `CHOICE_LOOKS`）から引く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./upgradeChoiceLayout.js').UpgradeChoiceLayout} layout 3択の配置
  * @param {UpgradeChoiceModel} model 描く内容
@@ -189,7 +196,8 @@ export function drawUpgradeChoice(ctx, layout, model, look) {
   ctx.save();
   ctx.globalAlpha = look.backdrop;
   model.cards.forEach((card, i) => {
-    drawCard(ctx, layout.cards[i], layout.cardText, card, look.items[i], layout.slideDistance, looks.panelStroke);
+    const stroke = card.star !== null && card.star !== undefined ? (STAR_LOOKS[card.star] ?? looks.panelStroke) : looks.panelStroke;
+    drawCard(ctx, layout.cards[i], layout.cardText, card, look.items[i], layout.slideDistance, stroke);
   });
   if (model.repair !== null) {
     drawCard(
