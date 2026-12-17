@@ -118,7 +118,7 @@ export function jokerAfterLeaving(state, cards) {
 }
 
 /**
- * ジョーカーのある場所を返す（中断データの確かめと、常駐の英雄の問い合わせ（`Game` の `heroIncome`・`castleArcher`）が使う）。
+ * ジョーカーのある場所を返す（中断データの確かめと、常駐の英雄の問い合わせ（`Game`）が使う）。
  * @param {{ decks: { cards: import('./card.js').Card[] }[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[] }} piles 各置き場。
  * @returns {'deck'|'discard'|'column'|'hand'|null} 場所。どこにもなければ `null`。
  */

@@ -51,7 +51,7 @@
  *   - スキルデータの表に `split_percent` の行を書く（意味は `EnemySplitSpec` を参照）。子を足す行動の決まりは要らない（ふつうの攻撃の行動に上乗せされる。例は `slime` の行（スキルデータの表））。
  *   - DEBUG の項目（分裂の割合。`js/rules/debugRuleItems.js` の `splitItems`）・子の数のボタン・攻防・中断データは設定から組み立てるので書き足さない。
  *   - 子の名前は `js/view/battleText.js` の `MINION_LABELS` に1行（始まりの文字の「+子スライム 8」）。
- *   - 見え方は `figure` と `minion`（`intent` は子を持つ敵の並び。子の絵と大きさ。待つ場所は絵の矩形と当たる高さから決まる上下の帯で、余白は `js/looks/battleStageLooks.js` の `minion.bandMargin`）。`horde` は `null`（書くと群れの敵として描かれる）。`show.swordsReturn` は `false`。
+ *   - 見え方は `figure` と `minion`（`intent` は子を持つ敵の並び。子の絵と大きさ。待つ場所は体の枠と当たる高さから決まる上下の帯で、余白は `js/looks/battleStageLooks.js` の `minion.bandMargin`）。`horde` は `null`（書くと群れの敵として描かれる）。`show.swordsReturn` は `false`。
  *   - 子のスプライトは `js/view/spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE` と `assets/sprites/`（手順は `js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
  *   - 中断データ: 子の数 `minions` の形の確かめは `enemySplit.js` の `isEnemyMinionsShape`。子を持つ敵を足すだけでは型の番号の `ZZ` は上げない。
  * - 死んだ兵を次のターンの攻撃に足す敵（ネクロマンサーの亡者）を足すとき（子を持つ敵の手順と同じく、持つかは設定の `raise: true` があるか（`hasMinions`）で決まる。子を持つ敵との違いは次のとおり）:
@@ -133,7 +133,8 @@
 /**
  * 足すときに書き足す所（3択の表の種類）:
  * - 3択の候補の表は 3択の表（`js/master/upgradeOffers.js`。`id` は `normal`・`actBuff`）の行と、枠の重みの表（`js/master/upgradeOfferSlots.js`）のその種類の行から `buildUpgradeOffers` が組み立てる（`RULES.upgradeOffers`）。表の種類で分岐する if は書かない。抽選の入口は `js/rules/upgradeOffer.js` の `drawUpgradeOffer` で、強化は `drawUpgradeChoices` が表だけを替えて同じ手続きで引く。
- * - 英雄の枠を出す表は 3択の表の `hero_slot` が真の行（枠の抽選・札の並びは `js/rules/upgradeOffer.js` の `drawHeroCard`・`offerCardsOf`。出す英雄はボスから出る英雄の表（`js/master/bossHeroes.js`）のボスの行）。`choice_count` は英雄の枠を含む札の数。どの場面でどの表を出すかは、ステージの表の `offer_kind`（敵を倒した後。`defeatOfferKind` が引く）と DEBUG の操作（`js/rules/debugControls.js`）。
+ * - 英雄の枠を出す表は 3択の表の `hero_slot` が真の行（枠の抽選・札の並びは `js/rules/upgradeOffer.js` の `drawHeroCard`・`offerCardsOf`。出す英雄はボスから出る英雄の表（`js/master/bossHeroes.js`）のボスの行）。`choice_count` は英雄の枠を含む札の数。
+ * - どの場面でどの表を出すかは、ステージの表の `offer_kind`（敵を倒した後。`defeatOfferKind` が引く）と DEBUG の操作（`js/rules/debugControls.js`）。
  * - ACT バフの中身を差し替えるとき: 3択の表の `actBuff` の行（`choice_count`・`repair`）と、枠の重みの表の `offer_id` が `actBuff` の行（枠と重み。行の並びが枠の並び）を直す。ACT バフだけの強化は、新しい枠の行を `offer_id` が `actBuff` の行にだけ書き（ほかの表に書かなければ通常の3択に出ない）、その枠に強化の表の行を足す（行の足し方は「強化の種類」の段）。ACT バフから通常の枠を外すときは、枠の重みの表のその行の `flag` を 0 にする。
  * - 表の種類を足すとき: 3択の表に1行と、枠の重みの表にその種類の行（1行以上）、`js/view/upgradeText.js` の `UPGRADE_HEADING_TEXTS`（見出しとタイトルの「再開」の下の文字）と `js/view/upgradeChoiceView.js` の `CHOICE_LOOKS`（暗幕・札の縁・見出しの色）に同じ識別子で1行、出す場面をステージの表の `offer_kind` か DEBUG の操作に書く。候補の一式に種類を保存するので、識別子を変える・消すときは型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` を上げる。
  */
@@ -441,7 +442,7 @@ import { buildJoker } from './buildJoker.js';
  */
 
 /**
- * 英雄の強さの決まり。強さ = start + min(step × その回に出た回数, 伸びの上限)。英雄のスキルデータの表（`js/master/heroSkills.js`）の `power_start`・`power_step`・`power_cap`（レベルごとに1行）から組み立てる。
+ * 英雄の強さの決まり。強さ = start + min(step × このプレイで出た回数, 伸びの上限)。英雄のスキルデータの表（`js/master/heroSkills.js`）の `power_start`・`power_step`・`power_cap`（レベルごとに1行）から組み立てる。
  * @typedef {Object} HeroPowerSpec
  * @property {number} start 1回目の強さ。
  * @property {number} step 出るたびの伸び。
@@ -470,7 +471,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {readonly number[]} [troopPowers] 放ったときに出る兵の強さのレベルごとの並び（`mend` だけ）。
  * @property {readonly number[]} [peekCounts] 控えにある間、山札の一番上に足して見える枚数のレベルごとの並び（`peek` だけ。引き方は `repairPercents` と同じ）。
  * @property {readonly number[]} [handReturnChances] 放った瞬間に控えに戻る確率（0〜1）のレベルごとの並び（行き先 `'hand'` だけ。引き方は `repairPercents` と同じ）。
- * @property {string} [linkSuit] 放つ計算でジョーカーをつなぐスート（`suits` のどれか。書いた英雄のジョーカーはそのスートの札1枚として区切りに数え、数字の合計・札の +◯・4スートそろいには入らない。区切りの扱いは `release.js` の `computeRelease`。書かなければ今のとおり区切りを切る）。
+ * @property {string} [linkSuit] 放つ計算でジョーカーをつなぐスート（`suits` のどれか。書いた英雄のジョーカーはそのスートの札1枚として区切りに数え、数字の合計・札の +◯・4スートそろいには入らない。区切りの組み立ては `release.js` の `runsOf`（`computeRelease`・`columnCardTotals` が使う）。書かなければ今のとおり区切りを切る）。
  */
 
 /**

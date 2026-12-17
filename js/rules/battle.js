@@ -18,7 +18,7 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * @typedef {Object} BattleInput
  * @property {number} attack 攻撃ゲージの値
  * @property {number} defense 防御ゲージの値
- * @property {number} heal 回復ゲージの値
+ * @property {number} heal 修理のゲージ（画面の「修理」。識別子 `heal`）の値
  * @property {{ kind: 'attack'|'windup'|'guard', amount: number, defense: number, strikeOrder: readonly string[], evade: boolean, petrify?: boolean, bites?: import('./enemyHeads.js').BiteTarget[]|null, regen?: boolean }} enemyAction 敵の行動（予告の写し。amount は攻撃の量（振りかぶり・防御だけは 0）、defense はそのターンの防御の量（加算の後）、strikeOrder は攻撃が城より前に当たる自軍のゲージの並び（`attack`・`defense`・`heal` の重ならない並び。既定は [盾]＝今の 盾 → 城）、evade は真ならこのターンは自軍の剣が敵に当たらない（空振り）、petrify は真ならこの攻防の頭に陣地の兵が石像になる（石化。省く・偽は石化でない。真のとき自軍の剣・盾・修理は 0 として計算する）。bites は首ごとの噛む先（`biteTargetsOf` の値。省く・null は首ごとの量を持たない行動。あれば受け止めは `strikeOrder` でなく `absorbBites` で行い、噛む先がゲージの首はそのゲージだけで受け止め、受けきれない分と城を噛む首の量は城に当たる。量の合計は amount と同じ。首ごとの量を持つ行動は、子・亡者・石化・石の盾と組み合わせない）、regen は真ならこの攻防の終わりに敵が全回復する（省く・偽は全回復しない）。行動の属性は予告の行動ごとに決まる値で、仕組みごとの入力（`enemyParts` など）とは別にここへ入れる）
  * @property {number} castleHp 攻防の前の城の HP
  * @property {number} [enemyMaxHp] 敵の最大 HP（`enemyAction.regen` のときの全回復の量に使う。省くと全回復しない）
@@ -88,7 +88,7 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * @property {'lose'|null} outcome 決着（城が落ちたら 'lose'、そうでなければ null。敵を倒しただけなら null）
  * @property {import('./cardBurn.js').BurnedCard[]} burned 実際に燃えた札の並び（城が落ちて負けで終わったときは空）
  * @property {import('./enemyParts.js').EnemyParts|null} enemyParts 攻防の後の親と子の HP（城が落ちた攻防は入力のまま。先制の攻防では先に当たった後の値。親子でない敵は null）
- * @property {number} minions 攻防の後の子の数（その攻防で生まれた数と、亡者の敵では亡者になった兵の人数。倒した・城が落ちた攻防・生まれない敵は 0。先制で倒せず城が落ちた攻防は `minionSpawn` が並んでいても 0）
+ * @property {number} minions 攻防の後の子の数（その攻防で生まれた数と、亡者の敵では亡者になった兵の人数。倒した攻防・生まれない敵は 0。敵の攻撃で城が落ちた攻防も 0（先制で `minionSpawn` が並んでいても 0）。兵器の一撃（`siegeFire`）で城が落ちた攻防は、生まれた数と亡者の人数がそのまま入る）
  * @property {import('./enemySiege.js').SiegeBattleResult|null} siege 攻防の後の兵器の HP と撃ったか（入力の `siege` がなければ null。敵の攻撃で城が落ちた攻防は入力のまま・撃っていない。先制の攻防では先に当たった後の HP）
  * @property {import('./enemyLegion.js').LegionBattleResult|null} legion 攻防の後の軍勢の人数と剣が当たった量（入力の `legion` がなければ null。人数の式は `legionResultOf`）
  * @property {number} strikingAttack 敵に当たりに行けた剣の量（入力の攻撃から、当たる順の受け止めで倒れた剣と、空振りの剣を除いた量に、城の弓兵の矢（入力の `archer` の剣。空振りでは 0）を足した量。石化の攻防では弓兵の矢だけ。弓兵がいないふつうの敵では入力の攻撃と同じ。城が落ちた攻防も同じ式の値。先制の攻防では受け止めの前の剣の量 + 矢）
@@ -96,7 +96,7 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
 
 /**
  * 攻防を計算する。引数は書き換えない。余った防御は消える。
- * 敵の防御の余りも消える（防御を持ち越す敵の余りは、出来事から `Game` が `enemyStock.js` で求める。この計算は変えない）。未知の敵の行動の種類は Error を投げる。親子の敵（入力の `enemyParts`）の親と子の合計が敵の HP と違うときも Error を投げる。
+ * 敵の防御の余りも消える（防御を持ち越す敵の余りは、`enemyBattle.js` の `AFTER_BATTLE` の行 `defenseStock` が出来事から求める。式は `enemyStock.js` の `stockAfterBattle`。この計算は変えない）。未知の敵の行動の種類は Error を投げる。親子の敵（入力の `enemyParts`）の親と子の合計が敵の HP と違うときも Error を投げる。
  * 子は自軍の剣では消せない（剣は敵にだけ当たる）。
  * 入力の `raise` があるときは、前から使ったポイントで使い切られた兵の人数を数え（`troopDeaths`）、出来事 `block`（`raisedByMinions`・`raised`）と `enemyBlock`（`raised`）に付ける。
  * 倒した・城が落ちた攻防では 0 にする。量 0 で並びに入らない出来事には付かない。合計の量の式は変えない。

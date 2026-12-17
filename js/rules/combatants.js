@@ -28,13 +28,13 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {number} [beguile] 魅了（小）で攻防の頭に奪う人数（任意。1 以上の整数。`kind: 'attack'` のふつうの攻撃だけが持つ。予告にそのまま写り、予告の札・文字は読まない。奪う兵・足す量は `enemyBeguile.js` が攻防の頭に決める）
  * @property {number} [rally] 総攻撃の構えが持つ、次のターンに攻めてくる人数（任意。0 以上の整数。予告にそのまま写る）
  * @property {true} [fromLegion] 真の行動（総攻撃）は量が軍勢の人数で、ステージの加算も激昂の倍率もかけない（任意。`createIntent`・`refreshIntent` が読む。予告にそのまま写る）
- * @property {import('./columnMarks.js').MarkRequest} [mark] 行動が持つ印の求め（任意。種類だけで列はまだない）。行動の決まりが付け、`createIntent` が予告へ写し、`Game.intentOf` が `withMarkColumn` で列の印（`ColumnMark`）に置き換える
+ * @property {import('./columnMarks.js').MarkRequest} [mark] 行動が持つ印の求め（任意。種類だけで列はまだない）。行動の決まりが付け、`createIntent` が予告へ写し、`enemyTurn.js` の `enemyIntentOf` が `withMarkColumn` で列の印（`ColumnMark`）に置き換える（`Game.intentOf` はそれを呼ぶだけ）
  */
 
 /**
  * 敵の予告（行動にステージの加算と防御の量を足したもの）。
  * amount は攻撃の値にステージの加算を足した後の量に激昂の倍率をかけた最後の量（振りかぶり・吸い込む・防御だけは 0。予告・攻防が読むのはこれだけ）、
- * baseAmount は加算の後・倍率の前の量（溜めは含まない。DEBUG でターンの番号・激昂の値を変えたときと、溜めを付けるとき（`Game.intentOf` の `stockedIntent`）に、
+ * baseAmount は加算の後・倍率の前の量（溜めは含まない。DEBUG でターンの番号・激昂の値を変えたときと、溜めを付けるとき（`enemyTurn.js` の `enemyIntentOf` が通す `stockedIntent`）に、
  * `baseAmount + stock.spent` に倍率をかけて amount を数え直す元になるだけ）、
  * defense は抽選した（防御だけの行動では行動が持つ）防御の量にステージの加算を足した後の防御の量（激昂の倍率はかけない。張らない・隙のターンは 0。予告・シールド・攻防が読むのはこれだけ）。
  * 予告は「攻撃の側」（種類と量 `amount`）と「防御の側」（そのターンだけの防御の量 `defense`）を同時に持ち、防御は毎ターンの予告で決まる。
@@ -42,7 +42,7 @@ import { unitPointsOf } from './unitPoints.js';
  * 防御を持ち越す敵（設定に `carryDefense`）の予告だけ、`stock`（`{ gain, spent }`。`gain`＝このターンに溜めに足した量、`spent`＝攻撃に移した溜め）を持つ（任意）。
  * その敵の `defense` は持ち越した溜めを足した後のそのターンの防御（体当たりのターンは 0）、体当たりの `amount` は溜めを足した後の量に激昂の倍率をかけた量（`enemyIntent.js` の `refreshIntent`）。
  * `EnemyAction` の `strikeOrder`・`evade`・`petrify`（石化の行動の印）はそのまま予告に写る（`EnemyIntent` の項目になる。`burn`・`spendStock` など、ほかの項目は上の各行を参照）。
- * 予告の `mark` は列の印（種類・列・済んだか）。行動の `mark`（印の求め）とは形が違い、`enemy.intent` に入る予告（`Game.intentOf` の戻り値）は必ずこちら。印を求めない行動・ほかの敵の予告は持たない。
+ * 予告の `mark` は列の印（種類・列・済んだか）。行動の `mark`（印の求め）とは形が違い、`enemy.intent` に入る予告（`enemyIntentOf` の戻り値）は必ずこちら。印を求めない行動・ほかの敵の予告は持たない。
  * 首ごとの量を持つ行動（ヒュドラの噛みつき・一斉攻撃）の予告は、`bites`（`{ baseAmount, amount }` の配列。`enemyIntent.js` が首ごとに加算・激昂・割合をかけて作る。`baseAmount` は加算の後・激昂と割合の前、`amount` は激昂をかけて割合で切り上げた最後の量）を持ち、
  * 予告の `baseAmount`・`amount` はその合計になる。一斉攻撃の予告は行動の `bitePercent` もそのまま持つ。全回復の準備の予告は `regenIn` を持つ。
  * 魅了（小）が起きるターンの予告は、行動の `beguile`（奪う人数）をそのまま持つ（予告の札・文字・攻防の前の画面は読まない）。
@@ -72,7 +72,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {import('./enemySiege.js').SiegeState|null} siege 攻城兵器の状態（兵器を持たない敵（設定に `siege` がない）はいつも null。持つ敵は `{ engine, untilNext }`）
  * @property {import('./enemyStone.js').StoneState|null} stone 石像（石化の設定 `petrify` を持たない敵はいつも null。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.stone ?? null` で受ける（ほかの仕組みの項目と同じ形））
  * @property {import('./enemyCharm.js').CharmTroops|null} charm 魅了で敵についた兵（ゲージごとの人数＋精鋭の上振れ。魅了のターンの予告を作った後から攻防の後まで。ほかのときはいつも null。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.charm ?? null` で受ける）
- * @property {import('./enemyLegion.js').LegionState|null} legion 軍勢（皇帝の前に溜まる帝国兵。設定に `legion` がない敵はいつも null。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.legion ?? null` で受ける）
+ * @property {import('./enemyLegion.js').LegionState|null} legion 軍勢（皇帝の前に溜まる軍勢の兵。敵の種類 `imperialSoldiers`（帝国兵）とは別。設定に `legion` がない敵はいつも null。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.legion ?? null` で受ける）
  * @property {number} stolenActions 次のターンの始まりに行動回数から引く数（0 以上の整数。ターンの始まりに使うと 0 に戻る。盗まない敵はいつも 0。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.stolenActions ?? 0` で受ける）
  * @property {object} behaviorState 行動の決まりの状態（steady・either では {}、cycle では { countdown }、inhale では { lastVariant }、buildup では { turnsToHeavy, chargeTurns }、confuse では { untilConfuse }、hoard では { untilFortify, fortifiesLeft, tackleNext }、soar では { untilTakeoff, follow }、glare では { untilGlint, follow }、multihead では { untilBrace, follow, regenLeft }、lure では { untilSing, follow }）
  */

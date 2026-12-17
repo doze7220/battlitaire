@@ -158,7 +158,7 @@
 *   要件1の「縮めた後の本文」への置き換え（タスク6）。ほかのタスクからの追加は特になし（`lineupTextView.js` は `js/view/` の中のファイルの追加、`splitCampTroops` は持ち主 `enemyRaise.js` の中の追加なので、層の地図・責務の持ち主は変わらない）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 要件2のルール層・マスター・道具のコメント
+*   [x] タスク1: 要件2のルール層・マスター・道具のコメント
     *   **監査** : なし（コメントだけ。`git diff` で確かめる）
     *   **対象ファイル** :
         *   `./js/rules/combatants.js`・`battle.js`・`debugRules.js`・`debugRuleItems.js`・`enemyStock.js`・`release.js`・`Game.js`・`joker.js`・`heroes.js`・`config.js`・`bagOrder.js` :（更新。コメントだけ）
@@ -225,7 +225,10 @@
 
 ### タスク1: 要件2のルール層・マスター・道具のコメント
 *   **作業内容** :
-    *   （未実施）
+    *   要件2の表「ルール層・マスター・道具（タスク1）」の全行を直した（`combatants.js`・`battle.js`・`debugRules.js`・`debugRuleItems.js`・`enemyStock.js`・`release.js`・`Game.js`（先頭の責務定義と `releaseColumn` の `//`）・`joker.js`・`heroes.js`・`config.js`（`HeroPowerSpec`・`HeroSpec.linkSuit`・先頭の3択の項目の切り出しと `minion` の「体の枠」）・`bagOrder.js`（`//` を1行足しただけ）・`behaviors/steady.js`・`assault.js`・`master/enemyPoolMembers.js`・`scenes/boardSelection.js`・`tools/checkIds.mjs`・`tools/listStages.mjs`）。`heroAfter.js` は触っていない。
+    *   `その回の英雄` は `heroAfter.js` 以外で残りなし。`狂戦士` はコメントには残らない（残りはマスターの表の名前・memo のデータ）。
+    *   確かめ: `git diff -U0` の足した行・消した行はすべてコメントの行。変えた `.js`・`.mjs` の構文チェックは通った。`node tools/check.mjs`・`checkIds.mjs`・`listStages.mjs --check` は `OK`。`listStages.mjs` の出力の sha1 は `0661ae4c…` のまま。`RULES` の JSON の sha1 は `09da81dd…` のまま（変える前の `ca6c3ea` を取り出したものとも一致）。
+    *   JSDoc の記載漏れ: なし（新しい関数・型は足していない）。
 
 ### タスク2: 要件2の見え方・描き方・動き・音のコメント
 *   **作業内容** :

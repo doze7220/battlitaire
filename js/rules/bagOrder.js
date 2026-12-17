@@ -31,6 +31,7 @@ export function bagTypeIdOf({ seed, stageNumber, actIndex, members, past }) {
   const { slot } = bagSlotOf(sameAct.length, members.length);
   const used = sameAct.slice(sameAct.length - slot).map((p) => p.typeId);
   let candidates = members.filter((m) => !used.includes(m));
+  // 今の袋で出た敵（`slot` 個）は袋の大きさより必ず少ないので、候補が空になることはなく、ここは通らない。
   if (candidates.length === 0) candidates = [...members];
   if (past.length > 0) {
     const apart = candidates.filter((m) => m !== past[past.length - 1].typeId);

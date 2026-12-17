@@ -277,7 +277,7 @@ export function columnCardTotals(cards, config, boost = NO_RELEASE_BOOST, linkSu
 }
 
 /**
- * 放つ計算の結果の兵を、付け替え先のゲージに替えて区切りごとに量を上乗せする（狂戦士）。
+ * 放つ計算の結果の兵を、付け替え先のゲージに替えて区切りごとに量を上乗せする（混ぜて放つ型 `mix` の付け替え）。
  * 付け替え・上乗せの量を求めるのはここだけ（区切り・束の補正・4スートそろいの判定は `computeRelease` のもとの札のまま。
  * 区切りごとに切り捨て。4スートそろいは区切りでないので上乗せしない）。引数は書き換えない。
  * @param {ReleaseCalc} calc `computeRelease` の結果

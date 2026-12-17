@@ -182,7 +182,7 @@ export function ruleValue(game, id) {
  * 項目がいつから効くかを答える。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {string} id 項目の識別子
- * @returns {string|null} 'now'|'nextIntent'|'nextCycle'|'nextCharge'|'nextConfuse'|'nextFortify'|'nextTackle'|'nextLanded'|'nextGaze'|'nextVolley'|'nextCharm'|'nextBattle'|'nextStage'|'nextSiege'|'siegeGone'|'onAppear'。知らない id は null（'onAppear' は今の敵でない敵の組の項目だけ）
+ * @returns {string|null} 'now'|'nextIntent'|'nextCycle'|'nextCharge'|'nextConfuse'|'nextFortify'|'nextTackle'|'nextLanded'|'nextGaze'|'nextVolley'|'nextCharm'|'nextBattle'|'nextStage'|'nextSiege'|'siegeGone'|'onAppear'。知らない id は null（'onAppear' は、今の敵でない敵の組の項目と、今の敵でも項目の `timing` が 'onAppear' のもの（戦闘の最初のターンの値など））
  */
 export function ruleTiming(game, id) {
   const it = ruleItemById(id);
