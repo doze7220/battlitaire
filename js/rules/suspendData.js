@@ -18,8 +18,8 @@ import { createRng, isRngState } from './rng.js';
 import { createDecks } from './piles.js';
 import { isJoker, heroSlotOf } from './card.js';
 import { isJokerState, isJokerStateConsistent } from './joker.js';
-import { isHeroState, isHeroTroops, heroTroopsFitElites } from './heroes.js';
-import { isHeroRoster, isHeroRosterConsistent } from './heroRoster.js';
+import { isHeroTroops, heroTroopsFitElites } from './heroes.js';
+import { isHeroSlots, isHeroRoster, isHeroRosterConsistent } from './heroRoster.js';
 import { enemyTypeIds, enemySpecOf } from './enemyTypes.js';
 import { isBehaviorState } from './enemyBehaviors.js';
 import { isStrikeOrderShape } from './enemyStrike.js';
@@ -38,7 +38,7 @@ import { isBattleRecord } from './battleRecord.js';
 import { isUpgradeState } from './upgrades.js';
 import { isEliteState } from './elites.js';
 import { isUpgradeOffer, defeatOfferKind, offerHeroIdsOf, offerChoicesFresh } from './upgradeOffer.js';
-import { handSizeOf, columnCountOf, jokerCountOf } from './upgradeBoosts.js';
+import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf } from './upgradeBoosts.js';
 
 /**
  * 中断データ（ターンの始まり、または3択の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
@@ -71,9 +71,9 @@ import { handSizeOf, columnCountOf, jokerCountOf } from './upgradeBoosts.js';
  * @property {import('./elites.js').EliteState} elites ゲージごとの精鋭の数と上振れ（ターンの始まりはいつも 0、3択の段階は攻防のターンの値）
  * @property {import('./upgradeOffer.js').UpgradeOffer|null} upgradeOffer 3択の候補（種類 `kind`・英雄の枠 `heroCard`（なければ null）を含む。3択の段階のときだけ。それ以外は null）
  * @property {import('./joker.js').JokerState} joker ジョーカーの状態（札ごとの `{ id, rank, refills }`。列にあるときの決まった数字・捨て札に行ってから山札を作り直した回数）
- * @property {import('./heroes.js').HeroState} hero 選んでいる英雄（識別子・レベル・出た回数）
+ * @property {(import('./heroes.js').HeroState|null)[]} heroes 枠ごとの英雄（添字＝枠の番号。長さは英雄の枠の数の上限。1つ目の枠はいつも英雄、2つ目の枠は空 `null` になれる。識別子・レベル・出た回数）
  * @property {Object<string, number>} turnStartGauges ターンの頭の計算の前のゲージ（英雄を替えたときの金貨・行動回数の差の基準）
- * @property {import('./heroRoster.js').HeroRoster} heroRoster 英雄の選びの状態（休み・選んでいない英雄の出た回数・替えてよいか・休みで替わった英雄）
+ * @property {import('./heroRoster.js').HeroRoster} heroRoster 英雄の選びの状態（休み・どの枠にも選んでいない英雄の出た回数・替えてよいか・枠ごとの休みで替わった英雄）
  * @property {import('./heroes.js').HeroTroop[]} heroTroops 陣地の英雄（ターンの始まりはいつも空、3択の段階は攻防のターンの値）
  */
 
@@ -401,11 +401,11 @@ const FIELDS = Object.freeze({
       game.jokerState = /** @type {any[]} */ (value).map((row) => ({ ...row }));
     },
   }),
-  hero: Object.freeze({
-    save: (game) => ({ ...game.hero }),
-    check: (value, config) => isHeroState(value, config),
+  heroes: Object.freeze({
+    save: (game) => game.heroes.map((hero) => (hero === null ? null : { ...hero })),
+    check: (value, config) => isHeroSlots(value, config),
     load: (game, value) => {
-      game.hero = { ...(/** @type {any} */ (value)) };
+      game.heroes = /** @type {any[]} */ (value).map((hero) => (hero === null ? null : { ...hero }));
     },
   }),
   heroRoster: Object.freeze({
@@ -472,13 +472,13 @@ function isColumnsConsistent(data, config) {
 }
 
 /**
- * ジョーカーの状態が、ジョーカーの枚数（取った強化から決まる。決めるのは `jokerCountOf`）・場所と合うか（決まった数字は列に、作り直しの回数は捨て札にあるときだけ。決めるのは `isJokerStateConsistent`）。設定の `jokerCount` とは直接比べない。
+ * ジョーカーの状態が、ジョーカーの枚数（取った強化と、2つ目の枠に英雄がいるかから決まる。2人目の札も数える。決めるのは `jokerCountOf`）・場所と合うか（決まった数字は列に、作り直しの回数は捨て札にあるときだけ。決めるのは `isJokerStateConsistent`）。設定の `jokerCount` とは直接比べない。
  * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定
  * @returns {boolean} 合えば true
  */
 function isJokerConsistent(data, config) {
-  return isJokerStateConsistent(data.joker, data, jokerCountOf(config, data.upgrades));
+  return isJokerStateConsistent(data.joker, data, jokerCountOf(config, data.upgrades, data.heroes));
 }
 
 /**
@@ -492,24 +492,25 @@ function isHeroConsistent(data) {
 }
 
 /**
- * 英雄の選びの状態が、選んでいる英雄・段階と食い違わないか（決めるのは `isHeroRosterConsistent`。ここで数え直さない）。
- * 戦闘のターン 1 の段取りの段階だけ替えてよい状態（`open`）になる。
+ * 英雄の選びの状態が、枠ごとの英雄・段階と食い違わないか（決めるのは `isHeroRosterConsistent`。ここで数え直さない）。
+ * 戦闘のターン 1 の段取りの段階だけ替えてよい状態（`open`）になる。使える枠の数は取った強化から `heroSlotCountOf` で求めて渡す（使えない枠に英雄がいるデータ・同じ英雄が2つの枠にいるデータを捨てる）。
  * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
+ * @param {Readonly<import('./config.js').Rules>} config ルールの設定
  * @returns {boolean} 合えば true
  */
-function isRosterConsistent(data) {
-  return isHeroRosterConsistent(data.heroRoster, data.hero, data.stage === 'planning' && data.battleTurn === 1);
+function isRosterConsistent(data, config) {
+  return isHeroRosterConsistent(data.heroRoster, data.heroes, heroSlotCountOf(config, data.upgrades), data.stage === 'planning' && data.battleTurn === 1);
 }
 
 /**
  * 全部の札（山札・捨て札・列・控え）が、今の設定で作る札とちょうど一致するか（欠け・重なり・知らない札を見つける）。
- * 札の id の決め方は書き写さず、`createDecks` で作った札（ジョーカーを含む。枚数は取った強化から `jokerCountOf` で求める）と比べる。
+ * 札の id の決め方は書き写さず、`createDecks` で作った札（ジョーカーを含む。枚数は枠ごとに取った強化と枠の英雄から `jokerCountsOf` で求める。2つ目の枠が空なのに2人目の札がある・英雄がいるのに札がない・枠の番号が違うデータを捨てる）と比べる。
  * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定
  * @returns {boolean} 枚数・id・スート・数字・ジョーカーかどうか・ジョーカーの英雄の枠がちょうど一致すれば true
  */
 function hasAllCards(data, config) {
-  const reference = createDecks(config, () => 0, jokerCountOf(config, data.upgrades)).flatMap((deck) => deck.cards);
+  const reference = createDecks(config, () => 0, jokerCountsOf(config, data.upgrades, data.heroes)).flatMap((deck) => deck.cards);
   const byId = new Map(reference.map((card) => [card.id, card]));
   const all = [
     ...data.decks.flatMap((deck) => deck.cards),
@@ -544,7 +545,7 @@ export function toSuspendData(game) {
 
 /**
  * 保存されていた値を確かめ、今の設定と合えば中断データとして返す（どんな値でも例外を投げない）。
- * 型の番号（今の `SAVE_VERSION` と違えば読み捨てる。番号の更新の前から開いたままのタブが、後から古い中断データを保存したときの備え）・各項目の形・`actionsLeft <= actionsMax`・ステージの番号が ACT の表の中か・段階の整合・控えの長さ（強化から決まる枠の数）・列の長さと予告の印の列（強化から決まる列の数）・全部の札の組が今の設定と合うか・ジョーカーの状態がジョーカーの場所と合うか・陣地の英雄が精鋭の状態に収まり、ターンの始めでは空かを見る。英雄の選びの状態の形（`isHeroRoster`）と、選んでいる英雄・段階との整合（選んでいる英雄が休み・出た回数の表にない、`open` は段取りの段階で戦闘のターンが 1 のときだけ真、`benched` は `open` が真で休みにあるときだけ）も見る。敵の数値などは設定と比べない。
+ * 型の番号（今の `SAVE_VERSION` と違えば読み捨てる。番号の更新の前から開いたままのタブが、後から古い中断データを保存したときの備え）・各項目の形・`actionsLeft <= actionsMax`・ステージの番号が ACT の表の中か・段階の整合・控えの長さ（強化から決まる枠の数）・列の長さと予告の印の列（強化から決まる列の数）・全部の札の組が今の設定と合うか・ジョーカーの状態がジョーカーの場所と合うか・陣地の英雄が精鋭の状態に収まり、ターンの始めでは空かを見る。枠ごとの英雄の形（`isHeroSlots`）・英雄の選びの状態の形（`isHeroRoster`）と、枠ごとの英雄・段階との整合（選んでいる英雄が休み・出た回数の表にない、同じ英雄が2つの枠にいない、使えない枠（取った強化から `heroSlotCountOf`）に英雄がいない、`open` は段取りの段階で戦闘のターンが 1 のときだけ真、枠ごとの `benched` は `open` が真で休みにあるときだけ）も見る。敵の数値などは設定と比べない。
  * @param {unknown} raw 保存されていた値（`null`・配列・数・文字列・入れ子の欠けを含む）
  * @param {Readonly<import('./config.js').Rules>} [config] ルールの設定（既定は `RULES`）
  * @returns {SuspendData|null} 合えば `raw` の写し（参照を共有しない）。合わなければ `null`
@@ -564,7 +565,7 @@ export function readSuspendData(raw, config = RULES) {
     if (!hasAllCards(data, config)) return null;
     if (!isJokerConsistent(data, config)) return null;
     if (!isHeroConsistent(data)) return null;
-    if (!isRosterConsistent(data)) return null;
+    if (!isRosterConsistent(data, config)) return null;
     /** @type {Record<string, unknown>} */
     const result = { version: SAVE_VERSION };
     for (const name of Object.keys(FIELDS)) result[name] = /** @type {any} */ (data)[name];
