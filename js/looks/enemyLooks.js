@@ -34,7 +34,7 @@ import { demonLordLook } from './enemies/demonLord.js';
  * 体の枠は、足元を下端の中央に置いた幅 `width`・高さ `height` の矩形（画面の px。絵の大きさには使わない。絵の大きさは決まりの倍率で決まる）。
  * 点（`shield`・`hit`・`mouth`・`shieldCount`）は、右向きに描いた絵の座標で、体の枠に対する割合（x は左端から、y は上端から）で持つ。
  * 敵の側で描くと `enemyFigures.js` が左右を入れ替える。下端の高さは基準の線（`layout.js` の `lineY`）からの距離 `bottomDy` で持つ（絵の範囲からは計算しない）。
- * 全部の絵の敵で `width`・`shieldMax`・`shieldCount` を必ず書く。
+ * 全部の絵の敵で `width`・`bottomDy`・`shieldMax`・`shieldCount` を必ず書く。
  * @typedef {Object} FigureLook
  * @property {string} sprite スプライトの識別子（`SPRITE_IDS` の値の文字）
  * @property {number} width 体の枠の幅（画面の px）
