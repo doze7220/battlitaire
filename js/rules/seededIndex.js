@@ -3,13 +3,16 @@
 /**
  * 用途の鍵の表（混ぜ合わせの値であり、ルールの数値ではない）。用途ごとに別の列にするために混ぜる。
  * `star` の 5 は変えない（変えると★の並びが変わる）。
- * @type {Readonly<{member: number, motion: number, star: number, bag: number}>}
+ * `heroJokerDeck`・`heroJokerSpot` は2人目の英雄の札を入れる山札と位置（`jokerDeck.js` の `insertJokerAtSpot`）の鍵。
+ * @type {Readonly<{member: number, motion: number, star: number, bag: number, heroJokerDeck: number, heroJokerSpot: number}>}
  */
 export const STREAM = Object.freeze({
   member: 1,
   motion: 2,
   star: 5,
   bag: 6,
+  heroJokerDeck: 7,
+  heroJokerSpot: 8,
 });
 
 /**

@@ -23,7 +23,7 @@ import { isJoker, heroSlotOf } from './card.js';
  */
 
 /**
- * ジョーカーの状態（ゲームのジョーカーの札ごとに1件。`id` の小さい順。長さは `upgradeBoosts.js` の `jokerCountOf` に等しい）。
+ * ジョーカーの状態（ゲームのジョーカーの札ごとに1件。`id` の小さい順。長さは `upgradeBoosts.js` の `jokerCountOf(config, state, heroes)` に等しい）。
  * @typedef {JokerCardState[]} JokerState
  */
 
@@ -212,7 +212,7 @@ export function withoutJokerCards(state, ids) {
 }
 
 /**
- * 英雄の枠のジョーカーの札ごとの場所の並びを返す（常駐の英雄の問い合わせ（`Game.leadJokerPlaces`）が使う）。
+ * 英雄の枠のジョーカーの札ごとの場所の並びを返す（常駐の英雄の問い合わせ（`Game.jokerPlacesBySlot`）が使う）。
  * 札が何枚あっても1枚ごとに1件（山札 → 捨て札 → 列 → 控えの順）。どこにもなければ空。
  * @param {Parameters<typeof jokerLocationsOf>[0]} piles 各置き場。
  * @param {number} slot 英雄の枠の番号（`card.js` の `heroSlotOf` の値）。

@@ -1,10 +1,11 @@
 /**
- * ジョーカーと山札の決まり（始めと後から足すときに入れる位置・見えない残りの枚数・山札を作り直したときに山札へ戻る抽選・DEBUG の山札の上へ・DEBUG で足した札を取り除く）。
- * 乱数は渡された関数だけを使う関数（ルール層。山札・捨て札・列・控えの並びは書き換える）。ジョーカーを入れる位置・山札へ戻る確率を決めるのはここだけ。
+ * ジョーカーと山札の決まり（始めと後から足すときに入れる位置・見えない残りの枚数・山札へ戻る抽選・DEBUG の山札の上へ・札を取り除く（DEBUG の外す・2つ目の枠の札の出し入れ））。
+ * 乱数は渡された関数だけ（2つ目の枠の札は種とステージの番号から位置を決め、乱数を呼ばない）。ルール層。山札・捨て札・列・控えの並びは書き換える。ジョーカーを入れる位置・山札へ戻る確率を決めるのはここだけ。
  */
 
-import { isJoker } from './card.js';
+import { isJoker, heroSlotOf } from './card.js';
 import { withJokerCards, withoutJokerCards, rerankColumn } from './joker.js';
+import { seededIndex, STREAM } from './seededIndex.js';
 
 /**
  * ジョーカーを山札の一番上以外の位置に入れる。乱数はこの2回だけ（山札の選択・位置の選択）。
@@ -81,7 +82,7 @@ export function addJokerCards(decks, state, cards, random) {
 }
 
 /**
- * ジョーカーの札を今ある場所から取り除く（DEBUG の「すべて外す」。効き方 `extraJoker` の外す）。
+ * ジョーカーの札を今ある場所から取り除く（DEBUG の「すべて外す」。効き方 `extraJoker` の外す。`fitSlotJokers`（2つ目の枠の札の出し入れ））。
  * 山札・捨て札は札を外し、列は外してその列の残りのジョーカーの数字を `rerankColumn` で求め直し、控えは枠を `null` にする。
  * 控えのロック（`handLock`）が取り除いた札の id を指していても、`isLockedSlot` は枠の札の id で比べるので何も起きない（ロックは次の段階で外れる）。
  * @param {{ decks: import('./piles.js').Deck[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[] }} piles 各置き場（書き換わる）。
@@ -104,6 +105,55 @@ export function removeJokerCards(piles, state, ids, config) {
     next = rerankColumn(next, piles.columns[c], config);
   }
   return next;
+}
+
+/**
+ * ジョーカーの札を、種とステージの番号から決まる位置（山札のどれかの一番上以外）へ入れる（2人目の英雄の札。`insertJokerAtStart` の範囲と同じ）。
+ * 乱数を呼ばない。同じ種・同じステージ・同じ山札なら同じ位置（替え直しても・中断して再開しても同じ）。
+ * 山札の番号は `seededIndex(seed, STREAM.heroJokerDeck, stageNumber, 山札の数)`、位置は
+ * `1 + seededIndex(seed, STREAM.heroJokerSpot, stageNumber, その山札の枚数)`。
+ * @param {import('./piles.js').Deck[]} decks 山札（選んだ1つに入り、書き換わる）。
+ * @param {import('./card.js').Card} joker 入れるジョーカーの札。
+ * @param {number} seed ゲームの種（整数）。
+ * @param {number} stageNumber ステージの番号。
+ * @returns {void}
+ */
+export function insertJokerAtSpot(decks, joker, seed, stageNumber) {
+  const deck = decks[seededIndex(seed, STREAM.heroJokerDeck, stageNumber, decks.length)];
+  const position = 1 + seededIndex(seed, STREAM.heroJokerSpot, stageNumber, deck.cards.length);
+  deck.cards.splice(position, 0, joker);
+}
+
+/**
+ * 英雄の枠 `slot` の札を、場（山札・捨て札・列・控え）でちょうど `cards` にそろえる（2つ目の枠の札の出し入れ。乱数を呼ばない）。
+ * 場にあってその枠で `cards` にない札は `removeJokerCards` で取り除く（列から抜いたら残りの数字を求め直し、控えなら枠を空にする）。
+ * `cards` にあって場にない札は id の順に `insertJokerAtSpot` で入れ、`withJokerCards` で未定・回数 0 の行を足す。
+ * ほかの枠の札は触らない。そろっていれば同じ `state` を返す。
+ * @param {{ decks: import('./piles.js').Deck[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[] }} piles 各置き場（書き換わる）。
+ * @param {import('./joker.js').JokerState} state 今のジョーカーの状態（書き換えない）。
+ * @param {number} slot 英雄の枠の番号。
+ * @param {import('./card.js').Card[]} cards その枠にあるべきジョーカーの札（呼ぶ側が `piles.js` の `jokerCardsOf` で作る）。
+ * @param {number} seed ゲームの種（整数）。
+ * @param {number} stageNumber ステージの番号。
+ * @param {import('./joker.js').JokerRankConfig} config 数字の上り下りの設定。
+ * @returns {import('./joker.js').JokerState} 新しいジョーカーの状態。
+ */
+export function fitSlotJokers(piles, state, slot, cards, seed, stageNumber, config) {
+  const onField = [
+    ...piles.decks.flatMap((deck) => deck.cards),
+    ...piles.discard,
+    ...piles.columns.flat(),
+    ...piles.hand,
+  ].filter((card) => card !== null && isJoker(card) && heroSlotOf(card) === slot);
+  const wantIds = cards.map((card) => card.id);
+  const extraIds = onField.filter((card) => !wantIds.includes(card.id)).map((card) => card.id);
+  const fieldIds = onField.map((card) => card.id);
+  const missing = cards.filter((card) => !fieldIds.includes(card.id)).sort((a, b) => a.id - b.id);
+  let next = state;
+  if (extraIds.length > 0) next = removeJokerCards(piles, next, extraIds, config);
+  if (missing.length === 0) return next;
+  for (const card of missing) insertJokerAtSpot(piles.decks, card, seed, stageNumber);
+  return withJokerCards(next, missing);
 }
 
 /**
