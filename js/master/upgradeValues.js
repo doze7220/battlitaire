@@ -222,4 +222,7 @@ export const UPGRADE_VALUES = Object.freeze([
 
   // ★3 ジョーカー（extraJokerStar3）
   Object.freeze({ flag: 1, id: 'extra_joker_star3_amount', upgrade_id: 'extraJokerStar3', value_name: 'amount', value: 1, memo: '★3 ジョーカー: 増えるジョーカーの札の枚数（枚）' }),
+
+  // ★3 英雄を2種類同時に選べる（heroSlotStar3）
+  Object.freeze({ flag: 1, id: 'hero_slot_star3_amount', upgrade_id: 'heroSlotStar3', value_name: 'amount', value: 1, memo: '★3 英雄の枠: 増える英雄の枠の数（つ。英雄の枠は2つまで）' }),
 ]);

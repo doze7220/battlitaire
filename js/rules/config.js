@@ -434,7 +434,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {string} effect 効き方の種類（`upgradeEffects.js` の `UPGRADE_EFFECTS` のキー）。
  * @property {Readonly<AmountRangeSpec>} [range] 3択が出たときに抽選する量の幅（'castleMaxHp'・'actionChance'・'eliteChance'。後ろ2つは確率の百分率の幅）。値の表の `range_min`・`range_max`。
  * @property {string} [gauge] 効くゲージの識別子（'autoTroop'＝ターンの頭に足すゲージ、'eliteChance'・'elitePower'＝精鋭になるゲージ）。
- * @property {number} [amount] 取った1回あたりの量（'autoTroop'・'cardSuit'・'cardRank'・'allSuitsBoost'・'comboBoost'・'battleActions'・'handSlot'・'elitePower' が使う。'steadyActions'＝毎ターンの基本の行動回数に足す数、'castleEndure'＝残る HP の最大 HP に対する百分率、'columnSlot'＝増える列の数（本）、'extraJoker'＝増えるジョーカーの札の枚数（枚））。
+ * @property {number} [amount] 取った1回あたりの量（'autoTroop'・'cardSuit'・'cardRank'・'allSuitsBoost'・'comboBoost'・'battleActions'・'handSlot'・'elitePower' が使う。'steadyActions'＝毎ターンの基本の行動回数に足す数、'castleEndure'＝残る HP の最大 HP に対する百分率、'columnSlot'＝増える列の数（本）、'extraJoker'＝増えるジョーカーの札の枚数（枚）、'heroSlot'＝増える英雄の枠の数（つ））。
  * @property {string} [after] この強化の種類が上限に着いた後だけ出す（`upgrades` のキー＝強化の表の `id`。値の表の `after` の行。行がなければ条件なし）。
  * @property {string} [requires] この強化の種類を1回以上取っているときだけ出す（`upgrades` のキー＝強化の表の `id`。値の表の `requires` の行。行がなければ条件なし。`elitePower` だけは必須）。
  * @property {string} [suit] 札の +◯ を足すスート（'cardSuit' のみ）。
@@ -503,7 +503,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {boolean} rankWrap 列の一番上が minRank のとき maxRank を置けるか（数字の一周）。
  * @property {number} columnCount 列の数。
  * @property {number} handSize 控えの枠の数。
- * @property {number} jokerCount ジョーカーの枚数（初めの値。ACT バフで増える分は `upgradeBoosts.js` の `jokerCountOf`）。
+ * @property {number} jokerCount 英雄の枠1つの初めのジョーカーの枚数（1つ目の枠は ACT バフで増える分を `upgradeBoosts.js` の `jokerCountsOf` が足す）。
  * @property {number} visibleCount 山札で表向きに見える枚数。
  * @property {number} baseActions 1フェーズの基本の行動回数。
  * @property {readonly string[]} gauges ゲージの識別子。ゲージの並び順でもある。
