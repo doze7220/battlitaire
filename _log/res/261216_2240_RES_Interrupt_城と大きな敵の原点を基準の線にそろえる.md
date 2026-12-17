@@ -1,0 +1,295 @@
+# RES: 作業計画・作業レポート (Interrupt) : 城と大きな敵の原点を基準の線にそろえる
+* 参照元REQ: `./_log/req/261216_2240_Interrupt_城と大きな敵の原点を基準の線にそろえる.md`
+
+## 1. 作業目的
+戦闘フィールドの基準の線（兵の足元の範囲の真ん中。画面の y 240）の上に、城（x 240）と絵の敵（x 620）の置き場所を1つずつ固定し、絵の原点をそこに合わせて描く。絵の高さを測って置く高さを決める処理をなくす。あわせて、突進を相手の置き場所まで走り込む形に変え、ヒュドラの首を体と同じ原点の4つの絵に分けて、首が伸びる動きをなくす。要件4・5のほかは、画面の見た目を 0.25px 以内の差に保つ。
+
+## 2. アーキテクチャ設計
+
+### 要件1: 基準の線と置き場所
+* **線の y の持ち主**は `js/view/layout.js` の `createBattleLayout` の中の1つの値 `lineY = groundY - fieldH / 2`（335 − 95 = 240）。`contactTop`・`contactBottom`・守りのドームの縁を求める高さ（今の `guardContactY`）も、この `lineY` から求める形に替え、`groundY - fieldH / 2` をほかに書かない（どれも値は変わらない）。線の決まり（何の線か・城と絵の敵の原点が載ること・背景の原点もここに来ること）は `lineY` のコメントに書く。
+* **置き場所の x の持ち主**は `js/looks/battleStageLooks.js` の `castle.cx`（240）と `enemy.cx`（620）。値は変えず、説明を「置き場所の x」に直す。
+* 描く側へ渡す点は2つだけ。
+  * 城: `BattleLayout.castlePlace`（`{ x: castle.cx, y: lineY }`。凍結）。`battleStageView.js` は、城の絵をこの点に `drawUnit` する。
+  * 絵の敵: `EnemyFigure.origin`（`{ x: enemy.cx, y: lineY }`）。今の `EnemyFigure.foot` をこれに置き換える（`foot` は残さない）。
+* 背景は今までどおり `drawSpriteFit` で段の区画に収めて描く。範囲が y −240〜120 になるので、原点は画面の (360, 240) に出る。背景の置き方のコードは変えない。
+* `createEnemyFigures` の引数は `{ lineY, centerX, maxHeight }` にする（`fieldTop`・`fieldBottom` をなくす）。`unitBoundsOf`・`unitScaleOf` を使って高さを測る式は消す。
+
+### 要件2: 絵の原点をずらす
+* 使うスクリプトは1回だけのもので、作業用の一時フォルダ（リポジトリの外）に置き、リポジトリに残さない。
+* 対象の25ファイル（背景6・城・敵17・首の元）は、どれも `const spriteData = ` の後ろが `JSON.stringify(データ, null, 2)` と1文字も違わない形で、改行は LF、BOM なしであることを確かめてある。よって、次の手順で、数値のほかを1文字も変えずに書き換えられる。
+  1. ファイルを文字として読み、import した既定の export から `draw` を除いたデータを `JSON.stringify(データ, null, 2)` にした文字列が、`const spriteData = ` の直後にそのままあることを確かめる（違えば止める）。
+  2. データの中の、数値の `x` と `y` を両方持つすべてのオブジェクト（`points` の要素・`segments` の `control1`・`control2`・だ円の要素自身。`elements` と `source` の両方。`children` があればその中も）に `x += dx`・`y += dy`、`bounds` の `minX`・`maxX` に dx、`minY`・`maxY` に dy を足す。dx が 0 のときは x に触れない。
+  3. 同じ形で文字列にして、元の部分とだけ差し替える（前の説明と後ろの描く関数は元の文字のまま。LF のまま）。
+* 対象のファイルのデータには、グラデーション・複合パス・不透明度は無いことを確かめてある（`fillGradient`・`opacity` のキーがない）。作業のときに見つかったら、止めて報告する。
+* `unit_necromancer.js` と `unit_elder_lich.js` には、`source.shapes` の先頭に空のフォルダ（`"type": "group"`・`"children": []`）が1つずつある。中に座標はないので、空のまま書き写す。ほかの対象のファイルにフォルダは無い。
+* **着手の前提**: `assets/sprites/` がコミット `5bec237` と同じであること（`git diff --stat 5bec237 -- assets/sprites` が空）。違っていたら、着手せず報告する。今の `bounds` は次のとおり（小数3桁に丸めたもの）。
+
+| ファイル | 動かす量 (x, y) | 今の minX | 今の minY | 今の maxX | 今の maxY |
+| --- | --- | --- | --- | --- | --- |
+| `background_act1.js`〜`background_act6.js` | (0, +20) | −360 | −260 | 360 | 100 |
+| `unit_castle.js` | (0, +200) | −145.334 | −596.702 | 144.084 | 1.079 |
+| `unit_giant.js` | (0, +185) | −152.062 | −370.725 | 123.236 | 31.222 |
+| `unit_golem.js` | (0, +195) | −151.093 | −390.244 | 142.354 | 28.333 |
+| `unit_dragon.js` | (0, +185) | −182.904 | −369.131 | 138 | 31.128 |
+| `unit_salamander.js` | (0, +185) | −198.904 | −369.131 | 122 | 31.128 |
+| `unit_griffon.js` | (0, +187) | −201.904 | −373.131 | 119 | 27.128 |
+| `unit_goblin_king.js` | (0, +140) | −140.8 | −280.508 | 217.629 | 12.8 |
+| `unit_necromancer.js` | (0, +124) | −122 | −247.024 | 135.350 | 16.158 |
+| `unit_elder_lich.js` | (0, +124) | −122 | −247.024 | 135.350 | 16.158 |
+| `unit_slime.js` | (0, +121) | −202 | −241 | 189 | 18 |
+| `unit_mushroom.js` | (0, +91) | −105.438 | −181.5 | 91 | 12.007 |
+| `unit_boar.js` | (0, +90) | −135.229 | −180.313 | 171.367 | 17.759 |
+| `unit_siren.js` | (0, +89) | −119.407 | −177.933 | 42.426 | 8.913 |
+| `unit_hydra.js` | (0, +84) | −338.433 | −167.550 | 123.512 | 27.613 |
+| `unit_emperor.js` | (0, +71) | −55.821 | −141.399 | 51.236 | 12.222 |
+| `unit_black_knight.js` | (0, +71) | −55.821 | −141.399 | 51.236 | 12.222 |
+| `unit_demon_lord.js` | (0, +71) | −55.821 | −141.399 | 51.236 | 12.222 |
+| `unit_basilisk.js` | (0, +52) | −197.854 | −103.582 | 132.808 | 45.993 |
+| `unit_hydra_head.js`（首1〜4の写しの元） | 1: (+96, −156)・2: (+58, −196)・3: (+19, −228)・4: (−19, −252) | −36.187 | −102 | 36.429 | 2 |
+
+### 要件3: 見た目を変えないこと
+* 体の枠・城の枠の下端を、線からの下向きの距離で置く。値の名前は `bottomDy`（画面の px）とし、`width`・`height` と同じ並びに書く。城は `BATTLE_STAGE_LOOKS.castle.bottomDy` ＝ 100（今の `bottomMargin` を置き換える。幅・高さと同じく背景の倍率をかける前の原寸）、敵は `FigureLook.bottomDy`（必須の項目）。
+
+| 敵 | `bottomDy` | 敵 | `bottomDy` | 敵 | `bottomDy` |
+| --- | --- | --- | --- | --- | --- |
+| `giant` | 92.5 | `necromancer` | 62 | `hydra` | 42 |
+| `golem` | 97.5 | `elderLich` | 62 | `emperor` | 35.5 |
+| `dragon` | 92.5 | `slime` | 60.5 | `blackKnight` | 35.5 |
+| `salamander` | 92.5 | `mushroom` | 45.5 | `demonLord` | 35.5 |
+| `griffon` | 93.5 | `boar` | 45 | `basilisk` | 26 |
+| `goblinKing` | 70 | `siren` | 44.5 | | |
+
+* 体の枠は `rect = { x: centerX - w / 2, y: lineY + bottomDy - h, w, h }`（w・h の求め方は今のまま）。シールドの並べ先・口・数字・軍勢の数・怒りマーク・魅了・金貨・子の帯・生まれる所は、今までどおりこの `rect` から求めるので、計算の式は変えない。城の枠から求めるもの（ドーム・弓兵・当たりの範囲・玉の着く所）も同じ。
+* 縮み・傾き・伸び縮みの軸は、今までどおり `rect` の下端の中央（`enemyView.js` の `applyFootPose`、`figureScale.js`）。絵を描く点（`origin`）とは別である。`figureScale.js` は式を変えず、先頭の責務定義の言葉だけをタスク3で直す。`minionPlaces.js`・`rageMarkView.js`・`beguileView.js`・`theftView.js`・`castleGuardView.js`・`castleArcherView.js`・`releaseLayout.js`・`lineupSilhouette.js`・`howToArt.js` は変えない。
+* 倒れる動き（`enemyBody.js` の `fall`）の始まりの点と消える y は、今までどおり `rect` から求める。
+* 計画のときに計算した枠の下端の差は、最大 0.25px（スライム）。
+
+### 要件4: 突進は相手の原点まで走り込む
+* **自軍の剣 → 絵の敵**: `EnemyBody.hitX` を、絵の置き場所の x（`figure.origin.x`）にする。シールドに当たる剣（`hitEnemyShield`）・空振りの剣（`flightShow.js` の `swingAtNothing`）・城へ帰る剣・弓兵の矢も、同じ `body.hitX` を読む。
+  * これで要らなくなるもの（`EnemyBody` の `shieldHitX`・`figure`・`maxHp`、`BODY_HITS` の絵の行の HP の倍率の計算、`BODY_HITS` の各関数と `hitEnemyBody` の引数 `shownHp`、`troopRoster.js` の `chargePoints` が行き先の x `targetX` を関数で受ける分岐と、そのためだけの `spent`）は消す。`chargePoints` の `targetX` は数値だけにする（`chargeTo` の同じ分岐は今回の対象にしない）。縮む軸の x が置き場所の x と同じなので、縮んでも止まる所は変わらない。
+* **敵の側の兵・炎・襲う子 → 城**: `TroopLayout.castleHitX` を、城の置き場所の x（`castlePlace.x`）にする。`BATTLE_STAGE_LOOKS.castle.hitInset` は消す。`castleTargetOf`・`addCastleHit` の式は変えない。`castleEntryX` も `castlePlace.x` から取る（値は今と同じ 240）。
+* **体ごと突進する敵**: 行き先によって、絵のどの点を合わせるかが違う。`figureDash.js` の `DASH_TARGETS` を「着く x」ではなく「横のずれ dx」を返す表に替える。引数は（名簿、絵の原点の x `originX`、絵の前の縁の x `contactX`）。
+  * `castle` と、兵がいないときの `defense`・`attack`・`heal`: `castleHitX − originX`（＝ 240 − 620 ＝ −380）。
+  * `guard`: `guardHitX − contactX`（今のまま）。
+  * 兵がいるときの `defense`・`attack`・`heal`: `一番前の兵の x + contactGap − contactX`（今のまま）。
+  * `dashForward` は `(dash, roster, originX, contactX, to, style, t)` とし、`battleTimeline.js` の `addDash` が `body.hitX`・`body.contactX` を渡す。
+* 絵の前の縁: `EnemyFigure.hitX` を `frontX` に改名する（値の式は今のまま `px(def.hit)`）。読むのは `EnemyBody.contactX`（今までどおり攻防の前の HP の倍率をかける）だけになる。見え方の値の名前 `figure.hit` は残し、説明を「絵の前の縁（体ごと突進する敵が、途中の兵・守りのドームの手前で止まる所）」に直す。攻城兵器の `siege.hit`・`SiegePlace.hitX` は変えない。
+* 止まる x の前と後（画面の x。計画のときの計算）:
+
+| 対象 | 前 | 後 |
+| --- | --- | --- |
+| 剣 → 猪の親 | 568.32 | 620 |
+| 剣 → スライム（HP 最大）・キノコ | 562.81 | 620 |
+| 剣 → 巨人・ゴーレム・皇帝・黒騎士 | 571.74 | 620 |
+| 剣 → ネクロマンサー・エルダーリッチ | 581.39 | 620 |
+| 剣 → サラマンダー・グリフォン・バジリスク・ヒュドラ・セイレーン・ドラゴン・魔王 | 563.79 | 620 |
+| 剣 → ゴブリンキング | 557.00 | 620 |
+| 敵の側の兵・炎・襲う子 → 城 | 302.5 | 240 |
+| 体ごとの突進 → 城（横のずれ）: ゴーレム | −269.24 | −380 |
+| 同: グリフォン | −261.29 | −380 |
+| 同: キノコ・スライム（HP 最大） | −260.31 | −380 |
+| 同: 猪の親 | −265.82 | −380 |
+
+### 要件5: ヒュドラの首
+* 見え方: `figure.heads` を、首の番号の順の識別子の並び `Object.freeze(['hydraHead1', 'hydraHead2', 'hydraHead3', 'hydraHead4'])` にする（型は `ReadonlyArray<string>`。型 `HeadsLook` は消す）。
+* 配置: `EnemyFigure.heads` を `ReadonlyArray<{ sprite: string, top: { x: number, y: number } }> | null` にする。`top` は、首の絵の範囲の上端の、左右の真ん中の画面の位置。`unitBoundsOf(sprite)` の範囲 `b` から `x = sidePointX(origin.x, side, (b.minX + b.maxX) / 2 × unitScaleOf)`・`y = origin.y + b.minY × unitScaleOf` で、`enemyFigures.js` だけで求める。
+* 描き方（`headView.js`）: 首は `ctx.translate(0, pose.drop)`・`globalAlpha *= pose.alpha` だけをかけ、体と同じ点 `figure.origin` に `drawUnit` する。傾け・縮め・付け根へ移す処理はなくす。数字は `top` から `BATTLE_STAGE_LOOKS.headLabel.above`（新しい値。29）だけ上に出し、`rise`・`row × gap` で上へずらすのは今のまま。
+* 姿勢 `HeadPose` は `{ alpha, drop, label }` だけにする。
+* 肖像（始まりの場面・敵情報・結果の画面）: `drawPortraitHeads` は、体の絵を枠に収めたときの原点の画面の位置と倍率に合わせて、4つとも体と同じ原点・倍率で描く。
+* 時間割（`headShow.js`）:
+  * 落ちる動きは、倒れる体（`enemyBody.js` の `fall`）と同じ作り方にする。首ごとに `createTroopUnit('figure', i, top.x, top.y, 0, 0)` を作り、`setTroopEnd(unit, 'fall', 落ち始める時刻, 段の下端の y)` で終わり方を決める。`top.y`（首の絵の上端）を始まりの点にし、段の下端（`battleLayout.area.y + area.h`）を消える y にするので、首の絵の全体が段の下へ出たときに消える。式・値（`popHeight`・`popMs`・`fallAccel`）は `troopMotion.js` のものを使い、書き写さない。種類 `'figure'` は横へ弾かれないので、横へ飛ばない。
+  * 落ちる首は、体から離れて自分だけで落ちる。首は体と同じずれ（`figure.dy`）の中で描くので、落ちる首の `drop` からは、体のずれを引く（`sampleHeads(track, clock, bodyDy)`。`bodyDy` は `battleDirector.js` の `this.figure.dy`）。引かないと、最後の首と体が同時に落ちるときに2倍の速さで落ちる。
+  * 生える首は `growAt` から `regrowMs` で `alpha` 0 → 1、`drop` は 0。まだ落ちている首も、`growAt` からはこの形にする。
+  * 終わりの時刻 `headTrackEnd` は、落ちる首は `unit.end.doneAt`（`growAt` がある首は数えない）、生える首は `growAt + regrowMs`、数字は今のまま `at + headLabelMs` の最大。
+  * 落ちる時刻・生える時刻・数字の時刻と `row` の決め方は変えない。
+* 消す値: `battleAnimConfig.js` の `headFallMs`・`headFallDrop`・`headFallTilt`・`headLungeLeadMs`・`headLungeBackMs`、`headShow.js` の `lungeReach`・時間割の `lungeAt`。
+
+### 要件6・7: メモとコメント
+* `_doc/SPRITE_RULES.md` はタスク6、ソースのコメントは、それぞれのタスクで変えるファイルの中を直す。`spriteView.js` の先頭の決まりは、タスク2（基準点・絵の敵の置き方・背景の範囲）とタスク4（首）で直す。
+
+### 途中の状態（タスクの間）
+* タスク1の後: 置く高さの決め方だけが替わり、絵は体の枠の下端の中央（`foot`）に描く。見た目は今と 0.25px 以内で同じ。
+* タスク2の後: 絵と描く点を同時に替えるので、絵がずれたまま止まる状態はない。首は、まだ元の絵 `hydraHead` を体の枠の付け根に描く（同じ位置に出る）。
+* タスク4の後・タスク5の前: 首の位置・重なり・数字は新しい形。落ちる首は下がって薄くなる（傾かない）、伸びない、全回復では時刻が来るとすぐ現れる。動きが崩れるのはこの間だけで、エラーは出ない。
+
+### 関連フォルダと論理クラス
+*   **対象フォルダ**: `./assets/sprites/`（絵）、`./js/looks/`（見え方の値）、`./js/view/`（配置と描き方）、`./js/anim/`（動き）、`./_doc/SPRITE_RULES.md`（発注者向けのメモ）
+*   **関連する論理クラス**: `BattleLayout`・`TroopLayout`（`layout.js`）、`EnemyFigure`（`enemyFigures.js`）、`FigureLook`（`enemyLooks.js`）、`BattleStageLooks`（`battleStageLooks.js`）、`EnemyBody`（`enemyBody.js`）、`FigureDash`（`figureDash.js`）、`HeadTrack`（`headShow.js`）、`HeadPose`（`headView.js`）、`TroopUnit`（`troopMotion.js`）
+
+### 参照する責務
+*   層: `js/looks/` は値だけを持ち、import は中だけ。`js/view/` の import は中と `js/looks/` だけ。`js/anim/` の import は中と `js/looks/`、例外として `js/view/campSlots.js`・`bodyPoints.js`・`figureScale.js` だけ（ほかの `js/view/` は JSDoc の型の参照だけ。配置は引数で受け取る）。どちらもルール層を実行時に import しない。
+*   `assets/sprites/` の import は `js/view/spriteView.js` だけ。敵の側の左右反転は `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` だけ（ほかは陣営を渡す）。右向きの絵の上の点を画面の x にする式は `sidePointX` だけ。
+*   `js/view/layout.js`: 画面の配置。`createBattleLayout` が戦闘の段の配置を作る。
+*   `js/view/enemyFigures.js`: 敵の見え方の `figure` から、絵の敵ごとの配置を組み立てる（必要な基準の値は引数で受け取る）。
+*   `js/view/headView.js`: 首と首ごとの数字を、渡された姿勢のとおりに描く。
+*   `js/anim/figureDash.js`: 行き先の式と、駆け寄りの進み方・上下の高さ・跳ねの式はここだけに置く。
+*   `js/anim/troopMotion.js`: 弾む・揺れる・跳ねて落ちる式はここだけに置く。
+*   `js/anim/headShow.js`: 首の時間割と全回復の段の記録を作り、時計から首の姿勢を求める。
+*   `js/anim/battleTimeline.js`: 演出のきっかけの時刻の持ち主。`js/anim/battleAnimConfig.js`: 攻防の演出の設定の値の持ち主。
+*   首の数・噛む先・量・落ちる境目（`fallAt`）はルール層の値を読むだけで、数え直さない。描画の中で状態を変えない。敵の種類の識別子で分岐する if を書かない。
+
+### 開発資料（`PROJECT_ARCHITECTURE.md`）の更新予定
+*   2章「責務の持ち主」に次の1行を足す（「ユニットの絵の向きと大きさ」の行の後）。本文は今 4,868 字（`check.mjs` の数え方）で、この行は 111 字なので、足しても 5,000 字に収まる。
+    *   `*   戦闘の段の基準の線（y）と、城・絵の敵の置き場所: `js/view/layout.js` の `createBattleLayout`（x の値は `js/looks/battleStageLooks.js`）。`
+
+## 3. タスクリスト
+※ 全タスク共通:
+* 変更した `.js` は、憲法1章の構文チェック（`node --input-type=module --check < ファイル`）と `node tools/check.mjs`・`node tools/checkIds.mjs` を通す。
+* 既存のファイルの改行を変えない。`js/` の対象ファイルは LF と CRLF が混ざっているので、ファイルごとの今の改行のままにする（対象の絵のファイルと `_doc/SPRITE_RULES.md` は LF）。
+* 確かめのスクリプトは作業用の一時フォルダに置き、リポジトリに残さない。変更の前の値は、`git archive 5bec237 js assets` を一時フォルダに展開したものから取る（`git checkout` などは使わない）。`js/view/` を Node で import するときは、`tools/checkIds.mjs` の `checkHeroIds` と同じ `registerHooks` で `assets/` を読み替える。配置は `createLayout({ screen: { width: 720, height: 1280 }, deckCount: 4, columnCount: 5, actionBlockCount: 3, coinBlockCount: 10 }).battle` で取れる。
+
+*   [ ] タスク1: 体の枠と城の枠を、基準の線からの決まった量で置く（見た目は変えない）
+    *   **監査** : あり（配置の持ち主を替える、ファイルをまたぐ変更）
+    *   **対象ファイル** :
+        *   `./js/looks/battleStageLooks.js` : 更新
+        *   `./js/looks/enemyLooks.js` : 更新（型 `FigureLook` とその説明）
+        *   `./js/looks/enemies/` の `giant.js`・`golem.js`・`dragon.js`・`salamander.js`・`griffon.js`・`goblinKing.js`・`necromancer.js`・`elderLich.js`・`slime.js`・`mushroom.js`・`boar.js`・`siren.js`・`hydra.js`・`emperor.js`・`blackKnight.js`・`demonLord.js`・`basilisk.js` : 更新（`bottomDy` の1行だけ）
+        *   `./js/view/enemyFigures.js` : 更新
+        *   `./js/view/layout.js` : 更新
+    *   **作業内容** :
+        *   城の `bottomMargin: 20` を `bottomDy: 100` に置き換える。敵17種の `figure` の `height` の次に、要件3の表の `bottomDy` を足す。型の説明も直す（下端の、基準の線からの下向きの距離。絵の範囲から計算せず、絵の大きさ・形を大きく変えたら手で直す値であること）。
+        *   `createBattleLayout` に `lineY` を作り、城の枠の y を `lineY + (bottomDy − height) × 倍率`、`contactTop`・`contactBottom` を `lineY ∓ contactHalfH`、ドームの縁の高さを `lineY` から求める。線の決まりを `lineY` のコメントに書く。
+        *   `createEnemyFigures` の引数を `{ lineY, centerX, maxHeight }` にし、`bounds` から足元を求める式と、その import・説明を消す。`foot` はこのタスクではまだ残し、体の枠の下端の中央 `{ x: centerX, y: lineY + bottomDy }` とする。
+        *   確かめ: 変更の前と後で、絵の敵17種の `rect`・`foot`・`shieldArea`・`mouth`・`shieldCount`・`legionCount`・`hitX`・首の付け根、`rageMarkCenter`（倍率 1 と 0.5）、`minionPlaces`、`hordePlaces` の帯、`charmAbsorbSpot`・`charmIdleSpots`、城の `castle`・`castleGuard`・`castleArcher`・`troops.archerHome`・`castleHitArea`・`guardHitX`・`guardHitArea`・`contactTop`・`contactBottom` の差を計算し、どれも 0.25px 以内（丸めの誤差 1e-9 まで許す）であることを詳細作業内容に書く。
+        *   JSDoc の記載漏れがないことを確認し、詳細作業内容を書く。開発資料に影響が出たら「更新予定」に足す。
+
+*   [ ] タスク2: 背景・城・敵17種の絵をずらし、原点を置き場所に合わせて描く
+    *   **監査** : あり（絵をずらす変更）
+    *   **対象ファイル** :
+        *   `./assets/sprites/background_act1.js`〜`background_act6.js`・`unit_castle.js`・要件2の表の敵の絵17枚 : 更新（座標の平行移動だけ。首の絵 `unit_hydra_head.js` はこのタスクでは触らない）
+        *   `./js/view/spriteView.js` : 更新
+        *   `./js/view/layout.js` : 更新
+        *   `./js/view/enemyFigures.js` : 更新
+        *   `./js/view/battleStageView.js` : 更新
+        *   `./js/view/enemyView.js` : 更新
+        *   `./js/view/headView.js` : 更新
+        *   `./js/view/charmLayout.js` : 更新（`fig.foot.x` → `fig.origin.x` と説明だけ）
+        *   `./js/looks/battleStageLooks.js` : 更新（`castle.cx`・`enemy.cx` の説明だけ）
+    *   **作業内容** :
+        *   着手の前提（要件2）を確かめてから、要件2の手順でずらす。
+        *   `SPRITE_TABLE` の背景の6行を `minY: -240, maxY: 120` に直す。`backdropFitScale` の確かめは残す。
+        *   `BattleLayout.castlePlace` を足し、`drawBattleStage` の城をこの点に描く。`EnemyFigure.foot` を `origin`（`{ x: centerX, y: lineY }`）に置き換え、`enemyView.js` の2か所の `drawUnit`・`headView.js` の `drawPortraitHeads`・`charmLayout.js`・`layout.js` の `rageMarkCenter` を `origin` に替える。`applyFootPose` は変えない（軸は `rect` の下端の中央）。
+        *   `spriteView.js`: `drawUnit` の引数と `unitFitPlacement` の戻り値の名前を、足元ではなく絵の原点を表す名前（`originX`・`originY`）に替え（読むのは `drawUnitFit` と `headView.js` だけ）、先頭の決まりと関数の説明を「足元が原点の絵（自軍の兵・英雄・群れの兵・子・亡者・攻城兵器）」と「基準の線が原点の絵（城・絵の敵・首）」の2種類に分けて直す。背景の範囲（x −360〜360・y −240〜120。原点の高さが基準の線）も直す。線の決まりの中身は `layout.js` の `lineY` を指すだけにする。`unitBoundsOf` の説明はタスク4で直す（タスク1の後からタスク4までは、一時的に読む所がない）。
+        *   確かめ（どれも詳細作業内容に書く）:
+            1. ずらしたファイルごとに、前と後の `elements`・`bounds`・`source` を突き合わせ、`x`・`y` の差が表の量と同じ（1e-9 まで許す）で、ほかの値・キー・並びに差がなく、`const spriteData` の外の文字が1文字も変わっていないこと。
+            2. 「ファイル・動かした x, y・前の範囲・後の範囲」の表（発注者が手元の元データをずらすために使う）。
+            3. 城・敵17種の絵の画面の範囲（置く点 ＋ `bounds` × 0.5。敵は左右反転）と、ヒュドラの首の画面の位置が、変更の前と 0.25px 以内で同じこと。タスク1で見た点が動いていないこと。背景の範囲が段の区画ちょうどで、原点が (360, `lineY`) に来ること。
+            4. 枠に収める所（`unitFitPlacement` で求める絵の左上・大きさと、肖像の首の位置）が、変更の前と同じこと。
+        *   JSDoc の記載漏れがないことを確認し、詳細作業内容を書く。開発資料に影響が出たら「更新予定」に足す。
+
+*   [ ] タスク3: 突進を相手の置き場所まで走り込ませる
+    *   **監査** : あり（当たる所の決め方を替える、ファイルをまたぐ変更）
+    *   **対象ファイル** :
+        *   `./js/view/layout.js` : 更新（`castleHitX`・`castleEntryX` と型の説明）
+        *   `./js/view/enemyFigures.js` : 更新（`hitX` → `frontX`）
+        *   `./js/looks/battleStageLooks.js` : 更新（`hitInset` を消す）
+        *   `./js/looks/enemyLooks.js` : 更新（`FigureLook.hit`・`ShowLook.swordsReturn` の説明）
+        *   `./js/anim/enemyBody.js` : 更新
+        *   `./js/anim/figureDash.js` : 更新
+        *   `./js/anim/troopRoster.js` : 更新（`chargePoints` の `targetX` を数値だけにする。分岐と JSDoc）
+        *   `./js/view/figureScale.js` : 更新（先頭の責務定義のコメントだけ）
+        *   `./js/anim/battleTimeline.js` : 更新（`addDash`・`addEnemyHit` の呼び方と、`castleTargetOf`・`addCastleHit`・`addDash` の説明）
+        *   `./js/anim/flightShow.js`・`./js/anim/dashSteps.js`・`./js/anim/battleSteps.js`・`./js/anim/enemyShows.js` : 更新（止まる所の説明のコメントだけ。「城の前」「当たる位置の手前で止まり」を今の形に）
+    *   **作業内容** :
+        *   要件4の設計のとおりに替える。`enemyBody.js` の `contactX` は、今までどおり `scaledX(figure, figure.frontX, scale)`。
+        *   `troopRoster.js` の `chargePoints` は、`typeof targetX === 'function'` の分岐と `spent` を消し、`targetX` の JSDoc を `{number}`（行き先の x）に直す。`chargeTo` は触らない。直す前に、`chargePoints` に関数を渡す呼び出しが `js/` に残っていないことを確かめる。
+        *   `figureScale.js` の先頭の責務定義の「大きさに合わせた当たる位置」を、「大きさに合わせた絵の前の縁の位置」に直す（コードは変えない）。
+        *   動きの時間・跳ね・進み方・縦の散らばり（`contactTop`〜`contactBottom`）は変えない。群れの敵・軍勢・子・攻城兵器に当たる剣（`chargePairs`・`siegeShow.js`・`legionShow.js`）は触らない。
+        *   確かめ: 段の並びを作って `buildBattleTimeline` を動かすか、関数を直接呼んで、要件4の表の後の値（剣 620、城 240、体ごとの突進 −380）になること、縮んだスライムでも剣が 620・突進が −380 であること、守り・結界の行き先と途中の兵の前で止まる x が変更の前と同じこと（タスク1の 0.25px の範囲も x には響かない）を、前と後の値で詳細作業内容に書く。
+        *   `hitInset`・`bottomMargin`・`shieldHitX` を読む所が `js/`・`tools/` に残っていないことを確かめる。
+        *   JSDoc の記載漏れがないことを確認し、詳細作業内容を書く。開発資料に影響が出たら「更新予定」に足す。
+
+*   [ ] タスク4: ヒュドラの首を4つの絵に分け、体と同じ原点に描く
+    *   **監査** : あり（絵をずらす変更と、首の配置の作り替え）
+    *   **対象ファイル** :
+        *   `./assets/sprites/unit_hydra_head1.js`〜`unit_hydra_head4.js` : 新規（`unit_hydra_head.js` を動かした写し）
+        *   `./assets/sprites/unit_hydra_head.js` : 削除
+        *   `./js/view/spriteView.js` : 更新（import・`SPRITE_IDS` とその型・`SPRITE_TABLE` の `hydraHead` を `hydraHead1`〜`hydraHead4` に替える。先頭の決まりの首・ファイル名の項、`unitBoundsOf` の説明）
+        *   `./js/looks/enemyLooks.js` : 更新（`FigureLook.heads` の型、`HeadsLook` を消す、`heads.spots` の説明）
+        *   `./js/looks/enemies/hydra.js` : 更新
+        *   `./js/looks/battleStageLooks.js` : 更新（`headLabel.above: 29` と説明）
+        *   `./js/view/enemyFigures.js` : 更新（`heads`）
+        *   `./js/view/headView.js` : 更新
+        *   `./js/view/enemyView.js` : 更新（首の説明のコメントだけ）
+        *   `./js/rules/config.js` : 更新（コメントだけ。先頭の「首ごとに噛む先を持つ敵を足すとき」の `figure.heads`（首の絵・高さ・伸びる量・首ごとの付け根）を、首の番号の順の絵の識別子に直す）
+    *   **作業内容** :
+        *   着手の前に、`unit_hydra_head.js` がコミット `5bec237` と同じことを確かめる。要件2の手順で、表の量だけ動かした写しを4つ作り（LF）、元のファイルを消す。
+        *   要件5の見え方・配置・描き方・肖像・数字の設計のとおりに替える。重なりの順（体 → 首1 → … → 首4 → シールドの印）は変えない。
+        *   `HeadPose` の型・`REST_POSE`・`HIDDEN_POSE` を `{ alpha, drop, label }` にする。`headShow.js` はタスク5で直すので、ここでは触らない（まだ返している `scale`・`reach`・`tilt` は描く側が読まない）。
+        *   数字は、落ちる首と一緒に動かさない（`pose.drop` を足さない。懸念事項2）。
+        *   確かめ（詳細作業内容に書く）: 首1〜4ごとに、元の首の絵との `elements`・`bounds`・`source` の差が表の量と同じでほかに差がないこと、「今の首の絵をいくつ動かした写しか」と前後の範囲の表、戦闘の段での首の絵と数字の位置・肖像での首の位置が変更の前と 0.25px 以内で同じこと（計画のときの計算では、首の絵が最大 0.18px、数字が最大 0.20px の差）。
+        *   `hydraHead`（番号なし）・`unit_hydra_head.js`・`spots`・首の `reach` を読む所が `js/`（`headShow.js` を除く）・`tools/` に残っていないことを確かめる（`rageMarkView.js` の `reach` は別の意味なので残る）。
+        *   JSDoc の記載漏れがないことを確認し、詳細作業内容を書く。開発資料に影響が出たら「更新予定」に足す。
+
+*   [ ] タスク5: 首の動きを替える（伸びない・ぽこっと跳ねて落ちる・薄い状態から現れる）
+    *   **監査** : あり（時間割の作り替え）
+    *   **対象ファイル** :
+        *   `./js/anim/headShow.js` : 更新
+        *   `./js/anim/battleTimeline.js` : 更新（`buildHeadTrack` の呼び方と、先頭・`heads` の説明）
+        *   `./js/anim/battleDirector.js` : 更新（`sampleHeads` に体のずれを渡す、`heads` の説明）
+        *   `./js/anim/battleAnimConfig.js` : 更新（5つの値を消す。先頭の説明と `regrowMs` の説明）
+        *   `./js/anim/troopMotion.js` : 更新（コメントだけ。種類 `figure` を首の落ちる動きにも使うこと）
+    *   **作業内容** :
+        *   要件5の時間割の設計のとおりに替える。`HeadTrackEntry` は `{ initial, fall: TroopUnit|null, growAt, label }`。`buildHeadTrack(before, timedSteps, enemyHpChanges, battleLayout, typeId)` とし、首の配置は `battleLayout.enemyFigures[typeId].heads` から読む。首を持つ敵（`before.heads` が null でない）なのに、絵の配置の首がない・数が `total` より少ないときは Error にする。`sampleTroop` の書き込み先は、`enemyBody.js` の `DASH_SCRATCH` と同じく、モジュールの中の作業用の入れ物にする。
+        *   数字の時刻 `label.at` は、今の `lungeAt` と同じ求め方（その首の行を持つ段の最初のきっかけ）を、そのまま使う。
+        *   確かめ（一時のスクリプトで、詳細作業内容に書く）: 首が1本・複数同時・全部（倒したとき）・先制で落ちる場合の、落ち始める時刻が変更の前と同じこと。落ちる首の画面での動きが、体の倒れる動きと重なっても `troopMotion.js` の1体分の動きと同じこと。首の絵の上端が段の下端に着く時刻まで攻防が終わらないこと。全回復で `alpha` が 600ms で 0 → 1 になり、落ちている途中の首も元の場所に現れること。伸びる動きがないこと。
+        *   `headLunge`・`headFall`・`lungeAt`・首の `reach`・`scale`・`tilt` を読む所が `js/`・`tools/` に残っていないことを確かめる。
+        *   JSDoc の記載漏れがないことを確認し、詳細作業内容を書く。開発資料に影響が出たら「更新予定」に足す。
+
+*   [ ] タスク6: 発注者向けのメモを直す
+    *   **監査** : なし（資料の文章だけ）
+    *   **対象ファイル** :
+        *   `./_doc/SPRITE_RULES.md` : 更新（`_doc/` の中はこのファイルだけ）
+    *   **作業内容** :
+        *   REQ の要件6を読み、そのとおりに直す（1章の基準点を2種類に分ける、4章にヒュドラの首、5章の背景の範囲と場所の目安、背景に重ねて描くときの注意、ほかの所の「基準点は足元」と読める言葉）。決まりの番号・章立ては変えない。重ねて描くときの注意は5章に入れる。
+        *   計画のときに確かめた数: 背景の座標で、城の置き場所 (240 − 360, 0) ＝ (−120, 0)、敵の置き場所 (620 − 360, 0) ＝ (260, 0)、兵の足元の範囲 y 145 − 240 〜 335 − 240 ＝ −95〜95。キャラのエディタでは2倍なので、城は右へ 240、敵は左右反転してから右へ 520、段の上端 −480・下端 240、足元の範囲 −190〜190。
+        *   詳細作業内容を書く。
+
+*   [ ] タスク7: 【固定タスク】通しの確かめと、開発資料への反映
+    *   **監査** : なし（確かめと資料の反映）
+    *   **対象ファイル** :
+        *   `./PROJECT_ARCHITECTURE.md` : 更新（この最終タスクだけの例外）
+    *   **作業内容** :
+        *   REQ の「完了の目安」を通しで確かめ、結果を詳細作業内容に書く: `node tools/check.mjs`・`node tools/checkIds.mjs` が OK。変えた `.js` の構文チェック。`hydraHead`（番号なし）・`unit_hydra_head.js`・`spots`・`reach`・`headLunge`・`headFall`・`hitInset`・城の `bottomMargin` を読む所が `js/`・`tools/` にない（別の意味の同じ語を除く）。`bounds` から絵を置く高さを求める処理と、`groundY - fieldH / 2` を書く所が `lineY` のほかにない。`SAVE_VERSION` と `js/rules/`（`config.js` のコメントを除く）・`js/master/` に差がない。`assets/sprites/` で変わったのが要件2の表のファイルだけ。ソースの直しが要ると分かったら、直さずに報告する。
+        *   「開発資料の更新予定」を確認し、`PROJECT_ARCHITECTURE.md` に反映する（冒頭の記載方針に従い、今の形だけを書く。改行は CRLF のまま）。反映の後に `node tools/check.mjs` が通る（本文 5,000 字以内）ことを確かめる。超えたら、今ある行を、持ち主が分かるまま短くする。
+
+## 4. 詳細作業内容
+※ タスク実行時にそれぞれ記入する。
+
+### タスク1: 体の枠と城の枠を、基準の線からの決まった量で置く（見た目は変えない）
+*   **作業内容** :
+    *   （未着手）
+
+### タスク2: 背景・城・敵17種の絵をずらし、原点を置き場所に合わせて描く
+*   **作業内容** :
+    *   （未着手）
+
+### タスク3: 突進を相手の置き場所まで走り込ませる
+*   **作業内容** :
+    *   （未着手）
+
+### タスク4: ヒュドラの首を4つの絵に分け、体と同じ原点に描く
+*   **作業内容** :
+    *   （未着手）
+
+### タスク5: 首の動きを替える（伸びない・ぽこっと跳ねて落ちる・薄い状態から現れる）
+*   **作業内容** :
+    *   （未着手）
+
+### タスク6: 発注者向けのメモを直す
+*   **作業内容** :
+    *   （未着手）
+
+### タスク7: 【固定タスク】通しの確かめと、開発資料への反映
+*   **作業内容** :
+    *   （未着手）
+
+## 5. 懸念事項・要確認ポイント
+1. **落ちる首と倒れる体**: HP が 0 になると、最後の首と体がほぼ同時に落ちる。REQ の「首だけがぽこっと跳ねて落ちる」に合わせ、落ちる首からは体のずれを引いて、首が自分の動きだけで落ちるようにする（要件5）。見え方はテストプレイで確かめてほしい。
+2. **首ごとの数字は、落ちる首と一緒に動かさない**: 今は首が下がると数字も下がる（最大 40px）。新しい落ち方では段の下まで落ちるので、一緒に動かすと数字が読めない。REQ は「出す場所はその首の絵の範囲の上端から」としているので、首の元の場所に固定する。数字が出ている 700ms の間に首が落ち始めたときだけ、今と違って見える。
+3. **`js/rules/config.js` のコメント**: REQ は `js/rules/` を関係しない範囲としているが、先頭の「足すときに書き足す所」に、首の絵・高さ・伸びる量・付け根を書く手順が残っていて、今回の変更で間違いになる。コメントの1行だけをタスク4で直す計画にした（コードと値は変えない）。
+4. **背景の原点と基準の線**: 背景の原点が線の上に来るのは、絵の範囲（y −240〜120）と段の高さから決まり、コードで線に合わせているのではない。兵の足元の範囲（`ground.offset`・`troops.fieldH`）を変えると、城と敵は線と一緒に動くが、背景は動かない。この関係を `lineY` のコメントに書く。
+5. **猪の親子・皇帝に当たる剣**: 帯で並ぶ群れの敵では、足元の y が下の帯（y 280 以上）にある間の兵は、絵の手前に描かれる（今の決まり）。剣が今より深く入るので、走り込む途中で絵の手前から奥へ切り替わる所が、今より絵の中に寄ることがある。奥と手前の境目は変えない決まりなので、そのままにする。
+6. **読んだ範囲**: REQ の範囲の外で次を読んだ。`js/anim/troopRoster.js`（剣・敵の兵の行き先の受け方）、`js/anim/battleDirector.js`（首の姿勢と体のずれを渡す所）、`js/anim/battleSteps.js`・`enemyShows.js`・`impactLog.js`・`minionShow.js`・`siegeShow.js`（止まる位置を使う所と説明の有無）、`js/view/troopView.js`（兵の奥と手前の決まり）、`js/view/boardView.js`・`battleShowView.js`（首・数字を渡す所）、`js/view/silhouetteBake.js`、`js/rules/enemyHeads.js`（落ちる境目 `fallAt` の意味）、`js/rules/config.js` の先頭のコメント。
+7. **テストプレイで見てほしい所**: REQ の「テストプレイで確かめること」のとおり。コードと計算では、絵の見え方・手応え・コンソールのエラーの有無までは確かめられない。
