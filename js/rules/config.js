@@ -110,6 +110,7 @@
  * - ACT を足す: ACT の表（`js/master/acts.js`）に1行と、ステージの表にその ACT の行（`stage_no` は 1 から抜けなく、最後の行がボス）。道中の★・顔ぶれの排出テーブルが新しいときは、排出テーブルの2枚の表（★の抽選の表 `js/master/enemyPoolDraws.js`・中身の表 `js/master/enemyPoolMembers.js`。項目は `ActStarsSpec` を参照）に同じ `pool_id` の行を足し、ステージの表の `pool_id` から指す。
  * - ステージ数を変える: ステージの表の行を足す・外す（`stage_no` は 1 から抜けなく。`id` は使い回さない）。ボスを変える: ボスの行の `boss_enemy_id`。強さの伸びを変える: 行の `hp_percent`・`attack_bonus`・`defense_bonus`。敵を倒した後の3択の種類を変える: 行の `offer_kind`（3択の表（`js/master/upgradeOffers.js`）の `id`。ない `id` は `buildStages` が Error にする）。
  * - 背景を足す: 絵（`js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」）と、戦闘の段の背景の表 `js/looks/battleStageLooks.js` の `backdrops` の行を足し、ACT の表の `backdrop_id` からその識別子を指す（表にない識別子は `node tools/checkIds.mjs` が見つける）。
+ * - ACT を足すときは、ACT バフの★の割合の表（`js/master/actBuffStars.js`）にもその ACT の行を足す（★の数だけ。無いと `buildActBuffStars` が起動の時点で Error にする。`RULES.actBuffStars` は ACT の表の行の順）。
  * - DEBUG の上がる量の項目は設定から組み立て、ACT のボタンの行き先は表から求めるので、どちらも書き足さない。
  * - 中断データは表の外のステージの番号を読み捨てるが、表の中の番号のままでは保存した敵と並びが食い違う。表を変えたら型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）を上げる: ACT の数・ステージ数・強さの伸びを変えたら `YY`（前の最高記録と比べられなくなるため。中断データも消える）、★の抽選・顔ぶれだけを変えたら `ZZ`。
  */
@@ -132,11 +133,11 @@
  */
 /**
  * 足すときに書き足す所（3択の表の種類）:
- * - 3択の候補の表は 3択の表（`js/master/upgradeOffers.js`。`id` は `normal`・`actBuff`）の行と、枠の重みの表（`js/master/upgradeOfferSlots.js`）のその種類の行から `buildUpgradeOffers` が組み立てる（`RULES.upgradeOffers`）。表の種類で分岐する if は書かない。抽選の入口は `js/rules/upgradeOffer.js` の `drawUpgradeOffer` で、強化は `drawUpgradeChoices` が表だけを替えて同じ手続きで引く。
+ * - 3択の候補の表は 3択の表（`js/master/upgradeOffers.js`。`id` は `normal`・`actBuff`）の行と、枠で引く表（`star_slot` が空）なら枠の重みの表（`js/master/upgradeOfferSlots.js`）のその種類の行から `buildUpgradeOffers` が組み立てる（`RULES.upgradeOffers`）。表の種類で分岐する if は書かない。抽選の入口は `js/rules/upgradeOffer.js` の `drawUpgradeOffer` で、強化は表の `starSlot` が空なら `drawUpgradeChoices`（枠 → 強化）、文字なら `drawStarChoices`（★ → 強化）が引く。
  * - 英雄の枠を出す表は 3択の表の `hero_slot` が真の行（枠の抽選・札の並びは `js/rules/upgradeOffer.js` の `drawHeroCard`・`offerCardsOf`。出す英雄はボスから出る英雄の表（`js/master/bossHeroes.js`）のボスの行）。`choice_count` は英雄の枠を含む札の数。
  * - どの場面でどの表を出すかは、ステージの表の `offer_kind`（敵を倒した後。`defeatOfferKind` が引く）と DEBUG の操作（`js/rules/debugControls.js`）。
- * - ACT バフの中身を差し替えるとき: 3択の表の `actBuff` の行（`choice_count`・`repair`）と、枠の重みの表の `offer_id` が `actBuff` の行（枠と重み。行の並びが枠の並び）を直す。ACT バフだけの強化は、新しい枠の行を `offer_id` が `actBuff` の行にだけ書き（ほかの表に書かなければ通常の3択に出ない）、その枠に強化の表の行を足す（行の足し方は「強化の種類」の段）。ACT バフから通常の枠を外すときは、枠の重みの表のその行の `flag` を 0 にする。
- * - 表の種類を足すとき: 3択の表に1行と、枠の重みの表にその種類の行（1行以上）、`js/view/upgradeText.js` の `UPGRADE_HEADING_TEXTS`（見出しとタイトルの「再開」の下の文字）と `js/view/upgradeChoiceView.js` の `CHOICE_LOOKS`（暗幕・札の縁・見出しの色）に同じ識別子で1行、出す場面をステージの表の `offer_kind` か DEBUG の操作に書く。候補の一式に種類を保存するので、識別子を変える・消すときは型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` を上げる。
+ * - ★で引く表（3択の表の `star_slot` が文字の行。今は `actBuff`）: `star_slot` の値が、引く強化の表の `slot`（ACT バフの行は `'actBuff'`）。枠の重みの表（`js/master/upgradeOfferSlots.js`）には行を書かない（`act_buff_*` の4行は `flag` 0 で残している）。札の数・修理は3択の表の `choice_count`・`repair`、★の割合は ACT バフの★の割合の表（`js/master/actBuffStars.js`）。ACT バフの強化の行は強化の表（`js/master/upgrades.js`）に `slot` が `actBuff`・`star` が 1 以上の行で足す（行の足し方は「強化の種類」の段）。通常の3択の枠の重みの表には `actBuff` の枠を書かない（書くと通常の3択に ACT バフが出る）。
+ * - 表の種類を足すとき: 3択の表に1行と、枠で引く表（`star_slot` が空）なら枠の重みの表にその種類の行（1行以上）、★で引く表なら `star_slot` に強化の表の `slot`（枠の重みの表には書かない）、`js/view/upgradeText.js` の `UPGRADE_HEADING_TEXTS`（見出しとタイトルの「再開」の下の文字）と `js/view/upgradeChoiceView.js` の `CHOICE_LOOKS`（暗幕・札の縁・見出しの色）に同じ識別子で1行、出す場面をステージの表の `offer_kind` か DEBUG の操作に書く。候補の一式に種類を保存するので、識別子を変える・消すときは型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` を上げる。
  */
 /**
  * 足すときに書き足す所（点の項目）:
@@ -171,6 +172,7 @@ import { ENEMY_POOL_DRAWS } from '../master/enemyPoolDraws.js';
 import { ENEMY_POOL_MEMBERS } from '../master/enemyPoolMembers.js';
 import { ACTS } from '../master/acts.js';
 import { STAGES } from '../master/stages.js';
+import { ACT_BUFF_STARS } from '../master/actBuffStars.js';
 import { UPGRADES } from '../master/upgrades.js';
 import { UPGRADE_VALUES } from '../master/upgradeValues.js';
 import { UPGRADE_OFFERS } from '../master/upgradeOffers.js';
@@ -183,6 +185,7 @@ import { rowById, rowByRef } from './masterRows.js';
 import { buildEnemies } from './buildEnemies.js';
 import { buildEnemyPools, buildPoolStars } from './buildEnemyPools.js';
 import { buildStages } from './buildStages.js';
+import { buildActBuffStars } from './buildActBuffStars.js';
 import { buildUpgrades } from './buildUpgrades.js';
 import { buildUpgradeOffers } from './buildUpgradeOffers.js';
 import { buildHeroes } from './buildHeroes.js';
@@ -410,6 +413,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {number} choiceCount 札の数（3択の表の `choice_count`。英雄の枠を含む。修理の札は含まない）。
  * @property {boolean} repair 城の修理の札を出すか（3択の表の `repair`）。
  * @property {boolean} heroSlot 英雄の枠を一番上に1枚出すか（3択の表の `hero_slot`。出すときは強化の数が `choiceCount - 1`）。
+ * @property {string|null} starSlot ★で引く表か（3択の表の `star_slot`。`null` は枠の重みの表で枠 → 強化と引く表。文字は、その値の枠（強化の表の `slot`）の強化を★の割合で引く表で、そのときの `slots` は空のオブジェクト）。
  */
 
 /**
@@ -501,6 +505,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {readonly Readonly<ActSpec>[]} acts ACT の表（ACT の表（`js/master/acts.js`）の行の順が ACT1, ACT2, …。行の数が ACT の数で、最後の行が最後の ACT。ACT の数・番号で分岐する if は書かない。区切りを求めるのは `actPlace.js` だけ）。
  * @property {readonly string[]} actPools ACT の行の番号（`acts` と同じ順）から、その ACT が使う敵の排出テーブルの `id`（ステージの表の通常の行の `pool_id`）への対応。★の候補は `enemyPools[actPools[ACT の番号]]` から引く。
  * @property {readonly string[]} actBackdrops ACT の行の番号（`acts` と同じ順）から、戦闘の段の背景の識別子（ACT の表の `backdrop_id`。`js/looks/battleStageLooks.js` の `backdrops` のキー）への対応。
+ * @property {ReadonlyArray<ReadonlyArray<Readonly<{star: number, percent: number}>>>} actBuffStars ACT の行の番号（`acts` と同じ順）から、ACT バフの★の割合（`{ star, percent }` の並び。★の小さい順。ACT バフの★の割合の表（`js/master/actBuffStars.js`）から `buildActBuffStars` で組み立てる）への対応。
  * @property {Readonly<Object<string, readonly string[]>>} enemyPools 敵の排出テーブルの `id` から、そのテーブルの敵の識別子の並びへの対応（並びが★の候補の並び。排出テーブルの表から `buildEnemyPools` で組み立てる）。
  * @property {Readonly<Object<number, Readonly<StarOrderSpec>>>} starOrders ★ごとの敵の並びの決まり（キーは★。並び方の名前はここに書き、最初の1体は定数の表から読む。ACT の `stars` に書く★は全部ここに書く）。
  * @property {readonly Readonly<StageSpec>[]} stageSpecs 通しの番号の順のステージの行（添字 ＝ 通しの番号 − 1。ステージの表から組み立てる。引くのは `stageSpecs.js` の `stageSpecOf` だけ）。
@@ -510,6 +515,8 @@ import { buildJoker } from './buildJoker.js';
  * @property {Readonly<Object<string, Readonly<UpgradeOfferSpec>>>} upgradeOffers 3択の表の種類の識別子から表への対応（`'normal'`＝通常の3択、`'actBuff'`＝ACT バフ。3択の表（`js/master/upgradeOffers.js`）・枠の重みの表（`js/master/upgradeOfferSlots.js`）から `buildUpgradeOffers` で組み立てる。足す手順は先頭の「足すときに書き足す所（3択の表の種類）」を参照）。
  * @property {number} castleRepairPercent 城の修理で戻す、最大 HP に対する百分率（整数。量は切り捨て。定数の表の `castle_repair_percent`）。
  * @property {number} eliteBasePower 精鋭の能力の初めの値（精鋭1体のポイント = 1 + 能力）。
+ * @property {number} eliteChanceTotalMaxPercent 道中と ACT バフを合わせた精鋭の確率の上限（百分率。定数の表の `elite_chance_total_max_percent`）。
+ * @property {number} actionChanceTotalMaxPercent 道中と ACT バフを合わせた行動の発動率の上限（百分率。定数の表の `action_chance_total_max_percent`）。
  * @property {Readonly<ScoreItemsSpec>} scoreItems 点の項目の設定の表（キーは点の項目の識別子。書いた順が内訳の並び。足す手順は先頭の「足すときに書き足す所（点の項目）」を参照）。
  * @property {Readonly<Object<string, Readonly<UpgradeSpec>>>} upgrades 強化の種類の識別子から設定への対応（強化の表の行の順が一覧の並び。強化の表（`js/master/upgrades.js`）・強化の値の表（`js/master/upgradeValues.js`）から `buildUpgrades` で組み立てる。足す手順は先頭の「足すときに書き足す所（強化の種類）」を参照）。
  * @property {Readonly<Object<string, Readonly<HeroSpec>>>} heroes 英雄の種類の識別子から設定への対応（英雄の表の行の順が一覧の並び。英雄の表（`js/master/heroes.js`）・英雄のスキルデータの表（`js/master/heroSkills.js`）から `buildHeroes` で組み立てる。足す手順は先頭の「足すときに書き足す所（英雄の種類）」を参照）。
@@ -609,6 +616,7 @@ const STAGE_TABLES = buildStages(ACTS, STAGES, ENEMIES, POOL_STARS, Object.keys(
  * 移さない値: `suits`・`gauges`・`suitGauge`・`strikeOrder`・`keptGauges`・`muscleConversion.gauge`・`starOrders` の `order` は、ゲームの形を決める識別子の並びと対応・選び方の決まりの名前で、遊びの釣り合いの数ではない（変えるにはコードの直しが要る）のでここに書く。
  * `enemies` は敵の基本データの表（`js/master/enemies.js`）とスキルデータの表（`js/master/enemySkills.js`）から `buildEnemies` で組み立てる。ボスの `offerHeroes` は、ボスから出る英雄の表（`js/master/bossHeroes.js`）から `buildBossHeroes` で組み立てて渡す。
  * `acts`・`actPools`・`actBackdrops`・`stageSpecs` は ACT の表（`js/master/acts.js`）とステージの表（`js/master/stages.js`）から `buildStages` で組み立てる（`acts` の `stars` は排出テーブルの★の抽選の表（`js/master/enemyPoolDraws.js`）の `buildPoolStars` の答えから）。`enemyPools` は排出テーブルの中身の表（`js/master/enemyPoolMembers.js`）から組み立てる。
+ * `actBuffStars` は ACT の表と ACT バフの★の割合の表（`js/master/actBuffStars.js`）から `buildActBuffStars` で組み立てる。
  * `upgradeOffers` は3択の表（`js/master/upgradeOffers.js`）と枠の重みの表（`js/master/upgradeOfferSlots.js`）から `buildUpgradeOffers` で組み立てる（答えのキーの並びを `buildStages` の `offer_kind` の確かめに渡す）。`upgrades` は強化の表（`js/master/upgrades.js`）と強化の値の表（`js/master/upgradeValues.js`）から `buildUpgrades` で組み立てる。
  * `heroes` は英雄の表（`js/master/heroes.js`）と英雄のスキルデータの表（`js/master/heroSkills.js`）から `buildHeroes` で組み立てる。`startHero` は定数の表の `start_hero_id`・`start_hero_level` で、`start_hero_id` は英雄の表にあることを確かめて持つ。`joker` はジョーカーの戻る確率の表（`js/master/jokerReturns.js`）から `buildJoker` で組み立てる。
  * `starOrders` の並び方の名前 `order` は選び方の決まりの名前（`stageOrder.js` の表で引く）で、最初の1体 `first` だけ定数の表から読む。
@@ -642,6 +650,7 @@ export const RULES = Object.freeze({
   acts: STAGE_TABLES.acts,
   actPools: STAGE_TABLES.actPools,
   actBackdrops: STAGE_TABLES.actBackdrops,
+  actBuffStars: buildActBuffStars(ACTS, ACT_BUFF_STARS),
   enemyPools: buildEnemyPools(ENEMY_POOL_MEMBERS, ENEMIES, POOL_STARS),
   starOrders: Object.freeze({
     1: Object.freeze({ order: 'motion' }),
@@ -659,6 +668,8 @@ export const RULES = Object.freeze({
   upgradeOffers: OFFER_TABLES,
   castleRepairPercent: numberConstant('castle_repair_percent'),
   eliteBasePower: numberConstant('elite_base_power'),
+  eliteChanceTotalMaxPercent: numberConstant('elite_chance_total_max_percent'),
+  actionChanceTotalMaxPercent: numberConstant('action_chance_total_max_percent'),
   scoreItems: Object.freeze({
     defeat: Object.freeze({
       base: numberConstant('score_defeat_base'),

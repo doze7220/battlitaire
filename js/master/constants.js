@@ -35,6 +35,8 @@ export const CONSTANTS = Object.freeze([
   Object.freeze({ flag: 1, id: 'rage_step_percent', value: 20, memo: '激昂で1ターンごとに上がる倍率（%）。敵の攻撃の倍率（%）= 100 + この値 × (戦闘のターン − 始まるターン + 1)。RULES.rage.stepPercent' }),
   Object.freeze({ flag: 1, id: 'castle_repair_percent', value: 30, memo: '城の修理で戻す量: 城の最大 HP に対する百分率（整数。量は切り捨て）。RULES.castleRepairPercent' }),
   Object.freeze({ flag: 1, id: 'elite_base_power', value: 1, memo: '精鋭の能力の初めの値（精鋭1体のポイント = 1 + 能力。初めの値。強化で増える分は含まない）。RULES.eliteBasePower' }),
+  Object.freeze({ flag: 1, id: 'elite_chance_total_max_percent', value: 100, memo: '道中と ACT バフを合わせた精鋭の確率の上限（百分率。合計はこの値で頭打ち）。RULES.eliteChanceTotalMaxPercent' }),
+  Object.freeze({ flag: 1, id: 'action_chance_total_max_percent', value: 100, memo: '道中と ACT バフを合わせた行動の発動率の上限（百分率。合計はこの値で頭打ち）。RULES.actionChanceTotalMaxPercent' }),
   Object.freeze({ flag: 1, id: 'score_defeat_base', value: 500, memo: '点の内訳『討伐』の基本の点。討伐 = この値 + (ステージの番号 − 1) × 1ステージごとの点。RULES.scoreItems.defeat.base' }),
   Object.freeze({ flag: 1, id: 'score_defeat_per_stage', value: 20, memo: '点の内訳『討伐』の1ステージごとの上乗せ。討伐 = 基本の点 + (ステージの番号 − 1) × この値。RULES.scoreItems.defeat.perStage' }),
   Object.freeze({ flag: 1, id: 'score_strong_star_1', value: 0, memo: '点の内訳『強敵』の★1 の敵の点（表にない★は 0）。RULES.scoreItems.strong.byStar[1]' }),
