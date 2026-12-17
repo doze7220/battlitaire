@@ -1,13 +1,13 @@
 /**
  * 英雄の種類の表（`RULES.heroes`）を引くこと・型（発動の時点）の表 `HERO_TYPES` と効き目の表 `HERO_EFFECTS`・選んでいる英雄の状態と強さ・放った札から出る英雄と効き目（守り・付け替え・先制。常駐の型が放ったときに出る兵も）・守りの修理の量・放つ計算でジョーカーをつなぐスート・ジョーカーの札に出す英雄の値を求める。
  * 常駐の型の判定と常駐の量（ターンの頭に足す量・城の弓兵・城の結界・城を直す量・山札の見える枚数）・放ったジョーカーが控えに戻る確率・放った札の順の区切りと英雄・効き目の並び・陣地の英雄の精鋭への足し方とポイントの引き方・形の確かめも持つ（純粋関数。ルール層。乱数は呼ばない）。
- * 英雄の識別子で分岐しない（種類は表を引く）。同じ枠のジョーカーが何枚あっても効果は1回分で、効き目を引く札を1枚に決める（`heroCardIndexOf`）。import は `./card.js` の `isJoker`・`heroSlotOf` だけ。
+ * 英雄の識別子で分岐しない（種類は表を引く）。同じ枠のジョーカーが何枚あっても効果は1回分（`heroCardIndexOf`）。枠ごとの効き目の合わせ方（付け替えが重なったら英雄ごとの束の一番上の札 `heroTopIndexOf` で上下を比べる）もここ。import は `./card.js` の `isJoker`・`heroSlotOf` だけ。
  */
 
 import { isJoker, heroSlotOf } from './card.js';
 
 /**
- * 選んでいる英雄の状態。
+ * 枠の英雄の状態（`Game.heroes` の1つの枠。選んでいる英雄の状態）。
  * @typedef {Object} HeroState
  * @property {string} id 英雄の識別子（`RULES.heroes` のキー）。
  * @property {number} level レベル（1 以上）。
@@ -374,68 +374,114 @@ function residenceOf(hero, places, config) {
 }
 
 /**
+ * 英雄のいる枠すべての常駐の結果を枠の順に並べる（常駐していない枠・空の枠は入れない）。常駐の5つの問い合わせがこれを通って合わせる。
+ * @param {ReadonlyArray<HeroState|null>} heroes 枠ごとの英雄の状態（空の枠は `null`）。
+ * @param {ReadonlyArray<string[]>} placesBySlot 枠ごとのジョーカーの札の場所の並び（`joker.js` の `jokerPlacesOf(piles, slot)`。添字＝枠の番号）。
+ * @param {HeroConfig} config 設定。
+ * @returns {HeroResidence[]} 常駐している枠の結果（枠の順）。
+ */
+function residencesOf(heroes, placesBySlot, config) {
+  /** @type {HeroResidence[]} */
+  const found = [];
+  heroes.forEach((hero, slot) => {
+    if (hero === null) return;
+    const residence = residenceOf(hero, placesBySlot[slot] ?? [], config);
+    if (residence !== null) found.push(residence);
+  });
+  return found;
+}
+
+/**
  * ターンの頭にゲージへ足す常駐の量を求める。金貨の量を求めるのはここだけ（`Game.heroIncome` が呼ぶ。画面・演出は読むだけ）。
- * @param {HeroState} hero 選んでいる英雄の状態。
- * @param {string[]} places その枠のジョーカーの札ごとの場所（`joker.js` の `jokerPlacesOf` の値。`'deck'|'discard'|'column'|'hand'`）。
+ * 重なったら量を足す（今の英雄の表では重ならない）。
+ * @param {ReadonlyArray<HeroState|null>} heroes 枠ごとの英雄の状態（空の枠は `null`）。
+ * @param {ReadonlyArray<string[]>} placesBySlot 枠ごとのジョーカーの札の場所の並び（`joker.js` の `jokerPlacesOf` の値の並び。添字＝枠の番号。`'deck'|'discard'|'column'|'hand'`）。
  * @param {HeroConfig} config 設定。
  * @returns {Object<string, number>} ゲージ → 足す量。常駐の量があり 1 以上のときだけ `{ [gauge]: amount }`、なければ `{}`。
  */
-export function heroTurnGainsOf(hero, places, config) {
-  const income = residenceOf(hero, places, config)?.income;
-  if (!income || income.amount < 1) return {};
-  return { [income.gauge]: income.amount };
+export function heroTurnGainsOf(heroes, placesBySlot, config) {
+  /** @type {Object<string, number>} */
+  const gains = {};
+  for (const residence of residencesOf(heroes, placesBySlot, config)) {
+    const income = residence.income;
+    if (!income || income.amount < 1) continue;
+    gains[income.gauge] = (gains[income.gauge] ?? 0) + income.amount;
+  }
+  return gains;
 }
 
 /**
  * 城の弓兵を求める。弓兵の剣の量を求めるのはここだけ（`Game.castleArcher` が呼ぶ。攻防・画面・演出は読むだけ）。
- * @param {HeroState} hero 選んでいる英雄の状態。
- * @param {string[]} places その枠のジョーカーの札ごとの場所（`joker.js` の `jokerPlacesOf` の値。`'deck'|'discard'|'column'|'hand'`）。
+ * 重なったら量を足し、`heroId` は枠の順で最初に効いた英雄（今の英雄の表では重ならない）。
+ * @param {ReadonlyArray<HeroState|null>} heroes 枠ごとの英雄の状態（空の枠は `null`）。
+ * @param {ReadonlyArray<string[]>} placesBySlot 枠ごとのジョーカーの札の場所の並び（`joker.js` の `jokerPlacesOf` の値の並び。添字＝枠の番号）。
  * @param {HeroConfig} config 設定。
  * @returns {HeroArcher|null} 弓兵（常駐していて剣が 1 以上のときだけ。なければ `null`）。
  */
-export function heroArcherOf(hero, places, config) {
-  const archer = residenceOf(hero, places, config)?.archer;
-  if (!archer || archer.power < 1) return null;
-  return archer;
+export function heroArcherOf(heroes, placesBySlot, config) {
+  /** @type {HeroArcher|null} */
+  let total = null;
+  for (const residence of residencesOf(heroes, placesBySlot, config)) {
+    const archer = residence.archer;
+    if (!archer || archer.power < 1) continue;
+    total = total === null ? { ...archer } : { heroId: total.heroId, power: total.power + archer.power };
+  }
+  return total;
 }
 
 /**
  * 英雄の結界を求める。英雄の結界の量を求めるのはここだけ（`Game.castleBarrier` が呼ぶ）。城のシールドと合わせるのは `upgradeBoosts.js` の `castleBarrierOf`（攻防・画面・演出は `Game.castleBarrier()` を読むだけ）。
- * @param {HeroState} hero 選んでいる英雄の状態。
- * @param {string[]} places その枠のジョーカーの札ごとの場所（`joker.js` の `jokerPlacesOf` の値。`'deck'|'discard'|'column'|'hand'`）。
+ * 重なったら量を足し、`heroId` は枠の順で最初に効いた英雄（今の英雄の表では重ならない）。
+ * @param {ReadonlyArray<HeroState|null>} heroes 枠ごとの英雄の状態（空の枠は `null`）。
+ * @param {ReadonlyArray<string[]>} placesBySlot 枠ごとのジョーカーの札の場所の並び（`joker.js` の `jokerPlacesOf` の値の並び。添字＝枠の番号）。
  * @param {HeroConfig} config 設定。
  * @returns {HeroBarrier|null} 結界（常駐していて量が 1 以上のときだけ。なければ `null`）。
  */
-export function heroBarrierOf(hero, places, config) {
-  const barrier = residenceOf(hero, places, config)?.barrier;
-  if (!barrier || barrier.amount < 1) return null;
-  return barrier;
+export function heroBarrierOf(heroes, placesBySlot, config) {
+  /** @type {HeroBarrier|null} */
+  let total = null;
+  for (const residence of residencesOf(heroes, placesBySlot, config)) {
+    const barrier = residence.barrier;
+    if (!barrier || barrier.amount < 1) continue;
+    total = total === null ? { ...barrier } : { heroId: total.heroId, amount: total.amount + barrier.amount };
+  }
+  return total;
 }
 
 /**
  * 城を直す常駐の量を求める。城を直す量を求めるのはここだけ（`Game.castleMend` が呼ぶ。攻防・画面・演出は読むだけ）。
- * @param {HeroState} hero 選んでいる英雄の状態。
- * @param {string[]} places その枠のジョーカーの札ごとの場所（`joker.js` の `jokerPlacesOf` の値。`'deck'|'discard'|'column'|'hand'`）。
+ * 重なったら量を足し、`heroId` は枠の順で最初に効いた英雄（今の英雄の表では重ならない）。
+ * @param {ReadonlyArray<HeroState|null>} heroes 枠ごとの英雄の状態（空の枠は `null`）。
+ * @param {ReadonlyArray<string[]>} placesBySlot 枠ごとのジョーカーの札の場所の並び（`joker.js` の `jokerPlacesOf` の値の並び。添字＝枠の番号）。
  * @param {HeroConfig} config 設定。
  * @returns {HeroMend|null} 城を直す量（常駐していて量が 1 以上のときだけ。なければ `null`）。
  */
-export function heroMendOf(hero, places, config) {
-  const mend = residenceOf(hero, places, config)?.mend;
-  if (!mend || mend.amount < 1) return null;
-  return mend;
+export function heroMendOf(heroes, placesBySlot, config) {
+  /** @type {HeroMend|null} */
+  let total = null;
+  for (const residence of residencesOf(heroes, placesBySlot, config)) {
+    const mend = residence.mend;
+    if (!mend || mend.amount < 1) continue;
+    total = total === null ? { ...mend } : { heroId: total.heroId, amount: total.amount + mend.amount };
+  }
+  return total;
 }
 
 /**
  * 山札の一番上に足して見える枚数を求める。見える枚数を求めるのはここだけ（`Game.peekCards` が呼ぶ。画面は読むだけ）。
- * @param {HeroState} hero 選んでいる英雄の状態。
- * @param {string[]} places その枠のジョーカーの札ごとの場所（`joker.js` の `jokerPlacesOf` の値。`'deck'|'discard'|'column'|'hand'`）。
+ * 重なったら枚数を足す（`heroId` は持たない。今の英雄の表では重ならない）。
+ * @param {ReadonlyArray<HeroState|null>} heroes 枠ごとの英雄の状態（空の枠は `null`）。
+ * @param {ReadonlyArray<string[]>} placesBySlot 枠ごとのジョーカーの札の場所の並び（`joker.js` の `jokerPlacesOf` の値の並び。添字＝枠の番号）。
  * @param {HeroConfig} config 設定。
  * @returns {number} 見える枚数（常駐していて 1 以上のときだけその数。なければ 0）。
  */
-export function heroPeekCountOf(hero, places, config) {
-  const peek = residenceOf(hero, places, config)?.peek;
-  if (!peek || peek.count < 1) return 0;
-  return peek.count;
+export function heroPeekCountOf(heroes, placesBySlot, config) {
+  let total = 0;
+  for (const residence of residencesOf(heroes, placesBySlot, config)) {
+    const peek = residence.peek;
+    if (peek && peek.count >= 1) total += peek.count;
+  }
+  return total;
 }
 
 /**
@@ -494,6 +540,17 @@ export function heroCardIndexOf(cards, slot) {
 }
 
 /**
+ * 放った札の中の、その枠のジョーカーのうち束の一番上（列の下から順の並びで一番後ろ）の位置を返す。
+ * 付け替えが重なったときの上下を比べるのはこれだけ（効き目を引く札 `heroCardIndexOf`＝一番下の札とは別の比べ方。`releaseSlotHeroes` が呼ぶ）。
+ * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
+ * @param {number} slot 英雄の枠の番号（`card.js` の `heroSlotOf` の値）。
+ * @returns {number} その枠のジョーカーの一番後ろの位置（なければ -1）。
+ */
+export function heroTopIndexOf(cards, slot) {
+  return cards.findLastIndex((card) => isJoker(card) && heroSlotOf(card) === slot);
+}
+
+/**
  * 放った札の中のその枠の効き目を引く1枚（`heroCardIndexOf`）について1回だけ、型の口で効き目を引いて出る英雄と効き目を求める（同じ枠のほかのジョーカー・ほかの枠のジョーカーは何も出さない）。
  * 常駐の型（型の行の `resides` が `null` でない）の英雄は、効き目の行が口 `release` を持つときだけ放つ型と同じくその口を引き、持たなければ何も出ない（兵も効き目の玉も出さず、出た回数も数えない）。
  * 強さは出る前の回数で決まる（1回目は回数 0）。何かが残ったときだけ `appearances` を 1 足す。乱数は呼ばない。
@@ -503,10 +560,11 @@ export function heroCardIndexOf(cards, slot) {
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
  * @param {HeroConfig} config 設定。
  * @param {boolean} [toEnemy] 魅了で敵につくときは `true`。
+ * @param {boolean} [dropReshape] `true` なら魅了と同じく付け替えだけを捨てる（`releaseSlotHeroes` が付け替えの上下で負けた枠に使う）。捨てた後に何も残らなければ玉も出さず、出た回数も数えない。
  * @returns {{ troops: HeroRelease[], effects: HeroEffectRelease[], guard: HeroGuard|null, reshape: HeroReshape|null, firstStrike: HeroFirstStrike|null, hero: HeroState }}
  *   出た英雄の並び・兵を出さない効き目の玉の並び・その放つで最後に出た守り・付け替え・先制（なければ `null`）・新しい英雄の状態（何も出なければ同じオブジェクト）。
  */
-export function releaseHeroes(hero, slot, cards, config, toEnemy = false) {
+export function releaseHeroes(hero, slot, cards, config, toEnemy = false, dropReshape = false) {
   const spec = heroSpecOf(config, hero.id);
   const hook = releaseHookOf(spec);
   if (hook === null) return { troops: [], effects: [], guard: null, reshape: null, firstStrike: null, hero };
@@ -526,7 +584,7 @@ export function releaseHeroes(hero, slot, cards, config, toEnemy = false) {
     const result = hook(spec, current);
     const troop = result.troop;
     const kept = toEnemy ? null : result.guard;
-    const reshaped = toEnemy ? null : result.reshape;
+    const reshaped = toEnemy || dropReshape ? null : result.reshape;
     const struck = toEnemy ? null : result.firstStrike ?? null;
     if (troop) {
       troops.push({ ...troop, cardIndex });
@@ -541,6 +599,70 @@ export function releaseHeroes(hero, slot, cards, config, toEnemy = false) {
     }
   }
   return { troops, effects, guard, reshape, firstStrike, hero: current };
+}
+
+/**
+ * 英雄のいる枠ごとに `releaseHeroes` を通して、放った札から出る英雄と効き目を合わせる。枠ごとの効き目の合わせ方と、付け替えの上下の比べはここだけ。乱数は呼ばない。
+ * 1. 枠の順に `releaseHeroes(hero, slot, cards, config, toEnemy)` を引く。
+ * 2. 付け替え（`reshape`）が2つ以上の枠から出たら、`heroTopIndexOf` が一番大きい枠（束の上の札）の付け替えだけを残し、ほかの枠は `dropReshape` を真にして引き直す。
+ *    例: 下から 聖騎士・狂戦士・聖騎士 は、聖騎士の一番上の札が上なので盾（聖騎士）の付け替えが効き、狂戦士の付け替えは効かない。負けた枠の英雄は玉も出ず、出た回数も数えない。
+ * 3. `troops`・`effects` は枠ごとの結果をつなぎ、`cardIndex` の小さい順（放った札の順）に並べ直す（`releaseSequenceOf`・`campHeroesOf`・`adjustRelease` はこの並びを読む）。
+ * 4. 守り `guard`・先制 `firstStrike` は、出た枠が1つならそれ。2つ以上出たら（今の英雄の表では起きない）、その枠の効き目を引く札（`heroCardIndexOf`）が束の上の枠のもの。
+ * 5. 枠ごとの出た回数は、その枠の英雄に書き戻した `heroes` で返す（同じ枠の札が何枚あっても1回分）。
+ * @param {ReadonlyArray<HeroState|null>} heroes 枠ごとの英雄の状態（空の枠は `null`。書き換えない）。
+ * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
+ * @param {HeroConfig} config 設定。
+ * @param {boolean} [toEnemy] 魅了で敵につくときは `true`。
+ * @returns {{ troops: HeroRelease[], effects: HeroEffectRelease[], guard: HeroGuard|null, reshape: HeroReshape|null, firstStrike: HeroFirstStrike|null, heroes: (HeroState|null)[] }}
+ *   出た英雄の並び・兵を出さない効き目の玉の並び（どちらも放った札の順）・守り・付け替え・先制（なければ `null`）・枠ごとに書き戻した英雄の状態（何も出なかった枠は同じオブジェクト）。
+ */
+export function releaseSlotHeroes(heroes, cards, config, toEnemy = false) {
+  let results = heroes.map((hero, slot) => (hero === null ? null : releaseHeroes(hero, slot, cards, config, toEnemy)));
+  const reshapeSlots = results.flatMap((result, slot) => (result !== null && result.reshape !== null ? [slot] : []));
+  if (reshapeSlots.length >= 2) {
+    const winner = reshapeSlots.reduce((best, slot) => (heroTopIndexOf(cards, slot) > heroTopIndexOf(cards, best) ? slot : best));
+    results = results.map((result, slot) => {
+      if (result === null || result.reshape === null || slot === winner) return result;
+      return releaseHeroes(/** @type {HeroState} */ (heroes[slot]), slot, cards, config, toEnemy, true);
+    });
+  }
+  /** @type {HeroRelease[]} */
+  const troops = [];
+  /** @type {HeroEffectRelease[]} */
+  const effects = [];
+  /** @type {HeroGuard|null} */
+  let guard = null;
+  /** @type {HeroReshape|null} */
+  let reshape = null;
+  /** @type {HeroFirstStrike|null} */
+  let firstStrike = null;
+  let guardAt = -1;
+  let strikeAt = -1;
+  results.forEach((result, slot) => {
+    if (result === null) return;
+    troops.push(...result.troops);
+    effects.push(...result.effects);
+    const at = heroCardIndexOf(cards, slot);
+    if (result.guard !== null && at > guardAt) {
+      guard = result.guard;
+      guardAt = at;
+    }
+    if (result.firstStrike !== null && at > strikeAt) {
+      firstStrike = result.firstStrike;
+      strikeAt = at;
+    }
+    if (result.reshape !== null) reshape = result.reshape;
+  });
+  troops.sort((a, b) => a.cardIndex - b.cardIndex);
+  effects.sort((a, b) => a.cardIndex - b.cardIndex);
+  return {
+    troops,
+    effects,
+    guard,
+    reshape,
+    firstStrike,
+    heroes: results.map((result, slot) => (result === null ? null : result.hero)),
+  };
 }
 
 /**

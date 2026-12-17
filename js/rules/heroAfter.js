@@ -33,8 +33,10 @@ function afterOf(spec) {
 
 /**
  * 放った札を行き先へ送る（`Game.releaseColumn` が捨て札へ移す所で呼ぶ）。
- * 戻る札は `heroCardIndexOf` の1枚（その枠のジョーカーのうち束の下の札）。ほかのジョーカー（同じ枠の2枚目を含む）は捨て札へ行く。抽選は1回。
- * 放った札にその枠のジョーカーがあり、魅了でなく、控えに空いた枠があり（空きが2つ以上なら番号の小さい＝左の枠）、英雄の行き先の行が `backToHand` のときだけ乱数を1回呼んで戻る抽選をする。
+ * 戻る札は `heroCardIndexOf` の1枚（その枠のジョーカーのうち束の下の札）。ほかのジョーカー（同じ枠の2枚目を含む）は捨て札へ行く。
+ * 控えの空いた枠（空きが2つ以上なら番号の小さい＝左の枠）を先に決め、英雄の枠の順（1つ目の枠から）に、その枠の効き目を引く札があり、魅了でなく、控えに空いた枠があり、英雄の行き先の行が `backToHand` の枠だけ乱数を1回呼んで戻る抽選をする。
+ * 1枚戻ったら残りの枠は抽選しない（乱数を呼ばない）。理由: 同じ英雄は2つの枠に入らず、今の英雄の表で控えに戻る行き先の英雄は武道家だけなので、1回の放つで控えに戻る札は1枚まで
+ * （`returned`・`Game.handLock` は1つのまま。2人とも戻る英雄の表になったら、ここ・`ReleaseResult.returned`・`handLock` を見直す）。英雄が1人だけのときは、乱数の回数・結果とも今と同じ。
  * 当たればジョーカーを控えのその枠へ入れ、ほかの札を捨て札へ入れる。それ以外は乱数を呼ばず、全部の札を捨て札へ入れる（今までの捨て札へ移すのと同じ）。
  * 控えに戻る抽選・控えへ入れる所はここだけ（控えに戻る確率は `heroes.js` の `heroReturnChanceOf`。山札へ戻る抽選は `jokerDeck.js`）。
  * ロックをかけるのは、ここが返す `lock` を `Game.handLock` に入れるときだけ。
@@ -43,23 +45,31 @@ function afterOf(spec) {
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順。書き換えない）
  * @param {import('./hand.js').Hand} hand 控え（戻ったら書き換わる）
  * @param {import('./card.js').Card[]} discard 捨て札（書き換わる）
- * @param {import('./heroes.js').HeroState} hero その枠の英雄
- * @param {number} slot 英雄の枠の番号（`card.js` の `heroSlotOf` の値）
+ * @param {ReadonlyArray<import('./heroes.js').HeroState|null>} heroes 枠ごとの英雄（添字＝英雄の枠の番号。空の枠は null）
  * @param {import('./heroes.js').HeroConfig} config 設定
  * @param {() => number} random 乱数の関数
  * @param {boolean} [toEnemy] 魅了で敵につくときは true（抽選しない）
  * @returns {{ returned: { cardIndex: number, slotIndex: number }|null, lock: number|null }} 戻った札の位置と枠（戻らなければ null）と、ロックする札の id（戻らなければ null）
  */
-export function sendReleasedCards(cards, hand, discard, hero, slot, config, random, toEnemy = false) {
-  const cardIndex = heroCardIndexOf(cards, slot);
+export function sendReleasedCards(cards, hand, discard, heroes, config, random, toEnemy = false) {
   const slotIndex = hand.findIndex((_, s) => isEmptySlot(hand, s));
-  const back =
-    cardIndex >= 0 &&
-    !toEnemy &&
-    slotIndex >= 0 &&
-    afterOf(heroSpecOf(config, hero.id)).backToHand &&
-    random() < heroReturnChanceOf(hero, config);
-  if (!back) {
+  let cardIndex = -1;
+  for (let slot = 0; slot < heroes.length; slot += 1) {
+    const hero = heroes[slot];
+    if (hero === null) continue;
+    const index = heroCardIndexOf(cards, slot);
+    const back =
+      index >= 0 &&
+      !toEnemy &&
+      slotIndex >= 0 &&
+      afterOf(heroSpecOf(config, hero.id)).backToHand &&
+      random() < heroReturnChanceOf(hero, config);
+    if (back) {
+      cardIndex = index;
+      break;
+    }
+  }
+  if (cardIndex < 0) {
     discard.push(...cards);
     return { returned: null, lock: null };
   }
