@@ -13,7 +13,7 @@ import { isJoker } from './card.js';
  * @property {import('./card.js').Card[]} cards 区切りに含まれるふつうの札（列の下から順。つないだジョーカーは入れない＝ジョーカーだけの区切りは空）
  * @property {number} sum 区切りの数字の合計（強化の札の +◯ を含む。つないだジョーカーは足さない）
  * @property {number} count 区切りの枚数（つないだジョーカーを含む）
- * @property {number} bonus 足す量（`min(max, perCard × (count - 1))`）
+ * @property {number} bonus 足す量（`min(max, perCard × (count - 1))`。数字の札を持たない区切り（つないだジョーカーだけ）は 0）
  * @property {number} amount 加算量（`sum + bonus`。付け替えた区切りは上乗せ後の `base + boost`）
  * @property {{ base: number, boost: number }} [reshaped] 付け替えた区切りだけ。`base` は上乗せ前の加算量（`sum + bonus`）、`boost` は上乗せの量。`gauge` は付け替え先
  */
@@ -157,7 +157,8 @@ export function looseCardTotal(card, boost) {
  * 列のカード（下から順）から、区切りごとの足す量・加算量とゲージごとの加算量を求める。
  * 引数は書き換えない。
  * 区切りの組み立て（ジョーカーで切る・つなぐ）は `runsOf` に任せる。ジョーカーは合計・札の +◯ に入らない
- * （つないだジョーカーは枚数と束の補正に入る。ジョーカーだけの区切りは `cards` 空・枚数 1・合計 0）。
+ * （つないだジョーカーは枚数と束の補正に入る。ジョーカーだけの区切りは `cards` 空・合計 0・補正 0 で、
+ * つなぐスートでジョーカーが2枚以上並んでも足す札がなく和が合わなくなるため、数字の札を持たない区切りの補正は 0 にする）。
  * 4スートそろいの判定にはどちらも数えない（スートを持たない）。
  * @param {import('./card.js').Card[]} cards 列のカード（[0] が一番下）
  * @param {{ suits: readonly string[], gauges: readonly string[], suitGauge: Object<string, string>, releaseBonus: { perCard: number, max: number }, allSuitsBonus: number }} config ルールの設定
@@ -195,7 +196,7 @@ export function computeRelease(cards, config, boost = NO_RELEASE_BOOST, linkSuit
 
   const bonus = scaledReleaseBonus(config.releaseBonus, boost.comboSteps);
   for (const seg of segments) {
-    seg.bonus = bundleBonus(seg.count, bonus);
+    seg.bonus = seg.cards.length === 0 ? 0 : bundleBonus(seg.count, bonus);
     seg.amount = seg.sum + seg.bonus;
     gains[seg.gauge] = (gains[seg.gauge] ?? 0) + seg.amount;
   }
@@ -230,7 +231,7 @@ function bundleShares(count, bonus) {
  * コンボ数値 = 束の補正の分け前 + 4スートそろいの割り振り。
  * 束の補正は、区切り（`runsOf`）の下から2枚目から1枚ごとに `bundleShares` の分け前が付く（`bundleBonus` を呼ぶだけで式は書き写さない）。
  * k 番目がつないだジョーカーなら、分け前は同じ区切りのそれより上の最も近い数字の札、なければ下の最も近い数字の札に足す。
- * 区切りに数字の札がない（ジョーカーだけの区切り）ときはどこにも足さない（ジョーカーは1枚なので枚数 1・補正 0で、和の決まりは崩れない）。
+ * 区切りに数字の札がない（ジョーカーだけの区切り）ときはどこにも足さない（ジョーカーだけの区切りは `computeRelease` が補正を 0 にするので、和の決まりは崩れない）。
  * 4スートそろい（`computeAllSuits`）は、スートごとに列の下から最初のそのスートの札に `amount` を足す。
  * 和の決まり: 列の数字の札の `total` の和 = `computeRelease` の `segments` の `amount` の和 + `allSuits.amount × allSuits.parts.length`
  * （`reshapeRelease` の上乗せ・英雄の兵・石像で消える兵・精鋭の上振れは入れない）。
