@@ -14,14 +14,14 @@ import {
   jokerAfterLanding,
   jokerAfterLeaving,
   jokerRankOf,
-  jokerPlaceOf,
+  jokerPlacesOf,
 } from './joker.js';
 import { returnJokers, hiddenCountOf } from './jokerDeck.js';
 import { createHeroState, heroSpecOf, releaseHeroes, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitOf, jokerHeroOf } from './heroes.js';
 import { sendReleasedCards, isLockedSlot, lockedSlotsOf } from './heroAfter.js';
 import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
 import { computeRelease, reshapeRelease, columnCardTotals, looseCardTotal } from './release.js';
-import { isJoker } from './card.js';
+import { isJoker, heroSlotOf, LEAD_HERO_SLOT } from './card.js';
 import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.js';
 import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf, castleBarrierOf, castleEndureOf, victoryHealOf, jokerCountOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
@@ -361,7 +361,7 @@ export class Game {
    */
   peekCards(d) {
     if (!this.canSelectDeck(d)) return [];
-    const count = heroPeekCountOf(this.hero, jokerPlaceOf(this), this.config);
+    const count = heroPeekCountOf(this.heroOfSlot(LEAD_HERO_SLOT), this.leadJokerPlaces(), this.config);
     return this.decks[d].cards.slice(this.config.visibleCount, this.config.visibleCount + count);
   }
 
@@ -681,11 +681,31 @@ export class Game {
   }
 
   /**
-   * ジョーカーの札に出す英雄の値（識別子・レベル・今放ったときに出る兵の強さ）。強さは `heroes.js` の `jokerHeroOf` が求める。状態は変えず、乱数は呼ばない。
-   * @returns {import('./heroes.js').JokerHero} 英雄の値
+   * ジョーカーの札に出す英雄の値（識別子・レベル・今放ったときに出る兵の強さ）。札の枠（`card.js` の `heroSlotOf`）の英雄の値を、強さは `heroes.js` の `jokerHeroOf` が求める。状態は変えず、乱数は呼ばない。
+   * @param {import('./card.js').Card} card 札
+   * @returns {import('./heroes.js').JokerHero|null} 英雄の値（ジョーカーでない札は `null`）
    */
-  jokerHero() {
-    return jokerHeroOf(this.hero, this.config);
+  jokerHero(card) {
+    const slot = heroSlotOf(card);
+    return slot === null ? null : jokerHeroOf(this.heroOfSlot(slot), this.config);
+  }
+
+  /**
+   * 枠の英雄を引く。枠から英雄を引くのはここだけ（今の枠は `LEAD_HERO_SLOT` の1つだけで、選んでいる英雄 `this.hero` を返す）。
+   * 枠の番号と組にして英雄を使う所（`jokerHero(card)`・`releaseColumn` の `releaseHeroes`・`sendReleasedCards`・常駐の問い合わせ・効き方 `extraJoker` の `preview`）は、これで引き、`this.hero` を直接読まない。
+   * @param {number} slot 英雄の枠の番号（`card.js` の `heroSlotOf` の値）
+   * @returns {import('./heroes.js').HeroState} その枠の英雄の状態
+   */
+  heroOfSlot(slot) {
+    return this.hero;
+  }
+
+  /**
+   * 選んでいる英雄の枠（`LEAD_HERO_SLOT`）のジョーカーの札ごとの場所（常駐の問い合わせに渡す。札が何枚あっても1回分かは `heroes.js` の `residenceOf` が決める）。状態は変えない。
+   * @returns {Array<'deck'|'discard'|'column'|'hand'>} 場所の並び（どこにもなければ空）
+   */
+  leadJokerPlaces() {
+    return jokerPlacesOf(this, LEAD_HERO_SLOT);
   }
 
   /**
@@ -863,7 +883,7 @@ export class Game {
    * @returns {Object<string, number>} `{ ゲージ: 量 }`。常駐していなければ `{}`
    */
   heroIncome() {
-    return heroTurnGainsOf(this.hero, jokerPlaceOf(this), this.config);
+    return heroTurnGainsOf(this.heroOfSlot(LEAD_HERO_SLOT), this.leadJokerPlaces(), this.config);
   }
 
   /**
@@ -954,7 +974,7 @@ export class Game {
    * @returns {import('./heroes.js').HeroArcher|null} 城の弓兵。いなければ `null`
    */
   castleArcher() {
-    return heroArcherOf(this.hero, jokerPlaceOf(this), this.config);
+    return heroArcherOf(this.heroOfSlot(LEAD_HERO_SLOT), this.leadJokerPlaces(), this.config);
   }
 
   /**
@@ -962,7 +982,7 @@ export class Game {
    * @returns {import('./upgradeBoosts.js').CastleBarrier|null} 城の結界。なければ `null`
    */
   castleBarrier() {
-    return castleBarrierOf(this.config, this.upgrades, heroBarrierOf(this.hero, jokerPlaceOf(this), this.config));
+    return castleBarrierOf(this.config, this.upgrades, heroBarrierOf(this.heroOfSlot(LEAD_HERO_SLOT), this.leadJokerPlaces(), this.config));
   }
 
   /**
@@ -978,13 +998,13 @@ export class Game {
    * @returns {import('./heroes.js').HeroMend|null} 城を直す量。なければ `null`
    */
   castleMend() {
-    return heroMendOf(this.hero, jokerPlaceOf(this), this.config);
+    return heroMendOf(this.heroOfSlot(LEAD_HERO_SLOT), this.leadJokerPlaces(), this.config);
   }
 
   /**
    * 列のカードをすべて放つ本体（条件は呼ぶ側が確かめる）。`spendAction` が偽なら行動を使わない（ほかは自分で放つのと同じ）。
    * `toEnemy` が真（魅了）なら、`recordRelease`・`addRelease`（戦闘の記録・最長の束）を呼ばず、ゲージ・`elites` に足さない。放つ計算・精鋭の抽選（乱数）・補正・捨て札・山札の補充（乱数）は同じ道で、敵についた兵（`charmedTroopsOf`）を結果の `charmed` に入れる。偽なら結果に `charmed` のキーは付かない（今と同じ）。
-   * 順は、英雄の数え（`releaseHeroes`。放つたびに数え、ここで強さを数え直さない。効き目の付け替え・守り・先制も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま）→ 精鋭の抽選 → 補正（石像で英雄も消える）→ 記録（石像で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 放った札の行き先（`heroAfter.js` の `sendReleasedCards`。行き先が控えの英雄は、魅了でなく控えに空きがあるときだけ戻る抽選で乱数を1回呼び、当たればジョーカーは控えへ入り `handLock` でロックされる。ほかは捨て札へ）・行動 → 山札の作り直しとジョーカーが山札へ戻る抽選（`refillDecks`）。放ったジョーカーは行き先に従う（今の英雄の多くは捨て札へ）。放つ計算には選んでいる英雄のつなぐスート（`heroLinkSuitOf`）を渡す（区切りの扱いは `computeRelease`）。
+   * 順は、英雄の数え（`releaseHeroes`。放つたびに数え、同じ枠の札が何枚あっても1回分（`heroCardIndexOf`）で、ここで強さを数え直さない。効き目の付け替え・守り・先制も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま）→ 精鋭の抽選 → 補正（石像で英雄も消える）→ 記録（石像で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 放った札の行き先（`heroAfter.js` の `sendReleasedCards`。行き先が控えの英雄は、魅了でなく控えに空きがあるときだけ戻る抽選で乱数を1回呼び、当たればジョーカーは控えへ入り `handLock` でロックされる。ほかは捨て札へ）・行動 → 山札の作り直しとジョーカーが山札へ戻る抽選（`refillDecks`）。放ったジョーカーは行き先に従う（今の英雄の多くは捨て札へ）。放つ計算には選んでいる英雄のつなぐスート（`heroLinkSuitOf`）を渡す（区切りの扱いは `computeRelease`）。
    * 精鋭の抽選の後に `adjustRelease` を呼び、石像がある間は放った兵が消える（消えた分はゲージ・`elites` に足さない）。結果の `gains`・`segments`・`allSuits`・`elites` は消える前の放った量のまま、消えた量は `vanished` に出す（石像がなければ `vanished` は `null` で、結果は今と同じ）。
    * @param {number} c 列の番号
    * @param {boolean} spendAction 行動を 1 使うか
@@ -995,7 +1015,7 @@ export class Game {
     const cards = this.columns[c].splice(0);
     this.jokerState = jokerAfterLeaving(this.jokerState, cards);
     // 英雄は放つたびに数える（強さを数え直さない。乱数は呼ばない）。付け替え（混ぜて放つ型 `mix`）は放つ計算の後に掛ける
-    const appeared = releaseHeroes(this.hero, cards, this.config, toEnemy);
+    const appeared = releaseHeroes(this.heroOfSlot(LEAD_HERO_SLOT), LEAD_HERO_SLOT, cards, this.config, toEnemy);
     this.hero = appeared.hero;
     if (appeared.guard) this.heroGuard = appeared.guard;
     if (appeared.firstStrike) this.heroFirstStrike = appeared.firstStrike;
@@ -1026,7 +1046,7 @@ export class Game {
       this.heroTroops = this.heroTroops.concat(camp.troops);
     }
     Object.assign(this.enemy, kept.enemy);
-    const sent = sendReleasedCards(cards, this.hand, this.discard, this.hero, this.config, this.random, toEnemy);
+    const sent = sendReleasedCards(cards, this.hand, this.discard, this.heroOfSlot(LEAD_HERO_SLOT), LEAD_HERO_SLOT, this.config, this.random, toEnemy);
     if (sent.lock !== null) this.handLock = sent.lock;
     if (spendAction) this.actionsLeft -= 1;
     const refills = this.refillDecks();

@@ -3,13 +3,12 @@
  * 乱数は渡された関数だけを使う（ルール層。控え・捨て札の並びは書き換える）。戻る確率は `heroes.js` の `heroReturnChanceOf` で引く。
  * 英雄の識別子で分岐しない（行き先の行を引く）。
  */
-import { isJoker } from './card.js';
-import { heroSpecOf, heroReturnChanceOf } from './heroes.js';
+import { heroSpecOf, heroReturnChanceOf, heroCardIndexOf } from './heroes.js';
 import { hasCardInSlot, isEmptySlot } from './hand.js';
 
 /**
  * 行き先の表（行き先の識別子＝`HeroSpec.after` → `{ backToHand }`）。
- * `discard`: ほかの札と一緒に捨て札へ行く（山札を作り直すときに `jokerDeck.js` の `returnJoker` の抽選で山札へ戻る）。
+ * `discard`: ほかの札と一緒に捨て札へ行く（山札を作り直すときに `jokerDeck.js` の `returnJokers` の抽選で山札へ戻る）。
  * `hand`: 放った瞬間に、控えに空いた枠があれば `heroReturnChanceOf` の確率で控えの空いた枠へ戻り、ロックされる（外れ・空きなし・魅了は捨て札へ）。
  * 行き先を足すときはここへ1行（`config.js` の先頭の「足すときに書き足す所（英雄の種類）」）。
  * @type {Readonly<Object<string, Readonly<{ backToHand: boolean }>>>}
@@ -34,7 +33,8 @@ function afterOf(spec) {
 
 /**
  * 放った札を行き先へ送る（`Game.releaseColumn` が捨て札へ移す所で呼ぶ）。
- * 放った札にジョーカーがあり、魅了でなく、控えに空いた枠があり（空きが2つ以上なら番号の小さい＝左の枠）、英雄の行き先の行が `backToHand` のときだけ乱数を1回呼んで戻る抽選をする。
+ * 戻る札は `heroCardIndexOf` の1枚（その枠のジョーカーのうち束の下の札）。ほかのジョーカー（同じ枠の2枚目を含む）は捨て札へ行く。抽選は1回。
+ * 放った札にその枠のジョーカーがあり、魅了でなく、控えに空いた枠があり（空きが2つ以上なら番号の小さい＝左の枠）、英雄の行き先の行が `backToHand` のときだけ乱数を1回呼んで戻る抽選をする。
  * 当たればジョーカーを控えのその枠へ入れ、ほかの札を捨て札へ入れる。それ以外は乱数を呼ばず、全部の札を捨て札へ入れる（今までの捨て札へ移すのと同じ）。
  * 控えに戻る抽選・控えへ入れる所はここだけ（控えに戻る確率は `heroes.js` の `heroReturnChanceOf`。山札へ戻る抽選は `jokerDeck.js`）。
  * ロックをかけるのは、ここが返す `lock` を `Game.handLock` に入れるときだけ。
@@ -43,14 +43,15 @@ function afterOf(spec) {
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順。書き換えない）
  * @param {import('./hand.js').Hand} hand 控え（戻ったら書き換わる）
  * @param {import('./card.js').Card[]} discard 捨て札（書き換わる）
- * @param {import('./heroes.js').HeroState} hero 選んでいる英雄
+ * @param {import('./heroes.js').HeroState} hero その枠の英雄
+ * @param {number} slot 英雄の枠の番号（`card.js` の `heroSlotOf` の値）
  * @param {import('./heroes.js').HeroConfig} config 設定
  * @param {() => number} random 乱数の関数
  * @param {boolean} [toEnemy] 魅了で敵につくときは true（抽選しない）
  * @returns {{ returned: { cardIndex: number, slotIndex: number }|null, lock: number|null }} 戻った札の位置と枠（戻らなければ null）と、ロックする札の id（戻らなければ null）
  */
-export function sendReleasedCards(cards, hand, discard, hero, config, random, toEnemy = false) {
-  const cardIndex = cards.findIndex(isJoker);
+export function sendReleasedCards(cards, hand, discard, hero, slot, config, random, toEnemy = false) {
+  const cardIndex = heroCardIndexOf(cards, slot);
   const slotIndex = hand.findIndex((_, s) => isEmptySlot(hand, s));
   const back =
     cardIndex >= 0 &&

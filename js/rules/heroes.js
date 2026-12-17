@@ -1,10 +1,10 @@
 /**
  * 英雄の種類の表（`RULES.heroes`）を引くこと・型（発動の時点）の表 `HERO_TYPES` と効き目の表 `HERO_EFFECTS`・選んでいる英雄の状態と強さ・放った札から出る英雄と効き目（守り・付け替え・先制。常駐の型が放ったときに出る兵も）・守りの修理の量・放つ計算でジョーカーをつなぐスート・ジョーカーの札に出す英雄の値を求める。
  * 常駐の型の判定と常駐の量（ターンの頭に足す量・城の弓兵・城の結界・城を直す量・山札の見える枚数）・放ったジョーカーが控えに戻る確率・放った札の順の区切りと英雄・効き目の並び・陣地の英雄の精鋭への足し方とポイントの引き方・形の確かめも持つ（純粋関数。ルール層。乱数は呼ばない）。
- * 英雄の識別子で分岐しない（種類は表を引く）。import は `./card.js` の `isJoker` だけ。
+ * 英雄の識別子で分岐しない（種類は表を引く）。同じ枠のジョーカーが何枚あっても効果は1回分で、効き目を引く札を1枚に決める（`heroCardIndexOf`）。import は `./card.js` の `isJoker`・`heroSlotOf` だけ。
  */
 
-import { isJoker } from './card.js';
+import { isJoker, heroSlotOf } from './card.js';
 
 /**
  * 選んでいる英雄の状態。
@@ -158,13 +158,13 @@ export function guardRepairOf(guard, blocked, room) {
 
 /**
  * 型（発動の時点）の表（型の識別子 → `{ hook, resides }`）。`hook` はその型の英雄が効き目の表 `HERO_EFFECTS` で引く口の名前。
- * `resides` はその型の英雄が効く間ジョーカーがあるべき場所（`joker.js` の `jokerPlaceOf` が返す場所の名前 `'hand'`・`'column'`）で、`null` は放つ時点で効く型。
+ * `resides` はその型の英雄が効く間ジョーカーがあるべき場所（`joker.js` の `jokerPlacesOf` が返す場所の名前 `'hand'`・`'column'`）で、`null` は放つ時点で効く型。
  * 型を足すときはここへ1行（`config.js` の先頭の「足すときに書き足す所（英雄の種類）」）と、使う効き目の行にその口。
  * 放った後の行き先 `after`（捨て札へ行くか、控えに戻るか）は型と別に英雄の種類の表に持ち、行き先の表と控えに戻る抽選は `heroAfter.js` の `HERO_AFTERS`・`sendReleasedCards`。
- * `release`: 放つと効く型。放った束のジョーカー1枚ごとに効き目の `release` の口を引く（束のほかの札の兵は変えない）。
+ * `release`: 放つと効く型。放った束のその枠の効き目を引く1枚（`heroCardIndexOf`）について効き目の `release` の口を引く（束のほかの札の兵は変えない）。
  * `mix`: 束に混ぜて放つと効く型。同じく `mix` の口を引く（その束から出る兵を変える）。
- * `hand`: 控えに常駐する型。控えにジョーカーがある間、効き目の `reside` の口を引く（効き目の行が口 `release` を持てば、放ったときにその口を引く（`releaseHookOf`）。持たなければ放っても何も出ない）。
- * `column`: 列に常駐する型。列にジョーカーがある間、効き目の `reside` の口を引く（効き目の行が口 `release` を持てば、放ったときにその口を引く（`releaseHookOf`）。持たなければ放っても何も出ない）。
+ * `hand`: 控えに常駐する型。控えにその枠のジョーカーが1枚でもある間、効き目の `reside` の口を引く（効き目の行が口 `release` を持てば、放ったときにその口を引く（`releaseHookOf`）。持たなければ放っても何も出ない）。
+ * `column`: 列に常駐する型。列にその枠のジョーカーが1枚でもある間、効き目の `reside` の口を引く（効き目の行が口 `release` を持てば、放ったときにその口を引く（`releaseHookOf`）。持たなければ放っても何も出ない）。
  * @type {Readonly<Object<string, Readonly<{ hook: string, resides: string|null }>>>}
  */
 export const HERO_TYPES = Object.freeze({
@@ -358,29 +358,30 @@ export function createHeroState(config, pick) {
 }
 
 /**
- * 常駐の型の英雄の常駐の結果を求める。型の行の `resides` が `null`（放つ型）か `place` と違えば `null`、同じなら口 `reside` の結果。
+ * 常駐の型の英雄の常駐の結果を求める。型の行の `resides` が `null`（放つ型）か `places` に入っていなければ `null`、入っていれば口 `reside` の結果を1回だけ引く。
+ * 札が何枚あっても1回分（倍にならない）。1枚が山札・捨て札にあっても、もう1枚が型の場所にあれば効く。
  * 常駐しているか（ジョーカーが型の場所にあるか）を決めるのはここだけ。英雄の識別子では分岐しない。
  * @param {HeroState} hero 選んでいる英雄の状態。
- * @param {string|null} place ジョーカーの場所（`joker.js` の `jokerPlaceOf` の値）。
+ * @param {string[]} places その枠のジョーカーの札ごとの場所（`joker.js` の `jokerPlacesOf` の値）。
  * @param {HeroConfig} config 設定。
  * @returns {HeroResidence|null} 常駐の結果（常駐していなければ `null`）。
  */
-function residenceOf(hero, place, config) {
+function residenceOf(hero, places, config) {
   const spec = heroSpecOf(config, hero.id);
   const { resides } = typeOf(spec);
-  if (resides === null || resides !== place) return null;
+  if (resides === null || !places.includes(resides)) return null;
   return effectHookOf(spec)(spec, hero);
 }
 
 /**
  * ターンの頭にゲージへ足す常駐の量を求める。金貨の量を求めるのはここだけ（`Game.heroIncome` が呼ぶ。画面・演出は読むだけ）。
  * @param {HeroState} hero 選んでいる英雄の状態。
- * @param {string|null} place ジョーカーの場所（`joker.js` の `jokerPlaceOf` の値。`'deck'|'discard'|'column'|'hand'|null`）。
+ * @param {string[]} places その枠のジョーカーの札ごとの場所（`joker.js` の `jokerPlacesOf` の値。`'deck'|'discard'|'column'|'hand'`）。
  * @param {HeroConfig} config 設定。
  * @returns {Object<string, number>} ゲージ → 足す量。常駐の量があり 1 以上のときだけ `{ [gauge]: amount }`、なければ `{}`。
  */
-export function heroTurnGainsOf(hero, place, config) {
-  const income = residenceOf(hero, place, config)?.income;
+export function heroTurnGainsOf(hero, places, config) {
+  const income = residenceOf(hero, places, config)?.income;
   if (!income || income.amount < 1) return {};
   return { [income.gauge]: income.amount };
 }
@@ -388,12 +389,12 @@ export function heroTurnGainsOf(hero, place, config) {
 /**
  * 城の弓兵を求める。弓兵の剣の量を求めるのはここだけ（`Game.castleArcher` が呼ぶ。攻防・画面・演出は読むだけ）。
  * @param {HeroState} hero 選んでいる英雄の状態。
- * @param {string|null} place ジョーカーの場所（`joker.js` の `jokerPlaceOf` の値。`'deck'|'discard'|'column'|'hand'|null`）。
+ * @param {string[]} places その枠のジョーカーの札ごとの場所（`joker.js` の `jokerPlacesOf` の値。`'deck'|'discard'|'column'|'hand'`）。
  * @param {HeroConfig} config 設定。
  * @returns {HeroArcher|null} 弓兵（常駐していて剣が 1 以上のときだけ。なければ `null`）。
  */
-export function heroArcherOf(hero, place, config) {
-  const archer = residenceOf(hero, place, config)?.archer;
+export function heroArcherOf(hero, places, config) {
+  const archer = residenceOf(hero, places, config)?.archer;
   if (!archer || archer.power < 1) return null;
   return archer;
 }
@@ -401,12 +402,12 @@ export function heroArcherOf(hero, place, config) {
 /**
  * 英雄の結界を求める。英雄の結界の量を求めるのはここだけ（`Game.castleBarrier` が呼ぶ）。城のシールドと合わせるのは `upgradeBoosts.js` の `castleBarrierOf`（攻防・画面・演出は `Game.castleBarrier()` を読むだけ）。
  * @param {HeroState} hero 選んでいる英雄の状態。
- * @param {string|null} place ジョーカーの場所（`joker.js` の `jokerPlaceOf` の値。`'deck'|'discard'|'column'|'hand'|null`）。
+ * @param {string[]} places その枠のジョーカーの札ごとの場所（`joker.js` の `jokerPlacesOf` の値。`'deck'|'discard'|'column'|'hand'`）。
  * @param {HeroConfig} config 設定。
  * @returns {HeroBarrier|null} 結界（常駐していて量が 1 以上のときだけ。なければ `null`）。
  */
-export function heroBarrierOf(hero, place, config) {
-  const barrier = residenceOf(hero, place, config)?.barrier;
+export function heroBarrierOf(hero, places, config) {
+  const barrier = residenceOf(hero, places, config)?.barrier;
   if (!barrier || barrier.amount < 1) return null;
   return barrier;
 }
@@ -414,12 +415,12 @@ export function heroBarrierOf(hero, place, config) {
 /**
  * 城を直す常駐の量を求める。城を直す量を求めるのはここだけ（`Game.castleMend` が呼ぶ。攻防・画面・演出は読むだけ）。
  * @param {HeroState} hero 選んでいる英雄の状態。
- * @param {string|null} place ジョーカーの場所（`joker.js` の `jokerPlaceOf` の値。`'deck'|'discard'|'column'|'hand'|null`）。
+ * @param {string[]} places その枠のジョーカーの札ごとの場所（`joker.js` の `jokerPlacesOf` の値。`'deck'|'discard'|'column'|'hand'`）。
  * @param {HeroConfig} config 設定。
  * @returns {HeroMend|null} 城を直す量（常駐していて量が 1 以上のときだけ。なければ `null`）。
  */
-export function heroMendOf(hero, place, config) {
-  const mend = residenceOf(hero, place, config)?.mend;
+export function heroMendOf(hero, places, config) {
+  const mend = residenceOf(hero, places, config)?.mend;
   if (!mend || mend.amount < 1) return null;
   return mend;
 }
@@ -427,12 +428,12 @@ export function heroMendOf(hero, place, config) {
 /**
  * 山札の一番上に足して見える枚数を求める。見える枚数を求めるのはここだけ（`Game.peekCards` が呼ぶ。画面は読むだけ）。
  * @param {HeroState} hero 選んでいる英雄の状態。
- * @param {string|null} place ジョーカーの場所（`joker.js` の `jokerPlaceOf` の値。`'deck'|'discard'|'column'|'hand'|null`）。
+ * @param {string[]} places その枠のジョーカーの札ごとの場所（`joker.js` の `jokerPlacesOf` の値。`'deck'|'discard'|'column'|'hand'`）。
  * @param {HeroConfig} config 設定。
  * @returns {number} 見える枚数（常駐していて 1 以上のときだけその数。なければ 0）。
  */
-export function heroPeekCountOf(hero, place, config) {
-  const peek = residenceOf(hero, place, config)?.peek;
+export function heroPeekCountOf(hero, places, config) {
+  const peek = residenceOf(hero, places, config)?.peek;
   if (!peek || peek.count < 1) return 0;
   return peek.count;
 }
@@ -456,9 +457,9 @@ export function heroLinkSuitOf(hero, config) {
  */
 
 /**
- * ジョーカーの札に出す英雄の値を求める。強さは `releaseHeroes` が今放った1枚目のジョーカーに使うのと同じ口（`releaseHookOf`）・同じ状態（`hero`）で引くので、強さを数え直さない。
+ * ジョーカーの札に出す英雄の値を求める。強さは `releaseHeroes` が今放ったその枠の効き目を引く1枚（`heroCardIndexOf`）に使うのと同じ口（`releaseHookOf`）・同じ状態（`hero`）で引くので、強さを数え直さない。
  * 口がない・結果に兵（`troop`）がない英雄は `power` が `null`。乱数は呼ばない・状態は変えない。英雄の識別子で分岐しない。
- * @param {HeroState} hero 選んでいる英雄の状態（書き換えない）。
+ * @param {HeroState} hero その札の枠の英雄の状態（書き換えない）。
  * @param {HeroConfig} config 設定。
  * @returns {JokerHero} 英雄の識別子・レベル・強さ。
  */
@@ -480,18 +481,31 @@ export function heroReturnChanceOf(hero, config) {
 }
 
 /**
- * 放った札の中のジョーカー1枚ごとに、型の口で効き目を引いて出る英雄と効き目を求める。
+ * 放った札の中で、その枠の英雄の効き目を引く札の位置を返す（その枠のジョーカーのうち束の一番下の1枚）。
+ * 同じ枠の札が何枚あっても、英雄の効き目と控えに戻る札はこの1枚だけ（効果は1回分）。それを決めるのはここだけ
+ * （`releaseHeroes`・`heroAfter.js` の `sendReleasedCards` が呼ぶ）。英雄の識別子で分岐しない。
+ * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
+ * @param {number} slot 英雄の枠の番号（`card.js` の `heroSlotOf` の値）。
+ * @returns {number} その枠のジョーカーの最初の位置（なければ -1）。
+ */
+export function heroCardIndexOf(cards, slot) {
+  return cards.findIndex((card) => isJoker(card) && heroSlotOf(card) === slot);
+}
+
+/**
+ * 放った札の中のその枠の効き目を引く1枚（`heroCardIndexOf`）について1回だけ、型の口で効き目を引いて出る英雄と効き目を求める（同じ枠のほかのジョーカー・ほかの枠のジョーカーは何も出さない）。
  * 常駐の型（型の行の `resides` が `null` でない）の英雄は、効き目の行が口 `release` を持つときだけ放つ型と同じくその口を引き、持たなければ何も出ない（兵も効き目の玉も出さず、出た回数も数えない）。
- * 強さは出る前の回数で決まる（1回目は回数 0）。何かが残ったジョーカーの数だけ `appearances` を足す。乱数は呼ばない。
+ * 強さは出る前の回数で決まる（1回目は回数 0）。何かが残ったときだけ `appearances` を 1 足す。乱数は呼ばない。
  * 魅了（`toEnemy` が真）では守り・付け替え・先制を捨てて兵だけを残す（守り・付け替えの効き目の英雄は何も起きない）。
- * @param {HeroState} hero 選んでいる英雄の状態（書き換えない）。
+ * @param {HeroState} hero その枠の英雄の状態（書き換えない）。
+ * @param {number} slot 英雄の枠の番号（`card.js` の `heroSlotOf` の値）。
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
  * @param {HeroConfig} config 設定。
  * @param {boolean} [toEnemy] 魅了で敵につくときは `true`。
  * @returns {{ troops: HeroRelease[], effects: HeroEffectRelease[], guard: HeroGuard|null, reshape: HeroReshape|null, firstStrike: HeroFirstStrike|null, hero: HeroState }}
  *   出た英雄の並び・兵を出さない効き目の玉の並び・その放つで最後に出た守り・付け替え・先制（なければ `null`）・新しい英雄の状態（何も出なければ同じオブジェクト）。
  */
-export function releaseHeroes(hero, cards, config, toEnemy = false) {
+export function releaseHeroes(hero, slot, cards, config, toEnemy = false) {
   const spec = heroSpecOf(config, hero.id);
   const hook = releaseHookOf(spec);
   if (hook === null) return { troops: [], effects: [], guard: null, reshape: null, firstStrike: null, hero };
@@ -506,8 +520,8 @@ export function releaseHeroes(hero, cards, config, toEnemy = false) {
   /** @type {HeroFirstStrike|null} */
   let firstStrike = null;
   let current = hero;
-  cards.forEach((card, cardIndex) => {
-    if (!isJoker(card)) return;
+  const cardIndex = heroCardIndexOf(cards, slot);
+  if (cardIndex >= 0) {
     const result = hook(spec, current);
     const troop = result.troop;
     const kept = toEnemy ? null : result.guard;
@@ -517,21 +531,21 @@ export function releaseHeroes(hero, cards, config, toEnemy = false) {
       troops.push({ ...troop, cardIndex });
     } else if (kept || reshaped || struck) {
       effects.push({ heroId: hero.id, cardIndex, gauge: result.gauge });
-    } else {
-      return;
     }
-    if (kept) guard = kept;
-    if (reshaped) reshape = reshaped;
-    if (struck) firstStrike = struck;
-    current = { ...current, appearances: current.appearances + 1 };
-  });
+    if (troop || kept || reshaped || struck) {
+      if (kept) guard = kept;
+      if (reshaped) reshape = reshaped;
+      if (struck) firstStrike = struck;
+      current = { ...current, appearances: current.appearances + 1 };
+    }
+  }
   return { troops, effects, guard, reshape, firstStrike, hero: current };
 }
 
 /**
  * 放った札の順に、区切りの最初の札・英雄の札・兵を出さない効き目の玉の札を並べる（演出が玉の並びに使う。演出は数え直さない）。
  * 区切りは `segments[s].cards.length` 枚（つないだジョーカーは区切りの札に数えず、英雄の札として扱う）ずつ数えて進み、札を持たない区切り（つないだジョーカーだけの区切り。量 0）は玉にしないので飛ばす。
- * 兵も効き目も残らなかったジョーカー（魅了で守り・付け替えが捨てられた英雄や、放っても何も出ない常駐の型の英雄など）は飛ばす。
+ * 同じ枠の2枚目のジョーカーや、兵も効き目も残らなかったジョーカー（魅了で守り・付け替えが捨てられた英雄や、放っても何も出ない常駐の型の英雄など）は飛ばす。
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
  * @param {Array<{ gauge: string, cards: Array<*> }>} segments 区切りの並び（`computeRelease` の結果）。
  * @param {HeroRelease[]} troops 出た英雄の並び。

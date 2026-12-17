@@ -172,7 +172,7 @@ export function boardUiFor(game, selection) {
 /**
  * 英雄の説明の窓の値を作る（窓を出すかの判定と窓に出す値を作るのはここだけ）。窓の状態は持たず、選択の状態とルール層の問い合わせから毎回求める。
  * 出すのは、山札を選んでいて、その山札を選べて（段取りの間・行動が残る）、一番上の札がジョーカーのときだけ。控え・列の選択では出さない。
- * レベルは選んでいる英雄のレベル（`game.hero`。英雄の記録ではない）。英雄の識別子で分岐しない。
+ * レベルはその札の枠の英雄のレベル（`game.jokerHero(top)`。英雄の記録ではない）。英雄の識別子で分岐しない。
  * @param {import('../rules/Game.js').Game} game ゲーム
  * @param {BoardSelection} selection 今の選択
  * @returns {import('../view/heroTipView.js').HeroTip|null} 窓の値（出さないときは null）
@@ -182,9 +182,11 @@ function heroTipFor(game, selection) {
   if (!game.canSelectDeck(selection.index)) return null;
   const top = game.visibleCards(selection.index)[0];
   if (top === undefined || !isJoker(top)) return null;
-  const spec = game.config.heroes[game.hero.id];
+  const hero = game.jokerHero(top);
+  if (hero === null) return null;
+  const spec = game.config.heroes[hero.heroId];
   return {
-    title: heroNameLevelText(spec.name, game.hero.level, spec.maxLevel),
-    lines: heroGuideLines(game.hero.id),
+    title: heroNameLevelText(spec.name, hero.level, spec.maxLevel),
+    lines: heroGuideLines(hero.heroId),
   };
 }

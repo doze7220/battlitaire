@@ -4,7 +4,7 @@
  * 画面は `Game.jokerRank(card)` を読むだけ（数え直さない）。
  */
 
-import { isJoker } from './card.js';
+import { isJoker, heroSlotOf } from './card.js';
 
 /**
  * 数字の上り下りに必要な設定のキー（構造型）。
@@ -175,21 +175,21 @@ export function jokerAfterLeaving(state, cards) {
 }
 
 /**
- * ジョーカーのある場所を返す（中断データの確かめと、常駐の英雄の問い合わせ（`Game`）が使う）。
- * @param {{ decks: { cards: import('./card.js').Card[] }[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[] }} piles 各置き場。
- * @returns {'deck'|'discard'|'column'|'hand'|null} 場所。どこにもなければ `null`。
+ * 英雄の枠のジョーカーの札ごとの場所の並びを返す（常駐の英雄の問い合わせ（`Game.leadJokerPlaces`）が使う）。
+ * 札が何枚あっても1枚ごとに1件（山札 → 捨て札 → 列 → 控えの順）。どこにもなければ空。
+ * @param {Parameters<typeof jokerLocationsOf>[0]} piles 各置き場。
+ * @param {number} slot 英雄の枠の番号（`card.js` の `heroSlotOf` の値）。
+ * @returns {Array<'deck'|'discard'|'column'|'hand'>} その枠のジョーカーの札ごとの場所。
  */
-export function jokerPlaceOf(piles) {
-  if (piles.decks.some((deck) => deck.cards.some(isJoker))) return 'deck';
-  if (piles.discard.some(isJoker)) return 'discard';
-  if (piles.columns.some((column) => column.some(isJoker))) return 'column';
-  if (piles.hand.some((card) => card !== null && isJoker(card))) return 'hand';
-  return null;
+export function jokerPlacesOf(piles, slot) {
+  return jokerLocationsOf(piles)
+    .filter(({ card }) => heroSlotOf(card) === slot)
+    .map(({ place }) => place);
 }
 
 /**
  * 置き場のジョーカーの札と、その場所の並びを返す（山札 → 捨て札 → 列 → 控えの順）。
- * @param {Parameters<typeof jokerPlaceOf>[0]} piles 各置き場。
+ * @param {{ decks: { cards: import('./card.js').Card[] }[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[] }} piles 各置き場。
  * @returns {{ card: import('./card.js').Card, place: 'deck'|'discard'|'column'|'hand' }[]} 札と場所の並び。
  */
 function jokerLocationsOf(piles) {
@@ -231,7 +231,7 @@ export function isJokerState(value) {
  * `rank !== null` の札は列に、`refills > 0` の札は捨て札にあるときだけ合う。
  * 枚数は呼ぶ側が `upgradeBoosts.js` の `jokerCountOf` で求めて渡す（ここで数え直さない）。
  * @param {JokerState} state ジョーカーの状態。
- * @param {Parameters<typeof jokerPlaceOf>[0]} piles 各置き場。
+ * @param {Parameters<typeof jokerLocationsOf>[0]} piles 各置き場。
  * @param {number} count ジョーカーの枚数（`jokerCountOf` の値）。
  * @returns {boolean} 合っていれば `true`。
  */
