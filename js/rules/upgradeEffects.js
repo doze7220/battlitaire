@@ -1,5 +1,5 @@
 /**
- * 強化の「効き方の種類」ごとの表（出せるか・上限・値の抽選・DEBUG の値・取る・外す・足し分・札の +◯・発動率・控えの枠・列の数・精鋭の確率と能力・城のシールド・勝利後の回復・常時の行動・倒れないの百分率・使い切りの印・取る前と後の値・「強化」タブの値）。
+ * 強化の「効き方の種類」ごとの表（出せるか・上限・値の抽選・DEBUG の値・取る・外す・足し分・札の +◯・発動率・控えの枠・列の数・ジョーカーの枚数・精鋭の確率と能力・城のシールド・勝利後の回復・常時の行動・倒れないの百分率・使い切りの印・取る前と後の値・「強化」タブの値）。
  * 強化の種類の識別子では分岐せず、設定の `effect` でこの表を引く（ルール層。渡された乱数だけを使う）。
  */
 /**
@@ -17,6 +17,10 @@ import { growHand, shrinkHand } from './hand.js';
 import { growColumns, shrinkColumns } from './columns.js';
 import { markWithinColumns } from './columnMarks.js';
 import { jokerAfterLeaving } from './joker.js';
+import { LEAD_HERO_SLOT } from './card.js';
+import { jokerCardOf } from './piles.js';
+import { addJokerCards, removeJokerCards } from './jokerDeck.js';
+import { heroSpecOf } from './heroes.js';
 
 /**
  * 取った強化の1種類ぶんの記録。
@@ -33,6 +37,7 @@ import { jokerAfterLeaving } from './joker.js';
  * @property {number} [left] 取った後にあと何回取れるか（回数の上限がある強化だけ）。
  * @property {number} [cards] コンボの説明に出す束の枚数。
  * @property {number} [actions] アクションポイントの発動で増える行動の数。
+ * @property {string} [heroName] 札の文字に出す英雄の名前（ジョーカーを足す強化だけ）。
  */
 
 /**
@@ -59,7 +64,10 @@ import { jokerAfterLeaving } from './joker.js';
  * @property {Array} hand 控え（枠の並び）。
  * @property {Array} discard 捨て札。
  * @property {Array} columns 列（長さは `upgradeBoosts.js` の `columnCountOf` と等しい。足す・減らすのは効き方 `columnSlot`）。
- * @property {Object} jokerState ジョーカーの状態（`joker.js`）。
+ * @property {Array} decks 山札（効き方 `extraJoker` が札を入れる・取り除く）。
+ * @property {() => number} random プレイ用の乱数の関数（`Game.random`。効き方 `extraJoker` の取るが入れる山札と位置を決める）。
+ * @property {(slot: number) => Object} heroOfSlot 枠の英雄を引く口（`Game.heroOfSlot`。効き方 `extraJoker` の `preview` が読む）。
+ * @property {Array} jokerState ジョーカーの状態（`joker.js`。札ごとの行。長さは `upgradeBoosts.js` の `jokerCountOf` に等しい。足す・取り除くのは効き方 `extraJoker` だけ）。
  * @property {{ intent: Object|null }} enemy 敵（予告 `intent` だけ触る）。
  * @property {number} battleActionBonus この戦闘の間の行動の足し分。
  * @property {boolean} endureUsed 城が一度だけ倒れないを使ったか（状態は `Game` が持つ）。
@@ -402,6 +410,33 @@ export const UPGRADE_EFFECTS = Object.freeze({
     preview: (game, spec, taken, value) => ({
       before: game.columns.length,
       after: game.columns.length + value,
+    }),
+  }),
+  /**
+   * ジョーカーを足す強化（取るとその場で、ゲームの乱数 `game.random` で決まる山札のどれか（一番上以外）に選んでいる英雄のジョーカーの札が入る。
+   * 外すと足した札を、山札・捨て札・列・控えのどこにあっても取り除く）。ジョーカーの枚数の合計は `jokerCards` を `upgradeBoosts.js` の `jokerCountOf` が足す。
+   * 外す札は状態の後ろの `taken.amount` 件（id の大きい札＝この効き方が足した札）。
+   * 強化の表ではこの行を「列」の行より後ろに置く（「すべて外す」は表の順に外すので、先に列を戻して5本目の札を捨て札へ移してから、足した札を取り除くため）。
+   * 前後は札の枚数。英雄の名前は足す札の枠 `LEAD_HERO_SLOT` の英雄を `heroOfSlot` で引く（文字の側で足し算しない）。`status` は書かない（★の行は「強化」タブで `amount` を出す）。
+   */
+  extraJoker: Object.freeze({
+    ...EFFECT_DEFAULTS,
+    roll: (spec) => spec.amount,
+    fixedValue: (spec) => spec.amount,
+    take: (game, spec, value) => {
+      const cards = Array.from({ length: value }, (_, k) => jokerCardOf(game.config, game.jokerState.length + k));
+      game.jokerState = addJokerCards(game.decks, game.jokerState, cards, game.random);
+    },
+    untake: (game, spec, taken) => {
+      if (taken.amount < 1) return;
+      const ids = game.jokerState.slice(-taken.amount).map((row) => row.id);
+      game.jokerState = removeJokerCards(game, game.jokerState, ids, game.config);
+    },
+    jokerCards: (spec, taken) => taken.amount,
+    preview: (game, spec, taken, value) => ({
+      before: game.jokerState.length,
+      after: game.jokerState.length + value,
+      heroName: heroSpecOf(game.config, game.heroOfSlot(LEAD_HERO_SLOT).id).name,
     }),
   }),
 });

@@ -1,5 +1,5 @@
 /**
- * ジョーカーの札ごとの置き方と決まった数字（状態の生成・列の数字の見え方・束を移すときの一番下・置いた／移した／離れた後の数字・場所・形の確かめ）。
+ * ジョーカーの札ごとの置き方と決まった数字（状態の生成・列の数字の見え方・束を移すときの一番下・置いた／移した／離れた後の数字・場所・形の確かめ・数字の求め直し・行を足す／除く）。
  * 純粋な関数だけ（ルール層。乱数は呼ばない）。置けるか・決まった数字・束のつながりを決めるのはここだけ。
  * 画面は `Game.jokerRank(card)` を読むだけ（数え直さない）。
  */
@@ -172,6 +172,43 @@ export function jokerAfterLeaving(state, cards) {
   const ids = new Set(cards.filter(isJoker).map((card) => card.id));
   if (!state.some((row) => ids.has(row.id) && row.rank !== null)) return state;
   return state.map((row) => (ids.has(row.id) ? { ...row, rank: null } : row));
+}
+
+/**
+ * 1列のジョーカーの数字を、今の決まりで求め直した状態を返す（DEBUG で列から札を抜いたとき）。
+ * その列のジョーカーの数字をいったん全部未定にし、列の下から1枚ずつ `jokerAfterLanding` で置き直す。
+ * 束ごと移した経緯とは数字が違うことがある（一周しない設定で数字の札が乗ったまま移した束など）。何も書き換えない。
+ * @param {JokerState} state 今の状態（書き換えない）。
+ * @param {import('./card.js').Card[]} column 札を抜いた後の列（下から順。書き換えない）。
+ * @param {JokerRankConfig} config 設定。
+ * @returns {JokerState} 求め直した状態（ジョーカーが列になければ同じ `state`）。
+ */
+export function rerankColumn(state, column, config) {
+  let next = jokerAfterLeaving(state, column);
+  for (let i = 0; i < column.length; i++) {
+    next = jokerAfterLanding(next, column.slice(0, i), [column[i]], config);
+  }
+  return next;
+}
+
+/**
+ * ジョーカーの札の行（未定・回数 0）を足した新しい状態を返す（`id` の小さい順に並べる）。
+ * @param {JokerState} state 今の状態（書き換えない）。
+ * @param {import('./card.js').Card[]} cards 足すジョーカーの札。
+ * @returns {JokerState} 新しい状態。
+ */
+export function withJokerCards(state, cards) {
+  return [...state, ...cards.map((card) => ({ id: card.id, rank: null, refills: 0 }))].sort((a, b) => a.id - b.id);
+}
+
+/**
+ * 指定した `id` の札の行を除いた新しい状態を返す。
+ * @param {JokerState} state 今の状態（書き換えない）。
+ * @param {number[]} ids 除く札の id。
+ * @returns {JokerState} 新しい状態。
+ */
+export function withoutJokerCards(state, ids) {
+  return state.filter((row) => !ids.includes(row.id));
 }
 
 /**

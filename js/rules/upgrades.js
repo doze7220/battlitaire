@@ -7,7 +7,7 @@ import { effectOf } from './upgradeEffects.js';
 
 /**
  * 取った強化の状態。取った種類だけが入る。★の付いた強化（ACT バフ）の回数は 1 まで（`isUpgradeSpent`）。
- * 強化で変わる値（城の最大 HP の足し分・ターンの頭の自動兵士の量・札の +◯・束の補正の段・4スートそろいの足し分・アクションポイントの発動率・控えの枠の数・列の数・常時の行動の足し分）は、この状態から求める（`castleMaxHpBonus`・`turnGainsOf`（`upgrades.js`）と、`upgradeBoosts.js` の `cardBonusOf`・`comboStepsOf`・`allSuitsExtraOf`・`releaseBoostOf`・`actionChanceOf`・`turnUpgradeActions`・`handSizeOf`・`columnCountOf`）。
+ * 強化で変わる値（城の最大 HP の足し分・ターンの頭の自動兵士の量・札の +◯・束の補正の段・4スートそろいの足し分・アクションポイントの発動率・控えの枠の数・列の数・ジョーカーの枚数・常時の行動の足し分）は、この状態から求める（`castleMaxHpBonus`・`turnGainsOf`（`upgrades.js`）と、`upgradeBoosts.js` の `cardBonusOf`・`comboStepsOf`・`allSuitsExtraOf`・`releaseBoostOf`・`actionChanceOf`・`turnUpgradeActions`・`handSizeOf`・`columnCountOf`・`jokerCountOf`）。
  * @typedef {Object<string, import('./upgradeEffects.js').UpgradeTaken>} UpgradeState
  */
 
@@ -115,7 +115,7 @@ export function takenUpgradeRows(game) {
 
 /**
  * 強化を1つ取る。`game.upgrades` を新しいオブジェクトにして回数と量を足し、効き方の `take` を呼ぶ。
- * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number } }} game ゲーム
+ * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number } }} game ゲーム（効き方の `take` が読む・書く `decks`・`random`・`jokerState`・`hand`・`columns` などは `upgradeEffects.js` の `UpgradeTarget`）
  * @param {string} id 強化の種類の識別子
  * @param {number} value 効いた量（0 以上の整数）
  * @throws {Error} 知らない識別子、または値が 0 以上の整数でないとき
@@ -130,7 +130,7 @@ export function takeUpgrade(game, id, value) {
 
 /**
  * 取った強化をすべて外す（DEBUG 用）。種類ごとに効き方の `untake` を呼び、状態を空にする。
- * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number } }} game ゲーム
+ * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number } }} game ゲーム（効き方の `untake` が読む・書く `decks`・`discard`・`jokerState`・`hand`・`columns` などは `upgradeEffects.js` の `UpgradeTarget`。強化の表の順に外す）
  */
 export function clearUpgrades(game) {
   for (const id of upgradeIds(game.config)) {

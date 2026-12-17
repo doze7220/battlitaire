@@ -1,9 +1,10 @@
 /**
- * ジョーカーと山札の決まり（始めに入れる位置・見えない残りの枚数・山札を作り直したときに山札へ戻る抽選・DEBUG の山札の上へ）。
- * 乱数は渡された関数だけを使う関数（ルール層。山札・捨て札の並びは書き換える）。ジョーカーを入れる位置・山札へ戻る確率を決めるのはここだけ。
+ * ジョーカーと山札の決まり（始めと後から足すときに入れる位置・見えない残りの枚数・山札を作り直したときに山札へ戻る抽選・DEBUG の山札の上へ・DEBUG で足した札を取り除く）。
+ * 乱数は渡された関数だけを使う関数（ルール層。山札・捨て札・列・控えの並びは書き換える）。ジョーカーを入れる位置・山札へ戻る確率を決めるのはここだけ。
  */
 
 import { isJoker } from './card.js';
+import { withJokerCards, withoutJokerCards, rerankColumn } from './joker.js';
 
 /**
  * ジョーカーを山札の一番上以外の位置に入れる。乱数はこの2回だけ（山札の選択・位置の選択）。
@@ -63,6 +64,46 @@ export function returnJokers(decks, discard, state, refills, config, random) {
     }
     return { ...row, refills: count };
   });
+}
+
+/**
+ * ジョーカーの札を後から足す（効き方 `extraJoker` の取る）。`cards` の順に1枚ずつ `insertJokerAtStart` で山札のどれかの一番上以外へ入れ、
+ * 状態に未定・回数 0 の行を足した新しい状態を返す。乱数は1枚ごとに2回。
+ * @param {import('./piles.js').Deck[]} decks 山札（書き換わる）。
+ * @param {import('./joker.js').JokerState} state 今のジョーカーの状態（書き換えない）。
+ * @param {import('./card.js').Card[]} cards 足すジョーカーの札。
+ * @param {() => number} random `[0, 1)` の値を返す乱数の関数。
+ * @returns {import('./joker.js').JokerState} 行を足した新しい状態。
+ */
+export function addJokerCards(decks, state, cards, random) {
+  for (const card of cards) insertJokerAtStart(decks, card, random);
+  return withJokerCards(state, cards);
+}
+
+/**
+ * ジョーカーの札を今ある場所から取り除く（DEBUG の「すべて外す」。効き方 `extraJoker` の外す）。
+ * 山札・捨て札は札を外し、列は外してその列の残りのジョーカーの数字を `rerankColumn` で求め直し、控えは枠を `null` にする。
+ * 控えのロック（`handLock`）が取り除いた札の id を指していても、`isLockedSlot` は枠の札の id で比べるので何も起きない（ロックは次の段階で外れる）。
+ * @param {{ decks: import('./piles.js').Deck[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[] }} piles 各置き場（書き換わる）。
+ * @param {import('./joker.js').JokerState} state 今のジョーカーの状態（書き換えない）。
+ * @param {number[]} ids 取り除くジョーカーの札の id。
+ * @param {import('./joker.js').JokerRankConfig} config 数字の上り下りの設定。
+ * @returns {import('./joker.js').JokerState} 行を除いた新しい状態（列の残りの数字は求め直し済み）。
+ */
+export function removeJokerCards(piles, state, ids, config) {
+  const gone = (card) => card !== null && ids.includes(card.id);
+  for (const deck of piles.decks) deck.cards.splice(0, deck.cards.length, ...deck.cards.filter((card) => !gone(card)));
+  piles.discard.splice(0, piles.discard.length, ...piles.discard.filter((card) => !gone(card)));
+  for (let i = 0; i < piles.hand.length; i++) {
+    if (gone(piles.hand[i])) piles.hand[i] = null;
+  }
+  let next = withoutJokerCards(state, ids);
+  for (let c = 0; c < piles.columns.length; c++) {
+    if (!piles.columns[c].some(gone)) continue;
+    piles.columns[c] = piles.columns[c].filter((card) => !gone(card));
+    next = rerankColumn(next, piles.columns[c], config);
+  }
+  return next;
 }
 
 /**
