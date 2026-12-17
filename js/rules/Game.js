@@ -22,7 +22,7 @@ import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
 import { computeRelease, reshapeRelease, columnCardTotals, looseCardTotal } from './release.js';
 import { isJoker } from './card.js';
 import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.js';
-import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf } from './upgradeBoosts.js';
+import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
 import { createCastle, createEnemy } from './combatants.js';
 import { behaviorCountdown } from './enemyBehaviors.js';
@@ -626,6 +626,14 @@ export class Game {
    */
   eliteStatus() {
     return eliteStatusOf(this.config, this.upgrades);
+  }
+
+  /**
+   * 道中と ACT バフを合わせた値（確率・発動率の頭打ち、札の +◯、シールド、勝利後の回復など。状態は変えない）。効き方の表の `preview` と DEBUG の「取る」が読む。
+   * @returns {import('./upgradeBoosts.js').UpgradeTotals} 合わせた値
+   */
+  upgradeTotals() {
+    return upgradeTotalsOf(this.config, this.upgrades);
   }
 
   /**

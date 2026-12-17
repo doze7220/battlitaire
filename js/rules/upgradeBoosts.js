@@ -1,15 +1,42 @@
 /**
- * 責務: 取った強化から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・控えの枠の数・精鋭の確率と能力を求める（ルール層）。
- * 種類ごとの分岐は効き方の表に任せ、ここは表の口を引いて足すだけ。乱数は渡されたものだけを使う。
+ * 責務: 取った強化（道中と ACT バフ）から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・控えの枠の数・精鋭の確率と能力・合わせた値（`upgradeTotalsOf`）を求める（ルール層）。
+ * 種類ごとの分岐は効き方の表に任せ、ここは表の口を引いて足し、頭打ちするだけ。乱数は渡されたものだけを使う。
  */
 
 import { isJoker } from './card.js';
 import { effectOf } from './upgradeEffects.js';
-import { upgradeIds, upgradeSpecOf, upgradeTakenOf } from './upgrades.js';
+import { upgradeIds, upgradeSpecOf, upgradeTakenOf, turnGainsOf } from './upgrades.js';
 
 /**
- * 札の +◯（全種類の `cardBonus` の合計）。札そのものは書き換えない。
- * 札の +◯ は「そのスートの札に取った量 + その数字の札に取った量」。並べるための数字（置けるか）と束の補正の枚数の数え方は変えない。
+ * 札の +◯ の合計（全種類の `cardBoosts` の合計）。
+ * @typedef {Object} CardBoostTotals
+ * @property {Object<string, number>} suits スート → 量。
+ * @property {Object<number, number>} ranks 数字 → 量。
+ * @property {number} all 全部の札の量。
+ */
+
+/**
+ * 札の +◯ の足し分の合計（全種類の `cardBoosts` の合計。道中と ACT バフを合わせる）。
+ * @param {{ upgrades: Object }} config ルールの設定
+ * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
+ * @returns {CardBoostTotals} スートごと・数字ごと・全部の札の量
+ */
+export function cardBoostTotalsOf(config, state) {
+  /** @type {CardBoostTotals} */
+  const totals = { suits: {}, ranks: {}, all: 0 };
+  for (const id of upgradeIds(config)) {
+    const spec = upgradeSpecOf(config, id);
+    const boosts = effectOf(spec).cardBoosts(spec, upgradeTakenOf(state, id));
+    for (const [suit, amount] of Object.entries(boosts.suits ?? {})) totals.suits[suit] = (totals.suits[suit] ?? 0) + amount;
+    for (const [rank, amount] of Object.entries(boosts.ranks ?? {})) totals.ranks[rank] = (totals.ranks[rank] ?? 0) + amount;
+    totals.all += boosts.all ?? 0;
+  }
+  return totals;
+}
+
+/**
+ * 札の +◯（`cardBoostTotalsOf` の合計から「そのスートの量 + その数字の量 + 全部の札の量」）。札そのものは書き換えない。
+ * 並べるための数字（置けるか）と束の補正の枚数の数え方は変えない。
  * ジョーカーには +◯ が乗らない（0 を返す）。
  * @param {{ upgrades: Object }} config ルールの設定
  * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
@@ -18,12 +45,8 @@ import { upgradeIds, upgradeSpecOf, upgradeTakenOf } from './upgrades.js';
  */
 export function cardBonusOf(config, state, card) {
   if (isJoker(card)) return 0;
-  let total = 0;
-  for (const id of upgradeIds(config)) {
-    const spec = upgradeSpecOf(config, id);
-    total += effectOf(spec).cardBonus(spec, upgradeTakenOf(state, id), card);
-  }
-  return total;
+  const totals = cardBoostTotalsOf(config, state);
+  return (totals.suits[card.suit] ?? 0) + (totals.ranks[card.rank] ?? 0) + totals.all;
 }
 
 /**
@@ -71,13 +94,16 @@ export function releaseBoostOf(config, state) {
 }
 
 /**
- * ターンの始まりの行動の発動率（全種類の `actionChance` の合計）。
- * @param {{ upgrades: Object }} config ルールの設定
+ * ターンの始まりの行動の発動率（全種類の `actionChance` の合計。道中と ACT バフを合わせる）。
+ * 率は合計を `config.actionChanceTotalMaxPercent` で頭打ちにする。増える行動の数は、率が 0 より大きい行の大きい方（足さない）。
+ * 上限の印 `capped` は★の無い行（道中の強化）だけで決める（道中の率が 0 より大きく、道中の率のある行がすべて上限）。
+ * @param {{ upgrades: Object, actionChanceTotalMaxPercent: number }} config ルールの設定
  * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
- * @returns {{ percent: number, actions: number, capped: boolean }} 発動率の百分率の合計・率が 0 より大きい種類の増える行動の数の合計・その種類がすべて上限に着いているか
+ * @returns {{ percent: number, actions: number, capped: boolean }} 発動率の百分率（頭打ち後）・増える行動の数（大きい方）・道中の行が上限に着いているか
  */
 export function actionChanceOf(config, state) {
   let percent = 0;
+  let roadPercent = 0;
   let actions = 0;
   let capped = true;
   for (const id of upgradeIds(config)) {
@@ -87,17 +113,24 @@ export function actionChanceOf(config, state) {
     const chance = effect.actionChance(spec, taken);
     if (chance.percent > 0) {
       percent += chance.percent;
-      actions += chance.actions;
-      if (!effect.isCapped(spec, taken)) capped = false;
+      actions = Math.max(actions, chance.actions);
+      if (spec.star === null) {
+        roadPercent += chance.percent;
+        if (!effect.isCapped(spec, taken)) capped = false;
+      }
     }
   }
-  return { percent, actions, capped };
+  return {
+    percent: Math.min(percent, config.actionChanceTotalMaxPercent),
+    actions,
+    capped: roadPercent > 0 && capped,
+  };
 }
 
 /**
  * ターンの始まりに足す行動を求める（「この戦闘の間」の足し分と、発動の抽選）。
  * 発動率が 0 より大きいときだけ乱数を1回呼び、率 0 では呼ばない。
- * @param {{ upgrades: Object }} config ルールの設定
+ * @param {{ upgrades: Object, actionChanceTotalMaxPercent: number }} config ルールの設定
  * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
  * @param {number} battleActionBonus この戦闘の間の行動の足し分
  * @param {() => number} random 乱数の関数（`[0, 1)`）
@@ -113,25 +146,27 @@ export function turnUpgradeActions(config, state, battleActionBonus, random) {
 /**
  * ゲージ1つぶんの精鋭の状態。
  * @typedef {Object} EliteStatus
- * @property {number} percent 精鋭になる確率の百分率（全種類の `eliteChance` のそのゲージの合計）。
+ * @property {number} percent 精鋭になる確率の百分率（全種類の `eliteChance` のそのゲージの合計。`config.eliteChanceTotalMaxPercent` で頭打ち）。
  * @property {number} power 精鋭の能力（`config.eliteBasePower` + 全種類の `elitePower` のそのゲージの合計）。
  * @property {number} points 精鋭1体のポイント（兵1人 = 1 ポイントに能力を足した 1 + power）。
- * @property {boolean} capped 確率が 0 より大きく、そのゲージの確率が 0 より大きい種類がすべて上限に着いているか。
+ * @property {boolean} capped ★の無い行（道中の強化）だけで決める。道中の確率が 0 より大きく、そのゲージの道中の確率の行がすべて上限に着いているか。
  * @property {boolean} raised 能力が初めの値より大きいか（能力の強化を取っているか）。
  */
 
 /**
  * ゲージごとの精鋭の確率・能力・1体のポイント（全種類の `eliteChance`・`elitePower` の合計）。
- * @param {{ gauges: readonly string[], eliteBasePower: number, upgrades: Object }} config ルールの設定
+ * @param {{ gauges: readonly string[], eliteBasePower: number, eliteChanceTotalMaxPercent: number, upgrades: Object }} config ルールの設定
  * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
  * @returns {Object<string, EliteStatus>} ゲージ → 精鋭の状態（`config.gauges` の全キー）
  */
 export function eliteStatusOf(config, state) {
   const percent = {};
+  const roadPercent = {};
   const power = {};
   const capped = {};
   for (const gauge of config.gauges) {
     percent[gauge] = 0;
+    roadPercent[gauge] = 0;
     power[gauge] = config.eliteBasePower;
     capped[gauge] = true;
   }
@@ -143,7 +178,10 @@ export function eliteStatusOf(config, state) {
     for (const gauge of Object.keys(chances)) {
       if (chances[gauge] > 0) {
         percent[gauge] += chances[gauge];
-        if (!effect.isCapped(spec, taken)) capped[gauge] = false;
+        if (spec.star === null) {
+          roadPercent[gauge] += chances[gauge];
+          if (!effect.isCapped(spec, taken)) capped[gauge] = false;
+        }
       }
     }
     const powers = effect.elitePower(spec, taken);
@@ -152,10 +190,10 @@ export function eliteStatusOf(config, state) {
   const result = {};
   for (const gauge of config.gauges) {
     result[gauge] = {
-      percent: percent[gauge],
+      percent: Math.min(percent[gauge], config.eliteChanceTotalMaxPercent),
       power: power[gauge],
       points: 1 + power[gauge],
-      capped: percent[gauge] > 0 && capped[gauge],
+      capped: roadPercent[gauge] > 0 && capped[gauge],
       raised: power[gauge] > config.eliteBasePower,
     };
   }
@@ -175,4 +213,72 @@ export function handSizeOf(config, state) {
     total += effectOf(spec).handSlots(spec, upgradeTakenOf(state, id));
   }
   return total;
+}
+
+/**
+ * 城のシールドの合計（全種類の `castleShield` の合計）。
+ * @param {{ upgrades: Object }} config ルールの設定
+ * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
+ * @returns {number} 合計
+ */
+function castleShieldTotalOf(config, state) {
+  let total = 0;
+  for (const id of upgradeIds(config)) {
+    const spec = upgradeSpecOf(config, id);
+    total += effectOf(spec).castleShield(spec, upgradeTakenOf(state, id));
+  }
+  return total;
+}
+
+/**
+ * 勝利後の回復の合計（全種類の `victoryHeal` の合計。城の HP での頭打ちはしない）。
+ * @param {{ upgrades: Object }} config ルールの設定
+ * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
+ * @returns {number} 合計
+ */
+function victoryHealTotalOf(config, state) {
+  let total = 0;
+  for (const id of upgradeIds(config)) {
+    const spec = upgradeSpecOf(config, id);
+    total += effectOf(spec).victoryHeal(spec, upgradeTakenOf(state, id));
+  }
+  return total;
+}
+
+/**
+ * 道中と ACT バフを合わせた値（効き方の表の `canOffer`・`roll`・`fixedValue` が引数で受け取り、`preview` が `Game.upgradeTotals()` で読む）。
+ * @typedef {Object} UpgradeTotals
+ * @property {Object<string, number>} elitePercent ゲージ → 頭打ちした精鋭の確率の百分率（`eliteStatusOf` の `percent`）。
+ * @property {number} eliteMaxPercent 精鋭の確率の合わせた上限の百分率。
+ * @property {number} actionPercent 頭打ちした発動率の百分率（`actionChanceOf` の `percent`）。
+ * @property {number} actionMaxPercent 発動率の合わせた上限の百分率。
+ * @property {number} comboSteps 束の補正の段の合計。
+ * @property {Object<string, number>} turnGains ターンの頭にゲージへ足す量（ゲージ → 量。0 のゲージは入らない）。
+ * @property {CardBoostTotals} cards 札の +◯ の合計。
+ * @property {number} castleShield 城のシールドの合計。
+ * @property {number} victoryHeal 勝利後の回復の合計（頭打ちの前）。
+ */
+
+/**
+ * 道中と ACT バフを合わせた値を求める（状態は変えない）。効き方の表が合わせた上限・量を見るための問い合わせで、合計の持ち主はここ。
+ * `upgrades.js` は `upgradeBoosts.js` を import できないので、効き方の口（`canOffer`・`roll`・`fixedValue`）を呼ぶ側がこれで求めて渡す。
+ * @param {{ gauges: readonly string[], eliteBasePower: number, eliteChanceTotalMaxPercent: number, actionChanceTotalMaxPercent: number, upgrades: Object }} config ルールの設定
+ * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
+ * @returns {UpgradeTotals} 合わせた値
+ */
+export function upgradeTotalsOf(config, state) {
+  const elite = eliteStatusOf(config, state);
+  const elitePercent = {};
+  for (const gauge of config.gauges) elitePercent[gauge] = elite[gauge].percent;
+  return {
+    elitePercent,
+    eliteMaxPercent: config.eliteChanceTotalMaxPercent,
+    actionPercent: actionChanceOf(config, state).percent,
+    actionMaxPercent: config.actionChanceTotalMaxPercent,
+    comboSteps: comboStepsOf(config, state),
+    turnGains: turnGainsOf(config, state),
+    cards: cardBoostTotalsOf(config, state),
+    castleShield: castleShieldTotalOf(config, state),
+    victoryHeal: victoryHealTotalOf(config, state),
+  };
 }

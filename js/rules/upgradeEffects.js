@@ -1,13 +1,14 @@
 /**
- * 強化の「効き方の種類」ごとの表（出せるか・上限・値の抽選・DEBUG の値・取る・外す・足し分・札の +◯・発動率・控えの枠・精鋭の確率と能力・取る前と後の値・「強化」タブの値）。
+ * 強化の「効き方の種類」ごとの表（出せるか・上限・値の抽選・DEBUG の値・取る・外す・足し分・札の +◯・発動率・控えの枠・精鋭の確率と能力・城のシールド・勝利後の回復・取る前と後の値・「強化」タブの値）。
  * 強化の種類の識別子では分岐せず、設定の `effect` でこの表を引く（ルール層。渡された乱数だけを使う）。
  */
 /**
  * 足すときに書き足す所（強化の効き方の種類）:
  * - 効き方が既存の種類（`UPGRADE_EFFECTS` にある種類）ならここは要らない。新しい効き方のときだけ、`js/rules/upgradeEffects.js` の `UPGRADE_EFFECTS` に1行 `Object.freeze({ ...EFFECT_DEFAULTS, …その行の口 })`。
  * - 口は `UpgradeEffect` の各口。`roll`・`fixedValue`・`preview` は各行が必ず書き、ほかの口は既定（`EFFECT_DEFAULTS`）のままでよい。
- * - 合計は種類ごとに書き足さず、表から引く: 城の最大 HP（`castleMaxHpBonus`）・ターンの頭のゲージ（`turnGains`）の足し分は `upgrades.js`（`castleMaxHpBonus`・`turnGainsOf`）が合計し、札の +◯・束の補正の段・4スートそろいの足し分・発動率・控えの枠の数・精鋭の確率と能力（`eliteStatusOf`）は `upgradeBoosts.js` が合計する（`Game`・`release.js` は書き足さない）。
- * - `status`・`preview` はゲームの問い合わせ（`eliteStatus()`。型 `UpgradeTarget` の `eliteStatus`）を読んでよい。
+ * - 合計は種類ごとに書き足さず、表から引く: 城の最大 HP（`castleMaxHpBonus`）・ターンの頭のゲージ（`turnGains`）の足し分は `upgrades.js`（`castleMaxHpBonus`・`turnGainsOf`）が合計し、札の +◯（`cardBoosts`）・束の補正の段・4スートそろいの足し分・発動率・控えの枠の数・精鋭の確率と能力（`eliteStatusOf`）・城のシールド・勝利後の回復は `upgradeBoosts.js` が合計する（`Game`・`release.js` は書き足さない）。
+ * - 道中と ACT バフを合わせた値（確率・発動率の頭打ちなど）が要る口（`canOffer`・`roll`・`fixedValue`）は、引数 `totals`（`upgradeBoosts.js` の `UpgradeTotals`）で受け取る。この表のファイルは `upgradeBoosts.js` を import できない（逆向きの import がある）ので、呼ぶ側が `upgradeTotalsOf` で求めて渡す。`preview` はゲームの問い合わせ `game.upgradeTotals()` を読む。
+ * - `status`・`preview` はゲームの問い合わせ（`eliteStatus()`・`upgradeTotals()`。型 `UpgradeTarget`）を読んでよい。
  */
 
 import { rollAmount } from './amountRoll.js';
@@ -56,20 +57,31 @@ import { growHand, shrinkHand } from './hand.js';
  * @property {Array} discard 捨て札。
  * @property {number} battleActionBonus この戦闘の間の行動の足し分。
  * @property {() => Object<string, import('./upgradeBoosts.js').EliteStatus>} eliteStatus ゲージごとの精鋭の確率・能力・ポイントの問い合わせ（状態は変えない）。
+ * @property {() => import('./upgradeBoosts.js').UpgradeTotals} upgradeTotals 道中と ACT バフを合わせた値の問い合わせ（状態は変えない）。
+ */
+
+/**
+ * 札の +◯ の足し分（`cardBoosts` の答え。使わない項目は省く）。
+ * @typedef {Object} CardBoosts
+ * @property {Object<string, number>} [suits] スート → 量。
+ * @property {Object<number, number>} [ranks] 数字 → 量。
+ * @property {number} [all] 全部の札の量。
  */
 
 /**
  * 効き方の種類1つぶんの行。
  * @typedef {Object} UpgradeEffect
- * @property {(spec: Object, taken: UpgradeTaken) => boolean} canOffer 3択に出せるか。
+ * @property {(spec: Object, taken: UpgradeTaken, totals: import('./upgradeBoosts.js').UpgradeTotals) => boolean} canOffer 3択に出せるか（`totals` は道中と ACT バフを合わせた値）。
  * @property {(spec: Object, taken: UpgradeTaken) => boolean} isCapped 上限に着いたか。
- * @property {(spec: Object, random: () => number, taken: UpgradeTaken) => number} roll 3択が出たときに決める値（乱数の呼び出しは行ごとに決まっている）。
- * @property {(spec: Object, taken: UpgradeTaken) => number} fixedValue DEBUG の「取る」ボタンの値（乱数なし）。
+ * @property {(spec: Object, random: () => number, taken: UpgradeTaken, totals: import('./upgradeBoosts.js').UpgradeTotals) => number} roll 3択が出たときに決める値（乱数の呼び出しは行ごとに決まっている）。
+ * @property {(spec: Object, taken: UpgradeTaken, totals: import('./upgradeBoosts.js').UpgradeTotals) => number} fixedValue DEBUG の「取る」ボタンの値（乱数なし）。
  * @property {(game: UpgradeTarget, spec: Object, value: number) => void} take 取ったときにすぐ効くこと。
  * @property {(game: UpgradeTarget, spec: Object, taken: UpgradeTaken) => void} untake DEBUG で外すときに戻すこと。
  * @property {(spec: Object, taken: UpgradeTaken) => number} castleMaxHpBonus 城の最大 HP に足している量。
  * @property {(spec: Object, taken: UpgradeTaken) => Object<string, number>} turnGains ターンの頭にゲージへ足す量（ゲージ → 量）。
- * @property {(spec: Object, taken: UpgradeTaken, card: Object) => number} cardBonus 札の +◯ に足す量。
+ * @property {(spec: Object, taken: UpgradeTaken) => CardBoosts} cardBoosts 札の +◯ に足す量（スート・数字・全部の札ごと）。
+ * @property {(spec: Object, taken: UpgradeTaken) => number} castleShield 城のシールドの量。
+ * @property {(spec: Object, taken: UpgradeTaken) => number} victoryHeal 勝利後の城の回復の量（頭打ちする前）。
  * @property {(spec: Object, taken: UpgradeTaken) => number} comboSteps 束の補正の段。
  * @property {(spec: Object, taken: UpgradeTaken) => number} allSuitsExtra 4スートそろいの足し分。
  * @property {(spec: Object, taken: UpgradeTaken) => ChanceActions} actionChance ターンの始まりの行動の発動率と増える数。
@@ -91,7 +103,9 @@ export const EFFECT_DEFAULTS = Object.freeze({
   untake: () => {},
   castleMaxHpBonus: () => 0,
   turnGains: () => ({}),
-  cardBonus: () => 0,
+  cardBoosts: () => ({}),
+  castleShield: () => 0,
+  victoryHeal: () => 0,
   comboSteps: () => 0,
   allSuitsExtra: () => 0,
   actionChance: () => ({ percent: 0, actions: 0 }),
@@ -129,26 +143,66 @@ export const UPGRADE_EFFECTS = Object.freeze({
     roll: (spec) => spec.amount,
     fixedValue: (spec) => spec.amount,
     turnGains: (spec, taken) => ({ [spec.gauge]: taken.amount }),
-    preview: (game, spec, taken, value) => ({
-      before: taken.amount,
-      after: taken.amount + value,
-    }),
+    preview: (game, spec, taken, value) => {
+      const before = game.upgradeTotals().turnGains[spec.gauge] ?? 0;
+      return { before, after: before + value };
+    },
   }),
   cardSuit: Object.freeze({
     ...EFFECT_DEFAULTS,
     roll: (spec) => spec.amount,
     fixedValue: (spec) => spec.amount,
-    cardBonus: (spec, taken, card) => (card.suit === spec.suit ? taken.amount : 0),
-    preview: (game, spec, taken, value) => ({ before: taken.amount, after: taken.amount + value }),
+    cardBoosts: (spec, taken) => ({ suits: { [spec.suit]: taken.amount } }),
+    preview: (game, spec, taken, value) => {
+      const cards = game.upgradeTotals().cards;
+      const before = (cards.suits[spec.suit] ?? 0) + cards.all;
+      return { before, after: before + value };
+    },
   }),
   cardRank: Object.freeze({
     ...EFFECT_DEFAULTS,
     roll: (spec) => spec.amount,
     fixedValue: (spec) => spec.amount,
-    cardBonus: (spec, taken, card) => (card.rank === spec.rank ? taken.amount : 0),
-    preview: (game, spec, taken, value) => ({ before: taken.amount, after: taken.amount + value }),
+    cardBoosts: (spec, taken) => ({ ranks: { [spec.rank]: taken.amount } }),
+    preview: (game, spec, taken, value) => {
+      const before = game.upgradeTotals().cards.ranks[spec.rank] ?? 0;
+      return { before, after: before + value };
+    },
   }),
-  /** 4スートそろいの強化。`preview`・`status` は自分の行の取った記録だけから求める（同じ効き方の行は1つだけの前提）。 */
+  /** 全部の札の +◯（スート・数字によらず、ジョーカーを除くすべての札）。前後は合わせた全部の札の量。 */
+  cardAll: Object.freeze({
+    ...EFFECT_DEFAULTS,
+    roll: (spec) => spec.amount,
+    fixedValue: (spec) => spec.amount,
+    cardBoosts: (spec, taken) => ({ all: taken.amount }),
+    preview: (game, spec, taken, value) => {
+      const before = game.upgradeTotals().cards.all;
+      return { before, after: before + value };
+    },
+  }),
+  /** 城のシールド（攻防1回ごとに城の手前で受け止める量。英雄の結界と合わせる）。前後は合わせたシールドの量。 */
+  castleShield: Object.freeze({
+    ...EFFECT_DEFAULTS,
+    roll: (spec) => spec.amount,
+    fixedValue: (spec) => spec.amount,
+    castleShield: (spec, taken) => taken.amount,
+    preview: (game, spec, taken, value) => {
+      const before = game.upgradeTotals().castleShield;
+      return { before, after: before + value };
+    },
+  }),
+  /** 勝利後の回復（敵を倒した後、3択を引く前に城の HP を戻す量）。前後は合わせた回復の量。 */
+  victoryHeal: Object.freeze({
+    ...EFFECT_DEFAULTS,
+    roll: (spec) => spec.amount,
+    fixedValue: (spec) => spec.amount,
+    victoryHeal: (spec, taken) => taken.amount,
+    preview: (game, spec, taken, value) => {
+      const before = game.upgradeTotals().victoryHeal;
+      return { before, after: before + value };
+    },
+  }),
+  /** 4スートそろいの強化。`preview`・`status` は自分の行の取った記録だけから求める（この効き方の行は道中の1行だけ。ACT バフには作らない前提）。 */
   allSuitsBoost: Object.freeze({
     ...EFFECT_DEFAULTS,
     canOffer: (spec, taken) => taken.count < spec.maxCount,
@@ -162,7 +216,7 @@ export const UPGRADE_EFFECTS = Object.freeze({
     },
     status: (game, spec, taken) => ({ shown: true, value: game.config.allSuitsBonus + taken.amount, limit: 0 }),
   }),
-  /** コンボ（束の補正）の強化。`preview`・`status` は自分の行の取った記録だけから求める（同じ効き方の行は1つだけの前提）。束の補正の式のため `release.js` を import する（ルール層どうし）。 */
+  /** コンボ（束の補正）の強化。`preview` は合わせた段（`upgradeTotals().comboSteps`）、`status` は自分の行の取った記録から求める。束の補正の式のため `release.js` を import する（ルール層どうし）。 */
   comboBoost: Object.freeze({
     ...EFFECT_DEFAULTS,
     canOffer: (spec, taken) => taken.count < spec.maxCount,
@@ -173,9 +227,10 @@ export const UPGRADE_EFFECTS = Object.freeze({
     preview: (game, spec, taken, value) => {
       const cards = spec.previewCards;
       const bonusAt = (steps) => bundleBonus(cards, scaledReleaseBonus(game.config.releaseBonus, steps));
+      const steps = game.upgradeTotals().comboSteps;
       return {
-        before: bonusAt(taken.amount),
-        after: bonusAt(taken.amount + value),
+        before: bonusAt(steps),
+        after: bonusAt(steps + value),
         cards,
         left: spec.maxCount - taken.count - 1,
       };
@@ -185,33 +240,43 @@ export const UPGRADE_EFFECTS = Object.freeze({
       return { shown: true, value: bonus.perCard, limit: bonus.max };
     },
   }),
-  /** アクションポイント（ターンの始まりに発動率で行動が増える）。取った記録の `amount` がそのまま発動率の百分率になる。上限の手前の3択の値は「上限 − 今の率」で頭打ち。 */
+  /**
+   * アクションポイント（ターンの始まりに発動率で行動が増える）。取った記録の `amount` が自分の行の発動率の百分率で、道中と ACT バフの行を合わせた率は合計（頭打ちは `actionChanceOf`）。
+   * 出せるのは自分の行の上限と合わせた上限の手前。3択の値は `min(抽選（決まった値）, 自分の上限 − 自分の量, 合わせた上限 − 合わせた率)`。前後は合わせた率。
+   */
   actionChance: Object.freeze({
     ...EFFECT_DEFAULTS,
-    canOffer: (spec, taken) => taken.amount < spec.maxPercent,
+    canOffer: (spec, taken, totals) => taken.amount < spec.maxPercent && totals.actionPercent < totals.actionMaxPercent,
     isCapped: (spec, taken) => taken.amount >= spec.maxPercent,
-    roll: (spec, random, taken) => Math.min(rollAmount(spec.range, random), spec.maxPercent - taken.amount),
-    fixedValue: (spec, taken) => Math.min(spec.range.min, spec.maxPercent - taken.amount),
+    roll: (spec, random, taken, totals) =>
+      Math.min(rollAmount(spec.range, random), spec.maxPercent - taken.amount, totals.actionMaxPercent - totals.actionPercent),
+    fixedValue: (spec, taken, totals) =>
+      Math.min(spec.range.min, spec.maxPercent - taken.amount, totals.actionMaxPercent - totals.actionPercent),
     actionChance: (spec, taken) => ({ percent: taken.amount, actions: spec.actions }),
-    preview: (game, spec, taken, value) => ({
-      before: taken.amount,
-      after: taken.amount + value,
-      actions: spec.actions,
-    }),
+    preview: (game, spec, taken, value) => {
+      const before = game.upgradeTotals().actionPercent;
+      return { before, after: before + value, actions: spec.actions };
+    },
   }),
   /**
-   * 精鋭の確率（放った兵が精鋭になる確率。ゲージごと）。取った記録の `amount` がそのまま確率の百分率になる。
-   * 上限の手前の3択の値は `min(抽選, 上限 − 今の率)`。上限に着くと3択に出ない（`isCapped`）。
-   * `preview`・`status` は自分の行の取った記録と、ゲームの合計（`eliteStatus()`）を読む（同じゲージの確率の行・能力の行は1つずつの前提）。
+   * 精鋭の確率（放った兵が精鋭になる確率。ゲージごと）。取った記録の `amount` が自分の行の確率の百分率で、道中と ACT バフの行を合わせた確率は合計（頭打ちは `eliteStatusOf`）。
+   * 出せるのは自分の行の上限と合わせた上限の手前。3択の値は `min(抽選（決まった値）, 自分の上限 − 自分の量, 合わせた上限 − 合わせた確率)`。前後は合わせた確率（`upgradeTotals().elitePercent`）。
+   * `status` は自分の行の取った記録と、ゲームの合計（`eliteStatus()`）を読む。
    */
   eliteChance: Object.freeze({
     ...EFFECT_DEFAULTS,
-    canOffer: (spec, taken) => taken.amount < spec.maxPercent,
+    canOffer: (spec, taken, totals) =>
+      taken.amount < spec.maxPercent && totals.elitePercent[spec.gauge] < totals.eliteMaxPercent,
     isCapped: (spec, taken) => taken.amount >= spec.maxPercent,
-    roll: (spec, random, taken) => Math.min(rollAmount(spec.range, random), spec.maxPercent - taken.amount),
-    fixedValue: (spec, taken) => Math.min(spec.range.min, spec.maxPercent - taken.amount),
+    roll: (spec, random, taken, totals) =>
+      Math.min(rollAmount(spec.range, random), spec.maxPercent - taken.amount, totals.eliteMaxPercent - totals.elitePercent[spec.gauge]),
+    fixedValue: (spec, taken, totals) =>
+      Math.min(spec.range.min, spec.maxPercent - taken.amount, totals.eliteMaxPercent - totals.elitePercent[spec.gauge]),
     eliteChance: (spec, taken) => ({ [spec.gauge]: taken.amount }),
-    preview: (game, spec, taken, value) => ({ before: taken.amount, after: taken.amount + value }),
+    preview: (game, spec, taken, value) => {
+      const before = game.upgradeTotals().elitePercent[spec.gauge];
+      return { before, after: before + value };
+    },
     status: (game, spec, taken) => ({
       shown: true,
       value: taken.amount,
@@ -220,11 +285,13 @@ export const UPGRADE_EFFECTS = Object.freeze({
   }),
   /**
    * 精鋭の能力（精鋭1体のポイントに足す量。ゲージごと。上限なし）。乱数は呼ばない。DEBUG の「取る」は確率を取らなくても取れる。
-   * `preview` はゲームの合計（`eliteStatus()`）から精鋭1体のポイントの前後を求める（同じゲージの確率の行・能力の行は1つずつの前提）。
+   * 出せるのは、そのゲージの合わせた確率（道中と ACT バフ）が 0 より大きいとき。道中の行は加えて `requires`（道中の確率を1回以上）の条件で出し方が決まる。
+   * `preview` はゲームの合計（`eliteStatus()`）から精鋭1体のポイントの前後を求める。
    * 「強化」タブの行は確率の行に能力を並べるので、この行は出さない。
    */
   elitePower: Object.freeze({
     ...EFFECT_DEFAULTS,
+    canOffer: (spec, taken, totals) => totals.elitePercent[spec.gauge] > 0,
     roll: (spec) => spec.amount,
     fixedValue: (spec) => spec.amount,
     elitePower: (spec, taken) => ({ [spec.gauge]: taken.amount }),

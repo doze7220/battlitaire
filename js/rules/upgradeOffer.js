@@ -7,6 +7,7 @@ import { heroSpecOf } from './heroes.js';
 import { HERO_RAISE_STEPS } from './heroRecord.js';
 import { stageSpecOf } from './stageSpecs.js';
 import { effectOf } from './upgradeEffects.js';
+import { upgradeTotalsOf } from './upgradeBoosts.js';
 import { upgradeIds, upgradeSpecOf, upgradeTakenOf, isUpgradeCapped } from './upgrades.js';
 
 /**
@@ -159,8 +160,8 @@ export function pickWeighted(weights, random) {
  * 強化の種類は設定 `upgrades` の `slot` で枠に属し、枠の重みは表の種類 `kind` の行（`offerSpecOf` で引く `slots`。表の種類で分岐する if は書かない）。出せる強化のある枠（重み 0 でない）から、重みで枠を重ならないように最大 `count` 個選び（`pickWeighted`）、それぞれの枠の中から重みで強化を1つ選ぶ。
  * 枠が `count` 個に満たないときは、
  * 候補の枠（重みが 0 より大きく出せる強化がある枠）に属する、まだ選ばれていない出せる強化から重みで埋める（枠は選び直さない。重み 0 の枠の強化は出ない）。出せる強化が足りなければ候補は少なくなる（なければ空）。
- * 値（`roll`）には取った記録も渡す。`count`（引く強化の数）は呼ぶ側の `drawUpgradeOffer` が決める（表の `choiceCount`。英雄の枠があるときは `choiceCount − 1`）。
- * @param {{ upgrades: Object, upgradeOffers: Object<string, import('./config.js').UpgradeOfferSpec> }} config ルールの設定
+ * 値（`roll`）には取った記録と、道中と ACT バフを合わせた値（頭で1回求める `upgradeTotalsOf`）も渡す。`count`（引く強化の数）は呼ぶ側の `drawUpgradeOffer` が決める（表の `choiceCount`。英雄の枠があるときは `choiceCount − 1`）。
+ * @param {{ upgrades: Object, upgradeOffers: Object<string, import('./config.js').UpgradeOfferSpec>, gauges: readonly string[], eliteBasePower: number, eliteChanceTotalMaxPercent: number, actionChanceTotalMaxPercent: number }} config ルールの設定
  * @param {string} kind 表の種類（設定 `upgradeOffers` のキー）
  * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
  * @param {() => number} random 0以上1未満を返す乱数の関数
@@ -169,9 +170,10 @@ export function pickWeighted(weights, random) {
  */
 export function drawUpgradeChoices(config, kind, state, random, count) {
   const { slots: slotWeights } = offerSpecOf(config, kind);
+  const totals = upgradeTotalsOf(config, state);
   const offerable = upgradeIds(config).filter((id) => {
     const spec = upgradeSpecOf(config, id);
-    if (spec.weight <= 0 || !effectOf(spec).canOffer(spec, upgradeTakenOf(state, id))) return false;
+    if (spec.weight <= 0 || !effectOf(spec).canOffer(spec, upgradeTakenOf(state, id), totals)) return false;
     if (spec.requires !== undefined && upgradeTakenOf(state, spec.requires).count <= 0) return false;
     return spec.after === undefined || isUpgradeCapped(config, state, spec.after);
   });
@@ -201,7 +203,7 @@ export function drawUpgradeChoices(config, kind, state, random, count) {
   }
   return picked.map((id) => {
     const spec = upgradeSpecOf(config, id);
-    return { id, value: effectOf(spec).roll(spec, random, upgradeTakenOf(state, id)) };
+    return { id, value: effectOf(spec).roll(spec, random, upgradeTakenOf(state, id), totals) };
   });
 }
 

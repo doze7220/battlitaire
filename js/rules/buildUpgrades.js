@@ -41,16 +41,19 @@ const UPGRADE_VALUE_DEFS = Object.freeze([
 /**
  * 効き方の種類 → その効き方が要る値の名前（`UPGRADE_VALUE_DEFS` の `name`）。ここにない効き方は Error。
  * 要る値は `js/rules/upgradeEffects.js` の各効き方が読む設定の項目から決めた。
- * 例外は `elitePower` の `requires`（出し方の条件だが、確率の強化とそろえて使う前提なので要る値にする。読むのは `js/rules/upgradeOffer.js`）。
+ * `elitePower` の `requires` は要る値にしない（道中の行は書き、ACT バフの行は書かない。無ければ条件なし。出せるかはそのゲージの合わせた確率で決まる）。
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
  */
 const UPGRADE_EFFECT_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
   castleMaxHp: ['range'],
   autoTroop: ['gauge', 'amount'],
   eliteChance: ['gauge', 'range', 'max_percent'],
-  elitePower: ['gauge', 'amount', 'requires'],
+  elitePower: ['gauge', 'amount'],
   cardSuit: ['suit', 'amount'],
   cardRank: ['rank', 'amount'],
+  cardAll: ['amount'],
+  castleShield: ['amount'],
+  victoryHeal: ['amount'],
   allSuitsBoost: ['amount', 'max_count'],
   comboBoost: ['amount', 'max_count', 'preview_cards'],
   actionChance: ['range', 'max_percent', 'actions'],
@@ -60,7 +63,7 @@ const UPGRADE_EFFECT_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
 
 /**
  * 無くてもよい値の名前（行が無くても Error にしない）。どの効き方にも付けられる出し方の条件で、効き方から決まらない。
- * 行を消すと、その条件なしで3択に出る（`elitePower` の `requires` だけは `UPGRADE_EFFECT_NEEDS` で要る値にしてある）。
+ * 行を消すと、その条件なしで3択に出る（`elitePower` の `requires` も同じ。道中の行は書き、ACT バフの行は書かない）。
  * @type {ReadonlyArray<string>}
  */
 const UPGRADE_OPTIONAL_VALUES = Object.freeze(['after', 'requires']);

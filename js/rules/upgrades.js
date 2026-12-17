@@ -142,14 +142,16 @@ export function clearUpgrades(game) {
 
 /**
  * DEBUG の「取る」ボタンで取る値（乱数なし）。
+ * `totals`（道中と ACT バフを合わせた値）は呼ぶ側が `upgradeBoosts.js` の `upgradeTotalsOf` で渡す（このファイルは `upgradeBoosts.js` を import しない）。
  * @param {{ upgrades: Object }} config ルールの設定
  * @param {UpgradeState} state 取った強化の状態
  * @param {string} id 強化の種類の識別子
+ * @param {import('./upgradeBoosts.js').UpgradeTotals} totals 道中と ACT バフを合わせた値
  * @returns {number} 値
  */
-export function fixedUpgradeValue(config, state, id) {
+export function fixedUpgradeValue(config, state, id, totals) {
   const spec = upgradeSpecOf(config, id);
-  return effectOf(spec).fixedValue(spec, upgradeTakenOf(state, id));
+  return effectOf(spec).fixedValue(spec, upgradeTakenOf(state, id), totals);
 }
 
 /**
@@ -227,7 +229,7 @@ export function castleRepairAmount(castle, percent) {
 
 /**
  * 強化を取る前と後の値（状態は変えない）。
- * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number } }} game ゲーム
+ * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number }, upgradeTotals: Function, eliteStatus: Function }} game ゲーム
  * @param {string} id 強化の種類の識別子
  * @param {number} value 取ったときの値
  * @returns {import('./upgradeEffects.js').UpgradePreview} 取る前と後

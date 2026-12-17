@@ -559,7 +559,7 @@ export function addUpgrade(game, id) {
   if (!isPlanning(game)) return false;
   if (!upgradeIds(game.config).includes(id)) return false;
   if (isUpgradeCapped(game.config, game.upgrades, id)) return false;
-  takeUpgrade(game, id, fixedUpgradeValue(game.config, game.upgrades, id));
+  takeUpgrade(game, id, fixedUpgradeValue(game.config, game.upgrades, id, game.upgradeTotals()));
   return true;
 }
 
