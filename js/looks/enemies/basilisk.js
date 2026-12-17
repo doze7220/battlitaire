@@ -14,6 +14,7 @@ export const basiliskLook = Object.freeze({
     sprite: 'basilisk',
     width: 160.6,
     height: 200,
+    bottomDy: 26,
     shield: Object.freeze({ cx: 0.53, cy: 0.49, w: 0.6, h: 0.3 }),
     hit: 0.85,
     mouth: Object.freeze({ x: 0.97, y: 0.3 }),

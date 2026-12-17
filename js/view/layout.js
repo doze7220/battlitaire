@@ -477,9 +477,9 @@ function createTopGaugeLayout(width, coinBlockCount, siegeTop) {
 }
 
 /**
- * 最上段（戦闘）の配置を作る。地面の下端（groundY）は段の下端から `BATTLE_STAGE_LOOKS.ground.offset` 上。敵の絵の足元は、`createEnemyFigures` が兵の足元の範囲の真ん中から求める。
+ * 最上段（戦闘）の配置を作る。地面の下端（groundY）は段の下端から `BATTLE_STAGE_LOOKS.ground.offset` 上。敵の絵の体の枠の下端は、`createEnemyFigures` が基準の線 `lineY` から `bottomDy` 下に置く。
  * 兵の足元の範囲は groundY から `troops.fieldH` 上まで。
- * 城の枠（足元を下端の中央に置く幅 `castle.width`・高さ `castle.height` の矩形）は背景（全部の ACT の背景に共通の範囲。`backdropFitScale`）と同じ倍率で、足元の x を `castle.cx`、y を段の下端から `castle.bottomMargin`×倍率 上に置く。
+ * 城の枠（足元を下端の中央に置く幅 `castle.width`・高さ `castle.height` の矩形）は背景（全部の ACT の背景に共通の範囲。`backdropFitScale`）と同じ倍率で、足元の x を `castle.cx`、y を基準の線 `lineY` から `castle.bottomDy`×倍率 下に置く。
  * 絵の敵の絵の中心は `enemy.cx`、群れの敵の群れは種類ごとの範囲（標準は `enemy.hordeAreaX`。大きさの違う敵は見え方の `horde.place`。帯で並ぶ敵は親の絵の上下の帯）。
  * 怒りマークの大きさ（`rageMark.size`）と中心（rageMarkCenter。群れの敵は群れの体が入る範囲の左上を作るときに1回だけ求める）も持つ。
  * この関数が読む見え方は城・兵の共通の値（`BATTLE_STAGE_LOOKS`。js/looks/battleStageLooks.js）と予告の札の共通の値（`INTENT_LOOKS`。js/looks/intentLooks.js）だけ。敵ごとの見え方（`ENEMY_LOOKS`）は `createEnemyFigures` ほかが読んで組み立て、この関数は
@@ -494,10 +494,19 @@ function createBattleLayout(width, coinBlockCount) {
   const fieldH = troopLook.fieldH;
   const troopSize = troopLook.size;
   const groundY = BATTLE_H - groundLook.offset;
+  /**
+   * 戦闘の段の基準の線の y（兵の足元の範囲の真ん中）。城（`castle.cx`）と絵の敵（`enemy.cx`）の置き場所の y で、
+   * 城・絵の敵の絵の原点と、背景の原点（背景の範囲の y 0）がこの線に載る。
+   * 城・絵の敵の枠の下端は、この線から `bottomDy` 下に置く（城は背景の倍率をかける）。
+   * 背景の原点が線に来るのは、絵の範囲と段の高さから決まり、コードで線に合わせているのではない。
+   * `ground.offset`・`troops.fieldH` を変えると城と敵は線と一緒に動くが、背景は動かない。
+   * 兵が当たる高さの範囲・守りのドームの縁を求める高さもここから求める。この式（`groundY - fieldH / 2`）はここだけに書き、ほかで数え直さない。
+   */
+  const lineY = groundY - fieldH / 2;
   const area = { x: 0, y: 0, w: width, h: BATTLE_H };
   const backgroundScale = backdropFitScale(area);
   const castleFootX = castleLook.cx;
-  const castleFootY = BATTLE_H - castleLook.bottomMargin * backgroundScale;
+  const castleFootY = lineY + castleLook.bottomDy * backgroundScale;
   const castle = {
     x: castleFootX - (castleLook.width * backgroundScale) / 2,
     y: castleFootY - castleLook.height * backgroundScale,
@@ -523,8 +532,7 @@ function createBattleLayout(width, coinBlockCount) {
   const intentLook = INTENT_LOOKS.badge;
   const intentCountdown = INTENT_LOOKS.countdown;
   const enemyFigures = createEnemyFigures({
-    fieldTop: groundY - fieldH,
-    fieldBottom: groundY,
+    lineY,
     centerX: enemyLook.cx,
     maxHeight: groundY - (enemyLook.figureTopPad + enemyLook.figureTopBox),
   });
@@ -562,9 +570,9 @@ function createBattleLayout(width, coinBlockCount) {
     rx: (castle.w / 2) * (1 + guardLook.pad),
     ry: castle.h * (1 + guardLook.pad),
   });
-  const contactTop = groundY - fieldH / 2 - troopLook.contactHalfH;
-  const contactBottom = groundY - fieldH / 2 + troopLook.contactHalfH;
-  const guardContactY = (contactTop + contactBottom) / 2;
+  const contactTop = lineY - troopLook.contactHalfH;
+  const contactBottom = lineY + troopLook.contactHalfH;
+  const guardContactY = lineY;
   const guardHitX =
     castleGuard.cx + castleGuard.rx * Math.sqrt(Math.max(0, 1 - ((castleGuard.baseY - guardContactY) / castleGuard.ry) ** 2));
   const archerHome = Object.freeze({

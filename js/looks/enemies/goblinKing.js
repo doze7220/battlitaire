@@ -12,6 +12,7 @@ export const goblinKingLook = Object.freeze({
     sprite: 'goblinKing',
     width: 180,
     height: 147,
+    bottomDy: 70,
     shield: Object.freeze({ cx: 0.5, cy: 0.5, w: 0.6, h: 0.3 }),
     hit: 0.85,
     mouth: null,

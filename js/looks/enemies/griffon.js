@@ -13,6 +13,7 @@ export const griffonLook = Object.freeze({
     sprite: 'griffon',
     width: 160.6,
     height: 200,
+    bottomDy: 93.5,
     shield: Object.freeze({ cx: 0.53, cy: 0.49, w: 0.6, h: 0.3 }),
     hit: 0.85,
     mouth: null,

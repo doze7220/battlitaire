@@ -139,7 +139,7 @@
 * 既存のファイルの改行を変えない。`js/` の対象ファイルは LF と CRLF が混ざっているので、ファイルごとの今の改行のままにする（対象の絵のファイルと `_doc/SPRITE_RULES.md` は LF）。
 * 確かめのスクリプトは作業用の一時フォルダに置き、リポジトリに残さない。変更の前の値は、`git archive 5bec237 js assets` を一時フォルダに展開したものから取る（`git checkout` などは使わない）。`js/view/` を Node で import するときは、`tools/checkIds.mjs` の `checkHeroIds` と同じ `registerHooks` で `assets/` を読み替える。配置は `createLayout({ screen: { width: 720, height: 1280 }, deckCount: 4, columnCount: 5, actionBlockCount: 3, coinBlockCount: 10 }).battle` で取れる。
 
-*   [ ] タスク1: 体の枠と城の枠を、基準の線からの決まった量で置く（見た目は変えない）
+*   [x] タスク1: 体の枠と城の枠を、基準の線からの決まった量で置く（見た目は変えない）
     *   **監査** : あり（配置の持ち主を替える、ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/looks/battleStageLooks.js` : 更新
@@ -259,7 +259,13 @@
 
 ### タスク1: 体の枠と城の枠を、基準の線からの決まった量で置く（見た目は変えない）
 *   **作業内容** :
-    *   （未着手）
+    *   `battleStageLooks.js`: 城の `bottomMargin: 20` を `bottomDy: 100` に置き換え（型の説明も直した）。
+    *   `enemyLooks.js`: `FigureLook` に `bottomDy`（必須）を足し、説明を直した。`enemies/` の17ファイルの `height` の次に要件3の表の値を1行ずつ足した（元の改行のまま）。
+    *   `layout.js`: `createBattleLayout` に `lineY = groundY - fieldH / 2` を足し（役割はコメントに書いた）、城の足元 y を `lineY + bottomDy × 倍率`、`contactTop`・`contactBottom` を `lineY ∓ contactHalfH`、`guardContactY` を `lineY` にした。`createEnemyFigures` へ `{ lineY, centerX, maxHeight }` を渡す。
+    *   `enemyFigures.js`: 引数を `{ lineY, centerX, maxHeight }` にし、`foot = { x: centerX, y: lineY + def.bottomDy }`。`unitBoundsOf`・`unitScaleOf` の import と式を消した。`foot` は残してある（タスク2で `origin` に替える）。
+    *   確かめ: `git archive 5bec237` の展開物（一時フォルダ）と現在の `createLayout(...).battle` を、数値の葉すべて（587個。要求の点を含む）で突き合わせた。城の `castle`・`castleGuard`・`castleArcher`・`troops`（`archerHome` 含む）・`castleHitArea`・`guardHitX`・`guardHitArea`・`contactTop`・`contactBottom` の差は 1e-9 以下。絵の敵17種の差は最大 0.25px（slime の `rect.y`・`foot.y`・`shieldArea.y`・`minionPlaces.slime.hatch.y`）。ほかの最大: necromancer・elderLich 0.244、salamander・griffon・dragon 0.217、giant 0.181、emperor・blackKnight・demonLord 0.150、goblinKing 0.127、mushroom 0.125、hydra 0.113、basilisk 0.105、boar 0.078、golem 0.061、siren 0.017。x 方向の差はなし。`bottomMargin`・`fieldTop/fieldBottom` を引数に渡す所は `js/`・`tools/` に残っていない。
+    *   変えた `.js` の構文チェック・`node tools/check.mjs`・`node tools/checkIds.mjs` は OK。JSDoc の記載漏れなし。開発資料への新たな影響なし（既存の更新予定のとおり）。
+    *   監査の指摘を直した（コメントのみ。コード・値は不変）: `lineY` のコメントを「城・絵の敵の絵の原点と背景の原点が線に載る。枠の下端は線から `bottomDy` 下（城は倍率あり）」に直し、懸念事項4の関係（背景は線と連動しない）を足した。`enemyFigures.js` の `foot` の JSDoc から「タスク2で `origin` に替わる」を消した。構文チェック・`tools/check.mjs` は OK。
 
 ### タスク2: 背景・城・敵17種の絵をずらし、原点を置き場所に合わせて描く
 *   **作業内容** :
@@ -286,6 +292,7 @@
     *   （未着手）
 
 ## 5. 懸念事項・要確認ポイント
+0. （タスク1）`battleStageLooks.js` は LF、`enemyLooks.js`・`layout.js`・`enemyFigures.js` は CRLF、`enemies/` は元の改行のまま変えた。`createBattleLayout` の `lineY` は関数内の定数で、タスク2で `castlePlace` を作るときに同じ関数内で使う。
 1. **落ちる首と倒れる体**: HP が 0 になると、最後の首と体がほぼ同時に落ちる。REQ の「首だけがぽこっと跳ねて落ちる」に合わせ、落ちる首からは体のずれを引いて、首が自分の動きだけで落ちるようにする（要件5）。見え方はテストプレイで確かめてほしい。
 2. **首ごとの数字は、落ちる首と一緒に動かさない**: 今は首が下がると数字も下がる（最大 40px）。新しい落ち方では段の下まで落ちるので、一緒に動かすと数字が読めない。REQ は「出す場所はその首の絵の範囲の上端から」としているので、首の元の場所に固定する。数字が出ている 700ms の間に首が落ち始めたときだけ、今と違って見える。
 3. **`js/rules/config.js` のコメント**: REQ は `js/rules/` を関係しない範囲としているが、先頭の「足すときに書き足す所」に、首の絵・高さ・伸びる量・付け根を書く手順が残っていて、今回の変更で間違いになる。コメントの1行だけをタスク4で直す計画にした（コードと値は変えない）。
