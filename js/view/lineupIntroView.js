@@ -10,6 +10,7 @@ import { roundRectPath } from './cardView.js';
 import { LINEUP_INTRO_LOOK, lineupSpots } from './lineupIntroLayout.js';
 import { LINEUP_INTRO_TEXT, actTitleText, bossLeftText } from './lineupIntroText.js';
 import { drawLineupHero } from './lineupHeroView.js';
+import { drawLineupText } from './lineupTextView.js';
 
 /**
  * 始まりの場面の描く内容（ゲームの写し。計算しない）。
@@ -37,56 +38,6 @@ export function lineupIntroModel(game) {
     bossLeft: lineup.bossLeft,
     enemyName: game.enemy.name,
   };
-}
-
-/**
- * 縁取りの文字を中心 (x, y) に描く（縁 → 中身の順。`ctx` の状態は戻す）。
- * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {string} text 文字
- * @param {number} x 中心の x
- * @param {number} y 中心の y
- * @param {string} font フォント
- * @param {number} strokeWidth 縁の太さ
- * @param {number} [maxWidth] 最大の幅（省略で制限なし）
- * @returns {void}
- */
-function drawOutlinedText(ctx, text, x, y, font, strokeWidth, maxWidth) {
-  ctx.save();
-  ctx.font = font;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = strokeWidth;
-  ctx.strokeStyle = LINEUP_INTRO_LOOK.textStroke;
-  ctx.fillStyle = LINEUP_INTRO_LOOK.textFill;
-  if (maxWidth === undefined) {
-    ctx.strokeText(text, x, y);
-    ctx.fillText(text, x, y);
-  } else {
-    ctx.strokeText(text, x, y, maxWidth);
-    ctx.fillText(text, x, y, maxWidth);
-  }
-  ctx.restore();
-}
-
-/**
- * 縁なしの文字を描く（`ctx` の状態は戻す）。
- * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {string} text 文字
- * @param {number} x 基準の x
- * @param {number} y 中心の y
- * @param {{ font: string, color: string }} style フォントと色
- * @param {CanvasTextAlign} align 横の揃え
- * @returns {void}
- */
-function drawPlainText(ctx, text, x, y, style, align) {
-  ctx.save();
-  ctx.font = style.font;
-  ctx.fillStyle = style.color;
-  ctx.textAlign = align;
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, x, y);
-  ctx.restore();
 }
 
 /**
@@ -153,16 +104,16 @@ function drawCross(ctx, layout, cx, scale, alpha) {
  */
 function drawContent(ctx, layout, battleLayout, model, look, silhouette, heroModel) {
   const lk = LINEUP_INTRO_LOOK;
-  drawOutlinedText(ctx, actTitleText(model.act), layout.headingAct.x, layout.headingAct.y, lk.headingActFont, lk.headingActStrokeWidth);
+  drawLineupText(ctx, actTitleText(model.act), layout.headingAct.x, layout.headingAct.y, { font: lk.headingActFont, color: lk.textFill }, 'center', lk.headingActStrokeWidth);
   drawLogo(ctx, LOGO_IDS.stage, layout.headingStage.x, layout.headingStage.y, layout.headingStage.scale);
   drawDigits(ctx, model.actStage, layout.headingDigits.x, layout.headingDigits.y, layout.headingDigits.scale);
 
   const spots = lineupSpots(layout, model.icons.length, look.centerIndex);
   for (const x of spots.arrows) {
-    drawPlainText(ctx, LINEUP_INTRO_TEXT.arrow, x, layout.rowY, lk.link, 'center');
+    drawLineupText(ctx, LINEUP_INTRO_TEXT.arrow, x, layout.rowY, lk.link, 'center', 0);
   }
   if (spots.ellipsisX !== null) {
-    drawPlainText(ctx, LINEUP_INTRO_TEXT.ellipsis, spots.ellipsisX, layout.rowY, lk.link, 'center');
+    drawLineupText(ctx, LINEUP_INTRO_TEXT.ellipsis, spots.ellipsisX, layout.rowY, lk.link, 'center', 0);
   }
 
   const half = layout.iconSize / 2;
@@ -183,26 +134,26 @@ function drawContent(ctx, layout, battleLayout, model, look, silhouette, heroMod
       drawCross(ctx, layout, spot.x, crossing ? look.crossScale : 1, crossing ? look.crossAlpha : 1);
     }
     if (icon.boss) {
-      drawPlainText(ctx, LINEUP_INTRO_TEXT.boss, spot.x, layout.rowY - half - lk.bossMark.gap, lk.bossMark, 'center');
+      drawLineupText(ctx, LINEUP_INTRO_TEXT.boss, spot.x, layout.rowY - half - lk.bossMark.gap, lk.bossMark, 'center', 0);
     }
   }
 
   if (model.bossLeft !== null) {
     const last = spots.icons[model.icons.length - 1];
     if (last !== undefined) {
-      drawPlainText(ctx, bossLeftText(model.bossLeft), last.x + half, layout.rowY + half + lk.bossLeft.gap, lk.bossLeft, 'right');
+      drawLineupText(ctx, bossLeftText(model.bossLeft), last.x + half, layout.rowY + half + lk.bossLeft.gap, lk.bossLeft, 'right', 0);
     }
   } else {
     const now = spots.icons[model.currentIndex];
     if (now !== undefined) {
-      drawPlainText(ctx, LINEUP_INTRO_TEXT.boss, now.x, layout.rowY + half + lk.bossNow.gap, lk.bossNow, 'center');
+      drawLineupText(ctx, LINEUP_INTRO_TEXT.boss, now.x, layout.rowY + half + lk.bossNow.gap, lk.bossNow, 'center', 0);
     }
   }
 
-  drawOutlinedText(ctx, model.enemyName, layout.enemyName.x, layout.enemyName.y, lk.enemyNameFont, lk.enemyNameStrokeWidth, layout.enemyNameMaxWidth);
+  drawLineupText(ctx, model.enemyName, layout.enemyName.x, layout.enemyName.y, { font: lk.enemyNameFont, color: lk.textFill }, 'center', lk.enemyNameStrokeWidth, layout.enemyNameMaxWidth);
   drawLineupHero(ctx, layout, heroModel);
   if (look.hint) {
-    drawPlainText(ctx, LINEUP_INTRO_TEXT.hint, layout.hint.x, layout.hint.y, lk.hint, 'center');
+    drawLineupText(ctx, LINEUP_INTRO_TEXT.hint, layout.hint.x, layout.hint.y, lk.hint, 'center', 0);
   }
 }
 
@@ -231,7 +182,7 @@ export function drawLineupIntro(ctx, layout, battleLayout, model, look, silhouet
     ctx.globalAlpha = look.titleAlpha;
     ctx.translate(layout.title.x, layout.title.y);
     ctx.scale(look.titleScale, look.titleScale);
-    drawOutlinedText(ctx, actTitleText(model.act), 0, 0, lk.titleFont, lk.titleStrokeWidth);
+    drawLineupText(ctx, actTitleText(model.act), 0, 0, { font: lk.titleFont, color: lk.textFill }, 'center', lk.titleStrokeWidth);
     ctx.restore();
   }
 

@@ -200,7 +200,7 @@
         *   2章の要件3の表の 5 を行う。`splitCampTroops` に JSDoc（引数・戻り値・例）を書く。
         *   `ca6c3ea` のコードと総当たりで比べ、`stoneAfterBattle`・`beguileTakenOf` の答えが同じことを確かめる。
         *   JSDoc コメントの記載漏れがないことを確かめ、比べた組の数と結果を含めて本 RES の4章に記入する。要件1の本文に影響が出る場合は、資料は直さず『開発資料の更新予定』に追記する。
-*   [ ] タスク5: 要件3の 6（始まりの場面の文字を描く処理を1つにまとめる）
+*   [x] タスク5: 要件3の 6（始まりの場面の文字を描く処理を1つにまとめる）
     *   **監査** : あり（描く処理の置き場が変わる・新しいファイル）
     *   **対象ファイル** :
         *   `./js/view/lineupTextView.js` :（新規。責務は「始まりの場面の文字を1つ描く」だけ）
@@ -263,7 +263,13 @@
 
 ### タスク5: 要件3の 6
 *   **作業内容** :
-    *   （未実施）
+    *   新しい `js/view/lineupTextView.js` に `drawLineupText(ctx, text, x, y, style, align, strokeWidth, maxWidth)` を置いた（中身は元の `drawHeroText`。先頭の責務定義は3行以内、関数に JSDoc あり。import は `lineupIntroLayout.js` の `LINEUP_INTRO_LOOK` だけ）。
+    *   `lineupHeroView.js` の `drawHeroText` と `lineupIntroView.js` の `drawOutlinedText`・`drawPlainText` を消し、呼ぶ所を `drawLineupText` に置き換えた（縁取りの3つは `{ font, color: lk.textFill }`・`'center'`・縁の太さ、縁なしは縁の太さ 0）。
+    *   確かめ: 3つの `.js` の構文チェックは通り、`node tools/check.mjs` は `OK（335 ファイル）`。`drawHeroText`・`drawOutlinedText`・`drawPlainText` は `lineup*.js` に残りなし。
+    *   比べ: `ca6c3ea` を `git archive` で作業用の場所に取り出し、呼んだ順・引数・状態を記録するだけの `ctx`（`silhouette` は `null`）で `drawLineupIntro` を前後とも描いて比べた。敵のアイコンの列の長さ 3・5・8 × 今のステージの位置（ボスの回を含む。ボスまでの数あり／今がボス）× 英雄の枠（ボタンあり・休みの文字あり／ボタンなし・休みなし）× 見た目3通り（題の場面・案内なし／中身と✗・案内あり／案内なし）で 96 組、全 64,148 回の呼び出し。`strokeText`・`fillText` は呼んだ順・引数（位置・最大の幅）・そのときのフォント・そろえ・基準線・縁の太さと色と角・塗りの色・濃さが同じ。そのほかのメソッドの呼び出しと `save`・`restore` の並びも同じ（違い 0）。
+    *   差が出るのは `strokeText` を呼ぶ時点の `fillStyle` の値だけ（前は縁の前に塗りの色を入れ、今は縁の後に入れる）。`strokeText` の描き方は `strokeStyle` で決まるので、見た目は変わらない。
+    *   JSDoc の記載漏れ: なし（新しい関数 `drawLineupText` に JSDoc を書いた）。
+    *   開発資料への影響: なし。
 
 ### タスク6: 要件1の開発資料の本文の置き換えと、最後の確かめ
 *   **作業内容** :

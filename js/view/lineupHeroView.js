@@ -6,6 +6,7 @@ import { roundRectPath } from './cardView.js';
 import { drawHeroFigure } from './heroFigure.js';
 import { LINEUP_INTRO_LOOK } from './lineupIntroLayout.js';
 import { LINEUP_INTRO_TEXT } from './lineupIntroText.js';
+import { drawLineupText } from './lineupTextView.js';
 import { heroBenchedText, heroLevelText, heroStarText } from './heroText.js';
 
 /**
@@ -45,36 +46,6 @@ export function lineupHeroModel(game) {
 }
 
 /**
- * 英雄の枠の文字を描く（`ctx` の状態は戻す）。縁取りは `strokeWidth` が 0 より大きいときだけ。
- * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {string} text 文字
- * @param {number} x 基準の x
- * @param {number} y 中心の y
- * @param {{ font: string, color: string }} style フォントと色
- * @param {CanvasTextAlign} align 横の揃え
- * @param {number} strokeWidth 縁の太さ（0 で縁なし）
- * @param {number} [maxWidth] 最大の幅（省略で制限なし）
- * @returns {void}
- */
-function drawHeroText(ctx, text, x, y, style, align, strokeWidth, maxWidth) {
-  ctx.save();
-  ctx.font = style.font;
-  ctx.textAlign = align;
-  ctx.textBaseline = 'middle';
-  if (strokeWidth > 0) {
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = strokeWidth;
-    ctx.strokeStyle = LINEUP_INTRO_LOOK.textStroke;
-    if (maxWidth === undefined) ctx.strokeText(text, x, y);
-    else ctx.strokeText(text, x, y, maxWidth);
-  }
-  ctx.fillStyle = style.color;
-  if (maxWidth === undefined) ctx.fillText(text, x, y);
-  else ctx.fillText(text, x, y, maxWidth);
-  ctx.restore();
-}
-
-/**
  * 英雄の枠を描く（枠 → 絵 → ★ → 名前 → レベル → ボタン → 休みの文字）。濃さは呼び出し側が `globalAlpha` に入れてある。
  * ボタンは `model.changeable` のときだけ、休みの文字は `model.benched` があるときだけ描く。
  * 絵は解放済みとして描く（選んでいる英雄は解放済み。シルエットは使わない）。状態は変えない。
@@ -96,9 +67,9 @@ export function drawLineupHero(ctx, layout, model) {
   ctx.restore();
 
   drawHeroFigure(ctx, { id: model.id, unlocked: true }, layout.heroFigureBox, layout.heroFigurePicture, lk.heroFigure.radius, null);
-  drawHeroText(ctx, heroStarText(model.star), layout.heroStar.x, layout.heroStar.y, lk.heroStar, 'left', lk.heroStar.strokeWidth);
-  drawHeroText(ctx, model.name, layout.heroName.x, layout.heroName.y, lk.heroName, 'left', 0, layout.heroName.maxWidth);
-  drawHeroText(ctx, heroLevelText(model.level, model.maxLevel), layout.heroLevel.x, layout.heroLevel.y, lk.heroLevel, 'left', 0);
+  drawLineupText(ctx, heroStarText(model.star), layout.heroStar.x, layout.heroStar.y, lk.heroStar, 'left', lk.heroStar.strokeWidth);
+  drawLineupText(ctx, model.name, layout.heroName.x, layout.heroName.y, lk.heroName, 'left', 0, layout.heroName.maxWidth);
+  drawLineupText(ctx, heroLevelText(model.level, model.maxLevel), layout.heroLevel.x, layout.heroLevel.y, lk.heroLevel, 'left', 0);
 
   if (model.changeable) {
     const b = layout.heroButton;
@@ -110,7 +81,7 @@ export function drawLineupHero(ctx, layout, model) {
     ctx.strokeStyle = lk.heroButton.color;
     ctx.stroke();
     ctx.restore();
-    drawHeroText(
+    drawLineupText(
       ctx,
       LINEUP_INTRO_TEXT.changeHero,
       b.x + b.w / 2,
@@ -124,6 +95,6 @@ export function drawLineupHero(ctx, layout, model) {
 
   if (model.benched !== null) {
     const p = layout.heroBenched;
-    drawHeroText(ctx, heroBenchedText(model.benched.name, model.benched.rest), p.x, p.y, lk.heroBenched, 'center', 0, p.maxWidth);
+    drawLineupText(ctx, heroBenchedText(model.benched.name, model.benched.rest), p.x, p.y, lk.heroBenched, 'center', 0, p.maxWidth);
   }
 }
