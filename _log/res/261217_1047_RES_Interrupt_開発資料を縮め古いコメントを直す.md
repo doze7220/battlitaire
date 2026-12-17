@@ -51,7 +51,7 @@
 | 同 `BattleInput` の `heal` | 「修理のゲージ（画面の「修理」。識別子 `heal`）の値」 |
 | 同 `BattleResult` の `minions` | 倒した攻防・生まれない敵は 0。敵の攻撃で城が落ちた攻防も 0（先制で `minionSpawn` が並んでいても 0）。兵器の一撃（`siegeFire`）で城が落ちた攻防は、生まれた数と亡者の人数がそのまま入る |
 | `js/rules/debugRules.js` の `ruleTiming` の `@returns` | 'onAppear' は、今の敵でない敵の組の項目と、今の敵でも項目の `timing` が 'onAppear' のもの（戦闘の最初のターンの値など） |
-| `js/rules/debugRuleItems.js` の `RuleItem` の「効く時期 `timing` の意味」 | 'onAppear' の意味（今の戦闘の並びは変えず、次にその敵が出てきた戦闘から効く）と例外を足す。例外: 行動の決まりの最初のターンの項目（`behavior` の `first…Turn`）は、DEBUG で並びの続きの途中に「ふつう」（`multihead` は「噛みつき」）を指定すると数え方が始め直しになり（`debugIntents.js` の `INTENT_TABLE`）、今の戦闘でも効く。項目の名前・敵は並べない（理由は5章） |
+| `js/rules/debugRuleItems.js` の `RuleItem` の「効く時期 `timing` の意味」 | 'onAppear' の意味（今の戦闘の並びは変えず、次にその敵が出てきた戦闘から効く）と例外を足す。例外: 行動の決まりの最初のターンの項目（`behavior` の `first…Turn`）は、DEBUG で並びの続きの途中に「ふつう」（`multihead` は「噛みつき」、`lure` は「ふつう＋魅了（小）」も）を指定すると数え方が始め直しになり（`debugIntents.js` の `INTENT_TABLE`）、今の戦闘でも効く。項目の名前・敵は並べない（理由は5章） |
 | `js/rules/enemyStock.js` の `stockAfterBattle` | 「剣が溜めより少ない → 防御 − 剣…」の「剣」を「当たった量（剣の兵と城の弓兵の矢の合計）」にする。`enemyBlock` = min(当たった量, 防御)。「剣で削られた後」も「攻防で削られた後」にする |
 | `js/rules/release.js` の `reshapeRelease` | 「（狂戦士）」を「（混ぜて放つ型 `mix` の付け替え）」にする |
 | `js/rules/Game.js` の `releaseColumn` の中の `//` のコメント | 同じく「付け替え（混ぜて放つ型 `mix`）」にする |
@@ -72,7 +72,7 @@
 * **1つの ACT からだけ外すとき**（`enemyPoolMembers.js` に書く中身。`buildEnemyPools.js`・`stageOrder.js` で確かめた）
     * 外す ACT の排出テーブルの行だけを消すか `flag` を 0 にする（敵の基本データの表・ほかのテーブルの行は変えない）。
     * そのテーブルの★の抽選で出る★の敵が1体もいなくなると、起動で Error になる。
-    * ★ごとの最初の1体（定数の表の `star_order_first_star_<★>`）を、ゲームで最初にその★が出る ACT で外すと、Error にはならず、その ACT の顔ぶれから選ばれる。後の ACT の顔ぶれにいても、改めて優先はされない。
+    * ★ごとの最初の1体（定数の表の `star_order_first_star_<★>`）を、ゲームで最初にその★が出る ACT で外すとき、その ACT に同じ★の敵がほかに残っていれば、Error にはならず、その顔ぶれから選ばれる（残っていなければ上の項目のとおり Error）。後の ACT の顔ぶれにいても、改めて優先はされない。
 * **直さない「その回」**: `Game.js` の「その回の攻防だけ」と `js/master/jokerReturns.js` の「その回に」。
 * `js/rules/heroAfter.js` の「その回の英雄」は、要件3の 4 で書き換わる `sendReleasedCards` のコメントの中なので、タスク3で直す。
 
@@ -228,6 +228,7 @@
     *   要件2の表「ルール層・マスター・道具（タスク1）」の全行を直した（`combatants.js`・`battle.js`・`debugRules.js`・`debugRuleItems.js`・`enemyStock.js`・`release.js`・`Game.js`（先頭の責務定義と `releaseColumn` の `//`）・`joker.js`・`heroes.js`・`config.js`（`HeroPowerSpec`・`HeroSpec.linkSuit`・先頭の3択の項目の切り出しと `minion` の「体の枠」）・`bagOrder.js`（`//` を1行足しただけ）・`behaviors/steady.js`・`assault.js`・`master/enemyPoolMembers.js`・`scenes/boardSelection.js`・`tools/checkIds.mjs`・`tools/listStages.mjs`）。`heroAfter.js` は触っていない。
     *   `その回の英雄` は `heroAfter.js` 以外で残りなし。`狂戦士` はコメントには残らない（残りはマスターの表の名前・memo のデータ）。
     *   確かめ: `git diff -U0` の足した行・消した行はすべてコメントの行。変えた `.js`・`.mjs` の構文チェックは通った。`node tools/check.mjs`・`checkIds.mjs`・`listStages.mjs --check` は `OK`。`listStages.mjs` の出力の sha1 は `0661ae4c…` のまま。`RULES` の JSON の sha1 は `09da81dd…` のまま（変える前の `ca6c3ea` を取り出したものとも一致）。
+    *   通しの監査の指摘で、`enemyPoolMembers.js` の「1つの ACT からだけ外すとき」の3つ目（同じ★の敵がほかに残っていればその顔ぶれから選ばれ、残っていなければ Error）と、`debugRuleItems.js` の 'onAppear' の例外（`lure` の「ふつう＋魅了（小）」も数え方が始め直し）のコメントを直した。
     *   JSDoc の記載漏れ: なし（新しい関数・型は足していない）。
 
 ### タスク2: 要件2の見え方・描き方・動き・音のコメント
@@ -287,6 +288,7 @@
 ### 表にない古いコメント（直さない）
 * `js/rules/Game.js` の `releaseColumn` の説明の「区切りの扱いは `computeRelease`」: 組み立ては `release.js` の `runsOf`（`heroLinkSuitOf` の行と同じ食い違い）。
 * `js/view/enemyPortrait.js` の `BroodPortrait`・`BROOD_PORTRAIT` の説明と、`js/rules/config.js` の先頭の `enemyPortrait.js` の文: 絵と群れを両方持つ敵を「親子の敵」と呼ぶが、軍勢を持つ敵（皇帝）も同じ並びで描く。
+* `js/rules/enemyStock.js` の `stockAfterBattle` の「城が落ちた攻防は `enemyBlock` がない（剣が当たる前に終わる）」: 先制の攻防と、兵器の一撃（`siegeFire`）で城が落ちた攻防では合わない。`battle.js` では先に `strikeEnemy` が `enemyBlock` を入れてから城が落ちる（`lostBattle` に `strike.enemyBlockEvent` を渡す）。
 
 ### 判断したこと・知っておくとよいこと
 * **REQ に名前のないファイル**: 「ほかにもあれば同じ」に当たるのは `js/view/enemyView.js` の `applyFootPose` だけだった。
