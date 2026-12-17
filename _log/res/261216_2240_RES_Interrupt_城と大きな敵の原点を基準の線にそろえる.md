@@ -222,7 +222,7 @@
         *   `hydraHead`（番号なし）・`unit_hydra_head.js`・`spots`・首の `reach` を読む所が `js/`（`headShow.js` を除く）・`tools/` に残っていないことを確かめる（`rageMarkView.js` の `reach` は別の意味なので残る）。
         *   JSDoc の記載漏れがないことを確認し、詳細作業内容を書く。開発資料に影響が出たら「更新予定」に足す。
 
-*   [ ] タスク5: 首の動きを替える（伸びない・ぽこっと跳ねて落ちる・薄い状態から現れる）
+*   [x] タスク5: 首の動きを替える（伸びない・ぽこっと跳ねて落ちる・薄い状態から現れる）
     *   **監査** : あり（時間割の作り替え）
     *   **対象ファイル** :
         *   `./js/anim/headShow.js` : 更新
@@ -337,7 +337,17 @@
 
 ### タスク5: 首の動きを替える（伸びない・ぽこっと跳ねて落ちる・薄い状態から現れる）
 *   **作業内容** :
-    *   （未着手）
+    *   `headShow.js`: `HeadTrackEntry` を `{ initial, fall, growAt, label }` にした（`fall` は種類 `figure` の `TroopUnit`。`createTroopUnit('figure', i, top.x, top.y, 0, 0)` を `setTroopEnd(…, 'fall', 落ち始める時刻, battleLayout.area.y + area.h)` で終わらせる）。`buildHeadTrack(before, timedSteps, enemyHpChanges, battleLayout, typeId)` とし、`battleLayout.enemyFigures[typeId].heads` から `top` を読む（首の配置がない・`total` より少ないときは Error）。`lungeAt`・`lungeReach` を消し、数字の時刻 `label.at` は同じ求め方（その首の行を持つ段の最初のきっかけ）のまま。`sampleHeads(track, clock, bodyDy)` は、落ちる首は `sampleTroop`（モジュール内の作業用の入れ物 `FALL_SCRATCH`）の `footY − homeY − bodyDy` を `drop` に、見えなくなったら `alpha` 0。生える首は `growAt` から `regrowMs` で `alpha` 0 → 1・`drop` 0。`headTrackEnd` は、`growAt` のある首は `growAt + regrowMs`、ない落ちる首は `fall.end.doneAt`、数字は `at + headLabelMs`。`HeadPose` は `{ alpha, drop, label }` だけを返す。先頭の責務と JSDoc も直した。
+    *   `battleTimeline.js`: `buildHeadTrack(before, timed, state.enemyChanges, boardLayout.battle, before.enemyTypeId)` に替え、先頭と `heads` の説明を直した。`battleDirector.js`: `sampleHeads(tl.heads, this.clock, this.figure.dy)`、`heads` の説明を直した。`battleAnimConfig.js`: `headFallMs`・`headFallDrop`・`headFallTilt`・`headLungeLeadMs`・`headLungeBackMs` を消し（型・値とも）、先頭の説明と `regrowMs` の説明を直した。`troopMotion.js`: コメントだけ（種類 `figure` を首の落ちる動きにも使うこと）。
+    *   タスク4の監査の直し残し: `spriteView.js` の `drawUnit` の JSDoc を「城・絵の敵・ヒュドラの首」「絵の敵と首 `EnemyFigure.origin`」に直した（コメントのみ）。
+    *   確かめ（一時スクリプト、リポジトリの外。偽の配置と時間割で確かめた）: 落ちる首の `drop` は、`troopMotion.js` の1体分の動き（`sampleTroop`）と同じ値（落ち始めから 200ms で −12.25、`bodyDy` 10 を渡すと −22.25＝体のずれを引いた値）。落ち始めの時刻は、敵の HP の表示の変化の始まり（500）と同じ。複数同時（首1・2）でも首ごとに独立に落ちる。`headTrackEnd` は落ちる首の `fall.end.doneAt`（首の上端が段の下端に着く時刻）を返す。全回復では、落ちている途中の首も `growAt` から `alpha` 0 → 1（`regrowMs`＝600ms）・`drop` 0 になり、`growAt + regrowMs` で終わる。伸びる動き・傾き・縮みは出力にない。配置の首がないと Error。
+    *   確かめ2（本物の配置・本物の `buildBattleTimeline` での前後比較。一時スクリプト、リポジトリの外）: `createLayout({ screen: { width: 720, height: 1280 }, deckCount: 4, columnCount: 5, actionBlockCount: 3, coinBlockCount: 10 })` と `buildBattleTimeline` に、ヒュドラの `before`（HP 84・首4本・`fallAt` [0,21,42,63]）と、手で組んだ段（`march`・`enemyHit`・`strikeCastle`（`bites` つき）・`regrow`）を渡し、`git archive 5bec237` の展開物（`registerHooks` で `assets/` を読み替え）と現在で動かして比べた。段はルール層の攻防の結果からは作らず、型に合わせて組んだ。先制は `before.firstStrike` に印を付け、先頭に `enemyHit` を置く形で見た（出来事 `firstStrike` からの段ではない）。
+        *   1. 落ち始める時刻（前は `fallAt`、今は `fall.end.time`）・数字の時刻と `row`・`growAt`: 6つの場合すべて前と同じ。1本（84→59）: 首4が 2638.799。複数同時（84→39）: 首3が 2737.284・首4が 2260.011。全部（84→0）: 首1〜4が 2805.466・2552.454・2299.442・2046.43。先制（先頭の `enemyHit` で 84→54）: 首4が 1039.655。数字は 1本・複数・先制で、at 3305.466（先制は 3309.410）・`row` 0・1・2。落ちた後に全回復（84→39→84）: 落ち始め 2737.284・2260.011、`growAt` 2955.466。
+        *   2. 攻防の終わりの時刻（前 → 後）は、すべて同じ。1本 4616.563 → 4616.563、複数 4602.605 → 4602.605、全部 3634.897 → 3634.897、先制 4638.133 → 4638.133、全回復 1624.779 → 1624.779、落ちた後に全回復 4552.605 → 4552.605。首が消える時刻 `fall.end.doneAt` は、1本 3245.6、複数 3335.242・2866.812、全部 3375.783・3138.344・2897.4・2653.23、先制 1646.456で、どれも終わりの時刻以下。
+        *   3. 倒したとき（全部）: 体は 2805.466 に落ち始め 3398.185 に見えなくなる。首は、最後（首1）が 3375.783 に見えなくなる（体より約 22ms 前）。首の上端の画面の y は、体の倒れる動きを含めて 25ms ごとに見て、首1が 3361 で y 342 → 3386 で消える（段の下端 y 360 に着く時刻に消える）。体が先に消えて首が途中で急に消える場面はなかった。
+        *   4. 全回復（HP 30 → 84、首3・4が見えていない）: `growAt` から 0・150・300・450・600ms で `alpha` 0・0.25・0.5・0.75・1（`drop` 0）。落ちている途中の首も `growAt` の瞬間に `alpha` 0・`drop` 0 になり、同じ割合で 0 → 1（`growAt` の1ms前は落ちている途中の `drop` −9.2、`growAt` で元の場所に薄く現れる）。
+        *   不具合は見つからなかった。
+    *   `headLunge`・`headFall`・`lungeAt`・首の `reach`・`scale`・`tilt` を読む所は `js/`・`tools/` に残っていない。変えた `.js` 6本の構文チェック・`node tools/check.mjs`・`node tools/checkIds.mjs` は OK。改行は前後で `git ls-files --eol` のとおり（`troopMotion.js` だけ作業ツリーが CRLF で、そのまま CRLF を保った。ほか5本は LF）。JSDoc の記載漏れなし。開発資料への新たな影響なし（既存の更新予定のとおり）。
 
 ### タスク6: 発注者向けのメモを直す
 *   **作業内容** :
@@ -362,3 +372,5 @@
 11. （タスク3）`dashForward` に絵の原点の x として `body.hitX`（置き場所の x。縮んでも不変）を渡している。体ごと突進する敵が城へ走り込むと、縮んだ体でも原点が城の置き場所 240 に着く（縮む軸の x と原点の x が同じなので、見た目の軸も 240）。テストプレイで、大きな敵が城へ突進して重なる深さを目視してほしい。兵がいるときの `defense`・`attack`・`heal` で兵が1体もいないときも `castle` と同じ -380 になる。
 12. （タスク4）首の絵の元データ（OZ Vector Editor で開くもの）は、手元の `unit_hydra_head` を首1〜4の別々のファイルにして、表の量（1: (+96, −156)・2: (+58, −196)・3: (+19, −228)・4: (−19, −252)）だけずらした形に差し替える必要がある。元の1つの首のまま上書き保存すると、首が体の原点に重なって出る。
 13. （タスク4）タスク4の後・タスク5の前は、`headShow.js` が `scale`・`reach`・`tilt` を返し続けるが描く側は読まない。落ちる首は傾かず下がって薄くなる。目視確認: 首4本と数字の位置が前と同じに見えること、肖像（始まりの場面・敵情報・結果）の首。
+14. （タスク5）落ちる首は薄くならず（`alpha` 1 のまま）、ぽこっと跳ねてから加速して段の下へ出て消える。目視確認: 首が1本・複数・全部（倒したとき）落ちる動き、先制で落ちる場合、全回復で薄い状態から 600ms で現れること、最後の首と体が同時に落ちるとき首が体と別々に落ちること（体のずれを引いている）。
+15. （タスク5）`js/view/battleText.js:135` の「首の先に出す」という説明は、首が伸びなくなって実際の位置（首の絵の上端の上）と合わないが、対象外のファイルなので直していない。直す場合は別の作業で。

@@ -650,7 +650,7 @@ export function unitBoundsOf(id) {
 
 /**
  * ユニットの絵を、基準点（エディタの座標の原点）を (originX, originY) に置き、決まりの倍率で描く（戦闘の段で描く入口）。
- * 原点は、足元が原点の絵（自軍の兵・英雄・群れの兵・子・亡者・攻城兵器）では足元（キャラの左右の中心で地面に接する点。フィールドの立ち位置）、基準の線が原点の絵（城・絵の敵）では基準の線の上の置き場所（城 `BattleLayout.castlePlace`・絵の敵 `EnemyFigure.origin`）。
+ * 原点は、足元が原点の絵（自軍の兵・英雄・群れの兵・子・亡者・攻城兵器）では足元（キャラの左右の中心で地面に接する点。フィールドの立ち位置）、基準の線が原点の絵（城・絵の敵・ヒュドラの首）では基準の線の上の置き場所（城 `BattleLayout.castlePlace`・絵の敵と首 `EnemyFigure.origin`）。
  * 敵の側なら原点の縦の線を軸に左右反転する。表の範囲・bounds は大きさに使わない。
  * 左右反転して描くのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする（`drawTroop` は陣営から `unitFacing` で向きを引き、足元へ移して傾き・伸び縮みをかけた後に反転する）。
  * @param {CanvasRenderingContext2D} ctx 描画先

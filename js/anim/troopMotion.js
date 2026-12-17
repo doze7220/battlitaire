@@ -8,7 +8,7 @@ import { BATTLE_ANIM } from './battleAnimConfig.js';
 
 /**
  * 兵の種類。自軍はゲージの識別子（attack・defense・heal）、敵の側は enemy・enemyGuard、goblin＝群れの敵の HP の群れ、
- * shield＝絵の敵のシールド、flame＝ブレスの炎、minion＝待っている・襲う子、minionBorn＝その攻防で生まれた子、figure＝絵の敵の絵（倒れる動きだけに使い、名簿には入れない）。
+ * shield＝絵の敵のシールド、flame＝ブレスの炎、minion＝待っている・襲う子、minionBorn＝その攻防で生まれた子、figure＝絵の敵の絵と、ヒュドラの首1本（落ちる動きだけに使い、名簿には入れない）。
  * enemy＝攻撃の群れの兵・enemyGuard＝守りの群れの兵。
  * @typedef {'attack'|'defense'|'heal'|'enemy'|'enemyGuard'|'goblin'|'shield'|'flame'|'figure'|'minion'|'minionBorn'} TroopKind
  */
@@ -32,7 +32,7 @@ const VANISH_ON_HIT_KINDS = new Set(['flame']);
 const RUSH_KINDS = new Set(['attack']);
 
 /**
- * 倒れるときに弾かれる向き（-1＝左、1＝右）。進む向きと逆。表にない種類（shield・flame・figure）は横に動かない（0）。
+ * 倒れるときに弾かれる向き（-1＝左、1＝右）。進む向きと逆。表にない種類（shield・flame・figure。首の落ちる動きも figure）は横に動かない（0）。
  * @type {Readonly<Record<string, number>>}
  */
 const KNOCK_DIRS = Object.freeze({

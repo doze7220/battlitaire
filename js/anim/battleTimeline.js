@@ -1,6 +1,6 @@
 /**
  * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・城の結界の表示値の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
- * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と首の時間割）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。
+ * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と、落ちる・生える首の時間割。落ちる首は段の下端 `boardLayout.battle.area` と首の絵の上端を読む）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -62,7 +62,7 @@ import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
  * @property {import('./legionShow.js').LegionBody} legion 軍勢の記録（軍勢の数の表示値の変化。軍勢を持たない敵は `present: false` の空の記録）
  * @property {import('./hitMarks.js').HitMarkList} hitMarks ヒットマークの記録
  * @property {import('./impactLog.js').ImpactLog} impacts 当たりの記録（時刻・位置・種類・大きな一撃か・段の番号）
- * @property {import('./headShow.js').HeadTrack|null} heads 首の時間割（`sampleHeads` で時計から引く。首を持たない敵は null）
+ * @property {import('./headShow.js').HeadTrack|null} heads 首の時間割（`sampleHeads` で時計と体のずれから引く。落ちる首は倒れる体と同じ作りの1体分の動きを持つ。首を持たない敵は null）
  * @property {import('./charmScatter.js').CharmScatterSpan|null} charmScatter 待つ魅了の弾が散る段の開始と長さ（散る弾の元 `idleOrbs` があるときだけ。最後の段・エフェクトなどすべてが終わった時刻から始まる。なければ null）
  * @property {import('./beguileShow.js').BeguileTrack|null} beguile 魅了（小）の演出の記録（段 `beguile` があるときだけ。なければ null）
  * @property {import('./theftShow.js').TheftTrack|null} theft 金貨が城から敵へ飛ぶ演出の記録（`stolen` を持つ段があるときだけ。出る時刻はその段の城の HP の表示が減り始める時刻 `cueTimes[0]`。なければ null）
@@ -731,7 +731,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
   endTime = Math.max(endTime, enemyBodyEnd(state.body), siegeBodyEnd(state.siege), hitMarksEnd(state.hitMarks));
   endTime = Math.max(endTime, battleFxEnd(state.impacts, timed));
   endTime = Math.max(endTime, theftEnd(state.theft));
-  const heads = buildHeadTrack(before, timed, state.enemyChanges);
+  const heads = buildHeadTrack(before, timed, state.enemyChanges, boardLayout.battle, before.enemyTypeId);
   endTime = Math.max(endTime, headTrackEnd(heads));
   const idleOrbs = idleOrbsOf(before.charmIdle, state.beguile);
   const charmScatter = idleOrbs !== null ? { start: endTime, duration: BATTLE_ANIM.charmScatterMs } : null;

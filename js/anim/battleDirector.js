@@ -45,7 +45,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {{attack: number, defense: number, heal: number}} troopExtras 攻撃・防御・修理の上振れ（人数の表示値のうち精鋭の上振れの分。表示は人数の右下の「+◯」）
  * @property {{attack: number, defense: number, heal: number}} stoneCounts 攻撃・防御・修理の石像の人数の表示値（時間割の `stoneCounter` を演出の時計で引いた値。石像がなければ全部 0。表示は人数の右上の灰色の「石N」）
  * @property {Readonly<Record<string, number>>|null} vanish 攻防の前の石像の、ゲージごとの残りの消える数（予告の札の「−N」。攻防の前の写し `before.stone` の値をそのまま渡す。石像がなければ null）
- * @property {import('../view/headView.js').HeadPose[]|null} heads 首の姿勢（時間割の `heads` を演出の時計で引いた、首の番号の順の値。落ちる・伸びる・生える・首ごとの数字つき。首を持たない敵は null）
+ * @property {import('../view/headView.js').HeadPose[]|null} heads 首の姿勢（時間割の `heads` を演出の時計と体のずれ `figure.dy` で引いた、首の番号の順の値。落ちる・生える・首ごとの数字つき。落ちる首の下がりは体のずれを引いた値。首を持たない敵は null）
  * @property {Array<{head: number, aim: string, target: string, amount: number}>|null} bites 攻防の前の首ごとの噛む先（予告の札の絵に使う。攻防の前の写し `before.bites` の値をそのまま渡す。噛む先を持たない敵・攻撃は null）
  * @property {number} theftForecast 攻防の前の、攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（予告の札の「（AP −N）」に使う。攻防の前の写し `before.theftForecast` の値をそのまま渡す。省かれた古い写しは 0）
  * @property {import('./theftShow.js').TheftCoinLook[]|null} theftCoins 城から敵へ飛ぶ金貨の見た目（時間割の `theft` を演出の時計で引いた、見える金貨の並び。記録がなければ null。位置は view が求める）
@@ -270,7 +270,7 @@ export class BattleDirector {
       troopExtras: sampleTroopExtras(tl.troopCounter, this.clock),
       stoneCounts: sampleStoneCounts(tl.stoneCounter, this.clock),
       vanish: this.before.stone?.vanish ?? null,
-      heads: tl.heads === null ? null : sampleHeads(tl.heads, this.clock),
+      heads: tl.heads === null ? null : sampleHeads(tl.heads, this.clock, this.figure.dy),
       bites: this.before.bites ?? null,
       theftForecast: this.before.theftForecast ?? 0,
       theftCoins: tl.theft === null ? null : sampleTheft(tl.theft, this.clock),
