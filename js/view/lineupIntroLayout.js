@@ -97,7 +97,7 @@ const HERO_LEVEL_OFFSET = Object.freeze({ dx: 170, dy: 110 });
 const HERO_BUTTON_W = 190;
 /** 「英雄を替える」ボタンの文字の左右の余白の合計（文字の最大の幅 = ボタンの幅 − これ）。試遊で決め直す。 */
 const HERO_BUTTON_TEXT_MARGIN = 16;
-/** 「英雄を替える」ボタンの矩形の枠の左上からのずれと幅・高さ・角の丸み・文字の最大の幅。試遊で決め直す。 */
+/** 英雄のボタン（英雄がいる枠は「英雄を替える」、空の枠は「英雄を選ぶ」）の矩形の枠の左上からのずれと幅・高さ・角の丸み・文字の最大の幅。試遊で決め直す。 */
 const HERO_BUTTON_OFFSET = Object.freeze({
   dx: 390,
   dy: 45,

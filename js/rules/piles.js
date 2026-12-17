@@ -32,7 +32,7 @@ function normalCardCount(config) {
  * `index` 番目（0 から）のジョーカーの札を作る。
  * ジョーカーの札の id と枠を決めるのはここだけ（始めの札も後から足す札も、中断データの札の組の確かめも、これで作る）。
  * id は「ふつうの札の枚数 + `index` × `HERO_SLOT_COUNT` + `slot`」、枠は `slot`（枠ごとに id がかち合わない）。
- * 1つ目の枠の1枚目の id はふつうの札の枚数（今と同じ）。1つ目の枠の2枚目（ジョーカーを1枚追加）は +2、2つ目の枠の1枚目は +1。
+ * 1つ目の枠の1枚目の id はふつうの札の枚数。1つ目の枠の2枚目（ジョーカーを1枚追加）は +2、2つ目の枠の1枚目は +1。
  * @param {{suits: readonly string[], minRank: number, maxRank: number}} config ルールの設定。
  * @param {number} slot 英雄の枠の番号。
  * @param {number} index その枠のジョーカーの通し番号（0 から）。
@@ -59,7 +59,7 @@ export function jokerCardsOf(config, slot, count) {
 /**
  * 設定に従って山札を作る。`config.suits` の順に、各スートの最小〜最大の数字のカードを
  * 通し番号の ID で作り、混ぜる。その後、ジョーカーを枠の順・番号の順に入れる（札は `jokerCardOf`。乱数はふつうの札を混ぜた後に1枚ごとに2回）。
- * 新しいゲーム（`[1, 0]`）は今と同じ並び。
+ * 新しいゲーム（`[1, 0]`）は、1つ目の枠のジョーカー1枚だけを入れる並びになる。
  * @param {{suits: readonly string[], minRank: number, maxRank: number}} config ルールの設定。
  * @param {() => number} random `[0, 1)` の値を返す乱数の関数。
  * @param {readonly number[]} jokerCounts 枠ごとのジョーカーの枚数（呼ぶ側が `upgradeBoosts.js` の `jokerCountsOf` で求めて渡す）。

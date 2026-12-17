@@ -530,7 +530,7 @@ export function heroReturnChanceOf(hero, config) {
 /**
  * 放った札の中で、その枠の英雄の効き目を引く札の位置を返す（その枠のジョーカーのうち束の一番下の1枚）。
  * 同じ枠の札が何枚あっても、英雄の効き目と控えに戻る札はこの1枚だけ（効果は1回分）。それを決めるのはここだけ
- * （`releaseHeroes`・`heroAfter.js` の `sendReleasedCards` が呼ぶ）。英雄の識別子で分岐しない。
+ * （`releaseHeroes`・`releaseSlotHeroes`・`heroAfter.js` の `sendReleasedCards` が呼ぶ）。英雄の識別子で分岐しない。
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
  * @param {number} slot 英雄の枠の番号（`card.js` の `heroSlotOf` の値）。
  * @returns {number} その枠のジョーカーの最初の位置（なければ -1）。
@@ -745,7 +745,7 @@ export function withoutHeroTroopsOf(troops, gauge) {
 /**
  * 放った英雄を陣地へ足す値を求める。放った英雄を陣地へ足す値を求めるのはここだけ（`Game.releaseColumn` は返った値を入れるだけ）。
  * 引数は書き換えない。
- * @param {readonly HeroRelease[]} released 放った英雄（`releaseHeroes` の `troops`）。
+ * @param {readonly HeroRelease[]} released 放った英雄（`releaseSlotHeroes` の `troops`）。
  * @param {readonly HeroRelease[]} keptHeroes 補正の後に残った英雄。
  * @param {readonly boolean[]|null} vanishedHeroes `released` と同じ並びの消えたかの真偽（`null` は何も消えていない）。
  * @returns {{ gains: Object<string, number>, elites: { counts: Object<string, number>, extra: Object<string, number> }, troops: HeroTroop[], results: Array<HeroRelease & { vanished: boolean }> }}
