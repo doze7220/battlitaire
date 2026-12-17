@@ -38,7 +38,7 @@ import { isBattleRecord } from './battleRecord.js';
 import { isUpgradeState } from './upgrades.js';
 import { isEliteState } from './elites.js';
 import { isUpgradeOffer, defeatOfferKind, offerHeroIdsOf, offerChoicesFresh } from './upgradeOffer.js';
-import { handSizeOf } from './upgradeBoosts.js';
+import { handSizeOf, columnCountOf } from './upgradeBoosts.js';
 
 /**
  * 中断データ（ターンの始まり、または3択の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
@@ -146,11 +146,11 @@ const INTENT_KINDS = Object.freeze(['attack', 'windup', 'guard']);
 
 /**
  * 予告の形が正しいか。
+ * `mark` は列の数が取った強化で変わるので、ここでは確かめない（項目をまたぐ `isColumnsConsistent` が確かめる）。
  * @param {unknown} value 調べる値
- * @param {Readonly<import('./config.js').Rules>} config ルールの設定（印の列の範囲の確かめに列の数を使う）
- * @returns {boolean} `kind` が 'attack'・'windup'・'guard'、`amount`・`baseAmount`・`defense` が 0 以上の整数、`variant` は無いか文字列、`burn` は無いか 0 ≤ min ≤ max の整数、`minions` は無いか 0 以上の整数、`mark` は無いか列の印の形（`isColumnMarkShape`）、`spendStock` は無いか `true`、`strikeOrder` は無いか当たる順の形（`isStrikeOrderShape`。空でない・知っているゲージの文字・重なりなし）、`evade` は無いか `true`、`petrify` は無いか `true`、`charmed` は無いか `true`、`rally` は無いか 0 以上の整数、`fromLegion` は無いか `true` なら true（予告の `bites`・`regenIn` は敵の種類が要るので、`FIELDS.enemy.check` が `isIntentHeadsShape` で確かめる。`beguile` も敵の種類が要るので `isIntentBeguileShape` で確かめる）
+ * @returns {boolean} `kind` が 'attack'・'windup'・'guard'、`amount`・`baseAmount`・`defense` が 0 以上の整数、`variant` は無いか文字列、`burn` は無いか 0 ≤ min ≤ max の整数、`minions` は無いか 0 以上の整数、`spendStock` は無いか `true`、`strikeOrder` は無いか当たる順の形（`isStrikeOrderShape`。空でない・知っているゲージの文字・重なりなし）、`evade` は無いか `true`、`petrify` は無いか `true`、`charmed` は無いか `true`、`rally` は無いか 0 以上の整数、`fromLegion` は無いか `true` なら true（予告の `bites`・`regenIn` は敵の種類が要るので、`FIELDS.enemy.check` が `isIntentHeadsShape` で確かめる。`beguile` も敵の種類が要るので `isIntentBeguileShape` で確かめる）
  */
-function isIntentShape(value, config) {
+function isIntentShape(value) {
   if (!isPlain(value)) return false;
   if (!INTENT_KINDS.includes(value.kind)) return false;
   if (!isIntFrom(value.amount, 0) || !isIntFrom(value.baseAmount, 0) || !isIntFrom(value.defense, 0)) return false;
@@ -163,7 +163,6 @@ function isIntentShape(value, config) {
   if (value.charmed !== undefined && value.charmed !== true) return false;
   if (value.rally !== undefined && !isIntFrom(value.rally, 0)) return false;
   if (value.fromLegion !== undefined && value.fromLegion !== true) return false;
-  if (value.mark !== undefined && !isColumnMarkShape(value.mark, config.columnCount)) return false;
   if (value.burn !== undefined) {
     const burn = value.burn;
     if (!isPlain(burn) || !isIntFrom(burn.min, 0) || !Number.isInteger(burn.max) || burn.max < burn.min) return false;
@@ -266,7 +265,7 @@ const FIELDS = Object.freeze({
   }),
   columns: Object.freeze({
     save: (game) => structuredClone(game.columns),
-    check: (value, config) => Array.isArray(value) && value.length === config.columnCount && value.every(isCardList),
+    check: (value) => Array.isArray(value) && value.every(isCardList),
     load: (game, value) => {
       game.columns = structuredClone(/** @type {any} */ (value));
     },
@@ -332,7 +331,7 @@ const FIELDS = Object.freeze({
       value.hp <= value.maxHp &&
       isEnemyPartsShape(enemySpecOf(config, value.typeId), value.parts, value.hp) &&
       isLegionShape(enemySpecOf(config, value.typeId), value.legion) &&
-      isIntentShape(value.intent, config) &&
+      isIntentShape(value.intent) &&
       isEnemyMinionsShape(enemySpecOf(config, value.typeId), value.minions, value.intent) &&
       isEnemyStockShape(enemySpecOf(config, value.typeId), value.defenseStock, value.intent) &&
       isCharmShape(value.charm, value.intent, config) &&
@@ -459,6 +458,20 @@ function isHandConsistent(data, config) {
 }
 
 /**
+ * 列の長さと予告の印の列が、取った強化から決まる列の数（設定の初めの列の数 + 取った列の分。決めるのは `columnCountOf`）と合うか。設定の `columnCount` とは直接比べない。
+ * 予告の `mark` は、無いか、列の範囲の中を指す印の形（`isColumnMarkShape`）。
+ * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
+ * @param {Readonly<import('./config.js').Rules>} config ルールの設定
+ * @returns {boolean} 合えば true
+ */
+function isColumnsConsistent(data, config) {
+  const count = columnCountOf(config, data.upgrades);
+  if (data.columns.length !== count) return false;
+  const mark = /** @type {any} */ (data.enemy.intent)?.mark;
+  return mark === undefined || isColumnMarkShape(mark, count);
+}
+
+/**
  * ジョーカーの状態が、ジョーカーの場所と合うか（決まった数字は列に、作り直しの回数は捨て札にあるときだけ。決めるのは `isJokerStateConsistent`）。
  * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
  * @returns {boolean} 合えば true
@@ -529,7 +542,7 @@ export function toSuspendData(game) {
 
 /**
  * 保存されていた値を確かめ、今の設定と合えば中断データとして返す（どんな値でも例外を投げない）。
- * 型の番号（今の `SAVE_VERSION` と違えば読み捨てる。番号の更新の前から開いたままのタブが、後から古い中断データを保存したときの備え）・各項目の形・`actionsLeft <= actionsMax`・ステージの番号が ACT の表の中か・段階の整合・控えの長さ（強化から決まる枠の数）・全部の札の組が今の設定と合うか・ジョーカーの状態がジョーカーの場所と合うか・陣地の英雄が精鋭の状態に収まり、ターンの始めでは空かを見る。英雄の選びの状態の形（`isHeroRoster`）と、選んでいる英雄・段階との整合（選んでいる英雄が休み・出た回数の表にない、`open` は段取りの段階で戦闘のターンが 1 のときだけ真、`benched` は `open` が真で休みにあるときだけ）も見る。敵の数値などは設定と比べない。
+ * 型の番号（今の `SAVE_VERSION` と違えば読み捨てる。番号の更新の前から開いたままのタブが、後から古い中断データを保存したときの備え）・各項目の形・`actionsLeft <= actionsMax`・ステージの番号が ACT の表の中か・段階の整合・控えの長さ（強化から決まる枠の数）・列の長さと予告の印の列（強化から決まる列の数）・全部の札の組が今の設定と合うか・ジョーカーの状態がジョーカーの場所と合うか・陣地の英雄が精鋭の状態に収まり、ターンの始めでは空かを見る。英雄の選びの状態の形（`isHeroRoster`）と、選んでいる英雄・段階との整合（選んでいる英雄が休み・出た回数の表にない、`open` は段取りの段階で戦闘のターンが 1 のときだけ真、`benched` は `open` が真で休みにあるときだけ）も見る。敵の数値などは設定と比べない。
  * @param {unknown} raw 保存されていた値（`null`・配列・数・文字列・入れ子の欠けを含む）
  * @param {Readonly<import('./config.js').Rules>} [config] ルールの設定（既定は `RULES`）
  * @returns {SuspendData|null} 合えば `raw` の写し（参照を共有しない）。合わなければ `null`
@@ -545,6 +558,7 @@ export function readSuspendData(raw, config = RULES) {
     if (data.actionsLeft > data.actionsMax) return null;
     if (!isStageConsistent(data, config)) return null;
     if (!isHandConsistent(data, config)) return null;
+    if (!isColumnsConsistent(data, config)) return null;
     if (!hasAllCards(data, config)) return null;
     if (!isJokerConsistent(data)) return null;
     if (!isHeroConsistent(data)) return null;
