@@ -159,7 +159,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {Object<string, import('./minionPlaces.js').MinionPlace>} minionPlaces 子を持つ敵の種類の識別子 → 子の大きさと待つ場所の帯・絵の手前の範囲・生まれ出る位置（凍結。焼き付けの大きさに troopView.js が読む）
  * @property {function(string, number): Array<{ x: number, footY: number, size: number, front: boolean }>} minionSlots 子を持つ敵（識別子）の子 count 匹の並び（番号の順。x は中心、footY は足元の y、size は子の大きさ、front は絵の手前に描くか。上下の帯の家（偶数番が上・奇数番が下）で、番号だけで決まり数によらない。count が 0 以下なら空。表にない識別子は Error）
  * @property {function(string): TroopLayout} troopsFor その敵（識別子）との攻防で使う兵の配置（群れの配置も子の陣地も持たない敵・標準の敵は `troops` そのもの。子を持つ敵は子の陣地 `campBands.minion` と大きさを足した写し）
- * @property {number} rageMarkSize 怒りマークの大きさ（四方 px。`BATTLE_STAGE_LOOKS.rageMark.size`）
+ * @property {number} rageMarkSize 怒りマークの大きさ（絵の範囲（60 四方）の一辺の画面の px。`BATTLE_STAGE_LOOKS.rageMark.size`）
  * @property {function(string, ('figure'|'horde'), number): ({ x: number, y: number }|null)} rageMarkCenter 怒りマークの中心（敵の種類の識別子・付ける体・体の倍率から。`'figure'` は縮んだ体の枠の前の上の角（右向きの絵の右上。敵の側で画面の左上）から内側へ、`'horde'` は群れの体が入る範囲の左上（体の数によらない）に `BATTLE_STAGE_LOOKS.rageMark.inset` を足した点。その体の行がなければ null。毎回新しいオブジェクト）
  */
 

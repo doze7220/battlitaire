@@ -1,5 +1,5 @@
 /**
- * 責務: 怒りマークを出すか・色（激昂は赤・猪の親子の怒りの局面はオレンジ）・付ける体を、ルール層の激昂の状態と親と子の局面から選ぶシーンの補助。
+ * 責務: 怒りマークを出すか・種類（激昂は暗い赤の絵・猪の親子の怒りの局面は金色の絵）・付ける体を、ルール層の激昂の状態と親と子の局面から選ぶシーンの補助。
  * 状態を持たず、乱数を呼ばず、状態を変えない。import するのは enemyParts.js の enemySituationOf と rageMarkView.js の rageMarkBodyOf だけ。
  */
 
@@ -7,8 +7,8 @@ import { enemySituationOf } from '../rules/enemyParts.js';
 import { rageMarkBodyOf } from '../view/rageMarkView.js';
 
 /**
- * 怒りマークを出すかと、その色・付ける体を選ぶ。激昂の間は赤（'rage'。怒りの局面と重なっても赤の1つだけ）、
- * そうでなく親と子を持つ敵が怒りの局面（親だけが残った状態）ならオレンジ（'enraged'）、どちらでもなければ null。
+ * 怒りマークを出すかと、その種類・付ける体を選ぶ。激昂の間は暗い赤の絵（'rage'。怒りの局面と重なっても激昂の1つだけ）、
+ * そうでなく親と子を持つ敵が怒りの局面（親だけが残った状態）なら金色の絵（'enraged'）、どちらでもなければ null。
  * 付ける体が決まらない（倒れた敵など）ときも null。
  * @param {import('../view/layout.js').BattleLayout} battleLayout 戦闘の段の配置
  * @param {string} typeId 敵の種類の識別子

@@ -1,7 +1,7 @@
 /**
  * 責務: 盤面のシーン。入力を受けてルール層の操作を呼び、選択の状態を持ち（扱いは boardSelection.js）、山札の2枚目以降が持ち上がる動き（DeckPeek）を進め、札の合計が変わった合図（TotalFlash）を進めて光りを盤面へ渡し、view を呼んで盤面と合図を描くこと。
  * 操作の結果を anim に渡して時間を進め、行動を使い切った後に印の列の束をひとりでに放たせ、段階の管理（boardFlow.js）を進めて、TURN の表示で（石像が解けるターンは解ける見せ方に続けて）自動兵士を陣地に現し・商人など常駐の英雄が足した金貨の「+N」の印を出し（攻城兵器が出たターンは兵器の現れる動きも、軍勢が駆けつけたターンは駆けつける動きも始め）、BATTLE! が終わったら攻防に入り待っていた兵の数（自動兵士の印の数・待っている精鋭を含む）を演出のシーンへ渡し、新しいゲームの始まりを中断データに保存し、中断データがあればそのターンの始まりへ戻して始めること。
- * 魅了の演出（CharmShow）を持ち、攻防の演出のシーンの onNextPhase で札を止め、TURN の表示の後に始め、その間は盤面の操作を受けず、見た目と待つ弾の値を盤面へ渡すこと。敵の左上の怒りマークを出すかと色を選んで盤面へ渡し（rageMarkPick.js）、3択の段階なら3択の画面を、ステージの始まりなら始まりの場面を積み、操作・連鎖のきっかけで効果音を鳴らし（soundCues.js）、積んだ演出のシーンから札が燃える段の盤面を読んで描き、TURN の区画でメニューの窓を積み、兵の焼き付けを init で作り destroy で手放すこと。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
+ * 魅了の演出（CharmShow）を持ち、攻防の演出のシーンの onNextPhase で札を止め、TURN の表示の後に始め、その間は盤面の操作を受けず、見た目と待つ弾の値を盤面へ渡すこと。敵の左上の怒りマークを出すかと種類を選んで盤面へ渡し（rageMarkPick.js）、3択の段階なら3択の画面を、ステージの始まりなら始まりの場面を積み、操作・連鎖のきっかけで効果音を鳴らし（soundCues.js）、積んだ演出のシーンから札が燃える段の盤面を読んで描き、TURN の区画でメニューの窓を積み、兵の焼き付けを init で作り destroy で手放すこと。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
  */
 import { Engine, Scene } from 'oz';
 import { drawDebugModeLayer } from './debugModeLayer.js';
@@ -378,7 +378,7 @@ export class BoardScene extends Scene {
    * 盤面の最後に、段階の管理の敵の入りの見た目と「混乱！」の見た目を渡し、その上に合図（準備終了・BATTLE!・フェーズの始まり）を描く。
    * 攻城兵器の現れる見た目（`siegeArrival.look`）も drawBoard へ渡す。軍勢の駆けつける見た目（`legionArrival.look(game.legionView(), フェーズの始まりが未表示か)`）は drawBoard の最後の引数へ渡す。
    * 魅了の見た目（`charmShow.look()`）と待つ弾の値（`game.charmedTroops()` の `idle`。なければ null）も drawBoard の末尾へ渡す（魅了のない敵・ターンでは look も idle も null で今と同じ描画）。
-   * 敵の左上の怒りマーク（激昂は赤・猪の親子の怒りの局面はオレンジ）は毎回 rageMarkPickOf で選んで drawBoard の末尾へ渡す（DEBUG でターン・激昂の値・HP を変えると次の描画からすぐ出る・消える）。
+   * 敵の左上の怒りマーク（激昂は暗い赤・猪の親子の怒りの局面は金色）は毎回 rageMarkPickOf で選んで drawBoard の末尾へ渡す（DEBUG でターン・激昂の値・HP を変えると次の描画からすぐ出る・消える）。
    * 山札の持ち上がりの割合（`deckPeek.look()`）と、札の合計の光りの強さ（`totalFlash.look()`）も drawBoard の末尾へ渡す。
    * 頭で「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
    * @param {CanvasRenderingContext2D} ctx 描画先

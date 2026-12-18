@@ -6,7 +6,7 @@
 /**
  * 足すときに書き足す所（スプライト）:
  * - ユニットの絵（兵・英雄・敵・子・亡者・部品・攻城兵器・城）: `assets/sprites/` に置き（ファイル名は下の「ファイル名」の項の付け方）、`js/view/spriteView.js` で import し、`SPRITE_IDS` と `SPRITE_TABLE` に `sprite` と `unit: true` だけの1行（範囲の値は書かない）。
- * - ユニットでない絵（背景・スートの絵・炎・ヒットマーク・カードの枠・裏）: 同じく置いて import し、`SPRITE_IDS` と `SPRITE_TABLE` に範囲（minX〜maxY）つきの1行。範囲は `drawSpriteFit`・`drawSpriteCentered`・`drawSpriteStretched`・`spriteFitScale` が使う（ユニットの絵を渡すと Error）。
+ * - ユニットでない絵（背景・スートの絵・炎・ヒットマーク・怒りマーク・カードの枠・裏）: 同じく置いて import し、`SPRITE_IDS` と `SPRITE_TABLE` に範囲（minX〜maxY）つきの1行。範囲は `drawSpriteFit`・`drawSpriteCentered`・`drawSpriteStretched`・`spriteFitScale` が使う（ユニットの絵を渡すと Error）。
  * - 戦闘の段の背景の絵を足す・差し替えるときは、上の1行に加えて `js/looks/battleStageLooks.js` の `backdrops` に識別子をキーにした1行（どの ACT で使うかは、ACT の表 `js/master/acts.js` の `backdrop_id` からその識別子を指して決める）。背景の絵はどれも同じ範囲（今は x −360〜360・y −240〜120。原点の高さが戦闘の段の基準の線）で描き、`SPRITE_TABLE` の範囲も同じ値にする（城の位置の倍率を背景に共通の範囲から求めるため）。`js/view/actBackdrop.js` の `backdropFitScale` が比べるのは、`SPRITE_TABLE` に手で書いた範囲（から求める倍率）だけで、背景の間で違うと起動の後に Error になる。絵のファイルの実際の範囲（`bounds`）は見ないので、違う範囲で描いた絵に差し替えても止まらず、絵がはみ出したり隙間が空いたりする。
  * - ユニットの絵の決まり: 絵は右向きに描く（絵の右側が前）。向きは描くときの陣営（`SIDES`）で決まり、自軍の側はそのまま、敵の側は描く関数が原点の縦の線を軸に左右反転する。反転するのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする。
  * - 倍率: 倍率 `UNIT_SCALE`（画面の px ＝ エディタの px × 0.5）はどの絵も同じ。基準点（エディタの座標の原点 (0, 0)）は絵の種類で2つに分かれる。
@@ -103,6 +103,8 @@ import suitHammer from 'assets/sprites/suit_hammer.js';
 import suitGold from 'assets/sprites/suit_gold.js';
 import effectFire from 'assets/sprites/effect_fire.js';
 import effectHit from 'assets/sprites/effect_hit.js';
+import effectAnger from 'assets/sprites/effect_anger.js';
+import effectRage from 'assets/sprites/effect_rage.js';
 import cardFrontSword from 'assets/sprites/card_front_sword.js';
 import cardFrontShield from 'assets/sprites/card_front_shield.js';
 import cardFrontHammer from 'assets/sprites/card_front_hammer.js';
@@ -141,10 +143,10 @@ import intentBreath from 'assets/sprites/intent_breath.js';
 
 /**
  * スプライトの識別子（呼ぶ側はこの定数で絵を指す）。
- * `backgroundAct1`〜`backgroundAct6` は ACT ごとの戦闘の段の背景（ACT の順に1枚ずつ）、`sword`・`shield`・`hammer`・`gold` はスートの絵（カードの真ん中・ゲージ・人数の表示・予告の札）、`fire` はブレスの炎・燃える札の炎、`hit` はヒットマーク。
+ * `backgroundAct1`〜`backgroundAct6` は ACT ごとの戦闘の段の背景（ACT の順に1枚ずつ）、`sword`・`shield`・`hammer`・`gold` はスートの絵（カードの真ん中・ゲージ・人数の表示・予告の札）、`fire` はブレスの炎・燃える札の炎、`hit` はヒットマーク、`anger` は猪の親子の怒りの局面の怒りマーク（金色）、`rage` は激昂の怒りマーク（暗い赤）。
  * `soldier` は自軍の兵の体。種類ごとの絵は `soldierSword`・`soldierShield`・`soldierHammer`、自動兵士の絵は `soldierSwordAuto`・`soldierShieldAuto`・`soldierHammerAuto`、精鋭の絵は `soldierSwordElite`・`soldierShieldElite`・`soldierHammerElite`。群れの敵の兵の攻撃・守りの絵は `<敵>Sword`・`<敵>Shield`。`newbie`・`saint`・`berserker`・`merchant`・`elf`・`cavalry`・`paladin`・`warder`・`foreman`・`prophet`・`martialArtist` などの英雄の体は、`js/view/heroStyle.js` の英雄の見た目の表から引かれる。
  * `cardFront*` はスートごとのカードの表の枠（4つ）、`cardFrontJoker` はジョーカーの札の表の枠、`cardBack` はカードの裏。カードの表の枠・裏は手で書いた仮のスプライト（`source` を持ち、OZ Vector Editor の「開く」で開ける）。
- * @type {Readonly<{backgroundAct1: string, backgroundAct2: string, backgroundAct3: string, backgroundAct4: string, backgroundAct5: string, backgroundAct6: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, goblinKing: string, elderLich: string, basilisk: string, hydra: string, hydraHead1: string, hydraHead2: string, hydraHead3: string, hydraHead4: string, siren: string, salamander: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, soldier: string, soldierSword: string, soldierShield: string, soldierHammer: string, soldierSwordAuto: string, soldierShieldAuto: string, soldierHammerAuto: string, soldierSwordElite: string, soldierShieldElite: string, soldierHammerElite: string, newbie: string, saint: string, berserker: string, merchant: string, elf: string, cavalry: string, paladin: string, warder: string, foreman: string, prophet: string, martialArtist: string, imperial: string, imperialSword: string, imperialShield: string, demon: string, demonSword: string, demonShield: string, thief: string, thiefSword: string, thiefShield: string, catapult: string, goblin: string, goblinSword: string, goblinShield: string, ogre: string, ogreSword: string, ogreShield: string, skeleton: string, skeletonSword: string, skeletonShield: string, wolf: string, wolfSword: string, wolfShield: string, boar: string, uribo: string, uriboSword: string, uriboShield: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardFrontJoker: string, cardBack: string}>}
+ * @type {Readonly<{backgroundAct1: string, backgroundAct2: string, backgroundAct3: string, backgroundAct4: string, backgroundAct5: string, backgroundAct6: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, goblinKing: string, elderLich: string, basilisk: string, hydra: string, hydraHead1: string, hydraHead2: string, hydraHead3: string, hydraHead4: string, siren: string, salamander: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, soldier: string, soldierSword: string, soldierShield: string, soldierHammer: string, soldierSwordAuto: string, soldierShieldAuto: string, soldierHammerAuto: string, soldierSwordElite: string, soldierShieldElite: string, soldierHammerElite: string, newbie: string, saint: string, berserker: string, merchant: string, elf: string, cavalry: string, paladin: string, warder: string, foreman: string, prophet: string, martialArtist: string, imperial: string, imperialSword: string, imperialShield: string, demon: string, demonSword: string, demonShield: string, thief: string, thiefSword: string, thiefShield: string, catapult: string, goblin: string, goblinSword: string, goblinShield: string, ogre: string, ogreSword: string, ogreShield: string, skeleton: string, skeletonSword: string, skeletonShield: string, wolf: string, wolfSword: string, wolfShield: string, boar: string, uribo: string, uriboSword: string, uriboShield: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, anger: string, rage: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardFrontJoker: string, cardBack: string}>}
  */
 export const SPRITE_IDS = Object.freeze({
   backgroundAct1: 'backgroundAct1',
@@ -229,6 +231,8 @@ export const SPRITE_IDS = Object.freeze({
   gold: 'gold',
   fire: 'fire',
   hit: 'hit',
+  anger: 'anger',
+  rage: 'rage',
   cardFrontSword: 'cardFrontSword',
   cardFrontShield: 'cardFrontShield',
   cardFrontHammer: 'cardFrontHammer',
@@ -348,6 +352,8 @@ const SPRITE_TABLE = Object.freeze({
   [SPRITE_IDS.gold]: Object.freeze({ sprite: suitGold, minX: -70.5, maxX: 70.5, minY: -89.5, maxY: 85.5 }),
   [SPRITE_IDS.fire]: Object.freeze({ sprite: effectFire, minX: -84, maxX: 85, minY: -99, maxY: 92 }),
   [SPRITE_IDS.hit]: Object.freeze({ sprite: effectHit, minX: -99, maxX: 99, minY: -99, maxY: 99 }),
+  [SPRITE_IDS.anger]: Object.freeze({ sprite: effectAnger, minX: -30, maxX: 30, minY: -30, maxY: 30 }),
+  [SPRITE_IDS.rage]: Object.freeze({ sprite: effectRage, minX: -30, maxX: 30, minY: -30, maxY: 30 }),
   [SPRITE_IDS.cardFrontSword]: Object.freeze({ sprite: cardFrontSword, ...CARD_ART_RANGE }),
   [SPRITE_IDS.cardFrontShield]: Object.freeze({ sprite: cardFrontShield, ...CARD_ART_RANGE }),
   [SPRITE_IDS.cardFrontHammer]: Object.freeze({ sprite: cardFrontHammer, ...CARD_ART_RANGE }),

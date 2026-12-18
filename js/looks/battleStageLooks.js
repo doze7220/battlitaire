@@ -19,7 +19,7 @@
  * @property {{ cx: number, figureTopPad: number, figureTopBox: number, hordeAreaX: { x: number, w: number } }} enemy 敵の置き場の基準。`cx` は絵の敵の置き場所の x（絵の原点の x。552 は置き場所 620・`centerDx` を足す前の猪の親子のうり坊の帯の左端（そのときの猪の体の枠の左端）に合わせた値。うり坊の帯は敵の体の枠から求めるので、帯から求めると堂々めぐりになるため数のまま書く。テストプレイの後に微調整する値。体の枠の中央の x は敵ごとの見え方の `figure.centerDx` だけここから前後にずれる）、`figureTopPad` と `figureTopBox` は敵の絵の高さの上限（groundY − (`figureTopPad` + `figureTopBox`)）を求める値（上の余白と枠の高さ）、`hordeAreaX` は標準の大きさの群れの敵の群れの足元の中心が入る範囲の x と幅（段の左端からの絶対値。縦は兵の足元の範囲いっぱい）
  * @property {{ bandMargin: number, hatchRise: number }} minion 子の帯。`bandMargin` は帯と当たる高さの間の余白（子を持つ敵・帯で並ぶ群れの敵で共通）、`hatchRise` は生まれ出る足元の y の体の枠の下端から上への高さ（絵の奥から出るように、絵の足元より少しだけ上）
  * @property {{ cols: number, fill: number }} shieldMark シールドマークの格子。`cols` は1行の最大の個数、`fill` は大きさの格子の1マスに対する割合
- * @property {{ size: number, inset: { x: number, y: number } }} rageMark 怒りマーク。`size` は大きさ（四方 px）、`inset` は中心の体の角から内側へのずらし量（px。絵の体は右向きの絵の前の上の角（右上）から内側（後ろ・下）へ、敵の側で描くと画面では左上。群れの体は群れの範囲の左上から内側（右・下）へ。どちらにも同じ値）
+ * @property {{ size: number, inset: { x: number, y: number } }} rageMark 怒りマーク。`size` は怒りマークの絵の範囲（60 四方）の一辺の画面の px（絵の弧の見えている所は約 0.95 倍の四方）、`inset` は中心の体の角から内側へのずらし量（px。絵の体は右向きの絵の前の上の角（右上）から内側（後ろ・下）へ、敵の側で描くと画面では左上。群れの体は群れの範囲の左上から内側（右・下）へ。どちらにも同じ値）
  * @property {{ size: number, above: number, gap: number }} headLabel 首ごとの数字（首の絵の上端の上に出す「受け止め N」「城 -N」）。`size` は文字の大きさ（px）、`above` は首の絵の範囲の上端から数字の下端までの上向きの距離（px）、`gap` は同じ時刻に出る首の数字を首の番号の順に上へずらす間（px。2行ぶんの高さ `(size + 行の間 2) × 2` 以上にする）
  * @property {{ size: number, gap: number }} heroPowerLabel 英雄の頭の上の強さの数字（初期値。試遊で決め直す）。`size` は文字の大きさ（px）、`gap` は頭の上と文字の下端の間（px）。色・縁取りは `js/view/heroStyle.js` の `HERO_POWER_LABEL`
  * @property {{ spotX: number, spotY: number, rowGap: number, orbGap: number, rowWidth: number, orbSize: number, glowWidth: number, glowColor: string, scatterPieces: number, scatterPieceBudget: number, scatterDistance: number }} charm 魅了の待つ弾（敵の後ろで待つ弾）。`spotX`・`spotY` は先頭の待つ場所の右向きの絵の体の枠に対する比（x は枠の左端から幅に対する比で、後ろ＝左。2個目以降は絵の前（右向きの絵で右）へずれる。敵の側で描くと左右が入れ替わる。y は上端から高さに対する比）、`rowGap` は待つ側のゲージごとに上へずらす間（px）、`orbGap` は同じゲージの弾どうしを前へずらす間（px。多いときは `rowWidth` に収まるまで詰める）、`rowWidth` は1ゲージの列の先頭からの最大の幅（px）、`orbSize` は待つ弾の直径（px）、`glowWidth` は光の縁の太さ（px）、`glowColor` は光の縁の色、`scatterPieces` は散る1個の弾が分かれる欠片の数（上限）、`scatterPieceBudget` は散る弾全体の欠片の総数の上限、`scatterDistance` は欠片が散る距離（px）
@@ -77,7 +77,7 @@ export const BATTLE_STAGE_LOOKS = Object.freeze({
   }),
   minion: Object.freeze({ bandMargin: 10, hatchRise: 2 }),
   shieldMark: Object.freeze({ cols: 5, fill: 0.8 }),
-  rageMark: Object.freeze({ size: 32, inset: Object.freeze({ x: 12, y: 12 }) }),
+  rageMark: Object.freeze({ size: 40, inset: Object.freeze({ x: 12, y: 12 }) }),
   headLabel: Object.freeze({ size: 20, above: 29, gap: 44 }),
   heroPowerLabel: Object.freeze({ size: 14, gap: 2 }),
   charm: Object.freeze({
