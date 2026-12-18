@@ -38,8 +38,10 @@ export const griffonLook = Object.freeze({
     flight: Object.freeze({ riseHeight: 200, riseMs: 450, leaveHeight: 420, leaveMs: 500, landMs: 550 }),
   }),
   intent: Object.freeze({
-    cards: Object.freeze([
+    main: Object.freeze([
       Object.freeze(['attack', 'strikeOrder', 'defense']),
+    ]),
+    sub: Object.freeze([
       Object.freeze(['mark']),
       Object.freeze(['siege']),
     ]),

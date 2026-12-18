@@ -39,8 +39,10 @@ export const hydraLook = Object.freeze({
     flight: null,
   }),
   intent: Object.freeze({
-    cards: Object.freeze([
+    main: Object.freeze([
       Object.freeze(['attack', 'bites', 'omen', 'regen', 'defense']),
+    ]),
+    sub: Object.freeze([
       Object.freeze(['mark']),
       Object.freeze(['siege']),
     ]),

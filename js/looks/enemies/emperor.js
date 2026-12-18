@@ -49,8 +49,10 @@ export const emperorLook = Object.freeze({
     flight: null,
   }),
   intent: Object.freeze({
-    cards: Object.freeze([
+    main: Object.freeze([
       Object.freeze(['attack', 'defense', 'rally']),
+    ]),
+    sub: Object.freeze([
       Object.freeze(['mark']),
       Object.freeze(['siege']),
     ]),

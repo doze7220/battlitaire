@@ -1,5 +1,5 @@
 /**
- * 責務: 敵の予告の枠（右上の決まった場所に、札の列の1枚を枠1つにして右から左へ並べ、収まらない枠は次の段へ送り、枠・絵・文字と枠の下の文字を描く）。
+ * 責務: 敵の予告の枠（右上の決まった場所の1段目にメイン予告の札を右から並べ、その下のサブ行動予告エリアに札に付く文字とメイン以外の札を右詰めで並べて描く）。
  * 置き場所と大きさは layout.js の intentPanel、枠の見た目は js/looks/hudBoxLooks.js、予告だけの値は js/looks/intentLooks.js から読み、札の列は js/view/intentCards.js が組み立てる。状態は変えず、ルール層・anim は実行時に import しない。
  */
 
@@ -43,7 +43,7 @@ function measureCard(ctx, card, panel) {
 }
 
 /**
- * 札1枚を、左端 left・上端 y の枠として描く（枠の塗り・中身・枠の下の文字）。
+ * 札1枚を、左端 left・上端 y の枠として描く（枠の塗り・中身）。
  * 印の絵は markLooks.js の drawMarkIcon、予告の絵は drawIntentIcon、ユニットの絵（子・兵器・城）は iconW の正方形に収め、絵の部品の side が敵の側なら反転して描く（drawUnitFit）。絵の id が null は「？」の文字。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./intentCards.js').IntentCard} card 札
@@ -96,56 +96,82 @@ function drawCard(ctx, card, m, panel, left, y) {
     });
     cursor += panel.sideGap - panel.gap;
   });
-  for (const note of card.notes) {
-    ctx.save();
-    ctx.font = HUD_BOX_LOOKS.font;
-    const textW = Math.min(ctx.measureText(note.text).width, panel.noteMaxW);
-    const plateW = textW + panel.notePadX * 2;
-    const plateX = note.align === 'right' ? left + m.w - plateW : left + m.w / 2 - plateW / 2;
-    const plateY = y + panel.noteDy;
-    roundRectPath(ctx, plateX, plateY, plateW, panel.noteH, HUD_BOX_LOOKS.radius);
-    ctx.fillStyle = HUD_BOX_LOOKS.fill;
-    ctx.fill();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = note.now ? INTENT_LOOKS.text.nowColor : HUD_BOX_LOOKS.color;
-    ctx.fillText(note.text, plateX + plateW / 2, plateY + panel.noteH / 2, panel.noteMaxW);
-    ctx.restore();
-  }
 }
 
 /**
- * 札の列（intentCardsOf の結果）を、右上の決まった場所に枠として並べて描く。
- * 1枚目を1段目の右端（panel.right）に置き、2枚目からはその左へ panel.cardGap をあけて並べる。次の枠の左端が panel.left より左に出て、その段にすでに枠があれば、次の段（panel.top + panel.rowStep × 段）の右端から並べ直す。1枚で広い枠はその段に1枚で置き、左へはみ出してよい（縮めない）。cards が空なら何もしない。引数は書き換えない。ctx の設定は内部で save／restore に囲む。
- * @param {CanvasRenderingContext2D} ctx 描画先
+ * サブ行動予告エリアに出す文字の板の幅を測る（板の幅 = min(文字の幅, noteMaxW) + notePadX × 2）。
+ * @param {CanvasRenderingContext2D} ctx 描画先（フォントを設定して測る。呼ぶ側の save／restore の中で呼ぶこと）
+ * @param {import('./intentCards.js').IntentNote} note 文字
  * @param {import('./layout.js').IntentPanelLayout} panel 予告の枠の置き場所と大きさ
- * @param {import('./intentCards.js').IntentCard[]} cards 右から並べる札（先頭が右端）
+ * @returns {number} 板の幅
+ */
+function measureNote(ctx, note, panel) {
+  ctx.font = HUD_BOX_LOOKS.font;
+  return Math.min(ctx.measureText(note.text).width, panel.noteMaxW) + panel.notePadX * 2;
+}
+
+/**
+ * サブ行動予告エリアに出す文字の板（塗りと文字）を、左端 left・上端 y・幅 plateW で描く。now が真なら「このターン発動」の色で出す。
+ * @param {CanvasRenderingContext2D} ctx 描画先
+ * @param {import('./intentCards.js').IntentNote} note 文字
+ * @param {import('./layout.js').IntentPanelLayout} panel 予告の枠の置き場所と大きさ
+ * @param {number} plateW measureNote の結果
+ * @param {number} left 板の左端の x
+ * @param {number} y 板の上端の y
  * @returns {void}
  */
-function drawIntentRows(ctx, panel, cards) {
-  if (cards.length === 0) return;
+function drawNotePlate(ctx, note, panel, plateW, left, y) {
   ctx.save();
-  const measured = cards.map((card) => measureCard(ctx, card, panel));
-  let row = 0;
+  ctx.font = HUD_BOX_LOOKS.font;
+  roundRectPath(ctx, left, y, plateW, panel.noteH, HUD_BOX_LOOKS.radius);
+  ctx.fillStyle = HUD_BOX_LOOKS.fill;
+  ctx.fill();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = note.now ? INTENT_LOOKS.text.nowColor : HUD_BOX_LOOKS.color;
+  ctx.fillText(note.text, left + plateW / 2, y + panel.noteH / 2, panel.noteMaxW);
+  ctx.restore();
+}
+
+/**
+ * 予告の札（intentCardsOf の結果）を、1段目とサブ行動予告エリアに描く。
+ * 1段目: rows.main の1枚目の右端を panel.right、上端を panel.top に置き、2枚目からはその左へ panel.cardGap をあけて並べる。折り返さず、広い札は左へはみ出してよい（縮めない）。
+ * サブ行動予告エリア: rows.sub の1つ目の右端を panel.sub.x + panel.sub.w にそろえ、2つ目からはその左へ panel.sub.itemGap をあけて1段に並べる。入りきらなければ左へはみ出してよい（縮めない）。札・文字の板はエリアの高さ（panel.sub.h）の中で上下の真ん中に置く。
+ * rows.main・rows.sub が空ならその分は何も描かない。引数は書き換えない。ctx の設定は内部で save／restore に囲む。
+ * @param {CanvasRenderingContext2D} ctx 描画先
+ * @param {import('./layout.js').IntentPanelLayout} panel 予告の枠の置き場所と大きさ
+ * @param {import('./intentCards.js').IntentRows} rows 1段目の札とサブ行動予告エリアの物（どちらも先頭が右端）
+ * @returns {void}
+ */
+function drawIntentRows(ctx, panel, rows) {
+  ctx.save();
   let cursorRight = panel.right;
-  let countInRow = 0;
-  cards.forEach((card, i) => {
-    const m = measured[i];
-    if (countInRow > 0 && cursorRight - m.w < panel.left) {
-      row += 1;
-      cursorRight = panel.right;
-      countInRow = 0;
-    }
-    drawCard(ctx, card, m, panel, cursorRight - m.w, panel.top + panel.rowStep * row);
+  for (const card of rows.main) {
+    const m = measureCard(ctx, card, panel);
+    drawCard(ctx, card, m, panel, cursorRight - m.w, panel.top);
     cursorRight -= m.w + panel.cardGap;
-    countInRow += 1;
-  });
+  }
+  const area = panel.sub;
+  const cardY = area.y + (area.h - panel.h) / 2;
+  const noteY = area.y + (area.h - panel.noteH) / 2;
+  cursorRight = area.x + area.w;
+  for (const item of rows.sub) {
+    if (item.type === 'card') {
+      const m = measureCard(ctx, item.card, panel);
+      drawCard(ctx, item.card, m, panel, cursorRight - m.w, cardY);
+      cursorRight -= m.w + area.itemGap;
+    } else {
+      const plateW = measureNote(ctx, item.note, panel);
+      drawNotePlate(ctx, item.note, panel, plateW, cursorRight - plateW, noteY);
+      cursorRight -= plateW + area.itemGap;
+    }
+  }
   ctx.restore();
 }
 
 /**
  * 敵の予告を、右上の決まった場所に枠として描く（人数の表示と同じ枠・数字のフォント。敵の位置・絵の動きによらない）。
- * 札の列は intentCardsOf が組み立て、並べ方は drawIntentRows が決める。引数は読むだけで書き換えない。
+ * 札の列（1段目の札とサブ行動予告エリアの物）は intentCardsOf が組み立て、並べ方は drawIntentRows が決める。引数は読むだけで書き換えない。
  * enemy.intent が null、または enemy.hp が 0 以下なら何も描かない。entrance が null でなく visible が偽なら何も描かない（entrance.dx は使わない）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').IntentPanelLayout} panel 予告の枠の置き場所と大きさ（`BattleLayout.intentPanel`）

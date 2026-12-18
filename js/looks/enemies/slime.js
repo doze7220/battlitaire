@@ -38,11 +38,13 @@ export const slimeLook = Object.freeze({
     dash: Object.freeze({ goMs: 750, backMs: 750, advanceMs: 300, hops: 3, backHops: 3, advanceHops: 1, hopHeight: 45, power: 1 }),
     flight: null,
   }),
-  // 子を持つ敵の並び: 1枚目に攻撃の側と「+子」（攻撃の側がなければ子だけの札）、2枚目に防御、右に印の札、兵器の札
+  // 子を持つ敵の並び: main は1枚目に攻撃の側と「+子」（攻撃の側がなければ子だけの札）、2枚目に防御。sub はサブ行動予告エリアの印の札、兵器の札
   intent: Object.freeze({
-    cards: Object.freeze([
+    main: Object.freeze([
       Object.freeze(['attack', 'minions']),
       Object.freeze(['defense']),
+    ]),
+    sub: Object.freeze([
       Object.freeze(['mark']),
       Object.freeze(['siege']),
     ]),

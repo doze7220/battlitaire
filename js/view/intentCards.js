@@ -1,11 +1,11 @@
 /**
- * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろし・石像の消える数・次のターンの行動回数から引かれる数・首ごとの噛む先（`bites`）から、並べる札の列（中身の並び・札の下の文字）を組み立てる。
+ * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろし・石像の消える数・次のターンの行動回数から引かれる数・首ごとの噛む先（`bites`）から、1段目（メイン予告）の札の列と、サブ行動予告エリアに並べる物の列を組み立てる。
  * 描かず文字の幅も測らない。状態は変えず、ルール層・anim は import しない。
  */
 /**
  * 足すときに書き足す所（予告の札の部分）:
  * - 部分の名前を足すときは、`js/view/intentCards.js` の `PART_BUILDERS` に1行と、`js/looks/enemyLooks.js` の `IntentPartName` に1つ。
- * - `omen` に出す文字の中の種類を足すときは、`js/view/battleText.js` の `OMEN_LABELS` に1行。`regen` の札の下の文字は `battleText.js` の `regenCountText`、群れの文字は `regenLabelText`。
+ * - `omen` に出す文字の中の種類を足すときは、`js/view/battleText.js` の `OMEN_LABELS` に1行。`regen` のサブ行動予告エリアの文字は `battleText.js` の `regenCountText`、群れの文字は `regenLabelText`。
  * - `bites` の噛む先の絵を足すときは、`js/view/suitStyle.js` の `BITE_TARGET_SPRITES` に1行。
  */
 
@@ -26,19 +26,30 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  */
 
 /**
- * 札の下の文字。align が 'center' は札の中央、'right' は札の右端に右詰め。now が真なら「このターン発動」の文字の色（intentLooks.js の text.nowColor）で出す。
- * @typedef {{ text: string, align: 'center'|'right', now: boolean }} IntentNote
+ * サブ行動予告エリアに出す文字（数え下ろし・「発動まで」・「全回復まで」）。now が真なら「このターン発動」の文字の色（intentLooks.js の text.nowColor）で出す。
+ * @typedef {{ text: string, now: boolean }} IntentNote
  */
 
 /**
  * 並べる札1枚。
  * @typedef {Object} IntentCard
  * @property {IntentPiece[][]} groups 中身の並び。群れ（側）どうしの間は sideGap、群れの中の物どうしの間は gap
- * @property {IntentNote[]} notes 札の下の文字（数え下ろし・「発動まで」・「全回復まで」）
  */
 
 /**
- * 部分の組み立ての結果。group は中身の群れ、moreGroups は group の次に続ける群れ（1部分が複数の群れを作るときだけ。省くと続けない）、note は札の下の文字（なければ null）、join は前に出た部分の群れに続けるか。
+ * サブ行動予告エリアに右から並べる物1つ。札か、札に付く文字。
+ * @typedef {{ type: 'card', card: IntentCard } | { type: 'note', note: IntentNote }} IntentSubItem
+ */
+
+/**
+ * `intentCardsOf` の結果。main は1段目（メイン予告）に右から並べる札（先頭が右端）、sub はサブ行動予告エリアに右から並べる物（先頭が右端）。
+ * @typedef {Object} IntentRows
+ * @property {IntentCard[]} main 1段目に右から並べる札
+ * @property {IntentSubItem[]} sub サブ行動予告エリアに右から並べる物
+ */
+
+/**
+ * 部分の組み立ての結果。group は中身の群れ、moreGroups は group の次に続ける群れ（1部分が複数の群れを作るときだけ。省くと続けない）、note はその部分の札に付く文字（サブ行動予告エリアに出す文字。なければ null）、join は前に出た部分の群れに続けるか。
  * @typedef {{ group: IntentPiece[], moreGroups?: IntentPiece[][], note: IntentNote|null, join: boolean }} IntentPartResult
  */
 
@@ -118,10 +129,10 @@ const PART_BUILDERS = Object.freeze({
     groups[0].unshift(icon('intent', actionLook !== null ? actionLook.icon : null));
     return { group: groups[0], moreGroups: groups.slice(1), note: null, join: false };
   },
-  /** 全回復の準備。「全回復の準備」の文字の群れと、札の下の中央に「全回復まで あとN」。 */
+  /** 全回復の準備。「全回復の準備」の文字の群れと、サブ行動予告エリアに出す「全回復まで あとN」。 */
   regen: ({ action, parts }) => {
     if (!parts.regen) return null;
-    return { group: [text(regenLabelText(), 'label')], note: { text: regenCountText(action.regenIn), align: 'center', now: false }, join: false };
+    return { group: [text(regenLabelText(), 'label')], note: { text: regenCountText(action.regenIn), now: false }, join: false };
   },
   /** 総攻撃の構えで攻めてくる人数。軍勢の兵の絵（敵の見え方の群れの絵。なければ「？」）と人数。 */
   rally: ({ action, parts, look }) => {
@@ -151,7 +162,7 @@ const PART_BUILDERS = Object.freeze({
     if (label === null) return null;
     return { group: [text(label, 'label')], note: null, join: false };
   },
-  /** 石像がある間の消える数。ゲージごとのスートの絵と「−N」を、1種類1群れにして並べる（`vanish` の並びの順。0 の種類は出さず、全部 0 なら出ない）。札の下の文字は持たない。 */
+  /** 石像がある間の消える数。ゲージごとのスートの絵と「−N」を、1種類1群れにして並べる（`vanish` の並びの順。0 の種類は出さず、全部 0 なら出ない）。サブ行動予告エリアに出す文字は持たない。 */
   vanish: ({ vanish }) => {
     if (vanish === null) return null;
     const groups = [];
@@ -161,33 +172,68 @@ const PART_BUILDERS = Object.freeze({
     if (groups.length === 0) return null;
     return { group: groups[0], moreGroups: groups.slice(1), note: null, join: false };
   },
-  /** 次のターンの行動回数から引かれる数。「（AP −N）」を文字の見た目 label の群れで出す（渡された数を文字にするだけ。0 なら出ない）。札の下の文字は持たない。 */
+  /** 次のターンの行動回数から引かれる数。「（AP −N）」を文字の見た目 label の群れで出す（渡された数を文字にするだけ。0 なら出ない）。サブ行動予告エリアに出す文字は持たない。 */
   theft: ({ theft }) => {
     if (theft < 1) return null;
     return { group: [text(theftNoteText(theft), 'label')], note: null, join: false };
   },
-  /** 攻城兵器。兵器の絵（敵の見え方の兵器の絵。なければ「？」）と威力。札の下の右端に「発動まで」の文字。 */
+  /** 攻城兵器。兵器の絵（敵の見え方の兵器の絵。なければ「？」）と威力。サブ行動予告エリアで札のすぐ左に「発動まで」の文字。 */
   siege: ({ look, siege }) => {
     // 兵器が落ちて現れるまで、札も「発動まで」の文字も出さない。
     if (siege === null || !isSiegeBodyShown(siege)) return null;
     const fires = siege.turnsLeft === 0;
     return {
       group: [icon('sprite', look.siege !== null ? look.siege.sprite : null, SIDES.enemy), text(siegePowerText(siege.power), 'amount')],
-      note: { text: siegeFuseText(siege.turnsLeft), align: 'right', now: fires },
+      note: { text: siegeFuseText(siege.turnsLeft), now: fires },
       join: false,
     };
   },
 });
 
 /**
- * 予告と敵の札の定義から、左から並べる札の列を組み立てる。引数は書き換えず、毎回新しい配列を返す。描かず、文字の幅も測らない。
- * 定義（EnemyLook.intent.cards）の読み方:
+ * 札の定義の1枚（部分の名前の並び）から、札1枚と、その札に付く文字を組み立てる。`look.intent.main`・`look.intent.sub` の両方に使う。
+ * 出ない部分は札から抜け、部分が1つも出ない札は null。未知の部分の名前は Error。
+ * @param {ReadonlyArray<string>} names 札の定義（左からの部分の名前の並び）
+ * @param {IntentBuildContext} source 部分の組み立ての材料
+ * @returns {{ card: IntentCard|null, notes: IntentNote[] }} card: 札（1つも出なければ null）、notes: 部分の順の、その札に付く文字
+ */
+function buildCard(names, source) {
+  /** @type {IntentCard|null} */
+  let card = null;
+  /** @type {IntentNote[]} */
+  const notes = [];
+  for (const name of names) {
+    if (!Object.prototype.hasOwnProperty.call(PART_BUILDERS, name)) {
+      throw new Error(`intentCards: 未知の予告の札の部分 ${name}`);
+    }
+    const built = PART_BUILDERS[name](source);
+    if (built === null) continue;
+    if (card === null) {
+      card = { groups: [built.group] };
+    } else if (built.join && card.groups.length > 0) {
+      const last = card.groups[card.groups.length - 1];
+      last.push(text(intentMinionJoinText(), 'amount'), ...built.group);
+    } else {
+      card.groups.push(built.group);
+    }
+    if (built.moreGroups !== undefined) card.groups.push(...built.moreGroups);
+    if (built.note !== null) notes.push(built.note);
+  }
+  return { card, notes };
+}
+
+/**
+ * 予告と敵の札の定義から、1段目（メイン予告）に右から並べる札と、サブ行動予告エリアに右から並べる物を組み立てる。引数は書き換えず、毎回新しい配列を返す。描かず、文字の幅も測らない。
+ * 定義（EnemyLook.intent.main・sub）の読み方:
  * - 部分を出すかどうかは intentParts の判定（attack・bites・defense・regen・rally・minions・mark・strikeOrder・omen・vanish）と、兵器の値があって体が見えるか（siege。isSiegeBodyShown）と、引かれる数が 1 以上か（theft）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
  * - 同じ札で、前に出た部分に続く minions は「+」（intentMinionJoinText）でつなぐ（前の部分の群れに「+」・子の絵・子の数を続ける。子を持つ敵の札の並び）。
  *   札の先頭に出る minions は子の絵・子の数だけ。ほかの部分は新しい群れ（側）になる。
- * - 数え下ろし（countdown が null でない）は、先頭の札の下の中央（先頭の札の notes の最後）。
+ * - どの札がメイン予告かは、定義の main・sub のどちらに書いたかだけで決まる。
+ * 戻り値の並び（右から）:
+ * - main: look.intent.main の札を定義の順に。
+ * - sub: 先頭に main の札に付く文字（部分の note。regen の「全回復まで あとN」）を定義の順に、続けて数え下ろし（countdown が null でなく main が空でないとき）、その後に look.intent.sub の札を定義の順に、出た札ごとに札、その札に付く文字（siege の「発動まで あとN」。画面では札のすぐ左）の順に入れる。
  * - omen は、行動の中の種類が OMEN_LABELS（battleText.js）にあるときだけ、前の部分の次の群れとして文字（「目が光る」）を出す。
- * - bites は、予告の bites がある行動で首ごとの [噛む先の絵, 量] の群れを並べる（噛む先は引数 bites の `game.biteTargets()` の値。なければ「？」の絵）。regen は、予告の regenIn がある行動で「全回復の準備」の文字と札の下の中央の「全回復まで あとN」を出す。rally は、予告の rally がある行動で軍勢の兵の絵（見え方の `horde.skin`。なければ「？」）と人数の群れを出す。
+ * - bites は、予告の bites がある行動で首ごとの [噛む先の絵, 量] の群れを並べる（噛む先は引数 bites の `game.biteTargets()` の値。なければ「？」の絵）。regen は、予告の regenIn がある行動で「全回復の準備」の文字とサブ行動予告エリアの「全回復まで あとN」を出す。rally は、予告の rally がある行動で軍勢の兵の絵（見え方の `horde.skin`。なければ「？」）と人数の群れを出す。
  * - vanish は、石像の消える数（vanish）が 1 以上の種類ごとに、スートの絵と「−N」の群れを並べた札を作る（全部 0 なら札を作らない）。
  * 敵の種類の識別子や子を持つ敵かでは分岐せず、敵ごとの違いは敵の見え方から、行動の種類ごとの違いは INTENT_LOOKS.actions から引く。
  * ENEMY_LOOKS にない敵の種類と、未知の部分の名前は Error。
@@ -198,7 +244,7 @@ const PART_BUILDERS = Object.freeze({
  * @param {Readonly<Record<string, number>>|null} [vanish=null] 石像がある間の、ゲージごとの残りの消える数（なければ null）
  * @param {ReadonlyArray<{ head: number, target: string, amount: number }>|null} [bites=null] 首ごとの噛む先と量（`game.biteTargets()` の値。なければ null）
  * @param {number} [theft=0] 攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（`game.theftForecast()` の値。0 なら出さない）
- * @returns {IntentCard[]} 左から並べる札
+ * @returns {IntentRows} 1段目に右から並べる札と、サブ行動予告エリアに右から並べる物
  */
 export function intentCardsOf(typeId, action, countdown, siege, vanish = null, bites = null, theft = 0) {
   if (!Object.prototype.hasOwnProperty.call(ENEMY_LOOKS, typeId)) {
@@ -209,31 +255,23 @@ export function intentCardsOf(typeId, action, countdown, siege, vanish = null, b
   const actionLook = Object.prototype.hasOwnProperty.call(INTENT_LOOKS.actions, iconKey) ? INTENT_LOOKS.actions[iconKey] : null;
   const source = { action, parts: intentParts(action), look, actionLook, siege, vanish, bites, theft };
   /** @type {IntentCard[]} */
-  const cards = [];
-  for (const names of look.intent.cards) {
-    /** @type {IntentCard|null} */
-    let card = null;
-    for (const name of names) {
-      if (!Object.prototype.hasOwnProperty.call(PART_BUILDERS, name)) {
-        throw new Error(`intentCards: 未知の予告の札の部分 ${name}`);
-      }
-      const built = PART_BUILDERS[name](source);
-      if (built === null) continue;
-      if (card === null) {
-        card = { groups: [built.group], notes: [] };
-      } else if (built.join && card.groups.length > 0) {
-        const last = card.groups[card.groups.length - 1];
-        last.push(text(intentMinionJoinText(), 'amount'), ...built.group);
-      } else {
-        card.groups.push(built.group);
-      }
-      if (built.moreGroups !== undefined) card.groups.push(...built.moreGroups);
-      if (built.note !== null) card.notes.push(built.note);
-    }
-    if (card !== null) cards.push(card);
+  const main = [];
+  /** @type {IntentSubItem[]} */
+  const sub = [];
+  for (const names of look.intent.main) {
+    const built = buildCard(names, source);
+    if (built.card === null) continue;
+    main.push(built.card);
+    for (const note of built.notes) sub.push({ type: 'note', note });
   }
-  if (countdown !== null && cards.length > 0) {
-    cards[0].notes.push({ text: countdownText(countdown), align: 'center', now: false });
+  if (countdown !== null && main.length > 0) {
+    sub.push({ type: 'note', note: { text: countdownText(countdown), now: false } });
   }
-  return cards;
+  for (const names of look.intent.sub) {
+    const built = buildCard(names, source);
+    if (built.card === null) continue;
+    sub.push({ type: 'card', card: built.card });
+    for (const note of built.notes) sub.push({ type: 'note', note });
+  }
+  return { main, sub };
 }

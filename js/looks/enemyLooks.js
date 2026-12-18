@@ -144,11 +144,11 @@ import { demonLordLook } from './enemies/demonLord.js';
 /**
  * 予告の札の部分の名前。`attack`＝攻撃の側（絵と量。量のない行動は量の代わりの文字）、`defense`＝防御の側（防御の絵と量。溜めの「+量」はここに添える）、
  * `strikeOrder`＝攻撃が城より前に受け止められる当たる順（修理・剣などの小さな絵。予告の `strikeOrder` がある行動だけ）、
- * `minions`＝子の数（子の絵と数）、`mark`＝列の印、`siege`＝攻城兵器（兵器の絵と威力。札の下の右端に「発動まで」の文字）、
+ * `minions`＝子の数（子の絵と数）、`mark`＝列の印、`siege`＝攻城兵器（兵器の絵と威力。サブ行動予告エリアで札のすぐ左に「発動まで」の文字）、
  * `omen`＝攻撃の札に添える中の種類の文字（「目が光る」など。`battleText.js` の `OMEN_LABELS` の表で引き、表にない中の種類では出ない）、
  * `vanish`＝石像がある間の、放つと消える兵の数の札（種類ごとのスートの絵と「−N」。全部 0 なら札を作らない）、
  * `bites`＝首ごとの噛む先の絵と量（予告の `bites` を持つ行動だけ。噛む先は `game.biteTargets()` の値）、
- * `regen`＝全回復の準備の文字（札の下に「全回復まで あとN」。予告の `regenIn` を持つ行動だけ）、
+ * `regen`＝全回復の準備の文字（サブ行動予告エリアに「全回復まで あとN」。予告の `regenIn` を持つ行動だけ）、
  * `rally`＝総攻撃の構えで攻めてくる人数（軍勢の兵の絵と数。予告の `rally` を持つ行動だけ）、
  * `theft`＝攻撃が全部城に通ったときに次のターンの行動回数から引かれる数の文字「（AP −N）」（`game.theftForecast()` の値が 1 以上のときだけ。盗む敵の `attack` の次に置く）。
  * @typedef {'attack'|'defense'|'strikeOrder'|'minions'|'mark'|'siege'|'omen'|'vanish'|'bites'|'regen'|'rally'|'theft'} IntentPartName
@@ -157,7 +157,8 @@ import { demonLordLook } from './enemies/demonLord.js';
 /**
  * 敵の予告の札の並び。どの部分を、どの札に、どの並びで出すかの定義だけを持つ（読み方は `js/view/intentCards.js` の `intentCardsOf` を参照）。
  * @typedef {Object} IntentLook
- * @property {ReadonlyArray<ReadonlyArray<IntentPartName>>} cards 左から並べる札。各札は左からの部分の名前の並び
+ * @property {ReadonlyArray<ReadonlyArray<IntentPartName>>} main 1段目（メイン予告。攻撃と防御の札）に右から並べる札。各札は左からの部分の名前の並び
+ * @property {ReadonlyArray<ReadonlyArray<IntentPartName>>} sub サブ行動予告エリアに右から並べる札。各札は左からの部分の名前の並び
  */
 
 /**

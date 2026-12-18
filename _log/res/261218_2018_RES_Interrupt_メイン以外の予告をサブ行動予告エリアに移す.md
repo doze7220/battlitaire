@@ -165,7 +165,7 @@
         *   途中の状態: このタスクの後、予告の下端は y 150 になり攻城兵器の HP ゲージ・「魅了！」の文字が上がるが、札の描き方はまだ前のまま（`left`・`noteDy`・`rowStep` を読む）。起動で Error にはならない（2段目を使うのはバジリスクの石像の札だけで、バジリスクは兵器も魅了も持たないので重なりも出ない）。
         *   変えた `.js` の構文チェックを通す。
 
-*   [ ] タスク2: 札の定義を `main`・`sub` に分け、組み立てと描き方をサブ行動予告エリアに合わせる
+*   [x] タスク2: 札の定義を `main`・`sub` に分け、組み立てと描き方をサブ行動予告エリアに合わせる
     *   **監査** : あり（札の組み立て・並べ方を変える。ファイルをまたぐ）
     *   **対象ファイル** :
         *   `./js/looks/enemyLooks.js` :（更新。型 `IntentLook`・`IntentPartName` の説明だけ）
@@ -228,7 +228,11 @@
 
 ### タスク2: 札の定義を `main`・`sub` に分け、組み立てと描き方をサブ行動予告エリアに合わせる
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `enemyLooks.js`: `IntentLook` を `{ main, sub }` にし、`IntentPartName` の `siege`・`regen` の説明を直した。
+    *   25ファイルの `intent` を `{ main, sub }` に書き換えた（`mark`・`siege`・`vanish` の札が `sub`、ほかは `main`。バジリスクの `sub` は `vanish`・`mark`・`siege`）。スライム・ネクロマンサーの定義の上のコメントも main/sub に合わせて直した。
+    *   `intentCards.js`: `IntentCard`（`groups` だけ）・`IntentNote`（`text`・`now`）・`IntentSubItem`・`IntentRows` を定め、札1枚の組み立てを内部関数 `buildCard` に分け、`intentCardsOf` が `{ main, sub }` を返すようにした（`sub` は main の札の文字 → 数え下ろし → `look.intent.sub` の札と札に付く文字の順）。`align` を消し、責務・コメントを直した。
+    *   `intentView.js`: `drawIntentRows(ctx, panel, rows)` を1段目（折り返さない）とサブ行動予告エリア（`panel.sub` の右端から右詰め・`itemGap`・上下の真ん中）に描く形にし、`drawCard` から文字の板を消して `measureNote`・`drawNotePlate` を足した。`INTENT_LOOKS.subArea` は読まず `panel.sub` だけを読む。
+    *   変えた `.js`（27ファイル）の構文チェックと `node tools/checkIds.mjs`（OK）を通した。
 
 ### タスク3: 使われなくなった値を片付ける
 *   **作業内容** :
