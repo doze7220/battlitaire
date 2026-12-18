@@ -323,6 +323,7 @@
     *   読む所の確かめ: `js/view/`・`js/anim/`・`js/scenes/` で `centerDx` を読む所は `enemyFigures.js` の `bodyX`・`layout.js` の `castleFootX` だけ（ほかはコメントの言及と見え方の値）。`origin.x`・`castlePlace.x` を読む所は、絵を描く所（`enemyView.js`・`headView.js`・`battleStageView.js`）・首の上端（`enemyFigures.js` の `heads`）・`enemyBody.js` の `hitX`・`layout.js` の `castleHitX`・`castleEntryX`・`enemyFigures.js` の `bodyX` だけ（`figureDash.js`・`endureView.js` は `figure.origin`・`castlePlace` を別の名前で読む）。「体の枠の中央の x が置き場所の x」と読める説明は残っていない（`js/view/`・`js/anim/`・`js/looks/` を「絵の中心」「縮む軸の x と同じ」「centerX」などで検索。`spriteView.js` の「絵の中心」は別の描画関数の引数、`layout.js` の `castleGuard.cx`「城の枠の中心の x」は枠の中央のとおり合う）。
     *   JSDoc の記載漏れ: 変えたファイル（`battleStageLooks.js`・`enemyLooks.js`・`enemyFigures.js`・`layout.js`・`charmLayout.js`・`figureScale.js`・`enemyBody.js`）の関数・型・値の説明に漏れはない（`centerDx` の `@property`・`placeX` の `@param`・`bodyX`・`castleFootX` の行のコメントを含む）。
     *   開発資料の更新予定の見直し: タスク1〜4とも「なし」で、今の差分（`centerDx` は既にある持ち主の値、式は `enemyFigures.js`・`layout.js` の中の決まりとしてコメントにある）と合う。`PROJECT_ARCHITECTURE.md` への影響はない（「開発資料の更新予定」は「特になし」のまま）。
+    *   通しの監査の指摘（`enemy.cx` の説明の「今の」）を直した。
 
 ## 5. 懸念事項・要確認ポイント
 1. **スライムが縮んだときの剣の止まる所**: 剣は敵の原点（`hitX` = 552）まで走り込む（式は変えない）。スライムは HP で体の枠の下端の中央（x 622.5）を軸に最小 0.5 倍まで縮むので、HP が 0 に近いときは縮んだ絵の前の端（約 x 575.7）より約 24px 手前で剣が止まる（倍率 0.75 ではちょうど前の端あたり）。今は原点が縮む軸と同じなので起きない。テストプレイで見て、気になるなら別の REQ で決める（縮む軸に合わせて走り込む所も縮めるなど）。ほかの絵の敵は縮まない（`minScale` 1）。
