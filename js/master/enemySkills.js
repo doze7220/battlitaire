@@ -106,7 +106,7 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'mushroom_confuse_interval_min', enemy_id: 'mushroom', value_name: 'confuse_interval_min', value: 2, memo: '毒キノコ: 混乱から次の混乱までのターン数の幅の最小' }),
   Object.freeze({ flag: 1, id: 'mushroom_confuse_interval_max', enemy_id: 'mushroom', value_name: 'confuse_interval_max', value: 3, memo: '毒キノコ: 混乱から次の混乱までのターン数の幅の最大' }),
   // ネクロマンサー
-  Object.freeze({ flag: 1, id: 'necromancer_raise', enemy_id: 'necromancer', value_name: 'raise', value: true, memo: 'ネクロマンサー: 亡者の印（死んだ自軍の兵が、死んだ人数だけ次のターンに襲う）' }),
+  Object.freeze({ flag: 1, id: 'necromancer_raise', enemy_id: 'necromancer', value_name: 'raise', value: true, memo: 'ネクロマンサー: 亡者の印（敵の攻撃で死んだ盾の兵が、死んだ人数だけ次のターンに襲う）' }),
   Object.freeze({ flag: 1, id: 'necromancer_defense_chance', enemy_id: 'necromancer', value_name: 'defense_chance', value: 1, memo: 'ネクロマンサー: 毎ターン防御を張る確率（0〜1）' }),
   Object.freeze({ flag: 1, id: 'necromancer_defense_min', enemy_id: 'necromancer', value_name: 'defense_min', value: 1, memo: 'ネクロマンサー: 防御の量（ポイント。ステージの加算の前）の幅の最小' }),
   Object.freeze({ flag: 1, id: 'necromancer_defense_max', enemy_id: 'necromancer', value_name: 'defense_max', value: 8, memo: 'ネクロマンサー: 防御の量（ポイント。ステージの加算の前）の幅の最大' }),

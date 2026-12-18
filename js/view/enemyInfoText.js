@@ -107,7 +107,7 @@ export const ENEMY_GUIDES = Object.freeze({
   necromancer: Object.freeze([
     '毎ターン、攻撃と',
     '防御を同時にする。',
-    '死んだ自軍の兵が',
+    '攻撃で死んだ盾の兵が',
     '亡者になり、次の',
     'ターンの攻撃に加わる。',
   ]),
