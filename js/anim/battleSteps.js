@@ -63,7 +63,7 @@ import { siegeStepsOf } from './siegeShow.js';
  * @property {boolean} [parallel] `burn`・`form` のみ: true なら次の段と同時に始める（`form` は敵の攻撃があれば攻撃の側と同時に現れる。攻撃の量が 0 なら守りだけが現れる）
  * @property {Array<{head: number, taken: number, castle: number}>} [bites] `block`・`castleHit`・`strikeBlock`・`strikeCastle`・`strikeIntercept` のみ: この段の噛む先を噛んだ首の行（出来事 `enemyAttack.bites` のうち噛む先が段に合う行の写し。合う行があるときだけ付く）
  * @property {number} [stolen] `castleHit`・`strikeCastle` のみ（出来事 `castleDamage` から作る段。盾・守り・結界の段には付けない）: 城に通った攻撃で次のターンの行動回数から引かれる数（攻防の結果の `stolenActions` の写し。1 以上のときだけ付く。金貨が飛ぶ演出の枚数の元）
- * @property {number} [raised] `block`・`strikeBlock`・`enemyBlock`・`shieldBlock` のみ: この段で倒れた兵のうち亡者に変わる人数（出来事の `raised`（子の相打ちの段は `raisedByMinions`）の写し。出来事が持つときだけ付く）
+ * @property {number} [raised] `block`・`strikeBlock` のみ: この段で倒れた盾の兵のうち亡者に変わる人数（出来事 `block` の `raised`（子の相打ちの段は `raisedByMinions`）の写し。出来事が持つときだけ付く）
  */
 
 /** 「自軍の突撃」を、その直前に差し込む出来事の種類（剣の行進を全回復・守りの修理・親方の直しの前に置くため `enemyRegen`・`guardRepair`・`mend` を含む）。兵器が撃つ `guarded`・`barrier`（`siege` が真）は種類では判らないので、`buildBattleSteps` の判定の式で足す。 */
@@ -103,8 +103,8 @@ function biteRowsOf(enemyAttack, target) {
 }
 
 /**
- * 出来事が亡者になる人数 `raised`（敵自身の攻撃・防御の分）を持つときだけ、段に付ける項目を返す（そのまま写す。引き算しない）。
- * @param {{raised?: number}} event 出来事（`block`・`enemyBlock`）
+ * 出来事が亡者になる人数 `raised`（敵自身の攻撃で死んだ盾の分）を持つときだけ、段に付ける項目を返す（そのまま写す。引き算しない）。
+ * @param {{raised?: number}} event 出来事（`block`。城の被害の段にも呼ばれるが `raised` を持たない）
  * @returns {{raised: number}|{}} `raised` を持つなら `{ raised }`、なければ空
  */
 function raisedMarkOf(event) {
@@ -321,7 +321,7 @@ export function buildBattleSteps(result, before) {
       continue;
     }
     if (event.type === 'enemyBlock') {
-      if (event.amount > 0) steps.push({ type: defenseShow.blockStep, amount: event.amount, ...raisedMarkOf(event) });
+      if (event.amount > 0) steps.push({ type: defenseShow.blockStep, amount: event.amount });
       continue;
     }
     if (event.type === 'enemyDamage' && event.parts !== undefined) {

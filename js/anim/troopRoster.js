@@ -317,7 +317,7 @@ export function markEliteTroops(roster, kind, elites) {
  * 城の弓兵の兵を、種類 `attack` の名簿に1体足す（精鋭・英雄の印を持ち、大きさは兵と同じで、ポイントは弓兵の剣。`archer` の印を持つ）。
  * 家は `home`（`layout.archerHome`。陣地の家ではなく、下駄 `homeBase` も足さない）。番号は `attack` の今いる兵の続き。
  * 英雄の印を持つので、前からの並びでは英雄と同じく後ろに回り、さらに `archer` の印で英雄より後ろ（最後に使われる）になる。矢は剣の兵（英雄を含む）の後に当たる。
- * 人数の表示の元（`rosterPointDrops`・`rosterEndTimes`）には数えない。石化・魅了（小）・亡者の兵の選びからも除く（`petrifyTroops`・`buildBeguileTrack`・`watchRaise`）。
+ * 人数の表示の元（`rosterPointDrops`・`rosterEndTimes`）には数えない。石化・魅了（小）の兵の選びからも除く（`petrifyTroops`・`buildBeguileTrack`）。
  * @param {TroopRoster} roster 名簿（その場で書き換える）
  * @param {{x: number, y: number}} home 弓兵の家の足元の位置（`layout.archerHome`）
  * @param {string} heroId 英雄の識別子（絵と強さの数字に使う）

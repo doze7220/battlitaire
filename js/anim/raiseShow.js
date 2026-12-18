@@ -1,5 +1,5 @@
 /**
- * 責務: 死んだ自軍の兵を亡者（子）に変える見せ方。段の前に倒れうる兵を写し、組み立ての後に倒れた兵を段の `raised` 人だけ、その場で消して同じ位置から待つ場所へ歩く亡者にする。
+ * 責務: 敵の攻撃で死んだ盾の兵を亡者（子）に変える見せ方。段の前に倒れうる兵を写し、組み立ての後に倒れた兵を段の `raised` 人だけ、その場で消して同じ位置から待つ場所へ歩く亡者にする。
  * ルールの判定や数え直しはせず（人数は出来事の項目の写し）、描画も状態の変更も行わない。乱数は使わない。
  */
 
@@ -8,27 +8,24 @@ import { enterTroops } from './troopRoster.js';
 import { vanishTroopEnd } from './troopMotion.js';
 
 /**
- * 段の種類 → 倒れて亡者になりうる自軍の兵の種類（凍結した表）。敵の攻撃で死んだ盾の兵（`block`・`strikeBlock`）、
- * 敵の防御で死んだ剣の兵（`enemyBlock`・`shieldBlock`）。
- * @type {Readonly<Record<string, 'attack'|'defense'>>}
+ * 段の種類 → 倒れて亡者になりうる自軍の兵の種類（凍結した表）。亡者になるのは敵の攻撃で死んだ盾の兵（`block`・`strikeBlock`）だけで、
+ * 剣の段（敵の防御の `enemyBlock`・`shieldBlock`）は載せない（剣はほかの敵と同じく倒れる）。
+ * @type {Readonly<Record<string, 'defense'>>}
  */
 export const RAISE_VICTIMS = Object.freeze({
   block: 'defense',
   strikeBlock: 'defense',
-  enemyBlock: 'attack',
-  shieldBlock: 'attack',
 });
 
 /**
  * 段の前の写し（`watchRaise` の戻り値）。
  * @typedef {Object} RaiseWatch
- * @property {'attack'|'defense'} kind 倒れうる兵の種類
+ * @property {'defense'} kind 倒れうる兵の種類
  * @property {import('./troopMotion.js').TroopUnit[]} open 段の前にまだ終わり方の決まっていなかったその種類の兵（名簿の前からの並び）
  */
 
 /**
  * 段の組み立ての前に呼び、段が亡者に変わる兵を持つなら、その種類のまだ終わり方の決まっていない兵の並びを写す（名簿は変えない）。
- * 城の弓兵の兵（`archer`）は写さない（弓兵は亡者にならない）。
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @returns {RaiseWatch|null} 写し（段の `raised` が 1 以上で、段の種類が `RAISE_VICTIMS` にあるときだけ。なければ null）
@@ -38,7 +35,7 @@ export function watchRaise(roster, step) {
   if (!Object.prototype.hasOwnProperty.call(RAISE_VICTIMS, step.type)) return null;
   const kind = RAISE_VICTIMS[step.type];
   const list = roster.ranked[kind] || [];
-  return { kind, open: list.filter((unit) => unit.end === null && !unit.archer) };
+  return { kind, open: list.filter((unit) => unit.end === null) };
 }
 
 /**

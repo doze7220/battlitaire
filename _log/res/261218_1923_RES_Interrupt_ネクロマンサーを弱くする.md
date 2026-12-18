@@ -118,7 +118,7 @@
             4. 結果（各場合の前後の `minions`・`raised` の値と、一致したか）を「4. 詳細作業内容」のタスク1に書く。食い違いが C の比べ方の外で出たら、作業を止めて報告する。
         *   変えた .js ごとに憲法1章の構文チェック（`node --input-type=module --check < <ファイル>`）を通す。
         *   JSDoc は、型 `RaiseTroops` を含め、変えた関数・型のすべてに付いていることを確かめる。
-*   [ ] タスク2: 演出から剣を亡者に変える道を外す
+*   [x] タスク2: 演出から剣を亡者に変える道を外す
     *   **監査** : あり（演出の表と段の項目を外し、ファイルをまたぐ弓兵の除外の説明を片付ける）
     *   **対象ファイル** :
         *   `./js/anim/raiseShow.js` :（更新）
@@ -222,7 +222,11 @@
 
 ### タスク2: 演出から剣を亡者に変える道を外す
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `raiseShow.js`: 責務定義を盾の兵に直し、`RAISE_VICTIMS` を `block`・`strikeBlock`（`'defense'`）の2行だけにして型・説明を直し、`RaiseWatch.kind` を `'defense'` に。`watchRaise` の `&& !unit.archer` と説明の行を削除。`raiseFallen` は変えていない。
+    *   `battleSteps.js`: `enemyBlock` の出来事から作る段の `...raisedMarkOf(event)` を外し、`BattleStep.raised`・`raisedMarkOf` の説明を指示どおり直した（`raisedMarkOf` の中身は同じ）。
+    *   `troopRoster.js`（弓兵を足す関数の説明1行）・`troopMotion.js`（`TroopUnit.archer` の説明）から「亡者の兵の選び」「`watchRaise`」の言葉を外した。
+    *   構文チェック: 変更した4ファイルとも通過。`node tools/check.mjs` は「check: OK（339 ファイル）」。`minionShow.js`・`battleTimeline.js` は未変更。
+    *   監査の指摘で、`battleSteps.js` の `BattleStep.raised` の説明の「出来事の `raised`」を計画どおり「出来事 `block` の `raised`」に直した（構文チェック・`tools/check.mjs` 再通過）。
 
 ### タスク3: 本体に当たった剣を城へ帰すネクロマンサーだけの仕組みを片付ける
 *   **作業内容** :
