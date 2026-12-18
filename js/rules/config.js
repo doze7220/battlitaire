@@ -261,12 +261,13 @@ import { buildJoker } from './buildJoker.js';
 /**
  * 敵の行動の決まりの設定。値は敵のスキルデータの表（`js/master/enemySkills.js`）の行に書き、値の名前との対応は `js/rules/buildEnemies.js` の `SKILL_VALUES`・`BEHAVIOR_NEEDS` が持つ。
  * @typedef {Object} EnemyBehaviorSpec
- * @property {'steady'|'assault'|'cycle'|'inhale'|'buildup'|'either'|'brood'|'confuse'|'hoard'|'soar'|'glare'|'lure'|'multihead'|'muster'} type 行動の決まりの種類（'steady'＝毎ターン攻撃、'assault'＝毎ターン攻撃だけ（防御しない）、'cycle'＝周期の攻撃、'inhale'＝吸い込んでからブレス、'buildup'＝溜めて大攻撃、'either'＝攻撃か防御のどちらか、'brood'＝親と子の局面ごとの行動、'confuse'＝混乱の周期（ふつうのターンは攻撃と防御、混乱のターンは強い攻撃か厚い守りに列の印を付ける）、'hoard'＝防御を溜めて体当たり（防御を取る・攻撃・身をかがめる・体当たりの並び）、'soar'＝飛び立ってから強襲（ふつう・飛び立つ・強襲・隙の並び）、'glare'＝目が光ってから石化の視線（ふつう・目が光る・石化の視線の並び）、'lure'＝歌い出してから魅了（ふつう・歌い出す・魅了の並び）、'multihead'＝噛みつき・構え・一斉攻撃・全回復の準備の並び、'muster'＝軍勢を盾にし、溜まると総攻撃の構え → 総攻撃（ふつうのターンは剣の兵の攻撃））。
+ * @property {'steady'|'assault'|'cycle'|'inhale'|'buildup'|'either'|'brood'|'confuse'|'hoard'|'soar'|'glare'|'lure'|'multihead'|'muster'} type 行動の決まりの種類（'steady'＝毎ターン攻撃、'assault'＝毎ターン攻撃だけ（防御しない）、'cycle'＝振りかぶってから攻撃（振りかぶりの長さは振りかぶるたびに選ぶ）、'inhale'＝吸い込んでからブレス、'buildup'＝溜めて大攻撃、'either'＝攻撃か防御のどちらか、'brood'＝親と子の局面ごとの行動、'confuse'＝混乱の周期（ふつうのターンは攻撃と防御、混乱のターンは強い攻撃か厚い守りに列の印を付ける）、'hoard'＝防御を溜めて体当たり（防御を取る・攻撃・身をかがめる・体当たりの並び）、'soar'＝飛び立ってから強襲（ふつう・飛び立つ・強襲・隙の並び）、'glare'＝目が光ってから石化の視線（ふつう・目が光る・石化の視線の並び）、'lure'＝歌い出してから魅了（ふつう・歌い出す・魅了の並び）、'multihead'＝噛みつき・構え・一斉攻撃・全回復の準備の並び、'muster'＝軍勢を盾にし、溜まると総攻撃の構え → 総攻撃（ふつうのターンは剣の兵の攻撃））。
  * @property {Readonly<ClawSpec>} [claw] 爪の攻撃（'inhale' のみ）。
  * @property {Readonly<BreathSpec>} [breath] ブレスの攻撃と燃やす札（'inhale' のみ）。
  * @property {number} [inhaleChance] 直前の予告が吸い込む・ブレスでないとき、フェーズごとに吸い込むを予告する確率（0〜1。'inhale' のみ）。
- * @property {number} [cycleLength] 1周期のフェーズ数。最後のフェーズで攻撃、ほかは振りかぶり（'cycle' のみ。1以上の整数）。
- * @property {Readonly<AmountRangeSpec>} [attackRange] 周期の最後のフェーズの攻撃の量の幅（'cycle'）、または毎ターンの・ふつうの攻撃の量の幅（'steady'・'assault'・'buildup'・'either'）、子の攻撃の量の幅（'brood'）、ふつうのターンの攻撃の量の幅（'confuse'）、攻撃と体当たりの攻撃の分の量の幅（'hoard'）、ふつう・隙のターンの攻撃の量の幅（'soar'）、ふつう・目が光るのターンの攻撃の量の幅（'glare'）、ふつう・魅了のターンの攻撃の量の幅（'lure'。魅了のターンは空振りしたときの量）、ふつうのターンの攻撃の量の幅（'muster'）。
+ * @property {Readonly<AmountRangeSpec>} [windupTurns] 振りかぶりの長さ（ターン数）の幅。振りかぶりの始まりに整数を同じ確率で1つ選ぶ。1 以上の整数で最小 ≤ 最大（'cycle' のみ）。
+ * @property {Readonly<Record<number, number>>} [windupPercents] 振りかぶりの長さ → 攻撃の量の割合（攻撃の加算を足した量に対する百分率。1 以上の整数。1体のポイントの倍数に切り上げてから激昂の倍率をかける）。`windupTurns` の最小〜最大のどの長さにも要る（'cycle' のみ）。
+ * @property {Readonly<AmountRangeSpec>} [attackRange] 振りかぶりの始まりに抽選する、長さの割合をかける前の攻撃の量の幅（'cycle'）、または毎ターンの・ふつうの攻撃の量の幅（'steady'・'assault'・'buildup'・'either'）、子の攻撃の量の幅（'brood'）、ふつうのターンの攻撃の量の幅（'confuse'）、攻撃と体当たりの攻撃の分の量の幅（'hoard'）、ふつう・隙のターンの攻撃の量の幅（'soar'）、ふつう・目が光るのターンの攻撃の量の幅（'glare'）、ふつう・魅了のターンの攻撃の量の幅（'lure'。魅了のターンは空振りしたときの量）、ふつうのターンの攻撃の量の幅（'muster'）。
  * @property {Readonly<AmountRangeSpec>} [heavyRange] 大攻撃の量の幅（'buildup'）、混乱のターンの強い攻撃の量の幅（'confuse'）。
  * @property {number} [chargeChance] 溜めていないターンに溜めるを予告する確率（0〜1。'buildup' のみ）。
  * @property {number} [chargeTurns] 溜めのターン数（1以上の整数。溜めてから大攻撃までのターン数。'buildup' のみ）。
