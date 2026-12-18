@@ -25,7 +25,7 @@ export function bodyScale(minScale, hp, maxHp) {
 }
 
 /**
- * 絵の中心から倍率をかけた x を返す。
+ * 体の枠の中央の x（縮む軸）から倍率をかけた x を返す。
  * @param {ScaleFigure} figure 絵の配置
  * @param {number} x 倍率をかける前の x
  * @param {number} scale 体の倍率
