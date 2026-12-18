@@ -15,14 +15,14 @@ import { unitPointsOf } from './unitPoints.js';
  * @typedef {Object} RuleItem
  * @property {string} id 識別子（例 'castle.maxHp'、'goblins.attack.min'）。
  * @property {string} group 組（'castle'・'stageStars'（★の抽選）・'rage'（激昂）か敵の種類の識別子）。
- * @property {string} kind 値の種類（'castleMaxHp'|'enemyMaxHp'|'defense'|'amount'|'chance'|'percent'|'risePercent'|'rageTurn'|'rageStep'|'cycleLength'|'burn'|'chargeTurns'|'confuseTurns'|'fortifyTurns'|'fortifyCount'|'takeoffTurns'|'glintTurns'|'braceTurns'|'singTurns'|'beguileCount'|'siegeHp'|'siegePower'|'siegeTurns'|'theftDamagePer'|'theftMax'。'theftDamagePer' は次のターンの行動回数が 1 減るごとに要る城のダメージ（1 以上の整数）、'theftMax' は1ターンに減る行動回数の最大（0 以上の整数）、'beguileCount' は魅了（小）で奪う人数（1 以上の整数）、'siegeHp'・'siegePower' は攻城兵器の HP・威力（1 以上の整数）、'glintTurns' は目が光るまでのターン数・視線の後のふつうのターン数（1 以上の整数）、'singTurns' は最初の歌い出しのターン・魅了の後のふつうのターン数（1 以上の整数）、'braceTurns' は最初の構えのターン・一斉攻撃の後の噛みつきのターン数（1 以上の整数）、'siegeTurns' は兵器のターン数（1 以上の整数）、'takeoffTurns' は飛び立つまでのターン数（1 以上の整数）、'fortifyTurns' は防御を取る間隔のターン数（1 以上の整数）、'fortifyCount' は身をかがめるまでに防御を取る回数（1 以上の整数）、'percent' は 0〜100 の整数の百分率、'risePercent' は★の抽選の1ステージごとに上がる確率の量（0〜100 の整数の百分率）、'rageTurn' は激昂の始まる戦闘のターン（1 以上の整数）、'rageStep' は激昂の1ターンごとに上がる倍率の量（0 以上の整数の百分率））。
+ * @property {string} kind 値の種類（'castleMaxHp'|'enemyMaxHp'|'defense'|'amount'|'chance'|'percent'|'risePercent'|'rageTurn'|'rageStep'|'windupTurns'|'windupPercent'|'burn'|'chargeTurns'|'confuseTurns'|'fortifyTurns'|'fortifyCount'|'takeoffTurns'|'glintTurns'|'braceTurns'|'singTurns'|'beguileCount'|'siegeHp'|'siegePower'|'siegeTurns'|'theftDamagePer'|'theftMax'。'theftDamagePer' は次のターンの行動回数が 1 減るごとに要る城のダメージ（1 以上の整数）、'theftMax' は1ターンに減る行動回数の最大（0 以上の整数）、'beguileCount' は魅了（小）で奪う人数（1 以上の整数）、'siegeHp'・'siegePower' は攻城兵器の HP・威力（1 以上の整数）、'glintTurns' は目が光るまでのターン数・視線の後のふつうのターン数（1 以上の整数）、'singTurns' は最初の歌い出しのターン・魅了の後のふつうのターン数（1 以上の整数）、'braceTurns' は最初の構えのターン・一斉攻撃の後の噛みつきのターン数（1 以上の整数）、'siegeTurns' は兵器のターン数（1 以上の整数）、'takeoffTurns' は飛び立つまでのターン数（1 以上の整数）、'fortifyTurns' は防御を取る間隔のターン数（1 以上の整数）、'fortifyCount' は身をかがめるまでに防御を取る回数（1 以上の整数）、'percent' は 0〜100 の整数の百分率、'risePercent' は★の抽選の1ステージごとに上がる確率の量（0〜100 の整数の百分率）、'rageTurn' は激昂の始まる戦闘のターン（1 以上の整数）、'rageStep' は激昂の1ターンごとに上がる倍率の量（0 以上の整数の百分率）、'windupTurns' は振りかぶりの長さのターン数（1 以上の整数）、'windupPercent' は振りかぶりの長さごとの攻撃の量の割合（1 以上の整数の百分率））。
  * @property {string} name 項目の名前の識別子（DEBUG タブが文字を引く）。
- * @property {string} timing 今の敵（城・★の抽選）のときに効く時期（'now'|'nextIntent'|'nextCycle'|'nextCharge'|'nextConfuse'|'nextFortify'|'nextTackle'|'nextLanded'（次の隙から）|'nextGaze'（次の石化の視線から）|'nextVolley'（次の一斉攻撃から）|'nextCharm'（次の魅了から）|'nextBattle'|'nextStage'|'nextSiege'（次の兵器から）|'siegeGone'（兵器がなくなってから）|'onAppear'）。
+ * @property {string} timing 今の敵（城・★の抽選）のときに効く時期（'now'|'nextIntent'|'nextWindup'（次の振りかぶりから）|'nextCharge'|'nextConfuse'|'nextFortify'|'nextTackle'|'nextLanded'（次の隙から）|'nextGaze'（次の石化の視線から）|'nextVolley'（次の一斉攻撃から）|'nextCharm'（次の魅了から）|'nextBattle'|'nextStage'|'nextSiege'（次の兵器から）|'siegeGone'（兵器がなくなってから）|'onAppear'）。
  * @property {string|null} pairId 最小と最大の組の相手の id（組でなければ null）。
  * @property {'min'|'max'|null} side 組の中で自分が最小か最大か（組でなければ null）。
  * @property {(config: any) => number} get 設定から値を読む。
  * @property {(config: any, value: number) => void} set 設定の値を書く（写しにだけ使う）。
- * @property {number|null} unit 1体のポイントの刻み（HP・攻撃・防御の量の項目だけ、その敵の `unitPointsOf(spec)`。ほか（城・確率・周期・溜めのターン数・燃やす札）は null）。
+ * @property {number|null} unit 1体のポイントの刻み（HP・攻撃・防御の量の項目だけ、その敵の `unitPointsOf(spec)`。ほか（城・確率・振りかぶりの長さ・割合・溜めのターン数・燃やす札）は null）。
  * @property {number|null} act ACT の番号（画面の ACT N の N。1 から。ACT ごとの★の上がる量の項目だけ。ほかは null）。
  */
 
@@ -93,15 +93,17 @@ const BEHAVIOR_ITEMS = Object.freeze({
     (c) => c.enemies[typeId].behavior.attackRange, unit),
   assault: (typeId, behavior, unit) => rangeItems(`${typeId}.attack`, typeId, 'attack', 'amount',
     (c) => c.enemies[typeId].behavior.attackRange, unit),
-  cycle: (typeId, behavior, unit) => {
-    const items = [
-      item(`${typeId}.cycleLength`, typeId, 'cycleLength', 'cycleLength', 'nextCycle', null, null,
-        (c) => c.enemies[typeId].behavior.cycleLength,
-        (c, v) => { c.enemies[typeId].behavior.cycleLength = v; }),
-      ...rangeItems(`${typeId}.attack`, typeId, 'attack', 'amount', (c) => c.enemies[typeId].behavior.attackRange, unit),
-    ];
-    return items;
-  },
+  // 振りかぶってから攻撃。長さの幅・長さごとの攻撃の量の割合・割合をかける前の攻撃の量の幅は、どれも振りかぶりの始まりに使うので、次の振りかぶりから効く
+  cycle: (typeId, behavior, unit) => [
+    ...rangeItems(`${typeId}.windup`, typeId, 'windup', 'windupTurns',
+      (c) => c.enemies[typeId].behavior.windupTurns, null, 'nextWindup'),
+    ...Object.keys(behavior.windupPercents).map((t) =>
+      item(`${typeId}.windupPercent.${t}`, typeId, 'windupPercent', `windupPercent${t}`, 'nextWindup', null, null,
+        (c) => c.enemies[typeId].behavior.windupPercents[t],
+        (c, v) => { c.enemies[typeId].behavior.windupPercents[t] = v; })),
+    ...rangeItems(`${typeId}.attack`, typeId, 'attack', 'amount',
+      (c) => c.enemies[typeId].behavior.attackRange, unit, 'nextWindup'),
+  ],
   inhale: (typeId, behavior, unit) => [
     ...rangeItems(`${typeId}.claw`, typeId, 'claw', 'amount', (c) => c.enemies[typeId].behavior.claw.range, unit),
     ...rangeItems(`${typeId}.breath`, typeId, 'breath', 'amount', (c) => c.enemies[typeId].behavior.breath.range, unit),

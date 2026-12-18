@@ -21,7 +21,8 @@ export const RULE_SLIDERS = Object.freeze({
   risePercent: Object.freeze({ min: 0, max: 50, step: 1 }),
   rageTurn: Object.freeze({ min: 1, max: 30, step: 1 }),
   rageStep: Object.freeze({ min: 0, max: 100, step: 10 }),
-  cycleLength: Object.freeze({ min: 1, max: 8, step: 1 }),
+  windupTurns: Object.freeze({ min: 1, max: 3, step: 1 }),
+  windupPercent: Object.freeze({ min: 5, max: 200, step: 5 }),
   chargeTurns: Object.freeze({ min: 1, max: 5, step: 1 }),
   confuseTurns: Object.freeze({ min: 1, max: 6, step: 1 }),
   fortifyTurns: Object.freeze({ min: 1, max: 6, step: 1 }),
@@ -48,6 +49,7 @@ const RULE_FORMATS = Object.freeze({
   percent: wholePercentText,
   risePercent: wholePercentText,
   rageStep: wholePercentText,
+  windupPercent: wholePercentText,
 });
 
 /**

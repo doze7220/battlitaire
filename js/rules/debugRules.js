@@ -7,6 +7,7 @@ import { RULES } from './config.js';
 import { RULE_ITEMS, ruleItemById } from './debugRuleItems.js';
 import { fitPartsToMax } from './enemyParts.js';
 import { refreshIntent } from './enemyIntent.js';
+import { behaviorSpecError } from './enemyBehaviors.js';
 import { enemySpecOf } from './enemyTypes.js';
 import { castleMaxHpBonus } from './upgrades.js';
 import { grownMaxHp } from './stageBonus.js';
@@ -52,7 +53,8 @@ function isTunable(game) {
 const VALIDATORS = Object.freeze({
   castleMaxHp: (v) => Number.isInteger(v) && v >= 1,
   enemyMaxHp: (v) => Number.isInteger(v) && v >= 1,
-  cycleLength: (v) => Number.isInteger(v) && v >= 1,
+  windupTurns: (v) => Number.isInteger(v) && v >= 1,
+  windupPercent: (v) => Number.isInteger(v) && v >= 1,
   chargeTurns: (v) => Number.isInteger(v) && v >= 1,
   confuseTurns: (v) => Number.isInteger(v) && v >= 1,
   fortifyTurns: (v) => Number.isInteger(v) && v >= 1,
@@ -182,7 +184,7 @@ export function ruleValue(game, id) {
  * 項目がいつから効くかを答える。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {string} id 項目の識別子
- * @returns {string|null} 'now'|'nextIntent'|'nextCycle'|'nextCharge'|'nextConfuse'|'nextFortify'|'nextTackle'|'nextLanded'|'nextGaze'|'nextVolley'|'nextCharm'|'nextBattle'|'nextStage'|'nextSiege'|'siegeGone'|'onAppear'。知らない id は null（'onAppear' は、今の敵でない敵の組の項目と、今の敵でも項目の `timing` が 'onAppear' のもの（戦闘の最初のターンの値など））
+ * @returns {string|null} 'now'|'nextIntent'|'nextWindup'|'nextCharge'|'nextConfuse'|'nextFortify'|'nextTackle'|'nextLanded'|'nextGaze'|'nextVolley'|'nextCharm'|'nextBattle'|'nextStage'|'nextSiege'|'siegeGone'|'onAppear'。知らない id は null（'onAppear' は、今の敵でない敵の組の項目と、今の敵でも項目の `timing` が 'onAppear' のもの（戦闘の最初のターンの値など））
  */
 export function ruleTiming(game, id) {
   const it = ruleItemById(id);
@@ -194,10 +196,11 @@ export function ruleTiming(game, id) {
 /**
  * ルールの値を変える。組の決まり（最小 ≤ 最大）を守り、すぐ効く値は効かせる。
  * 項目に1体のポイントの刻み（`unit`）があるときは、その倍数でない値は変えない。
+ * 敵の組の項目は、書いて組の決まりを合わせた後に、起動の確かめと同じ設定の確かめ（`behaviorSpecError`）を通し、外れたら項目と組の相手を元の値に戻して変えない（敵の識別子では分けない）。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {string} id 項目の識別子
  * @param {number} value 新しい値
- * @returns {boolean} 変えたら true
+ * @returns {boolean} 変えたら true（設定の確かめに外れて戻したときは false）
  */
 export function setRuleValue(game, id, value) {
   if (!isTunable(game)) return false;
@@ -205,14 +208,21 @@ export function setRuleValue(game, id, value) {
   if (!item) return false;
   if (!isValidValue(item.kind, value)) return false;
   if (item.unit !== null && value % item.unit !== 0) return false;
-  if (item.get(game.config) === value) return false;
+  const before = item.get(game.config);
+  if (before === value) return false;
   item.set(game.config, value);
   const pair = item.pairId ? ruleItemById(item.pairId) : null;
+  const pairBefore = pair ? pair.get(game.config) : null;
   if (pair) {
-    const other = pair.get(game.config);
-    if ((item.side === 'min' && value > other) || (item.side === 'max' && value < other)) {
+    if ((item.side === 'min' && value > pairBefore) || (item.side === 'max' && value < pairBefore)) {
       pair.set(game.config, value);
     }
+  }
+  if (isEnemyGroup(game.config, item.group)
+    && behaviorSpecError(game.config.enemies[item.group].behavior) !== null) {
+    item.set(game.config, before);
+    if (pair) pair.set(game.config, pairBefore);
+    return false;
   }
   applyNow(game, item);
   return true;
