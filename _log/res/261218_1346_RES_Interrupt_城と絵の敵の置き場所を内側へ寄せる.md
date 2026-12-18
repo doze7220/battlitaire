@@ -223,7 +223,7 @@
 * 確かめのスクリプトは作業用の一時フォルダ（リポジトリの外）に置き、リポジトリに残さない。`js/view/layout.js` を Node で import するときは、`tools/checkIds.mjs` の `checkHeroIds` と同じ `registerHooks` で `assets/` で始まる名前をプロジェクトの `assets/` の URL に読み替える。配置は `createLayout({ screen: { width: 720, height: 1280 }, deckCount: 4, columnCount: 5, coinBlockCount: 10 }).battle` で取れる（戦闘の段の値は幅 720 だけで決まる）。変更の前の値は、`git archive HEAD js` を一時フォルダに展開したものから取る（`git checkout` などは使わない）。
 * 着手のときに、識別子と見え方のファイルの対応・今の `bottomDy` が2章の表の「今」と違っていたら、着手せず報告する。
 
-*   [ ] タスク1: 体の枠を `centerDx`・新しい `bottomDy` で置き、枠から求める表示を枠の中央から求める（置き場所はまだ動かさない）
+*   [x] タスク1: 体の枠を `centerDx`・新しい `bottomDy` で置き、枠から求める表示を枠の中央から求める（置き場所はまだ動かさない）
     *   **監査** : あり（位置の求め方を変える、ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/looks/battleStageLooks.js` : 更新（`castle` に `centerDx: -42.5` を足し `bottomDy` を 107.5 に、`endure` の `offsetX` を −42.5・`offsetY` を −162.5 に。`BattleStageLooks` の `castle`・`endure` の説明）
@@ -282,7 +282,16 @@
 
 ### タスク1: 体の枠を `centerDx`・新しい `bottomDy` で置き、枠から求める表示を枠の中央から求める（置き場所はまだ動かさない）
 *   **作業内容** :
-    *   （未記入）
+    *   着手前の確認: 17種の `bottomDy`（今）は2章の表の「今」と全部一致（識別子とファイルの対応も一致）。
+    *   `battleStageLooks.js`: `castle` に `centerDx: -42.5`（`cx` の次）、`bottomDy` 107.5、`endure` の `offsetX` −42.5・`offsetY` −162.5。型・説明（`castle`・`enemy` の `cx` の「枠の中央の x」の言葉を消し、`centerDx` の意味と倍率をかけることを追記）。置き場所の値と決めた理由はタスク2。
+    *   `enemyLooks.js`: `FigureLook` の前置き・「必ず書く」の並び・`@property centerDx` 追加・`bottomDy` の説明（原点を動かしたときも手で直す）。`enemies/` 17ファイルに `centerDx` を `height` の次に足し `bottomDy` を表の値へ（`goblinKing`・`elderLich` は `centerDx: 0` のみ）。改行は元のまま（CRLF/LF）。
+    *   `enemyFigures.js`: 引数 `centerX` → `placeX`。`side` を先に作り `bodyX = sidePointX(origin.x, side, def.centerDx)`（行のコメントに「ここだけで求め、ほかは `rect` から読む」）、`rect.x = bodyX − w/2`、`px` を `bodyX` からにした。首の上端は原点のまま。`EnemyFigure` の `rect`・`origin`・`frontX` と `createEnemyFigures` の説明・引数を直した。
+    *   `layout.js`: `SIDES` を import に足し、`castleFootX = sidePointX(castleLook.cx, SIDES.own, castleLook.centerDx * backgroundScale)`（行のコメント付き）、`createEnemyFigures` を `placeX: enemyLook.cx` で呼ぶ、`rageMarkCenter` の `'figure'` の x を `fig.rect.x + fig.rect.w / 2` から求める。`createBattleLayout`・`rageMarkCenter` の説明を直した。`castlePlace` は `castleLook.cx` のまま。`TroopLayout`・`BattleLayout` の型の説明は変えていない（体の枠の中央が原点と読める言葉は `castleHitX` 等の「城の置き場所の x」の説明だけで、置き場所の意味のまま合う）。
+    *   `charmLayout.js`: `idleSpot` の x を `rect.x + rect.w / 2` から求め、説明と `fig` の引数の説明（`origin` を読まない）を直した。
+    *   確かめ: 作業用の一時フォルダ（リポジトリの外）に `git archive HEAD js` の写しを作り、写しと現在の `js/` の両方で `createLayout(...).battle` を Node で求めて差を取った。城の枠は x −42.5・y +7.5。絵の敵は全17種で、枠・絵の前の縁・口・シールドの並べ先・シールドの数・軍勢の数・怒りマークの中心・吸い込む先がすべて (x −`centerDx`, y `bottomDy` の差) だけ動き、首の上端・原点は動かない（ゴブリンキング・エルダーリッチは全部 0）。2章の「完了の目安」の「後」はこの値から x を城は +48・敵は −68 動かしたものになる（例: 猪の枠 前 x 552 → 今 615 → 後 547、城の枠 前 x 167.5 → 今 125 → 後 173）ので、城 −48・敵 +68 だけずらした値と一致する（差は全て 0.05 以内）。
+    *   `js/view/`・`js/anim/`・`js/scenes/` で `origin.x`・`castlePlace.x` を読む所は、絵を描く所（`enemyView.js`・`headView.js`・`battleStageView.js`）・首の上端（`enemyFigures.js` の `heads`）・`enemyBody.js` の `hitX`・`layout.js` の `castleHitX`・`castleEntryX`、そして `enemyFigures.js` の `bodyX` の式だけ（要件3の並び。`figureDash.js`・`endureView.js` は別の名前で読むため検索に出ないが、手を入れていない）。`centerDx` を読む所は `enemyFigures.js`・`layout.js` だけ（コメントの言及を除く）。
+    *   構文チェック（変更した全 `.js`）・`node tools/check.mjs`・`node tools/checkIds.mjs` は OK。
+    *   開発資料への影響: なし。
 
 ### タスク2: 城と絵の敵の置き場所の x を 288・552 にする
 *   **作業内容** :

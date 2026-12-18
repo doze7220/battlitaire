@@ -15,11 +15,11 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * 敵の絵1体の配置。
  * @typedef {Object} EnemyFigure
  * @property {string} sprite スプライトの識別子（SPRITE_IDS の値）
- * @property {Rect} rect 体の枠（中央の x が `origin.x`。下端の y は基準の線から `bottomDy` 下（`createEnemyFigures` の説明）。絵の大きさには使わない）
- * @property {{ x: number, y: number }} origin 絵の原点の画面の位置（絵を描く点。置き場所の x と基準の線の y。`rect` の下端ではない）
+ * @property {Rect} rect 体の枠（中央の x は `origin.x` から見え方の `centerDx` だけ前へずれた所で、原点の x ではない。下端の y は基準の線から `bottomDy` 下（`createEnemyFigures` の説明）。絵の大きさには使わない）
+ * @property {{ x: number, y: number }} origin 絵の原点の画面の位置（絵を描く点。置き場所の x と基準の線の y。`rect` の中央・下端ではない）
  * @property {string} side 描くときの陣営（`SIDES.enemy`。絵の上の点は右向きの絵の座標で持ち、この陣営の向きで画面の位置にした）
  * @property {Rect|null} shieldArea シールドマークを並べる矩形（シールドを張らない敵は null）
- * @property {number} frontX 絵の前の縁の x（原点から、体の枠の幅 × (`hit` − 0.5) だけ前へ。`sidePointX` で求める。体ごと突進する敵が、途中の兵・守りのドームの手前で止まる所。剣・城へ走り込む行き先ではない）
+ * @property {number} frontX 絵の前の縁の x（体の枠の中央から、体の枠の幅 × (`hit` − 0.5) だけ前へ。`sidePointX` で求める。体ごと突進する敵が、途中の兵・守りのドームの手前で止まる所。剣・城へ走り込む行き先ではない）
  * @property {{ x: number, y: number }|null} mouth 炎が出る口の位置（口のない敵は null）
  * @property {number|null} shieldMax 体の前に並べるシールドの印の上限（null なら防御の量の数だけ並べる）
  * @property {{ x: number, y: number, align: string }|null} shieldCount シールドの残りの数の数字の位置（x は揃えの側の端、y は中心。`align` は `'left'`（自軍の向き）か `'right'`（敵の側）。数字を出さない敵は null）
@@ -29,17 +29,17 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  */
 
 /**
- * 敵の絵の配置の表を組み立てる。`ENEMY_LOOKS` のうち `figure` が null でない敵ごとに、絵の原点（x ＝ centerX・y ＝ `lineY`）と、体の枠（中央が x ＝ centerX・下端が y ＝ `lineY + bottomDy`、高さ h は `height` と maxHeight の小さい方、幅は `width × h / height`）と、
+ * 敵の絵の配置の表を組み立てる。`ENEMY_LOOKS` のうち `figure` が null でない敵ごとに、絵の原点（x ＝ placeX・y ＝ `lineY`）と、体の枠（中央の x は原点から `centerDx` だけ前後にずれた所（前が正。敵の側なので負は画面の右）・下端が y ＝ `lineY + bottomDy`、高さ h は `height` と maxHeight の小さい方、幅は `width × h / height`）と、
  * シールドの並べ先・絵の前の縁の位置・口（どれも体の枠から求める。点は右向きの絵の座標なので、`sidePointX` で敵の側の向きの画面の位置にする）と、首の絵の範囲の上端の位置（首を持つ敵だけ。首の絵の範囲 `unitBoundsOf` と倍率 `unitScaleOf` から、この関数だけで求める）を求める。
  * 体の枠の下端の y は、基準の線 `lineY`（`createBattleLayout` が持つ）に見え方の `bottomDy` を足した値。絵の範囲（`bounds`）から高さを測って求めることはしない。
  * `createBattleLayout`（`layout.js`）が呼ぶ。
  * @param {Object} params 引数
  * @param {number} params.lineY 戦闘の段の基準の線の y（`BattleLayout` を作る `createBattleLayout` が持つ `lineY`）
- * @param {number} params.centerX 絵の置き場所の x（体の枠の中心）
+ * @param {number} params.placeX 絵の置き場所の x（絵の原点の x。体の枠の中央の x ではなく、そこから見え方の `centerDx` だけ前後にずれた所が体の枠の中央）
  * @param {number} params.maxHeight 体の枠の高さの上限
  * @returns {Object<string, EnemyFigure>} 敵の種類の識別子 → 絵の配置（凍結）
  */
-export function createEnemyFigures({ lineY, centerX, maxHeight }) {
+export function createEnemyFigures({ lineY, placeX, maxHeight }) {
   /** @type {Object<string, EnemyFigure>} */
   const figures = {};
   for (const [typeId, look] of Object.entries(ENEMY_LOOKS)) {
@@ -47,11 +47,13 @@ export function createEnemyFigures({ lineY, centerX, maxHeight }) {
     if (def === null) continue;
     const h = Math.min(def.height, maxHeight);
     const w = def.width * h / def.height;
-    const origin = { x: centerX, y: lineY };
-    const rect = { x: origin.x - w / 2, y: lineY + def.bottomDy - h, w, h };
+    const origin = { x: placeX, y: lineY };
     const side = SIDES.enemy;
-    /** 右向きの絵の座標の割合 fx から、画面の x にする。 */
-    const px = (fx) => sidePointX(origin.x, side, (fx - 0.5) * w);
+    /** 体の枠の中央の x（置き場所から `centerDx` だけ前後にずれた所。右向きの絵の座標で前が正、敵の側なので負は画面の右）。体の枠の中央の x はここだけで求め、ほかは `rect` から `rect.x + rect.w / 2` で読む。`w` が縮められても `centerDx` は縮めない（絵の位置のずれなので） */
+    const bodyX = sidePointX(origin.x, side, def.centerDx);
+    const rect = { x: bodyX - w / 2, y: lineY + def.bottomDy - h, w, h };
+    /** 右向きの絵の座標の割合 fx から、画面の x にする（体の枠の中央から）。 */
+    const px = (fx) => sidePointX(bodyX, side, (fx - 0.5) * w);
     let shieldArea = null;
     if (def.shield !== null) {
       const sw = w * def.shield.w;

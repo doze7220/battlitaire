@@ -4,7 +4,7 @@
  * ルール層は import せず、数の情報は引数で受け取る。状態は変えない。背景の倍率は actBackdrop.js から得る。campSlots.js は R2 列の式を味方の兵と共有するため import する。英雄の説明の窓の配置の組み立ては heroTipLayout.js に任せる。
  */
 
-import { sidePointX } from './spriteView.js';
+import { SIDES, sidePointX } from './spriteView.js';
 import { backdropFitScale } from './actBackdrop.js';
 import { bandSlot, campSlot } from './campSlots.js';
 import { createEnemyFigures } from './enemyFigures.js';
@@ -482,8 +482,8 @@ function createTopGaugeLayout(width, coinBlockCount, siegeTop) {
 /**
  * 最上段（戦闘）の配置を作る。地面の下端（groundY）は段の下端から `BATTLE_STAGE_LOOKS.ground.offset` 上。敵の絵の体の枠の下端は、`createEnemyFigures` が基準の線 `lineY` から `bottomDy` 下に置く。
  * 兵の足元の範囲は groundY から `troops.fieldH` 上まで。
- * 城の枠（足元を下端の中央に置く幅 `castle.width`・高さ `castle.height` の矩形）は背景（全部の ACT の背景に共通の範囲。`backdropFitScale`）と同じ倍率で、足元の x を `castle.cx`、y を基準の線 `lineY` から `castle.bottomDy`×倍率 下に置く。
- * 絵の敵の絵の中心は `enemy.cx`、群れの敵の群れは種類ごとの範囲（標準は `enemy.hordeAreaX`。大きさの違う敵は見え方の `horde.place`。帯で並ぶ敵は親の絵の上下の帯）。
+ * 城の枠（足元を下端の中央に置く幅 `castle.width`・高さ `castle.height` の矩形）は背景（全部の ACT の背景に共通の範囲。`backdropFitScale`）と同じ倍率で、足元（枠の下端の中央）の x を城の置き場所 `castle.cx` から `castle.centerDx`×倍率 だけ前へずらした所、y を基準の線 `lineY` から `castle.bottomDy`×倍率 下に置く。
+ * 絵の敵の絵の原点（置き場所）の x は `enemy.cx`（体の枠の中央はそこから見え方の `centerDx` だけ前後にずれる。`createEnemyFigures`）、群れの敵の群れは種類ごとの範囲（標準は `enemy.hordeAreaX`。大きさの違う敵は見え方の `horde.place`。帯で並ぶ敵は親の絵の上下の帯）。
  * 怒りマークの大きさ（`rageMark.size`）と中心（rageMarkCenter。群れの敵は群れの体が入る範囲の左上を作るときに1回だけ求める）も持つ。
  * この関数が読む見え方は城・兵の共通の値（`BATTLE_STAGE_LOOKS`。js/looks/battleStageLooks.js）と予告の札の共通の値（`INTENT_LOOKS`。js/looks/intentLooks.js）だけ。敵ごとの見え方（`ENEMY_LOOKS`）は `createEnemyFigures` ほかが読んで組み立て、この関数は
  * `createEnemyFigures`・`createDefeatLayout`（敵を倒したときの案内の配置）・`createSiegePlaces`・`createMinionPlaces`・`createFigureBands`・`createHordePlaces` を呼ぶだけ。
@@ -508,7 +508,8 @@ function createBattleLayout(width, coinBlockCount) {
   const lineY = groundY - fieldH / 2;
   const area = { x: 0, y: 0, w: width, h: BATTLE_H };
   const backgroundScale = backdropFitScale(area);
-  const castleFootX = castleLook.cx;
+  /** 城の枠の下端の中央の x。城の置き場所 `castle.cx` から `centerDx`（背景の倍率をかける。前が正で、城は自軍の側なので右）だけずれた所。城の枠の中央の x はここだけで求め、ほかは `castle`（`BattleLayout.castle`）から読む */
+  const castleFootX = sidePointX(castleLook.cx, SIDES.own, castleLook.centerDx * backgroundScale);
   const castleFootY = lineY + castleLook.bottomDy * backgroundScale;
   const castle = {
     x: castleFootX - (castleLook.width * backgroundScale) / 2,
@@ -537,7 +538,7 @@ function createBattleLayout(width, coinBlockCount) {
   const intentCountdown = INTENT_LOOKS.countdown;
   const enemyFigures = createEnemyFigures({
     lineY,
-    centerX: enemyLook.cx,
+    placeX: enemyLook.cx,
     maxHeight: groundY - (enemyLook.figureTopPad + enemyLook.figureTopBox),
   });
   const intentPanel = Object.freeze({
@@ -785,7 +786,7 @@ function createBattleLayout(width, coinBlockCount) {
   const hordeCorners = Object.freeze(hordeCornerTable);
 
   /**
-   * 怒りマークの中心を求める。絵の体は縮んだ体の枠の前の上の角（右向きの絵の右上。敵の側で描くと画面の左上）から内側（後ろ・下）へ、群れの体は群れの体が入る範囲の左上に、`rageMark.inset` を足す。
+   * 怒りマークの中心を求める。絵の体は縮んだ体の枠（体の枠の下端の中央を軸に縮めた枠）の前の上の角（右向きの絵の右上。敵の側で描くと画面の左上）から内側（後ろ・下）へ、群れの体は群れの体が入る範囲の左上に、`rageMark.inset` を足す。
    * @param {string} typeId 敵の種類の識別子
    * @param {'figure'|'horde'} body 付ける体
    * @param {number} scale 絵の体の倍率（'horde' では使わない）
@@ -796,7 +797,7 @@ function createBattleLayout(width, coinBlockCount) {
       if (!Object.prototype.hasOwnProperty.call(enemyFigures, typeId)) return null;
       const fig = enemyFigures[typeId];
       return {
-        x: sidePointX(fig.origin.x, fig.side, (fig.rect.w / 2) * scale - rageMark.inset.x),
+        x: sidePointX(fig.rect.x + fig.rect.w / 2, fig.side, (fig.rect.w / 2) * scale - rageMark.inset.x),
         y: scaledTopLeft(fig, scale).y + rageMark.inset.y,
       };
     }

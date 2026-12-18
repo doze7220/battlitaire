@@ -31,15 +31,16 @@ import { demonLordLook } from './enemies/demonLord.js';
 
 /**
  * 絵で描く敵の絵の設定（絵・体の枠・シールド・絵の前の縁の位置・口・シールドの印・縮み・首 `heads`）。
- * 体の枠は、足元を下端の中央に置いた幅 `width`・高さ `height` の矩形（画面の px。絵の大きさには使わない。絵の大きさは決まりの倍率で決まる）。
+ * 体の枠は、足元を下端の中央に置いた幅 `width`・高さ `height` の矩形で、中央の x は置き場所の x（絵の原点の x。`BATTLE_STAGE_LOOKS.enemy.cx`）から `centerDx` だけ前後にずれた所（画面の px。絵の大きさには使わない。絵の大きさは決まりの倍率で決まる）。
  * 点（`shield`・`hit`・`mouth`・`shieldCount`）は、右向きに描いた絵の座標で、体の枠に対する割合（x は左端から、y は上端から）で持つ。
  * 敵の側で描くと `enemyFigures.js` が左右を入れ替える。下端の高さは基準の線（`layout.js` の `lineY`）からの距離 `bottomDy` で持つ（絵の範囲からは計算しない）。
- * 全部の絵の敵で `width`・`bottomDy`・`shieldMax`・`shieldCount` を必ず書く。
+ * 全部の絵の敵で `width`・`centerDx`・`bottomDy`・`shieldMax`・`shieldCount` を必ず書く。
  * @typedef {Object} FigureLook
  * @property {string} sprite スプライトの識別子（`SPRITE_IDS` の値の文字）
  * @property {number} width 体の枠の幅（画面の px）
  * @property {number} height 体の枠の高さ（画面の px。絵の大きさには使わない）
- * @property {number} bottomDy 体の枠の下端の、基準の線（`layout.js` の `lineY`）からの下向きの距離（画面の px。`width`・`height` と同じ原寸）。絵の範囲から計算しない値で、絵の大きさ・形を大きく変えたら手で直す
+ * @property {number} centerDx 体の枠の中央の x の、置き場所の x からの前向きのずれ（右向きの絵の座標で前が正、後ろが負。敵の側で描くと前は画面の左。画面の px。`width` と同じ原寸）。絵の範囲から計算しない値で、絵の原点・大きさ・形を大きく変えたら手で直す
+ * @property {number} bottomDy 体の枠の下端の、基準の線（`layout.js` の `lineY`）からの下向きの距離（画面の px。`width`・`height` と同じ原寸）。絵の範囲から計算しない値で、絵の原点・大きさ・形を大きく変えたら手で直す
  * @property {{ cx: number, cy: number, w: number, h: number }|null} shield シールドマークを並べる矩形（右向きの絵の座標で、体の枠に対する割合。cx・cy は中心、w・h は幅・高さ。シールドを張らない敵は null）
  * @property {number} hit 絵の前の縁の x の、右向きの絵の座標での体の枠の幅に対する割合（左端から。体ごと突進する敵が、途中の兵・守りのドームの手前で止まる所。剣・城へは絵の置き場所まで走り込むので、これは使わない。試遊で決め直す）
  * @property {{ x: number, y: number }|null} mouth 炎が出る位置の、右向きの絵の座標での体の枠に対する割合（口のない敵は null。試遊で決め直す）
