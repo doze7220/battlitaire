@@ -195,7 +195,7 @@
         *   `git grep -n "raised" -- 'js/anim/*.js' 'js/rules/*.js'` で、`raised` が盾の段・出来事 `block` だけに付いていることを目で確かめる（`upgradeBoosts.js`・`deckView.js` の精鋭の `raised` は別の意味）。
         *   タスク1〜4で変えた .js の構文チェックを通しでもう一度走らせる。
         *   結果を「4. 詳細作業内容」のタスク5に書く。
-*   [ ] タスク6: JSDoc の記載漏れの確認・作業レポートの完成・開発資料の更新予定の確認
+*   [x] タスク6: JSDoc の記載漏れの確認・作業レポートの完成・開発資料の更新予定の確認
     *   **監査** : なし（確認と記録だけ）
     *   **対象ファイル** :
         *   `./_log/res/261218_1923_RES_Interrupt_ネクロマンサーを弱くする.md` :（更新）
@@ -252,7 +252,9 @@
 
 ### タスク6: JSDoc の記載漏れの確認・作業レポートの完成・開発資料の更新予定の確認
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   対象の関数・型・表（`RaiseTroops`・`raiseTroopsOf`・`computeBattle`・`strikeEnemy`・`lostBattle`・`RAISE_VICTIMS`・`RaiseWatch`・`watchRaise`・`raisedMarkOf`・`BattleStep`・`EnemyBody`・`chargePoints`・`touchTroopPoints`・`TroopUnit`・`ShowLook`）の JSDoc を、`js/` の検索（「剣の兵」「剣…亡者」「城へ帰る」「watchRaise」「亡者の兵の選び」）と目で確かめた。剣の亡者・本体に当たった剣が城へ帰る、と読める言葉は残っていない。残った「城へ帰る」は `troopMotion.js` の `touchTroopPoints`・`troopRoster.js` の `chargePoints` の説明（グリフォンの空振りの剣の話）と、`battleAnimConfig.js` の `returnMs`（使われなかった兵）で、どちらも今の動きに合っている。`config.js`・`battle.js` の説明には「剣の兵は亡者にならない」と書かれている。記載漏れはなく、コードは変えていない。
+    *   本RESの「4. 詳細作業内容」を全タスク分そろえ、「5. 懸念事項・要確認ポイント」は計画時の記述に足すことがなかった（実装で新たに気づいた点なし）。
+    *   開発資料（`PROJECT_ARCHITECTURE.md`）への影響: 層の地図・責務の持ち主・ソースの引き方は変わらない。「開発資料の更新予定」は「特になし」のまま。資料本体は変えていない。
 
 ## 5. 懸念事項・要確認ポイント
 * **【関係する範囲】の外で読んだもの（計画時）**:
