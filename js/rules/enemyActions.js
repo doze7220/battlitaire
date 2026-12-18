@@ -1,29 +1,33 @@
 /**
  * 責務: 敵の行動（EnemyAction。攻撃・振りかぶり・防御だけと、その中の種類・印の求め・溜めを移す印）を作る小さな関数。
  * 行動の決まり・DEBUG の次の行動の指定から使う。渡された乱数だけを使う純粋な関数（ルール層）。
- * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`bitePercent`・`regenIn`・`charms`・`beguile`・`rally`・`fromLegion`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
+ * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`bitePercent`・`regenIn`・`charms`・`beguile`・`rally`・`fromLegion`・`upcoming`・`windupPercent`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
  */
 
 import { CONFUSE_MARK, SONG_MARK } from './columnMarks.js';
 import { rollAmount } from './amountRoll.js';
 
 /**
- * 振りかぶりの行動を作る（乱数は呼ばない）。
+ * 振りかぶりの行動（巨人）を作る（乱数は呼ばない）。
+ * `upcoming`（次の攻撃の量。加算の前・長さの割合の前）と `windupPercent`（振りかぶりの長さの割合）は、
+ * 予告にするとき `createIntent` が `upcoming` を `{ baseAmount, amount }` に変え、`windupPercent` を取り除く。
+ * @param {number} upcoming 振りかぶりの始まりに抽選した、次の攻撃の量（加算の前・割合の前。0 以上の整数）
+ * @param {number} windupPercent 振りかぶりの長さの割合（1 以上の整数の百分率）
  * @returns {import('./combatants.js').EnemyAction} 新しい行動
  */
-export function windupAction() {
-  return { kind: 'windup', amount: 0 };
+export function windupAction(upcoming, windupPercent) {
+  return { kind: 'windup', amount: 0, upcoming, windupPercent };
 }
 
 /**
- * 周期の決まり（巨人）の攻撃の行動を作る。量の抽選で `random()` を1回呼ぶ。
- * @param {{ attackRange: { min: number, max: number } }} behavior 行動の決まりの設定
- * @param {() => number} random 0以上1未満を返す乱数の関数
- * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1。1 では今と同じ値）
+ * 振りかぶりの後の攻撃の行動（巨人）を作る（乱数は呼ばない。量は振りかぶりの始まりに抽選済み）。
+ * `windupPercent` は、予告にするとき `createIntent` が量にかけて取り除く。
+ * @param {number} amount 振りかぶりの始まりに抽選した攻撃の量（加算の前・割合の前）
+ * @param {number} windupPercent 振りかぶりの長さの割合（1 以上の整数の百分率）
  * @returns {import('./combatants.js').EnemyAction} 新しい行動
  */
-export function cycleAttackAction(behavior, random, unit = 1) {
-  return { kind: 'attack', amount: rollAmount(behavior.attackRange, random, unit) };
+export function cycleAttackAction(amount, windupPercent) {
+  return { kind: 'attack', amount, windupPercent };
 }
 
 /**

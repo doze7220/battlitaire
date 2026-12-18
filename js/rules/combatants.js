@@ -28,6 +28,8 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {number} [beguile] 魅了（小）で攻防の頭に奪う人数（任意。1 以上の整数。`kind: 'attack'` のふつうの攻撃だけが持つ。予告にそのまま写り、予告の札・文字は読まない。奪う兵・足す量は `enemyBeguile.js` が攻防の頭に決める）
  * @property {number} [rally] 総攻撃の構えが持つ、次のターンに攻めてくる人数（任意。0 以上の整数。予告にそのまま写る）
  * @property {true} [fromLegion] 真の行動（総攻撃）は量が軍勢の人数で、ステージの加算も激昂の倍率もかけない（任意。`createIntent`・`refreshIntent` が読む。予告にそのまま写る）
+ * @property {number} [upcoming] 振りかぶりの行動（`cycle`）が持つ、次の攻撃の量（任意。加算の前・割合の前＝振りかぶりの始まりに抽選した量。0 以上の整数。予告にするとき `createIntent` が `{ baseAmount, amount }` に変える）
+ * @property {number} [windupPercent] `cycle` の振りかぶり・攻撃の行動が持つ、振りかぶりの長さの割合（任意。1 以上の整数の百分率。予告にするとき `createIntent` が量にかけて取り除くので、予告には残らない）
  * @property {import('./columnMarks.js').MarkRequest} [mark] 行動が持つ印の求め（任意。種類だけで列はまだない）。行動の決まりが付け、`createIntent` が予告へ写し、`enemyTurn.js` の `enemyIntentOf` が `withMarkColumn` で列の印（`ColumnMark`）に置き換える（`Game.intentOf` はそれを呼ぶだけ）
  */
 
@@ -48,7 +50,8 @@ import { unitPointsOf } from './unitPoints.js';
  * 魅了（小）が起きるターンの予告は、行動の `beguile`（奪う人数）をそのまま持つ（予告の札・文字・攻防の前の画面は読まない）。
  * 魅了の予告（`variant: 'charm'`）は `charmed: true` を持つ。量 `amount`・`baseAmount` は魅了で敵についた剣、`defense` は敵についた盾で、加算も激昂の倍率もかけず、`refreshIntent` も数え直さない。攻防の後も `charmed: true` は残る。
  * 総攻撃の予告（`variant: 'onslaught'`）は `fromLegion: true` を持つ。量 `amount`・`baseAmount` は攻めてくる軍勢の人数で、加算も激昂の倍率もかけず、`refreshIntent` も数え直さない。総攻撃の構えの予告（`variant: 'rally'`）は `rally`（次に攻めてくる人数）を持つ。
- * @typedef {Omit<EnemyAction, 'mark'|'bites'> & { baseAmount: number, defense: number, bites?: ReadonlyArray<{ baseAmount: number, amount: number }>, minions?: number, stock?: { gain: number, spent: number }, mark?: import('./columnMarks.js').ColumnMark, charmed?: true }} EnemyIntent
+ * 振りかぶりの行動の予告（`cycle`）だけ、来る攻撃の量 `upcoming`（`baseAmount` は加算と長さの割合をかけて切り上げた後・激昂の前、`amount` はそのターンの激昂の倍率をかけた量。予告の札が読むだけで、攻防には使わない）を持つ。攻撃の予告の `baseAmount` も長さの割合をかけて切り上げた後の量。
+ * @typedef {Omit<EnemyAction, 'mark'|'bites'|'upcoming'|'windupPercent'> & { baseAmount: number, defense: number, upcoming?: { baseAmount: number, amount: number }, bites?: ReadonlyArray<{ baseAmount: number, amount: number }>, minions?: number, stock?: { gain: number, spent: number }, mark?: import('./columnMarks.js').ColumnMark, charmed?: true }} EnemyIntent
  */
 
 /**
@@ -74,7 +77,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {import('./enemyCharm.js').CharmTroops|null} charm 魅了で敵についた兵（ゲージごとの人数＋精鋭の上振れ。魅了のターンの予告を作った後から攻防の後まで。ほかのときはいつも null。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.charm ?? null` で受ける）
  * @property {import('./enemyLegion.js').LegionState|null} legion 軍勢（皇帝の前に溜まる軍勢の兵。敵の種類 `imperialSoldiers`（帝国兵）とは別。設定に `legion` がない敵はいつも null。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.legion ?? null` で受ける）
  * @property {number} stolenActions 次のターンの始まりに行動回数から引く数（0 以上の整数。ターンの始まりに使うと 0 に戻る。盗まない敵はいつも 0。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.stolenActions ?? 0` で受ける）
- * @property {object} behaviorState 行動の決まりの状態（steady・either では {}、cycle では { countdown }、inhale では { lastVariant }、buildup では { turnsToHeavy, chargeTurns }、confuse では { untilConfuse }、hoard では { untilFortify, fortifiesLeft, tackleNext }、soar では { untilTakeoff, follow }、glare では { untilGlint, follow }、multihead では { untilBrace, follow, regenLeft }、lure では { untilSing, follow }）
+ * @property {object} behaviorState 行動の決まりの状態（steady・either では {}、cycle では { countdown, windupTurns, amount, percent }、inhale では { lastVariant }、buildup では { turnsToHeavy, chargeTurns }、confuse では { untilConfuse }、hoard では { untilFortify, fortifiesLeft, tackleNext }、soar では { untilTakeoff, follow }、glare では { untilGlint, follow }、multihead では { untilBrace, follow, regenLeft }、lure では { untilSing, follow }）
  */
 
 /**

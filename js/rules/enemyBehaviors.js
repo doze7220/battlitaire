@@ -1,11 +1,12 @@
 /**
  * 責務: 敵の行動の決まりの種類の一覧（種類 → 実装。実装は `behaviors/` の種類ごとのファイル）と、一覧から引いて呼び分ける口
- * （状態の初期値・状態の形の確かめ・次の行動・数え下ろし・隙か）。渡された乱数だけを使う純粋な関数（ルール層）。
+ * （状態の初期値・状態の形の確かめ・次の行動・数え下ろし・隙か・設定の確かめ）。渡された乱数だけを使う純粋な関数（ルール層）。
  */
 /**
  * 足すときに書き足す所（行動の決まりの種類）:
  * - 行動の決まりが新しいときは `js/rules/behaviors/` にその種類のファイルを1つ（実装の形は `BehaviorImpl`）。
  * - 行動の決まりが新しいときは `js/rules/enemyBehaviors.js` の `BEHAVIORS` に1行。
+ * - 設定の値どうしの関係（最小 ≤ 最大、どの長さにも割合がある など）の確かめが要る決まりは、その実装に `specError` を書く（起動の確かめ `buildEnemies.js` と DEBUG の値の変更 `debugRules.js` が同じ口 `behaviorSpecError` で通す）。
  * - 行動の形が新しいときは、`js/rules/enemyActions.js` の先頭を参照。
  * - 行動の決まりが新しいときは、`js/rules/debugIntents.js` の `INTENT_TABLE` の1行（ほかの DEBUG の表も）を `js/rules/config.js` の先頭の「足すときに書き足す所（敵の種類）」のルール層を参照（新しい行動の中の種類・`kind` のときの予告の札の絵と文字（画面側）も同じ所）。
  */
@@ -27,7 +28,7 @@ import { musterBehavior } from './behaviors/muster.js';
 
 /**
  * 行動の決まり1種類の実装の形。
- * 状態の初期値・状態の形の確かめ（isState）・次の行動の決め方・数え下ろしの問い合わせ・隙かの問い合わせ（isOpening）。
+ * 状態の初期値・状態の形の確かめ（isState）・次の行動の決め方・数え下ろしの問い合わせ・隙かの問い合わせ（isOpening）・設定の確かめ（specError。任意。持たない決まりは確かめなし）。
  * 次の行動の決め方の引数 `situation`（親子の敵の局面。親子でない敵は `null`）は `brood` だけが読み、その次の引数 `heads`（今の首の数。首を持たない敵は `null`）は `multihead` だけが読み、最後の引数 `legion`（駆けつけた後の軍勢の画面向けの値。軍勢を持たない敵は `null`）は `muster` だけが読む。
  * @typedef {object} BehaviorImpl
  * @property {(behavior: any) => object} initialState 状態の初期値
@@ -35,6 +36,7 @@ import { musterBehavior } from './behaviors/muster.js';
  * @property {(behavior: any, state: object, random: () => number, unit: number, situation?: string|null, heads?: number|null, legion?: import('./enemyLegion.js').LegionView|null) => { action: import('./combatants.js').EnemyAction, state: object }} planNext 次の行動の決め方
  * @property {(behavior: any, state: object) => number|null} countdown 数え下ろしの問い合わせ
  * @property {(action: import('./combatants.js').EnemyAction) => boolean} isOpening 隙かの問い合わせ
+ * @property {(behavior: any) => string|null} [specError] 設定の確かめ（任意。合えば null、外れれば理由の文。乱数は呼ばない）
  */
 
 /**
@@ -61,7 +63,7 @@ const BEHAVIORS = Object.freeze({
 /**
  * 種類に対応する決まりの実装を引く。
  * @param {{ type: string }} behavior 行動の決まりの設定
- * @returns {{ initialState: Function, isState: Function, planNext: Function, countdown: Function, isOpening: Function }} 決まりの実装
+ * @returns {{ initialState: Function, isState: Function, planNext: Function, countdown: Function, isOpening: Function, specError?: Function }} 決まりの実装
  * @throws {Error} 未知の種類のとき
  */
 function lookupBehavior(behavior) {
@@ -129,4 +131,17 @@ export function behaviorCountdown(behavior, state) {
  */
 export function isOpeningAction(behavior, action) {
   return lookupBehavior(behavior).isOpening(action);
+}
+
+/**
+ * 行動の決まりの設定が、その決まりの求める関係に合うかを答える（乱数は呼ばない）。
+ * 起動の確かめ（`buildEnemies.js`）と DEBUG の値の変更（`debugRules.js`）が、同じこの口で通す。
+ * 確かめを持たない決まり（実装に `specError` がない）は常に null。
+ * @param {{ type: string }} behavior 行動の決まりの設定
+ * @returns {string|null} 合えば null、外れれば理由の文
+ * @throws {Error} 未知の種類のとき
+ */
+export function behaviorSpecError(behavior) {
+  const impl = lookupBehavior(behavior);
+  return impl.specError ? impl.specError(behavior) : null;
 }
