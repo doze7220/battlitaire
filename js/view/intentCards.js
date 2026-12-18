@@ -64,6 +64,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {Readonly<Record<string, number>>|null} vanish 石像がある間の、ゲージごとの残りの消える数（なければ null）
  * @property {ReadonlyArray<{ head: number, target: string, amount: number }>|null} bites 首ごとの噛む先と量（`game.biteTargets()` の値。なければ null）
  * @property {number} theft 攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（`game.theftForecast()` の値。0 なら出さない）
+ * @property {number|null} countdown 攻撃までの残りターン数（null なら数え下ろしなし。部分 upcoming の札に付く数え下ろしに使う）
  */
 
 /**
@@ -177,6 +178,19 @@ const PART_BUILDERS = Object.freeze({
     if (theft < 1) return null;
     return { group: [text(theftNoteText(theft), 'label')], note: null, join: false };
   },
+  /**
+   * 来る攻撃の量。攻撃の絵（なければ「？」）と、予告の upcoming.amount（読むだけ。割合・加算・倍率はかけ直さない）。
+   * 数え下ろしがあれば、サブ行動予告エリアで札のすぐ左に「攻撃まで あとN」を付ける。
+   */
+  upcoming: ({ action, parts, countdown }) => {
+    if (!parts.upcoming) return null;
+    const look = Object.prototype.hasOwnProperty.call(INTENT_LOOKS.actions, 'attack') ? INTENT_LOOKS.actions.attack : null;
+    return {
+      group: [icon('intent', look !== null ? look.icon : null), text(String(action.upcoming.amount), 'amount')],
+      note: countdown !== null ? { text: countdownText(countdown), now: false } : null,
+      join: false,
+    };
+  },
   /** 攻城兵器。兵器の絵（敵の見え方の兵器の絵。なければ「？」）と威力。サブ行動予告エリアで札のすぐ左に「発動まで」の文字。 */
   siege: ({ look, siege }) => {
     // 兵器が落ちて現れるまで、札も「発動まで」の文字も出さない。
@@ -225,13 +239,13 @@ function buildCard(names, source) {
 /**
  * 予告と敵の札の定義から、1段目（メイン予告）に右から並べる札と、サブ行動予告エリアに右から並べる物を組み立てる。引数は書き換えず、毎回新しい配列を返す。描かず、文字の幅も測らない。
  * 定義（EnemyLook.intent.main・sub）の読み方:
- * - 部分を出すかどうかは intentParts の判定（attack・bites・defense・regen・rally・minions・mark・strikeOrder・omen・vanish）と、兵器の値があって体が見えるか（siege。isSiegeBodyShown）と、引かれる数が 1 以上か（theft）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
+ * - 部分を出すかどうかは intentParts の判定（attack・bites・defense・regen・rally・minions・mark・strikeOrder・omen・vanish・upcoming）と、兵器の値があって体が見えるか（siege。isSiegeBodyShown）と、引かれる数が 1 以上か（theft）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
  * - 同じ札で、前に出た部分に続く minions は「+」（intentMinionJoinText）でつなぐ（前の部分の群れに「+」・子の絵・子の数を続ける。子を持つ敵の札の並び）。
  *   札の先頭に出る minions は子の絵・子の数だけ。ほかの部分は新しい群れ（側）になる。
  * - どの札がメイン予告かは、定義の main・sub のどちらに書いたかだけで決まる。
  * 戻り値の並び（右から）:
  * - main: look.intent.main の札を定義の順に。
- * - sub: 先頭に main の札に付く文字（部分の note。regen の「全回復まで あとN」）を定義の順に、続けて数え下ろし（countdown が null でなく main が空でないとき）、その後に look.intent.sub の札を定義の順に、出た札ごとに札、その札に付く文字（siege の「発動まで あとN」。画面では札のすぐ左）の順に入れる。
+ * - sub: 先頭に main の札に付く文字（部分の note。regen の「全回復まで あとN」）を定義の順に、続けて数え下ろし（countdown が null でなく main が空でないとき。ただし予告に来る攻撃の量（upcoming）が出て、定義の main か sub に部分 upcoming があるときは入れない。upcoming の部分の note が数え下ろしを持ち、画面では札のすぐ左に1つだけ出る）、その後に look.intent.sub の札を定義の順に、出た札ごとに札、その札に付く文字（siege の「発動まで あとN」。画面では札のすぐ左）の順に入れる。
  * - omen は、行動の中の種類が OMEN_LABELS（battleText.js）にあるときだけ、前の部分の次の群れとして文字（「目が光る」）を出す。
  * - bites は、予告の bites がある行動で首ごとの [噛む先の絵, 量] の群れを並べる（噛む先は引数 bites の `game.biteTargets()` の値。なければ「？」の絵）。regen は、予告の regenIn がある行動で「全回復の準備」の文字とサブ行動予告エリアの「全回復まで あとN」を出す。rally は、予告の rally がある行動で軍勢の兵の絵（見え方の `horde.skin`。なければ「？」）と人数の群れを出す。
  * - vanish は、石像の消える数（vanish）が 1 以上の種類ごとに、スートの絵と「−N」の群れを並べた札を作る（全部 0 なら札を作らない）。
@@ -253,7 +267,7 @@ export function intentCardsOf(typeId, action, countdown, siege, vanish = null, b
   const look = ENEMY_LOOKS[typeId];
   const iconKey = typeof action.variant === 'string' ? action.variant : action.kind;
   const actionLook = Object.prototype.hasOwnProperty.call(INTENT_LOOKS.actions, iconKey) ? INTENT_LOOKS.actions[iconKey] : null;
-  const source = { action, parts: intentParts(action), look, actionLook, siege, vanish, bites, theft };
+  const source = { action, parts: intentParts(action), look, actionLook, siege, vanish, bites, theft, countdown };
   /** @type {IntentCard[]} */
   const main = [];
   /** @type {IntentSubItem[]} */
@@ -264,7 +278,8 @@ export function intentCardsOf(typeId, action, countdown, siege, vanish = null, b
     main.push(built.card);
     for (const note of built.notes) sub.push({ type: 'note', note });
   }
-  if (countdown !== null && main.length > 0) {
+  const upcomingShown = source.parts.upcoming && [...look.intent.main, ...look.intent.sub].some((names) => names.includes('upcoming'));
+  if (countdown !== null && main.length > 0 && !upcomingShown) {
     sub.push({ type: 'note', note: { text: countdownText(countdown), now: false } });
   }
   for (const names of look.intent.sub) {

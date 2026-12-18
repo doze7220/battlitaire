@@ -5,6 +5,7 @@
 
 /**
  * 巨人の見え方（絵の敵。打撃で攻め、振りかぶりでため、`default` が大きな一撃）。
+ * サブ行動予告エリアの右端は、振りかぶりのターンに来る攻撃の量の札（`upcoming`。すぐ左に数え下ろし）。
  * @type {import('../enemyLooks.js').EnemyLook}
  */
 export const giantLook = Object.freeze({
@@ -40,6 +41,7 @@ export const giantLook = Object.freeze({
       Object.freeze(['attack', 'defense']),
     ]),
     sub: Object.freeze([
+      Object.freeze(['upcoming']),
       Object.freeze(['mark']),
       Object.freeze(['siege']),
     ]),

@@ -150,8 +150,9 @@ import { demonLordLook } from './enemies/demonLord.js';
  * `bites`＝首ごとの噛む先の絵と量（予告の `bites` を持つ行動だけ。噛む先は `game.biteTargets()` の値）、
  * `regen`＝全回復の準備の文字（サブ行動予告エリアに「全回復まで あとN」。予告の `regenIn` を持つ行動だけ）、
  * `rally`＝総攻撃の構えで攻めてくる人数（軍勢の兵の絵と数。予告の `rally` を持つ行動だけ）、
- * `theft`＝攻撃が全部城に通ったときに次のターンの行動回数から引かれる数の文字「（AP −N）」（`game.theftForecast()` の値が 1 以上のときだけ。盗む敵の `attack` の次に置く）。
- * @typedef {'attack'|'defense'|'strikeOrder'|'minions'|'mark'|'siege'|'omen'|'vanish'|'bites'|'regen'|'rally'|'theft'} IntentPartName
+ * `theft`＝攻撃が全部城に通ったときに次のターンの行動回数から引かれる数の文字「（AP −N）」（`game.theftForecast()` の値が 1 以上のときだけ。盗む敵の `attack` の次に置く）、
+ * `upcoming`＝来る攻撃の量（攻撃の絵と量。予告の `upcoming` を持つ行動だけ。サブ行動予告エリアで札のすぐ左に数え下ろし「攻撃まで あとN」が付く）。
+ * @typedef {'attack'|'defense'|'strikeOrder'|'minions'|'mark'|'siege'|'omen'|'vanish'|'bites'|'regen'|'rally'|'theft'|'upcoming'} IntentPartName
  */
 
 /**

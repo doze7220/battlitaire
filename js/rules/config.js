@@ -33,6 +33,7 @@
  * - 見え方:
  *   - `js/looks/enemies/` に敵の種類のファイルを1つ（形は `js/looks/enemyLooks.js` の `EnemyLook`）と、`js/looks/enemyLooks.js` の `ENEMY_LOOKS` に1行。`figure`・`horde`・`minion`・`siege`・`show`・`intent` を全部書き、持たない項目は `null`（`intent` は必須）。
  *   - `intent` は予告の札の並び（`{ main: [...], sub: [...] }`。`main` は1段目（メイン予告。攻撃と防御の札）、`sub` はサブ行動予告エリアに並べる札。形は `js/looks/enemyLooks.js` の `IntentLook`、読み方は `js/view/intentCards.js` の `intentCardsOf`）。子を持たない敵は `{ main: [['attack', 'defense']], sub: [['mark'], ['siege']] }`、子・亡者を持つ敵は `{ main: [['attack', 'minions'], ['defense']], sub: [['mark'], ['siege']] }`（例は `js/looks/enemies/goblins.js`・`slime.js`）。
+ *   - 予告に来る攻撃の量（`upcoming`）を持つ行動の決まり（今は `cycle`）の敵は、`sub` の先頭に `['upcoming']` を書く（札のすぐ左に数え下ろしが付く。例は `js/looks/enemies/giant.js`）。
  *   - `show` は必須（`body`・`attacks`（`js/anim/enemyShows.js` の `ATTACK_SHOWS` の名前）・`heavy`・`charge`・`hordeCharge`・`dents`・`pace`・`dash`（駆け寄る見せ方（`js/anim/enemyShows.js` の `ATTACK_SHOWS` で `dashes` が真の見せ方。今は `dash`・`swoop`）を使う敵だけ値、ほかは `null`）・`flight`（飛ぶ見せ方を使う敵だけ値、ほかは `null`））。
  *   - 絵の敵は `figure`（項目は `js/looks/enemyLooks.js` の `FigureLook`。体の枠の `width`・`height` と、体の下端の基準の線からのずれ `bottomDy`（書き忘れると表示が崩れる）と、`shieldMax`・`shieldCount` も書く。溜める敵でなければ `shieldMax`・`shieldCount` は `null`）、群れの敵は `horde`（`skin` と `place`。標準の大きさと範囲なら `place: null`。`place.bands` が真なら親の絵の上下の帯に並べ `area: null`）。
  * - 音:

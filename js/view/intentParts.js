@@ -1,5 +1,5 @@
 /**
- * 責務: 敵の予告の「攻撃の側」「防御の側」「子の側」「溜め（gain）の側」「列の印の札」「当たる順」「空振り」「総攻撃の構えで攻めてくる人数（rally）」を出すかどうかの判定（予告の札と始まりの文字が共用する）。
+ * 責務: 敵の予告の「攻撃の側」「防御の側」「子の側」「溜め（gain）の側」「列の印の札」「当たる順」「空振り」「総攻撃の構えで攻めてくる人数（rally）」「来る攻撃の量（upcoming）」を出すかどうかの判定（予告の札と始まりの文字が共用する）。
  * 純粋な判定だけで、何も import しない。
  */
 
@@ -13,8 +13,9 @@
  * 当たる順（strikeOrder）は予告の strikeOrder が空でない配列のとき、空振り（evade）は予告の evade が true のとき（どちらもほかの側の判定とは独立）。
  * 当たる順・空振りは予告の項目（ルール層が決めた値）を読むだけで、決め直さない（既定の並びを補ったり、中の種類から空振りを判定したりしない）。
  * 総攻撃の構えの人数（rally）は予告の rally が整数のとき（ほかの側の判定とは独立。攻めてくる人数は予告の値を読むだけ）。
- * @param {{ kind: string, amount: number, variant?: string, defense: number, minions?: number, mark?: object, stock?: { gain: number, spent: number }, strikeOrder?: readonly string[], evade?: true, bites?: ReadonlyArray<object>, regenIn?: number, rally?: number }} action 敵の予告
- * @returns {{ attack: boolean, defense: boolean, minions: boolean, mark: boolean, gain: boolean, strikeOrder: boolean, evade: boolean, bites: boolean, regen: boolean, rally: boolean }} 各側を出すか
+ * 来る攻撃の量（upcoming）は予告の upcoming がプレーンなオブジェクトのとき（ほかの側の判定とは独立。量は予告の値を読むだけ）。
+ * @param {{ kind: string, amount: number, variant?: string, defense: number, minions?: number, mark?: object, stock?: { gain: number, spent: number }, strikeOrder?: readonly string[], evade?: true, bites?: ReadonlyArray<object>, regenIn?: number, rally?: number, upcoming?: object }} action 敵の予告
+ * @returns {{ attack: boolean, defense: boolean, minions: boolean, mark: boolean, gain: boolean, strikeOrder: boolean, evade: boolean, bites: boolean, regen: boolean, rally: boolean, upcoming: boolean }} 各側を出すか
  */
 export function intentParts(action) {
   const minions = typeof action.minions === 'number' && action.minions > 0;
@@ -25,8 +26,9 @@ export function intentParts(action) {
   const bites = Array.isArray(action.bites) && action.bites.length > 0;
   const regen = Number.isInteger(action.regenIn);
   const rally = Number.isInteger(action.rally);
-  if (action.kind === 'guard') return { attack: false, defense: true, minions, mark, gain, strikeOrder, evade, bites, regen, rally };
+  const upcoming = typeof action.upcoming === 'object' && action.upcoming !== null;
+  if (action.kind === 'guard') return { attack: false, defense: true, minions, mark, gain, strikeOrder, evade, bites, regen, rally, upcoming };
   const defense = action.defense > 0;
   const noAttackSide = action.kind === 'attack' && action.amount <= 0 && typeof action.variant !== 'string';
-  return { attack: !bites && !(noAttackSide && defense), defense, minions, mark, gain, strikeOrder, evade, bites, regen, rally };
+  return { attack: !bites && !(noAttackSide && defense), defense, minions, mark, gain, strikeOrder, evade, bites, regen, rally, upcoming };
 }
