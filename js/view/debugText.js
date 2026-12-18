@@ -113,7 +113,7 @@ export function lineupRowText(row) {
  * @param {string} name 英雄の名前
  * @param {boolean} unlocked 解放されているか
  * @param {string} levelText レベルの文字（例「Lv 1 / 5」）
- * @returns {string} 例「ニュービー　解放・Lv 1 / 5」
+ * @returns {string} 例「見習い勇者　解放・Lv 1 / 5」
  */
 export function debugHeroRowText(name, unlocked, levelText) {
   return `${name}　${unlocked ? '解放' : '未解放'}・${levelText}`;

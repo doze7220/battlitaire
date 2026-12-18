@@ -21,14 +21,14 @@
  * @type {ReadonlyArray<Readonly<{flag: 0|1, id: string, hero_id: string, level: number|null, value_name: string, value: number|string, memo: string}>>}
  */
 export const HERO_SKILLS = Object.freeze([
-  Object.freeze({ flag: 1, id: 'newbie_unit', hero_id: 'newbie', level: null, value_name: 'unit', value: 'attack', memo: 'ニュービー: 兵のゲージ（attack＝攻撃）' }),
-  Object.freeze({ flag: 1, id: 'newbie_power_start', hero_id: 'newbie', level: null, value_name: 'power_start', value: 1, memo: 'ニュービー: 兵の強さの初め（ポイント）' }),
-  Object.freeze({ flag: 1, id: 'newbie_power_step', hero_id: 'newbie', level: null, value_name: 'power_step', value: 1, memo: 'ニュービー: 放つたびに兵の強さが伸びる量（ポイント）' }),
-  Object.freeze({ flag: 1, id: 'newbie_power_cap_1', hero_id: 'newbie', level: 1, value_name: 'power_cap', value: 10, memo: 'ニュービー: 兵の強さの伸びの上限（ポイント。強さは 初めの値 ＋ この値 まで）（Lv 1）' }),
-  Object.freeze({ flag: 1, id: 'newbie_power_cap_2', hero_id: 'newbie', level: 2, value_name: 'power_cap', value: 15, memo: 'ニュービー: 兵の強さの伸びの上限（ポイント。強さは 初めの値 ＋ この値 まで）（Lv 2）' }),
-  Object.freeze({ flag: 1, id: 'newbie_power_cap_3', hero_id: 'newbie', level: 3, value_name: 'power_cap', value: 20, memo: 'ニュービー: 兵の強さの伸びの上限（ポイント。強さは 初めの値 ＋ この値 まで）（Lv 3）' }),
-  Object.freeze({ flag: 1, id: 'newbie_power_cap_4', hero_id: 'newbie', level: 4, value_name: 'power_cap', value: 25, memo: 'ニュービー: 兵の強さの伸びの上限（ポイント。強さは 初めの値 ＋ この値 まで）（Lv 4）' }),
-  Object.freeze({ flag: 1, id: 'newbie_power_cap_5', hero_id: 'newbie', level: 5, value_name: 'power_cap', value: 30, memo: 'ニュービー: 兵の強さの伸びの上限（ポイント。強さは 初めの値 ＋ この値 まで）（Lv 5）' }),
+  Object.freeze({ flag: 1, id: 'newbie_unit', hero_id: 'newbie', level: null, value_name: 'unit', value: 'attack', memo: '見習い勇者: 兵のゲージ（attack＝攻撃）' }),
+  Object.freeze({ flag: 1, id: 'newbie_power_start', hero_id: 'newbie', level: null, value_name: 'power_start', value: 1, memo: '見習い勇者: 兵の強さの初め（ポイント）' }),
+  Object.freeze({ flag: 1, id: 'newbie_power_step', hero_id: 'newbie', level: null, value_name: 'power_step', value: 1, memo: '見習い勇者: 放つたびに兵の強さが伸びる量（ポイント）' }),
+  Object.freeze({ flag: 1, id: 'newbie_power_cap_1', hero_id: 'newbie', level: 1, value_name: 'power_cap', value: 10, memo: '見習い勇者: 兵の強さの伸びの上限（ポイント。強さは 初めの値 ＋ この値 まで）（Lv 1）' }),
+  Object.freeze({ flag: 1, id: 'newbie_power_cap_2', hero_id: 'newbie', level: 2, value_name: 'power_cap', value: 15, memo: '見習い勇者: 兵の強さの伸びの上限（ポイント。強さは 初めの値 ＋ この値 まで）（Lv 2）' }),
+  Object.freeze({ flag: 1, id: 'newbie_power_cap_3', hero_id: 'newbie', level: 3, value_name: 'power_cap', value: 20, memo: '見習い勇者: 兵の強さの伸びの上限（ポイント。強さは 初めの値 ＋ この値 まで）（Lv 3）' }),
+  Object.freeze({ flag: 1, id: 'newbie_power_cap_4', hero_id: 'newbie', level: 4, value_name: 'power_cap', value: 25, memo: '見習い勇者: 兵の強さの伸びの上限（ポイント。強さは 初めの値 ＋ この値 まで）（Lv 4）' }),
+  Object.freeze({ flag: 1, id: 'newbie_power_cap_5', hero_id: 'newbie', level: 5, value_name: 'power_cap', value: 30, memo: '見習い勇者: 兵の強さの伸びの上限（ポイント。強さは 初めの値 ＋ この値 まで）（Lv 5）' }),
   Object.freeze({ flag: 1, id: 'saint_repair_percent_1', hero_id: 'saint', level: 1, value_name: 'repair_percent', value: 0, memo: '聖女: 防いだ量のうち城の修理に回す割合（百分率）（Lv 1）' }),
   Object.freeze({ flag: 1, id: 'saint_repair_percent_2', hero_id: 'saint', level: 2, value_name: 'repair_percent', value: 25, memo: '聖女: 防いだ量のうち城の修理に回す割合（百分率）（Lv 2）' }),
   Object.freeze({ flag: 1, id: 'saint_repair_percent_3', hero_id: 'saint', level: 3, value_name: 'repair_percent', value: 50, memo: '聖女: 防いだ量のうち城の修理に回す割合（百分率）（Lv 3）' }),

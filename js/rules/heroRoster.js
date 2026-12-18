@@ -127,8 +127,8 @@ export function playHeroRows(recordRows, heroes, roster, restOn, slot) {
  * 1. 英雄がいて行が `isFree`（選べる）ならそのまま（レベルは行の値）。
  * 2. 選べなければ、1つ目の枠は初めの英雄（`config.startHero`。レベルは行があれば行の値、なければ `startHero.level`）、2つ目の枠は空（`null`）にする。
  *    休み（`row.rest > 0`）で替わった・空になった枠だけ `benched[slot]` にその英雄の識別子を入れる（未解放で替わったときは `null`）。
- * 3. ニュービーは1つの枠だけ: 1つ目の枠が初めの英雄に替わり、2つ目の枠の英雄も初めの英雄なら、2つ目の枠を空にする
- *    （2つ目の枠にいたニュービーが1つ目の枠へ移る。出た回数は `switchHeroes` が同じ英雄として持ち越す。`benched[SECOND_HERO_SLOT]` は `null`）。
+ * 3. 見習い勇者は1つの枠だけ: 1つ目の枠が初めの英雄に替わり、2つ目の枠の英雄も初めの英雄なら、2つ目の枠を空にする
+ *    （2つ目の枠にいた見習い勇者が1つ目の枠へ移る。出た回数は `switchHeroes` が同じ英雄として持ち越す。`benched[SECOND_HERO_SLOT]` は `null`）。
  * 引数は書き換えない。
  * @param {readonly PlayHeroRow[]} rows `playHeroRows` の行。
  * @param {readonly (import('./heroes.js').HeroState|null)[]} heroes 今の枠ごとの英雄。
@@ -164,7 +164,7 @@ export function nextStageHeroes(rows, heroes, config) {
 }
 
 /**
- * 初めの英雄（ニュービー）の識別子とレベルを求める。
+ * 初めの英雄（見習い勇者）の識別子とレベルを求める。
  * @param {readonly PlayHeroRow[]} rows `playHeroRows` の行。
  * @param {HeroRosterConfig} config 設定。
  * @returns {{ id: string, level: number }} 行があれば行のレベル、なければ `startHero.level`。

@@ -50,7 +50,7 @@ export const CONSTANTS = Object.freeze([
   Object.freeze({ flag: 1, id: 'score_combo_cards', value: 5, memo: '点の内訳『コンボ』の条件: その戦闘でこの枚数以上の区切りを放っていれば点が付く。RULES.scoreItems.combo.cards' }),
   Object.freeze({ flag: 1, id: 'score_combo_points', value: 50, memo: '点の内訳『コンボ』の点: その戦闘で条件の枚数以上の区切りを放っていれば付く点。RULES.scoreItems.combo.points' }),
   Object.freeze({ flag: 1, id: 'score_no_damage_points', value: 25, memo: '点の内訳『無傷』の点: その戦闘で城が1度も被害を受けていなければ付く点。RULES.scoreItems.noDamage.points' }),
-  Object.freeze({ flag: 1, id: 'start_hero_id', value: 'newbie', memo: '英雄の記録の初め: 保存がないとき解放済み・選ばれている英雄（英雄の表の id。ニュービー）。RULES.startHero.id' }),
+  Object.freeze({ flag: 1, id: 'start_hero_id', value: 'newbie', memo: '英雄の記録の初め: 保存がないとき解放済み・選ばれている英雄（英雄の表の id。見習い勇者）。RULES.startHero.id' }),
   Object.freeze({ flag: 1, id: 'start_hero_level', value: 1, memo: '英雄の記録の初め: 保存がないときの上の英雄のレベル。RULES.startHero.level' }),
   Object.freeze({ flag: 1, id: 'hero_rest_stages_star_1', value: 0, memo: '★1 の英雄が出撃した後に休むステージの数（初めの英雄の★は 0 のままにする）。RULES.heroRestStages[1]' }),
   Object.freeze({ flag: 1, id: 'hero_rest_stages_star_2', value: 1, memo: '★2 の英雄が出撃した後に休むステージの数。RULES.heroRestStages[2]' }),

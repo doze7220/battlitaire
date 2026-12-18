@@ -19,7 +19,7 @@
  * @type {ReadonlyArray<Readonly<{flag: 0|1, id: string, name: string, star: number, type: string, effect: string, after: string, max_level: number, memo: string}>>}
  */
 export const HEROES = Object.freeze([
-  Object.freeze({ flag: 1, id: 'newbie', name: 'ニュービー', star: 1, type: 'release', effect: 'troop', after: 'discard', max_level: 5, memo: 'ニュービー: 放つと剣の兵が1体出る（強さは出るたびに伸び、上限はレベルで決まる）' }),
+  Object.freeze({ flag: 1, id: 'newbie', name: '見習い勇者', star: 1, type: 'release', effect: 'troop', after: 'discard', max_level: 5, memo: '見習い勇者: 放つと剣の兵が1体出る（強さは出るたびに伸び、上限はレベルで決まる）' }),
   Object.freeze({ flag: 1, id: 'saint', name: '聖女', star: 3, type: 'release', effect: 'guard', after: 'discard', max_level: 5, memo: '聖女: 放ったターンの攻防で敵の攻撃を全て防ぎ、防いだ量の一部を城の修理に回す' }),
   Object.freeze({ flag: 1, id: 'berserker', name: '狂戦士', star: 3, type: 'mix', effect: 'berserk', after: 'discard', max_level: 5, memo: '狂戦士: 混ぜて放った束から出る兵をすべて剣にし、区切りごとの量に上乗せする' }),
   Object.freeze({ flag: 1, id: 'merchant', name: '商人', star: 3, type: 'hand', effect: 'income', after: 'discard', max_level: 5, memo: '商人: 控えに置いている間、ターンの頭に金貨（力こぶ）が増える' }),
