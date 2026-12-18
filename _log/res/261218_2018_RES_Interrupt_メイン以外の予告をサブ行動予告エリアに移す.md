@@ -180,7 +180,7 @@
         *   `intentView.js`: 2章の要件3・4のとおり、`drawIntentRows(ctx, panel, rows)` を1段目（折り返さない）とサブ行動予告エリア（`panel.sub` の右端から右詰め・`panel.sub.itemGap`）を描く形にし、`drawCard` から文字の板を描く所を消し、文字の板を測る関数・描く関数を足す（JSDoc 付き。`ctx` の設定は `save`／`restore` で囲む）。エリアの札・板は `panel.sub` の高さの中で上下の真ん中に置く。`INTENT_LOOKS.subArea` は読まない（`panel.sub` だけを読む）。`panel.left`・`panel.rowStep`・`panel.noteDy` を読まなくなる。先頭の責務定義（「収まらない枠は次の段へ送り、枠・絵・文字と枠の下の文字を描く」→「1段目にメイン予告の札を右から並べ、その下のサブ行動予告エリアに札に付く文字とメイン以外の札を右詰めで並べて描く」）・`drawCard`・`drawIntentRows`・`drawEnemyIntent` の JSDoc を直す。
         *   変えた `.js` の構文チェックを通し、`node tools/checkIds.mjs` を走らせる（`ENEMY_LOOKS` が読み込めること）。
 
-*   [ ] タスク3: 使われなくなった値を片付ける
+*   [x] タスク3: 使われなくなった値を片付ける
     *   **監査** : あり（`layout.js` の `createBattleLayout` が読んでいる `INTENT_LOOKS.badge.rowGapY`・`countdown.gapY` を `intentLooks.js` から消し、同時に `createBattleLayout` の `intentPanel` の項目と使わなくなる変数を消す。ファイルをまたぎ、置き場所を求めるコードを変える）
     *   **対象ファイル** :
         *   `./js/view/layout.js` :（更新）
@@ -236,7 +236,10 @@
 
 ### タスク3: 使われなくなった値を片付ける
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `layout.js`: `IntentPanelLayout` の `left`・`noteDy`・`rowStep` と、`createBattleLayout` の `intentPanel` の同じ項目を消した。`right`・`top`・`cardGap`・`noteH`・`notePadX`・`noteMaxW` の説明と型の説明（1段目はメイン予告、`sub` はサブ行動予告エリア）を直し、`TROOP_COUNTER_W` の説明から `intentPanel.left` の言及を消した。`intentLook`・`intentCountdown` は `sideGap`・`cardGap`・`noteH` などでまだ使うので残した。
+    *   `intentLooks.js`: `badge.rowGapY`・`countdown.gapY` を値と JSDoc から消し、`badge`・`countdown`・`text.nowColor`・先頭の責務定義の説明を直した。
+    *   git grep の確かめ: 1つ目の式は `js/anim/battleTimeline.js`・`js/anim/headShow.js` の `regrowStep`／`addRegrowStep`（`rowStep` を部分文字列に含むだけで無関係）と、`js/view/intentCards.js` 265・274行の `built.notes`（`buildCard` の戻り値の局所変数。`IntentCard.notes` ではない）だけで、予告の札に関わる残りは0件。2つ目（`cards: Object.freeze`）は0件。
+    *   変えた2ファイルの構文チェックは通った。
 
 ### タスク4: 予告の下端・札の定義を読む所のコメントを今の形に直す
 *   **作業内容** :

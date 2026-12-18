@@ -118,21 +118,19 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
 
 /**
  * 敵の予告の枠の置き場所と大きさ（右上。左上の人数の表示と左右対称で同じ高さ。敵の位置・絵の動きによらない）。
+ * 1段目はメイン予告、その下の `sub` はサブ行動予告エリア。
  * @typedef {Object} IntentPanelLayout
- * @property {number} right 1枚目の枠の右端の x（段の右端。画面の幅から左右の余白を引いた値）
- * @property {number} left 枠を並べてよい左端の x（人数の表示の枠と左右対称。これより左に出る枠は次の段へ回す）
- * @property {number} top 1段目の枠の上端の y（人数の表示の枠と同じ高さ）
+ * @property {number} right 1段目の1枚目の札の右端の x（予告の枠の右端。サブ行動予告エリアの右端の余白もここから内側へ取る）
+ * @property {number} top 1段目の札の上端の y（人数の表示の枠と同じ高さ）
  * @property {number} h 枠の高さ（人数の表示の枠と同じ）
  * @property {number} padX 枠の左右の余白（人数の表示と同じ）
  * @property {number} iconW 絵の大きさ（四方。人数の表示と同じ）
  * @property {number} gap 絵と文字の間（人数の表示と同じ）
  * @property {number} sideGap 同じ枠の中の側と側の間（攻撃の側と防御の側）
- * @property {number} cardGap 枠と枠の間
- * @property {number} noteDy 枠の上端から札の下の文字の板の上端までの距離
- * @property {number} noteH 札の下の文字の板の高さ
- * @property {number} notePadX 札の下の文字の板の左右の余白
- * @property {number} noteMaxW 札の下の文字の最大の幅
- * @property {number} rowStep 段と段の上端の間（枠の下の文字の板の場所をいつも取る）
+ * @property {number} cardGap 1段目の札と札の間
+ * @property {number} noteH サブ行動予告エリアに出す文字の板の高さ
+ * @property {number} notePadX サブ行動予告エリアに出す文字の板の左右の余白
+ * @property {number} noteMaxW サブ行動予告エリアに出す文字の最大の幅
  * @property {IntentSubAreaLayout} sub サブ行動予告エリア（1段目の下の枠。札の下に出していた文字とメイン以外の札を右詰めで並べる）
  */
 
@@ -328,7 +326,7 @@ const COLUMN_KEEP_TOP = 3;
 const BOX_H = 40;
 /** 最上部のゲージの下端と人数の表示の枠の上端の間。試遊で決め直す。 */
 const TROOP_COUNTER_GAP_Y = 6;
-/** 人数の表示の枠の幅（数 3桁 + 精鋭の上振れ「+99」が項目に収まる幅。右端は x 298。TURN の見た目の区画（turnBox）とは重ならない。画面の幅 720 では押せる範囲 turnHit は x 300〜420・y 0〜88 で、人数の表示の右端 x 298 とは重ならない）。試遊で決め直す。右上の敵の予告の枠の並べてよい左端（intentPanel.left）もこの値から求める。 */
+/** 人数の表示の枠の幅（数 3桁 + 精鋭の上振れ「+99」が項目に収まる幅。右端は x 298。TURN の見た目の区画（turnBox）とは重ならない。画面の幅 720 では押せる範囲 turnHit は x 300〜420・y 0〜88 で、人数の表示の右端 x 298 とは重ならない）。試遊で決め直す。 */
 const TROOP_COUNTER_W = 278;
 /** 人数の表示のアイコンの大きさ（右上の敵の予告の枠も同じ値を使う） */
 const TROOP_COUNTER_ICON = 24;
@@ -564,7 +562,6 @@ function createBattleLayout(width, coinBlockCount) {
   const intentPanel = Object.freeze({
     sub: intentSub,
     right: intentPanelRight,
-    left: width - SIDE_MARGIN - TROOP_COUNTER_W,
     top: counterBox.y,
     h: BOX_H,
     padX: TROOP_COUNTER_PAD_X,
@@ -572,11 +569,9 @@ function createBattleLayout(width, coinBlockCount) {
     gap: TROOP_COUNTER_TEXT_GAP,
     sideGap: intentLook.sideGapX,
     cardGap: intentLook.cardGapX,
-    noteDy: BOX_H + intentCountdown.gapY,
     noteH: intentCountdown.plateH,
     notePadX: intentCountdown.platePadX,
     noteMaxW: intentCountdown.maxW,
-    rowStep: BOX_H + intentCountdown.gapY + intentCountdown.plateH + intentLook.rowGapY,
   });
   // 予告の下端はサブ行動予告エリアの下端。予告の下に置く表示はこの値を読み、この式をほかで書かない。
   const intentBottom = intentPanel.sub.y + intentPanel.sub.h;
