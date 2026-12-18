@@ -44,11 +44,11 @@ import { rollBeguileCount } from './enemyBeguile.js';
  * 決まりの種類ごとの、指定できる行動の表。
  * - `ids`: 指定できる行動の識別子の並び（毎回新しい配列。局面を読むのは `brood` だけ）
  * - `plan`: 識別子から `{ action, state }` を作る（表にない識別子は Error）
- * - `chosen`: 今の予告に当たる識別子（当たるものがなければ null）
+ * - `chosen`: 今の予告に当たる識別子（当たるものがなければ null。第3引数は今の決まりの状態で、`cycle` だけが読む）
  * @type {Readonly<Object<string, {
  *   ids: (behavior: any, situation: string|null) => string[],
  *   plan: (behavior: any, id: string, random: () => number, unit: number, state: object|null, heads: number|null, legion: import('./enemyLegion.js').LegionView|null) => { action: import('./combatants.js').EnemyAction, state: object },
- *   chosen: (behavior: any, intent: import('./combatants.js').EnemyAction) => string|null
+ *   chosen: (behavior: any, intent: import('./combatants.js').EnemyAction, state: object|null) => string|null
  * }>>}
  */
 const INTENT_TABLE = Object.freeze({
@@ -68,18 +68,38 @@ const INTENT_TABLE = Object.freeze({
     },
     chosen: () => 'attack',
   }),
+  // 振りかぶり（巨人）。振りかぶりの長さ t ごとに「振りかぶり（t ターン）」`windup${t}` と「攻撃（t ターン）」`attack${t}` を指定できる（長さは設定 `windupTurns` の最小〜最大）。
+  // どちらも量を1回引き（乱数は量の1回だけ。長さは指定で決まるので引かない）、割合は設定 `windupPercents[t]` を状態に写す。
+  // 「振りかぶり」は長さ t の振りかぶりが今のターンに始まったことにし、「攻撃」は長さ t の量で今のターンに攻撃する。
+  // 今の予告がどれに当たるかは、決まりの状態の `windupTurns`（今の振りかぶりの長さ）から読む
   cycle: Object.freeze({
-    ids: () => ['windup', 'attack'],
-    plan: (behavior, id, random, unit) => {
-      if (id === 'windup') {
-        return { action: windupAction(), state: { countdown: behavior.cycleLength - 1 } };
+    ids: (behavior) => {
+      const { min, max } = behavior.windupTurns;
+      const windups = [];
+      const attacks = [];
+      for (let t = min; t <= max; t += 1) {
+        windups.push(`windup${t}`);
+        attacks.push(`attack${t}`);
       }
-      if (id === 'attack') {
-        return { action: cycleAttackAction(behavior, random, unit), state: { countdown: 0 } };
+      return [...windups, ...attacks];
+    },
+    plan: (behavior, id, random, unit) => {
+      const { min, max } = behavior.windupTurns;
+      for (let t = min; t <= max; t += 1) {
+        if (id !== `windup${t}` && id !== `attack${t}`) continue;
+        const amount = rollAmount(behavior.attackRange, random, unit);
+        const percent = behavior.windupPercents[t];
+        if (id === `windup${t}`) {
+          return { action: windupAction(amount, percent), state: { countdown: t, windupTurns: t, amount, percent } };
+        }
+        return { action: cycleAttackAction(amount, percent), state: { countdown: 0, windupTurns: t, amount, percent } };
       }
       throw new Error(`unknown intent id: ${id}`);
     },
-    chosen: (behavior, intent) => (intent.kind === 'windup' ? 'windup' : 'attack'),
+    chosen: (behavior, intent, state) => {
+      if (!Number.isInteger(state?.windupTurns)) return null;
+      return `${intent.kind === 'windup' ? 'windup' : 'attack'}${state.windupTurns}`;
+    },
   }),
   inhale: Object.freeze({
     ids: () => ['claw', 'inhale', 'breath'],
@@ -380,11 +400,12 @@ export function planChosenIntent(behavior, id, random, unit = 1, state = null, h
  * 今の予告がどの識別子に当たるかを返す。
  * @param {{ type: string }} behavior 行動の決まりの設定
  * @param {import('./combatants.js').EnemyAction|null} intent 今の予告
+ * @param {object|null} [state] 今の決まりの状態（`cycle` だけが読む。振りかぶりの長さを状態から読む。ほかは無視する。既定 null）
  * @returns {string|null} 当たる識別子。予告が null、または当たるものがなければ null
  * @throws {Error} 未知の種類のとき
  */
-export function chosenIntentOf(behavior, intent) {
+export function chosenIntentOf(behavior, intent, state = null) {
   const impl = lookupIntent(behavior);
   if (intent === null) return null;
-  return impl.chosen(behavior, intent);
+  return impl.chosen(behavior, intent, state);
 }

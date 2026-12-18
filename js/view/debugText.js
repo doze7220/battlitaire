@@ -326,7 +326,12 @@ export function wholePercentText(v) {
 export const INTENT_CHOICE_TEXT = Object.freeze({
   attack: '攻撃',
   attackDefend: '攻撃と防御',
-  windup: '振りかぶり',
+  windup1: '振りかぶり（1ターン）',
+  windup2: '振りかぶり（2ターン）',
+  windup3: '振りかぶり（3ターン）',
+  attack1: '攻撃（1ターン）',
+  attack2: '攻撃（2ターン）',
+  attack3: '攻撃（3ターン）',
   claw: '爪',
   inhale: '吸い込む',
   breath: 'ブレス',

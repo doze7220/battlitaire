@@ -238,14 +238,14 @@ const chosenIntentMemory = new WeakMap();
 
 /**
  * 今の予告に当たる識別子。DEBUG で指定した予告のオブジェクトのままなら、指定した識別子（覚え）を返す。
- * そうでなければ予告の形から読み戻す（`chosenIntentOf`）。
+ * そうでなければ予告の形から読み戻す（`chosenIntentOf`。今の決まりの状態も渡す。`cycle` は振りかぶりの長さを状態から読む）。
  * @param {import('./Game.js').Game} game ゲーム
  * @returns {string|null} 識別子。予告がなければ null
  */
 export function currentIntentChoice(game) {
   const { intent } = game.enemy;
   if (intent && chosenIntentMemory.has(intent)) return chosenIntentMemory.get(intent);
-  return chosenIntentOf(currentBehavior(game), intent);
+  return chosenIntentOf(currentBehavior(game), intent, game.enemy.behaviorState);
 }
 
 /**
