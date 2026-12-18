@@ -15,9 +15,9 @@ import { isWoundedBody, splitPoints } from '../view/bodyPoints.js';
  * 敵の体の記録。
  * @typedef {Object} EnemyBody
  * @property {'horde'|'figure'|'brood'|'legion'} style 体の見せ方（`brood`＝群れと絵の両方、`legion`＝軍勢の群れと絵の両方）
- * @property {number|null} hitX 絵・シールドに当たる剣が止まる位置の x（絵の置き場所の x `figure.origin.x`。縮む軸（体の枠の下端の中央）とは別の点で、体の倍率では動かさない。体ごと突進する敵が絵の原点を合わせる x にも使う。群れは null）
+ * @property {number|null} hitX 絵・シールドに当たる剣が止まる位置の x（絵の置き場所の x `figure.origin.x`。縮む軸（絵の原点）と同じ点で、倍率で動かさない。体ごと突進する敵が絵の原点を合わせる x にも使う。群れは null）
  * @property {import('./figureDash.js').FigureDash|null} dash 絵の駆け寄りの記録（絵だけ。群れは null）
- * @property {number|null} contactX 絵の前の縁の x（`figure.frontX` に攻防の前の HP の倍率をかけた位置。駆け寄りの行き先から横のずれを求める。群れは null）
+ * @property {number|null} contactX 絵の前の縁の x（`figure.frontX` を縮む軸（絵の原点）から攻防の前の HP の倍率で縮めた位置。駆け寄りの行き先から横のずれを求める。群れは null）
  * @property {number[]|null} dents 体に当たった兵の着いた時刻（ms。昇順。当たるとへこむ敵だけ。へこまない敵・群れは null）
  * @property {import('./troopMotion.js').TroopUnit|null} fall 倒れる動きだけに使う1体（群れは null。名簿には入れない）
  * @property {number} fallOutY 絵が消える足元の y（群れは 0）

@@ -47,7 +47,7 @@ import { demonLordLook } from './enemies/demonLord.js';
  * @property {number|null} shieldMax シールドの印の上限（null は上限なし。防御がこれを越えても印はこの数で止まる）
  * @property {{ x: number, y: number }|null} shieldCount シールドの残りの数の数字の位置の、右向きの絵の座標での体の枠に対する割合（x は数字の左端、y は中心。敵の側では右揃えで、揃えの端は左右が入れ替わる。null は数字を出さない。試遊で決め直す）
  * @property {{ x: number, y: number }} [legionCount] 軍勢の数の数字の位置の、右向きの絵の座標での体の枠に対する割合（x は数字の中央、y は中心。任意。軍勢を持つ敵だけが書く。試遊で決め直す）
- * @property {number} minScale HP が 0 に近いときの体の倍率（1 なら縮まない）
+ * @property {number} minScale HP が 0 に近いときの体の倍率（1 なら縮まない。縮む軸は絵の原点）
  * @property {ReadonlyArray<string>} [heads] 首の番号の順の絵の識別子（`SPRITE_IDS` の値の文字。任意。書かない敵は首を持たない。持つ敵（ヒュドラ）だけが書く。首の絵は体と同じ原点で、その首の場所に描いた絵。本数と見える数はルール層の値（`enemyHeads()`）で決まり、ここは見た目だけを持つ。値は試遊で決め直す）
  */
 

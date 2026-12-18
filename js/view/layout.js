@@ -14,7 +14,7 @@ import { createFigureBands, createMinionPlaces, isMinionInFront } from './minion
 import { handSlotRects } from './handLayout.js';
 import { createDefeatLayout } from './defeatLayout.js';
 import { createHeroTipLayout } from './heroTipLayout.js';
-import { scaledTopLeft } from './figureScale.js';
+import { scaledTopLeft, scaledX } from './figureScale.js';
 import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 import { INTENT_LOOKS } from '../looks/intentLooks.js';
 
@@ -786,7 +786,7 @@ function createBattleLayout(width, coinBlockCount) {
   const hordeCorners = Object.freeze(hordeCornerTable);
 
   /**
-   * 怒りマークの中心を求める。絵の体は縮んだ体の枠（体の枠の下端の中央を軸に縮めた枠）の前の上の角（右向きの絵の右上。敵の側で描くと画面の左上）から内側（後ろ・下）へ、群れの体は群れの体が入る範囲の左上に、`rageMark.inset` を足す。
+   * 怒りマークの中心を求める。絵の体は縮んだ体の枠（絵の原点を軸に縮めた枠。軸は `figureScale.js` が決める）の前の上の角（右向きの絵の右上。敵の側で描くと画面の左上）から内側（後ろ・下）へ、群れの体は群れの体が入る範囲の左上に、`rageMark.inset` を足す。
    * @param {string} typeId 敵の種類の識別子
    * @param {'figure'|'horde'} body 付ける体
    * @param {number} scale 絵の体の倍率（'horde' では使わない）
@@ -797,7 +797,7 @@ function createBattleLayout(width, coinBlockCount) {
       if (!Object.prototype.hasOwnProperty.call(enemyFigures, typeId)) return null;
       const fig = enemyFigures[typeId];
       return {
-        x: sidePointX(fig.rect.x + fig.rect.w / 2, fig.side, (fig.rect.w / 2) * scale - rageMark.inset.x),
+        x: sidePointX(scaledX(fig, sidePointX(fig.rect.x + fig.rect.w / 2, fig.side, fig.rect.w / 2), scale), fig.side, -rageMark.inset.x),
         y: scaledTopLeft(fig, scale).y + rageMark.inset.y,
       };
     }

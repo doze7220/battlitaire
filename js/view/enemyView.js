@@ -7,7 +7,7 @@ import { drawTroop } from './troopView.js';
 import { splitPoints, isWoundedBody } from './bodyPoints.js';
 import { isHordeEnemy } from './hordeSkins.js';
 import { drawUnit } from './spriteView.js';
-import { bodyScale, scaledShieldArea } from './figureScale.js';
+import { bodyScale, scaleAxisOf, scaledShieldArea } from './figureScale.js';
 import { hordeHpOf, figureHpOf } from './bodyHp.js';
 import { drawShieldCount } from './shieldCountView.js';
 import { drawFigureHeads, drawHeadLabels } from './headView.js';
@@ -75,21 +75,28 @@ function drawMinions(ctx, battleLayout, typeId, minions, front) {
 }
 
 /**
- * 体の枠の下端の中央（絵の足元）を軸に、傾け・伸ばし・体の大きさの倍率をかける変換を ctx に重ねる（傾き 0・伸び 1・1・倍率 1 なら何もしない）。
+ * 体の倍率（縮む軸＝絵の原点 `fig.origin`。`figureScale.js` が決める軸）と、ための傾き・待機の伸び縮み（縮めた体の枠の下端の中央＝縮んだ足元が軸）の変換を ctx に重ねる。
+ * 倍率を外側、姿勢を内側に重ねるので、姿勢の軸は縮める前の足元（体の枠の下端の中央）を倍率で動かした点になる（倍率 1 なら今までの足元）。傾き 0・伸び 1・1・倍率 1 なら何もしない。
  * 呼ぶ側が ctx.save()／restore() で囲む。
  * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {import('./layout.js').Rect} rect 敵の体の枠（`fig.rect`）
+ * @param {import('./enemyFigures.js').EnemyFigure} fig 絵の配置（体の枠 `rect` と原点 `origin`）
  * @param {{ tilt: number, scaleX: number, scaleY: number }} pose 姿勢（傾き・横と縦の伸び縮み）
  * @param {number} scale 体の大きさの倍率（横も縦もかける。1 なら体の大きさは変えない）
  * @returns {void}
  */
-function applyFootPose(ctx, rect, pose, scale) {
+function applyFootPose(ctx, fig, pose, scale) {
   if (pose.tilt === 0 && pose.scaleX === 1 && pose.scaleY === 1 && scale === 1) return;
-  const footX = rect.x + rect.w / 2;
-  const footY = rect.y + rect.h;
+  if (scale !== 1) {
+    const axis = scaleAxisOf(fig);
+    ctx.translate(axis.x, axis.y);
+    ctx.scale(scale, scale);
+    ctx.translate(-axis.x, -axis.y);
+  }
+  const footX = fig.rect.x + fig.rect.w / 2;
+  const footY = fig.rect.y + fig.rect.h;
   ctx.translate(footX, footY);
   ctx.rotate(pose.tilt);
-  ctx.scale(pose.scaleX * scale, pose.scaleY * scale);
+  ctx.scale(pose.scaleX, pose.scaleY);
   ctx.translate(-footX, -footY);
 }
 
@@ -135,7 +142,7 @@ export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = 
       ctx.translate(figure.dx, figure.dy);
       const withHeads = heads !== null && fig.heads !== null;
       if (withHeads) ctx.save();
-      applyFootPose(ctx, fig.rect, pose === null ? NO_POSE : pose, scale);
+      applyFootPose(ctx, fig, pose === null ? NO_POSE : pose, scale);
       drawUnit(ctx, fig.sprite, fig.origin.x, fig.origin.y, fig.side);
       if (withHeads) {
         drawFigureHeads(ctx, fig, heads);
@@ -158,7 +165,7 @@ export function drawEnemyFigure(ctx, battleLayout, enemy, figure = null, pose = 
   if (hasFigure && figureHpOf(enemy) > 0) {
     const fig = battleLayout.enemyFigures[enemy.typeId];
     ctx.save();
-    applyFootPose(ctx, fig.rect, idle === null ? NO_POSE : idle.figure, scale);
+    applyFootPose(ctx, fig, idle === null ? NO_POSE : idle.figure, scale);
     drawUnit(ctx, fig.sprite, fig.origin.x, fig.origin.y, fig.side);
     if (heads !== null) drawFigureHeads(ctx, fig, heads);
     ctx.restore();
