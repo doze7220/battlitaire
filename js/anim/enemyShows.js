@@ -202,15 +202,6 @@ export function enemyFlight(typeId) {
 }
 
 /**
- * 絵の体に当たった攻撃の兵が、落ちずに城へ帰るか（`swordsReturn`）を返す。真なら絵の置き場所で止まり、すべての段の後に使われなかった兵と一緒に城へ帰る（`troopRoster.js` の `chargePoints` の `keep` に渡る）。
- * @param {string} typeId 敵の種類の識別子
- * @returns {boolean} 城へ帰るなら true
- */
-export function enemySwordsReturn(typeId) {
-  return showOf(typeId, 'enemySwordsReturn').swordsReturn;
-}
-
-/**
  * 群れの体が、ための段の間にための姿勢（後ろへ反る・膨らむ）を見せるかを返す（狼の群れだけ true）。
  * @param {string} typeId 敵の種類の識別子
  * @returns {boolean} 群れの体がための姿勢を見せるなら true

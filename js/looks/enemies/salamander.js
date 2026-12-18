@@ -30,7 +30,6 @@ export const salamanderLook = Object.freeze({
     heavy: Object.freeze(['breath']),
     charge: Object.freeze(['inhale']),
     dents: false,
-    swordsReturn: false,
     hordeCharge: false,
     pace: Object.freeze({ moveScale: 1, stopScale: 1 }),
     dash: null,

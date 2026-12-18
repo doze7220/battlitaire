@@ -41,7 +41,6 @@ export const boarLook = Object.freeze({
     heavy: Object.freeze(['bigRush']),
     charge: Object.freeze(['rage']),
     dents: false,
-    swordsReturn: false,
     hordeCharge: false,
     pace: Object.freeze({ moveScale: 1, stopScale: 1 }),
     dash: Object.freeze({ goMs: 450, backMs: 650, advanceMs: 220, hops: 0, backHops: 0, advanceHops: 0, hopHeight: 0, power: 2.4 }),

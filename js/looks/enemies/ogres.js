@@ -29,7 +29,6 @@ export const ogresLook = Object.freeze({
     heavy: Object.freeze([]),
     charge: Object.freeze([]),
     dents: false,
-    swordsReturn: false,
     hordeCharge: false,
     pace: Object.freeze({ moveScale: 1.5, stopScale: 2 }),
     dash: null,

@@ -4,7 +4,7 @@
  */
 
 /**
- * ネクロマンサーの見え方（絵の敵。亡者は `minion` で持ち、`horde` は null。本体に当たった剣は城へ帰る）。
+ * ネクロマンサーの見え方（絵の敵。亡者は `minion` で持ち、`horde` は null）。
  * @type {import('../enemyLooks.js').EnemyLook}
  */
 export const necromancerLook = Object.freeze({
@@ -33,7 +33,6 @@ export const necromancerLook = Object.freeze({
     heavy: Object.freeze([]),
     charge: Object.freeze([]),
     dents: false,
-    swordsReturn: true,
     hordeCharge: false,
     pace: Object.freeze({ moveScale: 1, stopScale: 1 }),
     dash: null,

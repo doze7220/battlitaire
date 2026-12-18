@@ -135,7 +135,6 @@ import { demonLordLook } from './enemies/demonLord.js';
  * @property {readonly string[]} heavy 大きな一撃とみなす攻撃の中の種類の並び（中の種類のない行動は `default`）
  * @property {readonly string[]} charge ための動きを見せる振りかぶりの中の種類の並び（中の種類のない行動は `default`）
  * @property {boolean} dents 体に当たるとへこむか（スライムだけ真）
- * @property {boolean} swordsReturn 真なら絵の本体に当たった剣は落ちず、絵の置き場所で止まり、すべての段の後に使われなかった兵と一緒に城へ帰る（`troopRoster.js` の `chargePoints` の `keep` に渡る。群れの体の当たりには効かない）
  * @property {boolean} hordeCharge 群れの体が、ための段の間にための姿勢（反って膨らむ）を見せるか（並んでいる群れの体の全員が見せる。`troopSwarm.js` の `applyChargePose` を参照。狼の群れだけ真）
  * @property {PaceLook} pace 動きの速さと止めの長さ
  * @property {DashLook|null} dash 駆け寄りの値（駆け寄る見せ方（`ATTACK_SHOWS` で `dashes` が真の見せ方。今は `dash`・`swoop`）を使う敵だけ。ほかは null）

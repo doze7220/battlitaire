@@ -31,7 +31,6 @@ export const griffonLook = Object.freeze({
     heavy: Object.freeze(['swoop']),
     charge: Object.freeze([]),
     dents: false,
-    swordsReturn: false,
     hordeCharge: false,
     pace: Object.freeze({ moveScale: 1, stopScale: 1 }),
     // 急降下（強襲）の駆け寄り。goMs＝上から一番目の的まで降りる時間、advanceMs＝次の的（剣の兵・城）へ詰める時間、backMs＝元の位置へ戻る時間

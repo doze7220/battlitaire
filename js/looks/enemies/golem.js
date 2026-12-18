@@ -30,7 +30,6 @@ export const golemLook = Object.freeze({
     heavy: Object.freeze(['tackle']),
     charge: Object.freeze(['crouch']),
     dents: false,
-    swordsReturn: false,
     hordeCharge: false,
     // この値は絵の敵のゴーレムではヒットストップが2倍になるだけ。`moveScale` は敵の側の兵が出る・進む動きの長さに効き、絵の敵には効かない。
     pace: Object.freeze({ moveScale: 1.5, stopScale: 2 }),

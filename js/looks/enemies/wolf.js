@@ -29,7 +29,6 @@ export const wolfLook = Object.freeze({
     heavy: Object.freeze(['heavy']),
     charge: Object.freeze(['charge']),
     dents: false,
-    swordsReturn: false,
     hordeCharge: true,
     pace: Object.freeze({ moveScale: 1, stopScale: 1 }),
     dash: null,

@@ -33,7 +33,6 @@ export const slimeLook = Object.freeze({
     heavy: Object.freeze([]),
     charge: Object.freeze([]),
     dents: true,
-    swordsReturn: false,
     hordeCharge: false,
     pace: Object.freeze({ moveScale: 1, stopScale: 1 }),
     dash: Object.freeze({ goMs: 750, backMs: 750, advanceMs: 300, hops: 3, backHops: 3, advanceHops: 1, hopHeight: 45, power: 1 }),

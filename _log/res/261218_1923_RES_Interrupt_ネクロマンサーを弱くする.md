@@ -140,7 +140,7 @@
         *   `troopMotion.js`: `TroopUnit.archer` の説明（88 行目）の「人数の表示の元・石化・魅了（小）・亡者の兵の選びから除くためだけに使い」を「人数の表示の元・石化・魅了（小）の兵の選びから除くためだけに使い」にする。
         *   `minionShow.js`・`battleTimeline.js` は変えない（相打ちの段の `raised` と、`watchRaise`・`raiseFallen` の呼び出しは今のまま）。
         *   変えた .js ごとに構文チェックを通す。JSDoc を確かめる。
-*   [ ] タスク3: 本体に当たった剣を城へ帰すネクロマンサーだけの仕組みを片付ける
+*   [x] タスク3: 本体に当たった剣を城へ帰すネクロマンサーだけの仕組みを片付ける
     *   **監査** : あり（見え方の項目・関数・体の値・引数の受け渡しをファイルをまたいで外し、同じ `keep` を使うグリフォンの空振りを壊さないことを確かめる）
     *   **対象ファイル** :
         *   `./js/looks/enemyLooks.js` :（更新）
@@ -230,7 +230,10 @@
 
 ### タスク3: 本体に当たった剣を城へ帰すネクロマンサーだけの仕組みを片付ける
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `enemyLooks.js`: `ShowLook.swordsReturn` の行を削除。`js/looks/enemies/` の25ファイル: `show` の `swordsReturn` の1行だけを削除（`necromancer.js` は説明の「本体に当たった剣は城へ帰る」も削除）。
+    *   `enemyShows.js`: `enemySwordsReturn` と JSDoc を削除。`enemyBody.js`: import・`EnemyBody.swordsReturn`・`horde`/`figure` の値・`BODY_HITS.figure` の最後の引数を削除し、先頭の責務定義の言葉を直した（`chargePoints` は `keep` 既定の false で呼ぶ）。
+    *   `troopRoster.js`（先頭の責務定義・`chargePoints` の `@param keep`）・`troopMotion.js`（`woundHits`・`touchTroopPoints` の説明）をグリフォンの空振りの剣の話に直した（コードは変えていない）。`config.js` は `show` の言葉3か所から `swordsReturn` を消した。`flightShow.js` は未変更。
+    *   確かめ: `git grep -n -e swordsReturn -e enemySwordsReturn -- js tools` が何も出さない。変えた .js（25ファイル含む）はすべて構文チェック通過。`node tools/check.mjs` は「check: OK（339 ファイル）」。
 
 ### タスク4: 敵の説明の文・マスターの表の `memo`・敵のアイデアメモを直す
 *   **作業内容** :

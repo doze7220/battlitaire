@@ -32,7 +32,6 @@ export const sirenLook = Object.freeze({
     heavy: Object.freeze([]),
     charge: Object.freeze(['sing']),
     dents: false,
-    swordsReturn: false,
     hordeCharge: false,
     pace: Object.freeze({ moveScale: 1, stopScale: 1 }),
     dash: null,

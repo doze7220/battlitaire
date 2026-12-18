@@ -33,7 +33,6 @@ export const hydraLook = Object.freeze({
     heavy: Object.freeze([]),
     charge: Object.freeze(['brace']),
     dents: false,
-    swordsReturn: false,
     hordeCharge: false,
     pace: Object.freeze({ moveScale: 1, stopScale: 1 }),
     dash: null,
