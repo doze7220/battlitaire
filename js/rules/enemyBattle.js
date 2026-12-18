@@ -30,7 +30,7 @@ import { heroPowersByGauge } from './heroes.js';
  * 予告の量・当たる順のように攻防の計算がそのまま使う行動の属性（`kind`・`amount`・`defense`・`strikeOrder`・`evade`・`petrify`）はこの表の行にせず、`resolveEnemyBattle` の `enemyAction` に入れる。
  * 予告の項目から作る仕組みの入力（行 `minions` の子の数、行 `beguile` の魅了（小）で奪う兵）は表の行にする（行 `beguile` は予告の項目 `beguile` と陣地のゲージから作る）。
  * どの行も乱数を呼ばない。
- * 行: 1. `enemyParts`（親子の HP と当たる順。`battlePartsOf`）／2. `minions`（予告の子の数）／3. `split`（設定の `split`）／4. `raise`（亡者の自軍の兵。`raiseTroopsOf`。陣地の英雄のポイント `heroPowersByGauge(game.heroTroops)` も渡す）／5. `siege`（攻城兵器。`siegeBattleInput`）／6. `stone`（石の盾のポイント。`stoneBattleInput`。`game.enemy.stone ?? null` で受ける）／7. `beguile`（魅了（小）で奪う兵と足す量。`beguileBattleInput`。予告が `beguile` を持たなければ `null`）／8. `legion`（軍勢の入力。`legionBattleInput`。`game.enemy.legion ?? null` で受け、軍勢を持たない敵は `null`）。
+ * 行: 1. `enemyParts`（親子の HP と当たる順。`battlePartsOf`）／2. `minions`（予告の子の数）／3. `split`（設定の `split`）／4. `raise`（亡者になりうる盾の兵。`raiseTroopsOf`。陣地の英雄のポイント `heroPowersByGauge(game.heroTroops)` も渡す）／5. `siege`（攻城兵器。`siegeBattleInput`）／6. `stone`（石の盾のポイント。`stoneBattleInput`。`game.enemy.stone ?? null` で受ける）／7. `beguile`（魅了（小）で奪う兵と足す量。`beguileBattleInput`。予告が `beguile` を持たなければ `null`）／8. `legion`（軍勢の入力。`legionBattleInput`。`game.enemy.legion ?? null` で受け、軍勢を持たない敵は `null`）。
  * @type {ReadonlyArray<Readonly<{ key: string, input: (game: import('./Game.js').Game, spec: object, intent: import('./combatants.js').EnemyIntent) => unknown }>>}
  */
 const BATTLE_INPUTS = Object.freeze([
@@ -50,7 +50,7 @@ const BATTLE_INPUTS = Object.freeze([
 /**
  * 攻防の後の敵の状態のうち、仕組みごとの分の表。各行 `{ key, after }` の `key` は `game.enemy` の項目名、`after` は `(game, spec, intent, calc) => 値`。
  * 書いた順に通し、どの行も攻防の前の `game.enemy` を読む（`game` は書き換えない）。攻防の後の HP（`hp`）は表の行ではなく必ず入れる。
- * 行: 1. `parts`（親子の HP）／2. `minions`（死んだ兵が次の子の数）／3. `defenseStock`（残った防御の溜め。`stockAfterBattle`）／4. `siege`（攻城兵器の状態。`siegeAfterBattle`。乱数を呼びうるのはこの行だけ）／5. `stone`（石像。`stoneAfterBattle`。`game.enemy.stone ?? null` で受ける）／6. `charm`（魅了で敵についた兵。攻防の後は必ず `null` に戻す。予告の `charmed: true` は攻防の後も残るので、攻防の後の段階は「`charmed === true` で `charm === null`」になる）／7. `legion`（攻防の後の軍勢。`legionAfterBattle`。`game.enemy.legion ?? null` で受け、軍勢を持たない敵は `null`。構えの予告の `rally` から軍勢に当たった量を引いて次の総攻撃の人数にする）／8. `stolenActions`（次のターンの始まりに行動回数から引く数。`theftAfterBattle`。前の値には足さず、攻防ごとに入れ直す。盗まない敵・敵を倒した攻防・決着した攻防は 0）。
+ * 行: 1. `parts`（親子の HP）／2. `minions`（敵の攻撃で死んだ盾の兵が次の子の数）／3. `defenseStock`（残った防御の溜め。`stockAfterBattle`）／4. `siege`（攻城兵器の状態。`siegeAfterBattle`。乱数を呼びうるのはこの行だけ）／5. `stone`（石像。`stoneAfterBattle`。`game.enemy.stone ?? null` で受ける）／6. `charm`（魅了で敵についた兵。攻防の後は必ず `null` に戻す。予告の `charmed: true` は攻防の後も残るので、攻防の後の段階は「`charmed === true` で `charm === null`」になる）／7. `legion`（攻防の後の軍勢。`legionAfterBattle`。`game.enemy.legion ?? null` で受け、軍勢を持たない敵は `null`。構えの予告の `rally` から軍勢に当たった量を引いて次の総攻撃の人数にする）／8. `stolenActions`（次のターンの始まりに行動回数から引く数。`theftAfterBattle`。前の値には足さず、攻防ごとに入れ直す。盗まない敵・敵を倒した攻防・決着した攻防は 0）。
  * @type {ReadonlyArray<Readonly<{ key: string, after: (game: import('./Game.js').Game, spec: object, intent: import('./combatants.js').EnemyIntent, calc: import('./battle.js').BattleCalc) => unknown }>>}
  */
 const AFTER_BATTLE = Object.freeze([

@@ -1,5 +1,5 @@
 /**
- * 責務: 死んだ自軍の兵を亡者（次のターンに持ち越す攻撃のユニット）にする敵の純粋な計算（前から使ったポイントで死んだ兵の人数・攻防に渡す兵のポイントの形）と、精鋭1体ずつのポイントの割り振り（陣地の英雄を最後に含む。亡者・石像・魅了（小）が使う）と、陣地の兵の分け方（石像・魅了（小）が使う）。
+ * 責務: 敵の攻撃で死んだ盾の兵を亡者（次のターンに持ち越す攻撃のユニット）にする敵の純粋な計算（前から使ったポイントで死んだ兵の人数・攻防に渡す盾の兵のポイントの形）と、精鋭1体ずつのポイントの割り振り（陣地の英雄を最後に含む。亡者・石像・魅了（小）が使う）と、陣地の兵の分け方（石像・魅了（小）が使う）。
  * 何も import しない（ルール層）。
  * 襲い方・予告・状態・中断データは `enemySplit.js` の子と同じ仕組みで、違いは数の決まり方だけ。
  */
@@ -11,6 +11,13 @@
  * @property {number} elites 精鋭の数
  * @property {number} extra 上振れ（精鋭のポイントのうち 1 を超える分の合計）
  * @property {number[]} heroes 陣地の英雄1体ずつのポイント（`elites`・`extra` に含まれる。英雄は精鋭1体として数える）
+ */
+
+/**
+ * 攻防に渡す亡者の入力の形（`battle.js` の `BattleInput.raise`）。
+ * 亡者になるのは敵の攻撃で死んだ盾の兵だけなので、盾だけを持つ。形はここだけで決める。
+ * @typedef {Object} RaiseTroops
+ * @property {TroopPoints} shield 盾の兵のポイントの形
  */
 
 /**
@@ -105,17 +112,16 @@ export function troopDeaths(troops, spent) {
 }
 
 /**
- * 攻防に渡す、盾・剣の兵のポイントの形を作る。
+ * 攻防に渡す、盾の兵のポイントの形を作る。
  * @param {{ raise?: boolean }} spec 敵の種類の設定
- * @param {Object<string, number>} gauges ゲージ（`attack`・`defense`）の値
+ * @param {Object<string, number>} gauges ゲージ（`defense`）の値
  * @param {Object<string, { count: number, extra: number }>} elites `game.elites`（ゲージ → 精鋭の状態）
- * @param {Object<string, number[]>} [heroPowers] ゲージ → 陣地の英雄1体ずつのポイント（`heroes.js` の `heroPowersByGauge`。省くと英雄なし）
- * @returns {{ shield: TroopPoints, sword: TroopPoints }|null} `spec.raise` が真の敵だけ。そうでなければ `null`
+ * @param {Object<string, number[]>} [heroPowers] ゲージ → 陣地の英雄1体ずつのポイント（`heroes.js` の `heroPowersByGauge`。読むのは `defense` だけ。省くと英雄なし）
+ * @returns {RaiseTroops|null} `spec.raise` が真の敵だけ。そうでなければ `null`
  */
 export function raiseTroopsOf(spec, gauges, elites, heroPowers = {}) {
   if (spec.raise !== true) return null;
   return {
     shield: troopPointsOf(gauges.defense ?? 0, elites.defense, heroPowers.defense ?? []),
-    sword: troopPointsOf(gauges.attack ?? 0, elites.attack, heroPowers.attack ?? []),
   };
 }

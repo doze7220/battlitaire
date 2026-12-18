@@ -73,7 +73,7 @@
 *   特になし（層の地図・責務の持ち主・ソースの引き方は変わらない。入力 `raise` の形の型 `RaiseTroops` は `enemyRaise.js` の中の型で、2章に挙げる概念の持ち主の追加・移動ではない）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: ルール層から剣の亡者の数えを外す（入力 `raise` を盾だけの形にし、使われなくなる値を片付ける）と、前後の比べ
+*   [x] タスク1: ルール層から剣の亡者の数えを外す（入力 `raise` を盾だけの形にし、使われなくなる値を片付ける）と、前後の比べ
     *   **監査** : あり（ルール層の数えの変更と、ファイルをまたぐ入力の形・内部の戻り値・引数の片付け）
     *   **対象ファイル** :
         *   `./js/rules/enemyRaise.js` :（更新）
@@ -209,7 +209,16 @@
 
 ### タスク1: ルール層から剣の亡者の数えを外す（入力 `raise` を盾だけの形にし、使われなくなる値を片付ける）と、前後の比べ
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `enemyRaise.js`: 責務定義を盾の兵に直し、型 `RaiseTroops`（`{ shield }`）を追加。`raiseTroopsOf` は `sword` を作らず、戻り値を `RaiseTroops|null` にした（引数の並びは同じ）。
+    *   `battle.js`: `BattleInput.raise` を `RaiseTroops|null` 参照にし、`bySword`・`enemyBlockEvent.raised` を消して `raisedTotal = byMinions + byStrike`。`strikeEnemy` の戻り値から `swordTroops`・`enemyBlocked`・`enemyBlockEvent` を外し（`enemyBlocked` は局所の値）、`enemyBlock` は直に push。`lostBattle` の `enemyBlockEvent` 引数と0埋めを削除。責務定義・`BattleEvent`・`BattleCalc.minions`・`computeBattle`・`strikeEnemy`・`lostBattle`・`archer` の JSDoc を指示どおり直した。
+    *   `enemyBattle.js`（表の説明2か所）・`enemySplit.js`（`hasMinions`）・`config.js`（足すときの2行と `EnemySpec.raise`）はコメントだけ直した。`show.swordsReturn` の言葉（config.js 36・54・61 行目）はタスク3のため未変更。
+    *   構文チェック: 変更した5ファイルとも `node --input-type=module --check` を通過。`node tools/check.mjs` は「check: OK（339 ファイル）」。
+    *   前後の比べ: 基準は `git archive fcbf309`（スクラッチパッドの before）。スクラッチパッドの cmp.mjs（リポジトリ外）で前後の `computeBattle` を比べ、すべて一致（前の `enemyBlock.raised` を消せば出来事は深く一致、`minions` は前 − 前の `enemyBlock.raised`、`block.raised`・`raisedByMinions` は同じ）。
+        * A（攻3・盾0・敵防御6・敵攻撃3）: 前 minions 3 → 後 0。後の `enemyBlock` に `raised` なし。
+        * B（盾5・敵攻撃6・待つ亡者2）: 前後とも minions 5、block [raised 3, byMinions 2]。精鋭を含む形（盾8・精鋭1・上振れ2）も前後とも 6、block [4, 2]。
+        * C（攻10・盾4・敵攻撃5・防御4・亡者1）: 前 8 → 後 4（差 4＝前の `enemyBlock.raised`）、block [3, 1]。精鋭の剣を含む形（C2）: 前 6 → 後 2。
+        * D: 城が落ちる攻防（先制なし・あり）は前後とも minions 0・block [0, 0]。先制で倒せず敵の攻撃を受ける攻防: 前 5 → 後 3。敵を倒す攻防: 前後とも 0・block [0, 0]。
+        * E（弓兵 power 2・剣3・盾2・敵防御8・亡者1）: 前 5 → 後 2、ほかの結果は一致。
 
 ### タスク2: 演出から剣を亡者に変える道を外す
 *   **作業内容** :

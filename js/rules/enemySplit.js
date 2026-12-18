@@ -33,7 +33,7 @@ export function minionShares(minions, blocked, damage) {
 }
 
 /**
- * 子を持つ敵か。設定に `split`（与えたダメージの割合で生まれる）か `raise`（死んだ自軍の兵の人数だけ生まれる）がある敵。
+ * 子を持つ敵か。設定に `split`（与えたダメージの割合で生まれる）か `raise`（敵の攻撃で死んだ盾の兵の人数だけ生まれる）がある敵。
  * @param {{ split?: object, raise?: boolean }} spec 敵の種類の設定
  * @returns {boolean} 子を持つなら true
  */
