@@ -32,7 +32,7 @@
  *   - 絵の敵・群れの敵とも、`js/view/spriteView.js` の `SPRITE_IDS` と `SPRITE_TABLE`（ユニットの絵の行は範囲を持たず `sprite` と `unit: true` だけ）と `assets/sprites/` のスプライトが要る（`js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
  * - 見え方:
  *   - `js/looks/enemies/` に敵の種類のファイルを1つ（形は `js/looks/enemyLooks.js` の `EnemyLook`）と、`js/looks/enemyLooks.js` の `ENEMY_LOOKS` に1行。`figure`・`horde`・`minion`・`siege`・`show`・`intent` を全部書き、持たない項目は `null`（`intent` は必須）。
- *   - `intent` は予告の札の並び（`{ cards: [...] }`。形は `js/looks/enemyLooks.js` の `IntentLook`、読み方は `js/view/intentCards.js` の `intentCardsOf`）。子を持たない敵の `cards` は `[['attack', 'defense'], ['mark'], ['siege']]`、子・亡者を持つ敵の `cards` は `[['attack', 'minions'], ['defense'], ['mark'], ['siege']]`（例は `js/looks/enemies/goblins.js`・`slime.js`）。
+ *   - `intent` は予告の札の並び（`{ main: [...], sub: [...] }`。`main` は1段目（メイン予告。攻撃と防御の札）、`sub` はサブ行動予告エリアに並べる札。形は `js/looks/enemyLooks.js` の `IntentLook`、読み方は `js/view/intentCards.js` の `intentCardsOf`）。子を持たない敵は `{ main: [['attack', 'defense']], sub: [['mark'], ['siege']] }`、子・亡者を持つ敵は `{ main: [['attack', 'minions'], ['defense']], sub: [['mark'], ['siege']] }`（例は `js/looks/enemies/goblins.js`・`slime.js`）。
  *   - `show` は必須（`body`・`attacks`（`js/anim/enemyShows.js` の `ATTACK_SHOWS` の名前）・`heavy`・`charge`・`hordeCharge`・`dents`・`pace`・`dash`（駆け寄る見せ方（`js/anim/enemyShows.js` の `ATTACK_SHOWS` で `dashes` が真の見せ方。今は `dash`・`swoop`）を使う敵だけ値、ほかは `null`）・`flight`（飛ぶ見せ方を使う敵だけ値、ほかは `null`））。
  *   - 絵の敵は `figure`（項目は `js/looks/enemyLooks.js` の `FigureLook`。体の枠の `width`・`height` と、体の下端の基準の線からのずれ `bottomDy`（書き忘れると表示が崩れる）と、`shieldMax`・`shieldCount` も書く。溜める敵でなければ `shieldMax`・`shieldCount` は `null`）、群れの敵は `horde`（`skin` と `place`。標準の大きさと範囲なら `place: null`。`place.bands` が真なら親の絵の上下の帯に並べ `area: null`）。
  * - 音:
@@ -79,28 +79,28 @@
  * - 毎ターン駆けつけて溜まる軍勢（敵の HP と別の兵）を盾にする敵を足すとき（上の各行に加えて。例は `emperor` の行（スキルデータの表）。ふつうの敵との違いは、剣の当たる順が「敵の防御 → 軍勢 → 兵器 → 本体」になることと、駆けつける軍勢が毎ターン溜まることだけ。持つかは設定の `legion`（`js/rules/enemyLegion.js` の `hasLegion`）があるかで決まる）:
  *   - スキルデータの表に `legion_arrive`（幅。`_min`・`_max` の2行）・`legion_cap_percent`・`legion_line_percent` の行（意味は `EnemyLegionSpec` を参照）を書く。行動の決まり `muster`（ふつうの攻撃・総攻撃の構え・総攻撃。`js/rules/behaviors/muster.js`）の値は `attack`・`rally_chance`・`rally_percent` の行（`attack`・`rally_percent` は幅）。軍勢を持つ敵の行動の決まりは `planNext` の7番目の引数 `legion`（駆けつけた後の `LegionView`）を読める。防御（`defense`）・`brood` は持たない。
  *   - 軍勢の数え（駆けつける数・上限と線・攻めてくる人数・剣が軍勢に当たる量・攻防の後の人数）は `js/rules/enemyLegion.js` だけ。攻防（`js/rules/enemyBattle.js` の `BATTLE_INPUTS`／`AFTER_BATTLE` の行 `legion`。当たる順「敵の防御 → 軍勢 → 兵器 → 本体」は `js/rules/battle.js`）・ターンの始まり（`js/rules/enemyTurn.js` の `TURN_PREPARES`）・`js/rules/Game.js`（`legionView`）・中断データ（今の形にあるので、使う敵を足すだけでは型の番号の `ZZ` を上げない。形の確かめは `js/rules/enemyLegion.js` の `isLegionShape` で、`js/rules/suspendData.js` の `FIELDS.enemy.check` から呼ばれる）・DEBUG の軍勢のボタンと項目（設定から決まる）は書き足さない。
- *   - 見え方は `figure`（皇帝の絵。`legionCount` に「軍勢 N」の位置）と `horde`（`skin`＝軍勢の兵の絵・`attackSkin`＝剣の兵の絵・`place.bands: true`）、`show.body: 'legion'`・`show.attacks.onslaught: 'sortie'`・`show.heavy`・`show.charge`（総攻撃・構え）。予告の札の `intent.cards` に部分 `rally`（構えの人数）。
+ *   - 見え方は `figure`（皇帝の絵。`legionCount` に「軍勢 N」の位置）と `horde`（`skin`＝軍勢の兵の絵・`attackSkin`＝剣の兵の絵・`place.bands: true`）、`show.body: 'legion'`・`show.attacks.onslaught: 'sortie'`・`show.heavy`・`show.charge`（総攻撃・構え）。予告の札の `intent.main` に部分 `rally`（構えの人数）。
  *   - 総攻撃の見せ方・軍勢に当たる段・軍勢の数字の演出は `js/anim/legionShow.js`・`js/anim/legionArrival.js`・`js/view/legionCountView.js` が全敵共通で受け持つので、敵ごとの行は要らない。音は `js/scenes/soundCues.js` の `ENEMY_ATTACK_SE`（任意）。
  * - 敵の攻撃が当たる順（城より前に受け止める自軍のゲージの並び）・空振りを持つ行動を足すとき（例は `griffon` の行（スキルデータの表）。行動の決まりが新しいときは上のルール層の行に従う）:
  *   - 当たる順は行動の形の `strikeOrder`（行動を作る関数が設定から写す。`js/rules/enemyActions.js` の `swoopAction` の要領）。持たない行動は `RULES.strikeOrder` の並びで当たる。空振り（このターンは自軍の剣が当たらない）は行動の形の `evade: true`（`takeoffAction` の要領）。
  *   - 攻防の計算（`js/rules/battle.js`）・入力（`js/rules/enemyBattle.js`）・中断データ（`js/rules/suspendData.js`）は書き足さない（使う行動を足すだけでは型の番号の `ZZ` は上げない）。並び [盾] 以外で子・亡者を持つ敵に使うときの見直しは、上のルール層の「攻防への新しい入力」の行の括弧書きを参照。
- *   - 予告の札は見え方の `intent.cards` に部分 `strikeOrder` を書く（始まりの文字の当たる順・空振りの文字は予告の項目から自動で付く）。
+ *   - 予告の札は見え方の `intent.main` に部分 `strikeOrder` を書く（始まりの文字の当たる順・空振りの文字は予告の項目から自動で付く）。
  *   - 演出は、盾以外の受け止めは段 `strikeIntercept`（打撃）、空振りの行動のターンは飛び去る・舞い戻る（見え方の `show.flight` が要る）、急降下は見せ方 `swoop`（`show.dash` と `show.flight`）。
  * - 陣地の兵を石にする（ターンをまたいで陣地に残る兵を持つ）敵を足すとき（上の各行に加えて。例は `basilisk` の行（スキルデータの表）。持つかは設定の `petrify` があるかで決まる）:
  *   - スキルデータの表に `petrify_stone_turns`・`petrify_crack_gauge` の行（意味は `EnemyPetrifySpec` を参照）を書く。石化の行動は行動の形の `petrify: true`（`js/rules/enemyActions.js` の `gazeAction` の要領）。
  *   - 石像の計算（`js/rules/enemyStone.js`）・攻防（`js/rules/battle.js`・`js/rules/enemyBattle.js` の行 `stone`）・陣地の兵の呼び合わせ（`js/rules/enemyCamp.js` の行 `stone`）・`js/rules/Game.js`・演出（`js/anim/stoneShow.js`）は書き足さない（表の行 `stone` は全敵共通）。
  *   - 音: `js/scenes/soundCues.js` の `BATTLE_CUE_SE.petrify` は全敵共通で、敵ごとの行は要らない。
  *   - 中断データ: 石像の状態 `stone` の形の確かめは `enemyStone.js` の `isStoneShape`。石化を持つ敵を足すだけでは型の番号の `ZZ` は上げない。
- *   - 予告の札は見え方の `intent.cards` に部分 `vanish`（石像の消える数）、添え文字は `omen` と `js/view/battleText.js` の `OMEN_LABELS`・`VARIANT_NOTES`。視線の前のための動きは、見え方の `show.charge` に中の種類を書く。
+ *   - 予告の札は見え方の `intent.sub` に部分 `vanish`（石像の消える数）、添え文字は `omen` と `js/view/battleText.js` の `OMEN_LABELS`・`VARIANT_NOTES`。視線の前のための動きは、見え方の `show.charge` に中の種類を書く。
  * - 攻撃が城に通ると次のターンの行動回数を減らす敵を足すとき（上の各行に加えて。例は `thieves` の行（スキルデータの表）。持つかは設定の `theft` があるかで決まる）:
  *   - スキルデータの表に `theft_damage_per`・`theft_max` の2行（意味は `EnemyTheftSpec` を参照）を書く。片方だけ書くと起動で Error になる。2行とも書き忘れると、盗まない敵になる（起動で Error にならない）。
- *   - 予告の札は見え方の `intent.cards` に部分 `theft`。
+ *   - 予告の札は見え方の `intent.main` に部分 `theft`。
  *   - 減る量の計算（`js/rules/enemyTheft.js`）・攻防（`js/rules/enemyBattle.js` の `AFTER_BATTLE` の行 `stolenActions`）・ターンの始まり（`js/rules/Game.js` の `advancePhase`）・演出・中断データ・DEBUG は設定から決まるので書き足さない。
  *   - 足すだけでは型の番号の `ZZ` は上げない（道中に出すなら上の「★の種類」の段に従う）。
  * - 首ごとに噛む先を持つ（首の数が HP から決まり、敵の HP を戻す）敵を足すとき（上の各行に加えて。例は `hydra` の行（スキルデータの表）。持つかは設定の `heads` があるかで決まる）:
  *   - スキルデータの表に `heads_aim` の行（首ごとの狙いの並び。1首1行。`EnemyHeadsSpec`）を書く。首ごとの量の行動は行動の形の `bites`（`js/rules/enemyActions.js` の `volleyAction` の要領）、全回復の準備は `regenIn`（`regrowAction` の要領）。
  *   - 次は書き足さない（首を持つかは設定の `heads` で決まる）: 首の計算・噛む先・受け止めた量の首ごとへの割り振り・全回復（`js/rules/enemyHeads.js`。ゲージごとの受け止めの量は `js/rules/enemyStrike.js` の `absorbStrike`）、攻防（`js/rules/battle.js`・`js/rules/enemyBattle.js`）、`js/rules/Game.js`（`enemyHeads`・`biteTargets`）、中断データ（今の形にあるので、使う敵を足すだけでは型の番号の `ZZ` を上げない）、演出（`js/anim/headShow.js`・首ごとの数字の段の写し `js/anim/battleSteps.js`）。
- *   - 見え方は `figure.heads`（首の番号の順の絵の識別子。首の絵は体と同じ原点で描いた4枚で、`assets/sprites/` に `unit_<敵>_head<首の番号>.js` として置く）。予告の札は `intent.cards` に部分 `bites`（首ごとの噛む先と量）・`regen`（準備の文字と「全回復まで」）。
+ *   - 見え方は `figure.heads`（首の番号の順の絵の識別子。首の絵は体と同じ原点で描いた4枚で、`assets/sprites/` に `unit_<敵>_head<首の番号>.js` として置く）。予告の札は `intent.main` に部分 `bites`（首ごとの噛む先と量）・`regen`（準備の文字と「全回復まで」）。
  *   - 首ごとの量の行動は、子・亡者・石化と組み合わせない。
  * - 列に印を付ける敵を足すときは、`js/rules/columnMarks.js` の先頭の「足すときに書き足す所（列の印の種類）」を参照。
  */

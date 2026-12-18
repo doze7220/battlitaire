@@ -136,7 +136,7 @@ const BITES_SEPARATOR = '・';
 const BITE_TAKEN_PREFIX = '受け止め ';
 const BITE_CASTLE_PREFIX = '城 -';
 
-/** 全回復の準備の残りの文字の部品（札の下の「全回復まで あとN」） */
+/** 全回復の準備の残りの文字の部品（サブ行動予告エリアの「全回復まで あとN」） */
 const REGEN_COUNT_PREFIX = '全回復まで あと';
 
 /** 総攻撃の構えの始まりの文字・予告の札で、攻めてくる人数の頭に付ける文字 */
@@ -194,7 +194,7 @@ export const MARK_LABELS = Object.freeze({
 const MARK_SEPARATOR = ' ＋ ';
 
 /**
- * 攻城兵器の文字の部品（ゲージの名前・始まりの文字の名前・「あと」・札の下の「発動まで あと」・このターン発動）。
+ * 攻城兵器の文字の部品（ゲージの名前・始まりの文字の名前・「あと」・サブ行動予告エリアの「発動まで あと」・このターン発動）。
  * @type {Readonly<{ full: string, short: string, left: string, fuse: string, now: string }>}
  */
 export const SIEGE_LABELS = Object.freeze({
@@ -426,7 +426,7 @@ export function siegeIntentText(siege) {
 }
 
 /**
- * 攻城兵器の予告の札の下に出す文字にする。
+ * 攻城兵器の予告のサブ行動予告エリアに出す文字にする。
  * @param {number} turnsLeft 撃つまでのターン（0 はこのターンに撃つ）
  * @returns {string} 1以上は「発動まで あとN」、0 は「このターン発動」
  */
@@ -516,7 +516,7 @@ function attackSideText(action) {
 }
 
 /**
- * 全回復の準備の予告の札の下に出す文字にする（始まりの文字の括弧の中も同じ）。
+ * 全回復の準備の予告のサブ行動予告エリアに出す文字にする（始まりの文字の括弧の中も同じ）。
  * @param {number} count この準備の攻防の後に全回復するまでの攻防の回数（予告の regenIn）
  * @returns {string} 「全回復まで あとN」
  */

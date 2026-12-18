@@ -191,7 +191,7 @@
         *   git grep で、消した・変えた値を読む所が残っていないことを確かめ、結果を 4章に書く。例: `git grep -nE "rowStep|noteDy|rowGapY|countdown\.gapY|intentCountdown\.gapY|panel\.left|intentPanel\.left|\.notes\b|align: '(center|right)'" -- 'js/*.js' 'tools/*'`、`git grep -n "cards: Object.freeze" -- js/looks/enemies/`（どちらも予告の札に関わる行が0件であること。関係しない行が出たら理由を書く）。`intent\.cards` は `config.js` のコメントに残っていて直すのはタスク4なので、このタスクの式には入れない（0件の確かめはタスク5で行う）。
         *   変えた `.js` の構文チェックを通す。
 
-*   [ ] タスク4: 予告の下端・札の定義を読む所のコメントを今の形に直す
+*   [x] タスク4: 予告の下端・札の定義を読む所のコメントを今の形に直す
     *   **監査** : なし（コメントだけ）
     *   **対象ファイル** :
         *   `./js/view/beguileView.js` :（更新。`drawBeguileCall` の JSDoc だけ）
@@ -243,7 +243,11 @@
 
 ### タスク4: 予告の下端・札の定義を読む所のコメントを今の形に直す
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `beguileView.js`: `drawBeguileCall` の JSDoc の予告の下端に「サブ行動予告エリアの下端」を添え、「予告の枠・サブ行動予告エリアに重ならないため」に直した。
+    *   `battleStageLooks.js`: `beguile` の `intentGapY` の説明に「サブ行動予告エリアの下端」を添えた（値は変えない）。
+    *   `config.js`: 先頭の `intent` の行を `{ main, sub }` の形と例に直し、各仕組みの段の5か所を `intent.main`（`rally`・`strikeOrder`・`theft`・`bites`・`regen`）・`intent.sub`（`vanish`）に書き分けた。コードは触らない。
+    *   `battleText.js`: `REGEN_COUNT_PREFIX`・`SIEGE_LABELS`・`siegeFuseText`・`regenCountText` の「札の下」を「サブ行動予告エリア」に直した。コードは触らない。
+    *   4ファイルの構文チェックは通った。`config.js` に `intent.cards` は残っていない。
 
 ### タスク5: 通しの確かめと作業レポートの仕上げ
 *   **作業内容** :
