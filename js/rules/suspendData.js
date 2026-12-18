@@ -148,7 +148,7 @@ const INTENT_KINDS = Object.freeze(['attack', 'windup', 'guard']);
  * 予告の形が正しいか。
  * `mark` は列の数が取った強化で変わるので、ここでは確かめない（項目をまたぐ `isColumnsConsistent` が確かめる）。
  * @param {unknown} value 調べる値
- * @returns {boolean} `kind` が 'attack'・'windup'・'guard'、`amount`・`baseAmount`・`defense` が 0 以上の整数、`variant` は無いか文字列、`burn` は無いか 0 ≤ min ≤ max の整数、`minions` は無いか 0 以上の整数、`spendStock` は無いか `true`、`strikeOrder` は無いか当たる順の形（`isStrikeOrderShape`。空でない・知っているゲージの文字・重なりなし）、`evade` は無いか `true`、`petrify` は無いか `true`、`charmed` は無いか `true`、`rally` は無いか 0 以上の整数、`fromLegion` は無いか `true` なら true（予告の `bites`・`regenIn` は敵の種類が要るので、`FIELDS.enemy.check` が `isIntentHeadsShape` で確かめる。`beguile` も敵の種類が要るので `isIntentBeguileShape` で確かめる）
+ * @returns {boolean} `kind` が 'attack'・'windup'・'guard'、`amount`・`baseAmount`・`defense` が 0 以上の整数、`variant` は無いか文字列、`burn` は無いか 0 ≤ min ≤ max の整数、`minions` は無いか 0 以上の整数、`spendStock` は無いか `true`、`strikeOrder` は無いか当たる順の形（`isStrikeOrderShape`。空でない・知っているゲージの文字・重なりなし）、`evade` は無いか `true`、`petrify` は無いか `true`、`charmed` は無いか `true`、`rally` は無いか 0 以上の整数、`fromLegion` は無いか `true`、`upcoming`（振りかぶりの間に出す来る攻撃の量）は無いか、プレーンなオブジェクトで `baseAmount`・`amount` が 0 以上の整数なら true（予告の `bites`・`regenIn` は敵の種類が要るので、`FIELDS.enemy.check` が `isIntentHeadsShape` で確かめる。`beguile` も敵の種類が要るので `isIntentBeguileShape` で確かめる）
  */
 function isIntentShape(value) {
   if (!isPlain(value)) return false;
@@ -163,6 +163,10 @@ function isIntentShape(value) {
   if (value.charmed !== undefined && value.charmed !== true) return false;
   if (value.rally !== undefined && !isIntFrom(value.rally, 0)) return false;
   if (value.fromLegion !== undefined && value.fromLegion !== true) return false;
+  if (value.upcoming !== undefined) {
+    const upcoming = value.upcoming;
+    if (!isPlain(upcoming) || !isIntFrom(upcoming.baseAmount, 0) || !isIntFrom(upcoming.amount, 0)) return false;
+  }
   if (value.burn !== undefined) {
     const burn = value.burn;
     if (!isPlain(burn) || !isIntFrom(burn.min, 0) || !Number.isInteger(burn.max) || burn.max < burn.min) return false;
