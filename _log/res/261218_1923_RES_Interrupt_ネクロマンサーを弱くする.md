@@ -184,7 +184,7 @@
         *   アイデアメモ: 「**ネクロマンサー**（発注者の案）」の項目の「- 迫ること: 死なせるな。予告を見て、剣を出すか・寝かせるか・盾を出すかを選べ（…）。」の行（今の 86 行目）の直後に、次の1行をそのまま足す（元の行は消さない・直さない。後ろの空行はそのまま）:
             `- 261218: 剣を外した。亡者になるのは敵の攻撃で死んだ盾だけで、剣の扱い（敵の防御で死ぬ数・本体に当たった後の動き）はほかの敵と同じ。亡者を使う強い形は、ボスのエルダーリッチの役にする（エルダーリッチは今ハリボテ）。`
         *   変えた .js ごとに構文チェックを通す。
-*   [ ] タスク5: 通しの確かめ（決まりの検査・識別子の検査・残った言葉の検索）
+*   [x] タスク5: 通しの確かめ（決まりの検査・識別子の検査・残った言葉の検索）
     *   **監査** : なし（確かめを走らせて結果を書くだけ）
     *   **対象ファイル** :
         *   なし（コードは変えない。結果は本RESに書く）
@@ -244,7 +244,11 @@
 
 ### タスク5: 通しの確かめ（決まりの検査・識別子の検査・残った言葉の検索）
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `node tools/check.mjs` は「check: OK（339 ファイル）」、`node tools/checkIds.mjs` は OK。
+    *   `git grep -- ':!_log'` の形は使えなかったため、検索範囲をパスで明示する形（`-- js tools PROJECT_ARCHITECTURE.md _doc`）に置き換えた。`swordsReturn`・`enemySwordsReturn` は何も出なかった。
+    *   `git grep -n -e "敵の防御で死んだ" -e "城へ帰る剣" -e "raise.sword" -e "enemyBlockEvent" -- 'js/*.js'`: 出たのは `battleSteps.js` 217・219 行目の局所変数 `enemyBlockEvent`（出来事を探して量を読むだけ）のみ。計画どおり残してよいもの。ほかは出ず、直す所なし。
+    *   `raised` の検索（`js/anim/*.js`・`js/rules/*.js`）: 盾の段・出来事 `block`（`raised`・`raisedByMinions`）・`raiseShow.js`・`minionShow.js`・`battleTimeline.js` の呼び出しだけ。`battleSteps.js` 273 行目の `raisedMarkOf` は `block`／`castleDamage` の出来事から作る段（`enemyBlock` の段ではない）で、`enemyBlock` の段には付いていない。`upgradeBoosts.js` の `raised` は精鋭の別の意味。
+    *   タスク1〜4で変えた .js（`git diff --name-only fcbf309 HEAD` の js・tools 配下の .js 全部）の構文チェックを通しで再実行し、すべて通過。コードは変えていない。
 
 ### タスク6: JSDoc の記載漏れの確認・作業レポートの完成・開発資料の更新予定の確認
 *   **作業内容** :
