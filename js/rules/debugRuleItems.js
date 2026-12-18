@@ -53,7 +53,7 @@ function item(id, group, kind, name, timing, pairId, side, get, set, unit = null
  * @param {string} kind 値の種類
  * @param {(config: any) => { min: number, max: number }} rangeOf 設定から範囲のオブジェクトを引く
  * @param {number|null} [unit] 1体のポイントの刻み（量の幅だけ。既定 null）
- * @param {string} [timing] 効く時期（既定 'nextIntent'。混乱の間隔は 'nextConfuse'、防御を取る間隔は 'nextFortify'、防御を取る回数は 'nextTackle'、飛び立つまでのターン数は 'nextLanded'、視線の後のふつうのターン数は 'nextGaze'、一斉攻撃の後の噛みつきのターン数は 'nextVolley'、魅了の後のふつうのターン数は 'nextCharm'）
+ * @param {string} [timing] 効く時期（既定 'nextIntent'。混乱の間隔は 'nextConfuse'、防御を取る間隔は 'nextFortify'、防御を取る回数は 'nextTackle'、飛び立つまでのターン数は 'nextLanded'、視線の後のふつうのターン数は 'nextGaze'、一斉攻撃の後の噛みつきのターン数は 'nextVolley'、魅了の後のふつうのターン数は 'nextCharm'、振りかぶりの長さ・振りかぶりの始まりに抽選する攻撃の量の幅は 'nextWindup'）
  * @returns {Readonly<RuleItem>[]} [最小, 最大]
  */
 function rangeItems(baseId, group, baseName, kind, rangeOf, unit = null, timing = 'nextIntent') {
