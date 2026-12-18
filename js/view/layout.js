@@ -131,7 +131,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {number} noteH サブ行動予告エリアに出す文字の板の高さ
  * @property {number} notePadX サブ行動予告エリアに出す文字の板の左右の余白
  * @property {number} noteMaxW サブ行動予告エリアに出す文字の最大の幅
- * @property {IntentSubAreaLayout} sub サブ行動予告エリア（1段目の下の枠。札の下に出していた文字とメイン以外の札を右詰めで並べる）
+ * @property {IntentSubAreaLayout} sub サブ行動予告エリア（1段目の下の枠。数え下ろし・「全回復まで」・「発動まで」の文字とメイン以外の札を右詰めで並べる）
  */
 
 /**

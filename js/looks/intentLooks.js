@@ -9,7 +9,7 @@
  * @property {{ sideGapX: number, cardGapX: number }} badge
  *   枠の大きさ・間（sideGapX: 札の中の攻撃の側と防御の側の間、cardGapX: 1段目の札と札の間）
  * @property {{ gapY: number, h: number, w: number, rightInset: number, itemGapX: number }} subArea
- *   サブ行動予告エリア（1段目の下の、札の下に出していた文字とメイン以外の札を右詰めで並べる枠）の位置と大きさ
+ *   サブ行動予告エリア（1段目の下の、数え下ろし・「全回復まで」・「発動まで」の文字とメイン以外の札を右詰めで並べる枠）の位置と大きさ
  *   （gapY: 1段目の札の下端とエリアの上端の間、h: エリアの高さ、w: エリアの幅、
  *   rightInset: エリアの右端の余白（予告の枠の右端から内側へ）、itemGapX: エリアの中の物と物の間）
  * @property {{ labelColor: string, gainColor: string, nowColor: string }} text

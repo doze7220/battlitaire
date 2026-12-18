@@ -252,11 +252,16 @@
 ### タスク5: 通しの確かめと作業レポートの仕上げ
 *   **作業内容** :
     *   JSDoc: タスク1〜4で足した型（`IntentSubAreaLayout`・`IntentRows`・`IntentSubItem`）・`INTENT_LOOKS.subArea`・内部関数（`buildCard`・`measureNote`・`drawNotePlate`）にJSDocがあることを見た。書き漏れなし。
-    *   `git grep -n "札の下\|2段目の札" -- 'js/*.js'` は3行: `intentLooks.js` 12行と `layout.js` 134行（どちらもタスク1で足した `subArea`・`sub` の説明の「札の下に出していた文字とメイン以外の札を右詰めで並べる枠」。移す前の出し方を指す説明で、今の描き方の言い回しではない。変えない）と、`intentLooks.js` 13行（「1段目の札の下端」で別の意味）。`debugLayout.js` は出なかった。古い言い回しの残りは無し。
+    *   `git grep -n "札の下\|2段目の札" -- 'js/*.js'` は3行: `intentLooks.js` 12行と `layout.js` 134行（どちらもタスク1で足した `subArea`・`sub` の説明の「札の下に出していた文字とメイン以外の札を右詰めで並べる枠」。移す前の出し方を指す説明）と、`intentLooks.js` 13行（「1段目の札の下端」で別の意味）。`debugLayout.js` は出なかった。12行・134行は、通しの監査の指摘で直した（下の「通しの監査の指摘による修正」）。
     *   `git grep -n "intent\.cards" -- 'js/*.js' 'tools/*'` は0件。
     *   `node tools/check.mjs`（OK・339ファイル）と `node tools/checkIds.mjs`（OK）が通った。変えた `.js`（`layout.js`・`intentLooks.js`・`enemyLooks.js`・`intentCards.js`・`intentView.js`・`beguileView.js`・`battleStageLooks.js`・`config.js`・`battleText.js`・`js/looks/enemies/` の25ファイル）はすべて構文チェックを通った。
     *   2章の値を実のコードと見比べた: `subArea`（gapY 6・h 40・w 278・rightInset 0・itemGapX 6）、`intentBottom = intentPanel.sub.y + intentPanel.sub.h`（`createBattleLayout` 577行の1か所）、攻城兵器ゲージ `intentBottom + SIEGE_GAUGE_GAP_Y(8)`、`beguile.intentGapY` 40、`BOX_H` 40。2章の表と食い違いなし。直しなし。
     *   開発資料の更新予定は「特になし」のまま。
+
+#### 通しの監査の指摘による修正
+*   `js/looks/intentLooks.js` 12行と `js/view/layout.js` 134行のコメントの「札の下に出していた文字」を「数え下ろし・「全回復まで」・「発動まで」の文字」（`intentCards.js` 29行・`intentLooks.js` 19行の「サブ行動予告エリアに出す文字（数え下ろし・「全回復まで」・「発動まで」）」と同じ呼び方。サブ行動予告エリアの説明の中なので「サブ行動予告エリアに出す」は重ねない）に直した（コメントのみ、コードは変えない）。
+*   一度は「札に付く文字（数え下ろし・…）」と書いたが、diff 監査で「`intentCards.js` では「札に付く文字」は部分の note だけを指し、数え下ろしは別の物なので意味が食い違う」と指摘され、上の言い方に直した。
+*   `git grep -n "札の下" -- 'js/*.js'` は `intentLooks.js` 13行（「1段目の札の下端」で別の意味）の1行だけ。移す前の出し方を指す言い回しは残っていない。2ファイルの構文チェックは通った。
 
 ## 5. 懸念事項・要確認ポイント
 * REQ の【関係する範囲】の外で読んだもの（計画のため。変えない）:
@@ -265,4 +270,4 @@
 * 文字の幅は、字体の幅を見積もった値（全角 約20px など）で計算した。実の幅は端末の字体で変わるので、テストプレイで右端が x 700 にそろい、エリアの左端（x 422）より左に出ないことを見てほしい（特にセイレーンの「♫」）。
 * 数え下ろしと「全回復まで」が同じターンに出る敵は今はいない。両方出るときは、右から「全回復まで」→ 数え下ろしの順になる（`main` の札に付く文字を定義の順に並べた後に数え下ろし）。
 * 予告の下端が 56px 上がるので、攻城兵器の HP ゲージ（y 158）と「魅了！」の文字の中心の下限（y 190）も上がる（発注者の決定どおり、合わせ直さない。後で見直す）。
-* タスク5で、`intentLooks.js` 12行・`layout.js` 134行に「札の下に出していた文字」という移す前を指す言い回しが残っている（コメントのみ、動きは変わらない）。気になるなら別の作業で「札に付く文字」などに直す。
+* タスク5で `intentLooks.js` 12行・`layout.js` 134行に残っていた「札の下に出していた文字」は、通しの監査の指摘で「数え下ろし・「全回復まで」・「発動まで」の文字」に直した（残りは無し）。
