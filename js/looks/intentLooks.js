@@ -1,5 +1,5 @@
 /**
- * 責務: 予告の札の、敵ごとでない見え方の値（枠の中の側と側・枠と枠・段と段の間・文字の色・枠の下の文字の板の大きさ・防御の側の絵・行動の種類ごとの絵）を凍結して持つ。
+ * 責務: 予告の札の、敵ごとでない見え方の値（枠の中の側と側・枠と枠・段と段の間・サブ行動予告エリアの位置と大きさ・文字の色・枠の下の文字の板の大きさ・防御の側の絵・行動の種類ごとの絵）を凍結して持つ。
  * 何も import しない値の表だけで、組み立てる・描く関数は持たない。
  */
 
@@ -9,6 +9,10 @@
  * @property {{ sideGapX: number, cardGapX: number, rowGapY: number }} badge
  *   枠の大きさ・間（sideGapX: 攻撃の側と防御の側の間、cardGapX: 枠と枠の間、
  *   rowGapY: 予告の枠の段と段の間（前の段の札の下の文字の板の下端と次の段の枠の上端の間））
+ * @property {{ gapY: number, h: number, w: number, rightInset: number, itemGapX: number }} subArea
+ *   サブ行動予告エリア（1段目の下の、札の下に出していた文字とメイン以外の札を右詰めで並べる枠）の位置と大きさ
+ *   （gapY: 1段目の札の下端とエリアの上端の間、h: エリアの高さ、w: エリアの幅、
+ *   rightInset: エリアの右端の余白（予告の枠の右端から内側へ）、itemGapX: エリアの中の物と物の間）
  * @property {{ labelColor: string, gainColor: string, nowColor: string }} text
  *   札の中の文字の色（labelColor: 量のない行動の文字（「身をかがめる」）の芯の色（橙）、gainColor: 防御の側の数字の右に添える溜めの「+量」の芯の色（水色）、
  *   nowColor: 札の下の「このターン発動」の文字の色）
@@ -32,6 +36,13 @@ export const INTENT_LOOKS = Object.freeze({
     sideGapX: 10,
     cardGapX: 6,
     rowGapY: 6,
+  }),
+  subArea: Object.freeze({
+    gapY: 6,
+    h: 40,
+    w: 278,
+    rightInset: 0,
+    itemGapX: 6,
   }),
   text: Object.freeze({
     labelColor: '#ffb347',

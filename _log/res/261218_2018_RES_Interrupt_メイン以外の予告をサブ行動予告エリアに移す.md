@@ -154,7 +154,7 @@
 *   特になし（フォルダ・import の向き・責務の持ち主は変わらない。予告の下端を `createBattleLayout` だけで求める決まりは、今と同じくソースのコメントに書く）。
 
 ## 3. タスクリスト
-*   [ ] タスク1: サブ行動予告エリアの値と置き場所を足し、予告の下端をエリアの下端にする
+*   [x] タスク1: サブ行動予告エリアの値と置き場所を足し、予告の下端をエリアの下端にする
     *   **監査** : あり（置き場所の求め方と予告の下端の式を変える）
     *   **対象ファイル** :
         *   `./js/looks/intentLooks.js` :（更新）
@@ -222,7 +222,9 @@
 
 ### タスク1: サブ行動予告エリアの値と置き場所を足し、予告の下端をエリアの下端にする
 *   **作業内容** :
-    *   (タスク実行時に記入)
+    *   `intentLooks.js`: `INTENT_LOOKS.subArea`（gapY 6・h 40・w 278・rightInset 0・itemGapX 6）と型・先頭の責務定義の JSDoc を足した（`badge.rowGapY`・`countdown.gapY` は残した）。
+    *   `layout.js`: 型 `IntentSubAreaLayout` を足し、`IntentPanelLayout.sub` を足した。`createBattleLayout` で `intentPanel.sub`（x = right − rightInset − w、y = top(counterBox.y) + BOX_H + gapY、w・h・itemGap）を作り、`intentBottom = intentPanel.sub.y + intentPanel.sub.h` に変え、式のコメントと `BattleLayout.intentBottom`・`TopGaugeLayout.siegeBar` の JSDoc を直した。
+    *   2変更ファイルの構文チェックは通った。
 
 ### タスク2: 札の定義を `main`・`sub` に分け、組み立てと描き方をサブ行動予告エリアに合わせる
 *   **作業内容** :
