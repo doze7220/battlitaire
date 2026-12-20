@@ -38,23 +38,25 @@ export const ATTACK_SHOWS = Object.freeze({
 
 /**
  * 防御の見せ方の表（体の見せ方 → 防御の見せ方）。
- * @type {Readonly<Record<'horde'|'figure'|'brood'|'legion', Readonly<DefenseShow>>>}
+ * @type {Readonly<Record<'horde'|'figure'|'brood'|'retinue'|'legion', Readonly<DefenseShow>>>}
  */
 export const DEFENSE_SHOWS = Object.freeze({
   horde: Object.freeze({ unit: 'enemyGuard', blockStep: 'enemyBlock' }),
   figure: Object.freeze({ unit: null, blockStep: 'shieldBlock' }),
   brood: Object.freeze({ unit: null, blockStep: 'shieldBlock' }),
+  retinue: Object.freeze({ unit: 'enemyGuard', blockStep: 'enemyBlock' }),
   legion: Object.freeze({ unit: null, blockStep: 'shieldBlock' }),
 });
 
 /**
- * 体の見せ方ごとの「群れの体を持つか」の表（`horde`・`brood`・`legion` は真、`figure` は偽）。
- * @type {Readonly<Record<'horde'|'figure'|'brood'|'legion', boolean>>}
+ * 体の見せ方ごとの「群れの体を持つか」の表（`horde`・`brood`・`retinue`・`legion` は真、`figure` は偽）。
+ * @type {Readonly<Record<'horde'|'figure'|'brood'|'retinue'|'legion', boolean>>}
  */
 export const HORDE_BODIES = Object.freeze({
   horde: true,
   figure: false,
   brood: true,
+  retinue: true,
   legion: true,
 });
 
@@ -81,14 +83,14 @@ function showOf(typeId, name) {
 /**
  * 敵の体の見せ方を返す。
  * @param {string} typeId 敵の種類の識別子
- * @returns {'horde'|'figure'|'brood'|'legion'} `horde`＝HP の群れ／`figure`＝絵／`brood`＝絵と群れの両方／`legion`＝絵と軍勢の群れの両方（群れは HP と別に数える）
+ * @returns {'horde'|'figure'|'brood'|'retinue'|'legion'} `horde`＝HP の群れ／`figure`＝絵／`brood`＝絵と群れの両方／`retinue`＝絵と群れの両方（守りは盾の兵が陣地に並ぶ）／`legion`＝絵と軍勢の群れの両方（群れは HP と別に数える）
  */
 export function enemyBodyStyle(typeId) {
   return showOf(typeId, 'enemyBodyStyle').body;
 }
 
 /**
- * 敵が群れの体を持つか（体の見せ方が `horde`・`brood`・`legion`）を返す。
+ * 敵が群れの体を持つか（体の見せ方が `horde`・`brood`・`retinue`・`legion`）を返す。
  * @param {string} typeId 敵の種類の識別子
  * @returns {boolean} 群れの体を持つなら true
  */

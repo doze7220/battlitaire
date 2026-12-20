@@ -130,7 +130,7 @@ import { demonLordLook } from './enemies/demonLord.js';
  * 敵の攻防の見せ方。`attacks` の値は `js/anim/enemyShows.js` の `ATTACK_SHOWS` の名前（`march`・`flames`・`strike`・`dash`・`swoop`・`sortie`）。
  * 駆け寄る見せ方（`ATTACK_SHOWS` で `dashes` が真の見せ方。今は `dash`・`swoop`）を使う敵は `dash` に駆け寄りの値を持つ。
  * @typedef {Object} ShowLook
- * @property {'horde'|'figure'|'brood'|'legion'} body 体の見せ方（`horde`＝HP の群れ／`figure`＝絵／`brood`＝絵と群れの両方／`legion`＝絵と、敵の HP と別に数える軍勢の群れの両方）
+ * @property {'horde'|'figure'|'brood'|'retinue'|'legion'} body 体の見せ方（`horde`＝HP の群れ／`figure`＝絵／`brood`＝絵と群れの両方／`retinue`＝絵と群れの両方で、守りは群れの `guardSkin` の兵が守りの陣地に並び、王に当たる剣は絵の前の縁で止まる（親子の敵で使う）／`legion`＝絵と、敵の HP と別に数える軍勢の群れの両方）
  * @property {Readonly<Record<string, string>>} attacks 行動の中の種類（`variant`）→ 攻撃の見せ方の名前（`default` は既定）
  * @property {readonly string[]} heavy 大きな一撃とみなす攻撃の中の種類の並び（中の種類のない行動は `default`）
  * @property {readonly string[]} charge ための動きを見せる振りかぶりの中の種類の並び（中の種類のない行動は `default`）
