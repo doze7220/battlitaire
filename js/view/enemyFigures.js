@@ -19,7 +19,7 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * @property {{ x: number, y: number }} origin 絵の原点の画面の位置（絵を描く点。置き場所の x と基準の線の y。`rect` の中央・下端ではない）
  * @property {string} side 描くときの陣営（`SIDES.enemy`。絵の上の点は右向きの絵の座標で持ち、この陣営の向きで画面の位置にした）
  * @property {Rect|null} shieldArea シールドマークを並べる矩形（シールドを張らない敵は null）
- * @property {number} frontX 絵の前の縁の x（体の枠の中央から、体の枠の幅 × (`hit` − 0.5) だけ前へ。`sidePointX` で求める。体ごと突進する敵が、途中の兵・守りのドームの手前で止まる所。剣・城へ走り込む行き先ではない）
+ * @property {number} frontX 絵の前の縁の x（体の枠の中央から、体の枠の幅 × (`hit` − 0.5) だけ前へ。`sidePointX` で求める。体ごと突進する敵が、途中の兵・守りのドームの手前で止まる所。剣・城へ走り込む行き先ではない（体の見せ方 `retinue` の敵は、剣もここで止まる。`enemyBody.js`））
  * @property {{ x: number, y: number }|null} mouth 炎が出る口の位置（口のない敵は null）
  * @property {number|null} shieldMax 体の前に並べるシールドの印の上限（null なら防御の量の数だけ並べる）
  * @property {{ x: number, y: number, align: string }|null} shieldCount シールドの残りの数の数字の位置（x は揃えの側の端、y は中心。`align` は `'left'`（自軍の向き）か `'right'`（敵の側）。数字を出さない敵は null）

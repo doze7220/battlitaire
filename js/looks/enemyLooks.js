@@ -42,7 +42,7 @@ import { demonLordLook } from './enemies/demonLord.js';
  * @property {number} centerDx 体の枠の中央の x の、置き場所の x からの前向きのずれ（右向きの絵の座標で前が正、後ろが負。敵の側で描くと前は画面の左。画面の px。`width` と同じ原寸）。絵の範囲から計算しない値で、絵の原点・大きさ・形を大きく変えたら手で直す
  * @property {number} bottomDy 体の枠の下端の、基準の線（`layout.js` の `lineY`）からの下向きの距離（画面の px。`width`・`height` と同じ原寸）。絵の範囲から計算しない値で、絵の原点・大きさ・形を大きく変えたら手で直す
  * @property {{ cx: number, cy: number, w: number, h: number }|null} shield シールドマークを並べる矩形（右向きの絵の座標で、体の枠に対する割合。cx・cy は中心、w・h は幅・高さ。シールドを張らない敵は null）
- * @property {number} hit 絵の前の縁の x の、右向きの絵の座標での体の枠の幅に対する割合（左端から。体ごと突進する敵が、途中の兵・守りのドームの手前で止まる所。剣・城へは絵の置き場所まで走り込むので、これは使わない。試遊で決め直す）
+ * @property {number} hit 絵の前の縁の x の、右向きの絵の座標での体の枠の幅に対する割合（左端から。体ごと突進する敵が、途中の兵・守りのドームの手前で止まる所。剣・城へは絵の置き場所まで走り込むので、これは使わない（体の見せ方 `retinue` の敵は、剣もここで止まる）。試遊で決め直す）
  * @property {{ x: number, y: number }|null} mouth 炎が出る位置の、右向きの絵の座標での体の枠に対する割合（口のない敵は null。試遊で決め直す）
  * @property {number|null} shieldMax シールドの印の上限（null は上限なし。防御がこれを越えても印はこの数で止まる）
  * @property {{ x: number, y: number }|null} shieldCount シールドの残りの数の数字の位置の、右向きの絵の座標での体の枠に対する割合（x は数字の左端、y は中心。敵の側では右揃えで、揃えの端は左右が入れ替わる。null は数字を出さない。試遊で決め直す）

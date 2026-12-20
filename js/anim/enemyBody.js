@@ -14,8 +14,8 @@ import { isWoundedBody, splitPoints } from '../view/bodyPoints.js';
 /**
  * 敵の体の記録。
  * @typedef {Object} EnemyBody
- * @property {'horde'|'figure'|'brood'|'legion'} style 体の見せ方（`brood`＝群れと絵の両方、`legion`＝軍勢の群れと絵の両方）
- * @property {number|null} hitX 絵・シールドに当たる剣が止まる位置の x（絵の置き場所の x `figure.origin.x`。縮む軸（絵の原点）と同じ点で、倍率で動かさない。体ごと突進する敵が絵の原点を合わせる x にも使う。群れは null）
+ * @property {'horde'|'figure'|'brood'|'legion'|'retinue'} style 体の見せ方（`brood`＝群れと絵の両方、`legion`＝軍勢の群れと絵の両方、`retinue`＝群れと絵の両方で守りは盾の兵）
+ * @property {number|null} hitX 絵・シールドに当たる剣が止まる位置の x（絵の置き場所の x `figure.origin.x`。縮む軸（絵の原点）と同じ点で、倍率で動かさない。体ごと突進する敵が絵の原点を合わせる x にも使う。群れは null）。`retinue` の体は絵の前の縁（`contactX`。王の絵は原点から離れた所に描くので、剣を原点まで走らせない）。`retinue` は駆け寄る見せ方（`ATTACK_SHOWS` で `dashes` が真の見せ方）と組み合わせない（`hitX` が絵の原点ではなく前の縁になるため）
  * @property {import('./figureDash.js').FigureDash|null} dash 絵の駆け寄りの記録（絵だけ。群れは null）
  * @property {number|null} contactX 絵の前の縁の x（`figure.frontX` を縮む軸（絵の原点）から攻防の前の HP の倍率で縮めた位置。駆け寄りの行き先から横のずれを求める。群れは null）
  * @property {number[]|null} dents 体に当たった兵の着いた時刻（ms。昇順。当たるとへこむ敵だけ。へこまない敵・群れは null）
@@ -49,6 +49,7 @@ const DASH_SCRATCH = { dx: 0, lift: 0 };
  * 群れは `splitPoints(hp, unit)` の数の体を、並びの番号の大きい方（前）から置き、前から順に体のポイントと傷ついた姿を入れる。
  * 親子の体（`brood`）は子の HP の数の群れを置き、親の HP が 0 より大きければ絵の記録も作る（親が 0 なら群れと同じ空）。最後から2番目の引数 `parts` は親子の体だけが読む。
  * 軍勢の体（`legion`）は軍勢の人数（最後の引数 `legionCount`。1 人 1 ポイント）の `goblin` の兵を群れと同じ並べ方で帯に置き、絵の体（HP は敵本人の HP）を作る。軍勢の人数は敵の HP と別で、`legion` の体だけが読む。
+ * 取り巻きを連れた王の体（`retinue`）は `brood` の準備で作り、`hitX` を絵の前の縁（`contactX`）にする。
  * @type {Readonly<Record<string, function(import('./troopRoster.js').TroopRoster, import('../view/layout.js').BattleLayout, string, number, number, number, ({parent: number, child: number}|null)=, number=): {body: EnemyBody, shieldArea: import('../view/layout.js').Rect|null}>>}
  */
 const BODY_SETUPS = Object.freeze({
@@ -131,6 +132,11 @@ const BODY_SETUPS = Object.freeze({
     const figure = BODY_SETUPS.figure(roster, battleLayout, typeId, hp, maxHp, unit, parts);
     return { body: { ...figure.body, style: 'legion' }, shieldArea: figure.shieldArea };
   },
+  // 取り巻きを連れた王の体。`brood` の準備で作り、剣が止まる所だけ絵の前の縁にする（親の HP が 0 なら `brood` と同じく null のまま）
+  retinue: (roster, battleLayout, typeId, hp, maxHp, unit, parts, legionCount) => {
+    const { body, shieldArea } = BODY_SETUPS.brood(roster, battleLayout, typeId, hp, maxHp, unit, parts, legionCount);
+    return { body: { ...body, style: 'retinue', hitX: body.contactX }, shieldArea };
+  },
 });
 
 /**
@@ -138,6 +144,7 @@ const BODY_SETUPS = Object.freeze({
  * 敵に当たる間隔（`hitStaggerMs`・上限 `hitStaggerMaxMs`）で1体ずつずらす。
  * 絵は、兵が絵の置き場所の x（`body.hitX`）へ着く。
  * 親子の体（`brood`）は当たる先 `part` で分け、`child` は群れの当たり、`parent` は絵の当たり。
+ * `retinue` は `brood` と同じ。ただし絵への当たりは `body.hitX`＝絵の前の縁へ着く。
  * @type {Readonly<Record<string, function(EnemyBody, import('./troopRoster.js').TroopRoster, number, number, ('parent'|'child'|null)=): import('./troopRoster.js').TroopHit[]>>}
  */
 const BODY_HITS = Object.freeze({
@@ -156,6 +163,8 @@ const BODY_HITS = Object.freeze({
     if (part === 'parent') return BODY_HITS.figure(body, roster, count, t);
     throw new Error(`enemyBody: 親子の体の当たる先が不正です ${part}`);
   },
+  // 取り巻きを連れた王の体の当たりは `brood` と同じ（絵への当たりは `body.hitX`＝絵の前の縁へ走り込む）
+  retinue: (body, roster, count, t, part) => BODY_HITS.brood(body, roster, count, t, part),
   // 軍勢の体の当たりは絵（皇帝本人）への当たり。軍勢の兵に当たる剣は別の段（`legionShow.js`）が扱う
   legion: (body, roster, count, t) => BODY_HITS.figure(body, roster, count, t),
 });
