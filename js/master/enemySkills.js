@@ -222,6 +222,10 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'goblin_king_guard_min', enemy_id: 'goblinKing', value_name: 'guard_min', value: 3, memo: 'ゴブリンキング: ふつうのターンの防御の量（加算の前）の幅の最小（攻撃が幅の最大なら 0）' }),
   Object.freeze({ flag: 1, id: 'goblin_king_guard_max', enemy_id: 'goblinKing', value_name: 'guard_max', value: 6, memo: 'ゴブリンキング: ふつうのターンの防御の量（加算の前）の幅の最大（攻撃が幅の最大なら 0）' }),
   Object.freeze({ flag: 1, id: 'goblin_king_hunker_chance', enemy_id: 'goblinKing', value_name: 'hunker_chance', value: 0.2, memo: 'ゴブリンキング: 攻撃 0（守りを固める。防御は防御の幅の最大）のターンにする確率（0〜1）' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_burrow_chance', enemy_id: 'goblinKing', value_name: 'burrow_chance', value: 0.2, memo: 'ゴブリンキング: 穴を掘るターンにする確率（0〜1。前のターンに掘っていないとき）' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_burrow_count_min', enemy_id: 'goblinKing', value_name: 'burrow_count_min', value: 8, memo: 'ゴブリンキング: 穴を掘るターンに出る穴掘りの数の幅の最小（激昂の倍率をかける）' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_burrow_count_max', enemy_id: 'goblinKing', value_name: 'burrow_count_max', value: 14, memo: 'ゴブリンキング: 穴を掘るターンに出る穴掘りの数の幅の最大（激昂の倍率をかける）' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_burrow_power', enemy_id: 'goblinKing', value_name: 'burrow_power', value: 1, memo: 'ゴブリンキング: 生き残った穴掘り1体が城に与えるダメージ' }),
   // エルダーリッチ（ハリボテ）
   Object.freeze({ flag: 1, id: 'elder_lich_attack_min', enemy_id: 'elderLich', value_name: 'attack_min', value: 5, memo: 'エルダーリッチ（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
   Object.freeze({ flag: 1, id: 'elder_lich_attack_max', enemy_id: 'elderLich', value_name: 'attack_max', value: 7, memo: 'エルダーリッチ（ハリボテ）: 毎ターンの攻撃の量の幅の最大' }),

@@ -6,7 +6,7 @@
 /*
  * 足すときに書き足す所（敵の値の名前）
  * - 新しい値の名前: `SKILL_VALUES` に1行（並びの順が、組み立てる `behavior` などの中のキーの順）と、`config.js` の型の説明（`EnemySpec` など）。
- * - 行動の決まりが新しいとき・行動の決まりに要る値が変わるとき: `BEHAVIOR_NEEDS` の行。
+ * - 行動の決まりが新しいとき・行動の決まりに要る値が変わるとき: `BEHAVIOR_NEEDS` の行（あってもよいまとまりは `optional`。例: `reign` の `behavior.burrow`、`lure` の `behavior.beguile`）。
  * - `EnemySpec` の最上位の項目が新しいとき: `SPEC_KEYS`（キーの順）。
  * - 敵のスキルデータの表（`js/master/enemySkills.js`）に行を足す。敵の基本データの表（`js/master/enemies.js`）に敵を足すときは、行の並びの意味も先頭のコメントを参照。
  *
@@ -93,6 +93,9 @@ const SKILL_VALUES = Object.freeze([
   ['beguile_chance', ['behavior', 'beguile', 'chance'], 'number', false],
   ['beguile_count', ['behavior', 'beguile', 'count'], 'range', false],
   ['beguile_order', ['behavior', 'beguile', 'order'], 'texts', false],
+  ['burrow_chance', ['behavior', 'burrow', 'chance'], 'number', false],
+  ['burrow_count', ['behavior', 'burrow', 'count'], 'range', false],
+  ['burrow_power', ['behavior', 'burrow', 'power'], 'number', false],
   ['rally_chance', ['behavior', 'rallyChance'], 'number', false],
   ['rally_percent', ['behavior', 'rallyPercent'], 'range', false],
   ['siege_hp', ['siege', 'hp'], 'number', false],
@@ -127,7 +130,7 @@ const BEHAVIOR_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
   buildup: [['behavior.attackRange', 'behavior.heavyRange', 'behavior.chargeChance', 'behavior.chargeTurns'], []],
   either: [['behavior.attackChance', 'behavior.attackRange', 'behavior.guardRange', 'behavior.bigGuardChance', 'behavior.bigGuardRange'], []],
   brood: [['brood', 'behavior.attackRange', 'behavior.protectChance', 'behavior.protectRange', 'behavior.rushRange', 'behavior.rageChance', 'behavior.bigRushRange'], []],
-  reign: [['behavior.attackRange', 'behavior.guardRange', 'behavior.hunkerChance'], []],
+  reign: [['behavior.attackRange', 'behavior.guardRange', 'behavior.hunkerChance'], ['behavior.burrow']],
   confuse: [['behavior.attackRange', 'behavior.heavyChance', 'behavior.heavyRange', 'behavior.bigGuardRange', 'behavior.firstConfuseTurn', 'behavior.confuseInterval'], []],
   hoard: [['behavior.attackRange', 'behavior.fortifyRange', 'behavior.firstFortifyTurn', 'behavior.fortifyInterval', 'behavior.fortifyCount'], []],
   soar: [['behavior.attackRange', 'behavior.swoop', 'behavior.firstTakeoffTurn', 'behavior.takeoffInterval'], []],
