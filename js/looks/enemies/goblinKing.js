@@ -17,7 +17,6 @@
  * - wait は穴を掘ったターンに穴掘りが待つ足元の範囲（盾のゴブリンの陣地と王の間）。rows 段の格子を左の列から詰める。
  * - raid は次のターンに穴掘りが出る城の前の穴の範囲。城の体の右端（約 318）が盾の兵の陣地（x 300〜400）の左端より右にあり、城と盾の陣地の間に隙間がないので、盾の陣地の中の城に一番近い所（守りのドームの右の縁より右）に置く。jitterX・jitterY は穴の並びの番号から決まる散らしの幅。
  * - 絵を差し替えるときに見直す値: size（並べ方の段の間・剣が当たって止まる x・もぐるときの切り抜きの高さ）、wait（範囲と段の数）、raid（範囲と散らしの幅。穴の大きさが変わったら wait の段の間も見る）。時間は js/anim/battleAnimConfig.js の burrow* で、絵では変わらない。
- * - intent.sub の 'burrow' は、予告の札の部分の組み立てを足す作業で加える。
  * @type {import('../enemyLooks.js').EnemyLook}
  */
 export const goblinKingLook = Object.freeze({
@@ -74,6 +73,7 @@ export const goblinKingLook = Object.freeze({
     sub: Object.freeze([
       Object.freeze(['mark']),
       Object.freeze(['siege']),
+      Object.freeze(['burrow']),
     ]),
   }),
 });

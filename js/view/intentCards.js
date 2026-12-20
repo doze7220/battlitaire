@@ -1,5 +1,5 @@
 /**
- * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろし・石像の消える数・次のターンの行動回数から引かれる数・首ごとの噛む先（`bites`）から、1段目（メイン予告）の札の列と、サブ行動予告エリアに並べる物の列を組み立てる。
+ * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろし・石像の消える数・次のターンの行動回数から引かれる数・首ごとの噛む先（`bites`）・穴掘りの値から、1段目（メイン予告）の札の列と、サブ行動予告エリアに並べる物の列を組み立てる。
  * 描かず文字の幅も測らない。状態は変えず、ルール層・anim は import しない。
  */
 /**
@@ -9,7 +9,7 @@
  * - `bites` の噛む先の絵を足すときは、`js/view/suitStyle.js` の `BITE_TARGET_SPRITES` に1行。
  */
 
-import { intentRallyText, intentAmountText, intentBadgeLabel, intentOmenLabel, regenLabelText, regenCountText, vanishCountText, theftNoteText, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText } from './battleText.js';
+import { intentRallyText, intentAmountText, intentBadgeLabel, intentOmenLabel, regenLabelText, regenCountText, vanishCountText, theftNoteText, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText, burrowCountText, burrowNoteText } from './battleText.js';
 import { intentParts } from './intentParts.js';
 import { SIDES } from './spriteView.js';
 import { gaugeSprite, biteTargetSprite } from './suitStyle.js';
@@ -26,7 +26,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  */
 
 /**
- * サブ行動予告エリアに出す文字（数え下ろし・「発動まで」・「全回復まで」）。now が真なら「このターン発動」の文字の色（intentLooks.js の text.nowColor）で出す。
+ * サブ行動予告エリアに出す文字（数え下ろし・「発動まで」・「全回復まで」・穴掘りの添え書き（「〜城へ」））。now が真なら「このターン発動」の文字の色（intentLooks.js の text.nowColor）で出す。
  * @typedef {{ text: string, now: boolean }} IntentNote
  */
 
@@ -65,6 +65,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {ReadonlyArray<{ head: number, target: string, amount: number }>|null} bites 首ごとの噛む先と量（`game.biteTargets()` の値。なければ null）
  * @property {number} theft 攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（`game.theftForecast()` の値。0 なら出さない）
  * @property {number|null} countdown 攻撃までの残りターン数（null なら数え下ろしなし。部分 upcoming の札に付く数え下ろしに使う）
+ * @property {{ count: number, now: boolean }|null} burrow 穴掘りの値（`burrowIntentOf` などで選ばれた値。null なら部分 burrow は出ない）
  */
 
 /**
@@ -202,6 +203,15 @@ const PART_BUILDERS = Object.freeze({
       join: false,
     };
   },
+  /** 穴掘り。穴掘りの絵（敵の見え方の穴掘りの絵。見え方に burrow がなければ出ない）と数。サブ行動予告エリアで札のすぐ左に「次のターン城へ」／「このターン城へ」（now なら今のターンの文字の色）。 */
+  burrow: ({ look, burrow }) => {
+    if (burrow === null || look.burrow === undefined || look.burrow === null) return null;
+    return {
+      group: [icon('sprite', look.burrow.sprite, SIDES.enemy), text(burrowCountText(burrow.count), 'amount')],
+      note: { text: burrowNoteText(burrow.now), now: burrow.now },
+      join: false,
+    };
+  },
 });
 
 /**
@@ -239,7 +249,7 @@ function buildCard(names, source) {
 /**
  * 予告と敵の札の定義から、1段目（メイン予告）に右から並べる札と、サブ行動予告エリアに右から並べる物を組み立てる。引数は書き換えず、毎回新しい配列を返す。描かず、文字の幅も測らない。
  * 定義（EnemyLook.intent.main・sub）の読み方:
- * - 部分を出すかどうかは intentParts の判定（attack・bites・defense・regen・rally・minions・mark・strikeOrder・omen・vanish・upcoming）と、兵器の値があって体が見えるか（siege。isSiegeBodyShown）と、引かれる数が 1 以上か（theft）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
+ * - 部分を出すかどうかは intentParts の判定（attack・bites・defense・regen・rally・minions・mark・strikeOrder・omen・vanish・upcoming）と、兵器の値があって体が見えるか（siege。isSiegeBodyShown）と、引かれる数が 1 以上か（theft）と、穴掘りの値があって敵の見え方に burrow があるか（burrow。サブ行動予告エリアで札のすぐ左に「次のターン城へ」／「このターン城へ」）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
  * - 同じ札で、前に出た部分に続く minions は「+」（intentMinionJoinText）でつなぐ（前の部分の群れに「+」・子の絵・子の数を続ける。子を持つ敵の札の並び）。
  *   札の先頭に出る minions は子の絵・子の数だけ。ほかの部分は新しい群れ（側）になる。
  * - どの札がメイン予告かは、定義の main・sub のどちらに書いたかだけで決まる。
@@ -258,16 +268,17 @@ function buildCard(names, source) {
  * @param {Readonly<Record<string, number>>|null} [vanish=null] 石像がある間の、ゲージごとの残りの消える数（なければ null）
  * @param {ReadonlyArray<{ head: number, target: string, amount: number }>|null} [bites=null] 首ごとの噛む先と量（`game.biteTargets()` の値。なければ null）
  * @param {number} [theft=0] 攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（`game.theftForecast()` の値。0 なら出さない）
+ * @param {{ count: number, now: boolean }|null} [burrow=null] 穴掘りの値（数と、このターン城を攻撃するか。なければ null。部分 burrow は null なら出ず、敵の見え方に burrow がなくても出ない）
  * @returns {IntentRows} 1段目に右から並べる札と、サブ行動予告エリアに右から並べる物
  */
-export function intentCardsOf(typeId, action, countdown, siege, vanish = null, bites = null, theft = 0) {
+export function intentCardsOf(typeId, action, countdown, siege, vanish = null, bites = null, theft = 0, burrow = null) {
   if (!Object.prototype.hasOwnProperty.call(ENEMY_LOOKS, typeId)) {
     throw new Error(`intentCards: 見え方のない敵の種類 ${typeId}`);
   }
   const look = ENEMY_LOOKS[typeId];
   const iconKey = typeof action.variant === 'string' ? action.variant : action.kind;
   const actionLook = Object.prototype.hasOwnProperty.call(INTENT_LOOKS.actions, iconKey) ? INTENT_LOOKS.actions[iconKey] : null;
-  const source = { action, parts: intentParts(action), look, actionLook, siege, vanish, bites, theft, countdown };
+  const source = { action, parts: intentParts(action), look, actionLook, siege, vanish, bites, theft, countdown, burrow };
   /** @type {IntentCard[]} */
   const main = [];
   /** @type {IntentSubItem[]} */
