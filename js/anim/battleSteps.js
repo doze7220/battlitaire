@@ -174,11 +174,12 @@ export function snapshotBattle(game) {
  * 先制の攻防（出来事 `firstStrike` があるとき。順は出来事の並びのまま読み、数え直さない）だけ組み立てが変わる。先制でない攻防の段の並びは今のまま。
  * 敵の攻撃の出だしの段（燃える札・敵の行進・子の段）は、敵の攻撃の側の最初の出来事（`ENEMY_SIDE_START`、または `siege` が真でない `guarded`・`barrier`）の前に置く（倒した攻防ではその出来事がないので出ない）。
  * 敵の守りが現れる段 `form` は並行にしない。突撃の量から剣の受け止め（`intercept` の `gauge` が `attack`）を引かず、その段も作らない（剣の兵は先に敵への当たりで使い切られているため）。
- * `firstStrike` からは段を作らない。攻防の前の写しの `firstStrike` と出来事が食い違えば Error にする。
+ * `firstStrike` からは段を作らない。攻防の前の写しの `firstStrike` と出来事が食い違えば Error にする。ただし出来事に `lose` があって `firstStrike` が無いときは確かめない（英雄の先制がある攻防で、穴掘りの攻撃で城が 0 になると、`computeBattle` は出来事 `firstStrike` を足す前に負けを返すので、写しは null でないのに出来事に出ない。穴掘りのない攻防では、`lose` があって `firstStrike` が無いのは先制でない攻防だけ）。
+ * 出来事 `guarded`・`barrier` のうち `burrow: true`（穴掘りの城への直接攻撃で防いだ・受け止めた分）のものは、読み飛ばし、子の段（`minionAttackSteps`）へ渡す出来事の並びからも除く（出来事の並びの頭にあるので、渡すと子の分の守り・結界を取り違える。段にすると、ふつうの城への当たりの段になり、時間割が敵の兵のポイントを使って Error になりうる）。穴掘りの段は演出への組み込みで作る。
  * @param {import('../rules/Game.js').BattleResult} result 攻防の結果
  * @param {BattleSnapshot} before 攻防の前の値
  * @returns {BattleStep[]} 段の並び
- * @throws {Error} 写しの `firstStrike` と出来事 `firstStrike` の有無が食い違うとき
+ * @throws {Error} 出来事に `lose` が無いか `firstStrike` があるとき、写しの `firstStrike` と出来事 `firstStrike` の有無が食い違うとき
  */
 export function buildBattleSteps(result, before) {
   /** @type {BattleStep[]} */
@@ -194,7 +195,8 @@ export function buildBattleSteps(result, before) {
   const enemyDefend = events.find((e) => e.type === 'enemyDefend');
   const beguile = events.find((e) => e.type === 'beguile');
   const firstStrike = events.some((e) => e.type === 'firstStrike');
-  if (firstStrike !== ((before.firstStrike ?? null) !== null)) {
+  const loseWithoutFirstStrike = events.some((e) => e.type === 'lose') && !firstStrike;
+  if (!loseWithoutFirstStrike && firstStrike !== ((before.firstStrike ?? null) !== null)) {
     throw new Error('buildBattleSteps: 攻防の前の先制の写しと出来事 firstStrike が食い違っています');
   }
   if (beguile) {
@@ -230,7 +232,7 @@ export function buildBattleSteps(result, before) {
       opening.push({ type: 'enemyMarch', amount: enemyAttack.amount, pairs: blockPairs, kind: show.unit, from: show.from, ...heavyMark });
     }
   }
-  opening.push(...minionAttackSteps(events));
+  opening.push(...minionAttackSteps(events.filter((e) => !((e.type === 'guarded' || e.type === 'barrier') && e.burrow === true))));
   let openingPlaced = !firstStrike;
   if (!firstStrike) steps.push(...opening);
 
@@ -251,6 +253,7 @@ export function buildBattleSteps(result, before) {
       break;
     }
     if (event.type === 'beguile') continue;
+    if ((event.type === 'guarded' || event.type === 'barrier') && event.burrow === true) continue;
     if (!openingPlaced && (ENEMY_SIDE_START.has(event.type) || ((event.type === 'guarded' || event.type === 'barrier') && event.siege !== true))) {
       steps.push(...opening);
       if (opening.some((s) => s.type === 'burn')) burnPlaced = true;
