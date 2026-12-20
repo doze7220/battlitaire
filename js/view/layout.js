@@ -1,6 +1,6 @@
 /**
  * 責務: 盤面（戦闘の段・最上部のゲージ・行動のゲージの帯・ソリティアの段）とタイトル画面・遊び方の画面の画面配置を一手に持ち、座標から「何に当たるか」を求める。
- * 敵・城・兵の見え方と予告の札の値は js/looks/ から読み、敵ごとの配置の組み立ては enemyFigures.js・hordePlaces.js・minionPlaces.js・siegePlaces.js に任せる。
+ * 敵・城・兵の見え方と予告の札の値は js/looks/ から読み、敵ごとの配置の組み立ては enemyFigures.js・hordePlaces.js・minionPlaces.js・siegePlaces.js・burrowPlaces.js に任せる。
  * ルール層は import せず、数の情報は引数で受け取る。状態は変えない。背景の倍率は actBackdrop.js から得る。campSlots.js は R2 列の式を味方の兵と共有するため import する。英雄の説明の窓の配置の組み立ては heroTipLayout.js に任せる。
  */
 
@@ -10,6 +10,7 @@ import { bandSlot, campSlot } from './campSlots.js';
 import { createEnemyFigures } from './enemyFigures.js';
 import { createHordePlaces } from './hordePlaces.js';
 import { createSiegePlaces } from './siegePlaces.js';
+import { createBurrowPlaces } from './burrowPlaces.js';
 import { createFigureBands, createMinionPlaces, isMinionInFront } from './minionPlaces.js';
 import { handSlotRects } from './handLayout.js';
 import { createDefeatLayout } from './defeatLayout.js';
@@ -163,6 +164,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {import('./defeatLayout.js').DefeatLayout} defeat 敵を倒したときの案内の配置（「〜を倒した！」・内訳の格子・合計・「タップで次へ」の位置。`defeatLayout.js` の `createDefeatLayout`）
  * @property {function(number, Rect): Rect[]} shieldRects シールドマーク count 個の矩形（body の矩形の中の格子。最後の行は中央にそろえる）
  * @property {Readonly<Record<string, import('./siegePlaces.js').SiegePlace>>} siegePlaces 兵器を持つ敵の種類の識別子 → 兵器の絵の配置（凍結。兵器を持たない敵は含まれない）
+ * @property {Readonly<Record<string, import('./burrowPlaces.js').BurrowPlace>>} burrowPlaces 穴掘りを持つ敵の種類の識別子 → 穴掘りの配置（凍結。待つ家・城の前の穴の家・剣が当たって止まる x。穴掘りを持たない敵は含まれない）
  * @property {Object<string, import('./hordePlaces.js').HordePlace>} hordePlaces 群れの敵の種類の識別子 → 体の大きさと並ぶ場所（凍結。帯で並べる敵は `bands`・`front` を持ち `area` は null。焼き付けの大きさに troopView.js が読む）
  * @property {function(string, number): Array<{ x: number, footY: number, size: number, front: boolean }>} hordeSlots 群れの敵（識別子）の兵 count 体の並び（番号の順。x は中心、footY は足元の y、size はその敵の体の大きさ、front は絵の手前に描くか（帯で並べる敵の下の帯だけ真）。その敵の群れの足元の範囲の中の R2 列、帯で並べる敵は親の絵の上下の帯の家。表にない識別子は Error）
  * @property {Object<string, import('./minionPlaces.js').MinionPlace>} minionPlaces 子を持つ敵の種類の識別子 → 子の大きさと待つ場所の帯・絵の手前の範囲・生まれ出る位置（凍結。焼き付けの大きさに troopView.js が読む）
@@ -495,7 +497,7 @@ function createTopGaugeLayout(width, coinBlockCount, siegeTop) {
  * 絵の敵の絵の原点（置き場所）の x は `enemy.cx`（体の枠の中央はそこから見え方の `centerDx` だけ前後にずれる。`createEnemyFigures`）、群れの敵の群れは種類ごとの範囲（標準は `enemy.hordeAreaX`。大きさの違う敵は見え方の `horde.place`。帯で並ぶ敵は親の絵の上下の帯）。
  * 怒りマークの大きさ（`rageMark.size`）と中心（rageMarkCenter。群れの敵は群れの体が入る範囲の左上を作るときに1回だけ求める）も持つ。
  * この関数が読む見え方は城・兵の共通の値（`BATTLE_STAGE_LOOKS`。js/looks/battleStageLooks.js）と予告の札の共通の値（`INTENT_LOOKS`。js/looks/intentLooks.js）だけ。敵ごとの見え方（`ENEMY_LOOKS`）は `createEnemyFigures` ほかが読んで組み立て、この関数は
- * `createEnemyFigures`・`createDefeatLayout`（敵を倒したときの案内の配置）・`createSiegePlaces`・`createMinionPlaces`・`createFigureBands`・`createHordePlaces` を呼ぶだけ。
+ * `createEnemyFigures`・`createDefeatLayout`（敵を倒したときの案内の配置）・`createSiegePlaces`・`createBurrowPlaces`・`createMinionPlaces`・`createFigureBands`・`createHordePlaces` を呼ぶだけ。
  * 結果の画面の配置は resultLayout.js が持つ。
  * @param {number} width 画面の幅
  * @param {number} coinBlockCount 金貨のゲージのブロックの数
@@ -838,6 +840,7 @@ function createBattleLayout(width, coinBlockCount) {
     defeat: createDefeatLayout(area, SIDE_MARGIN),
     shieldRects,
     siegePlaces: createSiegePlaces({ groundY }),
+    burrowPlaces: createBurrowPlaces(),
     hordePlaces,
     hordeSlots,
     minionPlaces,
