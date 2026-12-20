@@ -35,6 +35,7 @@ const COUNTDOWN_FONT = 'bold 30px sans-serif';
  * @property {{ power: number, turnsLeft: number }|null} [siege] 攻城兵器の値（予告の文字の最後に「兵器 20 あと1」を足す。なければ null か省く）
  * @property {Readonly<Record<string, number>>|null} [vanish] 石像がある間の、ゲージごとの残りの消える数（予告の文字の最後に「石像: 剣 −5」を足す。なければ null か省く）
  * @property {number} [theftForecast] 攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（`game.theftForecast()`。1 以上なら予告の攻撃の文字の最後に「（AP −2）」を足す。0 か省くと足さない）
+ * @property {{ count: number, now: boolean }|null} [burrow] 穴掘りの値（`burrowIntentOf` の値。予告の文字の最後に「穴掘り 10 次のターン城を直接攻撃」を足す。なければ null か省く）
  * @property {number} [stolenActions] 今のターンの始まりに行動回数から引かれた数（`BoardScene.stolenActions`。1 以上なら TURN の番号の右に「AP −2」を描く。0 か省くと描かない）
  */
 
@@ -113,7 +114,7 @@ function drawPhaseIntro(ctx, bannerLayout, look, values) {
     drawOutlinedText(ctx, stolenActionsText(values.stolenActions), STOLEN_FONT, intro.stolenX, intro.numberY, intro.maxW, look.scale, TEXT_STROKE_WIDTH, STOLEN_FILL);
   }
   if (values.intent !== null) {
-    drawOutlinedText(ctx, enemyActionText(values.intent, values.enemyTypeId, values.siege ?? null, values.vanish ?? null, values.theftForecast ?? 0), INTENT_FONT, intro.x, intro.textY, intro.maxW);
+    drawOutlinedText(ctx, enemyActionText(values.intent, values.enemyTypeId, values.siege ?? null, values.vanish ?? null, values.theftForecast ?? 0, values.burrow ?? null), INTENT_FONT, intro.x, intro.textY, intro.maxW);
   }
   if (values.countdown !== null) {
     drawOutlinedText(ctx, countdownText(values.countdown), COUNTDOWN_FONT, intro.x, intro.subTextY, intro.maxW);

@@ -1,5 +1,5 @@
 /**
- * 責務: 敵の行動（爪・吸い込む・ブレス・溜める・大攻撃・突進・怒りを溜める・大突進・防御を取る・身をかがめる・体当たり・飛び立つ・強襲・目が光る・石化の視線・歌い出す・総攻撃の構え・総攻撃・魅了の種類と防御と子の数を含む）・予告の量の数字・子の数の数字・量の代わりの文字（身をかがめる・飛び立つ・石化の視線・構え）・攻撃の札に添える中の種類の文字（目が光る・次は一斉攻撃）・表にない予告の印・決着・敵を倒したときの案内・敵の名前とレベル・激昂の倍率・数え下ろし・当たりのダメージの数字・放った区切りの式（上乗せの「→ N」を含む）・英雄の玉の文字・4スートそろいの文字・攻城兵器の文字（始まりの文字・札の威力・発動まで・ゲージ）・当たる順と空振りの文字（始まりの文字）・石像の文字（始まりの文字の「石像: 剣 −5」・消える数の「−N」・人数の表示の「石N」）・攻めてくる軍勢の数字（「攻めてくる軍勢 N」。総攻撃の構えで攻めてくる人数）・軍勢の数の数字（「軍勢 N」）を、画面に出す文字に直す。
+ * 責務: 敵の行動（爪・吸い込む・ブレス・溜める・大攻撃・突進・怒りを溜める・大突進・防御を取る・身をかがめる・体当たり・飛び立つ・強襲・目が光る・石化の視線・歌い出す・総攻撃の構え・総攻撃・魅了の種類と防御と子の数を含む）・予告の量の数字・子の数の数字・量の代わりの文字（身をかがめる・飛び立つ・石化の視線・構え）・攻撃の札に添える中の種類の文字（目が光る・次は一斉攻撃）・表にない予告の印・決着・敵を倒したときの案内・敵の名前とレベル・激昂の倍率・数え下ろし・当たりのダメージの数字・放った区切りの式（上乗せの「→ N」を含む）・英雄の玉の文字・4スートそろいの文字・攻城兵器の文字（始まりの文字・札の威力・発動まで・ゲージ）・当たる順と空振りの文字（始まりの文字）・石像の文字（始まりの文字の「石像: 剣 −5」・消える数の「−N」・人数の表示の「石N」）・攻めてくる軍勢の数字（「攻めてくる軍勢 N」。総攻撃の構えで攻めてくる人数）・軍勢の数の数字（「軍勢 N」）・穴掘りの文字（始まりの文字の「穴掘り N 次のターン城を直接攻撃」・札の数と添え書き）を、画面に出す文字に直す。
  * 体の前のシールドの残りの数（溜めた防御の数字）と、溜めに足した量（「+5」）・予告の札で攻撃に子を足す「+」も文字にする。列の印の名前（「混乱」。予告の札と始まりの文字の頭）と、ひとりでに放つときの呼び（「混乱！」）・魅了（小）の呼び（「魅了！」）も文字に直す。計算はせず、量をそのまま文字にする。ルール層は実行時に import しない。
  * 城が倒れずに残ったときの呼び（「不屈！」）も文字にする。首ごとの量の並び（噛みつき・一斉攻撃）・首ごとの数字（「受け止め N」「城 -N」）と全回復の準備の文字（「全回復まで あとN」）も文字にする。予告の出す側の判定は `intentParts.js`。内訳・合計の文字は `scoreText.js`、結果の画面の文字は `resultText.js` が持つ。
  */
@@ -64,6 +64,7 @@ const VARIANT_LABELS = Object.freeze({
   rally: '総攻撃の構え',
   onslaught: '総攻撃',
   hunker: '守りを固める',
+  dig: '穴を掘る',
 });
 
 /**
@@ -75,6 +76,7 @@ const VARIANT_LABELS = Object.freeze({
 const VARIANT_PREFIXES = Object.freeze({
   charm: '魅了',
   hunker: '守りを固める',
+  dig: '穴を掘る',
 });
 
 /**
@@ -208,6 +210,18 @@ export const SIEGE_LABELS = Object.freeze({
   now: 'このターン発動',
 });
 
+/**
+ * 穴掘りの文字の部品（名前・札のすぐ左の添え書き（次のターン／このターン）・始まりの文字の添え書き）。
+ * @type {Readonly<{ name: string, noteNext: string, noteNow: string, introNext: string, introNow: string }>}
+ */
+export const BURROW_LABELS = Object.freeze({
+  name: '穴掘り',
+  noteNext: '次のターン城へ',
+  noteNow: 'このターン城へ',
+  introNext: '次のターン城を直接攻撃',
+  introNow: 'このターン城を直接攻撃',
+});
+
 /** 魅了（小）で兵を奪うときに敵の絵の上へ出す呼びの文字 */
 const BEGUILE_CALL_LABEL = '魅了！';
 
@@ -324,9 +338,10 @@ export function defeatHintText() {
  * @param {{ power: number, turnsLeft: number }|null} [siege=null] 攻城兵器の値（なければ null で何も足さない）
  * @param {Readonly<Record<string, number>>|null} [vanish=null] 石像がある間の、ゲージごとの残りの消える数（なければ null、または全部 0 で何も足さない）
  * @param {number} [theft=0] 引かれる数（`game.theftForecast()` の値。0 なら何も足さない）
- * @returns {string} （列の印があれば頭に「印の名前 ＋ 」）攻撃の側（表示名と量。variant が表にあればその表示名。「爪 10」「吸い込む」「ブレス 25」「振りかぶり」。種類が未知なら「？」）に子の側（「+子スライム 8」）を空白で続けたもの（予告の rally があれば、その後ろに「攻めてくる軍勢 N」）と、溜めの側（「防御を取る +5」）と、防御の側（「防御 量」）を ` ／ ` でつないだ文字（兵器・石像の消える数があれば最後に続く）
+ * @param {{ count: number, now: boolean }|null} [burrow=null] 穴掘りの値（なければ null で何も足さない。あれば最後に ` ／ 穴掘り N 次のターン城を直接攻撃`（now なら「このターン城を直接攻撃」）を続ける。`burrowIntentOf` の値を写すだけで数えない）
+ * @returns {string} （列の印があれば頭に「印の名前 ＋ 」）攻撃の側（表示名と量。variant が表にあればその表示名。「爪 10」「吸い込む」「ブレス 25」「振りかぶり」。種類が未知なら「？」）に子の側（「+子スライム 8」）を空白で続けたもの（予告の rally があれば、その後ろに「攻めてくる軍勢 N」）と、溜めの側（「防御を取る +5」）と、防御の側（「防御 量」）を ` ／ ` でつないだ文字（兵器・石像の消える数・穴掘りがあれば最後に続く）
  */
-export function enemyActionText(action, typeId = null, siege = null, vanish = null, theft = 0) {
+export function enemyActionText(action, typeId = null, siege = null, vanish = null, theft = 0, burrow = null) {
   const parts = intentParts(action);
   const texts = [];
   const minionText = parts.minions ? `+${minionLabelOf(typeId)} ${intentMinionText(action)}` : null;
@@ -345,7 +360,36 @@ export function enemyActionText(action, typeId = null, siege = null, vanish = nu
   const text = parts.mark ? `${markLabelText(action.mark.kind)}${MARK_SEPARATOR}${body}` : body;
   const withSiege = siege === null ? text : `${text}${SIDE_SEPARATOR}${siegeIntentText(siege)}`;
   const stoneText = vanishListText(vanish);
-  return stoneText === null ? withSiege : `${withSiege}${SIDE_SEPARATOR}${stoneText}`;
+  const withStone = stoneText === null ? withSiege : `${withSiege}${SIDE_SEPARATOR}${stoneText}`;
+  return burrow === null ? withStone : `${withStone}${SIDE_SEPARATOR}${burrowIntentText(burrow)}`;
+}
+
+/**
+ * 穴掘りの数の数字の文字にする（予告の札と始まりの文字が共用する）。
+ * @param {number} count 穴掘りの数
+ * @returns {string} 数をそのまま文字にしたもの
+ */
+export function burrowCountText(count) {
+  return String(count);
+}
+
+/**
+ * 予告の札で穴掘りの数の札のすぐ左に出す添え書きの文字にする。
+ * @param {boolean} now 真なら今のターンに城を攻撃する（掘った次のターン）
+ * @returns {string} 「このターン城へ」（now）／「次のターン城へ」
+ */
+export function burrowNoteText(now) {
+  return now ? BURROW_LABELS.noteNow : BURROW_LABELS.noteNext;
+}
+
+/**
+ * 穴掘りを始まりの文字に出す文字にする。
+ * @param {{ count: number, now: boolean }} burrow 穴掘りの値
+ * @returns {string} 「穴掘り 10 次のターン城を直接攻撃」（now なら「このターン城を直接攻撃」）
+ */
+export function burrowIntentText(burrow) {
+  const tail = burrow.now ? BURROW_LABELS.introNow : BURROW_LABELS.introNext;
+  return `${BURROW_LABELS.name} ${burrowCountText(burrow.count)} ${tail}`;
 }
 
 /**
