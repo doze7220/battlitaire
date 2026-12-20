@@ -1,7 +1,7 @@
 /**
  * 責務: 敵の行動（EnemyAction。攻撃・振りかぶり・防御だけと、その中の種類・印の求め・溜めを移す印）を作る小さな関数。
  * 行動の決まり・DEBUG の次の行動の指定から使う。渡された乱数だけを使う純粋な関数（ルール層）。
- * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`bitePercent`・`regenIn`・`charms`・`beguile`・`rally`・`fromLegion`・`upcoming`・`windupPercent`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
+ * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`bitePercent`・`regenIn`・`charms`・`beguile`・`rally`・`fromLegion`・`dig`（穴を掘る印。`true` だけ。`variant: 'dig'` と組）・`upcoming`・`windupPercent`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
  */
 
 import { CONFUSE_MARK, SONG_MARK } from './columnMarks.js';
@@ -395,6 +395,19 @@ export function reignAction(behavior, random, unit = 1) {
  */
 export function hunkerAction(behavior, unit = 1) {
   return { kind: 'guard', amount: 0, guard: maxRollAmount(behavior.guardRange, unit), variant: 'hunker' };
+}
+
+/**
+ * 「穴を掘る」（攻撃 0 のターン。穴掘りが出て次のターンに城を直接攻撃する。ゴブリンキング）の行動を作る。防御の量（加算の前）の抽選で `random()` を1回呼ぶ。
+ * `variant: 'dig'` は守りを固めるターンと見分ける印で、仕組み（穴掘り）が読むのは印 `dig: true`（`variant` の文字は読まない）。
+ * 穴掘りの数の抽選は行動の外（`enemyTurn.js` の `TURN_ADVANCES` の行 `burrow`）で行う。
+ * @param {{ guardRange: { min: number, max: number } }} behavior 行動の決まりの設定
+ * @param {() => number} random 0以上1未満を返す乱数の関数
+ * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1）
+ * @returns {import('./combatants.js').EnemyAction} `{ kind: 'guard', amount: 0, guard, variant: 'dig', dig: true }` の新しい行動
+ */
+export function digAction(behavior, random, unit = 1) {
+  return { kind: 'guard', amount: 0, guard: rollAmount(behavior.guardRange, random, unit), variant: 'dig', dig: true };
 }
 
 /**

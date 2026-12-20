@@ -15,7 +15,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {'attack'|'windup'|'guard'} kind 行動の種類（攻撃・振りかぶり（行動しない。量は 0）・防御だけ（攻撃しない。量は 0。防御の量は `guard`））
  * @property {number} amount 行動の量（攻撃なら攻撃の値、振りかぶり・防御だけなら 0。防御の量・ステージの加算は含まない＝加算の前）。行動の決まりが設定の幅から抽選した値
  * @property {number} [guard] 防御だけの行動、およびゴブリンキングの攻撃の行動（攻撃と防御を同時に出す）が持つ、加算の前の防御の量（任意。予告にするとき `createIntent` が `kind` を問わず防御に変えて取り除くので、予告には残らない）
- * @property {'claw'|'breath'|'inhale'|'charge'|'heavy'|'bigGuard'|'protect'|'rush'|'rage'|'bigRush'|'fortify'|'crouch'|'tackle'|'takeoff'|'swoop'|'landed'|'glint'|'gaze'|'bite'|'brace'|'volley'|'regrow'|'sing'|'charm'|'rally'|'onslaught'|'hunker'} [variant] 行動の中の種類（任意。攻撃の爪・ブレス・大攻撃、振りかぶりの吸い込む・溜める、防御だけの大防御、親子の敵の守る（防御だけ）・突進・怒りを溜める（振りかぶり）・大突進（攻撃）、ゴーレムの防御を取る（防御だけ）・身をかがめる（振りかぶり）・体当たり（攻撃）、グリフォンの飛び立つ（振りかぶり）・強襲（攻撃）・隙（攻撃）、バジリスクの目が光る（攻撃）・石化の視線（振りかぶり）、ヒュドラの噛みつき（攻撃）・構え（振りかぶり）・一斉攻撃（攻撃）・全回復の準備（防御だけ）、セイレーンの歌い出す（振りかぶり）・魅了（攻撃）、ゴブリンキングの守りを固める（防御だけ）。表示の違いだけで、城へのダメージ・行動の扱いは種類で変わらない）
+ * @property {'claw'|'breath'|'inhale'|'charge'|'heavy'|'bigGuard'|'protect'|'rush'|'rage'|'bigRush'|'fortify'|'crouch'|'tackle'|'takeoff'|'swoop'|'landed'|'glint'|'gaze'|'bite'|'brace'|'volley'|'regrow'|'sing'|'charm'|'rally'|'onslaught'|'hunker'|'dig'} [variant] 行動の中の種類（任意。攻撃の爪・ブレス・大攻撃、振りかぶりの吸い込む・溜める、防御だけの大防御、親子の敵の守る（防御だけ）・突進・怒りを溜める（振りかぶり）・大突進（攻撃）、ゴーレムの防御を取る（防御だけ）・身をかがめる（振りかぶり）・体当たり（攻撃）、グリフォンの飛び立つ（振りかぶり）・強襲（攻撃）・隙（攻撃）、バジリスクの目が光る（攻撃）・石化の視線（振りかぶり）、ヒュドラの噛みつき（攻撃）・構え（振りかぶり）・一斉攻撃（攻撃）・全回復の準備（防御だけ）、セイレーンの歌い出す（振りかぶり）・魅了（攻撃）、ゴブリンキングの守りを固める・穴を掘る（どちらも防御だけ）。表示の違いだけで、城へのダメージ・行動の扱いは種類で変わらない）
  * @property {{ min: number, max: number }} [burn] 行動に付く列の札を燃やす効果の枚数の範囲（任意）
  * @property {boolean} [spendStock] 真の行動（体当たり）の予告は、持ち越した溜めの全部を攻撃に移す（任意。持つのはこの行動だけ。移し方は `enemyStock.js` の `intentWithStock`、威力は `enemyIntent.js` の `stockedIntent`）
  * @property {readonly string[]} [strikeOrder] 当たる順（任意）。持つ行動の攻撃は、この並び（`attack`・`defense`・`heal` の重ならない並び）の順に自軍のゲージが受け止めてから城に当たる。持たない行動は設定の既定 `RULES.strikeOrder`。引き方は `enemyStrike.js` の `strikeOrderOf`
@@ -28,6 +28,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {number} [beguile] 魅了（小）で攻防の頭に奪う人数（任意。1 以上の整数。`kind: 'attack'` のふつうの攻撃だけが持つ。予告にそのまま写り、予告の札・文字は読まない。奪う兵・足す量は `enemyBeguile.js` が攻防の頭に決める）
  * @property {number} [rally] 総攻撃の構えが持つ、次のターンに攻めてくる人数（任意。0 以上の整数。予告にそのまま写る）
  * @property {true} [fromLegion] 真の行動（総攻撃）は量が軍勢の人数で、ステージの加算も激昂の倍率もかけない（任意。`createIntent`・`refreshIntent` が読む。予告にそのまま写る）
+ * @property {true} [dig] 真の行動（穴を掘る。`variant: 'dig'` と組）は、穴掘りを出して次のターンに城を直接攻撃させる（任意。省くか `true`。予告にそのまま写る。仕組みが読むのはこの印で、`variant` の文字は読まない。数えは `enemyBurrow.js`）
  * @property {number} [upcoming] 振りかぶりの行動（`cycle`）が持つ、次の攻撃の量（任意。加算の前・割合の前＝振りかぶりの始まりに抽選した量。0 以上の整数。予告にするとき `createIntent` が `{ baseAmount, amount }` に変える）
  * @property {number} [windupPercent] `cycle` の振りかぶり・攻撃の行動が持つ、振りかぶりの長さの割合（任意。1 以上の整数の百分率。予告にするとき `createIntent` が量にかけて取り除くので、予告には残らない）
  * @property {import('./columnMarks.js').MarkRequest} [mark] 行動が持つ印の求め（任意。種類だけで列はまだない）。行動の決まりが付け、`createIntent` が予告へ写し、`enemyTurn.js` の `enemyIntentOf` が `withMarkColumn` で列の印（`ColumnMark`）に置き換える（`Game.intentOf` はそれを呼ぶだけ）
