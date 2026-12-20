@@ -164,9 +164,12 @@ export const ENEMY_GUIDES = Object.freeze({
     '陣地の兵を奪う。',
   ]),
   goblinKing: Object.freeze([
-    '今は仮のボス。',
-    '毎ターン攻撃だけで、',
-    '防御はしない。',
+    '取り巻きを連れた王。',
+    '毎ターン攻撃と防御。',
+    'ときどき攻撃せず、',
+    '守りを固める。',
+    '取り巻きを倒すまで、',
+    '王に剣が届かない。',
   ]),
   elderLich: Object.freeze([
     '今は仮のボス。',
