@@ -63,15 +63,18 @@ const VARIANT_LABELS = Object.freeze({
   charm: '攻撃',
   rally: '総攻撃の構え',
   onslaught: '総攻撃',
+  hunker: '守りを固める',
 });
 
 /**
- * 行動の中の種類（variant）→ 始まりの文字の頭に付ける文字の対応表（魅了のように、攻撃の量が敵についた兵の分だと伝える種類用）。
+ * 行動の中の種類（variant）→ 始まりの文字の頭に付ける文字の対応表（魅了のように、攻撃の量が敵についた兵の分だと伝える種類用。
+ * 攻撃 0 のターンの名前を防御の前に出す種類（ゴブリンキングの守りを固める）にも使う）。
  * 表にない種類は頭に何も付けない。
  * @type {Readonly<Record<string, string>>}
  */
 const VARIANT_PREFIXES = Object.freeze({
   charm: '魅了',
+  hunker: '守りを固める',
 });
 
 /**
