@@ -213,9 +213,15 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'siren_beguile_order_1', enemy_id: 'siren', value_name: 'beguile_order', value: 'defense', memo: 'セイレーン: 魅了（小）で奪うゲージの順（attack＝剣・defense＝盾・heal＝修理）（1番目）' }),
   Object.freeze({ flag: 1, id: 'siren_beguile_order_2', enemy_id: 'siren', value_name: 'beguile_order', value: 'attack', memo: 'セイレーン: 魅了（小）で奪うゲージの順（attack＝剣・defense＝盾・heal＝修理）（2番目）' }),
   Object.freeze({ flag: 1, id: 'siren_beguile_order_3', enemy_id: 'siren', value_name: 'beguile_order', value: 'heal', memo: 'セイレーン: 魅了（小）で奪うゲージの順（attack＝剣・defense＝盾・heal＝修理）（3番目）' }),
-  // ゴブリンキング（ハリボテ）
-  Object.freeze({ flag: 1, id: 'goblin_king_attack_min', enemy_id: 'goblinKing', value_name: 'attack_min', value: 4, memo: 'ゴブリンキング（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
-  Object.freeze({ flag: 1, id: 'goblin_king_attack_max', enemy_id: 'goblinKing', value_name: 'attack_max', value: 6, memo: 'ゴブリンキング（ハリボテ）: 毎ターンの攻撃の量の幅の最大' }),
+  // ゴブリンキング
+  Object.freeze({ flag: 1, id: 'goblin_king_brood_child_percent', enemy_id: 'goblinKing', value_name: 'brood_child_percent', value: 50, memo: 'ゴブリンキング: 最大 HP のうち取り巻き（子）の分の百分率（0〜100 の整数。残りが王）' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_brood_hit_order_default_1', enemy_id: 'goblinKing', value_name: 'brood_hit_order_default', value: 'child', memo: 'ゴブリンキング: 剣の当たる順（parent＝王・child＝取り巻き）（1番目）' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_brood_hit_order_default_2', enemy_id: 'goblinKing', value_name: 'brood_hit_order_default', value: 'parent', memo: 'ゴブリンキング: 剣の当たる順（parent＝王・child＝取り巻き）（2番目）' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_attack_min', enemy_id: 'goblinKing', value_name: 'attack_min', value: 6, memo: 'ゴブリンキング: ふつうのターンの攻撃の量の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_attack_max', enemy_id: 'goblinKing', value_name: 'attack_max', value: 15, memo: 'ゴブリンキング: ふつうのターンの攻撃の量の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_guard_min', enemy_id: 'goblinKing', value_name: 'guard_min', value: 3, memo: 'ゴブリンキング: ふつうのターンの防御の量（加算の前）の幅の最小（攻撃が幅の最大なら 0）' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_guard_max', enemy_id: 'goblinKing', value_name: 'guard_max', value: 6, memo: 'ゴブリンキング: ふつうのターンの防御の量（加算の前）の幅の最大（攻撃が幅の最大なら 0）' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_hunker_chance', enemy_id: 'goblinKing', value_name: 'hunker_chance', value: 0.2, memo: 'ゴブリンキング: 攻撃 0（守りを固める。防御は防御の幅の最大）のターンにする確率（0〜1）' }),
   // エルダーリッチ（ハリボテ）
   Object.freeze({ flag: 1, id: 'elder_lich_attack_min', enemy_id: 'elderLich', value_name: 'attack_min', value: 5, memo: 'エルダーリッチ（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
   Object.freeze({ flag: 1, id: 'elder_lich_attack_max', enemy_id: 'elderLich', value_name: 'attack_max', value: 7, memo: 'エルダーリッチ（ハリボテ）: 毎ターンの攻撃の量の幅の最大' }),

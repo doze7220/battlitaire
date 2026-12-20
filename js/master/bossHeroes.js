@@ -17,12 +17,12 @@
  * @type {ReadonlyArray<Readonly<{flag: 0|1, id: string, boss_enemy_id: string, hero_id: string, memo: string}>>}
  */
 export const BOSS_HEROES = Object.freeze([
-  Object.freeze({ flag: 1, id: 'goblin_king_newbie', boss_enemy_id: 'goblinKing', hero_id: 'newbie', memo: 'ゴブリンキング（ハリボテ）: 見習い勇者' }),
-  Object.freeze({ flag: 1, id: 'goblin_king_saint', boss_enemy_id: 'goblinKing', hero_id: 'saint', memo: 'ゴブリンキング（ハリボテ）: 聖女' }),
-  Object.freeze({ flag: 1, id: 'goblin_king_berserker', boss_enemy_id: 'goblinKing', hero_id: 'berserker', memo: 'ゴブリンキング（ハリボテ）: 狂戦士' }),
-  Object.freeze({ flag: 1, id: 'goblin_king_paladin', boss_enemy_id: 'goblinKing', hero_id: 'paladin', memo: 'ゴブリンキング（ハリボテ）: 聖騎士' }),
-  Object.freeze({ flag: 1, id: 'goblin_king_foreman', boss_enemy_id: 'goblinKing', hero_id: 'foreman', memo: 'ゴブリンキング（ハリボテ）: 親方' }),
-  Object.freeze({ flag: 1, id: 'goblin_king_martial_artist', boss_enemy_id: 'goblinKing', hero_id: 'martialArtist', memo: 'ゴブリンキング（ハリボテ）: 武道家' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_newbie', boss_enemy_id: 'goblinKing', hero_id: 'newbie', memo: 'ゴブリンキング: 見習い勇者' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_saint', boss_enemy_id: 'goblinKing', hero_id: 'saint', memo: 'ゴブリンキング: 聖女' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_berserker', boss_enemy_id: 'goblinKing', hero_id: 'berserker', memo: 'ゴブリンキング: 狂戦士' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_paladin', boss_enemy_id: 'goblinKing', hero_id: 'paladin', memo: 'ゴブリンキング: 聖騎士' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_foreman', boss_enemy_id: 'goblinKing', hero_id: 'foreman', memo: 'ゴブリンキング: 親方' }),
+  Object.freeze({ flag: 1, id: 'goblin_king_martial_artist', boss_enemy_id: 'goblinKing', hero_id: 'martialArtist', memo: 'ゴブリンキング: 武道家' }),
   Object.freeze({ flag: 1, id: 'elder_lich_newbie', boss_enemy_id: 'elderLich', hero_id: 'newbie', memo: 'エルダーリッチ（ハリボテ）: 見習い勇者' }),
   Object.freeze({ flag: 1, id: 'elder_lich_saint', boss_enemy_id: 'elderLich', hero_id: 'saint', memo: 'エルダーリッチ（ハリボテ）: 聖女' }),
   Object.freeze({ flag: 1, id: 'elder_lich_berserker', boss_enemy_id: 'elderLich', hero_id: 'berserker', memo: 'エルダーリッチ（ハリボテ）: 狂戦士' }),
