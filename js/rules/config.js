@@ -43,9 +43,9 @@
  *   - `js/view/enemyInfoText.js` の `ENEMY_GUIDES` に1行（必須。キーは敵の基本データの表（`js/master/enemies.js`）の `id` と一致させる。行動の説明の行で、設定の数値は書かない）。強さの行・絵は設定と見え方から決まるので書き足さない。
  * - 親と子を持つ敵（猪の親子のように、1体の敵が親の絵と子の群れを持つ敵）を足すとき（上の各行に加えて。親子かどうかは設定の `brood` があるか、状態では `enemy.parts` が `null` かで決まる）:
  *   - スキルデータの表に `brood_child_percent` と `brood_hit_order_default`（剣の当たる順。1要素1行。予告の `kind` が `guard` のときだけ違うなら `brood_hit_order_guard` の行も）の行を書く（意味は `EnemyBroodSpec` を参照）。並びの組を既存の敵と同じにするなら、基本データの表の `motion` の列に書く（意味は `EnemySpec` の `motion` を参照）。
- *   - 見え方は `show.body: 'brood'`、親は `figure`、子は `horde`（`place.area.h` は任意）。
+ *   - 見え方は `show.body: 'brood'`（守りは絵の上のシールド）か `'retinue'`（守りは盾の兵が陣地に並び、絵に当たる剣は絵の前の縁で止まる）、親は `figure`、子は `horde`（`place.area.h` は任意。帯の横の範囲を体の枠と別に決めるときは `place.bandSpan`）。
  *   - 親と子の HP から `enemySituationOf(parts)`（`js/rules/enemyParts.js`）が決める局面（`together`＝子がいる間・`enraged`＝怒り（親だけ）・`young`＝子だけ）を局面ごとの行動の決め方に使うときは、`js/rules/behaviors/brood.js` の `planNext(behavior, state, random, unit, situation)` で同じファイルの局面ごとの表（`BROOD_PLANS`）を引く（局面は `enemyTurn.js` の `planEnemyTurn` が渡す）。`js/rules/debugIntents.js` の `ids(behavior, situation)` で局面ごとの選択肢を返す（枠の数は `debugControls.js` が局面ごとの最大で数える）。局面の数・識別子を変えるときは `ENEMY_SITUATIONS`。
- *   - 体の準備・当たりは `js/anim/enemyBody.js` の `BODY_SETUPS`・`BODY_HITS` の `brood` の行（子の当たりは群れ、親の当たりは絵）で、攻防の出来事 `enemyDamage.parts` の順に当たる先（`part`）ごとの段 `enemyHit` にする（`js/anim/battleSteps.js`）。演出は量を計算し直さない。
+ *   - 体の準備・当たりは `js/anim/enemyBody.js` の `BODY_SETUPS`・`BODY_HITS` の `brood` の行（`retinue` は同じ表の `retinue` の行）（子の当たりは群れ、親の当たりは絵）で、攻防の出来事 `enemyDamage.parts` の順に当たる先（`part`）ごとの段 `enemyHit` にする（`js/anim/battleSteps.js`）。演出は量を計算し直さない。
  *   - 画面が敵の HP を読むときは `js/view/bodyHp.js` の `hordeHpOf`（子）・`figureHpOf`（親）を使う（親子でない敵は `hp`）。始まりの場面のアイコン・結果の画面・メニューの敵情報タブの敵の絵（`js/view/enemyPortrait.js`）は、見え方の `figure` と `horde` の両方があれば（親子の敵に限らず、軍勢を持つ敵（皇帝）も）同じ並びで、`figure` の絵の手前に群れの体を数体描く。
  *   - `brood` の設定は行動の決まり `brood` 以外にも付けられる（例 `goblinKing` の `reign`）。局面で行動を変えない決まりなら怒りの局面・金色の怒りマークは出ない（`BehaviorImpl` の `readsSituation`）。
  *   - 中断データ: 親と子を持つ敵は `parts` を保存する（`js/rules/suspendData.js`。形の確かめは `isEnemyPartsShape`）。`brood` を足す・外すだけでは型の番号の `ZZ` は上げない。
