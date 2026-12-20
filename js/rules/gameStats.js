@@ -49,6 +49,7 @@ export function createGameStats(config) {
  * 1回の攻防を足した新しい記録を返す（引数は書き換えない）。
  * `phases` に 1 を足し、回数の表にある種類の出来事は 1 つごとに 1 を足し、最大の一撃を更新する。
  * 一撃は、出来事に `lose` がなければ `attack − Σ enemyBlock の量`（とどめで敵の残りの HP を超えた分も含む）、`lose` があれば 0（敵の攻撃で城が落ちた攻防では自軍の攻撃が起きないため。ただし兵器の攻撃 `siegeFire` で城が落ちた攻防は剣が先に当たっているので数える）。
+ * 穴掘りの直接攻撃（出来事 `burrowRaid`）で城が落ちた攻防は `lose` があり `siegeFire` がないので 0（剣は当たっていない）。
  * 倒れずに残った攻防（出来事 `endure`）は `lose` がないか、残った後に兵器の攻撃 `siegeFire` で落ちても `siegeFire` があるので、一撃は普段どおり数える。
  * @param {GameStats} stats 足す前の記録
  * @param {import('./battle.js').BattleEvent[]} events 1回の攻防の出来事の並び

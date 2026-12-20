@@ -4,10 +4,10 @@
  */
 
 /**
- * 城の被害になる出来事の種類（敵の攻撃の被害と、兵器の攻撃）。
+ * 城の被害になる出来事の種類（敵の攻撃の被害と、兵器の攻撃と、穴掘りの直接攻撃）。
  * @type {ReadonlySet<string>}
  */
-const CASTLE_DAMAGE_EVENTS = new Set(['castleDamage', 'siegeFire']);
+const CASTLE_DAMAGE_EVENTS = new Set(['castleDamage', 'siegeFire', 'burrowRaid']);
 
 /**
  * 今の敵との戦闘の記録。
@@ -61,10 +61,10 @@ export function recordRelease(record, segments) {
 
 /**
  * 1回の攻防を記録に足す（引数は書き換えない）。
- * 倒れずに残った攻防（出来事 `endure`）も `castleDamage`・`siegeFire`（量 1 以上）があるので被害を受けた攻防になり、その戦闘の無傷の点は付かない。
+ * 倒れずに残った攻防（出来事 `endure`）も `castleDamage`・`siegeFire`・`burrowRaid`（量 1 以上）があるので被害を受けた攻防になり、その戦闘の無傷の点は付かない。穴掘りの直接攻撃は `burrowRaid` の量（城の被害）が 1 以上のときだけ被害になる（守り・結界で受け止めて 0 なら無傷のまま）。
  * @param {BattleRecord} record 今の記録
  * @param {ReadonlyArray<{type: string, amount: number}>} events 攻防の出来事の並び
- * @returns {BattleRecord} `turns` を 1 足し、出来事に城の被害（`castleDamage`・`siegeFire` の量が 1 以上）があれば `castleDamaged` を真にした新しい記録
+ * @returns {BattleRecord} `turns` を 1 足し、出来事に城の被害（`castleDamage`・`siegeFire`・`burrowRaid` の量が 1 以上）があれば `castleDamaged` を真にした新しい記録
  */
 export function recordBattle(record, events) {
   const damaged = events.some((event) => CASTLE_DAMAGE_EVENTS.has(event.type) && event.amount >= 1);
