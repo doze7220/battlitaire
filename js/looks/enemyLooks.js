@@ -64,6 +64,7 @@ import { demonLordLook } from './enemies/demonLord.js';
  * @property {number} size 体の大きさ（直径。群れの体は長い方の辺を `size` にして描くので、縦横比が変わっても大きさの決め方は同じ）
  * @property {boolean} bands 真なら群れを親の絵の上下の帯に並べる（`area` は null）
  * @property {{ x: number, w: number, h?: number }|null} area 群れの足元の中心が入る範囲の x と幅、高さ（任意。あれば足元の範囲の高さ − 削る量を上限に縮める。y は足元の範囲の上端のまま。`bands` が真の敵は null）
+ * @property {{ x: number, w: number }} [bandSpan] 帯の横の範囲（足元の中心が入る x と幅。`bands` が真の敵だけ。書かなければ親の体の枠の横の範囲。試遊で決め直す）
  * @property {{ x: number, w: number }} enemy 攻撃の兵の陣地の x と幅
  * @property {{ x: number, w: number }} enemyGuard 守りの兵の陣地の x と幅
  */

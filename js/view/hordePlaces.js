@@ -1,6 +1,6 @@
 /**
  * 責務: 群れで描く敵の種類ごとの見え方（ENEMY_LOOKS の horde.place）から、体の大きさと並ぶ場所（群れの範囲・攻撃と守りの陣地）の配置を組み立てる。
- * 標準（place が null）は layout.js が渡す標準の配置のまま。帯の敵は親の絵の上下の帯に並べる。状態は持たず、js/looks/enemyLooks.js だけを import する。
+ * 標準（place が null）は layout.js が渡す標準の配置のまま。帯の敵は親の絵の上下の帯（横の範囲 bandSpan）に並べる。状態は持たず、js/looks/enemyLooks.js だけを import する。
  */
 
 import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
@@ -10,7 +10,7 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * @typedef {Object} HordePlace
  * @property {number} size 体の大きさ（直径）
  * @property {{ x: number, y: number, w: number, h: number }|null} area 群れの足元の中心が入る範囲（帯の行は null）
- * @property {Array<{ x: number, y: number, w: number, h: number }>|null} bands 親の絵の上下の帯 `[上（奥）, 下（手前）]`（帯の行だけ。番号 i の家は `bandSlot(bands, i)`。ほかは null）
+ * @property {Array<{ x: number, y: number, w: number, h: number }>|null} bands 親の絵の上下の帯 `[上（奥）, 下（手前）]`（横の範囲は、見え方に `bandSpan` があればそれに替わる。帯の行だけ。番号 i の家は `bandSlot(bands, i)`。ほかは null）
  * @property {{ x: number, y: number }|null} front 絵の手前に描く範囲（帯の行だけ。ほかは null）
  * @property {{ enemy: { x: number, y: number, w: number, h: number }, enemyGuard: { x: number, y: number, w: number, h: number } }} camps 攻撃の兵・守りの兵の陣地
  */
@@ -21,6 +21,7 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * 標準でない敵は、縦を兵の足元の範囲から上を `size − 標準の大きさ` だけ削る（体の上端が標準の兵と同じ高さになる）。
  * 群れの範囲だけ、`area.h` があれば高さを `min(area.h, 削った後の高さ)` にする（攻撃・守りの陣地は削った後の高さのまま）。
  * 帯の敵（`bands` が真）は、群れの範囲 `area` は null で、帯と絵の手前の範囲は `figureBands` から受け取る（陣地は同じ式）。
+ * 見え方に `bandSpan` があれば、受け取った2つの帯の `x`・`w` だけをそれに置き換える（y・h と `front` はそのまま。書かなければ親の体の枠の横の範囲のまま）。
  * @param {Object} params 引数
  * @param {number} params.groundY 地面の下端の y（足元の範囲の下端）
  * @param {number} params.fieldH 兵の足元の範囲の高さ
@@ -47,7 +48,11 @@ export function createHordePlaces({ groundY, fieldH, standard, figureBands }) {
       enemyGuard: Object.freeze({ x: def.enemyGuard.x, y, w: def.enemyGuard.w, h }),
     });
     if (def.bands) {
-      const { bands, front } = figureBands(typeId);
+      const { bands: figureBandList, front } = figureBands(typeId);
+      const span = def.bandSpan;
+      const bands = span === undefined
+        ? figureBandList
+        : Object.freeze(figureBandList.map((band) => Object.freeze({ ...band, x: span.x, w: span.w })));
       places[typeId] = Object.freeze({ size: def.size, area: null, bands, front, camps });
       continue;
     }
