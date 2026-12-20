@@ -61,4 +61,5 @@ export const broodBehavior = Object.freeze({
   },
   countdown: () => null,
   isOpening: (action) => action.kind !== 'guard',
+  readsSituation: true,
 });

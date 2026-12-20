@@ -1,12 +1,13 @@
 /**
  * 責務: 敵の行動の決まりの種類の一覧（種類 → 実装。実装は `behaviors/` の種類ごとのファイル）と、一覧から引いて呼び分ける口
- * （状態の初期値・状態の形の確かめ・次の行動・数え下ろし・隙か・設定の確かめ）。渡された乱数だけを使う純粋な関数（ルール層）。
+ * （状態の初期値・状態の形の確かめ・次の行動・数え下ろし・隙か・設定の確かめ・親と子の局面で怒っているか）。渡された乱数だけを使う純粋な関数（ルール層）。
  */
 /**
  * 足すときに書き足す所（行動の決まりの種類）:
  * - 行動の決まりが新しいときは `js/rules/behaviors/` にその種類のファイルを1つ（実装の形は `BehaviorImpl`）。
  * - 行動の決まりが新しいときは `js/rules/enemyBehaviors.js` の `BEHAVIORS` に1行。
  * - 設定の値どうしの関係（最小 ≤ 最大、どの長さにも割合がある など）の確かめが要る決まりは、その実装に `specError` を書く（起動の確かめ `buildEnemies.js` と DEBUG の値の変更 `debugRules.js` が同じ口 `behaviorSpecError` で通す）。
+ * - 親と子の局面を読んで行動を変え、怒りの局面を持つ決まりは、その実装に `readsSituation: true` を付ける（怒っているかは `isPartsEnraged` が答える。画面側で種類の名前を見て決めない）。
  * - 行動の形が新しいときは、`js/rules/enemyActions.js` の先頭を参照。
  * - 行動の決まりが新しいときは、`js/rules/debugIntents.js` の `INTENT_TABLE` の1行（ほかの DEBUG の表も）を `js/rules/config.js` の先頭の「足すときに書き足す所（敵の種類）」のルール層を参照（新しい行動の中の種類・`kind` のときの予告の札の絵と文字（画面側）も同じ所）。
  */
@@ -26,6 +27,7 @@ import { lureBehavior } from './behaviors/lure.js';
 import { multiheadBehavior } from './behaviors/multihead.js';
 import { musterBehavior } from './behaviors/muster.js';
 import { reignBehavior } from './behaviors/reign.js';
+import { enemySituationOf } from './enemyParts.js';
 
 /**
  * 行動の決まり1種類の実装の形。
@@ -38,6 +40,7 @@ import { reignBehavior } from './behaviors/reign.js';
  * @property {(behavior: any, state: object) => number|null} countdown 数え下ろしの問い合わせ
  * @property {(action: import('./combatants.js').EnemyAction) => boolean} isOpening 隙かの問い合わせ
  * @property {(behavior: any) => string|null} [specError] 設定の確かめ（任意。合えば null、外れれば理由の文。乱数は呼ばない）
+ * @property {true} [readsSituation] 親と子の局面を読んで行動を変え、怒りの局面を持つ決まりの印（任意。今は `brood` だけ）
  */
 
 /**
@@ -146,4 +149,17 @@ export function isOpeningAction(behavior, action) {
 export function behaviorSpecError(behavior) {
   const impl = lookupBehavior(behavior);
   return impl.specError ? impl.specError(behavior) : null;
+}
+
+/**
+ * 親と子の局面で、その決まりの敵が怒っているかを答える（乱数は呼ばない）。
+ * 実装に `readsSituation: true` の印がある決まりだけが、局面 `enraged`（親だけ残った）で true になる。
+ * 印のない決まり（親子でも局面を読まない `reign` など）は、局面が何でも false。
+ * @param {{ type: string }} behavior 行動の決まりの設定
+ * @param {import('./enemyParts.js').EnemyParts|null|undefined} parts 親と子の HP（親子でない敵は null か undefined）
+ * @returns {boolean} 怒っていれば true
+ * @throws {Error} 未知の種類のとき
+ */
+export function isPartsEnraged(behavior, parts) {
+  return lookupBehavior(behavior).readsSituation === true && enemySituationOf(parts) === 'enraged';
 }
