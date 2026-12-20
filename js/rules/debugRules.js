@@ -64,6 +64,8 @@ const VALIDATORS = Object.freeze({
   braceTurns: (v) => Number.isInteger(v) && v >= 1,
   singTurns: (v) => Number.isInteger(v) && v >= 1,
   beguileCount: (v) => Number.isInteger(v) && v >= 1,
+  burrowCount: (v) => Number.isInteger(v) && v >= 1,
+  burrowPower: (v) => Number.isInteger(v) && v >= 1,
   siegeHp: (v) => Number.isInteger(v) && v >= 1,
   siegePower: (v) => Number.isInteger(v) && v >= 1,
   siegeTurns: (v) => Number.isInteger(v) && v >= 1,

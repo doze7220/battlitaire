@@ -10,6 +10,7 @@ import { ENEMY_SITUATIONS, enemySituationOf, partsWithTotal, zeroPart } from './
 import { intentWithMinions, hasMinions } from './enemySplit.js';
 import { carriesDefense } from './enemyStock.js';
 import { hasSiege, spawnSiegeEngine } from './enemySiege.js';
+import { advanceBurrow } from './enemyBurrow.js';
 import { hasLegion, withLegionCount, intentWithLegion } from './enemyLegion.js';
 import { stageNumberAt } from './actPlace.js';
 import { clearEliteOf } from './elites.js';
@@ -256,6 +257,9 @@ export function currentIntentChoice(game) {
  * 軍勢を持つ敵の「総攻撃の構え」「総攻撃」は、今の軍勢の値（`game.legionView()`）の人数で作る（持たない敵は null を渡す）。
  * 入れ替えた予告のオブジェクトと指定した識別子を覚え（`chosenIntentMemory`）、`currentIntentChoice` が同じ予告の間は指定した識別子を返す
  * （「魅了」が空振りの形になっても選択肢の表示は「魅了」のまま）。
+ * 予告を入れ替えた後に、穴掘りの状態を `advanceBurrow`（ターンの始まりと同じ引数の形）で入れ直す（穴掘りを持たない敵は null のまま）。
+ * 2つの組（待機 `waiting`・城を攻撃する予定 `raid`）を重ねない決まり: 「穴を掘る」を選ぶと数を引き直して待機させ、`raid` は 0 にする（前の組を置き換える。
+ * 一度選ぶとそのターンの城への攻撃の予定は消え、戻らない）。ほかを選ぶと待機は 0 にし、`raid` はそのまま。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {string} id 行動の識別子
  * @returns {boolean} 入れ替えたら true
@@ -271,6 +275,8 @@ export function chooseEnemyIntent(game, id) {
   game.enemy.intent = game.intentOf(action);
   chosenIntentMemory.set(game.enemy.intent, id);
   game.enemy.behaviorState = state;
+  game.enemy.burrow = advanceBurrow(
+    enemySpecOf(game.config, game.enemy.typeId), game.enemy.burrow ?? null, game.enemy.intent, game.battleTurn, game.config.rage, game.random);
   return true;
 }
 

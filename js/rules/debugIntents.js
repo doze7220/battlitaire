@@ -39,6 +39,7 @@ import {
   reignAction,
   hunkerAction,
   allOutAction,
+  digAction,
 } from './enemyActions.js';
 import { rollAmount } from './amountRoll.js';
 import { rollBeguileCount } from './enemyBeguile.js';
@@ -178,18 +179,22 @@ const INTENT_TABLE = Object.freeze({
     },
   }),
   // ゴブリンキング。「ふつう」は決まりの外れの枝と同じ乱数（1〜2回）で、攻撃が最大を引けば防御 0 になる。
-  // `chosen` は防御 0 の攻撃を「攻撃最高」と見る（防御の加算があるステージでは「ふつう」に見える）
+  // 「穴を掘る」（`behavior.burrow` があるときだけ）は防御を防御の幅から1回引く（乱数は1回。穴掘りの数は引かない。数は `debugControls.js` の `chooseEnemyIntent` が引き直す）。
+  // 決まりの状態は `{ dug }`（どの識別子も「穴を掘る」のときだけ真。次のターンは穴を掘らない）。
+  // `chosen` は穴を掘る予告（`variant === 'dig'`）を `kind === 'guard'`（守りを固める）より先に見る。防御 0 の攻撃は「攻撃最高」と見る（防御の加算があるステージでは「ふつう」に見える）
   reign: Object.freeze({
-    ids: () => ['normal', 'hunker', 'allOut'],
+    ids: (behavior) => (behavior.burrow ? ['normal', 'hunker', 'allOut', 'dig'] : ['normal', 'hunker', 'allOut']),
     plan: (behavior, id, random, unit) => {
       let action;
       if (id === 'normal') action = reignAction(behavior, random, unit);
       else if (id === 'hunker') action = hunkerAction(behavior, unit);
       else if (id === 'allOut') action = allOutAction(behavior, unit);
+      else if (id === 'dig') action = digAction(behavior, random, unit);
       else throw new Error(`unknown intent id: ${id}`);
-      return { action, state: {} };
+      return { action, state: { dug: id === 'dig' } };
     },
     chosen: (behavior, intent) => {
+      if (intent.variant === 'dig') return 'dig';
       if (intent.kind === 'guard') return 'hunker';
       return intent.defense === 0 ? 'allOut' : 'normal';
     },
