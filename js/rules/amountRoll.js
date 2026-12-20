@@ -1,5 +1,5 @@
 /**
- * 責務: 量の幅（{ min, max }）から、1体のポイントの倍数を1つ抽選する。
+ * 責務: 量の幅（{ min, max }）から、1体のポイントの倍数を1つ抽選する。あわせて、その幅で引ける最大の量を求める。
  * 渡された乱数だけを使う純粋な関数（ルール層。何も import しない）。
  */
 
@@ -17,4 +17,15 @@ export function rollAmount(range, random, unit = 1) {
   const hi = Math.floor(range.max / unit);
   const count = Math.max(1, hi - lo + 1);
   return (lo + Math.floor(random() * count)) * unit;
+}
+
+/**
+ * `rollAmount` が同じ幅・同じ unit で返しうる最大の量を求める（乱数は呼ばない）。
+ * 幅の中に unit の倍数がないときは、`rollAmount` と同じく `ceil(min / unit) × unit` を返す。
+ * @param {{ min: number, max: number }} range 量の幅
+ * @param {number} [unit] 1体のポイント（1 以上の整数。既定 1）
+ * @returns {number} 引ける最大の量
+ */
+export function maxRollAmount(range, unit = 1) {
+  return Math.max(Math.ceil(range.min / unit), Math.floor(range.max / unit)) * unit;
 }
