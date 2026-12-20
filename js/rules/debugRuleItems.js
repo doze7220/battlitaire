@@ -145,6 +145,14 @@ const BEHAVIOR_ITEMS = Object.freeze({
       (c, v) => { c.enemies[typeId].behavior.bigGuardChance = v; }),
     ...rangeItems(`${typeId}.bigGuard`, typeId, 'bigGuard', 'defense', (c) => c.enemies[typeId].behavior.bigGuardRange, unit),
   ],
+  // ゴブリンキング。攻撃の幅・防御の幅・攻撃 0 の確率は、どれも次の予告の抽選から効く
+  reign: (typeId, behavior, unit) => [
+    ...rangeItems(`${typeId}.attack`, typeId, 'attack', 'amount', (c) => c.enemies[typeId].behavior.attackRange, unit),
+    ...rangeItems(`${typeId}.guard`, typeId, 'defense', 'defense', (c) => c.enemies[typeId].behavior.guardRange, unit),
+    item(`${typeId}.hunkerChance`, typeId, 'chance', 'hunkerChance', 'nextIntent', null, null,
+      (c) => c.enemies[typeId].behavior.hunkerChance,
+      (c, v) => { c.enemies[typeId].behavior.hunkerChance = v; }),
+  ],
   // 混乱の周期。最初の混乱のターン（firstConfuseTurn）はスライダーに出さない（今の敵には効かず「出てきたときから」しか効かないため）
   confuse: (typeId, behavior, unit) => [
     ...rangeItems(`${typeId}.attack`, typeId, 'attack', 'amount', (c) => c.enemies[typeId].behavior.attackRange, unit),

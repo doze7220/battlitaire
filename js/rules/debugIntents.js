@@ -36,6 +36,9 @@ import {
   beguiledAction,
   rallyAction,
   onslaughtAction,
+  reignAction,
+  hunkerAction,
+  allOutAction,
 } from './enemyActions.js';
 import { rollAmount } from './amountRoll.js';
 import { rollBeguileCount } from './enemyBeguile.js';
@@ -172,6 +175,23 @@ const INTENT_TABLE = Object.freeze({
       if (intent.kind === 'guard') return 'protect';
       if (intent.variant === 'rush' || intent.variant === 'rage' || intent.variant === 'bigRush') return intent.variant;
       return 'youngAttack';
+    },
+  }),
+  // ゴブリンキング。「ふつう」は決まりの外れの枝と同じ乱数（1〜2回）で、攻撃が最大を引けば防御 0 になる。
+  // `chosen` は防御 0 の攻撃を「攻撃最高」と見る（防御の加算があるステージでは「ふつう」に見える）
+  reign: Object.freeze({
+    ids: () => ['normal', 'hunker', 'allOut'],
+    plan: (behavior, id, random, unit) => {
+      let action;
+      if (id === 'normal') action = reignAction(behavior, random, unit);
+      else if (id === 'hunker') action = hunkerAction(behavior, unit);
+      else if (id === 'allOut') action = allOutAction(behavior, unit);
+      else throw new Error(`unknown intent id: ${id}`);
+      return { action, state: {} };
+    },
+    chosen: (behavior, intent) => {
+      if (intent.kind === 'guard') return 'hunker';
+      return intent.defense === 0 ? 'allOut' : 'normal';
     },
   }),
   // 混乱の周期（毒キノコ）。「混乱＋…」は混乱したことにして次の混乱までの間隔を引き直す。「攻撃と防御」は今の決まりの状態（次の混乱までの残り）をそのまま残す
