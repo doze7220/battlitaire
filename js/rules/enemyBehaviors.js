@@ -25,6 +25,7 @@ import { glareBehavior } from './behaviors/glare.js';
 import { lureBehavior } from './behaviors/lure.js';
 import { multiheadBehavior } from './behaviors/multihead.js';
 import { musterBehavior } from './behaviors/muster.js';
+import { reignBehavior } from './behaviors/reign.js';
 
 /**
  * 行動の決まり1種類の実装の形。
@@ -58,6 +59,7 @@ const BEHAVIORS = Object.freeze({
   lure: lureBehavior,
   multihead: multiheadBehavior,
   muster: musterBehavior,
+  reign: reignBehavior,
 });
 
 /**
