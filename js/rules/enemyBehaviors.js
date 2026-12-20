@@ -68,7 +68,7 @@ const BEHAVIORS = Object.freeze({
 /**
  * 種類に対応する決まりの実装を引く。
  * @param {{ type: string }} behavior 行動の決まりの設定
- * @returns {{ initialState: Function, isState: Function, planNext: Function, countdown: Function, isOpening: Function, specError?: Function }} 決まりの実装
+ * @returns {{ initialState: Function, isState: Function, planNext: Function, countdown: Function, isOpening: Function, specError?: Function, readsSituation?: true }} 決まりの実装
  * @throws {Error} 未知の種類のとき
  */
 function lookupBehavior(behavior) {
