@@ -80,5 +80,6 @@ export const INTENT_LOOKS = Object.freeze({
     rally: Object.freeze({ icon: 'windup' }),
     onslaught: Object.freeze({ icon: 'attack' }),
     hunker: Object.freeze({ icon: 'defend' }),
+    dig: Object.freeze({ icon: 'windup' }),
   }),
 });

@@ -97,6 +97,16 @@ import { demonLordLook } from './enemies/demonLord.js';
  */
 
 /**
+ * 穴掘り（穴を掘る敵の、待機・城への直接攻撃の穴掘りと穴）の見え方。穴掘りを持つ敵だけが `EnemyLook.burrow` に書く。座標は論理座標（画面の px）。値は試遊で決め直す。
+ * @typedef {Object} BurrowLook
+ * @property {string} sprite 穴掘りの絵（`SPRITE_IDS` の値の文字。足元が原点のユニットの絵）
+ * @property {string} holeSprite 穴の絵（`SPRITE_IDS` の値の文字。穴の中心が足元の絵）
+ * @property {number} size 穴掘りの体の大きさ（直径。並べ方の段の間・剣が当たって止まる x・もぐるときの切り抜きの高さに使う）
+ * @property {{ x: number, y: number, w: number, h: number, rows: number }} wait 穴を掘ったターンに穴掘りが待つ足元の範囲（x・y は左上、w・h は幅・高さ）と縦の段の数
+ * @property {{ x: number, y: number, w: number, h: number, rows: number, jitterX: number, jitterY: number }} raid 次のターンに穴掘りが出てくる城の前の穴の足元の範囲・縦の段の数・番号から決まる散らしの幅（x・y 方向）
+ */
+
+/**
  * 敵の動きの速さと止めの長さ（敵の側の兵の動きの長さとヒットストップの長さの倍率。`enemyShows.js` の `enemyPace` で引く）。
  * 音の高さは `js/audio/soundConfig.js` の `ENEMY_HIT_RATE` を敵の種類で引く。値は試遊で決め直す。
  * @typedef {Object} PaceLook
@@ -170,6 +180,7 @@ import { demonLordLook } from './enemies/demonLord.js';
  * @property {HordeLook|null} horde 群れで描く敵の群れの絵と大きさ・並ぶ場所（群れで描かない敵は null）
  * @property {MinionLook|null} minion 子を持つ敵の子の絵と大きさ（子を持たない敵は null。`horde` とは別）
  * @property {SiegeLook|null} siege 攻城兵器の絵の配置（兵器を持たない敵は null）
+ * @property {BurrowLook} [burrow] 穴掘りの見え方（任意。穴掘りを持つ敵だけが書く。書かない敵は穴掘りを描かない）
  * @property {ShowLook} show 攻防の見せ方・速さ・駆け寄り（必須）
  * @property {IntentLook} intent 予告の札の並び（必須）
  */

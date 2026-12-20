@@ -59,6 +59,12 @@
  * @property {number} legionSortieMs 総攻撃で軍勢の兵が、並んでいた場所から陣地の家まで動く時間（ms。その敵の `show.pace.moveScale` を掛ける）。試遊で決め直す。
  * @property {number} legionArriveMs 段取りの間に、駆けつけた軍勢の兵が歩いて並ぶ場所へ入る時間（ms）。試遊で決め直す。
  * @property {number} legionArriveDx 駆けつける軍勢の兵の歩き始めの、並ぶ場所から右へのずれ（px）。試遊で決め直す。
+ * @property {number} burrowArriveMs 段取りの間に、穴を掘った敵の穴掘りが右から待つ場所へ入る時間（ms）。試遊で決め直す。
+ * @property {number} burrowArriveDx 穴掘りの歩き始めの、待つ場所から右へのずれ（px）。試遊で決め直す。
+ * @property {number} burrowHoleFadeMs 足元の穴が現れる・消える時間（ms。待つ場所では着いた後に現れ、倒れた穴掘りの穴は消える。城の前の穴の現れる・消えるにも使う）。試遊で決め直す。
+ * @property {number} burrowPopMs 城の前の穴から穴掘りが下から出てくる時間（ms）。試遊で決め直す。
+ * @property {number} burrowVanishMs 城を攻撃した穴掘りが消える時間（ms）。城へ進む時間は `hitMoveMs` を使う。試遊で決め直す。
+ * @property {number} burrowSinkMs 生き残った穴掘りが穴の中へ沈む時間（ms）。試遊で決め直す。
  * @property {number} enterMs 敵の側の兵（群れの敵の兵・炎）が画面の外・サラマンダーの口から陣地の家まで動く時間（ms。前から出る遅れは別。その敵の `show.pace.moveScale`（`enemyShows.js` の `enemyPace`）を掛ける）。試遊で決め直す。
  * @property {number} strikeStaggerMs 飛ぶもののない打撃で、防御の兵・城に1つずつ当たる間隔の上限（ms）。試遊で決め直す。
  * @property {number} strikeStaggerMaxMs 打撃の間隔の広がり全体の上限（ms）。試遊で決め直す。
@@ -185,6 +191,12 @@ export const BATTLE_ANIM = Object.freeze({
   legionSortieMs: 500,
   legionArriveMs: 500,
   legionArriveDx: 200,
+  burrowArriveMs: 500,
+  burrowArriveDx: 160,
+  burrowHoleFadeMs: 200,
+  burrowPopMs: 250,
+  burrowVanishMs: 250,
+  burrowSinkMs: 400,
   enterMs: 600,
   strikeStaggerMs: 90,
   strikeStaggerMaxMs: 1200,
