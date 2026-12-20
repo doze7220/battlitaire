@@ -5,7 +5,7 @@
  */
 
 import { CONFUSE_MARK, SONG_MARK } from './columnMarks.js';
-import { rollAmount } from './amountRoll.js';
+import { maxRollAmount, rollAmount } from './amountRoll.js';
 
 /**
  * 振りかぶりの行動（巨人）を作る（乱数は呼ばない）。
@@ -368,4 +368,42 @@ export function onslaughtAction(rally, count) {
  */
 export function beguiledAction(action, count) {
   return { ...action, beguile: count };
+}
+
+/**
+ * ふだんの攻防（攻撃と防御を同時に出す。ゴブリンキング）の行動を作る。量はどちらも加算の前。
+ * 乱数の順と回数: 1) 攻撃の量を `rollAmount(attackRange)` で引く（1回目）。
+ * 2) 引いた量が攻撃の幅で引ける最大（`maxRollAmount`）と同じなら、防御は 0（計1回）。
+ * 3) 最大でなければ、防御を `rollAmount(guardRange)` で引く（計2回）。
+ * @param {{ attackRange: { min: number, max: number }, guardRange: { min: number, max: number } }} behavior 行動の決まりの設定
+ * @param {() => number} random 0以上1未満を返す乱数の関数
+ * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1）
+ * @returns {import('./combatants.js').EnemyAction} `{ kind: 'attack', amount, guard }` の新しい行動
+ */
+export function reignAction(behavior, random, unit = 1) {
+  const amount = rollAmount(behavior.attackRange, random, unit);
+  const guard = amount === maxRollAmount(behavior.attackRange, unit) ? 0 : rollAmount(behavior.guardRange, random, unit);
+  return { kind: 'attack', amount, guard };
+}
+
+/**
+ * 「守りを固める」（攻撃 0 のターン。ゴブリンキング）の行動を作る（乱数は呼ばない）。
+ * 防御は防御の幅で引ける最大（加算の前）。
+ * @param {{ guardRange: { min: number, max: number } }} behavior 行動の決まりの設定
+ * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1）
+ * @returns {import('./combatants.js').EnemyAction} `{ kind: 'guard', amount: 0, guard, variant: 'hunker' }` の新しい行動
+ */
+export function hunkerAction(behavior, unit = 1) {
+  return { kind: 'guard', amount: 0, guard: maxRollAmount(behavior.guardRange, unit), variant: 'hunker' };
+}
+
+/**
+ * 「攻撃最高」（防御 0。ゴブリンキング。DEBUG の指定用）の行動を作る（乱数は呼ばない）。
+ * 攻撃は攻撃の幅で引ける最大（加算の前）。
+ * @param {{ attackRange: { min: number, max: number } }} behavior 行動の決まりの設定
+ * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1）
+ * @returns {import('./combatants.js').EnemyAction} `{ kind: 'attack', amount, guard: 0 }` の新しい行動
+ */
+export function allOutAction(behavior, unit = 1) {
+  return { kind: 'attack', amount: maxRollAmount(behavior.attackRange, unit), guard: 0 };
 }
