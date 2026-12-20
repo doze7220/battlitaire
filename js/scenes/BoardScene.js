@@ -391,7 +391,7 @@ export class BoardScene extends Scene {
     const game = this.game;
     const burn = this.battleShow === null ? null : this.battleShow.boardLook();
     const held = this.flow.isTurnStartPending(game) ? turnStartHeld(game.autoTroopGains(), game.stoneTroops()) : null;
-    drawBoard(ctx, this.boardLayout(), game, boardUiFor(game, this.selection), this.animator.view(), this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null }, this.deckPeek.look(), this.totalFlash.look(), this.legionArrival.look(game.legionView(), this.flow.isTurnStartPending(game)));
+    drawBoard(ctx, this.boardLayout(), game, boardUiFor(game, this.selection), this.animator.view(), this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy, game.config), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null }, this.deckPeek.look(), this.totalFlash.look(), this.legionArrival.look(game.legionView(), this.flow.isTurnStartPending(game)));
     drawBanner(ctx, this.bannerLayout, this.flow.bannerLook(), {
       turn: game.battleTurn,
       enemyTypeId: game.enemy.typeId,

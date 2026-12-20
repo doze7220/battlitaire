@@ -95,7 +95,7 @@ export class BattleShowScene extends Scene {
       before: this.before,
     });
     this.tally = this.result.defeat !== null ? new DefeatTally(defeatScoreLines(this.result.defeat.score).length) : null;
-    this.rageMark = rageMarkPickOf(this.layout.battle, this.before.enemyTypeId, this.game.enemyRage(), { hp: this.before.enemyHp, parts: this.before.enemyParts });
+    this.rageMark = rageMarkPickOf(this.layout.battle, this.before.enemyTypeId, this.game.enemyRage(), { hp: this.before.enemyHp, parts: this.before.enemyParts }, this.game.config);
   }
 
   /**
