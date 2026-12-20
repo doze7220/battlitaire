@@ -5,142 +5,484 @@
  */
 const spriteData = {
   "format": "oz-vector-editor-sprite",
-  "formatVersion": 7,
+  "formatVersion": 8,
   "bounds": {
-    "minX": -140.8,
-    "minY": -140.50796812729345,
-    "maxX": 217.6293809378318,
-    "maxY": 152.8
+    "minX": -78,
+    "minY": -55,
+    "maxX": 12,
+    "maxY": 27
   },
   "elements": [
     {
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -2,
+          "y": -32
+        },
+        {
+          "x": -7,
+          "y": -41
+        },
+        {
+          "x": -41,
+          "y": -55
+        },
+        {
+          "x": -34,
+          "y": -47
+        },
+        {
+          "x": -50,
+          "y": -49
+        },
+        {
+          "x": -72,
+          "y": -45
+        },
+        {
+          "x": -57,
+          "y": -43
+        },
+        {
+          "x": -75,
+          "y": -36
+        },
+        {
+          "x": -57,
+          "y": -37
+        },
+        {
+          "x": -78,
+          "y": -25
+        },
+        {
+          "x": -73,
+          "y": -22
+        },
+        {
+          "x": -64,
+          "y": -20
+        },
+        {
+          "x": -69,
+          "y": -15
+        },
+        {
+          "x": -75,
+          "y": -5
+        },
+        {
+          "x": -60,
+          "y": -5
+        },
+        {
+          "x": -69,
+          "y": 16
+        },
+        {
+          "x": -49,
+          "y": 6
+        }
+      ],
+      "closed": true,
+      "strokeColor": "#000000",
+      "strokeWidth": 2,
+      "strokePosition": "inside",
+      "fillColor": "#b07117"
+    },
+    {
       "kind": "ellipse",
-      "x": 0,
-      "y": 12,
-      "radiusX": 128,
-      "radiusY": 128,
+      "x": -26,
+      "y": -5,
+      "radiusX": 30,
+      "radiusY": 30,
       "rotation": 0,
       "startAngle": 0,
       "endAngle": 6.283185307179586,
       "closed": true,
       "strokeColor": "#000000",
-      "strokeWidth": 25.6,
-      "fillColor": "#a8326e"
+      "strokeWidth": 4,
+      "fillColor": "#229b24"
     },
     {
       "kind": "polyline",
       "points": [
         {
-          "x": 57.35741369547965,
-          "y": 80.71934923508871
+          "x": 2,
+          "y": -31
         },
         {
-          "x": 80.23079387189125,
-          "y": 89.92924636227637
+          "x": -12,
+          "y": -18
         },
         {
-          "x": 134.43044340859726,
-          "y": -5.222580379811802
+          "x": -36,
+          "y": -11
         },
         {
-          "x": 182.02792838400094,
-          "y": -38.04655355113036
+          "x": -58,
+          "y": -16
         },
         {
-          "x": 189.59699805068416,
-          "y": -86.9878466950272
+          "x": -56,
+          "y": -24
         },
         {
-          "x": 146.2259576672219,
-          "y": -110.94968402194036
+          "x": -37,
+          "y": -19
         },
         {
-          "x": 101.00419266117959,
-          "y": -83.66775392315978
+          "x": -14,
+          "y": -24
         },
         {
-          "x": 88.68368305577411,
-          "y": -23.64237463418712
+          "x": -4,
+          "y": -36
         }
       ],
       "closed": true,
       "strokeColor": "#000000",
-      "strokeWidth": 25.6,
-      "strokePosition": "outside",
-      "fillColor": "#8b5a2b"
+      "strokeWidth": 2,
+      "strokePosition": "inside",
+      "fillColor": "#643f0b"
+    },
+    {
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -56,
+          "y": -24
+        },
+        {
+          "x": -62,
+          "y": -25
+        },
+        {
+          "x": -39,
+          "y": -38
+        },
+        {
+          "x": -4,
+          "y": -36
+        },
+        {
+          "x": -14,
+          "y": -24
+        },
+        {
+          "x": -37,
+          "y": -19
+        }
+      ],
+      "closed": true,
+      "strokeColor": null,
+      "strokeWidth": 2,
+      "strokePosition": "inside",
+      "fillColor": "#b07117"
+    },
+    {
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 9,
+          "y": -38
+        },
+        {
+          "x": 12,
+          "y": -29
+        },
+        {
+          "x": 6,
+          "y": -22
+        },
+        {
+          "x": 6,
+          "y": 19
+        },
+        {
+          "x": -1,
+          "y": 21
+        },
+        {
+          "x": -1,
+          "y": -22
+        },
+        {
+          "x": -12,
+          "y": -34
+        },
+        {
+          "x": -2,
+          "y": -39
+        }
+      ],
+      "closed": true,
+      "strokeColor": "#000000",
+      "strokeWidth": 2,
+      "strokePosition": "inside",
+      "fillColor": "#848484"
+    },
+    {
+      "kind": "ellipse",
+      "x": 1,
+      "y": -42,
+      "radiusX": 8,
+      "radiusY": 8,
+      "rotation": 0,
+      "startAngle": 0,
+      "endAngle": 6.283185307179586,
+      "closed": true,
+      "strokeColor": "#000000",
+      "strokeWidth": 2,
+      "strokePosition": "inside",
+      "fillColor": "#ff0000"
+    },
+    {
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -37,
+          "y": -19
+        },
+        {
+          "x": -39,
+          "y": -38
+        },
+        {
+          "x": -31,
+          "y": -39
+        },
+        {
+          "x": -26,
+          "y": -55
+        },
+        {
+          "x": -20,
+          "y": -41
+        },
+        {
+          "x": -15,
+          "y": -41
+        },
+        {
+          "x": -14,
+          "y": -24
+        }
+      ],
+      "closed": true,
+      "strokeColor": "#000000",
+      "strokeWidth": 2,
+      "strokePosition": "inside",
+      "fillColor": "#848484"
     }
   ],
   "source": {
     "format": "oz-vector-editor",
-    "version": 8,
+    "version": 9,
     "shapes": [
       {
-        "type": "circle",
-        "id": "shape-350",
+        "type": "path",
+        "id": "shape-494",
         "points": [
           {
-            "x": 0,
-            "y": 12
+            "x": -2,
+            "y": -32
           },
           {
-            "x": 128,
-            "y": 12
+            "x": -7,
+            "y": -41
           },
           {
-            "x": 0,
-            "y": -116
+            "x": -41,
+            "y": -55
           },
           {
-            "x": 128,
-            "y": 12
+            "x": -34,
+            "y": -47
           },
           {
-            "x": 128,
-            "y": 12
+            "x": -50,
+            "y": -49
+          },
+          {
+            "x": -72,
+            "y": -45
+          },
+          {
+            "x": -57,
+            "y": -43
+          },
+          {
+            "x": -75,
+            "y": -36
+          },
+          {
+            "x": -57,
+            "y": -37
+          },
+          {
+            "x": -78,
+            "y": -25
+          },
+          {
+            "x": -73,
+            "y": -22
+          },
+          {
+            "x": -64,
+            "y": -20
+          },
+          {
+            "x": -69,
+            "y": -15
+          },
+          {
+            "x": -75,
+            "y": -5
+          },
+          {
+            "x": -60,
+            "y": -5
+          },
+          {
+            "x": -69,
+            "y": 16
+          },
+          {
+            "x": -49,
+            "y": 6
+          }
+        ],
+        "closed": true,
+        "segments": [
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
           }
         ],
         "strokeColor": "#000000",
-        "strokeWidth": 25.6,
-        "fillColor": "#a8326e",
+        "strokeWidth": 2,
+        "strokePosition": "inside",
+        "fillColor": "#b07117",
+        "name": "パス 2",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "circle",
+        "id": "shape-351",
+        "points": [
+          {
+            "x": -26,
+            "y": -5
+          },
+          {
+            "x": 4,
+            "y": -5
+          },
+          {
+            "x": -26,
+            "y": -35
+          },
+          {
+            "x": 4,
+            "y": -5
+          },
+          {
+            "x": 4,
+            "y": -5
+          }
+        ],
+        "strokeColor": "#000000",
+        "strokeWidth": 4,
+        "fillColor": "#229b24",
         "name": "円 3",
         "visible": true,
         "locked": false
       },
       {
         "type": "path",
-        "id": "shape-162",
+        "id": "shape-493",
         "points": [
           {
-            "x": 57.35741369547965,
-            "y": 80.71934923508871
+            "x": 2,
+            "y": -31
           },
           {
-            "x": 80.23079387189125,
-            "y": 89.92924636227637
+            "x": -12,
+            "y": -18
           },
           {
-            "x": 134.43044340859726,
-            "y": -5.222580379811802
+            "x": -36,
+            "y": -11
           },
           {
-            "x": 182.02792838400094,
-            "y": -38.04655355113036
+            "x": -58,
+            "y": -16
           },
           {
-            "x": 189.59699805068416,
-            "y": -86.9878466950272
+            "x": -56,
+            "y": -24
           },
           {
-            "x": 146.2259576672219,
-            "y": -110.94968402194036
+            "x": -37,
+            "y": -19
           },
           {
-            "x": 101.00419266117959,
-            "y": -83.66775392315978
+            "x": -14,
+            "y": -24
           },
           {
-            "x": 88.68368305577411,
-            "y": -23.64237463418712
+            "x": -4,
+            "y": -36
           }
         ],
         "closed": true,
@@ -171,10 +513,238 @@ const spriteData = {
           }
         ],
         "strokeColor": "#000000",
-        "strokeWidth": 25.6,
-        "strokePosition": "outside",
-        "fillColor": "#8b5a2b",
+        "strokeWidth": 2,
+        "strokePosition": "inside",
+        "fillColor": "#643f0b",
         "name": "パス 1",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "path",
+        "id": "shape-495",
+        "points": [
+          {
+            "x": -56,
+            "y": -24
+          },
+          {
+            "x": -62,
+            "y": -25
+          },
+          {
+            "x": -39,
+            "y": -38
+          },
+          {
+            "x": -4,
+            "y": -36
+          },
+          {
+            "x": -14,
+            "y": -24
+          },
+          {
+            "x": -37,
+            "y": -19
+          }
+        ],
+        "closed": true,
+        "segments": [
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          }
+        ],
+        "strokeColor": null,
+        "strokeWidth": 2,
+        "strokePosition": "inside",
+        "fillColor": "#b07117",
+        "name": "パス 3",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "path",
+        "id": "shape-498",
+        "points": [
+          {
+            "x": 9,
+            "y": -38
+          },
+          {
+            "x": 12,
+            "y": -29
+          },
+          {
+            "x": 6,
+            "y": -22
+          },
+          {
+            "x": 6,
+            "y": 19
+          },
+          {
+            "x": -1,
+            "y": 21
+          },
+          {
+            "x": -1,
+            "y": -22
+          },
+          {
+            "x": -12,
+            "y": -34
+          },
+          {
+            "x": -2,
+            "y": -39
+          }
+        ],
+        "closed": true,
+        "segments": [
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          }
+        ],
+        "strokeColor": "#000000",
+        "strokeWidth": 2,
+        "strokePosition": "inside",
+        "fillColor": "#848484",
+        "name": "パス 4",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "circle",
+        "id": "shape-497",
+        "points": [
+          {
+            "x": 1,
+            "y": -42
+          },
+          {
+            "x": 9,
+            "y": -42
+          },
+          {
+            "x": 1,
+            "y": -50
+          },
+          {
+            "x": 9,
+            "y": -42
+          },
+          {
+            "x": 9,
+            "y": -42
+          }
+        ],
+        "strokeColor": "#000000",
+        "strokeWidth": 2,
+        "strokePosition": "inside",
+        "fillColor": "#ff0000",
+        "name": "円 4",
+        "visible": true,
+        "locked": false
+      },
+      {
+        "type": "path",
+        "id": "shape-499",
+        "points": [
+          {
+            "x": -37,
+            "y": -19
+          },
+          {
+            "x": -39,
+            "y": -38
+          },
+          {
+            "x": -31,
+            "y": -39
+          },
+          {
+            "x": -26,
+            "y": -55
+          },
+          {
+            "x": -20,
+            "y": -41
+          },
+          {
+            "x": -15,
+            "y": -41
+          },
+          {
+            "x": -14,
+            "y": -24
+          }
+        ],
+        "closed": true,
+        "segments": [
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          },
+          {
+            "kind": "line"
+          }
+        ],
+        "strokeColor": "#000000",
+        "strokeWidth": 2,
+        "strokePosition": "inside",
+        "fillColor": "#848484",
+        "name": "パス 5",
         "visible": true,
         "locked": false
       }
@@ -549,7 +1119,7 @@ function drawClip(ctx, element) {
  * kind が clip の要素は drawClip で描く（切り抜きの描き方はそちらに書く）。
  * kind が group の要素は中の elements を drawElements で描く（elements が配列でなければ何も描かない。不透明度は呼び出し側の drawWithOpacity がかける）。
  * kind が compoundPath の要素は drawCompoundPath で描く（塗りの規則はそちらに書く）。
- * ほかの要素で塗るのは、fillColor が文字列で、かつ kind が polyline・ellipse・bezierPath のいずれかで closed が true の要素だけ（fillOutline の evenOdd は false。fill() は引数なし）。
+ * ほかの要素で塗るのは、fillColor が文字列で、かつ kind が polyline・ellipse・bezierPath のいずれかの要素（closed を問わない。開いた輪郭は始点と終点を結んだ形として塗り、線は開いたまま描く。fillOutline の evenOdd は false。fill() は引数なし）。
  * 線を描くのは strokeColor が文字列の要素だけ。どちらも描かない要素はパスも組み立てない。
  * 線は strokeOutline で線の位置（element.strokePosition）に従って描き分ける（内側の clip は塗りと同じ引数なしの nonzero）。
  * 形の項目が足りない要素・未知の kind の要素は塗りも線も描かない。
@@ -570,7 +1140,7 @@ function drawElement(ctx, element) {
         return;
     }
     const shouldStroke = typeof element.strokeColor === 'string';
-    const shouldFill = typeof element.fillColor === 'string' && element.closed === true
+    const shouldFill = typeof element.fillColor === 'string'
         && (element.kind === 'polyline' || element.kind === 'ellipse' || element.kind === 'bezierPath');
     if (!shouldStroke && !shouldFill) {
         return;
