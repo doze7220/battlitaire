@@ -32,6 +32,8 @@ export const RULE_SLIDERS = Object.freeze({
   braceTurns: Object.freeze({ min: 1, max: 6, step: 1 }),
   singTurns: Object.freeze({ min: 1, max: 6, step: 1 }),
   beguileCount: Object.freeze({ min: 1, max: 6, step: 1 }),
+  burrowCount: Object.freeze({ min: 1, max: 30, step: 1 }),
+  burrowPower: Object.freeze({ min: 1, max: 10, step: 1 }),
   burn: Object.freeze({ min: 0, max: 10, step: 1 }),
   siegeHp: Object.freeze({ min: 1, max: 60, step: 1 }),
   siegePower: Object.freeze({ min: 1, max: 60, step: 1 }),

@@ -15,7 +15,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @typedef {Object} RuleItem
  * @property {string} id 識別子（例 'castle.maxHp'、'goblins.attack.min'）。
  * @property {string} group 組（'castle'・'stageStars'（★の抽選）・'rage'（激昂）か敵の種類の識別子）。
- * @property {string} kind 値の種類（'castleMaxHp'|'enemyMaxHp'|'defense'|'amount'|'chance'|'percent'|'risePercent'|'rageTurn'|'rageStep'|'windupTurns'|'windupPercent'|'burn'|'chargeTurns'|'confuseTurns'|'fortifyTurns'|'fortifyCount'|'takeoffTurns'|'glintTurns'|'braceTurns'|'singTurns'|'beguileCount'|'siegeHp'|'siegePower'|'siegeTurns'|'theftDamagePer'|'theftMax'。'theftDamagePer' は次のターンの行動回数が 1 減るごとに要る城のダメージ（1 以上の整数）、'theftMax' は1ターンに減る行動回数の最大（0 以上の整数）、'beguileCount' は魅了（小）で奪う人数（1 以上の整数）、'siegeHp'・'siegePower' は攻城兵器の HP・威力（1 以上の整数）、'glintTurns' は目が光るまでのターン数・視線の後のふつうのターン数（1 以上の整数）、'singTurns' は最初の歌い出しのターン・魅了の後のふつうのターン数（1 以上の整数）、'braceTurns' は最初の構えのターン・一斉攻撃の後の噛みつきのターン数（1 以上の整数）、'siegeTurns' は兵器のターン数（1 以上の整数）、'takeoffTurns' は飛び立つまでのターン数（1 以上の整数）、'fortifyTurns' は防御を取る間隔のターン数（1 以上の整数）、'fortifyCount' は身をかがめるまでに防御を取る回数（1 以上の整数）、'percent' は 0〜100 の整数の百分率、'risePercent' は★の抽選の1ステージごとに上がる確率の量（0〜100 の整数の百分率）、'rageTurn' は激昂の始まる戦闘のターン（1 以上の整数）、'rageStep' は激昂の1ターンごとに上がる倍率の量（0 以上の整数の百分率）、'windupTurns' は振りかぶりの長さのターン数（1 以上の整数）、'windupPercent' は振りかぶりの長さごとの攻撃の量の割合（1 以上の整数の百分率））。
+ * @property {string} kind 値の種類（'castleMaxHp'|'enemyMaxHp'|'defense'|'amount'|'chance'|'percent'|'risePercent'|'rageTurn'|'rageStep'|'windupTurns'|'windupPercent'|'burn'|'chargeTurns'|'confuseTurns'|'fortifyTurns'|'fortifyCount'|'takeoffTurns'|'glintTurns'|'braceTurns'|'singTurns'|'beguileCount'|'burrowCount'|'burrowPower'|'siegeHp'|'siegePower'|'siegeTurns'|'theftDamagePer'|'theftMax'。'theftDamagePer' は次のターンの行動回数が 1 減るごとに要る城のダメージ（1 以上の整数）、'theftMax' は1ターンに減る行動回数の最大（0 以上の整数）、'beguileCount' は魅了（小）で奪う人数（1 以上の整数）、'burrowCount' は穴掘りの数（1 以上の整数）、'burrowPower' は穴掘り1体の城へのダメージ（1 以上の整数）、'siegeHp'・'siegePower' は攻城兵器の HP・威力（1 以上の整数）、'glintTurns' は目が光るまでのターン数・視線の後のふつうのターン数（1 以上の整数）、'singTurns' は最初の歌い出しのターン・魅了の後のふつうのターン数（1 以上の整数）、'braceTurns' は最初の構えのターン・一斉攻撃の後の噛みつきのターン数（1 以上の整数）、'siegeTurns' は兵器のターン数（1 以上の整数）、'takeoffTurns' は飛び立つまでのターン数（1 以上の整数）、'fortifyTurns' は防御を取る間隔のターン数（1 以上の整数）、'fortifyCount' は身をかがめるまでに防御を取る回数（1 以上の整数）、'percent' は 0〜100 の整数の百分率、'risePercent' は★の抽選の1ステージごとに上がる確率の量（0〜100 の整数の百分率）、'rageTurn' は激昂の始まる戦闘のターン（1 以上の整数）、'rageStep' は激昂の1ターンごとに上がる倍率の量（0 以上の整数の百分率）、'windupTurns' は振りかぶりの長さのターン数（1 以上の整数）、'windupPercent' は振りかぶりの長さごとの攻撃の量の割合（1 以上の整数の百分率））。
  * @property {string} name 項目の名前の識別子（DEBUG タブが文字を引く）。
  * @property {string} timing 今の敵（城・★の抽選）のときに効く時期（'now'|'nextIntent'|'nextWindup'（次の振りかぶりから）|'nextCharge'|'nextConfuse'|'nextFortify'|'nextTackle'|'nextLanded'（次の隙から）|'nextGaze'（次の石化の視線から）|'nextVolley'（次の一斉攻撃から）|'nextCharm'（次の魅了から）|'nextBattle'|'nextStage'|'nextSiege'（次の兵器から）|'siegeGone'（兵器がなくなってから）|'onAppear'）。
  * @property {string|null} pairId 最小と最大の組の相手の id（組でなければ null）。
@@ -81,6 +81,26 @@ function beguileItems(typeId, behavior) {
       (c, v) => { c.enemies[typeId].behavior.beguile.chance = v; }),
     ...rangeItems(`${typeId}.beguileCount`, typeId, 'beguileCount', 'beguileCount',
       (c) => c.enemies[typeId].behavior.beguile.count),
+  ];
+}
+
+/**
+ * 穴掘りの項目（穴を掘る確率・穴掘りの数の幅・1体の城へのダメージ）を作る。`behavior.burrow` を持つ敵（`reign`）だけ。確率と数の幅は次の予告の抽選から、ダメージは次の攻防から効く。
+ * @param {string} typeId 敵の種類の識別子
+ * @param {any} behavior 行動の決まりの設定
+ * @returns {Readonly<RuleItem>[]} [確率, 数 最小, 数 最大, 1体のダメージ]。`burrow` を持たなければ空
+ */
+function burrowItems(typeId, behavior) {
+  if (!behavior.burrow) return [];
+  return [
+    item(`${typeId}.burrowChance`, typeId, 'chance', 'burrowChance', 'nextIntent', null, null,
+      (c) => c.enemies[typeId].behavior.burrow.chance,
+      (c, v) => { c.enemies[typeId].behavior.burrow.chance = v; }),
+    ...rangeItems(`${typeId}.burrowCount`, typeId, 'burrowCount', 'burrowCount',
+      (c) => c.enemies[typeId].behavior.burrow.count),
+    item(`${typeId}.burrowPower`, typeId, 'burrowPower', 'burrowPower', 'nextBattle', null, null,
+      (c) => c.enemies[typeId].behavior.burrow.power,
+      (c, v) => { c.enemies[typeId].behavior.burrow.power = v; }),
   ];
 }
 
@@ -152,6 +172,7 @@ const BEHAVIOR_ITEMS = Object.freeze({
     item(`${typeId}.hunkerChance`, typeId, 'chance', 'hunkerChance', 'nextIntent', null, null,
       (c) => c.enemies[typeId].behavior.hunkerChance,
       (c, v) => { c.enemies[typeId].behavior.hunkerChance = v; }),
+    ...burrowItems(typeId, behavior),
   ],
   // 混乱の周期。最初の混乱のターン（firstConfuseTurn）はスライダーに出さない（今の敵には効かず「出てきたときから」しか効かないため）
   confuse: (typeId, behavior, unit) => [
