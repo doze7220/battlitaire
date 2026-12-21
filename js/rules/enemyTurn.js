@@ -1,5 +1,5 @@
 /**
- * 責務: 敵のターンの始まりの組み立て（行動の決まりの抽選の前にターンの始まりの仕組みの準備（軍勢が駆けつける。`TURN_PREPARES`）を通し、行動の決まりで次の行動を決め、予告を作って仕組みごとの付け足し（溜め・子の数・列の印・魅了）を順に通し、ターンの始まりの仕組みの数え（攻城兵器・穴掘り）を進める）。
+ * 責務: 敵のターンの始まりの組み立て（行動の決まりの抽選の前にターンの始まりの仕組みの準備（軍勢が駆けつける。`TURN_PREPARES`）を通し、行動の決まりで次の行動を決め、予告を作って仕組みごとの付け足し（溜め・子の数・列の印・魅了・中断の線）を順に通し、ターンの始まりの仕組みの数え（攻城兵器・穴掘り）を進める）。
  * ゲームの状態は読むだけで書き換えず、敵の状態に入れる値を返す。渡された乱数（`game.random`）だけを使う（ルール層）。
  */
 
@@ -14,6 +14,7 @@ import { releaseBoostOf } from './upgradeBoosts.js';
 import { advanceSiege } from './enemySiege.js';
 import { arriveLegion, legionViewOf } from './enemyLegion.js';
 import { advanceBurrow } from './enemyBurrow.js';
+import { chantedIntent } from './enemyChant.js';
 
 /**
  * ターンの始まりに決めた、`game.enemy` に入れる値。
@@ -42,7 +43,7 @@ const TURN_PREPARES = Object.freeze([
  * 予告への仕組みごとの付け足しの表。1行が1つの仕組みで、書いた順に通す（溜め・子の数を付けた後に列の印を選ぶ）。
  * 付け足しは乱数を呼ばない。
  * 各行の `add` は `(intent, game, spec) => intent`（その仕組みを持たない敵・行動には同じ予告を返す）。
- * 行: 1. 持ち越した防御の溜め（`stockedIntent`。持ち越す敵だけ）／2. 子の数（`intentWithMinions`。子を持つ敵だけ）／3. 印の列（`withMarkColumn`。印の求めがある行動だけ）／4. 魅了（`charmedIntent`。`game.enemy.charm`＝ターンの始めに魅了で敵についた兵から量を決める。魅了の行動だけ。乱数なし）。
+ * 行: 1. 持ち越した防御の溜め（`stockedIntent`。持ち越す敵だけ）／2. 子の数（`intentWithMinions`。子を持つ敵だけ）／3. 印の列（`withMarkColumn`。印の求めがある行動だけ）／4. 魅了（`charmedIntent`。`game.enemy.charm`＝ターンの始めに魅了で敵についた兵から量を決める。魅了の行動だけ。乱数なし）／5. 中断の線（`chantedIntent`。デス詠唱を持つ敵の準備のターンの予告だけ。乱数なし）。
  * @type {ReadonlyArray<Readonly<{ add: (intent: import('./combatants.js').EnemyIntent, game: import('./Game.js').Game, spec: object) => import('./combatants.js').EnemyIntent }>>}
  */
 const INTENT_ADDITIONS = Object.freeze([
@@ -57,6 +58,9 @@ const INTENT_ADDITIONS = Object.freeze([
   }),
   Object.freeze({
     add: (intent, game) => charmedIntent(intent, game.enemy.charm ?? null),
+  }),
+  Object.freeze({
+    add: (intent, game, spec) => chantedIntent(spec, intent, game.enemy.maxHp),
   }),
 ]);
 
