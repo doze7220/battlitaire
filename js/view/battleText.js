@@ -97,11 +97,15 @@ const BADGE_LABELS = Object.freeze({
   stun: 'スタン',
 });
 
+/** デスの効果の文字（デスのターンの添え書きと、準備のターンの「止めないと次のターン デス N で…」が共用する） */
+const DEATH_EFFECT = '場の兵が全員即死して寝返る';
+
 /**
  * 行動の中の種類（variant）→ 始まりの文字で攻撃の側の後ろに付ける添え書きの対応表（次に何が起こるかを伝える種類用）。
  * @type {Readonly<Record<string, string>>}
  */
 const VARIANT_NOTES = Object.freeze({
+  death: `（${DEATH_EFFECT}）`,
   glint: '（次は石化の視線）',
   gaze: '（陣地の兵が石になる）',
   brace: '（次は一斉攻撃）',
@@ -123,13 +127,14 @@ const OMEN_LABELS = Object.freeze({
 });
 
 /**
- * デス詠唱の文字の部品（札の「デス」・「中断まで 」・始まりの文字の「止めないと次のターン デス 」・「中断！」）。
- * @type {Readonly<{ death: string, breakPrefix: string, introHead: string, call: string }>}
+ * デス詠唱の文字の部品（札の「デス」・「中断まで 」・始まりの文字の「止めないと次のターン デス 」と量の後ろの「 で」・「中断！」）。
+ * @type {Readonly<{ death: string, breakPrefix: string, introHead: string, deathJoin: string, call: string }>}
  */
 export const CHANT_LABELS = Object.freeze({
   death: 'デス',
   breakPrefix: '中断まで ',
   introHead: '止めないと次のターン デス ',
+  deathJoin: ' で',
   call: '中断！',
 });
 
@@ -348,7 +353,8 @@ export function defeatHintText() {
  * 中の種類（variant）が VARIANT_PREFIXES にあれば、その頭の文字と空白を本体の頭に付ける（「魅了 攻撃 8 ／ 防御 4」「魅了 防御 4」。表にない種類は付けない）。
  * 列の印があるときは、全体の頭に「混乱 ＋ 」のように印の名前と「 ＋ 」を付ける（「混乱 ＋ 大攻撃 9」「混乱 ＋ 防御 9」）。
  * 総攻撃の構えの人数があるとき（parts.rally）は、攻撃の側の文字の後ろに ` 攻めてくる軍勢 N`（RALLY_LABEL と予告の rally。「総攻撃の構え（次は総攻撃） 攻めてくる軍勢 12」）を続ける（予告の rally を写すだけで足し引きしない）。
- * デス詠唱の準備のとき（parts.chant）は、頭の文字を付けた本体（兵器の文字の前）の後ろに ` ／ ` と chantIntentText（「デス詠唱 +亡者 3 ／ 防御 5 ／ 止めないと次のターン デス 20（中断まで 13）」）を続ける。
+ * デス詠唱の準備のとき（parts.chant）は、頭の文字を付けた本体（兵器の文字の前）の後ろに ` ／ ` と chantIntentText（「デス詠唱 +亡者 3 ／ 防御 5 ／ 止めないと次のターン デス 20 で場の兵が全員即死して寝返る（中断まで 13）」）を続ける。
+ * デスのターン（variant が death）は、VARIANT_NOTES の添え書きで「デス 20（場の兵が全員即死して寝返る） +亡者 3 ／ 防御 5」になる。
  * 攻城兵器があるとき（siege が null でない）は、` ／ ` と兵器の文字（siegeIntentText。「攻撃 4 ／ 防御 3 ／ 兵器 20 あと1」）を続ける。
  * 首ごとの量があるとき（parts.bites）は、攻撃の側を「名前 量・量・量」（首ごとの量を「・」でつなぐ。噛む先は出さない。「噛みつき 6」「一斉攻撃 6・6・6」）にする。
  * 全回復の準備のとき（parts.regen）は、防御の側を「全回復の準備 防御 4（全回復まで あと2）」にする。
@@ -406,10 +412,10 @@ export function chantBreakText(left) {
 /**
  * デス詠唱の準備の始まりの文字の後ろに続ける文字にする。予告の upcoming.amount と breakLine を写すだけで、計算しない。
  * @param {import('../rules/combatants.js').EnemyIntent} action 敵の予告（chant が true で、upcoming・breakLine を持つ）
- * @returns {string} 「止めないと次のターン デス 20（中断まで 13）」
+ * @returns {string} 「止めないと次のターン デス 20 で場の兵が全員即死して寝返る（中断まで 13）」
  */
 export function chantIntentText(action) {
-  return `${CHANT_LABELS.introHead}${action.upcoming.amount}（${chantBreakText(action.breakLine)}）`;
+  return `${CHANT_LABELS.introHead}${action.upcoming.amount}${CHANT_LABELS.deathJoin}${DEATH_EFFECT}（${chantBreakText(action.breakLine)}）`;
 }
 
 /**
