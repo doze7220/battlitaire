@@ -1,7 +1,7 @@
 /**
  * 責務: 敵の行動（EnemyAction。攻撃・振りかぶり・防御だけと、その中の種類・印の求め・溜めを移す印）を作る小さな関数。
  * 行動の決まり・DEBUG の次の行動の指定から使う。渡された乱数だけを使う純粋な関数（ルール層）。
- * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`bitePercent`・`regenIn`・`charms`・`beguile`・`rally`・`fromLegion`・`dig`（穴を掘る印。`true` だけ。`variant: 'dig'` と組）・`chant`（デス詠唱の準備のターンの印。`true` だけ。`variant: 'chant'` と組）・`upcoming`・`windupPercent`（`cycle` と `chant` が使う））を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
+ * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`bitePercent`・`regenIn`・`charms`・`beguile`・`rally`・`fromLegion`・`dig`（穴を掘る印。`true` だけ。`variant: 'dig'` と組）・`chant`（デス詠唱の準備のターンの印。`true` だけ。`variant: 'chant'` と組）・`death`（デスの行動の印。`true` だけ。`variant: 'death'` と組）・`upcoming`・`windupPercent`（`cycle` と `chant` が使う））を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
  */
 
 import { CONFUSE_MARK, SONG_MARK } from './columnMarks.js';
@@ -434,13 +434,14 @@ export function stunAction() {
 
 /**
  * 「デス」（準備を止められなかった次のターンの攻撃。エルダーリッチ）の行動を作る（乱数は呼ばない。量は準備のターンに抽選済み）。
- * `windupPercent`（デスの倍率）は、予告にするとき `createIntent` が量にかけて取り除く。デスのターンは `variant: 'death'` で見分ける。
+ * `windupPercent`（デスの倍率）は、予告にするとき `createIntent` が量にかけて取り除く。
+ * `death: true` は仕組み（即死・寝返り。`enemyDeath.js`）が読む印で、`variant: 'death'` は画面の見分けに使う。
  * @param {number} amount 準備のターンに引いたふだんの攻撃の量（加算の前・倍率の前）
  * @param {number} deathPercent デスの倍率（1 以上の整数の百分率）
- * @returns {import('./combatants.js').EnemyAction} `{ kind: 'attack', amount, windupPercent, variant: 'death' }` の新しい行動
+ * @returns {import('./combatants.js').EnemyAction} `{ kind: 'attack', amount, windupPercent, variant: 'death', death: true }` の新しい行動
  */
 export function deathAction(amount, deathPercent) {
-  return { kind: 'attack', amount, windupPercent: deathPercent, variant: 'death' };
+  return { kind: 'attack', amount, windupPercent: deathPercent, variant: 'death', death: true };
 }
 
 /**
