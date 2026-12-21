@@ -20,6 +20,7 @@ import { drawReleaseCards, drawReleaseOrbs } from './orbView.js';
 import { drawColumnMarkTint, drawColumnMarkIcon, drawMarkCall } from './columnMarkView.js';
 import { drawCharmFlyingGlow } from './charmView.js';
 import { drawLegionCount } from './legionCountView.js';
+import { waitingBurrowLook, burrowIntentOf } from './burrowView.js';
 
 /** 盤面全体の背景の色。 */
 const BACKGROUND_COLOR = '#1f3a2e';
@@ -127,9 +128,10 @@ function topGaugeValues(game, release, siege) {
  * @param {Map<number, number>|null} [peekLift] 山札の番号 → 持ち上がりの割合（`DeckPeek.look()`。省く・null は持ち上げなし）
  * @param {Map<number, number>|null} [totalGlow] 札の id → 右上の合計の光りの強さ（0〜1。`TotalFlash.look()`。省く・null は光らせない。列の札にだけ使う）
  * @param {import('../anim/legionArrival.js').LegionArrivalLook|null} [legionArrival] 段取りの間の軍勢の駆けつける動きの見た目（戦闘の段へ渡す。軍勢の数の数字は `visibleCount` を出す。省く・null は今の人数・ずれなし。軍勢を持たない敵では使わない）
+ * @param {{ dx: number, holeAlpha: number, visible: boolean }|null} [burrowArrival] 段取りの間の穴掘りの湧いて出る動きの見た目（横のずれ・足元の穴の濃さ・見えるか。`waitingBurrowLook` へ渡す。省く・null は見えて・ずれなし。穴掘りの待機（`game.enemy.burrow.waiting`）が 1 以上のときだけ家に並べて描く。待機・城を攻撃する予定の数は `burrowIntentOf` で予告の札へ渡す）
  * @returns {void}
  */
-export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idle = null, entrance = null, markCall = null, siegeArrival = null, rageMark = null, charm = null, peekLift = null, totalGlow = null, legionArrival = null) {
+export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idle = null, entrance = null, markCall = null, siegeArrival = null, rageMark = null, charm = null, peekLift = null, totalGlow = null, legionArrival = null, burrowArrival = null) {
   ctx.save();
   ctx.fillStyle = BACKGROUND_COLOR;
   ctx.fillRect(0, 0, layout.screen.width, layout.screen.height);
@@ -140,7 +142,8 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
   drawBattleStage(ctx, layout.battle, { enemy: game.enemy, backdropId: game.backdropId(), idle, entrance, troops: release.troops, unitPoints: game.enemyUnitPoints(), siege, heads: restHeadPoses(game.enemyHeads()),
     rageMark: rageMark === null ? null : { kind: rageMark.kind, body: rageMark.body, scale: idle === null ? 1 : idle.markScale },
     charm: charm === null ? null : { idle: charm.idle, idleReady: charmLook === null ? null : charmLook.idleReady },
-    castleGuard: release.castleOrbPending ? null : game.castleGuard(), castleArcher: game.castleArcher(), castleBarrier: game.castleBarrier(), legionArrival });
+    castleGuard: release.castleOrbPending ? null : game.castleGuard(), castleArcher: game.castleArcher(), castleBarrier: game.castleBarrier(), legionArrival,
+    burrow: waitingBurrowLook(layout.battle, game.enemy.typeId, game.enemy.burrow?.waiting ?? 0, burrowArrival) });
   const legion = game.legionView();
   // 軍勢の数の数字は、敵の入り・倒した後（HP 0）は描かず、入りの間は絵と同じだけ横にずらす（シールドの数の数字と同じ扱い）
   if (legion !== null && (entrance === null || entrance.visible)) {
@@ -152,7 +155,7 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
   }
 
   if (!game.isChoosingUpgrade()) drawTroopCounter(ctx, layout.battle.troopCounter, troopCounts(game, release), troopExtras(game, release), release.stoneCounts);
-  if (charmLook === null || !charmLook.intentHidden) drawEnemyIntent(ctx, layout.battle.intentPanel, game.enemy, game.attackCountdown(), entrance, siege, game.stoneTroops()?.vanish ?? null, game.biteTargets(), game.theftForecast());
+  if (charmLook === null || !charmLook.intentHidden) drawEnemyIntent(ctx, layout.battle.intentPanel, game.enemy, game.attackCountdown(), entrance, siege, game.stoneTroops()?.vanish ?? null, game.biteTargets(), game.theftForecast(), burrowIntentOf(game.enemy.burrow ?? null));
   drawTopGauges(ctx, layout.battle.topGauges, topGaugeValues(game, release, siege));
   drawActionGauge(ctx, layout.actionGauge, game.actionsLeft, game.turnBaseActions);
   drawActionGaugeLabel(ctx, layout.actionGauge, game.actionUpgradeStatus());
