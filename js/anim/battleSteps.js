@@ -1,6 +1,6 @@
 /**
  * 攻防の前の値の写しと、攻防の出来事の並びから演出の段の並びを組み立てる。
- * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（minionShow.js）・兵器の段（siegeShow.js）・軍勢に当たる段（legionHit）・飛ぶ段（flightShow.js）・石像の段（視線で石になる・石の盾が砕ける。stoneShow.js）・全回復の段（regrow）・受け止めの段の首ごとの行・魅了（小）の段（beguile）も付ける。先制の攻防（出来事 `firstStrike`）は出来事の並びの順に組む。
+ * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（minionShow.js）・兵器の段（siegeShow.js）・軍勢に当たる段（legionHit）・飛ぶ段（flightShow.js）・石像の段（視線で石になる・石の盾が砕ける。stoneShow.js）・全回復の段（regrow）・受け止めの段の首ごとの行・魅了（小）の段（beguile）・デスで兵が全員即死して寝返る段（death。魅了（小）の段の後・ための段の前に置く）も付ける。先制の攻防（出来事 `firstStrike`）は出来事の並びの順に組む。
  * 穴掘りの段（`diggerHit`・`burrowRaid`）は出来事の量の写しで作り、`burrowRaid` を並びの先頭に置く（出来事から段を作る部分は burrowShow.js）。守りで防いだ攻防の段（`guarded`・`guardRepair`）・城の結界の段・親方の直しの段は出来事の量の写しで作る。城の弓兵の矢（`archerShot`）は自軍の突撃の量に足すだけで、段にはしない。待つ魅了の弾は写し（`charmIdle`）に持つだけで、散る段は時間割が作る。軍勢は写し（`legion`）に持つだけで、軍勢の体と表示値は時間割が作る。デス詠唱の中断の線は写し（`chant`）に持つだけで、「中断まで」の減りと「中断！」の記録は時間割が作る。ルールの判定や計算はせず、描画も状態の変更も行わない。
  */
 
@@ -45,11 +45,12 @@ import { burrowRaidStepsOf } from './burrowShow.js';
 /**
  * 演出の1段。
  * @typedef {Object} BattleStep
- * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'strikeIntercept'|'swordMiss'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'soar'|'flyAway'|'flyBack'|'legionHit'|'siegeHit'|'siegeFire'|'petrify'|'stoneCrack'|'regrow'|'guardRepair'|'beguile'|'endure'|'diggerHit'|'burrowRaid'} type 段の種類
+ * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'strikeIntercept'|'swordMiss'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'soar'|'flyAway'|'flyBack'|'legionHit'|'siegeHit'|'siegeFire'|'petrify'|'stoneCrack'|'regrow'|'guardRepair'|'beguile'|'endure'|'diggerHit'|'burrowRaid'|'death'} type 段の種類
  * @property {'parent'|'child'} [part] `enemyHit` のみ: 当たる先（出来事 `enemyDamage` に `parts` があるときだけ付く）
- * @property {number} amount 量（`form`・`charge`・`soar`・`flyAway`・`flyBack` は 0、`burn` は燃える枚数、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数、`strikeIntercept` は受け止めた量、`swordMiss` は空振りした剣の量、`petrify` は 0、`stoneCrack` は砕けたポイント（出来事の量の写し）、`regrow` は全回復の量（出来事 `enemyRegen` の量の写し）、`guardRepair` は守りの修理の量（出来事 `guardRepair` の量の写し。親方の直し（出来事 `mend`）の量の写しも）、`endure` は倒れずに残る城の HP（出来事 `endure` の量の写し）、`diggerHit` は剣が穴掘りに当たる量（出来事 `diggerHit` の量の写し）、`burrowRaid` は守りで防いだ（`guarded`）ときは防いだ量・そうでなければ城の被害（結界で全部受け止めれば 0）。どちらも出来事の量の写し）
+ * @property {number} amount 量（`form`・`charge`・`soar`・`flyAway`・`flyBack` は 0、`burn` は燃える枚数、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数、`strikeIntercept` は受け止めた量、`swordMiss` は空振りした剣の量、`petrify` は 0、`death` は即死した人数（出来事 `death` の `amount`＝寝返る人数の写し）、`stoneCrack` は砕けたポイント（出来事の量の写し）、`regrow` は全回復の量（出来事 `enemyRegen` の量の写し）、`guardRepair` は守りの修理の量（出来事 `guardRepair` の量の写し。親方の直し（出来事 `mend`）の量の写しも）、`endure` は倒れずに残る城の HP（出来事 `endure` の量の写し）、`diggerHit` は剣が穴掘りに当たる量（出来事 `diggerHit` の量の写し）、`burrowRaid` は守りで防いだ（`guarded`）ときは防いだ量・そうでなければ城の被害（結界で全部受け止めれば 0）。どちらも出来事の量の写し）
  * @property {string} [gauge] `strikeIntercept` のみ: 打たれる自軍の兵の種類（'attack'・'heal'。出来事 `intercept` の `gauge` の写し）。`stoneCrack` のみ: 砕ける石像のゲージ（出来事 `stoneCrack` の `gauge` の写し）
- * @property {{attack: number, defense: number, heal: number}} [amounts] `petrify` のみ: 石になる自軍のポイント（出来事 `petrify` の `amounts` の写し。0 もそのまま）
+ * @property {{attack: number, defense: number, heal: number}} [amounts] `petrify` のみ: 石になる自軍のポイント（出来事 `petrify` の `amounts` の写し。0 もそのまま）。`death` のみ: 即死する自軍の兵のポイント（出来事 `death` の `amounts` の写し）
+ * @property {{attack: number, defense: number, heal: number}} [dead] `death` のみ: 即死する自軍の兵のゲージごとの人数（出来事 `death` の `dead` の写し。演出の名簿との照合に使う）
  * @property {Object<string, import('../rules/enemyBeguile.js').BeguileTroop>} [troops] `beguile` のみ: 奪われる兵（出来事 `beguile` の `troops` の写し）
  * @property {{amount: number, defense: number}} [added] `beguile` のみ: 敵の攻撃・防御に足す量（出来事 `beguile` の `added` の写し）
  * @property {{amount: number, defense: number}} [after] `beguile` のみ: 足した後の予告の量（出来事 `enemyAttack`・`enemyDefend` の量の写し。なければ 0）。予告の札に出す
@@ -168,6 +169,7 @@ export function snapshotBattle(game) {
  * 子の段（`minionAttackSteps`）は敵自身の打撃の段より先に置く。
  * 出来事 `intercept`（盾以外の受け止め）は段 `strikeIntercept`、`swordMiss`（空振り）は段 `swordMiss` にし、自軍の突撃の量は攻防の前の攻撃から `intercept`（`gauge` が `attack`）の量と `petrify` の剣の量を引いた値にする。最後に飛ぶ段（`insertFlightSteps`）を差し込む。
  * 出来事 `petrify`（視線）は段 `petrify`（`amounts` の写し・白い光の `heavy`）、`stoneCrack`（石の盾が砕ける）は段 `stoneCrack` にする。石になる量・砕ける量は出来事の項目を読むだけで、決め直さない。
+ * 出来事 `death`（デスで場の自軍の兵が全員即死して寝返る）は、魅了（小）の段の後・`charge`・`form`・敵の攻撃の出だしの段（燃える札・敵の行進・子の段）の前に段 `death`（`amount`・`amounts`・`dead` の写し）を置き、ループでは読み飛ばす（兵が倒れて亡者として起き上がった後に、亡者が襲い、デスの攻撃が城に当たる順にするため）。自軍の突撃の量からは `amounts.attack` を引く（石化と同じ。弓兵がいれば矢の分の行進だけ残る）。デスの攻防は剣・盾の兵がいないので受け止めの段はできない。人数・ポイントは出来事の写しで、数え直さない。
  * 出来事 `guarded`（守りで防いだ。`siege` が真でないもの）は、量から子の分を引いた量が 1 以上なら見せ方の `castleStep` の段を `guarded: true` で作る（子の分は `minionAttackSteps`）。`guardRepair` は段 `guardRepair`。守りの段は出来事の量の写しで、量を求め直さない。
  * 出来事 `barrier`（結界の受け止め。`siege` が真でないもの）は、量から子の分を引いた量が 1 以上なら見せ方の `castleStep` の段を `guarded: true`・`barrier` で作る（子の分は `minionAttackSteps`、兵器の一撃の分は `siegeStepsOf`）。`mend`（親方の直し）は段 `guardRepair`。どれも出来事の量の写しで、量を求め直さない。
  * 出来事 `enemyRegen`（全回復）は段 `regrow`（量の写し）にし、剣の行進を前に置く。出来事 `enemyAttack.bites`（首ごとの行）は、受け止めの段（`block`・`intercept`・`castleDamage` から作る段。段の種類は見せ方で変わる）に、
@@ -217,6 +219,10 @@ export function buildBattleSteps(result, before) {
       after: { amount: enemyAttack?.amount ?? 0, defense: enemyDefend?.amount ?? 0 },
     });
   }
+  const death = events.find((e) => e.type === 'death');
+  if (death) {
+    steps.push({ type: 'death', amount: death.amount, amounts: { ...death.amounts }, dead: { ...death.dead } });
+  }
   if (events.some((e) => e.type === 'enemyWindup') && hasChargeShow(before.enemyTypeId, action.variant)) {
     steps.push({ type: 'charge', amount: 0 });
   }
@@ -249,7 +255,7 @@ export function buildBattleSteps(result, before) {
     before.attack -
     events.reduce((sum, e) => {
       if (!firstStrike && e.type === 'intercept' && e.gauge === 'attack') return sum + e.amount;
-      if (e.type === 'petrify') return sum + e.amounts.attack;
+      if (e.type === 'petrify' || e.type === 'death') return sum + e.amounts.attack;
       if (e.type === 'beguile') return sum + (e.troops.attack?.points ?? 0);
       if (e.type === 'archerShot') return sum - e.amount;
       return sum;
@@ -261,7 +267,7 @@ export function buildBattleSteps(result, before) {
       stoppedByLose = true;
       break;
     }
-    if (event.type === 'beguile') continue;
+    if (event.type === 'beguile' || event.type === 'death') continue;
     if (!openingPlaced && (ENEMY_SIDE_START.has(event.type) || ((event.type === 'guarded' || event.type === 'barrier') && event.siege !== true))) {
       steps.push(...opening);
       if (opening.some((s) => s.type === 'burn')) burnPlaced = true;
