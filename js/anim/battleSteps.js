@@ -169,7 +169,7 @@ export function snapshotBattle(game) {
  * 子の段（`minionAttackSteps`）は敵自身の打撃の段より先に置く。
  * 出来事 `intercept`（盾以外の受け止め）は段 `strikeIntercept`、`swordMiss`（空振り）は段 `swordMiss` にし、自軍の突撃の量は攻防の前の攻撃から `intercept`（`gauge` が `attack`）の量と `petrify` の剣の量を引いた値にする。最後に飛ぶ段（`insertFlightSteps`）を差し込む。
  * 出来事 `petrify`（視線）は段 `petrify`（`amounts` の写し・白い光の `heavy`）、`stoneCrack`（石の盾が砕ける）は段 `stoneCrack` にする。石になる量・砕ける量は出来事の項目を読むだけで、決め直さない。
- * 出来事 `death`（デスで場の自軍の兵が全員即死して寝返る）は、魅了（小）の段の後・`charge`・`form`・敵の攻撃の出だしの段（燃える札・敵の行進・子の段）の前に段 `death`（`amount`・`amounts`・`dead` の写し）を置き、ループでは読み飛ばす（兵が倒れて亡者として起き上がった後に、亡者が襲い、デスの攻撃が城に当たる順にするため）。自軍の突撃の量からは `amounts.attack` を引く（石化と同じ。弓兵がいれば矢の分の行進だけ残る）。デスの攻防は剣・盾の兵がいないので受け止めの段はできない。人数・ポイントは出来事の写しで、数え直さない。
+ * 出来事 `death`（デスで場の自軍の兵が全員即死して寝返る）は、人数が 0 でも置く（出来事 `death` は兵が 0 でも入る。量 0 の段を作らない一般則の例外）。魅了（小）の段の後・`charge`・`form`・敵の攻撃の出だしの段（燃える札・敵の行進・子の段）の前に段 `death`（`amount`・`amounts`・`dead` の写し）を置き、ループでは読み飛ばす（兵が倒れて亡者として起き上がった後に、亡者が襲い、デスの攻撃が城に当たる順にするため）。自軍の突撃の量からは `amounts.attack` を引く（石化と同じ。弓兵がいれば矢の分の行進だけ残る）。デスの攻防は剣・盾の兵がいないので受け止めの段はできない。人数・ポイントは出来事の写しで、数え直さない。
  * 出来事 `guarded`（守りで防いだ。`siege` が真でないもの）は、量から子の分を引いた量が 1 以上なら見せ方の `castleStep` の段を `guarded: true` で作る（子の分は `minionAttackSteps`）。`guardRepair` は段 `guardRepair`。守りの段は出来事の量の写しで、量を求め直さない。
  * 出来事 `barrier`（結界の受け止め。`siege` が真でないもの）は、量から子の分を引いた量が 1 以上なら見せ方の `castleStep` の段を `guarded: true`・`barrier` で作る（子の分は `minionAttackSteps`、兵器の一撃の分は `siegeStepsOf`）。`mend`（親方の直し）は段 `guardRepair`。どれも出来事の量の写しで、量を求め直さない。
  * 出来事 `enemyRegen`（全回復）は段 `regrow`（量の写し）にし、剣の行進を前に置く。出来事 `enemyAttack.bites`（首ごとの行）は、受け止めの段（`block`・`intercept`・`castleDamage` から作る段。段の種類は見せ方で変わる）に、
