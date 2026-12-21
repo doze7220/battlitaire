@@ -40,6 +40,8 @@ export const RULE_SLIDERS = Object.freeze({
   siegeTurns: Object.freeze({ min: 1, max: 6, step: 1 }),
   theftDamagePer: Object.freeze({ min: 1, max: 20, step: 1 }),
   theftMax: Object.freeze({ min: 0, max: 5, step: 1 }),
+  chantRestTurns: Object.freeze({ min: 0, max: 6, step: 1 }),
+  deathPercent: Object.freeze({ min: 50, max: 400, step: 10 }),
 });
 
 /**
@@ -52,6 +54,7 @@ const RULE_FORMATS = Object.freeze({
   risePercent: wholePercentText,
   rageStep: wholePercentText,
   windupPercent: wholePercentText,
+  deathPercent: wholePercentText,
 });
 
 /**

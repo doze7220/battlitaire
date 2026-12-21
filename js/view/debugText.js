@@ -239,6 +239,10 @@ export const RULE_ITEM_TEXT = Object.freeze({
   burrowCountMin: '穴掘りの数 最小',
   burrowCountMax: '穴掘りの数 最大',
   burrowPower: '穴掘り1体の城へのダメージ',
+  chantChance: 'デス詠唱の確率',
+  chantRestTurns: 'スタン・デスの後に詠唱しないターン',
+  chantBreakPercent: '中断の線（最大 HP の割合）',
+  chantDeathPercent: 'デスの倍率（ふだんの攻撃の割合）',
   splitPercent: '子スライムが生まれる割合',
   riseStar3: '★3 の上がる量',
   riseStar2: '★2 の上がる量',
@@ -291,6 +295,8 @@ export const RULE_TIMING_TEXT = Object.freeze({
   nextGaze: '次の石化の視線から',
   nextVolley: '次の一斉攻撃から',
   nextCharm: '次の魅了から',
+  nextChant: '次のデス詠唱から',
+  nextChantEnd: '次のスタン・デスから',
   nextBattle: '次の攻防から',
   nextStage: '次のステージから',
   onAppear: '出てきたときから',
@@ -376,6 +382,9 @@ export const INTENT_CHOICE_TEXT = Object.freeze({
   beguile: 'ふつう＋魅了（小）',
   rally: '総攻撃の構え',
   onslaught: '総攻撃',
+  chant: 'デス詠唱（準備）',
+  stun: 'スタン',
+  death: 'デス',
 });
 
 /**
