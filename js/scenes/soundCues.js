@@ -41,6 +41,7 @@ export const BATTLE_CUE_SE = Object.freeze({
   burrowRaid: 'castleHit',
   siegeFire: 'giantAttack',
   petrify: 'dragonBreath',
+  death: 'dragonBreath',
   beguile: 'release',
 });
 

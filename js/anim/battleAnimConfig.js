@@ -1,6 +1,6 @@
 /**
  * 攻防の演出の設定（段・兵の動き・亡者が待つ場所へ歩く時間・弾かれて落ちる距離・燃える札・段取りの間・自動兵士と攻城兵器の現れ方・駆けつける軍勢の兵が歩いて入る時間とずれ・総攻撃で軍勢の兵が押し寄せる時間・崩れ方・石像が解ける・消える兵の印・ターンの頭の金貨の「+N」の印・石像が現れる時間・視線で石になる・石の盾が砕ける時間・石の飛び方・敵の側の兵・打撃・ヒットマークの時間と大きさ、
- * 兵ごとの動きのずれ・攻撃の兵が当たる間隔、攻防のエフェクトの値・呼吸の深さと速さ・敵の絵の呼吸の深さと速さ、首が生える・首ごとの数字の時間と量（首が落ちる動きは兵と同じ弾んで落ちる式 `popHeight`・`popMs`・`fallAccel` を使う）、魅了の待つ弾が散る時間、魅了（小）の文字と弾の時間、行動回数を奪われるときの金貨が飛ぶ時間、城が倒れずに残る時間と「不屈！」の文字の時間、デス詠唱の「中断！」の文字の時間）を1か所に凍結して持つ。これらの数値は、ほかのファイルに書かない。
+ * 兵ごとの動きのずれ・攻撃の兵が当たる間隔、攻防のエフェクトの値・呼吸の深さと速さ・敵の絵の呼吸の深さと速さ、首が生える・首ごとの数字の時間と量（首が落ちる動きは兵と同じ弾んで落ちる式 `popHeight`・`popMs`・`fallAccel` を使う）、魅了の待つ弾が散る時間、魅了（小）の文字と弾の時間、行動回数を奪われるときの金貨が飛ぶ時間、城が倒れずに残る時間と「不屈！」の文字の時間、デス詠唱の「中断！」の文字の時間、デスで兵が倒れて亡者になる時間）を1か所に凍結して持つ。これらの数値は、ほかのファイルに書かない。
  */
 
 /**
@@ -47,6 +47,11 @@
  * @property {number} stoneAppearMs 視線で兵が石像になるとき、石像が濃くなって現れる時間（ms）。試遊で決め直す。
  * @property {number} petrifyDelayMs 視線の段の始めから、陣地の生きた兵が消えて石像が現れ始めるまでの間（ms）。試遊で決め直す。
  * @property {number} petrifyAfterMs 石像が現れ始めてから、視線の段が終わるまでの間（ms。`stoneAppearMs` 以上にする）。試遊で決め直す。
+ * @property {number} deathDelayMs デスの段の始めから、最初の兵が倒れる（亡者に替わる）までの間（ms）。試遊で決め直す。
+ * @property {number} deathStaggerMs デスで兵が1体ずつ倒れるときの、1体ごとの遅れ（ms）。試遊で決め直す。
+ * @property {number} deathStaggerMaxMs デスで兵が倒れる遅れの広がり全体の上限（ms）。試遊で決め直す。
+ * @property {number} deathWalkMs デスで倒れた兵が替わった亡者が、倒れた所から待つ場所へ歩く時間（ms）。試遊で決め直す。
+ * @property {number} deathAfterMs デスで最後の兵が倒れてから、デスの段が終わるまでの間（ms）。試遊で決め直す。
  * @property {number} crackStaggerMs 石の盾が砕けるとき、石像が前から1体ずつ減る間隔の上限（ms）。試遊で決め直す。
  * @property {number} crackStaggerMaxMs 石像が砕ける間隔の広がり全体の上限（ms）。試遊で決め直す。
  * @property {number} siegeArriveMs 攻城兵器が（ターンの始まりに）上から落ちて濃くなって現れる時間（ms）。試遊で決め直す。
@@ -183,6 +188,11 @@ export const BATTLE_ANIM = Object.freeze({
   stoneAppearMs: 300,
   petrifyDelayMs: 350,
   petrifyAfterMs: 600,
+  deathDelayMs: 350,
+  deathStaggerMs: 30,
+  deathStaggerMaxMs: 900,
+  deathWalkMs: 700,
+  deathAfterMs: 400,
   crackStaggerMs: 60,
   crackStaggerMaxMs: 500,
   siegeArriveMs: 300,

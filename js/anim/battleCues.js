@@ -9,7 +9,7 @@ import { hpChangeEnd } from './hpTrack.js';
  * 音を合わせるきっかけ。
  * @typedef {Object} BattleCue
  * @property {number} time きっかけの時刻（演出の時計の ms）
- * @property {string} type 段の種類（'block'・'enemyBlock'・'shieldBlock'・'castleHit'・'enemyHit'・'heal'・'burn'・'strikeBlock'・'strikeCastle'・'strikeIntercept'・'siegeHit'・'legionHit'・'diggerHit'（剣が穴掘りに当たる段の当たりごと）・'burrowRaid'（穴掘りが城を直接攻撃する段の当たりの時刻）・'siegeFire'・'beguile'（魅了（小）の段の始め）・'petrify'（石化の視線の段の始め）・'regrow'（全回復の段の始め）・'guardRepair'（守りの修理の段の始め））、または敵の攻撃の始まり（'enemyAttackStart'）
+ * @property {string} type 段の種類（'block'・'enemyBlock'・'shieldBlock'・'castleHit'・'enemyHit'・'heal'・'burn'・'strikeBlock'・'strikeCastle'・'strikeIntercept'・'siegeHit'・'legionHit'・'diggerHit'（剣が穴掘りに当たる段の当たりごと）・'burrowRaid'（穴掘りが城を直接攻撃する段の当たりの時刻）・'siegeFire'・'beguile'（魅了（小）の段の始め）・'petrify'（石化の視線の段の始め）・'death'（デスの段の始め）・'regrow'（全回復の段の始め）・'guardRepair'（守りの修理の段の始め））、または敵の攻撃の始まり（'enemyAttackStart'）
  */
 
 /**
