@@ -1,6 +1,6 @@
 /**
  * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・城の結界の表示値の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
- * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と、落ちる・生える首の時間割。落ちる首は段の下端 `boardLayout.battle.area` と首の絵の上端を読む）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。城が一度だけ倒れないで残る段（城の HP の表示が 0 で止まって戻る時刻と「不屈！」の出る時刻。式はここと `endureShow.js` の段の長さだけ）も置く。
+ * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`、穴掘りに当たる段・城への直接攻撃の段・もぐる動きは `burrowShow.js` の `addDiggerHit`・`addBurrowRaid`・`sinkBurrow`）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と、落ちる・生える首の時間割。落ちる首は段の下端 `boardLayout.battle.area` と首の絵の上端を読む）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。穴掘りの体（burrowShow.js。穴掘りに当たる段 `diggerHit`・城への直接攻撃の段 `burrowRaid` と、段がすべて終わった後の生き残りのもぐる動き）も作る（量・守り・結界は段の写しだけを使う）。城が一度だけ倒れないで残る段（城の HP の表示が 0 で止まって戻る時刻と「不屈！」の出る時刻。式はここと `endureShow.js` の段の長さだけ）も置く。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -33,7 +33,7 @@ import { buildBeguileTrack } from './beguileShow.js';
 import { endureStepMs } from './endureShow.js';
 import { buildTheftTrack, theftEnd } from './theftShow.js';
 import { addEnemyShields, createEnemyBody, defeatEnemyBody, enemyBodyEnd, hitEnemyBody, hitEnemyShield, isEnemyFigureDown } from './enemyBody.js';
-import { createHitMarkList, hitMarksEnd } from './hitMarks.js';
+import { addHitMark, createHitMarkList, hitMarksEnd } from './hitMarks.js';
 import { createImpactLog, recordStepImpacts, watchStep } from './impactLog.js';
 import { battleFxEnd } from './battleFx.js';
 import { checkWaitingMinions, hatchMinions, marchMinions, placeWaitingMinions } from './minionShow.js';
@@ -41,6 +41,7 @@ import { raiseFallen, watchRaise } from './raiseShow.js';
 import { addLegionHit, createLegionBody, routLegion, sortieLegion } from './legionShow.js';
 import { addSiegeFire, addSiegeHit, breakSiegeAt, createSiegeBody, siegeBodyEnd } from './siegeShow.js';
 import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
+import { addBurrowRaid, addDiggerHit, burrowBodyEnd, createBurrowBody, sinkBurrow } from './burrowShow.js';
 
 /**
  * 時刻つきの段。BattleStep に start・end（ms）と、音のきっかけの時刻 cueTimes（絶対時刻 ms。なければ空）を足したもの。
@@ -61,6 +62,7 @@ import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
  * @property {import('./enemyBody.js').EnemyBody} body 敵の体（群れ・シールド・倒れる絵）の記録
  * @property {import('./siegeShow.js').SiegeBody} siege 攻城兵器の体の記録（兵器がなければ `present: false` の空の記録）
  * @property {import('./legionShow.js').LegionBody} legion 軍勢の記録（軍勢の数の表示値の変化。軍勢を持たない敵は `present: false` の空の記録）
+ * @property {import('./burrowShow.js').BurrowBody} burrow 穴掘りの体の記録（穴掘りを持たない敵・攻防の前の写しがなければ `present: false` の空の記録）
  * @property {import('./hitMarks.js').HitMarkList} hitMarks ヒットマークの記録
  * @property {import('./impactLog.js').ImpactLog} impacts 当たりの記録（時刻・位置・種類・大きな一撃か・段の番号）
  * @property {import('./headShow.js').HeadTrack|null} heads 首の時間割（`sampleHeads` で時計と体のずれから引く。落ちる首は倒れる体と同じ作りの1体分の動きを持つ。首を持たない敵は null）
@@ -89,6 +91,7 @@ import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
  * @property {import('./enemyBody.js').EnemyBody|null} body 敵の体（名簿の用意の後に作る）
  * @property {import('./siegeShow.js').SiegeBody|null} siege 攻城兵器の体（名簿の用意の後に作る）
  * @property {import('./legionShow.js').LegionBody|null} legion 軍勢の記録（名簿の用意の後に作る）
+ * @property {import('./burrowShow.js').BurrowBody|null} burrow 穴掘りの体（名簿の用意の後に作る）
  * @property {import('./hitMarks.js').HitMarkList} hitMarks ヒットマークの記録
  * @property {import('./impactLog.js').ImpactLog} impacts 当たりの記録
  * @property {string} typeId 敵の種類の識別子
@@ -539,6 +542,43 @@ function addRegrowStep(state, step, t) {
 }
 
 /**
+ * 剣が穴掘りに当たる段。当たりごとに剣が穴掘りの並びへ走り、倒れた穴掘りが飛んで足元の穴が消える（式は `burrowShow.js`）。きっかけは当たりごとの時刻。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {import('./battleSteps.js').BattleStep} step 段（`amount` は当たる剣のポイント）
+ * 穴掘りの体がない（`state.burrow.present` が偽。写しが null、または見え方に `burrow` がない敵）ときは、何も出さず段の時間も取らない（Error にしない。剣の兵は余って帰るだけ）。
+ * @param {number} t 開始時刻（ms）
+ * @returns {number} 段の長さ（ms。体がないときは 0）
+ */
+function addDiggerHitStep(state, step, t) {
+  if (!state.burrow.present) return 0;
+  const { duration, cueTimes } = addDiggerHit(state.roster, state.burrow, step.amount, t);
+  state.cueTimes.push(...cueTimes);
+  return duration;
+}
+
+/**
+ * 穴掘りが城を直接攻撃する段。穴掘りの動き（穴が現れる → 出る → 進む → 消える）は `burrowShow.js` の `addBurrowRaid` が決め、戻り値の当たりの時刻 `hitTime` に、
+ * 結界の表示値の減り（`dropBarrier`）・城の HP の表示の減り（`dropHp`）・城の当たりの範囲へのヒットマークを出す（きっかけは `hitTime`）。
+ * 進む先と当たりの範囲は `castleTargetOf`（守りで防いだ段は守りのドームの縁で城の HP の表示は減らない。そうでなければ城の当たる位置で、段の量だけ減る）。
+ * 量・守り・結界の量は段の写しだけを使い、数え直さない。段の長さは動きがすべて終わる時刻と HP の表示が減り終わる時刻の遅い方。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {import('./battleSteps.js').BattleStep} step 段（`amount`・`count`・`guarded`・`barrier`）
+ * 穴掘りの体がない（`state.burrow.present` が偽）ときは動きを出さず（Error にしない）、当たりの時刻を `t + BATTLE_ANIM.hitMoveMs` として、体があるときと同じく結界・城の HP・ヒットマーク・きっかけをその時刻に出し、その時刻を段の終わり（HP の減り終わりとの遅い方）にする。
+ * @param {number} t 開始時刻（ms）
+ * @returns {number} 段の長さ（ms）
+ */
+function addBurrowRaidStep(state, step, t) {
+  const { hitX, hitArea, hpDrop } = castleTargetOf(state, step);
+  const { hitTime, end } = state.burrow.present
+    ? addBurrowRaid(state.burrow, step, t, hitX)
+    : { hitTime: t + BATTLE_ANIM.hitMoveMs, end: t + BATTLE_ANIM.hitMoveMs };
+  addHitMark(state.hitMarks, hitArea.x + hitArea.w / 2, hitArea.y + hitArea.h / 2, hitTime);
+  dropBarrier(state, step.barrier ?? 0, [hitTime]);
+  const hpDuration = dropHp(state, 'castle', hpDrop, [hitTime], t);
+  return Math.max(end - t, hpDuration);
+}
+
+/**
  * 攻城兵器が撃つ段。石が城へ飛んで着いた時刻から、城の HP の表示値が量だけ減る（`dropHp`。きっかけは着いた時刻）。
  * 守りで防いだ段は石がドームの縁の範囲へ飛んでそこで止まり、城の HP の表示は減らない。結界の段（`step.barrier` が 1 以上）は着いた時刻で結界の表示値も減らす。
  * @param {BuildState} state 組み立て中の状態
@@ -622,6 +662,8 @@ const STEP_BUILDERS = {
   legionHit: addLegionHitStep,
   siegeHit: addSiegeHitStep,
   siegeFire: addSiegeFireStep,
+  diggerHit: addDiggerHitStep,
+  burrowRaid: addBurrowRaidStep,
   regrow: addRegrowStep,
   petrify: addPetrify,
   stoneCrack: (state, step, t) => crackStones(state.roster, step.gauge, step.amount, t),
@@ -646,6 +688,7 @@ const STEP_BUILDERS = {
  * `'thawed'` なら自動兵士の印を解けた兵の人数（`plain` + 精鋭の数）の後ろの番号から付ける。石像の人数は `before.stone` の値を読むだけで数え直さない。
  * `parallel` の段は直前の段と同じ時刻に始め、時計を進めない。使われなかった兵は最後の段（`parallel` の段を含む）の終わりから帰る。
  * 段に `stolen`（城に通った攻撃で減る行動回数）があれば、金貨が飛ぶ記録を時間割の `theft` に入れ（出る時刻は段の `cueTimes[0]`。段の長さ・次の段の始まりは変えない）、`endTime` に最後の金貨が着く時刻を含める（なければ `theft` は null）。
+ * 穴掘りの体（`createBurrowBody`。攻防の前の `before.burrow` が null か、その敵に穴掘りの配置がなければ空の記録）を作り、段がすべて終わった時刻から生き残りのもぐる動き（`sinkBurrow`）を足して、動きの終わり（`burrowBodyEnd`）を `endTime` に含め、時間割の `burrow` に入れる。
  * 散る弾の元 `idleOrbs` に人数があるときだけ、ほかのすべてが終わった時刻（それまでの `endTime`）から散る段（長さ `charmScatterMs`）を足して `endTime` を延ばし、時間割の `charmScatter` に開始と長さを入れる（ないときは今と同じ時間割）。
  * 散る弾の元は時間割の `idleOrbs`（`before.charmIdle` か、魅了（小）の段の待つ弾 `beguile.idle`。両方が人数を持てば Error）。魅了（小）の段（`beguile`）があれば、その記録を時間割の `beguile` に入れる。
  * 攻防の前に城の結界があれば（`before.barrier`）、結界の表示値の初期値 `barrierStart` とし、結界の段の当たりで減る変化を `barrierChanges` に入れる（なければ 0 と空）。
@@ -675,6 +718,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     body: null,
     siege: null,
     legion: null,
+    burrow: null,
     hitMarks: createHitMarkList(),
     impacts: createImpactLog(),
     typeId: before.enemyTypeId,
@@ -712,6 +756,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
   state.body = createEnemyBody(state.roster, boardLayout.battle, before.enemyTypeId, before.enemyHp, before.enemyDefense, before.enemyMaxHp, before.enemyUnit, before.enemyParts, before.legion?.count ?? 0);
   state.siege = createSiegeBody(boardLayout.battle, before.enemyTypeId, before.siege ?? null);
   state.legion = createLegionBody(before.legion ?? null);
+  state.burrow = createBurrowBody(boardLayout.battle, before.enemyTypeId, before.burrow ?? null);
   placeWaitingMinions(state.roster, before.enemyMinions);
   checkWaitingMinions(steps, before.enemyMinions, (before.firstStrike ?? null) !== null);
   /** @type {TimedStep[]} */
@@ -740,6 +785,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     }
   });
   const stepEnd = timed.length > 0 ? Math.max(t, parallelEnd) : 0;
+  sinkBurrow(state.burrow, stepEnd);
   if (timed.length > 0 || waitingTotal > 0) finishTroops(state.roster, stepEnd);
   const troopCounter = createTroopCounter([
     ...OWN_KINDS.map((kind) => ({
@@ -752,7 +798,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
   ]);
   let endTime = Math.max(stepEnd, rosterEndTime(state.roster), state.riseEnd);
   for (const burn of state.burns) endTime = Math.max(endTime, burn.tween.delay + burn.tween.duration);
-  endTime = Math.max(endTime, enemyBodyEnd(state.body), siegeBodyEnd(state.siege), hitMarksEnd(state.hitMarks));
+  endTime = Math.max(endTime, enemyBodyEnd(state.body), siegeBodyEnd(state.siege), burrowBodyEnd(state.burrow), hitMarksEnd(state.hitMarks));
   endTime = Math.max(endTime, battleFxEnd(state.impacts, timed));
   endTime = Math.max(endTime, theftEnd(state.theft));
   const heads = buildHeadTrack(before, timed, state.enemyChanges, boardLayout.battle, before.enemyTypeId);
@@ -772,6 +818,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     body: state.body,
     siege: state.siege,
     legion: state.legion,
+    burrow: state.burrow,
     hitMarks: state.hitMarks,
     impacts: state.impacts,
     heads,
