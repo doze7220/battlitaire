@@ -1,7 +1,7 @@
 /**
  * 責務: 敵の行動（EnemyAction。攻撃・振りかぶり・防御だけと、その中の種類・印の求め・溜めを移す印）を作る小さな関数。
  * 行動の決まり・DEBUG の次の行動の指定から使う。渡された乱数だけを使う純粋な関数（ルール層）。
- * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`bitePercent`・`regenIn`・`charms`・`beguile`・`rally`・`fromLegion`・`dig`（穴を掘る印。`true` だけ。`variant: 'dig'` と組）・`upcoming`・`windupPercent`）を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
+ * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`bitePercent`・`regenIn`・`charms`・`beguile`・`rally`・`fromLegion`・`dig`（穴を掘る印。`true` だけ。`variant: 'dig'` と組）・`chant`（デス詠唱の準備のターンの印。`true` だけ。`variant: 'chant'` と組）・`upcoming`・`windupPercent`（`cycle` と `chant` が使う））を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
  */
 
 import { CONFUSE_MARK, SONG_MARK } from './columnMarks.js';
@@ -408,6 +408,39 @@ export function hunkerAction(behavior, unit = 1) {
  */
 export function digAction(behavior, random, unit = 1) {
   return { kind: 'guard', amount: 0, guard: rollAmount(behavior.guardRange, random, unit), variant: 'dig', dig: true };
+}
+
+/**
+ * 「デス詠唱の準備」（攻撃せず防御だけを出す。エルダーリッチ）の行動を作る（乱数は呼ばない）。
+ * 防御の量 `guard` は持たず、防御は `createIntent` が設定の `defense` から抽選する（ふだんと同じ）。
+ * `chant: true` は仕組み（中断の線・中断の判定）が読む印で、`variant: 'chant'` は画面の見分けに使う。
+ * `upcoming`（次のデスの量。加算の前・倍率の前）と `windupPercent`（デスの倍率）は、予告にするとき `createIntent` が `upcoming` を `{ baseAmount, amount }` に変え、`windupPercent` を取り除く。
+ * @param {number} upcoming 準備のターンに引いたふだんの攻撃の量（加算の前。0 以上の整数）
+ * @param {number} deathPercent デスの倍率（1 以上の整数の百分率）
+ * @returns {import('./combatants.js').EnemyAction} `{ kind: 'guard', amount: 0, variant: 'chant', chant: true, upcoming, windupPercent }` の新しい行動
+ */
+export function chantAction(upcoming, deathPercent) {
+  return { kind: 'guard', amount: 0, variant: 'chant', chant: true, upcoming, windupPercent: deathPercent };
+}
+
+/**
+ * 「スタン」（攻撃も防御もしない隙のターン。エルダーリッチ）の行動を作る（乱数は呼ばない）。
+ * 隙の判定（防御 0・防御の乱数なし）は行動の決まりの `isOpening` が `variant === 'stun'` で行う。
+ * @returns {import('./combatants.js').EnemyAction} `{ kind: 'windup', amount: 0, variant: 'stun' }` の新しい行動
+ */
+export function stunAction() {
+  return { kind: 'windup', amount: 0, variant: 'stun' };
+}
+
+/**
+ * 「デス」（準備を止められなかった次のターンの攻撃。エルダーリッチ）の行動を作る（乱数は呼ばない。量は準備のターンに抽選済み）。
+ * `windupPercent`（デスの倍率）は、予告にするとき `createIntent` が量にかけて取り除く。デスのターンは `variant: 'death'` で見分ける。
+ * @param {number} amount 準備のターンに引いたふだんの攻撃の量（加算の前・倍率の前）
+ * @param {number} deathPercent デスの倍率（1 以上の整数の百分率）
+ * @returns {import('./combatants.js').EnemyAction} `{ kind: 'attack', amount, windupPercent, variant: 'death' }` の新しい行動
+ */
+export function deathAction(amount, deathPercent) {
+  return { kind: 'attack', amount, windupPercent: deathPercent, variant: 'death' };
 }
 
 /**
