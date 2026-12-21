@@ -69,14 +69,13 @@ const VARIANT_LABELS = Object.freeze({
 
 /**
  * 行動の中の種類（variant）→ 始まりの文字の頭に付ける文字の対応表（魅了のように、攻撃の量が敵についた兵の分だと伝える種類用。
- * 攻撃 0 のターンの名前を防御の前に出す種類（ゴブリンキングの守りを固める・穴を掘る）にも使う）。
+ * 攻撃 0 のターンの名前を防御の前に出す種類（ゴブリンキングの守りを固める）にも使う。穴を掘るは攻撃の側の文字に名前を出すので、ここには入れない）。
  * 表にない種類は頭に何も付けない。
  * @type {Readonly<Record<string, string>>}
  */
 const VARIANT_PREFIXES = Object.freeze({
   charm: '魅了',
   hunker: '守りを固める',
-  dig: '穴を掘る',
 });
 
 /**
@@ -90,6 +89,7 @@ const BADGE_LABELS = Object.freeze({
   brace: '構え',
   sing: '歌い出す',
   rally: '総攻撃の構え',
+  dig: '穴を掘る',
 });
 
 /**
@@ -321,6 +321,7 @@ export function defeatHintText() {
 
 /**
  * 敵の予告を「攻撃 3 ／ 防御 2」「攻撃 4 +子スライム 8」のような文字にする。出す側は intentParts で決め、片方だけならその文字だけ。
+ * 量を出さない行動（振りかぶり、印 dig が true の穴を掘る）の攻撃の側は名前だけ（attackSideText。「穴を掘る ／ 防御 5」）。
  * 子の側が出るときは、攻撃の側（出さないときは空）の後ろに半角の空白をはさんで「+子の名前 数」を続ける。
  * 溜めの側（gain）が出るときは、「{名前} +{gain}」を攻撃の側と防御の側の間に入れる（「防御を取る +5 ／ 防御 9」）。
  * 当たる順（parts.strikeOrder）があるときは攻撃の側の文字の後ろに「（修理 → 剣 → 城）」、空振り（parts.evade）のときは「（攻撃が当たらない）」を続ける（予告の項目を読むだけで、並びや空振りを決め直さない）。
@@ -547,6 +548,7 @@ export function intentMinionJoinText() {
 
 /**
  * 敵の予告の攻撃の側を「攻撃 10」のような文字にする。
+ * 量を出さないかどうかは予告の札と同じ `intentAmountText` で決める（null なら表示名だけ。振りかぶりと、印 dig が true の行動（穴を掘る。「穴を掘る」だけで「0」は付けない））。
  * @param {import('../rules/combatants.js').EnemyAction} action 敵の行動
  * @returns {string} 表示名と量の文字（variant が表にあればその表示名）。種類が未知なら表示名は「？」
  */
@@ -557,7 +559,7 @@ function attackSideText(action) {
     : Object.prototype.hasOwnProperty.call(ACTION_LABELS, action.kind)
       ? ACTION_LABELS[action.kind]
       : UNKNOWN_ACTION_LABEL;
-  if (AMOUNTLESS_KINDS.has(action.kind)) return name;
+  if (intentAmountText(action) === null) return name;
   if (Array.isArray(action.bites) && action.bites.length > 0) return `${name} ${action.bites.map((head) => head.amount).join(BITES_SEPARATOR)}`;
   return `${name} ${action.amount}`;
 }
@@ -600,10 +602,10 @@ export function biteCastleText(amount) {
 /**
  * 敵の行動の量を、予告の札に出す数字の文字にする。
  * @param {import('../rules/combatants.js').EnemyAction} action 敵の行動
- * @returns {string|null} 量をそのまま文字にしたもの。量を出さない行動（振りかぶり）は null
+ * @returns {string|null} 量をそのまま文字にしたもの。量を出さない行動（振りかぶり）と印 dig が true の行動（穴を掘る。量の代わりに BADGE_LABELS の文字を出す）は null
  */
 export function intentAmountText(action) {
-  if (AMOUNTLESS_KINDS.has(action.kind)) return null;
+  if (AMOUNTLESS_KINDS.has(action.kind) || action.dig === true) return null;
   return String(action.amount);
 }
 
