@@ -54,6 +54,7 @@
 *   軍勢の数え（駆けつける数・上限と線・攻めてくる人数・攻防の後の人数）: `enemyLegion.js`。城に通った攻撃で減る行動回数: `enemyTheft.js`。
 *   穴掘りの数え（待機の数の抽選・剣が当たった数・生き残り・城への直接攻撃の量）: `enemyBurrow.js`。
 *   デス詠唱の数え（中断の線・本体に通ったダメージ・中断したか）: `enemyChant.js`。
+*   デスの数え（デスの行動か・即死する兵の人数）: `enemyDeath.js`。
 *   演出のきっかけの時刻: `js/anim/battleTimeline.js`（例外: `siegeShow.js` の `addSiegeHit`・`legionShow.js` の `addLegionHit`・`burrowShow.js` の `addDiggerHit`・`addBurrowRaid`・`headShow.js` の `addRegrow`）。
 
 ## 3. ソースの引き方
