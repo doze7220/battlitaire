@@ -86,6 +86,7 @@ function drawDefeat(ctx, battleLayout, defeat, tally) {
  * 城の守りの印は、演出の見た目の値（`look.castleGuard`。演出が終わるまで攻防の前の守り）をそのまま戦闘の段へ渡す。
  * 城の結界の印は、演出の見た目の値（`look.castleBarrier`。結界が受け止めるたびに量が減る）をそのまま戦闘の段へ渡す。
  * 城が倒れずに残ったときの「不屈！」の文字は、演出の見た目の値（`look.endure`。出ていないときは null）を、揺れの外・段の暗さの上（`drawStageOverlay` の後・人数の表示の前）に描く。
+ * 穴と穴掘りの見た目（`look.burrow.stage`。攻防の間に剣が当たって倒れる・城を直接攻撃する・もぐる穴掘りと穴。体がなければ null）は戦闘の段へ、予告の札に出す穴掘りの値（`look.burrow.intent`。掘ったターンはまだ倒れていない数、掘った次のターンは直接攻撃が終わるまでの数。なければ null）は予告へ、そのまま渡す（数え直さない）。
  * 最上部のゲージは戦闘の段の中のほかの表示より手前に、敵を倒したときの案内の暗幕の下に描き、人数の表示とともに揺れ（`look.stage.shakeX`・`shakeY`）では揺らさない。
  * 最上部の HP ゲージと数字は演出の HP の表示値（`look.enemyHp`・`look.castleHp`）で縮み・減る（城の HP は修理で増える）。
  * @param {CanvasRenderingContext2D} ctx 描画先
@@ -124,6 +125,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
     beguile: look.beguile,
     castleGuard: look.castleGuard,
     castleBarrier: look.castleBarrier,
+    burrow: look.burrow?.stage ?? null,
   });
   const figures = battleLayout.enemyFigures;
   if (Object.prototype.hasOwnProperty.call(figures, game.enemy.typeId)) {
@@ -140,7 +142,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
   drawStageOverlay(ctx, area, look.stage);
   drawEndureCall(ctx, battleLayout, look.endure);
   drawTroopCounter(ctx, battleLayout.troopCounter, look.troopCounts, look.troopExtras, look.stoneCounts);
-  drawEnemyIntent(ctx, battleLayout.intentPanel, { typeId: game.enemy.typeId, hp: look.enemyHp, intent: look.intent }, game.attackCountdown(), null, siege, look.vanish, look.bites, look.theftForecast);
+  drawEnemyIntent(ctx, battleLayout.intentPanel, { typeId: game.enemy.typeId, hp: look.enemyHp, intent: look.intent }, game.attackCountdown(), null, siege, look.vanish, look.bites, look.theftForecast, look.burrow?.intent ?? null);
   const conv = game.config.muscleConversion;
   drawTopGauges(ctx, battleLayout.topGauges, {
     turn: game.battleTurn,

@@ -1,6 +1,6 @@
 /**
  * 攻防の演出全体の管理。時計を進め（ヒットストップ）、終わったか・次へ進んでよいか・HP が 0 になったか・直前の進みの間に起きたきっかけを答え、
- * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・城が倒れずに残るときの「不屈！」の文字・城から敵へ飛ぶ金貨・予告の札に出す予告・城の守り・城の結界）を作る。描画せず、ゲームの状態に触れない。
+ * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・城が倒れずに残るときの「不屈！」の文字・城から敵へ飛ぶ金貨・予告の札に出す予告・城の守り・城の結界・穴と穴掘りの見た目と予告の札に出す穴掘りの値）を作る。描画せず、ゲームの状態に触れない。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -26,6 +26,7 @@ import { createCharmScatterSeeds, sampleCharmScatter } from './charmScatter.js';
 import { sampleBeguile } from './beguileShow.js';
 import { sampleTheft } from './theftShow.js';
 import { endureCallLook } from './endureShow.js';
+import { createBurrowSample, sampleBurrow } from './burrowShow.js';
 
 /**
  * 敵の群れの体を名簿へ置くときの兵の種類（`enemyBody.js` の置き方と同じ。ための姿勢を重ねる相手）。
@@ -62,6 +63,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {{count: number, ready: boolean}|null} legion 軍勢の数の見た目（`count` は時間割の `legion` を演出の時計で引いた表示値、`ready` は攻防の前の写し `before.legion.ready` のまま。軍勢を持たない敵は null。読むだけ）
  * @property {{heroId: string, repairPercent: number}|null} castleGuard 城の守り（攻防の前の写し `before.castleGuard` をそのまま渡す。演出が終わったら null。守りがなければ・古い写しなら null。守りの印は読むだけ）
  * @property {{heroId: string|null, amount: number}|null} castleBarrier 城の結界（攻防の前の写し `before.barrier` があれば、英雄の識別子と時間割の `barrierChanges` を演出の時計で引いた量。演出が終わったら・結界がなければ・古い写しなら null）
+ * @property {{stage: import('../view/burrowView.js').BurrowStageLook, intent: ({count: number, now: boolean}|null)}|null} burrow 穴と穴掘りの見た目と予告の札に出す穴掘りの値（時間割の `burrow` を `sampleBurrow` で演出の時計から引いたもの。`stage` は戦闘の段へ、`intent` は予告の札へそのまま渡す。穴掘りの体がない攻防は null。読むだけ。毎回同じ入れ物）
  * @property {boolean} finished 演出が終わったか
  */
 
@@ -128,6 +130,10 @@ export class BattleDirector {
       timeline.beguile !== null && timeline.beguile.landAt !== null
         ? { ...result.enemyAction, amount: timeline.beguile.after.amount, defense: timeline.beguile.after.defense }
         : result.enemyAction;
+    /** @type {import('./burrowShow.js').BurrowSample|null} 穴掘りの見本の入れ物（穴掘りの体がない攻防は null） */
+    this.burrowSample = timeline.burrow.present ? createBurrowSample() : null;
+    /** @type {BattleLook['burrow']} 描画へ渡す穴掘りの見た目の入れ物（`stage` は見本の `look` と同じ入れ物。`intent` は毎回書き直す。体がなければ null） */
+    this.burrowLook = this.burrowSample === null ? null : { stage: this.burrowSample.look, intent: null };
     this.sampleLooks();
   }
 
@@ -151,6 +157,10 @@ export class BattleDirector {
     );
     applyDent(this.timeline.body.dents, this.clock, enemyFigureFallAt(this.timeline.body), this.pose);
     if (this.siege !== null) sampleSiege(this.timeline.siege, this.clock, this.siege);
+    if (this.burrowSample !== null && this.burrowLook !== null) {
+      sampleBurrow(this.timeline.burrow, this.clock, this.burrowSample);
+      this.burrowLook.intent = this.burrowSample.intent;
+    }
   }
 
   /**
@@ -287,6 +297,7 @@ export class BattleDirector {
       legion: this.legionLook(),
       castleGuard: finished ? null : this.before.castleGuard ?? null,
       castleBarrier: finished || !this.before.barrier ? null : { heroId: this.before.barrier.heroId, amount: sampleHp(tl.barrierStart, tl.barrierChanges, this.clock) },
+      burrow: this.burrowLook,
       finished,
     };
   }
