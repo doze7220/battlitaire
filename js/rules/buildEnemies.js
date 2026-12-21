@@ -124,6 +124,7 @@ const SPEC_KEYS = Object.freeze([
 
 /**
  * 行動の決まりの種類 → 要るまとまり（`needs`）と、あってもよいまとまり（`optional`）。まとまりの名前は `groupOf` の書き方。
+ * `chant` は、デスで寝返った兵が子の数に入るので、亡者（`raise`）を要る。
  * @type {Readonly<Record<string, Readonly<{needs: ReadonlyArray<string>, optional: ReadonlyArray<string>}>>>}
  */
 const BEHAVIOR_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
@@ -142,7 +143,8 @@ const BEHAVIOR_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
   lure: [['behavior.attackRange', 'behavior.firstSingTurn', 'behavior.singInterval'], ['behavior.beguile']],
   multihead: [['heads', 'behavior.biteRange', 'behavior.volleyPercent', 'behavior.prepGuardRange', 'behavior.firstBraceTurn', 'behavior.braceInterval', 'behavior.regenTurns'], []],
   muster: [['legion', 'behavior.attackRange', 'behavior.rallyChance', 'behavior.rallyPercent'], []],
-  chant: [['behavior.attackRange', 'behavior.chant'], []],
+  // chant: デスで寝返った兵は子の数に入るので、亡者（raise）を要る。
+  chant: [['behavior.attackRange', 'behavior.chant', 'raise'], []],
 }).map(([type, [needs, optional]]) => [type, Object.freeze({ needs: Object.freeze(needs), optional: Object.freeze(optional) })])));
 
 /**
