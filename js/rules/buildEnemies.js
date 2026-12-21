@@ -96,6 +96,10 @@ const SKILL_VALUES = Object.freeze([
   ['burrow_chance', ['behavior', 'burrow', 'chance'], 'number', false],
   ['burrow_count', ['behavior', 'burrow', 'count'], 'range', false],
   ['burrow_power', ['behavior', 'burrow', 'power'], 'number', false],
+  ['chant_chance', ['behavior', 'chant', 'chance'], 'number', false],
+  ['chant_rest_turns', ['behavior', 'chant', 'restTurns'], 'number', false],
+  ['chant_break_percent', ['behavior', 'chant', 'breakPercent'], 'number', false],
+  ['chant_death_percent', ['behavior', 'chant', 'deathPercent'], 'number', false],
   ['rally_chance', ['behavior', 'rallyChance'], 'number', false],
   ['rally_percent', ['behavior', 'rallyPercent'], 'range', false],
   ['siege_hp', ['siege', 'hp'], 'number', false],
@@ -138,6 +142,7 @@ const BEHAVIOR_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
   lure: [['behavior.attackRange', 'behavior.firstSingTurn', 'behavior.singInterval'], ['behavior.beguile']],
   multihead: [['heads', 'behavior.biteRange', 'behavior.volleyPercent', 'behavior.prepGuardRange', 'behavior.firstBraceTurn', 'behavior.braceInterval', 'behavior.regenTurns'], []],
   muster: [['legion', 'behavior.attackRange', 'behavior.rallyChance', 'behavior.rallyPercent'], []],
+  chant: [['behavior.attackRange', 'behavior.chant'], []],
 }).map(([type, [needs, optional]]) => [type, Object.freeze({ needs: Object.freeze(needs), optional: Object.freeze(optional) })])));
 
 /**

@@ -233,6 +233,10 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'elder_lich_defense_max', enemy_id: 'elderLich', value_name: 'defense_max', value: 8, memo: 'エルダーリッチ: 防御の量（ポイント。ステージの加算の前）の幅の最大' }),
   Object.freeze({ flag: 1, id: 'elder_lich_attack_min', enemy_id: 'elderLich', value_name: 'attack_min', value: 6, memo: 'エルダーリッチ: 毎ターンの攻撃の量の幅の最小' }),
   Object.freeze({ flag: 1, id: 'elder_lich_attack_max', enemy_id: 'elderLich', value_name: 'attack_max', value: 9, memo: 'エルダーリッチ: 毎ターンの攻撃の量の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'elder_lich_chant_chance', enemy_id: 'elderLich', value_name: 'chant_chance', value: 0.2, memo: 'エルダーリッチ: デス詠唱の準備に入れるターンに準備に入る確率（0〜1）' }),
+  Object.freeze({ flag: 1, id: 'elder_lich_chant_rest_turns', enemy_id: 'elderLich', value_name: 'chant_rest_turns', value: 3, memo: 'エルダーリッチ: スタン・デスのターンの後に、準備に入らないターン数' }),
+  Object.freeze({ flag: 1, id: 'elder_lich_chant_break_percent', enemy_id: 'elderLich', value_name: 'chant_break_percent', value: 10, memo: 'エルダーリッチ: 中断の線（準備のターンに本体へ通すダメージ）の最大 HP（ステージの加算の後）に対する百分率（切り上げ）' }),
+  Object.freeze({ flag: 1, id: 'elder_lich_chant_death_percent', enemy_id: 'elderLich', value_name: 'chant_death_percent', value: 200, memo: 'エルダーリッチ: デスの量の、攻撃の加算を足したふだんの攻撃に対する百分率（切り上げ）' }),
   // 皇帝
   Object.freeze({ flag: 1, id: 'emperor_legion_arrive_min', enemy_id: 'emperor', value_name: 'legion_arrive_min', value: 5, memo: '皇帝: 毎ターンの始まりに駆けつける人数の幅の最小' }),
   Object.freeze({ flag: 1, id: 'emperor_legion_arrive_max', enemy_id: 'emperor', value_name: 'legion_arrive_max', value: 8, memo: '皇帝: 毎ターンの始まりに駆けつける人数の幅の最大' }),
