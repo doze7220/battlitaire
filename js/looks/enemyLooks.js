@@ -163,8 +163,9 @@ import { demonLordLook } from './enemies/demonLord.js';
  * `rally`＝総攻撃の構えで攻めてくる人数（軍勢の兵の絵と数。予告の `rally` を持つ行動だけ）、
  * `theft`＝攻撃が全部城に通ったときに次のターンの行動回数から引かれる数の文字「（AP −N）」（`game.theftForecast()` の値が 1 以上のときだけ。盗む敵の `attack` の次に置く）、
  * `upcoming`＝来る攻撃の量（攻撃の絵と量。予告の `upcoming` を持つ行動だけ。サブ行動予告エリアで札のすぐ左に数え下ろし「攻撃まで あとN」が付く）、
- * `burrow`＝穴掘り（穴掘りの絵と数。渡された穴掘りの値があり、見え方に `burrow` があるときだけ。サブ行動予告エリアで札のすぐ左に「次のターン城へ」／「このターン城へ」）。
- * @typedef {'attack'|'defense'|'strikeOrder'|'minions'|'mark'|'siege'|'omen'|'vanish'|'bites'|'regen'|'rally'|'theft'|'upcoming'|'burrow'} IntentPartName
+ * `burrow`＝穴掘り（穴掘りの絵と数。渡された穴掘りの値があり、見え方に `burrow` があるときだけ。サブ行動予告エリアで札のすぐ左に「次のターン城へ」／「このターン城へ」）、
+ * `chant`＝デス詠唱の準備のターンのデスの量（行動の絵・「デス」・量。予告の `chant` を持つ行動だけ。サブ行動予告エリアに「中断まで N」）。
+ * @typedef {'attack'|'defense'|'strikeOrder'|'minions'|'mark'|'siege'|'omen'|'vanish'|'bites'|'regen'|'rally'|'theft'|'upcoming'|'burrow'|'chant'} IntentPartName
  */
 
 /**

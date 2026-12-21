@@ -1,5 +1,5 @@
 /**
- * 責務: エルダーリッチ（elderLich）1種の見え方の値（絵・子の亡者の絵と大きさ・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
+ * 責務: エルダーリッチ（elderLich）1種の見え方の値（絵・子の亡者の絵と大きさ・攻防の見せ方・速さ・予告の札の並び。ふだんは攻撃＋亡者と防御、準備のターンは亡者・防御・デスの量、スタンは「スタン」＋亡者、デスは「デス」の文字＋攻撃＋亡者と防御）を凍結して持つ。
  * 何も import しない。
  */
 
@@ -38,11 +38,12 @@ export const elderLichLook = Object.freeze({
     dash: null,
     flight: null,
   }),
-  // 子を持つ敵の並び: main は1枚目に攻撃の側と「+子」（攻撃の側がなければ子だけの札）、2枚目に防御。sub はサブ行動予告エリアの印の札、兵器の札
+  // 子を持つ敵の並び: main は1枚目に「デス」の文字（デスのターンだけ）・攻撃の側・「+子」（攻撃の側がなければ子だけの札。スタンは「スタン」＋子）、2枚目に防御、3枚目にデスの量（準備のターンだけ）。sub はサブ行動予告エリアの印の札、兵器の札
   intent: Object.freeze({
     main: Object.freeze([
-      Object.freeze(['attack', 'minions']),
+      Object.freeze(['omen', 'attack', 'minions']),
       Object.freeze(['defense']),
+      Object.freeze(['chant']),
     ]),
     sub: Object.freeze([
       Object.freeze(['mark']),
