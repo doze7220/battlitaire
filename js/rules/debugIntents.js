@@ -40,6 +40,9 @@ import {
   hunkerAction,
   allOutAction,
   digAction,
+  chantAction,
+  stunAction,
+  deathAction,
 } from './enemyActions.js';
 import { rollAmount } from './amountRoll.js';
 import { rollBeguileCount } from './enemyBeguile.js';
@@ -379,6 +382,47 @@ const INTENT_TABLE = Object.freeze({
     },
     chosen: (behavior, intent) => (intent.variant === 'rally' || intent.variant === 'onslaught' ? intent.variant : 'normal'),
   }),
+  // デス詠唱（エルダーリッチ）。`behaviors/chant.js` の `planNext` と状態の形を書き写している（`chant.js` と2か所をそろえること）。確率は引かない。
+  // 「ふつう」`normal`: ふだんの攻撃（乱数は量の1回）。状態の `rest`（間を空ける残りのターン）は今のまま残す（状態がなければ 0）。
+  // 「デス詠唱（準備）」`chant`: 量を攻撃の幅から1回引き、デスの倍率（`chant.deathPercent`）を状態に写す（乱数は量の1回）。状態の `amount`・`percent` が次のターンのデスの量の元になる。
+  // 「スタン」`stun`: 乱数なし。状態の `rest` に `chant.restTurns` を写す。
+  // 「デス」`death`: 準備のターンと同じ求め方（量を攻撃の幅から1回引く）。加算・倍率・そのターンの激昂は `createIntent` がかける。状態の `rest` に `chant.restTurns` を写す。
+  // `chosen` は予告の `variant` が `chant`・`stun`・`death` ならそれ、ほかは `normal`（ふだんの予告は `variant` を持たない）
+  chant: Object.freeze({
+    ids: () => ['normal', 'chant', 'stun', 'death'],
+    plan: (behavior, id, random, unit, state) => {
+      const chant = behavior.chant;
+      if (id === 'normal') {
+        return {
+          action: steadyAttackAction(behavior, random, unit),
+          state: { step: 'normal', rest: state?.rest ?? 0, amount: null, percent: null, broken: null },
+        };
+      }
+      if (id === 'chant') {
+        const amount = rollAmount(behavior.attackRange, random, unit);
+        return {
+          action: chantAction(amount, chant.deathPercent),
+          state: { step: 'chant', rest: 0, amount, percent: chant.deathPercent, broken: null },
+        };
+      }
+      if (id === 'stun') {
+        return {
+          action: stunAction(),
+          state: { step: 'stun', rest: chant.restTurns, amount: null, percent: null, broken: null },
+        };
+      }
+      if (id === 'death') {
+        const amount = rollAmount(behavior.attackRange, random, unit);
+        return {
+          action: deathAction(amount, chant.deathPercent),
+          state: { step: 'death', rest: chant.restTurns, amount: null, percent: null, broken: null },
+        };
+      }
+      throw new Error(`unknown intent id: ${id}`);
+    },
+    chosen: (behavior, intent) =>
+      intent.variant === 'chant' || intent.variant === 'stun' || intent.variant === 'death' ? intent.variant : 'normal',
+  }),
 });
 
 /**
@@ -411,7 +455,7 @@ export function intentChoiceIds(behavior, situation = null) {
  * @param {string} id 指定する行動の識別子
  * @param {() => number} random 0以上1未満を返す乱数の関数
  * @param {number} [unit] 1体のポイント（量の抽選の刻み。既定 1。1 では今と同じ値）
- * @param {object|null} [state] 今の決まりの状態（`confuse` の「攻撃と防御」・`hoard` の「防御を取る」「攻撃」・`soar`・`glare`・`lure` の「ふつう」「ふつう＋魅了（小）」・`multihead` の「噛みつき」「全回復の準備」だけが読む。ほかは無視する。既定 null）
+ * @param {object|null} [state] 今の決まりの状態（`confuse` の「攻撃と防御」・`hoard` の「防御を取る」「攻撃」・`soar`・`glare`・`lure` の「ふつう」「ふつう＋魅了（小）」・`multihead` の「噛みつき」「全回復の準備」・`chant` の「ふつう」（間を空ける残りのターンを残す）だけが読む。ほかは無視する。既定 null）
  * @param {number|null} [heads] 今の首の数（`multihead` の「一斉攻撃」だけが読む。首を持たない敵・ほかの行動は無視する。既定 null）
  * @param {import('./enemyLegion.js').LegionView|null} [legion] 今の軍勢の値（`muster` の「総攻撃の構え」「総攻撃」だけが読む。軍勢を持たない敵・ほかの行動は無視する。既定 null）
  * @returns {{ action: import('./combatants.js').EnemyAction, state: object }} 行動と、決まりの状態

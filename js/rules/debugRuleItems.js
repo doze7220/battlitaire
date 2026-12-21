@@ -11,13 +11,13 @@ import { unitPointsOf } from './unitPoints.js';
 
 /**
  * DEBUG タブで変えられるルールの値の項目。
- * 効く時期 `timing` の意味: 'nextCharge'（今の溜めの残りは変えない）、'nextFortify'（今の数え下ろしは変えない）、'nextTackle'（今の並びは変えない）、'nextLanded'（今の並びは変えず、次の隙の数え直しから効く）、'nextGaze'（今の並びは変えず、次の石化の視線で引く間隔から効く）、'nextVolley'（今の並びは変えず、次の一斉攻撃で引く間隔から効く）、'nextCharm'（今の並びは変えず、次の魅了で引く間隔から効く）、'nextStage'（今の敵は変わらず、先の並び（一覧・始まりの場面のアイコン・次のステージ以降・ステージ移動の先）が変わる）、'nextSiege'（今出ている兵器は変えない）、'onAppear'（今の戦闘の並びは変えず、次にその敵が出てきた戦闘から効く。例外: 行動の決まりの最初のターンの項目（`behavior` の `first…Turn`）は、DEBUG で並びの続きの途中に「ふつう」（`multihead` は「噛みつき」、`lure` は「ふつう＋魅了（小）」も）を指定すると数え方が始め直しになり（`debugIntents.js` の `INTENT_TABLE`）、今の戦闘でも効く）。
+ * 効く時期 `timing` の意味: 'nextChant'（今の準備のターンの予告・状態は変えず、次のデス詠唱の準備から効く）、'nextChantEnd'（今の間を空ける残りは変えず、次のスタン・デスから効く）、'nextCharge'（今の溜めの残りは変えない）、'nextFortify'（今の数え下ろしは変えない）、'nextTackle'（今の並びは変えない）、'nextLanded'（今の並びは変えず、次の隙の数え直しから効く）、'nextGaze'（今の並びは変えず、次の石化の視線で引く間隔から効く）、'nextVolley'（今の並びは変えず、次の一斉攻撃で引く間隔から効く）、'nextCharm'（今の並びは変えず、次の魅了で引く間隔から効く）、'nextStage'（今の敵は変わらず、先の並び（一覧・始まりの場面のアイコン・次のステージ以降・ステージ移動の先）が変わる）、'nextSiege'（今出ている兵器は変えない）、'onAppear'（今の戦闘の並びは変えず、次にその敵が出てきた戦闘から効く。例外: 行動の決まりの最初のターンの項目（`behavior` の `first…Turn`）は、DEBUG で並びの続きの途中に「ふつう」（`multihead` は「噛みつき」、`lure` は「ふつう＋魅了（小）」も）を指定すると数え方が始め直しになり（`debugIntents.js` の `INTENT_TABLE`）、今の戦闘でも効く）。
  * @typedef {Object} RuleItem
  * @property {string} id 識別子（例 'castle.maxHp'、'goblins.attack.min'）。
  * @property {string} group 組（'castle'・'stageStars'（★の抽選）・'rage'（激昂）か敵の種類の識別子）。
- * @property {string} kind 値の種類（'castleMaxHp'|'enemyMaxHp'|'defense'|'amount'|'chance'|'percent'|'risePercent'|'rageTurn'|'rageStep'|'windupTurns'|'windupPercent'|'burn'|'chargeTurns'|'confuseTurns'|'fortifyTurns'|'fortifyCount'|'takeoffTurns'|'glintTurns'|'braceTurns'|'singTurns'|'beguileCount'|'burrowCount'|'burrowPower'|'siegeHp'|'siegePower'|'siegeTurns'|'theftDamagePer'|'theftMax'。'theftDamagePer' は次のターンの行動回数が 1 減るごとに要る城のダメージ（1 以上の整数）、'theftMax' は1ターンに減る行動回数の最大（0 以上の整数）、'beguileCount' は魅了（小）で奪う人数（1 以上の整数）、'burrowCount' は穴掘りの数（1 以上の整数）、'burrowPower' は穴掘り1体の城へのダメージ（1 以上の整数）、'siegeHp'・'siegePower' は攻城兵器の HP・威力（1 以上の整数）、'glintTurns' は目が光るまでのターン数・視線の後のふつうのターン数（1 以上の整数）、'singTurns' は最初の歌い出しのターン・魅了の後のふつうのターン数（1 以上の整数）、'braceTurns' は最初の構えのターン・一斉攻撃の後の噛みつきのターン数（1 以上の整数）、'siegeTurns' は兵器のターン数（1 以上の整数）、'takeoffTurns' は飛び立つまでのターン数（1 以上の整数）、'fortifyTurns' は防御を取る間隔のターン数（1 以上の整数）、'fortifyCount' は身をかがめるまでに防御を取る回数（1 以上の整数）、'percent' は 0〜100 の整数の百分率、'risePercent' は★の抽選の1ステージごとに上がる確率の量（0〜100 の整数の百分率）、'rageTurn' は激昂の始まる戦闘のターン（1 以上の整数）、'rageStep' は激昂の1ターンごとに上がる倍率の量（0 以上の整数の百分率）、'windupTurns' は振りかぶりの長さのターン数（1 以上の整数）、'windupPercent' は振りかぶりの長さごとの攻撃の量の割合（1 以上の整数の百分率））。
+ * @property {string} kind 値の種類（'castleMaxHp'|'enemyMaxHp'|'defense'|'amount'|'chance'|'percent'|'risePercent'|'rageTurn'|'rageStep'|'windupTurns'|'windupPercent'|'burn'|'chargeTurns'|'confuseTurns'|'fortifyTurns'|'fortifyCount'|'takeoffTurns'|'glintTurns'|'braceTurns'|'singTurns'|'beguileCount'|'burrowCount'|'burrowPower'|'siegeHp'|'siegePower'|'siegeTurns'|'theftDamagePer'|'theftMax'|'chantRestTurns'|'deathPercent'。'chantRestTurns' はスタン・デスの後に詠唱の準備に入らないターン数（0 以上の整数）、'deathPercent' はデスの倍率（ふだんの攻撃に対する 1 以上の整数の百分率）、'theftDamagePer' は次のターンの行動回数が 1 減るごとに要る城のダメージ（1 以上の整数）、'theftMax' は1ターンに減る行動回数の最大（0 以上の整数）、'beguileCount' は魅了（小）で奪う人数（1 以上の整数）、'burrowCount' は穴掘りの数（1 以上の整数）、'burrowPower' は穴掘り1体の城へのダメージ（1 以上の整数）、'siegeHp'・'siegePower' は攻城兵器の HP・威力（1 以上の整数）、'glintTurns' は目が光るまでのターン数・視線の後のふつうのターン数（1 以上の整数）、'singTurns' は最初の歌い出しのターン・魅了の後のふつうのターン数（1 以上の整数）、'braceTurns' は最初の構えのターン・一斉攻撃の後の噛みつきのターン数（1 以上の整数）、'siegeTurns' は兵器のターン数（1 以上の整数）、'takeoffTurns' は飛び立つまでのターン数（1 以上の整数）、'fortifyTurns' は防御を取る間隔のターン数（1 以上の整数）、'fortifyCount' は身をかがめるまでに防御を取る回数（1 以上の整数）、'percent' は 0〜100 の整数の百分率、'risePercent' は★の抽選の1ステージごとに上がる確率の量（0〜100 の整数の百分率）、'rageTurn' は激昂の始まる戦闘のターン（1 以上の整数）、'rageStep' は激昂の1ターンごとに上がる倍率の量（0 以上の整数の百分率）、'windupTurns' は振りかぶりの長さのターン数（1 以上の整数）、'windupPercent' は振りかぶりの長さごとの攻撃の量の割合（1 以上の整数の百分率））。
  * @property {string} name 項目の名前の識別子（DEBUG タブが文字を引く）。
- * @property {string} timing 今の敵（城・★の抽選）のときに効く時期（'now'|'nextIntent'|'nextWindup'（次の振りかぶりから）|'nextCharge'|'nextConfuse'|'nextFortify'|'nextTackle'|'nextLanded'（次の隙から）|'nextGaze'（次の石化の視線から）|'nextVolley'（次の一斉攻撃から）|'nextCharm'（次の魅了から）|'nextBattle'|'nextStage'|'nextSiege'（次の兵器から）|'siegeGone'（兵器がなくなってから）|'onAppear'）。
+ * @property {string} timing 今の敵（城・★の抽選）のときに効く時期（'now'|'nextIntent'|'nextWindup'（次の振りかぶりから）|'nextCharge'|'nextConfuse'|'nextFortify'|'nextTackle'|'nextLanded'（次の隙から）|'nextGaze'（次の石化の視線から）|'nextVolley'（次の一斉攻撃から）|'nextCharm'（次の魅了から）|'nextChant'（次のデス詠唱から）|'nextChantEnd'（次のスタン・デスから）|'nextBattle'|'nextStage'|'nextSiege'（次の兵器から）|'siegeGone'（兵器がなくなってから）|'onAppear'）。
  * @property {string|null} pairId 最小と最大の組の相手の id（組でなければ null）。
  * @property {'min'|'max'|null} side 組の中で自分が最小か最大か（組でなければ null）。
  * @property {(config: any) => number} get 設定から値を読む。
@@ -242,6 +242,23 @@ const BEHAVIOR_ITEMS = Object.freeze({
       (c, v) => { c.enemies[typeId].behavior.rallyChance = v; }),
     ...rangeItems(`${typeId}.rallyPercent`, typeId, 'rallyPercent', 'percent',
       (c) => c.enemies[typeId].behavior.rallyPercent),
+  ],
+  // デス詠唱。ふだんの攻撃の幅・準備に入る確率は次の予告の抽選から、休みのターン数はスタン・デスのターンに状態へ写すので次のスタン・デスから、
+  // 中断の線の割合・デスの倍率は準備のターンの予告と状態に写すので次のデス詠唱から効く。防御の確率と幅は `defenseItems`（設定の `defense`）が出す
+  chant: (typeId, behavior, unit) => [
+    ...rangeItems(`${typeId}.attack`, typeId, 'attack', 'amount', (c) => c.enemies[typeId].behavior.attackRange, unit),
+    item(`${typeId}.chantChance`, typeId, 'chance', 'chantChance', 'nextIntent', null, null,
+      (c) => c.enemies[typeId].behavior.chant.chance,
+      (c, v) => { c.enemies[typeId].behavior.chant.chance = v; }),
+    item(`${typeId}.chantRestTurns`, typeId, 'chantRestTurns', 'chantRestTurns', 'nextChantEnd', null, null,
+      (c) => c.enemies[typeId].behavior.chant.restTurns,
+      (c, v) => { c.enemies[typeId].behavior.chant.restTurns = v; }),
+    item(`${typeId}.chantBreakPercent`, typeId, 'percent', 'chantBreakPercent', 'nextChant', null, null,
+      (c) => c.enemies[typeId].behavior.chant.breakPercent,
+      (c, v) => { c.enemies[typeId].behavior.chant.breakPercent = v; }),
+    item(`${typeId}.chantDeathPercent`, typeId, 'deathPercent', 'chantDeathPercent', 'nextChant', null, null,
+      (c) => c.enemies[typeId].behavior.chant.deathPercent,
+      (c, v) => { c.enemies[typeId].behavior.chant.deathPercent = v; }),
   ],
 });
 
