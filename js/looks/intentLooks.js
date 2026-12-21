@@ -9,14 +9,14 @@
  * @property {{ sideGapX: number, cardGapX: number }} badge
  *   枠の大きさ・間（sideGapX: 札の中の攻撃の側と防御の側の間、cardGapX: 1段目の札と札の間）
  * @property {{ gapY: number, h: number, w: number, rightInset: number, itemGapX: number }} subArea
- *   サブ行動予告エリア（1段目の下の、数え下ろし・「全回復まで」・「発動まで」の文字とメイン以外の札を右詰めで並べる枠）の位置と大きさ
+ *   サブ行動予告エリア（1段目の下の、数え下ろし・「全回復まで」・「発動まで」・「中断まで」の文字とメイン以外の札を右詰めで並べる枠）の位置と大きさ
  *   （gapY: 1段目の札の下端とエリアの上端の間、h: エリアの高さ、w: エリアの幅、
  *   rightInset: エリアの右端の余白（予告の枠の右端から内側へ）、itemGapX: エリアの中の物と物の間）
  * @property {{ labelColor: string, gainColor: string, nowColor: string }} text
  *   札の中の文字の色（labelColor: 量のない行動の文字（「身をかがめる」）の芯の色（橙）、gainColor: 防御の側の数字の右に添える溜めの「+量」の芯の色（水色）、
  *   nowColor: 「このターン発動」の文字の色）
  * @property {{ maxW: number, plateH: number, platePadX: number }} countdown
- *   サブ行動予告エリアに出す文字の板（数え下ろし・「全回復まで」・「発動まで」）（maxW: 文字の最大の幅、
+ *   サブ行動予告エリアに出す文字の板（数え下ろし・「全回復まで」・「発動まで」・「中断まで」）（maxW: 文字の最大の幅、
  *   plateH: 文字の板の高さ、platePadX: その板の左右の余白）
  * @property {string} defenseIcon 防御の側の絵の識別子（spriteView.js の INTENT_IDS の値の文字）
  * @property {Readonly<Record<string, { icon: string }>>} actions
@@ -81,5 +81,8 @@ export const INTENT_LOOKS = Object.freeze({
     onslaught: Object.freeze({ icon: 'attack' }),
     hunker: Object.freeze({ icon: 'defend' }),
     dig: Object.freeze({ icon: 'windup' }),
+    chant: Object.freeze({ icon: 'inhale' }),
+    stun: Object.freeze({ icon: 'windup' }),
+    death: Object.freeze({ icon: 'breath' }),
   }),
 });
