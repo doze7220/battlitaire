@@ -94,7 +94,12 @@
  *   - 中断の線を予告に付ける所（`js/rules/enemyTurn.js` の `INTENT_ADDITIONS` の5行目）と、中断したかを決まりの状態に入れる所（`js/rules/enemyBattle.js` の `AFTER_BATTLE` の行 `behaviorState` → `behaviorStateAfterBattle` → 決まりの `afterBattle`）は書き足さない。`js/rules/Game.js`・`js/rules/battle.js` も書き足さない。
  *   - 中断データ: 予告の中断の線などの形の確かめは `enemyChant.js` の `isIntentChantShape`。持つ敵を足すだけでは型の番号の `ZZ` は上げない。
  *   - 見え方は `intent.main` に部分 `chant`（準備のターンの「デス N」と「中断まで N」）と `omen`（デスのターンの「デス」）を書く（例は `js/looks/enemies/elderLich.js`）。「中断まで」の減りと「中断！」は `js/anim/chantShow.js`・`js/view/chantView.js` が全敵共通で受け持つので、敵ごとの行は要らない。
- *   - DEBUG の予告の識別子は `normal`・`chant`・`stun`・`death`（`js/rules/debugIntents.js` の `INTENT_TABLE` の `chant` の行）。
+ *   - DEBUG の予告の識別子は `normal`・`chant`・`stun`・`death`（`js/rules/debugIntents.js` の `INTENT_TABLE` の `chant` の行。デスのターンの攻防は下の「全員の即死と寝返り」の段）。
+ * - 全員の即死と寝返り（デスの行動の攻防で、場の兵が全員即死して子に寝返り、デスの量と亡者が兵を越えて城に来る。英雄の守りがあれば起きない）を持つ敵を足すとき（上の各行に加えて。例は `elderLich` の行（スキルデータの表））:
+ *   - 持つかは行動の印 `death: true`（`js/rules/enemyActions.js` の `deathAction`。デスを出す行動の決まりは今は `chant` だけ。上のデス詠唱の段）で決まり、敵の種類の識別子では分けない。
+ *   - 寝返った兵は子の数に入るので、亡者 `raise: true` が要る（`js/rules/buildEnemies.js` の `BEHAVIOR_NEEDS` の `chant` の行が `raise` を要る。亡者を持たない敵に `chant` を付けると起動で Error になる）。
+ *   - 次は書き足さない（全敵共通）: 即死する人数・攻防の入力・予告の形の確かめ（`js/rules/enemyDeath.js` の `deathTroopsOf`・`deathBattleInput`・`isIntentDeathShape`）、攻防（`js/rules/battle.js`、`js/rules/enemyBattle.js` の `enemyAction.death` と行 `death`）、中断データ、演出（`js/anim/deathShow.js`・段 `death`）、音（`js/scenes/soundCues.js` の `BATTLE_CUE_SE.death`）。
+ *   - 新しい値・DEBUG の項目はない。足すだけでは型の番号の `ZZ` は上げない。
  * - 敵の攻撃が当たる順（城より前に受け止める自軍のゲージの並び）・空振りを持つ行動を足すとき（例は `griffon` の行（スキルデータの表）。行動の決まりが新しいときは上のルール層の行に従う）:
  *   - 当たる順は行動の形の `strikeOrder`（行動を作る関数が設定から写す。`js/rules/enemyActions.js` の `swoopAction` の要領）。持たない行動は `RULES.strikeOrder` の並びで当たる。空振り（このターンは自軍の剣が当たらない）は行動の形の `evade: true`（`takeoffAction` の要領）。
  *   - 攻防の計算（`js/rules/battle.js`）・入力（`js/rules/enemyBattle.js`）・中断データ（`js/rules/suspendData.js`）は書き足さない（使う行動を足すだけでは型の番号の `ZZ` は上げない）。並び [盾] 以外で子・亡者を持つ敵に使うときの見直しは、上のルール層の「攻防への新しい入力」の行の括弧書きを参照。
