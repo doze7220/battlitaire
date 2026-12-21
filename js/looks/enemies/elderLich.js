@@ -4,7 +4,7 @@
  */
 
 /**
- * エルダーリッチの見え方（ACT2 のボス。絵の敵で、毎ターンふつうの打撃。振りかぶらない。亡者は `minion` で持ち、`horde` は null）。
+ * エルダーリッチの見え方（ACT2 のボス。絵の敵で、ふだんはふつうの打撃（振りかぶらない）。ときどきデス詠唱の準備・スタン・デスのターンがある。亡者は `minion` で持ち、`horde` は null）。
  * @type {import('../enemyLooks.js').EnemyLook}
  */
 export const elderLichLook = Object.freeze({
