@@ -226,9 +226,13 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'goblin_king_burrow_count_min', enemy_id: 'goblinKing', value_name: 'burrow_count_min', value: 8, memo: 'ゴブリンキング: 穴を掘るターンに出る穴掘りの数の幅の最小（激昂の倍率をかける）' }),
   Object.freeze({ flag: 1, id: 'goblin_king_burrow_count_max', enemy_id: 'goblinKing', value_name: 'burrow_count_max', value: 14, memo: 'ゴブリンキング: 穴を掘るターンに出る穴掘りの数の幅の最大（激昂の倍率をかける）' }),
   Object.freeze({ flag: 1, id: 'goblin_king_burrow_power', enemy_id: 'goblinKing', value_name: 'burrow_power', value: 1, memo: 'ゴブリンキング: 生き残った穴掘り1体が城に与えるダメージ' }),
-  // エルダーリッチ（ハリボテ）
-  Object.freeze({ flag: 1, id: 'elder_lich_attack_min', enemy_id: 'elderLich', value_name: 'attack_min', value: 5, memo: 'エルダーリッチ（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
-  Object.freeze({ flag: 1, id: 'elder_lich_attack_max', enemy_id: 'elderLich', value_name: 'attack_max', value: 7, memo: 'エルダーリッチ（ハリボテ）: 毎ターンの攻撃の量の幅の最大' }),
+  // エルダーリッチ
+  Object.freeze({ flag: 1, id: 'elder_lich_raise', enemy_id: 'elderLich', value_name: 'raise', value: true, memo: 'エルダーリッチ: 亡者の印（敵の攻撃で死んだ盾の兵が、死んだ人数だけ次のターンに襲う）' }),
+  Object.freeze({ flag: 1, id: 'elder_lich_defense_chance', enemy_id: 'elderLich', value_name: 'defense_chance', value: 1, memo: 'エルダーリッチ: 毎ターン防御を張る確率（0〜1）' }),
+  Object.freeze({ flag: 1, id: 'elder_lich_defense_min', enemy_id: 'elderLich', value_name: 'defense_min', value: 3, memo: 'エルダーリッチ: 防御の量（ポイント。ステージの加算の前）の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'elder_lich_defense_max', enemy_id: 'elderLich', value_name: 'defense_max', value: 8, memo: 'エルダーリッチ: 防御の量（ポイント。ステージの加算の前）の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'elder_lich_attack_min', enemy_id: 'elderLich', value_name: 'attack_min', value: 6, memo: 'エルダーリッチ: 毎ターンの攻撃の量の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'elder_lich_attack_max', enemy_id: 'elderLich', value_name: 'attack_max', value: 9, memo: 'エルダーリッチ: 毎ターンの攻撃の量の幅の最大' }),
   // 皇帝
   Object.freeze({ flag: 1, id: 'emperor_legion_arrive_min', enemy_id: 'emperor', value_name: 'legion_arrive_min', value: 5, memo: '皇帝: 毎ターンの始まりに駆けつける人数の幅の最小' }),
   Object.freeze({ flag: 1, id: 'emperor_legion_arrive_max', enemy_id: 'emperor', value_name: 'legion_arrive_max', value: 8, memo: '皇帝: 毎ターンの始まりに駆けつける人数の幅の最大' }),

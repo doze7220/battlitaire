@@ -38,7 +38,7 @@ export const ENEMIES = Object.freeze([
   Object.freeze({ flag: 1, id: 'hydra', name: 'ヒュドラ', star: 3, boss: false, max_hp: 84, unit_points: null, behavior: 'multihead', motion: null, memo: '首ごとに狙う先が決まり、首の数は HP から決まる' }),
   Object.freeze({ flag: 1, id: 'siren', name: 'セイレーン', star: 3, boss: false, max_hp: 84, unit_points: null, behavior: 'lure', motion: null, memo: '歌い出す → 魅了。ふつうのターンにときどき魅了（小）' }),
   Object.freeze({ flag: 1, id: 'goblinKing', name: 'ゴブリンキング', star: null, boss: true, max_hp: 80, unit_points: null, behavior: 'reign', motion: null, memo: 'ACT1 のボス（取り巻きを連れた王。毎ターン攻撃と防御）' }),
-  Object.freeze({ flag: 1, id: 'elderLich', name: 'エルダーリッチ（ハリボテ）', star: null, boss: true, max_hp: 90, unit_points: null, behavior: 'assault', motion: null, memo: 'ACT2 のボス（ハリボテ。仮の行動）' }),
+  Object.freeze({ flag: 1, id: 'elderLich', name: 'エルダーリッチ', star: null, boss: true, max_hp: 90, unit_points: null, behavior: 'steady', motion: null, memo: 'ACT2 のボス。ネクロマンサーの上位で、毎ターン攻撃と防御。敵の攻撃で死んだ盾の兵が亡者になる' }),
   Object.freeze({ flag: 1, id: 'emperor', name: '皇帝', star: null, boss: true, max_hp: 100, unit_points: null, behavior: 'muster', motion: null, memo: 'ACT3 のボス。軍勢を盾にし、溜まると総攻撃' }),
   Object.freeze({ flag: 1, id: 'dragon', name: 'ドラゴン（ハリボテ）', star: null, boss: true, max_hp: 120, unit_points: null, behavior: 'assault', motion: null, memo: 'ACT4 のボス（ハリボテ。仮の行動）' }),
   Object.freeze({ flag: 1, id: 'blackKnight', name: '黒騎士（ハリボテ）', star: null, boss: true, max_hp: 140, unit_points: null, behavior: 'assault', motion: null, memo: 'ACT5 のボス（ハリボテ。仮の行動）' }),
