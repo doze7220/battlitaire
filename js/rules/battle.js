@@ -95,7 +95,7 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * @property {boolean} enemyDefeated このフェーズで敵の HP が 0 になったか（負けでは false）
  * @property {'lose'|null} outcome 決着（城が落ちたら 'lose'、そうでなければ null。敵を倒しただけなら null）
  * @property {import('./cardBurn.js').BurnedCard[]} burned 実際に燃えた札の並び（城が落ちて負けで終わったときは空）
- * @property {import('./enemyParts.js').EnemyParts|null} enemyParts 攻防の後の親と子の HP（城が落ちた攻防は入力のまま。先制の攻防では先に当たった後の値。親子でない敵は null）
+ * @property {import('./enemyParts.js').EnemyParts|null} enemyParts 攻防の後の親と子の HP（敵の攻撃で城が落ちた攻防は入力のまま。先制の攻防では先に当たった後の値。穴掘りの直接攻撃で城が落ちた攻防は、剣が当たる前に負けるので先制でも入力のまま。親子でない敵は null）
  * @property {number} minions 攻防の後の子の数（その攻防で生まれた数と、亡者の敵では亡者になった盾の兵の人数。倒した攻防・生まれない敵は 0。敵の攻撃で城が落ちた攻防も 0（先制で `minionSpawn` が並んでいても 0）。穴掘りの直接攻撃で城が落ちた攻防も 0。兵器の一撃（`siegeFire`）で城が落ちた攻防は、生まれた数と亡者の人数がそのまま入る）
  * @property {import('./enemySiege.js').SiegeBattleResult|null} siege 攻防の後の兵器の HP と撃ったか（入力の `siege` がなければ null。敵の攻撃で城が落ちた攻防は入力のまま・撃っていない。先制の攻防では先に当たった後の HP。穴掘りの直接攻撃で城が落ちた攻防は、先制でも入力のまま・撃っていない）
  * @property {import('./enemyLegion.js').LegionBattleResult|null} legion 攻防の後の軍勢の人数と剣が当たった量（入力の `legion` がなければ null。人数の式は `legionResultOf`）

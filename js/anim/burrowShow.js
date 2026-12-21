@@ -92,6 +92,7 @@ export function createBurrowBody(battleLayout, typeId, burrow) {
  * 剣が穴掘りに当たる段。自軍の剣の兵を前から量のポイントぶん `hitX` へ走らせ（`chargePoints`）、当たりごとに名簿の `strikes` に足し、
  * 当たりの時刻に、まだ倒れていない穴掘りを前（家の番号の小さい方）からそのポイントの数だけふつうの兵と同じ飛び方で飛ばし、その足元の穴を `burrowHoleFadeMs` で消す。
  * 量は段の量だけで、数え直さない。
+ * 前提: 量は 1 以上（出来事 `diggerHit` は量 1 以上のときだけ入る。量 0 では当たりが無く TypeError になる）。
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿（`strikes` に足す）
  * @param {BurrowBody} body 穴掘りの体
  * @param {number} amount 段の量（当たる剣のポイント）
@@ -284,6 +285,7 @@ function isBurrowHead(event) {
  * 穴掘りの出来事が頭になければ、何も読まず `{ steps: [], rest: events, lost: false }` を返す。
  * @param {Array<{type: string, amount: number, burrow?: boolean, count?: number}>} events 攻防の出来事の並び全体
  * @returns {{steps: Array<{type: string, amount: number, count?: number, guarded?: boolean, barrier?: number}>, rest: Array<{type: string, amount: number}>, lost: boolean}} 作った段の並び・読み残した出来事の並び・`lose` まで読んだか
+ * @throws {Error} 穴掘りの守り・結界の出来事の後に `burrowRaid` がないとき
  */
 export function burrowRaidStepsOf(events) {
   if (!isBurrowHead(events[0])) return { steps: [], rest: events, lost: false };

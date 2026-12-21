@@ -30,9 +30,9 @@ function isIntegerRange(range) {
  * 1) 掘れるターン（`behavior.burrow` があり、前の状態の `dug` が偽）: r < `burrow.chance` なら穴を掘る（`digAction` が防御を引く。計2回）。
  *    r < `burrow.chance + hunkerChance` なら攻撃 0 のターン（守りを固める。計1回）。それ以外はふつうのターン（`reignAction`。攻撃の量が2回目。最大なら防御 0 で計2回、最大でなければ防御を引いて計3回）。
  *    `chance + hunkerChance` が 1 を超えても穴を掘るが先に取る（Error にしない）。
- * 2) 掘れないターン（掘った次のターン、または `behavior.burrow` がない）: 今のまま。r < `hunkerChance` なら攻撃 0、それ以外はふつう。
+ * 2) 掘れないターン（掘った次のターン、または `behavior.burrow` がない）: r < `hunkerChance` なら攻撃 0、それ以外はふつう。
  * 穴掘りの数の抽選（1回）は行動の決まりの外（`enemyTurn.js` の `TURN_ADVANCES` の行 `burrow`）で、予告を作った後に呼ぶ。
- * `behavior.burrow` を持たない設定の乱数の順と回数は、状態を持たなかったときと同じ。
+ * `behavior.burrow` を持たない設定は、r < `hunkerChance` で攻撃 0（計1回）、それ以外はふつう（計2〜3回）。
  * 局面 `situation` は読まない（取り巻きが 0 になっても行動は変わらない）。
  * 設定の確かめ（`specError`）: `attackRange`・`guardRange` が整数で最小 ≤ 最大、`attackRange.min` ≥ 1、`guardRange.min` ≥ 0、`guardRange.max` ≥ 1、
  * `hunkerChance` が 0〜1 の数、`burrow`（あれば）の `chance` が 0〜1 の数・`count` の min・max が 1 以上の整数で min ≤ max・`power` が 1 以上の整数であること。

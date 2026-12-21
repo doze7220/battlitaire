@@ -9,7 +9,7 @@ import { SIDES, drawUnit } from './spriteView.js';
  * 穴掘りと穴の描く見た目。
  * @typedef {Object} BurrowStageLook
  * @property {Array<{ x: number, y: number, alpha: number }>} holes 穴（足元＝穴の中心の位置と濃さ）
- * @property {Array<{ x: number, y: number, alpha: number, sink: number, tilt: number }>} diggers 穴掘り（足元の位置・濃さ・足元より下へ沈む量 px・足元を軸にした傾き rad。倒れて飛ぶ穴掘りが `TroopSample.tilt` を写した値で、ほかは 0）
+ * @property {Array<{ x: number, y: number, alpha: number, sink: number, tilt: number }>} diggers 穴掘り（足元の位置・濃さ・足元より下へ沈む量 px・足元を軸にした傾き rad。`sampleBurrow` が `TroopSample.tilt` を写した値（`moveStyle` が 'sway' のとき、城へ進む間（移動の脚の途中）だけ 0 でない。倒れて飛ぶ間・待つ間は 0）。`waitingBurrowLook` が作る家に止まる見た目は 0）
  */
 
 /**

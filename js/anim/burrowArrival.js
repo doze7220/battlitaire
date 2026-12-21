@@ -48,7 +48,7 @@ export class BurrowArrival {
    * 現れ終わった後・動いていないときは null（家に止まって穴あり）。
    * @param {number} count 待機の数（`game.enemy.burrow?.waiting ?? 0`）
    * @param {boolean} pending フェーズの始まりをまだ出していないか
-   * @returns {BurrowArrivalLook|null} 見た目（null は見えて・ずれなし・穴は濃さ 1）
+   * @returns {BurrowArrivalLook|null} 見た目（null は、数が 0 のとき何も描かない場合と、見えて・ずれなし・穴は濃さ 1 の場合）
    */
   look(count, pending) {
     if (count < 1) return null;

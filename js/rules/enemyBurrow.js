@@ -104,6 +104,7 @@ export function burrowRaidAmountOf(input) {
  * 敵を倒した攻防は `{ waiting: 0, raid: 0 }`（穴掘りは消える）。それ以外は `{ waiting: 0, raid: waiting − 剣が当たった数 }`
  * （掘ったターンは生き残りが次の raid になる。掘った次のターンは waiting が 0 なので raid は 0 に戻る＝直接攻撃は1回で終わる）。
  * 生き残りの引き算はここだけに置き、演出は数え直さない。
+ * 前提: `burrow` が null でないときは `calc.burrow` も null でない（`computeBattle` が作る）。
  * @param {{ behavior?: { burrow?: unknown } }} spec 敵の設定
  * @param {BurrowState|null} burrow 攻防の前の穴掘りの状態
  * @param {{ enemyDefeated: boolean, burrow: BurrowBattleResult|null }} calc 攻防の結果

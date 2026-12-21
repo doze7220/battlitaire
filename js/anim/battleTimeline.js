@@ -543,9 +543,9 @@ function addRegrowStep(state, step, t) {
 
 /**
  * 剣が穴掘りに当たる段。当たりごとに剣が穴掘りの並びへ走り、倒れた穴掘りが飛んで足元の穴が消える（式は `burrowShow.js`）。きっかけは当たりごとの時刻。
+ * 穴掘りの体がない（`state.burrow.present` が偽。写しが null、または見え方に `burrow` がない敵）ときは、何も出さず段の時間も取らない（Error にしない。剣の兵は余って帰るだけ）。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段（`amount` は当たる剣のポイント）
- * 穴掘りの体がない（`state.burrow.present` が偽。写しが null、または見え方に `burrow` がない敵）ときは、何も出さず段の時間も取らない（Error にしない。剣の兵は余って帰るだけ）。
  * @param {number} t 開始時刻（ms）
  * @returns {number} 段の長さ（ms。体がないときは 0）
  */
@@ -561,9 +561,9 @@ function addDiggerHitStep(state, step, t) {
  * 結界の表示値の減り（`dropBarrier`）・城の HP の表示の減り（`dropHp`）・城の当たりの範囲へのヒットマークを出す（きっかけは `hitTime`）。
  * 進む先と当たりの範囲は `castleTargetOf`（守りで防いだ段は守りのドームの縁で城の HP の表示は減らない。そうでなければ城の当たる位置で、段の量だけ減る）。
  * 量・守り・結界の量は段の写しだけを使い、数え直さない。段の長さは動きがすべて終わる時刻と HP の表示が減り終わる時刻の遅い方。
+ * 穴掘りの体がない（`state.burrow.present` が偽）ときは動きを出さず（Error にしない）、当たりの時刻を `t + BATTLE_ANIM.hitMoveMs` として、体があるときと同じく結界・城の HP・ヒットマーク・きっかけをその時刻に出し、その時刻を段の終わり（HP の減り終わりとの遅い方）にする。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段（`amount`・`count`・`guarded`・`barrier`）
- * 穴掘りの体がない（`state.burrow.present` が偽）ときは動きを出さず（Error にしない）、当たりの時刻を `t + BATTLE_ANIM.hitMoveMs` として、体があるときと同じく結界・城の HP・ヒットマーク・きっかけをその時刻に出し、その時刻を段の終わり（HP の減り終わりとの遅い方）にする。
  * @param {number} t 開始時刻（ms）
  * @returns {number} 段の長さ（ms）
  */
