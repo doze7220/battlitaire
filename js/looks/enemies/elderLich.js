@@ -1,10 +1,10 @@
 /**
- * 責務: エルダーリッチ（elderLich）1種の見え方の値（絵・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
+ * 責務: エルダーリッチ（elderLich）1種の見え方の値（絵・子の亡者の絵と大きさ・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
  * 何も import しない。
  */
 
 /**
- * エルダーリッチの見え方（ハリボテのボス。絵の敵で、毎ターンふつうの打撃だけ。振りかぶらない）。
+ * エルダーリッチの見え方（ACT2 のボス。絵の敵で、毎ターンふつうの打撃。振りかぶらない。亡者は `minion` で持ち、`horde` は null）。
  * @type {import('../enemyLooks.js').EnemyLook}
  */
 export const elderLichLook = Object.freeze({
@@ -22,7 +22,10 @@ export const elderLichLook = Object.freeze({
     minScale: 1,
   }),
   horde: null,
-  minion: null,
+  minion: Object.freeze({
+    skin: Object.freeze({ body: 'undead', bake: 'undead' }),
+    size: 24,
+  }),
   siege: null,
   show: Object.freeze({
     body: 'figure',
@@ -35,9 +38,11 @@ export const elderLichLook = Object.freeze({
     dash: null,
     flight: null,
   }),
+  // 子を持つ敵の並び: main は1枚目に攻撃の側と「+子」（攻撃の側がなければ子だけの札）、2枚目に防御。sub はサブ行動予告エリアの印の札、兵器の札
   intent: Object.freeze({
     main: Object.freeze([
-      Object.freeze(['attack', 'defense']),
+      Object.freeze(['attack', 'minions']),
+      Object.freeze(['defense']),
     ]),
     sub: Object.freeze([
       Object.freeze(['mark']),
