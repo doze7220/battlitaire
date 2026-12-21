@@ -1,6 +1,6 @@
 /**
  * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・城の結界の表示値の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
- * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`、穴掘りに当たる段・城への直接攻撃の段は `burrowShow.js` の `addDiggerHit`・`addBurrowRaid`。もぐる動きの時刻は `sinkBurrow` が決めるが、きっかけの時刻は返さない）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と、落ちる・生える首の時間割。落ちる首は段の下端 `boardLayout.battle.area` と首の絵の上端を読む）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。穴掘りの体（burrowShow.js。穴掘りに当たる段 `diggerHit`・城への直接攻撃の段 `burrowRaid` と、段がすべて終わった後の生き残りのもぐる動き）も作る（量・守り・結界は段の写しだけを使う）。城が一度だけ倒れないで残る段（城の HP の表示が 0 で止まって戻る時刻と「不屈！」の出る時刻。式はここと `endureShow.js` の段の長さだけ）も置く。
+ * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`、穴掘りに当たる段・城への直接攻撃の段は `burrowShow.js` の `addDiggerHit`・`addBurrowRaid`。もぐる動きの時刻は `sinkBurrow` が決めるが、きっかけの時刻は返さない）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・首の段（headShow.js。全回復の段と、落ちる・生える首の時間割。落ちる首は段の下端 `boardLayout.battle.area` と首の絵の上端を読む）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。穴掘りの体（burrowShow.js。穴掘りに当たる段 `diggerHit`・城への直接攻撃の段 `burrowRaid` と、段がすべて終わった後の生き残りのもぐる動き）も作る（量・守り・結界は段の写しだけを使う）。城が一度だけ倒れないで残る段（城の HP の表示が 0 で止まって戻る時刻と「不屈！」の出る時刻。式はここと `endureShow.js` の段の長さだけ）も置く。デス詠唱の「中断まで」の減りと「中断！」の記録（chantShow.js）は、敵の HP の変化がそろった後に作り、「中断！」が消える時刻を演出の終わりに含める。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -31,6 +31,7 @@ import { addFlightLeg, swingAtNothing } from './flightShow.js';
 import { enemyDash, enemyPace } from './enemyShows.js';
 import { buildBeguileTrack } from './beguileShow.js';
 import { endureStepMs } from './endureShow.js';
+import { buildChantTrack, chantTrackEnd } from './chantShow.js';
 import { buildTheftTrack, theftEnd } from './theftShow.js';
 import { addEnemyShields, createEnemyBody, defeatEnemyBody, enemyBodyEnd, hitEnemyBody, hitEnemyShield, isEnemyFigureDown } from './enemyBody.js';
 import { addHitMark, createHitMarkList, hitMarksEnd } from './hitMarks.js';
@@ -70,6 +71,7 @@ import { addBurrowRaid, addDiggerHit, burrowBodyEnd, createBurrowBody, sinkBurro
  * @property {import('./beguileShow.js').BeguileTrack|null} beguile 魅了（小）の演出の記録（段 `beguile` があるときだけ。なければ null）
  * @property {import('./theftShow.js').TheftTrack|null} theft 金貨が城から敵へ飛ぶ演出の記録（`stolen` を持つ段があるときだけ。出る時刻はその段の城の HP の表示が減り始める時刻 `cueTimes[0]`。なければ null）
  * @property {import('./endureShow.js').EndureTrack|null} endure 城が一度だけ倒れないで残る演出の記録（段 `endure` があるときだけ。「不屈！」の出る時刻を持つ。なければ null）
+ * @property {import('./chantShow.js').ChantTrack|null} chant デス詠唱の「中断まで」の減りと「中断！」の記録（攻防の前の写しの `chant` があるときだけ。敵の HP の表示値の変化の写しで作る。なければ null）
  * @property {Object<string, {count: number, suit: (string|null)}>|null} idleOrbs 散る段で散る弾の元（攻防の前に待つ魅了の弾 `before.charmIdle` か、魅了（小）の待つ弾 `beguile.idle`。人数が 1 以上のゲージがなければ null）
  * @property {number} castleHpStart 城の HP の表示値の初期値
  * @property {number} barrierStart 城の結界の表示値の初期値（`before.barrier?.amount ?? 0`）
@@ -803,6 +805,8 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
   endTime = Math.max(endTime, theftEnd(state.theft));
   const heads = buildHeadTrack(before, timed, state.enemyChanges, boardLayout.battle, before.enemyTypeId);
   endTime = Math.max(endTime, headTrackEnd(heads));
+  const chant = buildChantTrack(before.chant ?? null, state.enemyChanges);
+  endTime = Math.max(endTime, chantTrackEnd(chant));
   const idleOrbs = idleOrbsOf(before.charmIdle, state.beguile);
   const charmScatter = idleOrbs !== null ? { start: endTime, duration: BATTLE_ANIM.charmScatterMs } : null;
   if (charmScatter !== null) endTime = charmScatter.start + charmScatter.duration;
@@ -826,6 +830,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     beguile: state.beguile,
     theft: state.theft,
     endure: state.endure,
+    chant,
     idleOrbs,
     castleHpStart: before.castleHp,
     barrierStart: before.barrier?.amount ?? 0,
