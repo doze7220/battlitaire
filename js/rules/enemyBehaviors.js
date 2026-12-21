@@ -1,6 +1,6 @@
 /**
  * 責務: 敵の行動の決まりの種類の一覧（種類 → 実装。実装は `behaviors/` の種類ごとのファイル）と、一覧から引いて呼び分ける口
- * （状態の初期値・状態の形の確かめ・次の行動・数え下ろし・隙か・設定の確かめ・親と子の局面で怒っているか）。渡された乱数だけを使う純粋な関数（ルール層）。
+ * （状態の初期値・状態の形の確かめ・次の行動・数え下ろし・隙か・攻防の後の状態・設定の確かめ・親と子の局面で怒っているか）。渡された乱数だけを使う純粋な関数（ルール層）。
  */
 /**
  * 足すときに書き足す所（行動の決まりの種類）:
@@ -8,6 +8,7 @@
  * - 行動の決まりが新しいときは `js/rules/enemyBehaviors.js` の `BEHAVIORS` に1行。
  * - 設定の値どうしの関係（最小 ≤ 最大、どの長さにも割合がある など）の確かめが要る決まりは、その実装に `specError` を書く（起動の確かめ `buildEnemies.js` と DEBUG の値の変更 `debugRules.js` が同じ口 `behaviorSpecError` で通す）。
  * - 親と子の局面を読んで行動を変え、怒りの局面を持つ決まりは、その実装に `readsSituation: true` を付ける（怒っているかは `isPartsEnraged` が答える。画面側で種類の名前を見て決めない）。
+ * - 攻防の結果を次の行動に使う決まりは、その実装に `afterBattle` を書く（`enemyBattle.js` の `AFTER_BATTLE` の行 `behaviorState` が呼ぶ。持たない決まりの状態は変わらない）。
  * - 行動の形が新しいときは、`js/rules/enemyActions.js` の先頭を参照。
  * - 行動の決まりが新しいときは、`js/rules/debugIntents.js` の `INTENT_TABLE` の1行（ほかの DEBUG の表も）を `js/rules/config.js` の先頭の「足すときに書き足す所（敵の種類）」のルール層を参照（新しい行動の中の種類・`kind` のときの予告の札の絵と文字（画面側）も同じ所）。
  */
@@ -27,11 +28,12 @@ import { lureBehavior } from './behaviors/lure.js';
 import { multiheadBehavior } from './behaviors/multihead.js';
 import { musterBehavior } from './behaviors/muster.js';
 import { reignBehavior } from './behaviors/reign.js';
+import { chantBehavior } from './behaviors/chant.js';
 import { enemySituationOf } from './enemyParts.js';
 
 /**
  * 行動の決まり1種類の実装の形。
- * 状態の初期値・状態の形の確かめ（isState）・次の行動の決め方・数え下ろしの問い合わせ・隙かの問い合わせ（isOpening）・設定の確かめ（specError。任意。持たない決まりは確かめなし）。
+ * 状態の初期値・状態の形の確かめ（isState）・次の行動の決め方・数え下ろしの問い合わせ・隙かの問い合わせ（isOpening）・攻防の後の状態（afterBattle。任意。持たない決まりは状態を変えない）・設定の確かめ（specError。任意。持たない決まりは確かめなし）。
  * 次の行動の決め方の引数 `situation`（親子の敵の局面。親子でない敵は `null`）は `brood` だけが読み、その次の引数 `heads`（今の首の数。首を持たない敵は `null`）は `multihead` だけが読み、最後の引数 `legion`（駆けつけた後の軍勢の画面向けの値。軍勢を持たない敵は `null`）は `muster` だけが読む。
  * @typedef {object} BehaviorImpl
  * @property {(behavior: any) => object} initialState 状態の初期値
@@ -39,6 +41,7 @@ import { enemySituationOf } from './enemyParts.js';
  * @property {(behavior: any, state: object, random: () => number, unit: number, situation?: string|null, heads?: number|null, legion?: import('./enemyLegion.js').LegionView|null) => { action: import('./combatants.js').EnemyAction, state: object }} planNext 次の行動の決め方
  * @property {(behavior: any, state: object) => number|null} countdown 数え下ろしの問い合わせ
  * @property {(action: import('./combatants.js').EnemyAction) => boolean} isOpening 隙かの問い合わせ
+ * @property {(behavior: any, state: object, intent: any, calc: { events: ReadonlyArray<any> }) => object} [afterBattle] 攻防の後の状態（任意。攻防の結果を次の行動に使う決まりだけ。乱数は呼ばない）
  * @property {(behavior: any) => string|null} [specError] 設定の確かめ（任意。合えば null、外れれば理由の文。乱数は呼ばない）
  * @property {true} [readsSituation] 親と子の局面を読んで行動を変え、怒りの局面を持つ決まりの印（任意。今は `brood` だけ）
  */
@@ -63,12 +66,13 @@ const BEHAVIORS = Object.freeze({
   multihead: multiheadBehavior,
   muster: musterBehavior,
   reign: reignBehavior,
+  chant: chantBehavior,
 });
 
 /**
  * 種類に対応する決まりの実装を引く。
  * @param {{ type: string }} behavior 行動の決まりの設定
- * @returns {{ initialState: Function, isState: Function, planNext: Function, countdown: Function, isOpening: Function, specError?: Function, readsSituation?: true }} 決まりの実装
+ * @returns {{ initialState: Function, isState: Function, planNext: Function, countdown: Function, isOpening: Function, afterBattle?: Function, specError?: Function, readsSituation?: true }} 決まりの実装
  * @throws {Error} 未知の種類のとき
  */
 function lookupBehavior(behavior) {
@@ -136,6 +140,21 @@ export function behaviorCountdown(behavior, state) {
  */
 export function isOpeningAction(behavior, action) {
   return lookupBehavior(behavior).isOpening(action);
+}
+
+/**
+ * 攻防の後の決まりの状態を答える（乱数は呼ばない）。引数の状態は書き換えない。
+ * 実装に `afterBattle` がない決まりは、状態そのもの（同じオブジェクト）を返す。
+ * @param {{ type: string }} behavior 行動の決まりの設定
+ * @param {object} state 攻防の前の決まりの状態
+ * @param {import('./combatants.js').EnemyIntent} intent 攻防の前の予告
+ * @param {{ events: ReadonlyArray<import('./battle.js').BattleEvent> }} calc 攻防の結果
+ * @returns {object} 攻防の後の決まりの状態
+ * @throws {Error} 未知の種類のとき
+ */
+export function behaviorStateAfterBattle(behavior, state, intent, calc) {
+  const impl = lookupBehavior(behavior);
+  return impl.afterBattle ? impl.afterBattle(behavior, state, intent, calc) : state;
 }
 
 /**
