@@ -1,5 +1,5 @@
 /**
- * 責務: 攻防（敵の攻撃・防御・振りかぶり、当たる順の受け止め・城の被害・札が燃える・空振り・敵への攻撃・回復・決着。首ごとの噛みつきの受け止めと敵の全回復も）の出来事の並びと結果を求める純粋な計算。
+ * 責務: 攻防（デスの即死と寝返り・敵の攻撃・防御・振りかぶり、当たる順の受け止め・城の被害・札が燃える・空振り・敵への攻撃・回復・決着。首ごとの噛みつきの受け止めと敵の全回復も）の出来事の並びと結果を求める純粋な計算。
  * 親子の敵では、敵へのダメージを親と子に分けて出し、攻防の後の親と子の HP を返す。攻城兵器の敵では、剣を敵の防御 → 兵器 → 本体の順に当て、修理の後に兵器が撃つ。穴掘りを持つ敵では、頭で城を直接攻撃し、剣を敵の防御 → 穴掘り → 軍勢 → 兵器 → 本体の順に当てる。軍勢を持つ敵では、剣を敵の防御 → （穴掘り →）軍勢 → 兵器 → 本体の順に当て、総攻撃で攻めてくる人数（先制で先に倒した分を引く）と攻防の後の軍勢を返す（人数の式は `enemyLegion.js`）。
  * 子（次のターンに持ち越す攻撃のユニット）を持つ敵では、襲う子をふつうの攻撃に上乗せ（子が先）し、生まれる子の数（亡者の敵は敵の攻撃で死んだ盾の兵の人数を足す）を返す。英雄の守り（敵の攻撃・穴掘りの直接攻撃・兵器の一撃を防ぎ、防いだ量の一部で修理）・城の弓兵（剣の兵の後に剣として当たる）・英雄の先制（自軍の剣を敵の攻撃より先に当てる順）・城の結界（穴掘りの直接攻撃・受け止めの後の残り・兵器の一撃を城の手前で受け止める）・親方の直し・城が一度だけ倒れない（城の HP が 0 になる攻撃を受けても最大 HP の百分率で残る。判定と残る HP はここだけ）も扱う。
  */
@@ -20,7 +20,7 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * @property {number} attack 攻撃ゲージの値
  * @property {number} defense 防御ゲージの値
  * @property {number} heal 修理のゲージ（画面の「修理」。識別子 `heal`）の値
- * @property {{ kind: 'attack'|'windup'|'guard', amount: number, defense: number, strikeOrder: readonly string[], evade: boolean, petrify?: boolean, bites?: import('./enemyHeads.js').BiteTarget[]|null, regen?: boolean }} enemyAction 敵の行動（予告の写し。amount は攻撃の量（振りかぶり・防御だけは 0）、defense はそのターンの防御の量（加算の後）、strikeOrder は攻撃が城より前に当たる自軍のゲージの並び（`attack`・`defense`・`heal` の重ならない並び。既定は [盾]＝今の 盾 → 城）、evade は真ならこのターンは自軍の剣が敵に当たらない（空振り）、petrify は真ならこの攻防の頭に陣地の兵が石像になる（石化。省く・偽は石化でない。真のとき自軍の剣・盾・修理は 0 として計算する）。bites は首ごとの噛む先（`biteTargetsOf` の値。省く・null は首ごとの量を持たない行動。あれば受け止めは `strikeOrder` でなく `absorbBites` で行い、噛む先がゲージの首はそのゲージだけで受け止め、受けきれない分と城を噛む首の量は城に当たる。量の合計は amount と同じ。首ごとの量を持つ行動は、子・亡者・石化・石の盾と組み合わせない）、regen は真ならこの攻防の終わりに敵が全回復する（省く・偽は全回復しない）。行動の属性は予告の行動ごとに決まる値で、仕組みごとの入力（`enemyParts` など）とは別にここへ入れる）
+ * @property {{ kind: 'attack'|'windup'|'guard', amount: number, defense: number, strikeOrder: readonly string[], evade: boolean, petrify?: boolean, bites?: import('./enemyHeads.js').BiteTarget[]|null, regen?: boolean, death?: boolean }} enemyAction 敵の行動（予告の写し。amount は攻撃の量（振りかぶり・防御だけは 0）、defense はそのターンの防御の量（加算の後）、strikeOrder は攻撃が城より前に当たる自軍のゲージの並び（`attack`・`defense`・`heal` の重ならない並び。既定は [盾]＝今の 盾 → 城）、evade は真ならこのターンは自軍の剣が敵に当たらない（空振り）、petrify は真ならこの攻防の頭に陣地の兵が石像になる（石化。省く・偽は石化でない。真のとき自軍の剣・盾・修理は 0 として計算する）。bites は首ごとの噛む先（`biteTargetsOf` の値。省く・null は首ごとの量を持たない行動。あれば受け止めは `strikeOrder` でなく `absorbBites` で行い、噛む先がゲージの首はそのゲージだけで受け止め、受けきれない分と城を噛む首の量は城に当たる。量の合計は amount と同じ。首ごとの量を持つ行動は、子・亡者・石化・石の盾と組み合わせない）、regen は真ならこの攻防の終わりに敵が全回復する（省く・偽は全回復しない）。death は真ならデスの行動（`enemyDeath.js` の `isDeathStrike`）。英雄の守りがなければ攻防の頭に場の兵が全員即死して寝返り（剣・盾・修理は 0 として計算し、攻撃の合計は兵に受け止められず城へ来る）、守りがあればデスは起きない。真のとき入力 `death` が要り、石化・首ごとの量・魅了（小）とは組み合わせない。行動の属性は予告の行動ごとに決まる値で、仕組みごとの入力（`enemyParts` など）とは別にここへ入れる）
  * @property {number} castleHp 攻防の前の城の HP
  * @property {number} [enemyMaxHp] 敵の最大 HP（`enemyAction.regen` のときの全回復の量に使う。省くと全回復しない）
  * @property {number} castleMaxHp 城の最大 HP
@@ -34,6 +34,7 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * @property {{ gauge: string, points: number }|null} [stone] 石の盾のポイント（省く・null は石像がない。あれば敵の攻撃の合計（敵の攻撃 + 子）のうち、そのポイントまでが石の盾に当たって砕け、出来事 `stoneCrack` になる。石の盾は受け止めに入らず、城の被害は生きた盾だけで決まる）
  * @property {import('./enemyRaise.js').RaiseTroops|null} [raise] 盾の兵のポイントの形（省く・null は亡者を作らない敵。あれば敵の攻撃と亡者との相打ちで死んだ盾の兵の人数を数えて出来事 `block` に出す。剣の兵は亡者にならない）
  * @property {import('./enemyBeguile.js').BeguileTaken|null} [beguile] 魅了（小）で攻防の頭に奪われる兵と敵に足す量（省く・null は魅了（小）なし。あれば自軍の各ゲージの量から奪われたゲージのポイントを引き、敵の攻撃・防御に `added` を足す（加算・激昂の倍率はかけない）。`enemyAction.kind` が攻撃のときだけ。石化・首ごとの量・子・亡者・石の盾とは組み合わせない）
+ * @property {import('./enemyDeath.js').DeathTroops|null} [death] デスで即死する兵の人数（`deathBattleInput` の値。省く・null はデスでない。`enemyAction.death` が真で英雄の守りがないとき、出来事 `death` に写し、`count` を攻防の後の子の数（寝返った骸骨）に足す。数えるのは `enemyDeath.js`）
  * @property {import('./heroes.js').HeroGuard|null} [heroGuard] 英雄の守り（省く・null は守りなし。あれば敵の攻撃・襲う子・穴掘りの直接攻撃・兵器の一撃を受け止めずに防ぎ（盾・剣・修理の兵は減らず、石の盾は砕けず、城の被害もない）、防いだ量の一部で城を修理する。毒・魅了・札が燃えること・石化は今のまま）
  * @property {import('./heroes.js').HeroArcher|null} [archer] 城の弓兵（省く・null は弓兵なし。あれば剣の兵の受け止めの後に、その剣 `power` を剣として足して敵へ当てる。剣のゲージの兵ではないので、魅了（小）で奪われず・石化で 0 にならず・当たる順の受け止めに入らず・英雄の守りがあってもそのまま攻撃する。当たる順は剣の兵が先・弓兵が後。空振りの行動では剣の兵と同じく空振りする）
  * @property {import('./heroes.js').HeroFirstStrike|null} [firstStrike] 英雄の先制（省く・null は先制でない。あれば自軍の剣（剣の兵・城の弓兵の矢）を敵の攻撃より先に敵へ当て、倒せば敵の攻撃の側（襲う子・受け止め・石の盾・城の被害・札が燃える・兵器が撃つ・全回復）は起きない。倒せなければ敵の攻撃の側が続く。受け止めの量は先制の前の剣の兵の値。魅了（小）・石化は攻防の頭のまま）
@@ -57,6 +58,7 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * `enemyBlock` の量は自軍の攻撃の量（城の弓兵の矢を含む）と敵の防御の量の小さい方。`siegeHit`・`enemyDamage`・`swordMiss` の量も弓兵の矢を含む。
  * `archerShot`（城の弓兵の矢の量）は入力 `archer` の剣が 1 以上で城が落ちなかったとき、`cardBurn` の後・`swordMiss` の前に入る（空振りの行動でも入る）。先制の攻防では `firstStrike` の直後に入り、敵の攻撃で城が落ちた攻防でも入る（`lose` の前に並ぶ）。
  * `petrify`（石化。項目 `amounts`）は石化の行動のとき敵の行動・敵の防御の直後に必ず1つ入る（兵が 0 でも入る）。石化の攻防では自軍の剣・盾・修理を 0 として計算するので、`block`・`heal` は入らず、弓兵がいなければ `enemyBlock`・`enemyDamage` も入らない（弓兵は石にならない）。
+ * `death`（デスの即死。項目 `amount`（即死した人数＝寝返る人数）・`amounts`・`dead`）はデスの行動で英雄の守りがないとき、敵の行動・敵の防御の直後（石化と同じ位置。両者は組み合わせない）に必ず1つ入る（兵が 0 でも入る）。デスの攻防では自軍の剣・盾・修理を 0 として計算するので、`block`・`intercept`・`heal` は入らず、弓兵がいなければ `enemyBlock`・`enemyDamage` も入らない。攻撃の合計（敵の攻撃 + 襲う子）は結界 → 城の被害の道で城に来る。守りがあるときは `death` は入らず、兵はふつうに働き、攻撃の合計は `guarded` で防がれる。
  * `stoneCrack`（砕けた石の盾のポイント。`gauge`・量）は入力 `stone` があり攻撃の合計が 1 以上のとき、受け止め（`block`・`intercept`）の後・城の被害の前に入る（量は min(攻撃の合計, 石の盾のポイント)）。
  * `enemyAttack` は、首ごとの量を持つ行動のときだけ項目 `bites`（`absorbBites` の `heads` の写し。首ごとの噛む先・量・受け止めた量・城へ行った量）を持つ。
  * `enemyRegen`（全回復で増えた敵の HP）は、全回復の行動で城が落ちず敵も倒れなかったとき、並びの最後に入る（城が落ちた攻防・倒した攻防では入らない）。
@@ -69,11 +71,12 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * `mend`（親方が城を直した量。1 以上のときだけ）は `heal` の直後・兵器が撃つ前に入る。
  * `endure`（城が一度だけ倒れないで残った HP。量は残った HP）は、城の HP が 0 になった被害（`burrowRaid`・`castleDamage`・`siegeFire`）の直後に1回だけ入る（`lose` は入らず、攻防は続く）。
  * @typedef {Object} BattleEvent
- * @property {'barrier'|'mend'|'guarded'|'guardRepair'|'beguile'|'enemyAttack'|'enemyDefend'|'enemyWindup'|'enemyGuard'|'block'|'intercept'|'swordMiss'|'archerShot'|'castleDamage'|'cardBurn'|'enemyBlock'|'enemyDamage'|'enemyDefeat'|'heal'|'lose'|'minionAttack'|'minionSpawn'|'legionHit'|'siegeHit'|'siegeBreak'|'siegeFire'|'petrify'|'stoneCrack'|'enemyRegen'|'firstStrike'|'endure'|'diggerHit'|'burrowRaid'} type 出来事の種類
+ * @property {'barrier'|'mend'|'guarded'|'guardRepair'|'beguile'|'enemyAttack'|'enemyDefend'|'enemyWindup'|'enemyGuard'|'block'|'intercept'|'swordMiss'|'archerShot'|'castleDamage'|'cardBurn'|'enemyBlock'|'enemyDamage'|'enemyDefeat'|'heal'|'lose'|'minionAttack'|'minionSpawn'|'legionHit'|'siegeHit'|'siegeBreak'|'siegeFire'|'petrify'|'death'|'stoneCrack'|'enemyRegen'|'firstStrike'|'endure'|'diggerHit'|'burrowRaid'} type 出来事の種類
  * @property {Object<string, import('./enemyBeguile.js').BeguileTroop>} [troops] 奪われた兵（`beguile` のときだけ。入力の値）
  * @property {{ amount: number, defense: number }} [added] 敵の攻撃・防御に足した量（`beguile` のときだけ。入力の値）
- * @property {number} amount 量（`enemyWindup`・`enemyGuard`・`lose`・`enemyDefeat`・`petrify` は 0。`enemyRegen` は増えた HP。`endure` は残った HP。`cardBurn` は燃えた枚数。`stoneCrack` は砕けたポイント）
- * @property {{ attack: number, defense: number, heal: number }} [amounts] 石になった自軍の剣・盾・修理の量（`petrify` のときだけ。入力の値。0 もそのまま）
+ * @property {number} amount 量（`enemyWindup`・`enemyGuard`・`lose`・`enemyDefeat`・`petrify` は 0。`death` は即死した人数。`enemyRegen` は増えた HP。`endure` は残った HP。`cardBurn` は燃えた枚数。`stoneCrack` は砕けたポイント）
+ * @property {{ attack: number, defense: number, heal: number }} [amounts] 石になった（`death` では即死した）自軍の剣・盾・修理の量（`petrify`・`death` のときだけ。入力の値。0 もそのまま）
+ * @property {{ attack: number, defense: number, heal: number }} [dead] ゲージごとの即死した兵の人数（`death` のときだけ。入力 `death.dead` の写し）
  * @property {Array<{ head: number, aim: string, target: string, amount: number, taken: number, castle: number }>} [bites] 首ごとの結果（`enemyAttack` で首ごとの量を持つ行動のときだけ。`taken + castle = amount`）
  * @property {string} [gauge] 受け止めたゲージの識別子（`intercept` のときは `attack`・`heal`。`stoneCrack` は砕けた石の盾のゲージ）
  * @property {import('./cardBurn.js').BurnedCard[]} [burns] 燃えた札の並び（`cardBurn` のときだけ）
@@ -96,12 +99,12 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * @property {'lose'|null} outcome 決着（城が落ちたら 'lose'、そうでなければ null。敵を倒しただけなら null）
  * @property {import('./cardBurn.js').BurnedCard[]} burned 実際に燃えた札の並び（城が落ちて負けで終わったときは空）
  * @property {import('./enemyParts.js').EnemyParts|null} enemyParts 攻防の後の親と子の HP（敵の攻撃で城が落ちた攻防は入力のまま。先制の攻防では先に当たった後の値。穴掘りの直接攻撃で城が落ちた攻防は、剣が当たる前に負けるので先制でも入力のまま。親子でない敵は null）
- * @property {number} minions 攻防の後の子の数（その攻防で生まれた数と、亡者の敵では亡者になった盾の兵の人数。倒した攻防・生まれない敵は 0。敵の攻撃で城が落ちた攻防も 0（先制で `minionSpawn` が並んでいても 0）。穴掘りの直接攻撃で城が落ちた攻防も 0。兵器の一撃（`siegeFire`）で城が落ちた攻防は、生まれた数と亡者の人数がそのまま入る）
+ * @property {number} minions 攻防の後の子の数（その攻防で生まれた数と、亡者の敵では亡者になった盾の兵の人数。倒した攻防・生まれない敵は 0。デスの行動で守りがなく敵を倒していない攻防では、即死して寝返った人数（入力 `death.count`）も足す。敵の攻撃で城が落ちた攻防も 0（先制で `minionSpawn` が並んでいても 0）。穴掘りの直接攻撃で城が落ちた攻防も 0。兵器の一撃（`siegeFire`）で城が落ちた攻防は、生まれた数と亡者の人数がそのまま入る）
  * @property {import('./enemySiege.js').SiegeBattleResult|null} siege 攻防の後の兵器の HP と撃ったか（入力の `siege` がなければ null。敵の攻撃で城が落ちた攻防は入力のまま・撃っていない。先制の攻防では先に当たった後の HP。穴掘りの直接攻撃で城が落ちた攻防は、先制でも入力のまま・撃っていない）
  * @property {import('./enemyLegion.js').LegionBattleResult|null} legion 攻防の後の軍勢の人数と剣が当たった量（入力の `legion` がなければ null。人数の式は `legionResultOf`）
  * @property {import('./enemyBurrow.js').BurrowBattleResult|null} burrow 剣が穴掘りに当たった量（入力の `burrow` がなければ null。`burrowAfterBattle` が生き残りを数える元。城が落ちなかった攻防と兵器の一撃で城が落ちた攻防は剣が当たった量。負けた攻防のうち、穴掘りの直接攻撃で城が落ちた攻防と、先制でない道で敵の攻撃で城が落ちた攻防は剣が当たる前に負けるので 0、先制の道で敵の攻撃で城が落ちた攻防は先に当たった量）
  * @property {boolean} endured この攻防で城が倒れずに残ったか（`endureFall` が働いた。残った後に同じ攻防で倒れても真）
- * @property {number} strikingAttack 敵に当たりに行けた剣の量（入力の攻撃から、当たる順の受け止めで倒れた剣と、空振りの剣を除いた量に、城の弓兵の矢（入力の `archer` の剣。空振りでは 0）を足した量。石化の攻防では弓兵の矢だけ。弓兵がいないふつうの敵では入力の攻撃と同じ。城が落ちた攻防も同じ式の値（穴掘りの直接攻撃で城が落ちた攻防は 0）。先制の攻防では受け止めの前の剣の量 + 矢）
+ * @property {number} strikingAttack 敵に当たりに行けた剣の量（入力の攻撃から、当たる順の受け止めで倒れた剣と、空振りの剣を除いた量に、城の弓兵の矢（入力の `archer` の剣。空振りでは 0）を足した量。石化・デスの攻防では弓兵の矢だけ。弓兵がいないふつうの敵では入力の攻撃と同じ。城が落ちた攻防も同じ式の値（穴掘りの直接攻撃で城が落ちた攻防は 0）。先制の攻防では受け止めの前の剣の量 + 矢）
  */
 
 /**
@@ -128,6 +131,8 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * 英雄の守り（入力の `heroGuard`）があるときは、当たる順の受け止めを呼ばず（盾・剣・修理の兵は減らない）、石の盾も砕けず、城の被害も起きない。攻撃の合計（敵の攻撃 + 襲う子）が 1 以上なら `guarded` を入れる。
  * 兵器が撃つ攻防では城の HP を減らさず、威力を防いだ量として `siege: true` の `guarded` を入れる（`siege.fired` は真）。防いだ量の合計（頭打ちにしない）から `guardRepairOf` で修理の量（城の最大 HP までに収める）を求め、1 以上なら城の HP に足して `guardRepair` を入れる。
  * 守りがないときの道・式・出来事は今のまま。
+ * デスの道（デスの行動で守りがない）: 穴掘りの直接攻撃（あれば）→ 敵の行動 → 敵の防御 → 即死（`death`。剣・盾・修理を 0 とする）→ 襲う子 → （受け止めなし）→ 結界 → 城の被害（0 なら負け。倒れないで残れば続ける）→ 札が燃える → 城の弓兵の矢 → 敵の防御での相殺 → 敵への攻撃（矢だけ）→ （修理なし）→ 親方の直し → 兵器（組み合わせない）。先制があれば 即死 の後に `firstStrike` → 矢 → … → 倒せなければ 襲う子 → 結界 → 城の被害。結果の子の数に即死した人数を足す（倒した・城が落ちた攻防では足さない。上限は付けない）。
+ * 守りの道（デスの行動で英雄の守りがある）: デスは起きない（出来事 `death` なし）。上の守りの道のとおり、攻撃の合計を `guarded` で防ぎ、剣・盾・修理はふつうに働く。
  * 先制（入力の `firstStrike`）の順: 頭（穴掘りの直接攻撃（あれば）→ 魅了（小）→ 敵の行動 → 敵の防御 → 石化）→ `firstStrike` → 自軍の剣が敵へ当たる（矢 → 空振り → 相殺 → 穴掘り（あれば）→ 軍勢（あれば）→ 兵器 → 本体 → 生まれた子 → 撃破。`swordRemain = attack`）→ 倒したら敵の攻撃の側・札が燃えるは起きない。倒せなければ襲う子 → 受け止め（先制の前の剣の兵の値。先に当たった剣も受け止めに入る）→ 石の盾 → 城の被害（0なら負け。`lose` の前に自軍の側の出来事が並び、結果の `minions` は 0）→ 札が燃える。続く回復・兵器・守りの修理・全回復は同じ。先制でないときの道・式・出来事は今のまま。
  * 城の弓兵（入力の `archer`）は剣の兵の受け止めの後に剣として足す（`swordAttack = 空振りでなければ 剣の兵の残り + 矢`）。敵の防御での相殺・兵器・本体は剣の兵と矢を合わせた量で求める（出来事の量も合わせた量。当たる順は剣の兵が先・矢が後）。
  * 弓兵がいない（矢が 0）ときの道・式・出来事は今のまま。
@@ -137,6 +142,13 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
 export function computeBattle(input) {
   const { enemyAction, castleMaxHp } = input;
   const petrifying = enemyAction.petrify === true;
+  const dying = enemyAction.death === true && (input.heroGuard ?? null) === null;
+  if (enemyAction.death === true) {
+    if (!input.death) throw new Error('デスの行動に即死する兵の入力 death がない');
+    if (petrifying || enemyAction.bites || input.beguile) {
+      throw new Error('デスは石化・首ごとの量・魅了（小）と組み合わせない');
+    }
+  }
   const beguile = input.beguile ?? null;
   if (beguile !== null && enemyAction.kind !== 'attack') {
     throw new Error(`魅了（小）はふつうの攻撃のときだけ: ${enemyAction.kind}`);
@@ -144,9 +156,9 @@ export function computeBattle(input) {
   if (enemyAction.kind !== 'attack' && enemyAction.kind !== 'windup' && enemyAction.kind !== 'guard') {
     throw new Error(`未知の敵の行動の種類: ${enemyAction.kind}`);
   }
-  const attack = petrifying ? 0 : input.attack - (beguile?.troops.attack?.points ?? 0);
-  const defense = petrifying ? 0 : input.defense - (beguile?.troops.defense?.points ?? 0);
-  const heal = petrifying ? 0 : input.heal - (beguile?.troops.heal?.points ?? 0);
+  const attack = petrifying || dying ? 0 : input.attack - (beguile?.troops.attack?.points ?? 0);
+  const defense = petrifying || dying ? 0 : input.defense - (beguile?.troops.defense?.points ?? 0);
+  const heal = petrifying || dying ? 0 : input.heal - (beguile?.troops.heal?.points ?? 0);
   const burns = input.burns ?? [];
   const battleParts = input.enemyParts ?? null;
   if (battleParts) {
@@ -209,6 +221,13 @@ export function computeBattle(input) {
   }
   if (enemyDefense > 0) events.push({ type: 'enemyDefend', amount: enemyDefense });
   if (petrifying) events.push({ type: 'petrify', amount: 0, amounts: { attack: input.attack, defense: input.defense, heal: input.heal } });
+  if (dying) {
+    events.push({
+      type: 'death', amount: input.death.count,
+      amounts: { attack: input.attack, defense: input.defense, heal: input.heal },
+      dead: { ...input.death.dead },
+    });
+  }
 
   const minions = input.minions ?? 0;
   const pools = { attack, defense, heal };
@@ -330,8 +349,9 @@ export function computeBattle(input) {
     }
   }
 
+  const turncoats = dying && !enemyDefeated ? input.death.count : 0;
   return {
-    events, castleHp, enemyHp, enemyDefeated, outcome, endured, burned, enemyParts: partsAfter, minions: born + raisedTotal,
+    events, castleHp, enemyHp, enemyDefeated, outcome, endured, burned, enemyParts: partsAfter, minions: born + raisedTotal + turncoats,
     siege: siegeInput === null ? null : { hp: siegeHp, fired: siegeFire !== null },
     legion: legionResultOf(legionInput, legionAttackers, strike.legionHit, enemyDefeated),
     burrow: burrowInput === null ? null : { hit: strike.diggerHit },
