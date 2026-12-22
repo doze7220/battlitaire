@@ -1,10 +1,10 @@
 /**
- * 責務: 英雄の一覧の窓だけを持つシーン（上から説明1人・アイコンの並び・選ぶボタン・開く側が渡すときだけ外すボタン）。行を読む口・押したときの動き・暗くする条件を開く側から受け取り、見ている英雄とシルエットの焼き付けを持ち、ポインタ・ホイールを窓へ渡し、閉じるボタン・窓の外・Escape で外す。
+ * 責務: 英雄の一覧の窓だけを持つシーン（上から説明1人・アイコンの並び・選ぶボタン・開く側が渡すときだけ外すボタン）。行を読む口・押したときの動き・暗くする条件（題・ボタンの文字・押せる条件・閉じられるかも）を開く側から受け取り、見ている英雄とシルエットの焼き付けを持ち、ポインタ・ホイールを窓へ渡し、閉じるボタン・窓の外・Escape で外す（開く側が閉じられないとしたときは外さない）。
  * 見た目は heroListView.js・heroIconView.js・heroDetailView.js、配置は heroListLayout.js、文字は heroText.js。記録は持たず、行は描くたびに口から読む。上に積むシーンなので drawDebugModeLayer は呼ばない。
  */
 import { Engine, Scene, Ui } from 'oz';
 import { HERO_LIST_LAYOUT, heroIconRect } from '../view/heroListLayout.js';
-import { HERO_LIST_LOOK, drawHeroListFrame } from '../view/heroListView.js';
+import { HERO_LIST_LOOK, HERO_LIST_LOCKED_LOOK, drawHeroListFrame } from '../view/heroListView.js';
 import { MenuPicture } from '../view/menuLook.js';
 import { HERO_LIST_TEXT, HERO_SELECTED_LABEL } from '../view/heroText.js';
 import { drawHeroIcon } from '../view/heroIconView.js';
@@ -14,13 +14,16 @@ import { openHeroSilhouette } from '../view/heroFigure.js';
 /**
  * @typedef {Object} HeroListOptions HeroListScene に渡すオプション（使う場所ごとに違うものは開く側が渡す）
  * @property {string} layer 窓を描くレイヤー名
- * @property {function(): import('../rules/heroRecord.js').HeroRecordRow[]} rows 今選ばれている英雄と一覧の行（`HeroRecordRow`。休みのある場所から開くときは行が `rest` も持ち、画面は `rest` が 1 以上の解放済みの英雄に休みを出す）を読む口（描くたびに呼ばれ、状態を変えない）
- * @property {string} buttonLabel 選ぶボタンの文字（空でない文字。選ばれている英雄を見ているときは「選択中」になる）
+ * @property {function(): import('../rules/heroRecord.js').HeroRecordRow[]} rows 今選ばれている英雄と一覧の行（`HeroRecordRow`。休みのある場所から開くときは行が `rest` も持ち、画面は `rest` が 1 以上の解放済みの英雄に休みを出す。行が `raised` を持つと、説明のレベルが上げた前後の文字になる）を読む口（描くたびに呼ばれ、状態を変えない）
+ * @property {string | function(): string} buttonLabel 選ぶボタンの文字（空でない文字か、それを返す関数。関数は描くたびに呼ばれ、状態を変えない。選ばれている英雄を見ているときは「選択中」になる）
  * @property {function(string): void} onPick 選ぶボタンを押したときの動き（引数は見ている英雄の識別子。画面を閉じるかも開く側が決める）
  * @property {function(import('../rules/heroRecord.js').HeroRecordRow): boolean} dimmed 暗くして押せなくする条件（状態を変えない）
  * @property {string | null} [initialId] 最初に説明に出す英雄の識別子（省略・null・行にない識別子なら、選ばれている最初の英雄、なければ先頭）
  * @property {function(import('../rules/heroRecord.js').HeroRecordRow): { badge: string, button: string }} [selectedLabel] 選ばれている行の、アイコンに出す印 `badge` と選ぶボタンの文字 `button`（省略なら両方「選択中」）
  * @property {{ label: string, onPress: function(): void } | null} [clearButton] あれば選ぶボタンの横に押せる「外す」ボタンを出す（出すかどうかは開く側がルール層の答えで決める。このシーンは判断しない。省略・null なら出さない）
+ * @property {string} [title] 窓のタイトル（省略なら `HERO_LIST_TEXT.title`）
+ * @property {function(import('../rules/heroRecord.js').HeroRecordRow): boolean} [canPress] 選ぶボタンを押せるか（引数は見ている英雄の行。状態を変えない。省略なら、選ばれていなくて `dimmed` でないとき）
+ * @property {boolean} [closable] 閉じるボタン・窓の外・Escape で外せるか（省略なら真。偽なら閉じるボタンを描かず、開く側が `close()` を呼んで外す）
  */
 
 /**
@@ -36,13 +39,13 @@ export class HeroListScene extends Scene {
   /**
    * @param {HeroListOptions} options 描くレイヤー名と、行を読む口・ボタンの文字・押したときの動き・暗くする条件
    */
-  constructor({ layer, rows, buttonLabel, onPick, dimmed, initialId = null, selectedLabel = defaultSelectedLabel, clearButton = null }) {
+  constructor({ layer, rows, buttonLabel, onPick, dimmed, initialId = null, selectedLabel = defaultSelectedLabel, clearButton = null, title = HERO_LIST_TEXT.title, canPress, closable = true }) {
     super();
     /** @type {string} 窓を描くレイヤー名 */
     this.layer = layer;
     /** @type {function(): import('../rules/heroRecord.js').HeroRecordRow[]} 行を読む口 */
     this.rows = rows;
-    /** @type {string} 選ぶボタンの文字 */
+    /** @type {string | function(): string} 選ぶボタンの文字 */
     this.buttonLabel = buttonLabel;
     /** @type {function(string): void} 押したときの動き */
     this.onPick = onPick;
@@ -54,6 +57,12 @@ export class HeroListScene extends Scene {
     this.selectedLabel = selectedLabel;
     /** @type {{ label: string, onPress: function(): void } | null} 外すボタン（null なら出さない） */
     this.clearButton = clearButton;
+    /** @type {string} 窓のタイトル */
+    this.title = title;
+    /** @type {function(import('../rules/heroRecord.js').HeroRecordRow): boolean} 選ぶボタンを押せるか */
+    this.canPress = canPress ?? ((row) => !row.selected && !this.dimmed(row));
+    /** @type {boolean} 閉じるボタン・窓の外・Escape で外せるか */
+    this.closable = closable;
     /** @type {object | null} 窓（init で作る） */
     this.window = null;
     /** @type {boolean} 閉じ済みか（閉じるボタンと Escape が同じフレームで重なっても2回外さないための印） */
@@ -98,7 +107,8 @@ export class HeroListScene extends Scene {
   /**
    * 窓・説明・選ぶボタン・一覧の枠・アイコンの領域を作り、行の順にアイコンの絵と押す所を足す。
    * 未解放の行の分だけアイコンのシルエットを焼き付け（同じ識別子は1回）、最初に見る英雄は `initialId` の英雄（なければ選ばれている最初の英雄、それもなければ先頭）にする。
-   * 行の値は描くたびに `rows()` から読む。アイコンを押すと見る英雄が替わり（暗くした英雄も見られる）、選ぶボタンは選ばれていなくて暗くしない英雄のときだけ押せる。
+   * 行の値は描くたびに `rows()` から読む。アイコンを押すと見る英雄が替わり（暗くした英雄も見られる）、選ぶボタンは `canPress` が真の英雄のときだけ押せる（省略なら、選ばれていなくて暗くしない英雄）。
+   * `closable` が偽の窓は、閉じるボタンを描かず、閉じるボタンと窓の外で何も起きない。
    * @returns {void}
    */
   init() {
@@ -113,11 +123,14 @@ export class HeroListScene extends Scene {
     if (first !== undefined) this.view(first.id);
 
     this.window = Ui.createWindow({
-      title: HERO_LIST_TEXT.title,
+      title: this.title,
       width: HERO_LIST_LAYOUT.window.width,
       height: HERO_LIST_LAYOUT.window.height,
-      onClose: () => this.close(),
-      look: HERO_LIST_LOOK,
+      onClose: () => {
+        if (this.closable) this.close();
+      },
+      look: this.closable ? HERO_LIST_LOOK : HERO_LIST_LOCKED_LOOK,
+      ...(this.closable ? {} : { closeOnOutside: false }),
     });
     this.window.addValue({
       ...HERO_LIST_LAYOUT.detail,
@@ -134,11 +147,12 @@ export class HeroListScene extends Scene {
       ...(this.clearButton === null ? HERO_LIST_LAYOUT.pickButton : HERO_LIST_LAYOUT.pickButtonPair.pick),
       label: () => {
         const row = this.rowOf(this.viewedId);
-        return row?.selected ? this.selectedLabel(row).button : this.buttonLabel;
+        if (row?.selected) return this.selectedLabel(row).button;
+        return typeof this.buttonLabel === 'function' ? this.buttonLabel() : this.buttonLabel;
       },
       enabled: () => {
         const row = this.rowOf(this.viewedId);
-        return row !== undefined && !row.selected && !this.dimmed(row);
+        return row !== undefined && this.canPress(row);
       },
       onPress: () => this.onPick(this.viewedId),
     });
@@ -227,12 +241,12 @@ export class HeroListScene extends Scene {
   }
 
   /**
-   * Escape で閉じる。ほかのキーは何もしない。
+   * Escape で閉じる（`closable` が偽なら何もしない）。ほかのキーは何もしない。
    * @param {string} code 押されたキーのコード
    * @returns {void}
    */
   onKeyDown(code) {
-    if (code === 'Escape') this.close();
+    if (code === 'Escape' && this.closable) this.close();
   }
 
   /**

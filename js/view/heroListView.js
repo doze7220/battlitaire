@@ -1,5 +1,5 @@
 /**
- * 責務: 英雄の一覧の窓に渡す look（HERO_LIST_LOOK）と、一覧の枠を描く関数を持つ。文字が空のボタンは透明な押す所、文字があるボタンは文字のあるボタン（押せないときは暗い）、scroll はスクロールバーの帯だけを描く。
+ * 責務: 英雄の一覧の窓に渡す look（HERO_LIST_LOOK と、閉じるボタンを描かない HERO_LIST_LOCKED_LOOK）と、一覧の枠を描く関数を持つ。文字が空のボタンは透明な押す所、文字があるボタンは文字のあるボタン（押せないときは暗い）、scroll はスクロールバーの帯だけを描く。
  * 状態は変えず、渡された値だけから描く。value は MENU_LOOK.value をそのまま使う。
  */
 import { MENU_LOOK } from './menuLook.js';
@@ -99,3 +99,9 @@ function drawListButton(ctx, info) {
  * `scroll` は `drawListScroll`（帯だけ。つまみの `scrollBar` は標準のまま）。
  */
 export const HERO_LIST_LOOK = Object.freeze({ value: MENU_LOOK.value, button: drawListButton, scroll: drawListScroll });
+
+/**
+ * 閉じられない英雄の一覧の窓の見た目。`HERO_LIST_LOOK` に、何も描かない `closeButton` を足したもの
+ * （押せる範囲は残るので、閉じないことは窓を作る側が `onClose` で保つ）。
+ */
+export const HERO_LIST_LOCKED_LOOK = Object.freeze({ ...HERO_LIST_LOOK, closeButton: () => {} });

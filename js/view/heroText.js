@@ -1,5 +1,5 @@
 /**
- * 責務: 英雄の一覧の窓の文字（窓のタイトル・選択中・外す・枠の名前・未解放の名前と文）と、英雄ごとの短い説明の行（英雄の識別子がキー）を凍結した定数で持ち、
+ * 責務: 英雄の一覧の窓の文字（窓のタイトル・選択中・外す・枠の名前・未解放の名前と文・クリアの報酬の題とボタン）と、英雄ごとの短い説明の行（英雄の識別子がキー）を凍結した定数で持ち、
  * 星・レベル（短い形・名前を前に付けた形も）・休みの文字を作る。英雄の名前は `RULES.heroes` の `name` を使い、ここに書かない。何も import しない。
  */
 
@@ -14,6 +14,16 @@ export const HERO_LIST_TEXT = Object.freeze({
   lockedName: '？？？',
   lockedGuide: 'まだ仲間になっていない英雄',
   clear: '外す',
+});
+
+/**
+ * クリアの報酬の文字。`title` は題、`pick` は選ぶ前のボタン、`done` は選んだ後のボタンの文字。
+ * @type {Readonly<{ title: string, pick: string, done: string }>}
+ */
+export const CLEAR_REWARD_TEXT = Object.freeze({
+  title: 'クリアの報酬',
+  pick: 'レベルアップ',
+  done: '結果へ',
 });
 
 /**
