@@ -185,7 +185,8 @@
  * - ACT のボスを倒してもらえる英雄の候補には、★から自動で入る（もらえる英雄の表（`js/master/heroGifts.js`）に英雄の名前は書かないので書き足さない）。
  * - 放つ計算でジョーカーを区切りにつなぐときは、スキルデータの表に `value_name` が `link_suit` の行（意味は `HeroSpec` の `linkSuit`）。
  * - 新しい効き目（`js/rules/heroes.js` の `HERO_EFFECTS` に1行足すとき）は `js/rules/buildHeroes.js` の `HERO_EFFECT_NEEDS` に、新しい行き先（`js/rules/heroAfter.js` の `HERO_AFTERS` に1行足すとき）は `HERO_AFTER_NEEDS` にも同じキーの1行。新しい値の名前は `HERO_VALUE_DEFS` に1行と `HeroSpec` の項目。出る兵の攻撃が敵の守りを抜ける効き目は、`js/rules/heroes.js` の抜ける効き目の集合 `HERO_PIERCE_EFFECTS` にも名前を足す。
- * - 型が新しいときは `js/rules/heroes.js` の `HERO_TYPES` に1行（その型が引く効き目の口の名前と、効く間ジョーカーがある場所 `resides`）と、使う効き目の行（`HERO_EFFECTS`）にその口。効き目が新しいときは `HERO_EFFECTS` に1行（放つ型の口は `HeroEffectResult` を返す。兵・守り・付け替え・先制・返し（`riposte`）・束だけを強くする2つ（`rally`＝精鋭の確率を上げる、`enhance`＝札ごとの兵を増やす）のほかの結果を返すときは `Game.releaseColumn`・攻防・演出の見直しが要る。常駐の型（`HERO_TYPES` の `resides` が `null` でない型）の口 `reside` は `HeroResidence` を返す。金貨・弓兵・結界・城を直す量・見える枚数のほかの結果を返すときは `Game` の常駐の問い合わせ（`heroIncome`・`castleArcher`・`castleBarrier`・`castleMend`・`peekCards`）・攻防・演出の見直しが要る。常駐の型の効き目が口 `release` を持つと、放ったときにその口を引く（`heroes.js` の `releaseHookOf`））。今ある型・効き目の英雄なら `heroes.js` は要らない。
+ * - 型が新しいときは `js/rules/heroes.js` の `HERO_TYPES` に1行（その型が引く効き目の口の名前と、効く間ジョーカーがある場所 `resides`）と、使う効き目の行（`HERO_EFFECTS`）にその口。効き目が新しいときは `HERO_EFFECTS` に1行（放つ型の口は `HeroEffectResult` を返す。兵・守り・付け替え・先制・返し（`riposte`）・束だけを強くする2つ（`rally`＝精鋭の確率を上げる、`enhance`＝札ごとの兵を増やす）のほかの結果を返すときは `Game.releaseColumn`・攻防・演出の見直しが要る。常駐の型（`HERO_TYPES` の `resides` が `null` でない型）の口 `reside` は `HeroResidence` を返す。金貨・弓兵・結界・城を直す量・見える枚数・兵の行き先の変え方（`convert`。`heroes.js` の `heroConvertsOf` を `Game.releaseColumn` が引く）のほかの結果を返すときは `Game` の常駐の問い合わせ（`heroIncome`・`castleArcher`・`castleBarrier`・`castleMend`・`peekCards`）・攻防・演出の見直しが要る。常駐の型の効き目が口 `release` を持つと、放ったときにその口を引く（`heroes.js` の `releaseHookOf`））。今ある型・効き目の英雄なら `heroes.js` は要らない。
+ * - 放った兵の行き先を変える英雄は、今ある型 `hand`・効き目 `convert` と表の値（`convert_from`・`convert_to`・`convert_percent`）だけで足せる。変わった兵の姿は、先のゲージの行の `convertedLook`（`js/view/troopView.js` の `TROOP_LOOKS`）。
  * - 兵を出さない効き目の玉の飛ぶ先は効き目の結果の `gauge`（`null` は城）。玉の `toBundle` が真（`rally`・`enhance` を出した効き目）なら飛ばず、束に効く。
  * - 行き先は `js/rules/heroAfter.js` の `HERO_AFTERS` のキー（今ある行き先なら書き足さない）。行き先が新しいときは `HERO_AFTERS` に1行と、`heroAfter.js` の `sendReleasedCards`（放った札を捨て札・控えへ送る所）・`js/rules/Game.js` の `releaseColumn`・放つ動き（`js/anim/planningMotion.js` の控えに戻る札の移動）の見直しが要る。
  * - 絵: `assets/sprites/` に英雄の体の絵、`js/view/spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE`（先頭の「足すときに書き足す所（スプライト）」）、`js/view/heroStyle.js` の `HERO_LOOKS` に1行（体の絵・玉の色）。
@@ -509,7 +510,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {string} name 英雄の名前。
  * @property {number} star ★（1〜3）。
  * @property {string} type 型（`js/rules/heroes.js` の `HERO_TYPES` のキー。`'release'`＝放つと効く、`'mix'`＝束に混ぜて放つと効く、`'hand'`＝控えに常駐する、`'column'`＝列に常駐する）。
- * @property {string} effect 効き目（`js/rules/heroes.js` の `HERO_EFFECTS` のキー。`'troop'`＝兵が1体出る、`'guard'`＝そのターンの敵の攻撃を全て防ぐ、`'berserk'`＝束の兵を付け替えて上乗せする、`'income'`＝控えにある間ターンの頭にゲージへ足す、`'archer'`＝列にある間城の弓兵が攻防で剣として攻撃する、`'vanguard'`＝兵が1体出て（強さはレベルで決まる）そのターンの攻防が先制になる、`'barrier'`＝列にある間攻防で城の結界が敵の攻撃を受け止める、`'mend'`＝列にある間攻防で城を直し放つと兵が1体出る、`'peek'`＝控えにある間、段取りの間に山札の2枚目以降が見える、`'rally'`＝混ぜて放つと、その束の兵が精鋭になる確率が上がる、`'enhance'`＝混ぜて放つと、その束の数字の札1枚ごとに兵が増える、`'pierce'`＝兵が1体出て（強さはレベルで決まる）その攻撃は敵の守りを抜ける、`'riposte'`＝兵は出ず、そのターンの攻防で盾の兵が受けた量の割合を敵の本体に返す）。
+ * @property {string} effect 効き目（`js/rules/heroes.js` の `HERO_EFFECTS` のキー。`'troop'`＝兵が1体出る、`'guard'`＝そのターンの敵の攻撃を全て防ぐ、`'berserk'`＝束の兵を付け替えて上乗せする、`'income'`＝控えにある間ターンの頭にゲージへ足す、`'archer'`＝列にある間城の弓兵が攻防で剣として攻撃する、`'vanguard'`＝兵が1体出て（強さはレベルで決まる）そのターンの攻防が先制になる、`'barrier'`＝列にある間攻防で城の結界が敵の攻撃を受け止める、`'mend'`＝列にある間攻防で城を直し放つと兵が1体出る、`'peek'`＝控えにある間、段取りの間に山札の2枚目以降が見える、`'rally'`＝混ぜて放つと、その束の兵が精鋭になる確率が上がる、`'enhance'`＝混ぜて放つと、その束の数字の札1枚ごとに兵が増える、`'pierce'`＝兵が1体出て（強さはレベルで決まる）その攻撃は敵の守りを抜ける、`'riposte'`＝兵は出ず、そのターンの攻防で盾の兵が受けた量の割合を敵の本体に返す、`'convert'`＝控えにある間、放った元のゲージの兵が先のゲージの兵に変わる）。
  * @property {string} after 放った後の行き先（`js/rules/heroAfter.js` の `HERO_AFTERS` のキー。`'discard'`＝ほかの札と一緒に捨て札へ、`'hand'`＝放った瞬間に控えに空いた枠があれば `handReturnChances` の確率で控えに戻り、攻防の後の段階を抜けるまでロックされる）。
  * @property {number} maxLevel レベルの上限（レベルごとの値の行の数。`js/rules/buildHeroes.js` が決める）。
  * @property {string} [unit] 出る・付け替えるゲージの識別子（`troop`・`berserk`・`vanguard`・`mend`・`pierce`・`rally`（確率を上げるゲージ）が使う。`'attack'`＝剣の兵、`'defense'`＝盾の兵、`'heal'`＝修理の兵）。
@@ -530,6 +531,9 @@ import { buildJoker } from './buildJoker.js';
  * @property {readonly number[]} [handReturnChances] 放った瞬間に控えに戻る確率（0〜1）のレベルごとの並び（行き先 `'hand'` だけ。引き方は `repairPercents` と同じ）。
  * @property {readonly number[]} [piercePowers] 出る兵の強さ（敵の守りを抜ける剣）のレベルごとの並び（`pierce` だけ。引き方は `repairPercents` と同じ）。
  * @property {readonly number[]} [ripostePercents] 盾の兵が受けた量のうち敵の本体に返す百分率のレベルごとの並び（`riposte` だけ。引き方は `repairPercents` と同じ）。
+ * @property {string} [convertFrom] 行き先を変える元のゲージの識別子（`convert` だけ。全レベル同じ値）。
+ * @property {string} [convertTo] 行き先を変えた先のゲージの識別子（`convert` だけ。全レベル同じ値）。
+ * @property {readonly number[]} [convertPercents] 元のポイントの合計に掛ける百分率のレベルごとの並び（`convert` だけ。100 以上が前提（下回る値を足すときは `releaseConvert.js` の玉ごとの分け方を見直す）。引き方は `repairPercents` と同じ）。
  * @property {string} [linkSuit] 放つ計算でジョーカーをつなぐスート（`suits` のどれか。その英雄の枠のジョーカーの札（札ごと。枠の英雄が決める。2人の英雄がいれば札ごとに別々に引く）はそのスートの札1枚として区切りに数え、数字の合計・札の +◯・4スートそろいには入らない。枠ごとのスートの並びは `heroes.js` の `heroLinkSuitsOf`、区切りの組み立ては `release.js` の `runsOf`（`computeRelease`・`columnCardTotals` が使う）。書かない英雄の札・空の枠は今のとおり区切りを切る）。
  */
 

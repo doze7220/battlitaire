@@ -1,6 +1,6 @@
 /**
  * 英雄の種類の表（`RULES.heroes`）を引くこと・型（発動の時点）の表 `HERO_TYPES` と効き目の表 `HERO_EFFECTS`・選んでいる英雄の状態と強さ・放った札から出る英雄と効き目（守り・付け替え・先制・返し・束だけを強くする2つ。常駐の型が放ったときに出る兵も）と束に効いた区切り・敵の守りを抜ける兵の判定・守りの修理の量・盾が受けた量から返す量・放つ計算でジョーカーをつなぐスート・ジョーカーの札に出す英雄の値を求める。
- * 常駐の型の判定と常駐の量（ターンの頭に足す量・城の弓兵・城の結界・城を直す量・山札の見える枚数）・放ったジョーカーが控えに戻る確率・放った札の順の区切りと英雄・効き目の並び・陣地の英雄の精鋭への足し方とポイントの引き方・形の確かめも持つ（純粋関数。ルール層。乱数は呼ばない）。
+ * 常駐の型の判定と常駐の量（ターンの頭に足す量・城の弓兵・城の結界・城を直す量・山札の見える枚数・放った兵の行き先の変え方）・放ったジョーカーが控えに戻る確率・放った札の順の区切りと英雄・効き目の並び・陣地の英雄の精鋭への足し方とポイントの引き方・形の確かめも持つ（純粋関数。ルール層。乱数は呼ばない）。
  * 英雄の識別子で分岐しない（種類は表を引く）。同じ枠のジョーカーが何枚あっても効果は1回分（`heroCardIndexOf`）。枠ごとの効き目の合わせ方（付け替えが重なったら英雄ごとの束の一番上の札 `heroTopIndexOf` で上下を比べる）もここ。import は `./card.js` の `isJoker`・`heroSlotOf` だけ。
  */
 
@@ -122,6 +122,15 @@ import { isJoker, heroSlotOf } from './card.js';
  */
 
 /**
+ * 放った兵の行き先の変え方（控えに常駐する英雄。変わる量と玉ごとの分けは `releaseConvert.js`）。
+ * @typedef {Object} HeroConvert
+ * @property {string} heroId 英雄の識別子。
+ * @property {string} from 元のゲージの識別子（このゲージに行くはずの兵が変わる）。
+ * @property {string} to 先のゲージの識別子。
+ * @property {number} percent 元のポイントの合計に掛ける百分率（100 以上が前提）。
+ */
+
+/**
  * 常駐の口 `reside` が返す結果（常駐の型の英雄1体分）。
  * @typedef {Object} HeroResidence
  * @property {{gauge: string, amount: number}|null} income ターンの頭にゲージへ足す量（なければ `null`）。
@@ -129,6 +138,7 @@ import { isJoker, heroSlotOf } from './card.js';
  * @property {HeroBarrier|null} barrier 城の結界（なければ `null`）。
  * @property {HeroMend|null} mend 城を直す量（なければ `null`）。
  * @property {HeroPeek|null} peek 山札の見える枚数（なければ `null`）。
+ * @property {HeroConvert|null} convert 放った兵の行き先の変え方（なければ `null`）。
  */
 
 /**
@@ -220,12 +230,13 @@ export const HERO_TYPES = Object.freeze({
 
 /**
  * 効き目の表（効き目の識別子 → 口の名前 → `(spec, hero) => 結果`）。放つ型の口（`release`・`mix`）は `HeroEffectResult`、口 `reside` は `HeroResidence` を返す。
- * 効き目を足すときはここへ1行（兵・守り・付け替え・先制・返し・束だけを強くする2つ（`rally`・`enhance`）・金貨・弓兵・結界・城を直す量・見える枚数のほかの結果を返すときは `Game.releaseColumn`・`Game` の常駐の問い合わせ・攻防・演出の見直しが要る）。
+ * 効き目を足すときはここへ1行（兵・守り・付け替え・先制・返し・束だけを強くする2つ（`rally`・`enhance`）・金貨・弓兵・結界・城を直す量・見える枚数・行き先の変え方のほかの結果を返すときは `Game.releaseColumn`・`Game` の常駐の問い合わせ・攻防・演出の見直しが要る）。
  * `troop`（口 `release`）: 兵が1体出る。`guard`（口 `release`）: そのターンの敵の攻撃を全て防ぐ（玉は城へ飛ぶ）。`berserk`（口 `mix`）: 束の兵を付け替えて上乗せする。
  * `vanguard`（口 `release`）: 兵が1体出て（強さはレベルで決まり、出るたびに伸びない）、そのターンの攻防が先制になる。
  * `income`（口 `reside`）: 控えにある間、ターンの頭にゲージへ量を足す。`archer`（口 `reside`）: 列にある間、城の弓兵が攻防で剣として攻撃する。
  * `barrier`（口 `reside`）: 列にある間、攻防で城の結界が敵の攻撃を受け止める。`mend`（口 `reside`・`release`）: 列にある間、攻防の修理の段で城を直し、放つと兵が1体出る（強さはレベルで決まり、出るたびに伸びない）。
  * `peek`（口 `reside`）: 控えにある間、段取りの間に山札の一番上の後ろの札が見える（放っても何も出ない）。
+ * `convert`（口 `reside`）: 控えにある間、放った `spec.convertFrom` の兵が `spec.convertTo` の兵に変わる（放っても何も出ない）。
  * `pierce`（口 `release`）: 兵が1体出る（強さはレベルで決まり、出るたびに伸びない）。この兵の攻撃は敵の守りを抜ける（抜ける効き目の名前は `HERO_PIERCE_EFFECTS`）。
  * `riposte`（口 `release`）: 兵は出ず、そのターンの攻防で盾の兵が受けた量の割合を敵の本体に返す（玉は城へ飛ぶ）。
  * `rally`（口 `mix`）: その束の `spec.unit` の精鋭の確率を上げる。`enhance`（口 `mix`）: その束の数字の札1枚ごとに兵を増やす。どちらも兵も玉の飛ぶ先もなく、束に効く。
@@ -287,6 +298,7 @@ export const HERO_EFFECTS = Object.freeze({
       barrier: null,
       mend: null,
       peek: null,
+      convert: null,
     }),
   }),
   archer: Object.freeze({
@@ -296,6 +308,7 @@ export const HERO_EFFECTS = Object.freeze({
       barrier: null,
       mend: null,
       peek: null,
+      convert: null,
     }),
   }),
   barrier: Object.freeze({
@@ -305,6 +318,7 @@ export const HERO_EFFECTS = Object.freeze({
       barrier: { heroId: hero.id, amount: levelValueOf(spec.barrierAmounts, hero.level) },
       mend: null,
       peek: null,
+      convert: null,
     }),
   }),
   mend: Object.freeze({
@@ -314,6 +328,7 @@ export const HERO_EFFECTS = Object.freeze({
       barrier: null,
       mend: { heroId: hero.id, amount: levelValueOf(spec.mendAmounts, hero.level) },
       peek: null,
+      convert: null,
     }),
     release: (spec, hero) => ({
       troop: { heroId: hero.id, gauge: spec.unit, power: levelValueOf(spec.troopPowers, hero.level) },
@@ -333,6 +348,7 @@ export const HERO_EFFECTS = Object.freeze({
       barrier: null,
       mend: null,
       peek: { heroId: hero.id, count: levelValueOf(spec.peekCounts, hero.level) },
+      convert: null,
     }),
   }),
   rally: Object.freeze({
@@ -381,6 +397,16 @@ export const HERO_EFFECTS = Object.freeze({
       enhance: null,
       riposte: { heroId: hero.id, percent: levelValueOf(spec.ripostePercents, hero.level) },
       gauge: null,
+    }),
+  }),
+  convert: Object.freeze({
+    reside: (spec, hero) => ({
+      income: null,
+      archer: null,
+      barrier: null,
+      mend: null,
+      peek: null,
+      convert: { heroId: hero.id, from: spec.convertFrom, to: spec.convertTo, percent: levelValueOf(spec.convertPercents, hero.level) },
     }),
   }),
 });
@@ -490,7 +516,7 @@ function residenceOf(hero, places, config) {
 }
 
 /**
- * 英雄のいる枠すべての常駐の結果を枠の順に並べる（常駐していない枠・空の枠は入れない）。常駐の5つの問い合わせがこれを通って合わせる。
+ * 英雄のいる枠すべての常駐の結果を枠の順に並べる（常駐していない枠・空の枠は入れない）。常駐の6つの問い合わせ（`heroTurnGainsOf`・`heroArcherOf`・`heroBarrierOf`・`heroMendOf`・`heroPeekCountOf`・`heroConvertsOf`）がこれを通って合わせる。
  * @param {ReadonlyArray<HeroState|null>} heroes 枠ごとの英雄の状態（空の枠は `null`）。
  * @param {ReadonlyArray<string[]>} placesBySlot 枠ごとのジョーカーの札の場所の並び（`joker.js` の `jokerPlacesOf(piles, slot)`。添字＝枠の番号）。
  * @param {HeroConfig} config 設定。
@@ -598,6 +624,26 @@ export function heroPeekCountOf(heroes, placesBySlot, config) {
     if (peek && peek.count >= 1) total += peek.count;
   }
   return total;
+}
+
+/**
+ * 放った兵の行き先の変え方を枠の順に並べる。行き先の変え方を求めるのはここだけ（量を変える計算は `releaseConvert.js`）。
+ * 同じ元のゲージ（`from`）を変える英雄が重なったら、枠の順で最初の1つだけを残す（今の英雄の表では重ならない）。
+ * 同じ英雄の札が何枚あっても1回分（`residenceOf`）。
+ * @param {ReadonlyArray<HeroState|null>} heroes 枠ごとの英雄の状態（空の枠は `null`）。
+ * @param {ReadonlyArray<string[]>} placesBySlot 枠ごとのジョーカーの札の場所の並び（`joker.js` の `jokerPlacesOf` の値の並び。添字＝枠の番号）。
+ * @param {HeroConfig} config 設定。
+ * @returns {HeroConvert[]} 行き先の変え方（`from` は重ならない。いなければ空の配列）。
+ */
+export function heroConvertsOf(heroes, placesBySlot, config) {
+  /** @type {HeroConvert[]} */
+  const converts = [];
+  for (const residence of residencesOf(heroes, placesBySlot, config)) {
+    const convert = residence.convert;
+    if (!convert || converts.some((found) => found.from === convert.from)) continue;
+    converts.push(convert);
+  }
+  return converts;
 }
 
 /**
