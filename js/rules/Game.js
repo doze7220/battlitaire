@@ -1,6 +1,6 @@
 /**
- * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制・控えのロック・攻防の後に控えへ戻るのを待つジョーカーと戻った回数）の保持と、問い合わせ・操作（置く・捨てる・放つ・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え）の提供。
- * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札の行き先（控えに戻る抽選）と控えのロックの判定は `heroAfter.js`、攻防の後に控えへ戻るジョーカーの決まりは `jokerReturn.js` に任せる。
+ * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制・控えのロック・攻防の後に控えへ戻るのを待つジョーカーと戻った回数）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え）の提供。
+ * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札の行き先（控えに戻る抽選）と控えのロックの判定は `heroAfter.js`、攻防の後に控えへ戻るジョーカーの決まりは `jokerReturn.js`、総攻撃で放つ列は `releaseAll.js` に任せる。
  * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js` に任せる。`suspendData.js` は import しない。
  */
 
@@ -20,11 +20,12 @@ import { returnJokers, hiddenCountOf, fitSlotJokers } from './jokerDeck.js';
 import { heroSpecOf, releaseSlotHeroes, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitsOf, jokerHeroOf } from './heroes.js';
 import { sendReleasedCards, isLockedSlot, lockedSlotsOf } from './heroAfter.js';
 import { returnsLeftOf, canWait, settleWaiting } from './jokerReturn.js';
+import { releaseAllTargetsOf } from './releaseAll.js';
 import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
 import { computeRelease, reshapeRelease, columnCardTotals, looseCardTotal } from './release.js';
 import { isJoker, heroSlotOf, LEAD_HERO_SLOT, SECOND_HERO_SLOT } from './card.js';
 import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.js';
-import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf, castleBarrierOf, castleEndureOf, victoryHealOf, jokerCountsOf, heroSlotCountOf, holdActionsOf, jokerReturnLimitOf } from './upgradeBoosts.js';
+import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf, castleBarrierOf, castleEndureOf, victoryHealOf, jokerCountsOf, heroSlotCountOf, holdActionsOf, jokerReturnLimitOf, releaseAllLimitOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
 import { createCastle, createEnemy } from './combatants.js';
 import { behaviorCountdown } from './enemyBehaviors.js';
@@ -198,6 +199,8 @@ export class Game {
     this.waitingJoker = null;
     /** @type {number} この戦闘で、待っていたジョーカーが控えに戻った回数（足すのは `settleWaitingJoker`。敵が替わると `spawnEnemy` で 0 に戻る。強化の `jokerReturn` の `untake`（DEBUG の「すべて外す」）も 0 に戻す） */
     this.jokerReturnsUsed = 0;
+    /** @type {number} このターンに総攻撃した回数（足すのは `releaseAll`。`advancePhase` と、強化の `releaseAll` の `untake`（DEBUG の「すべて外す」）が 0 に戻す。中断データに入れない。ターンの始まりの保存ではいつも 0。3択の段階の保存では 1 のことがあるが、再開すると 0 から始まり、選んだ後の `advancePhase` でも 0 に戻るので食い違わない） */
+    this.releaseAllUsed = 0;
     this.enterStage(1);
     /** @type {import('./gameStats.js').GameStats} 結果の記録（放つ・攻防・敵を倒すごとに足す。新しいゲームで 0 から） */
     this.stats = createGameStats(config);
@@ -531,6 +534,30 @@ export class Game {
   }
 
   /**
+   * 総攻撃を持っているか（1ターンに総攻撃できる回数が 1 以上。画面がボタンを出すか・配置を選ぶかに使う）。状態は変えない。
+   * @returns {boolean} 持っていれば `true`
+   */
+  hasReleaseAll() {
+    return releaseAllLimitOf(this.config, this.upgrades) > 0;
+  }
+
+  /**
+   * 今、総攻撃で放つ列の番号（左から。決まりは `releaseAll.js` の `releaseAllTargetsOf`。列ごとに放てるかは `canRelease`）。状態は変えない。
+   * @returns {number[]} 放つ列の番号の並び（押せなければ空）
+   */
+  releaseAllTargets() {
+    return releaseAllTargetsOf(releaseAllLimitOf(this.config, this.upgrades), this.releaseAllUsed, this.columns.length, (c) => this.canRelease(c));
+  }
+
+  /**
+   * 総攻撃できるか（`releaseAllTargets` が空でない）。
+   * @returns {boolean} できるなら `true`
+   */
+  canReleaseAll() {
+    return this.releaseAllTargets().length > 0;
+  }
+
+  /**
    * 攻防に入れるか（段取り中で、行動回数が0で、ひとりでに放つ印が残っていない）。
    * @returns {boolean} 入れるなら `true`
    */
@@ -861,6 +888,20 @@ export class Game {
   release(c) {
     if (!this.canRelease(c)) return null;
     return this.releaseColumn(c, true);
+  }
+
+  /**
+   * 総攻撃。放てる列を左から順に全部放つ（列ごとの計算は `releaseColumn`。行動は合わせて1だけ使う）。条件を満たさなければ何もしない。
+   * 放つ列の並びは、放つ前に1回だけ求める（1列目で行動が 0 になると `canRelease` が偽になるので、列ごとに判定し直してはならない）。
+   * 行動を使うのは1列目だけなので、どの列の結果の `actionsLeft` も操作後の値になる。
+   * @returns {import('./planningResults.js').ReleaseAllResult|null} 結果。総攻撃できなければ `null`
+   */
+  releaseAll() {
+    const targets = this.releaseAllTargets();
+    if (targets.length === 0) return null;
+    this.releaseAllUsed += 1;
+    const releases = targets.map((c, k) => this.releaseColumn(c, k === 0));
+    return { type: 'releaseAll', releases, actionsLeft: this.actionsLeft };
   }
 
   /**
@@ -1333,6 +1374,7 @@ export class Game {
     this.heroGuard = null; // 攻防を経ずに進んだときの守りの持ち越しを防ぐ
     this.heroFirstStrike = null; // 攻防を経ずに進んだときの先制の持ち越しを防ぐ
     this.handLocks = []; // 控えのロックは次のターンの始まりで外れる（heroAfter.js）
+    this.releaseAllUsed = 0; // 総攻撃の回数は1ターンごと
     const autoTroops = this.autoTroopGains();
     for (const gauge of Object.keys(autoTroops)) {
       this.gauges[gauge] = (this.gauges[gauge] ?? 0) + autoTroops[gauge];

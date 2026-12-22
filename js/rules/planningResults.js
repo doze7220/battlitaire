@@ -1,5 +1,5 @@
 /**
- * 責務: 段取りの操作（置く・捨てる・放つ・控えに入れる・控えから置く・束を移す・ひとりでに放つ・魅了）の結果の型定義だけを持つ。
+ * 責務: 段取りの操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・ひとりでに放つ・魅了）の結果の型定義だけを持つ。
  * 実行時の処理は持たない。
  */
 
@@ -42,6 +42,14 @@
  * @property {number} actionsLeft 操作後の残り行動回数
  * @property {import('./piles.js').Refill[]} refills 操作後に起きた補充
  * @property {import('./enemyCharm.js').CharmTroops} [charmed] 魅了で放った結果だけが持つ、敵についた兵（ゲージごとの人数＋精鋭の上振れ。`charmedTroopsOf` の値）。この放つはゲージ・精鋭に足さず、最長の束・結果の記録にも入れない。ふつうの放つは持たない
+ */
+
+/**
+ * 「総攻撃」操作の結果（放てる列を左から順に全部放つ。行動は合わせて1だけ減る）。
+ * @typedef {Object} ReleaseAllResult
+ * @property {'releaseAll'} type 操作の種類
+ * @property {ReleaseResult[]} releases 列ごとの放った結果（左の列から順。1件以上。山札の補充は各結果の `refills` にあり、まとめ直さない）
+ * @property {number} actionsLeft 操作後の残り行動回数（各結果の `actionsLeft` も同じ値）
  */
 
 /**
@@ -95,7 +103,7 @@
 
 /**
  * 段取りの操作の結果の和（「ひとりでに放つ」はタップの操作ではないので入れない）。操作は状態を変えるとともに「何が起きたか」を返し、演出はこの結果を見て動く。
- * @typedef {PlaceResult|DiscardResult|ReleaseResult|HoldResult|HandPlaceResult|MoveResult} PlanningResult
+ * @typedef {PlaceResult|DiscardResult|ReleaseResult|ReleaseAllResult|HoldResult|HandPlaceResult|MoveResult} PlanningResult
  */
 
 export {};
