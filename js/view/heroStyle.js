@@ -33,6 +33,7 @@ export const HERO_LOOKS = Object.freeze({
   enchanter: Object.freeze({ body: SPRITE_IDS.enchanter, orbColor: '#b6f03c' }),
   assassin: Object.freeze({ body: SPRITE_IDS.assassin, orbColor: '#5b6f9e' }),
   avenger: Object.freeze({ body: SPRITE_IDS.avenger, orbColor: '#a83232' }),
+  alchemist: Object.freeze({ body: SPRITE_IDS.alchemist, orbColor: '#2b5cff' }),
 });
 
 /**

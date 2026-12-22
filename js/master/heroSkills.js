@@ -104,4 +104,9 @@ export const HERO_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'avenger_riposte_percent_1', hero_id: 'avenger', level: 1, value_name: 'riposte_percent', value: 50, memo: '復讐者: 盾が受けた量のうち敵に返す割合（百分率）（Lv 1）' }),
   Object.freeze({ flag: 1, id: 'avenger_riposte_percent_2', hero_id: 'avenger', level: 2, value_name: 'riposte_percent', value: 75, memo: '復讐者: 盾が受けた量のうち敵に返す割合（百分率）（Lv 2）' }),
   Object.freeze({ flag: 1, id: 'avenger_riposte_percent_3', hero_id: 'avenger', level: 3, value_name: 'riposte_percent', value: 100, memo: '復讐者: 盾が受けた量のうち敵に返す割合（百分率）（Lv 3）' }),
+  Object.freeze({ flag: 1, id: 'alchemist_convert_from', hero_id: 'alchemist', level: null, value_name: 'convert_from', value: 'heal', memo: '錬金術師: 行き先を変える元のゲージ（heal＝修理）' }),
+  Object.freeze({ flag: 1, id: 'alchemist_convert_to', hero_id: 'alchemist', level: null, value_name: 'convert_to', value: 'attack', memo: '錬金術師: 行き先を変えた先のゲージ（attack＝攻撃）' }),
+  Object.freeze({ flag: 1, id: 'alchemist_convert_percent_1', hero_id: 'alchemist', level: 1, value_name: 'convert_percent', value: 100, memo: '錬金術師: 元のポイントの合計に掛けて攻撃の兵にする割合（百分率）（Lv 1）' }),
+  Object.freeze({ flag: 1, id: 'alchemist_convert_percent_2', hero_id: 'alchemist', level: 2, value_name: 'convert_percent', value: 125, memo: '錬金術師: 元のポイントの合計に掛けて攻撃の兵にする割合（百分率）（Lv 2）' }),
+  Object.freeze({ flag: 1, id: 'alchemist_convert_percent_3', hero_id: 'alchemist', level: 3, value_name: 'convert_percent', value: 150, memo: '錬金術師: 元のポイントの合計に掛けて攻撃の兵にする割合（百分率）（Lv 3）' }),
 ]);
