@@ -1,5 +1,5 @@
 /**
- * 責務: 英雄の記録を Storage に読み書きする唯一の所（今の記録から、最初のステージの英雄の選び・一覧の行を答え、選ぶ・DEBUG の書き換えを保存する口。英雄の枠の上がる中身を答え、英雄の枠を選んだ書き換えを保存する）。デバッグ（Engine.debug）のときは保存せず、変えた記録をページを閉じるまで持つ。
+ * 責務: 英雄の記録を Storage に読み書きする唯一の所（今の記録から、最初のステージの英雄の選び・一覧の行を答え、選ぶ・DEBUG の書き換えを保存する口。英雄の枠の上がる中身を答え、英雄の枠を選んだ書き換え・もらった英雄を保存する）。デバッグ（Engine.debug）のときは保存せず、変えた記録をページを閉じるまで持つ。
  * 記録の形・読み方・書き換えの計算は rules/heroRecord.js の持ち分（ここは RULES を渡して呼ぶだけ）。記録を消す口（clearHeroRecord）も持つ。
  * シーンの補助（Scene を継承しない）。
  */
@@ -15,6 +15,7 @@ import {
   heroRecordRows,
   heroRaisesOf,
   raiseHero,
+  grantHero,
 } from '../rules/heroRecord.js';
 
 /** 英雄の記録を Storage に入れる名前（このファイルだけが使う）。 @type {string} */
@@ -96,6 +97,15 @@ export function recordedHeroRaises() {
  */
 export function raiseRecordedHero(id) {
   writeRecord(raiseHero(currentRecord(), id, RULES));
+}
+
+/**
+ * もらった英雄を記録する（解放して、`gift.nextLevel` に届いていなければそのレベルにする）。何度呼んでも結果は同じ。
+ * @param {Pick<import('../rules/heroGift.js').HeroGift, 'id'|'nextLevel'>} gift もらう英雄
+ * @returns {void}
+ */
+export function grantRecordedHero(gift) {
+  writeRecord(grantHero(currentRecord(), gift, RULES));
 }
 
 /**

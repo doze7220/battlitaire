@@ -1,5 +1,5 @@
 /**
- * 責務: 英雄の記録（英雄ごとの解放・レベルと選んでいる英雄）の形（版番号）、保存の値の読み方（形・版が違えば初めの記録、知らない英雄は無視、レベルは 1〜上限に収め、未解放・知らない選択は初めの英雄、初めの英雄はいつも解放）、書き換え（選ぶ・解放の切り替え・レベル・全部解放・英雄の枠で上がる中身（解放かレベル上げか）とその書き換え）と一覧の行を求める純粋な計算。
+ * 責務: 英雄の記録（英雄ごとの解放・レベルと選んでいる英雄）の形（版番号）、保存の値の読み方（形・版が違えば初めの記録、知らない英雄は無視、レベルは 1〜上限に収め、未解放・知らない選択は初めの英雄、初めの英雄はいつも解放）、書き換え（選ぶ・解放の切り替え・レベル・全部解放・英雄の枠で上がる中身（解放かレベル上げか）とその書き換え、もらった英雄の書き込み）と一覧の行を求める純粋な計算。
  * 保存・読み込みはしない（Storage・Engine は import しない。何も import しない）。英雄の種類は渡された設定の表（heroes・startHero）を引き、英雄の識別子で分岐しない。
  */
 
@@ -250,6 +250,24 @@ export function raiseHero(record, id, config) {
   if (raise !== null) {
     next.heroes[id].unlocked = true;
     next.heroes[id].level = raise.nextLevel;
+  }
+  return readHeroRecord(next, config);
+}
+
+/**
+ * もらった英雄を記録に書く（解放して、レベルが `gift.nextLevel` に届いていなければそのレベルにする。上限は読み方で収まる）。
+ * 足し算をしないので、同じ `gift` で何度呼んでも結果は同じ（再開で呼び直しても2回もらわない）。表にない識別子は変わらない。引数は書き換えない。
+ * @param {HeroRecord} record 記録
+ * @param {Pick<import('./heroGift.js').HeroGift, 'id'|'nextLevel'>} gift もらう英雄
+ * @param {HeroRecordConfig} config 設定
+ * @returns {HeroRecord} 新しい記録
+ */
+export function grantHero(record, gift, config) {
+  const next = copyOf(record, config);
+  if (Object.hasOwn(next.heroes, gift.id)) {
+    const entry = next.heroes[gift.id];
+    entry.unlocked = true;
+    entry.level = Math.max(entry.level, gift.nextLevel);
   }
   return readHeroRecord(next, config);
 }

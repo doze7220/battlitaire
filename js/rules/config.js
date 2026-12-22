@@ -1,5 +1,5 @@
 /**
- * 責務: ルールの調整値 `RULES` を組み立てて凍結して持つ設定ファイル（ルール層）。遊びの釣り合いの値（札と盤面・放つ計算・城・精鋭・激昂・点の数のような1つずつの数、敵・排出テーブル・ACT・ステージ・強化・3択の表・英雄・ボスから出る英雄・ジョーカー）は、どれもマスターの表（`js/master/`）から読む（1つずつの数は定数の表から `masterRows.js` で、残りは `js/rules/build*.js` の組み立てで）。マスターを import するのはこのファイルだけ。
+ * 責務: ルールの調整値 `RULES` を組み立てて凍結して持つ設定ファイル（ルール層）。遊びの釣り合いの値（札と盤面・放つ計算・城・精鋭・激昂・点の数のような1つずつの数、敵・排出テーブル・ACT・ステージ・強化・3択の表・英雄・ボスから出る英雄・もらえる英雄・ジョーカー）は、どれもマスターの表（`js/master/`）から読む（1つずつの数は定数の表から `masterRows.js` で、残りは `js/rules/build*.js` の組み立てで）。マスターを import するのはこのファイルだけ。
  * ここに残すのは、ゲームの形を決める識別子の並びと対応（スート・ゲージ・スートとゲージの対応・当たる順の既定・残すゲージ・金貨のゲージ）と、★ごとの並び方の決まりの名前（`starOrders` の `order`）だけ。
  */
 /**
@@ -130,6 +130,7 @@
  * - ステージ数を変える: ステージの表の行を足す・外す（`stage_no` は 1 から抜けなく。`id` は使い回さない）。ボスを変える: ボスの行の `boss_enemy_id`。強さの伸びを変える: 行の `hp_percent`・`attack_bonus`・`defense_bonus`。敵を倒した後の3択の種類を変える: 行の `offer_kind`（3択の表（`js/master/upgradeOffers.js`）の `id`。ない `id` は `buildStages` が Error にする）。
  * - 背景を足す: 絵（`js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」）と、戦闘の段の背景の表 `js/looks/battleStageLooks.js` の `backdrops` の行を足し、ACT の表の `backdrop_id` からその識別子を指す（表にない識別子は `node tools/checkIds.mjs` が見つける）。
  * - ACT を足すときは、ACT バフの★の割合の表（`js/master/actBuffStars.js`）にもその ACT の行を足す（★の数だけ。無いと `buildActBuffStars` が起動の時点で Error にする。`RULES.actBuffStars` は ACT の表の行の順）。
+ * - ACT を足してボスを倒すと英雄がもらえるようにするときは、もらえる英雄の表（`js/master/heroGifts.js`）にその ACT の行を足す（行の無い ACT は英雄が出ない）。
  * - DEBUG の上がる量の項目は設定から組み立て、ACT のボタンの行き先は表から求めるので、どちらも書き足さない。
  * - 中断データは表の外のステージの番号を読み捨てるが、表の中の番号のままでは保存した敵と並びが食い違う。表を変えたら型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）を上げる: ACT の数・ステージ数・強さの伸びを変えたら `YY`（前の最高記録と比べられなくなるため。中断データも消える）、★の抽選・顔ぶれだけを変えたら `ZZ`。
  */
@@ -181,6 +182,7 @@
  * 足すときに書き足す所（英雄の種類）:
  * 英雄の種類は識別子で引く表に1行ずつ足す（英雄の識別子で分岐する if は書かない）。
  * - 英雄の表（`js/master/heroes.js`）に1行（`id`・`name`・★ `star`（1〜3 の整数。それ以外は起動で Error）・型 `type`・効き目 `effect`・行き先 `after`。`RULES.heroes` の一覧の並びは行の順）と、英雄のスキルデータの表（`js/master/heroSkills.js`）にその効き目・行き先が使う値の行（1行＝値1つ。レベルごとの値は1行＝1レベル。値の名前と、効き目・行き先ごとに要る値は `js/rules/buildHeroes.js` の `HERO_VALUE_DEFS`・`HERO_EFFECT_NEEDS`・`HERO_AFTER_NEEDS`。項目の意味は `HeroSpec`）。値の過不足は起動の時点で Error。レベルの上限は、レベルごとの値の行の数で決まる（`js/rules/buildHeroes.js`）。
+ * - ACT のボスを倒してもらえる英雄の候補には、★から自動で入る（もらえる英雄の表（`js/master/heroGifts.js`）に英雄の名前は書かないので書き足さない）。
  * - 放つ計算でジョーカーを区切りにつなぐときは、スキルデータの表に `value_name` が `link_suit` の行（意味は `HeroSpec` の `linkSuit`）。
  * - ACT バフの英雄の枠に出すときは、ボスから出る英雄の表（`js/master/bossHeroes.js`）にそのボスの識別子と英雄の識別子の行を足す（ボスは敵の基本データの表の `boss` が真の行）。
  * - 新しい効き目（`js/rules/heroes.js` の `HERO_EFFECTS` に1行足すとき）は `js/rules/buildHeroes.js` の `HERO_EFFECT_NEEDS` に、新しい行き先（`js/rules/heroAfter.js` の `HERO_AFTERS` に1行足すとき）は `HERO_AFTER_NEEDS` にも同じキーの1行。新しい値の名前は `HERO_VALUE_DEFS` に1行と `HeroSpec` の項目。
@@ -208,6 +210,7 @@ import { UPGRADE_OFFER_SLOTS } from '../master/upgradeOfferSlots.js';
 import { HEROES } from '../master/heroes.js';
 import { HERO_SKILLS } from '../master/heroSkills.js';
 import { BOSS_HEROES } from '../master/bossHeroes.js';
+import { HERO_GIFTS } from '../master/heroGifts.js';
 import { JOKER_RETURNS } from '../master/jokerReturns.js';
 import { rowById, rowByRef } from './masterRows.js';
 import { buildEnemies } from './buildEnemies.js';
@@ -218,6 +221,7 @@ import { buildUpgrades } from './buildUpgrades.js';
 import { buildUpgradeOffers } from './buildUpgradeOffers.js';
 import { buildHeroes } from './buildHeroes.js';
 import { buildBossHeroes } from './buildBossHeroes.js';
+import { buildHeroGifts } from './buildHeroGifts.js';
 import { buildJoker } from './buildJoker.js';
 
 /**
@@ -557,6 +561,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {readonly string[]} actPools ACT の行の番号（`acts` と同じ順）から、その ACT が使う敵の排出テーブルの `id`（ステージの表の通常の行の `pool_id`）への対応。★の候補は `enemyPools[actPools[ACT の番号]]` から引く。
  * @property {readonly string[]} actBackdrops ACT の行の番号（`acts` と同じ順）から、戦闘の段の背景の識別子（ACT の表の `backdrop_id`。`js/looks/battleStageLooks.js` の `backdrops` のキー）への対応。
  * @property {ReadonlyArray<ReadonlyArray<Readonly<{star: number, percent: number}>>>} actBuffStars ACT の行の番号（`acts` と同じ順）から、ACT バフの★の割合（`{ star, percent }` の並び。★の小さい順。ACT バフの★の割合の表（`js/master/actBuffStars.js`）から `buildActBuffStars` で組み立てる）への対応。
+ * @property {ReadonlyArray<ReadonlyArray<ReadonlyArray<Readonly<{star: number, onlyNew: boolean}>>>>} heroGifts ACT の行の番号（`acts` と同じ順）から、もらえる英雄を引く段の並び（段ごとに `{ star, onlyNew }` の並び。英雄が出ない ACT は空。もらえる英雄の表（`js/master/heroGifts.js`）から `buildHeroGifts` で組み立てる。引くのは `heroGift.js`）への対応。
  * @property {Readonly<Object<string, readonly string[]>>} enemyPools 敵の排出テーブルの `id` から、そのテーブルの敵の識別子の並びへの対応（並びが★の候補の並び。排出テーブルの表から `buildEnemyPools` で組み立てる）。
  * @property {Readonly<Object<number, Readonly<StarOrderSpec>>>} starOrders ★ごとの敵の並びの決まり（キーは★。並び方の名前はここに書き、最初の1体は定数の表から読む。ACT の `stars` に書く★は全部ここに書く）。
  * @property {readonly Readonly<StageSpec>[]} stageSpecs 通しの番号の順のステージの行（添字 ＝ 通しの番号 − 1。ステージの表から組み立てる。引くのは `stageSpecs.js` の `stageSpecOf` だけ）。
@@ -668,6 +673,7 @@ const STAGE_TABLES = buildStages(ACTS, STAGES, ENEMIES, POOL_STARS, Object.keys(
  * `enemies` は敵の基本データの表（`js/master/enemies.js`）とスキルデータの表（`js/master/enemySkills.js`）から `buildEnemies` で組み立てる。ボスの `offerHeroes` は、ボスから出る英雄の表（`js/master/bossHeroes.js`）から `buildBossHeroes` で組み立てて渡す。
  * `acts`・`actPools`・`actBackdrops`・`stageSpecs` は ACT の表（`js/master/acts.js`）とステージの表（`js/master/stages.js`）から `buildStages` で組み立てる（`acts` の `stars` は排出テーブルの★の抽選の表（`js/master/enemyPoolDraws.js`）の `buildPoolStars` の答えから）。`enemyPools` は排出テーブルの中身の表（`js/master/enemyPoolMembers.js`）から組み立てる。
  * `actBuffStars` は ACT の表と ACT バフの★の割合の表（`js/master/actBuffStars.js`）から `buildActBuffStars` で組み立てる。
+ * `heroGifts` は ACT の表ともらえる英雄の表（`js/master/heroGifts.js`）から `buildHeroGifts` で組み立てる。
  * `upgradeOffers` は3択の表（`js/master/upgradeOffers.js`）と枠の重みの表（`js/master/upgradeOfferSlots.js`）から `buildUpgradeOffers` で組み立てる（答えのキーの並びを `buildStages` の `offer_kind` の確かめに渡す）。`upgrades` は強化の表（`js/master/upgrades.js`）と強化の値の表（`js/master/upgradeValues.js`）から `buildUpgrades` で組み立てる。
  * `heroes` は英雄の表（`js/master/heroes.js`）と英雄のスキルデータの表（`js/master/heroSkills.js`）から `buildHeroes` で組み立てる。`startHero` は定数の表の `start_hero_id`・`start_hero_level` で、`start_hero_id` は英雄の表にあることを確かめて持つ。`joker` はジョーカーの戻る確率の表（`js/master/jokerReturns.js`）から `buildJoker` で組み立てる。
  * `starOrders` の並び方の名前 `order` は選び方の決まりの名前（`stageOrder.js` の表で引く）で、最初の1体 `first` だけ定数の表から読む。
@@ -703,6 +709,7 @@ export const RULES = Object.freeze({
   actPools: STAGE_TABLES.actPools,
   actBackdrops: STAGE_TABLES.actBackdrops,
   actBuffStars: buildActBuffStars(ACTS, ACT_BUFF_STARS),
+  heroGifts: buildHeroGifts(ACTS, HERO_GIFTS),
   enemyPools: buildEnemyPools(ENEMY_POOL_MEMBERS, ENEMIES, POOL_STARS),
   starOrders: Object.freeze({
     1: Object.freeze({ order: 'motion' }),
