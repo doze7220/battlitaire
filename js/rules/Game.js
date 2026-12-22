@@ -74,7 +74,8 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * @property {number} enemyHp 攻防の後の敵の HP
  * @property {'lose'|'clear'|null} outcome 決着（城が落ちたら 'lose'、最後の ACT のボスを倒したら 'clear'、そうでなければ null。敵を倒しただけなら null）
  * @property {{ enemyName: string, score: import('./score.js').DefeatScore }|null} defeat 敵を倒したときの倒した敵の名前とその点（項目ごとの点・合計・足した後のスコア。そうでなければ null）
- * @property {number} stolenActions 次のターンの始まりに行動回数から引く数（`resolveEnemyBattle` が返した値。演出が読む。盗まない敵・敵を倒した攻防・決着した攻防は 0）
+ * @property {number} stolenActions 次のターンの始まりに行動回数から引く数（`resolveEnemyBattle` が返した値。演出が読む。盗まない敵・敵を倒した攻防・決着した攻防・盗むのを防いだ攻防は 0）
+ * @property {string[]} ailmentGuarded この攻防で防いだ妨害の種類の並び（`resolveEnemyBattle` が返した値の写し。`ailmentGuard.js` の `AILMENTS` の値。防いでいなければ空）
  */
 
 /**
@@ -1229,6 +1230,7 @@ export class Game {
    * 決着（`battleOutcomeOf` で決める。城が落ちたら負け、最後の ACT のボスを倒したらクリア）しなければ段階は 'result'、決着したら 'over' になる（敵を倒しただけなら 'result'。クリアでは3択を始められない）。
    * 攻防を計算した直後に英雄の守り `heroGuard`・先制 `heroFirstStrike` を `null` に戻す（守り・先制はその回の攻防だけ）。
    * `calc.endured` が真なら `endureUsed` を真にする（残った攻防は、同じ攻防の後の被害でまた 0 にならなければ `calc.outcome` が null で、負けでは決着しない。決着は前の行のとおり `battleOutcomeOf` が決める）。
+   * この攻防で防いだ敵の妨害の数（`resolveEnemyBattle` の `ailmentGuarded` の長さ）を `ailmentGuardsUsed` に足す。
    * 敵は入れ替えない（入れ替わりは次のフェーズの頭）。行動の `burn` があれば列の札を燃やして捨て札へ移す。
    * 攻防の計算と攻防の後の敵の状態（亡者の兵・持ち越す防御の溜め・攻城兵器・石像・親子の HP など）は `enemyBattle.js` の `resolveEnemyBattle` に任せ、返った値を城・敵の状態に入れる。
    * 最大の一撃の記録（`tallyBattle`）に渡す剣の量は、敵に当たりに行けた剣の量 `calc.strikingAttack`（受け止めで倒れた剣・空振りの剣を除く。ふつうの敵では放った剣の量と同じ。城の弓兵（`castleArcher`）の矢を含める）。先制の攻防では、当たりが受け止めの前なので受け止めで倒れる剣も含む（空振りの剣は除く）。
@@ -1239,7 +1241,8 @@ export class Game {
     if (!this.canResolveBattle()) return null;
     const enemyAction = this.enemy.intent;
     const spec = enemySpecOf(this.config, this.enemy.typeId);
-    const { calc, enemy } = resolveEnemyBattle(this);
+    const { calc, enemy, ailmentGuarded } = resolveEnemyBattle(this);
+    this.ailmentGuardsUsed += ailmentGuarded.length;
     this.heroGuard = null; // 英雄の守りはその回の攻防だけ
     this.heroFirstStrike = null; // 先制はその回の攻防だけ
     this.castle.hp = calc.castleHp;
@@ -1282,6 +1285,7 @@ export class Game {
       outcome,
       defeat,
       stolenActions: enemy.stolenActions,
+      ailmentGuarded: ailmentGuarded.slice(),
     };
   }
 

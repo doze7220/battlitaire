@@ -1,6 +1,6 @@
 /**
  * 責務: 1回の攻防の計算の組み立て（攻防の前の札の燃やしの抽選、計算の入力（ゲージ・城・敵と、仕組みごとの入力の表）、`computeBattle` の呼び出し、攻防の後の敵の状態（仕組みごとの表））。
- * ゲームの状態は読むだけで書き換えず、計算の結果と敵の状態に入れる値を返す。渡された乱数（`game.random`）だけを使う（ルール層）。
+ * 敵の妨害を防ぐ回数を計算へ渡し、盗む分は攻防の後に防ぐ（判定は `ailmentGuard.js`）。ゲームの状態は読むだけで書き換えず、計算の結果と敵の状態に入れる値を返す。渡された乱数（`game.random`）だけを使う（ルール層）。
  */
 
 import { enemySpecOf } from './enemyTypes.js';
@@ -11,7 +11,7 @@ import { raiseTroopsOf } from './enemyRaise.js';
 import { stockAfterBattle } from './enemyStock.js';
 import { siegeBattleInput, siegeAfterBattle } from './enemySiege.js';
 import { strikeOrderOf, isEvading } from './enemyStrike.js';
-import { isPetrifying, stoneBattleInput, stoneAfterBattle } from './enemyStone.js';
+import { isPetrifying, petrifyCountOf, stoneBattleInput, stoneAfterBattle } from './enemyStone.js';
 import { isDeathStrike, deathBattleInput } from './enemyDeath.js';
 import { biteTargetsOf, isRegenerating } from './enemyHeads.js';
 import { beguileBattleInput } from './enemyBeguile.js';
@@ -20,11 +20,13 @@ import { theftAfterBattle } from './enemyTheft.js';
 import { burrowBattleInput, burrowAfterBattle } from './enemyBurrow.js';
 import { behaviorStateAfterBattle } from './enemyBehaviors.js';
 import { heroPowersByGauge } from './heroes.js';
+import { guardsAilment } from './ailmentGuard.js';
 
 /**
  * 1回の攻防の計算の結果と、攻防の後に `game.enemy` へ入れる値。
  * @typedef {Object} EnemyBattleOutcome
  * @property {import('./battle.js').BattleCalc} calc `computeBattle` の結果
+ * @property {string[]} ailmentGuarded この攻防で防いだ妨害の種類の並び（`calc.ailmentGuarded` に、盗むを防いだときは `theft` を足したもの。`ailmentGuard.js` の `AILMENTS` の値。長さが使った回数）
  * @property {{ hp: number, parts: *, minions: number, defenseStock: number, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, legion: import('./enemyLegion.js').LegionState|null, stolenActions: number, burrow: import('./enemyBurrow.js').BurrowState|null, behaviorState: object }} enemy 攻防の後の敵の状態（`game.enemy` に入れる値）
  */
 
@@ -33,7 +35,7 @@ import { heroPowersByGauge } from './heroes.js';
  * 予告の量・当たる順のように攻防の計算がそのまま使う行動の属性（`kind`・`amount`・`defense`・`strikeOrder`・`evade`・`petrify`・`death`）はこの表の行にせず、`resolveEnemyBattle` の `enemyAction` に入れる。
  * 予告の項目から作る仕組みの入力（行 `minions` の子の数、行 `beguile` の魅了（小）で奪う兵）は表の行にする（行 `beguile` は予告の項目 `beguile` と陣地のゲージから作る）。
  * どの行も乱数を呼ばない。
- * 行: 1. `enemyParts`（親子の HP と当たる順。`battlePartsOf`）／2. `minions`（予告の子の数）／3. `split`（設定の `split`）／4. `raise`（亡者になりうる盾の兵。`raiseTroopsOf`。陣地の英雄のポイント `heroPowersByGauge(game.heroTroops)` も渡す）／5. `siege`（攻城兵器。`siegeBattleInput`）／6. `stone`（石の盾のポイント。`stoneBattleInput`。`game.enemy.stone ?? null` で受ける）／7. `beguile`（魅了（小）で奪う兵と足す量。`beguileBattleInput`。予告が `beguile` を持たなければ `null`）／8. `legion`（軍勢の入力。`legionBattleInput`。`game.enemy.legion ?? null` で受け、軍勢を持たない敵は `null`）／9. `burrow`（穴掘りの入力 `{ waiting, raid, power }`。`burrowBattleInput`。`game.enemy.burrow ?? null` で受け、穴掘りを持たない敵は `null`）／10. `death`（デスで即死する兵の人数 `DeathTroops`。`deathBattleInput`。予告がデスの行動でなければ `null`。英雄の守りの有無は見ない＝守りで起きないかは `computeBattle` が決める）。
+ * 行: 1. `enemyParts`（親子の HP と当たる順。`battlePartsOf`）／2. `minions`（予告の子の数）／3. `split`（設定の `split`）／4. `raise`（亡者になりうる盾の兵。`raiseTroopsOf`。陣地の英雄のポイント `heroPowersByGauge(game.heroTroops)` も渡す）／5. `siege`（攻城兵器。`siegeBattleInput`）／6. `stone`（石の盾のポイント。`stoneBattleInput`。`game.enemy.stone ?? null` で受ける）／7. `beguile`（魅了（小）で奪う兵と足す量。`beguileBattleInput`。予告が `beguile` を持たなければ `null`）／8. `legion`（軍勢の入力。`legionBattleInput`。`game.enemy.legion ?? null` で受け、軍勢を持たない敵は `null`）／9. `burrow`（穴掘りの入力 `{ waiting, raid, power }`。`burrowBattleInput`。`game.enemy.burrow ?? null` で受け、穴掘りを持たない敵は `null`）／10. `death`（デスで即死する兵の人数 `DeathTroops`。`deathBattleInput`。予告がデスの行動でなければ `null`。英雄の守りの有無は見ない＝守りで起きないかは `computeBattle` が決める）／11. `petrifyCount`（石化で石になる兵の人数。`petrifyCountOf`。石化の行動でなければ 0）。
  * @type {ReadonlyArray<Readonly<{ key: string, input: (game: import('./Game.js').Game, spec: object, intent: import('./combatants.js').EnemyIntent) => unknown }>>}
  */
 const BATTLE_INPUTS = Object.freeze([
@@ -50,6 +52,7 @@ const BATTLE_INPUTS = Object.freeze([
   Object.freeze({ key: 'legion', input: (game, spec, intent) => legionBattleInput(spec, game.enemy.legion ?? null, intent) }),
   Object.freeze({ key: 'burrow', input: (game, spec) => burrowBattleInput(spec, game.enemy.burrow ?? null) }),
   Object.freeze({ key: 'death', input: (game, spec, intent) => deathBattleInput(intent, game) }),
+  Object.freeze({ key: 'petrifyCount', input: (game, spec, intent) => petrifyCountOf(game, intent) }),
 ]);
 
 /**
@@ -100,6 +103,7 @@ const AFTER_BATTLE = Object.freeze([
  * 城が一度だけ倒れない `game.castleEndure()`（使った後・効き目なしは `null`）も、城の結界と同じ並びで入力 `endure` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない。使ったかを `game` に入れるのは呼ぶ側 `Game.resolveBattle`）。
  * 城の弓兵 `game.castleArcher()`（`null` は弓兵なし）も、ゲージ・城と同じ並びで入力 `archer` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。攻防の頭（敵が攻撃する前）の列で決める（この攻防の敵の行動でエルフが燃えても、その攻防の矢は飛ぶ）。
  * 首ごとの噛む先は、攻防の頭（敵が噛む前）の陣地のゲージで全部の首を同時に `biteTargetsOf` で決める（予告の札の `Game.biteTargets()` と同じ呼び方）。首を持たない敵は `bites: null`・`regen: false` で、結果は今と同じ。入力 `enemyMaxHp` は全回復の量に使う。
+ * 敵の妨害を防げる回数 `game.usableAilmentGuards()` は入力 `ailmentGuards` に渡す（石化・魅了（小）・札が燃えるは `computeBattle` が防ぐ）。盗むは仕組みごとの表を通した後に、計算で使った分を引いた残りで防ぎ、`stolenActions` を 0 にする（敵を倒した攻防・決着した攻防は盗みが 0 なので回数を使わない）。使った回数を `game` に入れるのは呼ぶ側 `Game.resolveBattle`。
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
  * @returns {EnemyBattleOutcome} 計算の結果と、攻防の後に `game.enemy` へ入れる値（城の HP と札の燃やしの反映は呼ぶ側）
  */
@@ -133,10 +137,16 @@ export function resolveEnemyBattle(game) {
     barrier: game.castleBarrier(),
     endure: game.castleEndure(),
     mend: game.castleMend(),
+    ailmentGuards: game.usableAilmentGuards(),
   };
   for (const row of BATTLE_INPUTS) input[row.key] = row.input(game, spec, intent);
   const calc = computeBattle(input);
   const enemy = { hp: calc.enemyHp };
   for (const row of AFTER_BATTLE) enemy[row.key] = row.after(game, spec, intent, calc);
-  return { calc, enemy };
+  const ailmentGuarded = calc.ailmentGuarded.slice();
+  if (guardsAilment(input.ailmentGuards - ailmentGuarded.length, enemy.stolenActions)) {
+    enemy.stolenActions = 0;
+    ailmentGuarded.push('theft');
+  }
+  return { calc, enemy, ailmentGuarded };
 }

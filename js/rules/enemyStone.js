@@ -137,6 +137,18 @@ function campTroops(game) {
 }
 
 /**
+ * 今の予告の石化で石になる兵の人数（敵の妨害を防ぐ判定の大きさ。`resolveEnemyBattle` が攻防の入力 `petrifyCount` にする）。
+ * 数える兵は `stoneAfterBattle` が石像に足す兵と同じ（攻防の前の陣地の兵。精鋭・陣地の英雄も1人）。
+ * @param {Parameters<typeof campTroops>[0]} game ゲーム（読むだけ）
+ * @param {{ petrify?: boolean }|null|undefined} intent 予告
+ * @returns {number} 人数（石化の行動でなければ 0）
+ */
+export function petrifyCountOf(game, intent) {
+  if (!isPetrifying(intent)) return 0;
+  return Object.values(campTroops(game)).reduce((sum, troop) => sum + troop.plain + troop.elites.length, 0);
+}
+
+/**
  * 攻防の後の石像を求める。
  * 1. `spec.petrify` がない・敵を倒した（`calc.enemyDefeated`）ときは `null`。
  * 2. 元は、今の石像が石のまま（`thawIn ≥ 1`）ならその写し、そうでなければなし（`thawIn` 0 の記録はここで捨てる）。
@@ -144,13 +156,14 @@ function campTroops(game) {
  * 4. 予告が石化で、そのときの陣地の兵が 1 人以上なら、元に足す（`plain` を足し、`elites` は合わせて昇順、
  *    `vanish` に新しく石になった人数（精鋭を含む）を足し、`thawIn` を `spec.petrify.stoneTurns` にする）。
  *    石像があるうちに次の視線が来たときも同じ（足して、解けるまでを最初から数え直す）。
+ *    この攻防で石化を防いだ（`calc.ailmentGuarded` に `petrify`）ときは足さない（前からの石像の扱いは同じ）。
  * 5. 元がなく何も足さなければ `null`。
  * 例: 剣 5 人（ふつう 5）の陣地で視線 → `troops.attack = { plain: 5, elites: [] }`・`vanish.attack = 5`・`thawIn = stoneTurns`。
  * @param {{ petrify?: { stoneTurns: number, crackGauge: string } }} spec 敵の種類の設定
  * @param {StoneState|null} stone 今の石像（`game.enemy.stone ?? null`）
  * @param {{ gauges: Object<string, number>, elites: Object<string, { count: number, extra: number }>, config: { gauges: readonly string[], keptGauges: readonly string[] } }} game ゲーム（攻防の前の陣地の兵。読むだけ）
  * @param {{ petrify?: boolean }|null} intent 予告
- * @param {{ events: Array<{ type: string, gauge?: string, amount?: number }>, enemyDefeated: boolean }} calc `computeBattle` の結果
+ * @param {{ events: Array<{ type: string, gauge?: string, amount?: number }>, enemyDefeated: boolean, ailmentGuarded?: readonly string[] }} calc `computeBattle` の結果
  * @returns {StoneState|null} 攻防の後の石像（写し。引数は書き換えない）
  */
 export function stoneAfterBattle(spec, stone, game, intent, calc) {
@@ -163,7 +176,7 @@ export function stoneAfterBattle(spec, stone, game, intent, calc) {
       if (troop) next.troops[event.gauge] = crackTroop(troop, event.amount ?? 0);
     }
   }
-  if (isPetrifying(intent)) {
+  if (isPetrifying(intent) && !calc.ailmentGuarded?.includes('petrify')) {
     const camp = campTroops(game);
     let added = false;
     for (const gauge of Object.keys(camp)) {
