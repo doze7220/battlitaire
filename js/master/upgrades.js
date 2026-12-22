@@ -79,6 +79,8 @@ export const UPGRADES = Object.freeze([
   Object.freeze({ flag: 1, id: 'victoryHealStar2', slot: 'actBuff', star: 2, weight: 84, effect: 'victoryHeal', memo: '★2 ACT バフ: 勝利後の回復: 戦闘に勝つと城の HP が回復する（道中の上限の外に積む・その回に1回だけ）' }),
   Object.freeze({ flag: 1, id: 'steadyActionsStar3', slot: 'actBuff', star: 3, weight: 84, effect: 'steadyActions', memo: '★3 ACT バフ: 常時 行動: 取った次のターンの頭から、毎ターンの基本の行動回数が増える（その回に1回だけ）' }),
   Object.freeze({ flag: 1, id: 'castleEndureStar3', slot: 'actBuff', star: 3, weight: 84, effect: 'castleEndure', memo: '★3 ACT バフ: 城が一度だけ倒れない: 1回の遊びで1回だけ、城の HP が 0 になる攻撃を受けても最大 HP の百分率で残る（その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'freeHoldStar3', slot: 'actBuff', star: 3, weight: 84, effect: 'freeHold', memo: '★3 ACT バフ: 控えに置くが無料: 取ったその場から、山札の札を控えに置いても行動を使わない（その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'jokerReturnStar3', slot: 'actBuff', star: 3, weight: 84, effect: 'jokerReturn', memo: '★3 ACT バフ: ジョーカーがすぐ戻る: 1戦闘に決まった回数、放ったジョーカーが攻防の後に控えの空いた枠へ戻る（その回に1回だけ）' }),
   Object.freeze({ flag: 1, id: 'columnSlotStar3', slot: 'actBuff', star: 3, weight: 84, effect: 'columnSlot', memo: '★3 ACT バフ: 列: 取るとその場で右端に空の列が増える（その回に1回だけ）' }),
   // 並びの決まり: 「すべて外す」は表の順に untake を呼ぶので、次の行は必ず「列」（columnSlotStar3）の行より後ろに置く（列を戻して5本目の札を捨て札へ移してから、2枚目のジョーカーを取り除く）。
   Object.freeze({ flag: 1, id: 'extraJokerStar3', slot: 'actBuff', star: 3, weight: 84, effect: 'extraJoker', memo: '★3 ACT バフ: ジョーカー: 取るとその場で1つ目の枠の英雄のジョーカーの札が山札に増える（その回に1回だけ）' }),

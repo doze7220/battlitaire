@@ -217,6 +217,12 @@ export const UPGRADE_VALUES = Object.freeze([
   // ★3 城が一度だけ倒れない（castleEndureStar3）
   Object.freeze({ flag: 1, id: 'castle_endure_star3_amount', upgrade_id: 'castleEndureStar3', value_name: 'amount', value: 30, memo: '★3 城が一度だけ倒れない: 残る HP の最大 HP に対する百分率（切り捨て。最低 1）' }),
 
+  // ★3 控えに置くが無料（freeHoldStar3）
+  Object.freeze({ flag: 1, id: 'free_hold_star3_amount', upgrade_id: 'freeHoldStar3', value_name: 'amount', value: 1, memo: '★3 控えに置くが無料: 控えに置くときに減る行動の数（回）' }),
+
+  // ★3 ジョーカーがすぐ戻る（jokerReturnStar3）
+  Object.freeze({ flag: 1, id: 'joker_return_star3_amount', upgrade_id: 'jokerReturnStar3', value_name: 'amount', value: 1, memo: '★3 ジョーカーがすぐ戻る: 1戦闘に控えへ戻る回数（回）' }),
+
   // ★3 列（columnSlotStar3）
   Object.freeze({ flag: 1, id: 'column_slot_star3_amount', upgrade_id: 'columnSlotStar3', value_name: 'amount', value: 1, memo: '★3 列: 増える列の数（本）' }),
 

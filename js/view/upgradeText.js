@@ -49,7 +49,7 @@ export const UPGRADE_NONE_TEXT = 'まだ強化を取っていません';
 
 /**
  * 「強化」タブの行の値（ルール層の UpgradeRow と同じ形）。
- * @typedef {{ count: number, amount: number, value: number, limit: number, star: number|null, oneShotUsed: boolean|null }} UpgradeRowLike
+ * @typedef {{ count: number, amount: number, value: number, limit: number, star: number|null, oneShotUsed: boolean|null, usesLeft: number|null }} UpgradeRowLike
  */
 
 /**
@@ -338,6 +338,22 @@ export const UPGRADE_TEXTS = Object.freeze({
       detail: `HP が 0 になっても1度だけ最大 HP の ${value}% で残る`,
     }),
     taken: (row) => (row.oneShotUsed ? '城が一度だけ倒れない（使った）' : '城が一度だけ倒れない（残り 1 回）'),
+  }),
+  freeHoldStar3: Object.freeze({
+    name: '控えに置くが無料',
+    choice: () => ({
+      title: '控えに置くが無料',
+      detail: '山札から控えに置いても行動を使わない',
+    }),
+    taken: () => '控えに置くが無料',
+  }),
+  jokerReturnStar3: Object.freeze({
+    name: 'ジョーカーがすぐ戻る',
+    choice: (value) => ({
+      title: 'ジョーカーがすぐ戻る',
+      detail: `1戦闘${value}回、放ったジョーカーが控えに戻る`,
+    }),
+    taken: (row) => (row.usesLeft > 0 ? `ジョーカーがすぐ戻る（残り ${row.usesLeft} 回）` : 'ジョーカーがすぐ戻る（使った）'),
   }),
   columnSlotStar3: Object.freeze({
     name: '列',
