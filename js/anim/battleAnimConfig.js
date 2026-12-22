@@ -132,10 +132,10 @@
  * @property {number} theftCoinStaggerMaxMs 金貨が出る遅れの広がり全体の上限（ms）。試遊で決め直す。
  * @property {number} endureDelayMs 城が倒れずに残る段で、城の HP が 0 のまま止まる間（ms。この後に HP が戻り始める）。試遊で決め直す。
  * @property {number} endureRiseMs 城の HP の表示が 0 から残る HP まで戻る時間（ms）。試遊で決め直す。
- * @property {number} endureCallMs 「不屈！」の文字が出てから消えるまでの時間（ms）。試遊で決め直す。
- * @property {number} endureCallPopMs 「不屈！」の文字がぽんと出る（大きさが戻る）時間（ms）。試遊で決め直す。
- * @property {number} endureCallFadeMs 「不屈！」の文字が終わりで薄くなる時間（ms）。試遊で決め直す。
- * @property {number} endureCallPopScale 「不屈！」の文字が出る瞬間の大きさの倍率（1 へ戻る）。試遊で決め直す。
+ * @property {number} endureCallMs 「不屈！」「防いだ！」の文字が出てから消えるまでの時間（ms。段 `ailmentGuard` の長さも決める）。試遊で決め直す。
+ * @property {number} endureCallPopMs 「不屈！」「防いだ！」の文字がぽんと出る（大きさが戻る）時間（ms）。試遊で決め直す。
+ * @property {number} endureCallFadeMs 「不屈！」「防いだ！」の文字が終わりで薄くなる時間（ms）。試遊で決め直す。
+ * @property {number} endureCallPopScale 「不屈！」「防いだ！」の文字が出る瞬間の大きさの倍率（1 へ戻る）。試遊で決め直す。
  * @property {number} chantBreakCallMs デス詠唱が止まったときの「中断！」の文字が出てから消えるまでの時間（ms）。試遊で決め直す。
  * @property {number} chantBreakCallPopMs 「中断！」の文字がぽんと出る（大きさが戻る）時間（ms）。試遊で決め直す。
  * @property {number} chantBreakCallFadeMs 「中断！」の文字が終わりで薄くなる時間（ms）。試遊で決め直す。

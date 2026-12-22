@@ -52,7 +52,7 @@ export const MARK_KINDS = Object.freeze({
  * @typedef {Object} ColumnMark
  * @property {string} kind 印の種類（`MARK_KINDS` のキー）
  * @property {number} column 印の列の番号（0 から）。`follows` の印では使わない（予告を作ったときの列）
- * @property {boolean} settled その印の効き目が済んだか。ひとりでに放つ印（混乱）は、放った・空振りした後に `settleMark` で真になる。♫ は `charmMarked` が印を済みにせず（予告が次のターンで入れ替わる）、いつも偽のまま
+ * @property {boolean} settled その印の効き目が済んだか。ひとりでに放つ印（混乱）は、放った・空振りした・防いだ後に `settleMark` で真になる。♫ は `charmMarked` が印を済みにせず（予告が次のターンで入れ替わる）、いつも偽のまま
  */
 
 /**

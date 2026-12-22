@@ -1,7 +1,7 @@
 /**
- * OZ Vector Editor が出力したスプライト（ESモジュール）。他のファイルに依存しない。
- * 既定のexportは、スプライトデータ（format・formatVersion・bounds・elements・source）と、
- * それを描く draw(ctx) を持つ1つのオブジェクト。座標の単位はpx、基準点は原点(0, 0)、y軸は下向き。
+ * OZ Vector Editor 形式の仮のスプライト（ESモジュール。状態異常防御の盤面の印。原点は丸の中心）。他のファイルに依存しない。
+ * 既定のexportは、スプライトデータと draw(ctx) を持つ1つのオブジェクト（単位px、y軸は下向き）。
+ * 後で OZ Vector Editor で描いて同じ名前で差し替える。
  */
 const spriteData = {
   "format": "oz-vector-editor-sprite",

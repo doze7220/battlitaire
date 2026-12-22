@@ -69,7 +69,7 @@ export function charmedTroopsOf(kept, config) {
 /**
  * 予告に魅了を反映する（`enemyTurn.js` の `INTENT_ADDITIONS` の4行目。乱数は呼ばない）。
  * - 予告が `charms` を持たなければ同じオブジェクトを返す（魅了を持たない敵・行動は通るだけ）。
- * - `charm === null`（空振り）なら `variant`・`charms` を取り除いた予告（ふつうの攻撃。量・防御は抽選した値のまま）。
+ * - `charm === null`（空振り。歌の魅了を防いだときも null になる）なら `variant`・`charms` を取り除いた予告（ふつうの攻撃。量・防御は抽選した値のまま）。
  * - そうでなければ `charms` を取り除き、`amount = baseAmount = 敵についた剣`・`defense = 敵についた盾`・`kind` は剣があれば `'attack'`、なければ `'guard'`・`variant: 'charm'`・`charmed: true`。
  *   魅了の量には加算も激昂の倍率もかけない（`refreshIntent` は `charmed` の予告をそのまま写す）。
  * @param {import('./combatants.js').EnemyIntent} intent `createIntent` が作った予告

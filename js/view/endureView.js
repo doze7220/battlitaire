@@ -50,7 +50,7 @@ export function drawEndureCall(ctx, battleLayout, call) {
  * 城の絵の上に「防いだ！」の文字を描く（描き方は `drawCastleCall`。見え方は `BATTLE_STAGE_LOOKS.ailmentGuardCall`）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置（`layout.battle`）
- * @param {{ scale: number, alpha: number }|null} call 文字の倍率と濃さ（`BattleLook.ailmentGuardCall`。null なら描かない）
+ * @param {{ scale: number, alpha: number }|null} call 文字の倍率と濃さ（`BattleLook.ailmentGuardCall`。盤面からは `AilmentGuardShow.look()`。null なら描かない）
  * @returns {void}
  */
 export function drawAilmentGuardCall(ctx, battleLayout, call) {
