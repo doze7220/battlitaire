@@ -277,7 +277,7 @@ export class BoardScene extends Scene {
   /**
    * 段取りの操作の結果を、盤面の動き（札の移動・めくれ・詰め直し）と、放つ結果なら放つ演出へ渡す（タップと、ひとりでに放つの共通）。
    * 放つ結果（'release' は1件、総攻撃の 'releaseAll' は `releases` の列ごと）があれば、全件を1回で放つ演出（ReleaseShow.start）へ渡す。2件以上のときは放つ演出の配置を列の幅に収める（sideBySide）。
-   * 放つ演出の配置（releaseGeometry）へは、玉ごとのゲージ（`result.sequence` の `gauge`。区切りと英雄）・金貨のゲージの識別子（config.muscleConversion.gauge）と4スートそろいの玉のゲージの識別子（allSuits の各 gauge）を渡す。
+   * 放つ演出の配置（releaseGeometry）へは、玉ごとのゲージ（`result.sequence` の `gauge`。区切りと英雄）・金貨のゲージの識別子（config.muscleConversion.gauge）と4スートそろいの玉のゲージの識別子（allSuits の各 part の飛ぶ先。`converted.gauge`、なければ `gauge`）を渡す。
    * 操作の前の合計の写し（beforeTotals）があり、結果に放つ結果がないときだけ、合計が変わったすでに列にあった札の光りを始める（`changedTotalIds`。放つときと、ひとりでに放つ道（写しを渡さない）は光らせない）。
    * @param {import('../rules/planningResults.js').PlanningResult} result 操作の結果
    * @param {import('../anim/planningMotion.js').BoardSnapshot} before 操作の前の盤面の写し
@@ -302,7 +302,7 @@ export class BoardScene extends Scene {
         release.cards.length,
         release.sequence.map((p) => p.gauge),
         game.config.muscleConversion.gauge,
-        release.allSuits === null ? [] : release.allSuits.parts.map((p) => p.gauge),
+        release.allSuits === null ? [] : release.allSuits.parts.map((p) => p.converted?.gauge ?? p.gauge),
         sideBySide,
       ),
     })));

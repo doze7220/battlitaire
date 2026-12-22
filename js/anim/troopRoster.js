@@ -431,14 +431,15 @@ export function removeTroops(roster, kind, count) {
  * @param {number} [elites] 足す count 体のうち、後ろの（番号の大きい方の）何体を精鋭にするか（省くと 0。count を超えない）
  * @param {number} [elitePoints] 精鋭1体のポイント（省くと 1。精鋭がいるときは 2 以上）
  * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ、足す最後の1体（精鋭）が英雄の印・強さの数字（`elitePoints`）を持つ）
+ * @param {boolean} [converted] 行き先が変わった兵か（省くと false。真なら足す全員に印 `converted` を付ける）
  * @returns {number} 全員が家に着く時刻（ms。count が 0 以下なら t）
  * @throws {Error} 未知の種類のとき
  */
-export function landTroops(roster, kind, count, fromX, fromY, t, moveMs, elites = 0, elitePoints = 1, hero = null) {
+export function landTroops(roster, kind, count, fromX, fromY, t, moveMs, elites = 0, elitePoints = 1, hero = null, converted = false) {
   const { landStaggerMs, landStaggerMaxMs, landJitterMs, speedSpread } = BATTLE_ANIM;
   return jumpTroops(
     'landTroops', roster, kind, count, null, fromX, fromY, t, moveMs,
-    landStaggerMs, landStaggerMaxMs, landJitterMs, speedSpread, elites, elitePoints, hero,
+    landStaggerMs, landStaggerMaxMs, landJitterMs, speedSpread, elites, elitePoints, hero, converted,
   );
 }
 
@@ -485,10 +486,11 @@ export function clearEliteTroops(roster, kind) {
  * @param {number} [elites] 足す count 体のうち後ろの何体を精鋭にするか（省くと 0。`bodies` を渡すときは使わない）
  * @param {number} [elitePoints] 精鋭1体のポイント（省くと 1）
  * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ、足す最後の1体（精鋭）に英雄の印・強さの数字（`elitePoints`）を入れる）
+ * @param {boolean} [converted] 行き先が変わった兵の印を全員に付けるか（省くと false）
  * @returns {number} 全員が家に着く時刻（ms。全員の「t＋遅れ＋長さ」の最大。count が 0 以下なら t）
  * @throws {Error} 未知の種類のとき
  */
-function jumpTroops(name, roster, kind, count, bodies, fromX, fromY, t, moveMs, staggerMs, maxMs, jitterMs, spread, elites = 0, elitePoints = 1, hero = null) {
+function jumpTroops(name, roster, kind, count, bodies, fromX, fromY, t, moveMs, staggerMs, maxMs, jitterMs, spread, elites = 0, elitePoints = 1, hero = null, converted = false) {
   const campName = CAMP_OF[kind];
   if (campName === undefined) throw new Error(`${name}: 未知の種類 ${kind}`);
   const list = roster.ranked[kind] || (roster.ranked[kind] = []);
@@ -505,6 +507,7 @@ function jumpTroops(name, roster, kind, count, bodies, fromX, fromY, t, moveMs, 
     const ms = legMs(kind, index, moveMs, spread);
     const unit = createTroopUnit(kind, index, home.x, home.y, start, 0);
     unit.size = roster.layout.kindSizes[kind] ?? 0;
+    unit.converted = converted;
     unit.x = fromX;
     unit.y = fromY === null ? home.y : fromY;
     if (bodies !== null) {

@@ -58,11 +58,12 @@ export class CampTroops {
    * @param {number} [elites] 足す count 体のうち、後ろの何体を精鋭にするか（省くと 0）
    * @param {number} [points] 精鋭1体のポイント（省くと 1）
    * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ、足す最後の1体が英雄の印・強さの数字（`points`）を持つ）
+   * @param {boolean} [converted] 行き先が変わった兵か（省くと false。真なら足す全員に印 `converted` が付く）
    * @returns {number} 全員が家に着く時刻（ms。count が 0 以下なら t）
    */
-  land(kind, count, x, y, t, elites = 0, points = 1, hero = null) {
+  land(kind, count, x, y, t, elites = 0, points = 1, hero = null, converted = false) {
     if (count <= 0) return t;
-    const end = landTroops(this.roster, kind, count, x, y, t, BATTLE_ANIM.landMs, elites, points, hero);
+    const end = landTroops(this.roster, kind, count, x, y, t, BATTLE_ANIM.landMs, elites, points, hero, converted);
     this.swarm = new TroopSwarm(this.roster.units);
     this.settledAt = Math.max(this.settledAt, end);
     this.dirty = true;

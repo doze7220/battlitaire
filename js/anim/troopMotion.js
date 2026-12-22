@@ -82,6 +82,7 @@ const KNOCK_DIRS = Object.freeze({
  * @property {number} size 描く大きさ（0 なら配置の兵の大きさ）
  * @property {boolean} glide true なら弾み・揺れなしで真っすぐ動く
  * @property {boolean} auto 自動兵士か（印だけ。動き・時刻・結果には影響せず、見た目の色だけに使う。既定 false）
+ * @property {boolean} converted 放った後に行き先が変わった兵か（印だけ。動き・時刻・当たる順・結果には影響せず、見た目だけに使う。名簿の `landTroops` が付ける。既定 false）
  * @property {boolean} elite 自軍の精鋭か（当たる順と見た目の色だけに使い、動き・時刻は変えない。精鋭の `points` は 2 以上。既定 false）
  * @property {string|null} hero 英雄の識別子（英雄の兵だけ。絵・大きさ・強さの数字だけに使い、動き・時刻は変えない。英雄は精鋭の印も持つ。既定 null）
  * @property {number} heroPower 強さの数字に出す値（英雄でなければ 0）
@@ -118,7 +119,7 @@ const KNOCK_DIRS = Object.freeze({
  * @param {number} homeY 家の足元の y
  * @param {number} appearAt 現れ始める時刻（ms）
  * @param {number} appearMs 現れる時間（ms。0 ならすぐ）
- * @returns {TroopUnit} 脚・終わり方・傷のない記録（points は 1、woundAt は null、woundHits は空、auto・elite・archer・pierce は false、hero は null、heroPower は 0）
+ * @returns {TroopUnit} 脚・終わり方・傷のない記録（points は 1、woundAt は null、woundHits は空、auto・converted・elite・archer・pierce は false、hero は null、heroPower は 0）
  */
 export function createTroopUnit(kind, index, homeX, homeY, appearAt, appearMs) {
   return {
@@ -131,6 +132,7 @@ export function createTroopUnit(kind, index, homeX, homeY, appearAt, appearMs) {
     size: 0,
     glide: GLIDE_KINDS.has(kind),
     auto: false,
+    converted: false,
     elite: false,
     hero: null,
     heroPower: 0,

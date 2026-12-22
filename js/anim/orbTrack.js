@@ -20,15 +20,16 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @property {{type: 'segment'|'hero'|'effect', index: number}} part 結果の何か（`ReleasePart` の `type`・`index`。`segments`・`heroes`・`effects` の番号）。
  * @property {{id: string, power: number|null}|null} hero 英雄の玉なら英雄の識別子と強さ（兵を出さない効き目の玉の強さは null）。区切りの玉は null。
  * @property {string|null} suit スート（英雄の玉・効き目の玉は null）。
- * @property {string|null} gauge 加算先のゲージ（効き目の玉の `null` は城へ飛ぶ。`toBundle` が真の玉は `null` でも飛ばない）。
+ * @property {string|null} gauge 玉の飛ぶ先のゲージ（`ReleaseResult.sequence` の `gauge`。行き先が変わった区切りは先のゲージ。効き目の玉の `null` は城へ飛ぶ。`toBundle` が真の玉は `null` でも飛ばない）。
  * @property {number} sum 札の合計（英雄の玉・効き目の玉は 0）。
  * @property {number} bonus 足す量（英雄の玉・効き目の玉は 0）。
- * @property {number} amount 加算量（英雄の玉は着く人数 1、効き目の玉は 0）。
+ * @property {number} amount 式に出す加算量（英雄の玉は着く人数 1、効き目の玉は 0）。行き先が変わって兵が増える区切りは、変わった後の人数 `converted.amount`。
  * @property {boolean} effect 兵を出さない効き目の玉か（兵は着かない。式は `elitePercent` があるときだけ出す）。
  * @property {boolean} toBundle 放った束に効く効き目の玉か（飛ばずに合体する位置で弾ける。`target` は `point`、`arriveAt` は `flyStart` と同じ）。
  * @property {number} heroBonus 区切りの合計に含まれる英雄の足し分（`ReleaseSegment.heroBonus`。英雄の玉・効き目の玉は 0）。
  * @property {number|null} elitePercent 効き目の玉が式の場所に出す、束の精鋭の確率の百分率（`BoostedEffectRelease.elitePercent`。ほかは null）。
- * @property {number|null} base 束の兵を付け替えて上乗せした区切りの、上乗せ前の量（`ReleaseSegment.reshaped.base`）。それ以外は null。
+ * @property {number|null} base 式に出す上乗せ前の量。束の兵を付け替えて上乗せした区切りは `ReleaseSegment.reshaped.base`、行き先が変わって兵が増える区切りは上乗せ前の量（上乗せがなければ区切りの `amount`）。それ以外は null。
+ * @property {import('../rules/release.js').ReleaseConverted|null} converted 行き先が変わった区切りの値（`ReleaseSegment.converted`。着く兵はこの `amount` で、全員ふつうの兵。なければ null）。
  * @property {{x:number,y:number}} point 合体する位置（玉の中心）。
  * @property {{x:number,y:number}} target 飛ぶ先（玉の中心）。
  * @property {number} gatherAt 小さい玉が全部集まる時刻。
@@ -150,9 +151,11 @@ export function flyPoint(from, to, rise, u) {
  * `effect.toBundle` が真の玉は飛ばない（`target` は合体する位置、`arriveAt` は `flyStart`）。その玉から `effect.boostedSegments` の区切りの玉へ、光の記録 `boosts` を1つずつ作る（効いた区切りは結果を読むだけで求め直さない）。
  * 区切りの玉の `heroBonus` は `seg.heroBonus`（省略は 0）。
  * 区切りの玉の `base` は `seg.reshaped?.base ?? null`（付け替えて上乗せした区切りの、式に出す上乗せ前の量）。
+ * 区切りの玉の `gauge` は `sequence` の `gauge`（飛ぶ先。色は元のスートのまま）、`converted` は `seg.converted ?? null`。
+ * `converted.amount > converted.points` の区切りだけ、式の `amount` を `converted.amount`、`base` を `seg.reshaped?.base ?? seg.amount` にする（量・割合は結果を読むだけで求め直さない）。
  * 札の矩形は札の並びの番号（`release.cards.indexOf(card)`）で引く（ジョーカーが区切りの間にあっても位置がずれない）。玉に変わる時刻の順は今の `k`。
  * 玉の合体する位置・飛ぶ先は `geometry` の `mergePoints[s]`・`targets[s]`（`s` は `sequence` の番号）。
- * @param {{cards: Array<*>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null}>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>}} release 放った結果（`ReleaseResult` の `cards`・`segments`・`heroes`・`effects`・`sequence`）
+ * @param {{cards: Array<*>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}, converted?: {gauge: string, points: number, amount: number}}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null}>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>}} release 放った結果（`ReleaseResult` の `cards`・`segments`・`heroes`・`effects`・`sequence`）
  * @param {{cardRects:Array<{x:number,y:number,w:number,h:number}>, mergePoints:Array<{x:number,y:number}>, targets:Array<{x:number,y:number}>, smallSize:number, bigSize:number, burstSize:number, smallBurstSize:number, arcRise:number, labelDir:number, labelMaxW:(number|null)}} geometry 放つ演出の配置。
  * @param {number} t0 放った時計の値。
  * @returns {ReleaseOrbs} 玉の記録。
@@ -221,6 +224,7 @@ export function createReleaseOrbs(release, geometry, t0) {
         heroBonus: 0,
         elitePercent: p.effect.elitePercent ?? null,
         base: null,
+        converted: null,
         ...timing,
       });
     } else if (p.hero !== null) {
@@ -237,22 +241,26 @@ export function createReleaseOrbs(release, geometry, t0) {
         heroBonus: 0,
         elitePercent: null,
         base: null,
+        converted: null,
         ...timing,
       });
     } else {
+      const converted = p.seg.converted ?? null;
+      const grown = converted !== null && converted.amount > converted.points;
       segs.push({
         part: partRef,
         hero: null,
         suit: p.seg.suit,
-        gauge: p.seg.gauge,
+        gauge: p.part.gauge,
         sum: p.seg.sum,
         bonus: p.seg.bonus,
-        amount: p.seg.amount,
+        amount: grown ? converted.amount : p.seg.amount,
         effect: false,
         toBundle,
         heroBonus: p.seg.heroBonus ?? 0,
         elitePercent: null,
-        base: p.seg.reshaped?.base ?? null,
+        base: p.seg.reshaped?.base ?? (grown ? p.seg.amount : null),
+        converted,
         ...timing,
       });
     }
