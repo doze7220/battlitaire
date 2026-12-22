@@ -371,16 +371,18 @@ function addUpgradeItems(area, debug, layout, close) {
 }
 
 /**
- * 「英雄」カテゴリの部品（見出し・「全部解放」・「英雄の休み: あり／なし」・英雄ごとの状態の行と「解放する／未解放にする」「Lv −」「Lv ＋」）を足す。
+ * 「英雄」カテゴリの部品（見出し・「全部解放」・「英雄の休み: あり／なし」・「クリアの報酬を出す」・英雄ごとの状態の行と「解放する／未解放にする」「Lv −」「Lv ＋」）を足す。
  * 英雄の記録（heroStore.js）を変える操作は次のステージから効く（プレイ中の英雄 `game.heroes` は変えない。デバッグなので保存しない）。初めの英雄は未解放にできない（押せない）。
  * 「英雄の休み」のボタンは盤面のデバッグの口（`debug.setHeroRest`）を呼び、その文字は `debug.heroRest()` を描くたびに読む。
+ * 「クリアの報酬を出す」は成り立ったときに窓を閉じる（全員が上限なら何も起きない）。
  * @param {object} area このカテゴリのスクロールする領域のオブジェクト
  * @param {object} debug 盤面のデバッグの口（BoardDebug）
  * @param {import('../view/debugLayout.js').DebugLayout['heroes']} layout 英雄の配置
  * @param {string[]} heroIds 英雄の識別子の並び（`layout.heroRows` と同じ順）
+ * @param {() => void} close メニューの窓を閉じる関数
  * @returns {void}
  */
-function addHeroItems(area, debug, layout, heroIds) {
+function addHeroItems(area, debug, layout, heroIds, close) {
   area.addValue({ ...layout.heroLabel, label: DEBUG_TEXT.heroes, read: () => '' });
   area.addButton({
     ...layout.heroUnlockAll,
@@ -391,6 +393,13 @@ function addHeroItems(area, debug, layout, heroIds) {
     ...layout.heroRest,
     label: () => debugHeroRestText(debug.heroRest()),
     onPress: () => debug.setHeroRest(!debug.heroRest()),
+  });
+  area.addButton({
+    ...layout.clearReward,
+    label: DEBUG_TEXT.clearRewardOffer,
+    onPress: () => {
+      if (debug.openClearReward(recordedHeroRaises())) close();
+    },
   });
   heroIds.forEach((id, i) => {
     const rowOf = () => recordedHeroRows().find((r) => r.id === id);
@@ -465,7 +474,7 @@ function addDisplayItems(area, layout) {
  * 窓やタブは作り直さない。部品の中身は盤面のデバッグの口・英雄の記録の口・FPS の表示・焼き付けの設定につなぐ。
  * @param {object} debug 盤面のデバッグの口（BoardDebug）
  * @param {object} tab addTabs が返したタブのオブジェクト
- * @param {() => void} close メニューの窓を閉じる関数（「3択を出す」・「ACT バフを出す」が成り立ったとき、「始まりの場面を出す」を押したときに呼ぶ）
+ * @param {() => void} close メニューの窓を閉じる関数（「3択を出す」・「ACT バフを出す」・「クリアの報酬を出す」が成り立ったとき、「始まりの場面を出す」を押したときに呼ぶ）
  * @returns {void}
  */
 function buildDebugTab(debug, tab, close) {
@@ -479,7 +488,7 @@ function buildDebugTab(debug, tab, close) {
   addEnemyItems(categoryArea('enemy'), debug, layout.enemy);
   addOwnItems(categoryArea('own'), debug, layout.own);
   addUpgradeItems(categoryArea('upgrades'), debug, layout.upgrades, close);
-  addHeroItems(categoryArea('heroes'), debug, layout.heroes, heroIds);
+  addHeroItems(categoryArea('heroes'), debug, layout.heroes, heroIds, close);
   addRuleCategory(tab, debug, layout.area, () => isDebugCategory('rules'));
   addDisplayItems(categoryArea('display'), layout.display);
 }

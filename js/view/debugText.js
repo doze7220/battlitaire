@@ -1,6 +1,6 @@
 /**
  * 責務: DEBUG タブの文字を凍結した定数で持ち、カテゴリの名前・ステージの表示・ACT とステージを移るボタン・始まりの場面を出すボタン・次の行動の選択肢・HP・FPS・
- * 強化のボタン・ジョーカーのボタン・英雄の段の行・英雄の休みのボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・軍勢のボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
+ * 強化のボタン・ジョーカーのボタン・英雄の段の行・英雄の休みのボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・軍勢のボタン・クリアの報酬を出すボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
  */
 
 /**
@@ -13,7 +13,7 @@
  *   childToZero: string, parentToZero: string, minionClear: string, stockClear: string,
  *   legionClear: string, siegeSpawn: string, siegeFire: string, siegeHpOne: string,
  *   upgrades: string, upgradeOffer: string, actBuffOffer: string, upgradeClear: string, joker: string,
- *   heroes: string, heroUnlockAll: string, heroLock: string, heroUnlock: string, heroLevelDown: string, heroLevelUp: string,
+ *   heroes: string, heroUnlockAll: string, clearRewardOffer: string, heroLock: string, heroUnlock: string, heroLevelDown: string, heroLevelUp: string,
  *   fpsVisible: string, fps: string, bakedDrawing: string,
  *   rulesReset: string, lineup: string, lineupCurrent: string, lineupOther: string, lineupBoss: string,
  *   categoryPrev: string, categoryNext: string
@@ -52,6 +52,7 @@ export const DEBUG_TEXT = Object.freeze({
   joker: 'ジョーカー（山札・捨て札にあるとき、選んだ山札の一番上へ。2枚以上なら押すたびに入れ替わる）',
   heroes: '英雄の記録（次のステージから効く・保存しない）',
   heroUnlockAll: '全部解放',
+  clearRewardOffer: 'クリアの報酬を出す',
   heroLock: '未解放にする',
   heroUnlock: '解放する',
   heroLevelDown: 'Lv −',

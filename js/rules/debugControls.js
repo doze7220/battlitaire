@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・軍勢を足す（上限で止まる）／0 にする（軍勢を持つ敵）・持ち越した溜めの操作・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す・ジョーカーを山札の一番上へ・英雄の休みの有無）と問い合わせ。
+ * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・軍勢を足す（上限で止まる）／0 にする（軍勢を持つ敵）・持ち越した溜めの操作・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す・クリアの報酬を出す・ジョーカーを山札の一番上へ・英雄の休みの有無）と問い合わせ。
  * 段取り中だけ効き、行動の回数は使わない（ルール層）。
  */
 
@@ -15,6 +15,7 @@ import { hasLegion, withLegionCount, intentWithLegion } from './enemyLegion.js';
 import { stageNumberAt } from './actPlace.js';
 import { clearEliteOf } from './elites.js';
 import { moveJokerToDeckTop } from './jokerDeck.js';
+import { hasRewardPick } from './clearReward.js';
 import { withoutHeroTroopsOf } from './heroes.js';
 import { upgradeIds, takeUpgrade, clearUpgrades, fixedUpgradeValue, isUpgradeCapped, takenUpgradeList } from './upgrades.js';
 
@@ -619,5 +620,19 @@ export function openUpgradeChoice(game) {
 export function openActBuff(game, heroRaises = {}) {
   if (!isPlanning(game)) return false;
   game.offerUpgrades('actBuff', 'planning', heroRaises);
+  return true;
+}
+
+/**
+ * クリアの報酬を出す（選んで「結果へ」を押すと今の段取りへ戻る。ステージは進まない）。段取り中で、選べる英雄が1人でもいるときだけ。乱数は使わない。
+ * 中断データに控えるベストはない（`bests` は null）。`heroRaises` は DEBUG タブが記録から作って渡す。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} heroRaises 英雄ごとの、もらったら記録がどう変わるか
+ * @returns {boolean} 報酬の段階にしたら true（段取り中でない・全員が上限なら false）
+ */
+export function openClearReward(game, heroRaises) {
+  if (!isPlanning(game)) return false;
+  if (!hasRewardPick(heroRaises)) return false;
+  game.offerClearReward('planning', null);
   return true;
 }

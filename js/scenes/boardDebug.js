@@ -32,6 +32,7 @@ import {
   clearAllUpgrades,
   openUpgradeChoice,
   openActBuff,
+  openClearReward,
   putJokerOnDeck,
   setHeroRest,
 } from '../rules/debugControls.js';
@@ -486,6 +487,15 @@ export class BoardDebug {
    */
   openActBuff(heroRaises) {
     return openActBuff(this.game, heroRaises);
+  }
+
+  /**
+   * クリアの報酬を出す（画面は、窓を閉じた後の盤面の `update` が積む）。
+   * @param {Object<string, import('../rules/heroRecord.js').HeroRaise|null>} heroRaises 英雄ごとの、もらったら記録がどう変わるかの写し（そのまま渡す）
+   * @returns {boolean} 報酬の段階にしたら true（窓を閉じる合図）
+   */
+  openClearReward(heroRaises) {
+    return openClearReward(this.game, heroRaises);
   }
 
   /**
