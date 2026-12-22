@@ -363,6 +363,14 @@ export const UPGRADE_TEXTS = Object.freeze({
     }),
     taken: () => '総攻撃',
   }),
+  ailmentGuardStar3: Object.freeze({
+    name: '状態異常防御',
+    choice: (value) => ({
+      title: '状態異常防御',
+      detail: `1戦闘に${value}回、石化・魅了・混乱などを防ぐ`,
+    }),
+    taken: (row) => (row.usesLeft > 0 ? `状態異常防御（残り ${row.usesLeft} 回）` : '状態異常防御（使った）'),
+  }),
   columnSlotStar3: Object.freeze({
     name: '列',
     choice: (value, preview) => ({

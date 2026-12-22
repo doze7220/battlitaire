@@ -564,6 +564,7 @@ export function upgradeChoices(config) {
  * 控えに置くが無料は取るとすぐ効く（次に控えに置く操作から行動を使わない）。
  * ジョーカーがすぐ戻るは次に放つときから効き、戻る札は攻防の後に控えへ入る。
  * 総攻撃は取るとすぐ使える（放つボタンの下にバーが出る）。
+ * 状態異常防御は取るとすぐ効く（次に起きる敵の妨害から防ぐ）。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {string} id 強化の種類の識別子
  * @returns {boolean} 取ったら true（条件外・上限なら false）
@@ -585,6 +586,7 @@ export function addUpgrade(game, id) {
  * 控えに置くが無料は、外すと次の操作から控えに置くのに行動を使う。
  * ジョーカーがすぐ戻るは、控えに戻るのを待っている札を捨て札の後ろへ移し、使った回数（`game.jokerReturnsUsed`）を 0 に戻す（足した札なら、続けて取り除く）。
  * 総攻撃は、外すとバーが消え、このターンに使った回数（`game.releaseAllUsed`）も 0 に戻る。
+ * 状態異常防御は、外すと次の妨害から防がず、使った回数（`game.ailmentGuardsUsed`）も 0 に戻る。
  * @param {import('./Game.js').Game} game ゲーム
  * @returns {boolean} 外したら true
  */

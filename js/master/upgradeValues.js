@@ -226,6 +226,9 @@ export const UPGRADE_VALUES = Object.freeze([
   // ★3 総攻撃（releaseAllStar3）
   Object.freeze({ flag: 1, id: 'release_all_star3_amount', upgrade_id: 'releaseAllStar3', value_name: 'amount', value: 1, memo: '★3 総攻撃: 1ターンに総攻撃できる回数（回）' }),
 
+  // ★3 状態異常防御（ailmentGuardStar3）
+  Object.freeze({ flag: 1, id: 'ailment_guard_star3_amount', upgrade_id: 'ailmentGuardStar3', value_name: 'amount', value: 1, memo: '★3 状態異常防御: 1戦闘に敵の妨害を防ぐ回数（回）' }),
+
   // ★3 列（columnSlotStar3）
   Object.freeze({ flag: 1, id: 'column_slot_star3_amount', upgrade_id: 'columnSlotStar3', value_name: 'amount', value: 1, memo: '★3 列: 増える列の数（本）' }),
 
