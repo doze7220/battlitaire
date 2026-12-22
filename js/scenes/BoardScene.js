@@ -1,7 +1,7 @@
 /**
  * 責務: 盤面のシーン。入力を受けてルール層の操作を呼び、選択の状態を持ち（扱いは boardSelection.js）、山札の2枚目以降が持ち上がる動き（DeckPeek）を進め、札の合計が変わった合図（TotalFlash）を進めて光りを盤面へ渡し、view を呼んで盤面と合図を描くこと。
  * 操作の結果を anim に渡して時間を進め、行動を使い切った後に印の列の束をひとりでに放たせ、段階の管理（boardFlow.js）を進めて、TURN の表示で（石像が解けるターンは解ける見せ方に続けて）自動兵士を陣地に現し・商人など常駐の英雄が足した金貨の「+N」の印を出し（攻城兵器が出たターンは兵器の現れる動きも、軍勢が駆けつけたターンは駆けつける動きも、穴掘りが待機するターンは湧いて出る動きも始め。中断からの再開でも TURN の表示で始めるので見せ直す）、BATTLE! が終わったら攻防に入り待っていた兵の数（自動兵士の印の数・待っている精鋭を含む）を演出のシーンへ渡し、新しいゲームの始まりを中断データに保存し、中断データがあればそのターンの始まりへ戻して始めること。
- * 魅了の演出（CharmShow）を持ち、攻防の演出のシーンの onNextPhase で札を止め、TURN の表示の後に始め、その間は盤面の操作を受けず、見た目と待つ弾の値を盤面へ渡すこと。混乱・歌の魅了を防いだ「防いだ！」の時計（AilmentGuardShow）も持ち、歌の分は TURN の表示の後に始め、待ち・文字の間は盤面の操作を受けないこと。敵の左上の怒りマークを出すかと種類を選んで盤面へ渡し（rageMarkPick.js）、3択の段階なら3択の画面を、ステージの始まりなら始まりの場面を積み、操作・連鎖のきっかけで効果音を鳴らし（soundCues.js）、積んだ演出のシーンから札が燃える段の盤面を読んで描き、TURN の区画でメニューの窓を積み、兵の焼き付けを init で作り destroy で手放すこと。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
+ * 魅了の演出（CharmShow）を持ち、攻防の演出のシーンの onNextPhase で札を止め、TURN の表示の後に始め、その間は盤面の操作を受けず、見た目と待つ弾の値を盤面へ渡すこと。混乱・歌の魅了を防いだ「防いだ！」の時計（AilmentGuardShow）も持ち、歌の分は TURN の表示の後に始め、待ち・文字の間は盤面の操作を受けないこと。敵の左上の怒りマークを出すかと種類を選んで盤面へ渡し（rageMarkPick.js）、3択の段階なら3択の画面を、ステージの始まりなら始まりの場面を積み、操作・連鎖のきっかけで効果音を鳴らし（soundCues.js）、積んだ演出のシーンから札が燃える段の盤面を読んで描き、TURN の区画でメニューの窓を積み、兵と盤面の印の焼き付けを init で作り destroy で手放し、状態異常防御がまだ使えると見せる間は印の焼き付けを盤面へ渡すこと。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
  */
 import { Engine, Scene } from 'oz';
 import { drawDebugModeLayer } from './debugModeLayer.js';
@@ -15,6 +15,7 @@ import { snapshotBattle } from '../anim/battleSteps.js';
 import { turnStartHeld } from '../anim/stoneShow.js';
 import { createLayout } from '../view/layout.js';
 import { drawBoard } from '../view/boardView.js';
+import { createAilmentGuardMarkBake } from '../view/ailmentGuardMarkView.js';
 import { BoardAnimator } from '../anim/boardAnimator.js';
 import { ReleaseShow } from '../anim/releaseShow.js';
 import { CharmShow } from '../anim/charmShow.js';
@@ -112,6 +113,8 @@ export class BoardScene extends Scene {
     this.flow = null;
     /** @type {import('../view/troopBakes.js').TroopBakeSet|null} 兵の焼き付けの入れ物（init で作り destroy で手放す） */
     this.troopBakes = null;
+    /** @type {*} 盤面の印の焼き付け（init で作り destroy で手放す） */
+    this.guardMarkBake = null;
     /** @type {DeckPeek|null} 山札の2枚目以降が持ち上がる動き（init で作る） */
     this.deckPeek = null;
     /** @type {TotalFlash|null} 合計が変わった札の右上の数字を光らせる時計（init で作る） */
@@ -124,7 +127,7 @@ export class BoardScene extends Scene {
    * ゲームと画面の配置を作る。中断データ（this.suspend）があれば restoreGame で戻し（保存はしない）、段階の管理を作った後に resumeFrom を呼ぶ。
    * 戻すときは中断データの消去もしない。
    * なければ新しいゲームを作り（this.rules を設定として渡す。undefined なら Game の既定の RULES）、最初のステージの英雄（this.hero。undefined なら Game の既定）も渡し、直後に最初のターンの始まりを中断データとして保存する（saveSuspend。デバッグでは何もしない）。
-   * 配置は控えの枠の数を渡さずに作り（枠の数は描く・当たり・動きのたびにゲームの控えの長さから引く）、列の部分も描く・当たり・動きのたびに `boardLayout()` で今の列の数に合わせる（`this.layout` の列の部分は init の時点の列の数）、最後に兵の焼き付けを作る（destroy で手放す）。
+   * 配置は控えの枠の数を渡さずに作り（枠の数は描く・当たり・動きのたびにゲームの控えの長さから引く）、列の部分も描く・当たり・動きのたびに `boardLayout()` で今の列の数に合わせる（`this.layout` の列の部分は init の時点の列の数）、最後に兵の焼き付けと盤面の印の焼き付けを作る（destroy で手放す）。
    * 放つ演出（ReleaseShow）には、いまの陣地の石像の値（`game.stoneTroops()`。再開した石像の間・解けるターンを含む）を渡す。
    * 配置には、金貨のゲージのブロックの数として力こぶの換算の per（config.muscleConversion.per）を渡す（行動のゲージのブロックの数は渡さない。描くたびに game.turnBaseActions から決まる）。
    * @returns {void}
@@ -160,16 +163,21 @@ export class BoardScene extends Scene {
     this.flow = new BoardFlow(this.bannerLayout.enemyEntryDX);
     if (this.suspend !== null) this.flow.resumeFrom(this.game);
     this.troopBakes = createTroopBakes(this.layout.battle);
+    this.guardMarkBake = createAilmentGuardMarkBake();
   }
 
   /**
-   * 兵の焼き付けを手放す（あれば dispose して null に戻す。ほかの処理はしない）。
+   * 兵の焼き付けと盤面の印の焼き付けを手放す（あれば dispose して null に戻す。ほかの処理はしない）。
    * @returns {void}
    */
   destroy() {
     if (this.troopBakes !== null) {
       this.troopBakes.dispose();
       this.troopBakes = null;
+    }
+    if (this.guardMarkBake !== null) {
+      this.guardMarkBake.dispose();
+      this.guardMarkBake = null;
     }
   }
 
@@ -409,6 +417,7 @@ export class BoardScene extends Scene {
    * 敵の左上の怒りマーク（激昂は暗い赤・猪の親子の怒りの局面は金色）は毎回 rageMarkPickOf で選んで drawBoard の末尾へ渡す（DEBUG でターン・激昂の値・HP を変えると次の描画からすぐ出る・消える）。
    * 山札の持ち上がりの割合（`deckPeek.look()`）と、札の合計の光りの強さ（`totalFlash.look()`）も drawBoard の末尾へ渡す。
    * 「防いだ！」の見た目（`guardShow.look()`）も drawBoard の末尾へ渡す。
+   * 盤面の印の焼き付けは、残りの回数がある（`game.ailmentGuardsLeft()`）・攻防の演出で「防いだ！」がまだ出ていない（攻防の演出のシーンの `guardMarkHeld()`）・歌の魅了を防いだ文字を待っている（`guardShow.isPending()`）のどれかのときだけ drawBoard の末尾へ渡し、ほかは null を渡す（使ったかの状態は画面に持たない）。
    * 頭で「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
    * @param {CanvasRenderingContext2D} ctx 描画先
    * @param {string} layer レイヤー名
@@ -420,7 +429,10 @@ export class BoardScene extends Scene {
     const game = this.game;
     const burn = this.battleShow === null ? null : this.battleShow.boardLook();
     const held = this.flow.isTurnStartPending(game) ? turnStartHeld(game.autoTroopGains(), game.stoneTroops()) : null;
-    drawBoard(ctx, this.boardLayout(), game, boardUiFor(game, this.selection), this.animator.view(), this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy, game.config), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null }, this.deckPeek.look(), this.totalFlash.look(), this.legionArrival.look(game.legionView(), this.flow.isTurnStartPending(game)), this.burrowArrival.look(game.enemy.burrow?.waiting ?? 0, this.flow.isTurnStartPending(game)), this.guardShow.look());
+    const guardMarked = game.ailmentGuardsLeft() > 0
+      || (this.battleShow !== null && this.battleShow.guardMarkHeld())
+      || this.guardShow.isPending();
+    drawBoard(ctx, this.boardLayout(), game, boardUiFor(game, this.selection), this.animator.view(), this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy, game.config), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null }, this.deckPeek.look(), this.totalFlash.look(), this.legionArrival.look(game.legionView(), this.flow.isTurnStartPending(game)), this.burrowArrival.look(game.enemy.burrow?.waiting ?? 0, this.flow.isTurnStartPending(game)), this.guardShow.look(), guardMarked ? this.guardMarkBake : null);
     drawBanner(ctx, this.bannerLayout, this.flow.bannerLook(), {
       turn: game.battleTurn,
       enemyTypeId: game.enemy.typeId,

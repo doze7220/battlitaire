@@ -213,6 +213,14 @@ export class BattleDirector {
   }
 
   /**
+   * 「防いだ！」がこの攻防でまだ出ていないか（状態は変えない）。盤面の印を、文字が出るまで残すために読む。
+   * @returns {boolean} 時間割に `ailmentGuard` があり、演出の時計がその `start` より前なら true
+   */
+  guardMarkHeld() {
+    return this.timeline.ailmentGuard !== null && this.clock < this.timeline.ailmentGuard.start;
+  }
+
+  /**
    * 燃える段の盤面の見た目を作る（状態は変えない）。燃える札がない・演出が終わったときは null
    * （ルール層の盤面をそのまま描く）。
    * @returns {import('./burnTrack.js').BurnBoardLook|null}
