@@ -30,7 +30,7 @@
 *   マスターの表の行の読み方: `js/rules/masterRows.js`。1行＝値1つの表は `valueRows.js`（敵は `buildEnemies.js`）。値の名前と設定の置き場の対応: 表の種類ごとに `build*.js` の1つ。
 *   ★の抽選の確率を戻す決まり: `buildEnemyPools.js`。★の候補: `enemyTypes.js` の `enemyTypeIdsOfStar`。
 *   通しの番号で引くステージの行: `stageSpecs.js` の `stageSpecOf`。3択の表の種類（敵を倒した後）と、ACT バフの★の抽選・出せるかの判定: `upgradeOffer.js`。
-*   強化の合計（道中と ACT バフを合わせた値と頭打ち。列・英雄の枠・ジョーカーの枚数、城の結界とシールドを合わせた量も）: `upgradeBoosts.js`。
+*   強化の合計（道中と ACT バフを合わせた値と頭打ち。列・英雄の枠・ジョーカーの枚数、城の結界とシールドを合わせた量、控えに置く行動の数、1戦闘にジョーカーが控えに戻る回数も）: `upgradeBoosts.js`。
 *   プレイ用の乱数: `Math.random` は `js/scenes/playRng.js` の `newPlayRng`。
 *   日付: `Engine.today`・`Date` は `js/scenes/dateSeed.js` の `todaySeed`。
 *   URL・デバッグの入口: URL は `js/main.js` の `isDebugQuery`。ほかは `Engine.debug`。
@@ -46,7 +46,7 @@
 *   ステージの加算は `stageBonus.js`、激昂の倍率は `enemyRage.js`、敵の行動の形は `enemyActions.js`。束の補正の式と、札ごとの合計・内訳は `release.js`。
 *   敵の仕組みの呼び合わせ: `enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` の表（`Game.js` に書かない。例外は魅了の `charmMarked`）。
 *   精鋭1体ずつのポイントの割り振り: `enemyRaise.js` の `elitePointsOf`（英雄を含む陣地の割り振りの入口は `campElitePointsOf`）。
-*   ジョーカー: 見分けと英雄の枠は `card.js`、札の id は `piles.js` の `jokerCardOf`、置ける列・数字・束のつながりは `joker.js`、山札に入れる位置・残り・戻る抽選・取り除くは `jokerDeck.js`、区切りは `release.js`。
+*   ジョーカー: 見分けと英雄の枠は `card.js`、札の id は `piles.js` の `jokerCardOf`、置ける列・数字・束のつながりは `joker.js`、山札に入れる位置・残り・戻る抽選・取り除くは `jokerDeck.js`、区切りは `release.js`、攻防の後に控えへ戻る札（残りの回数・どれが待つか・どこへ戻るか）は `jokerReturn.js`。
 *   英雄: 効き目と常駐の判定・量（枠ごとの合わせ方も）は `heroes.js`、放った後の行き先と控えに戻る抽選は `heroAfter.js`、束の兵の付け替えと上乗せは `release.js` の `reshapeRelease`、出撃と休み・選べるか・替えてよいかは `heroRoster.js`。
 *   魅了の量と予告: `enemyCharm.js`。魅了（小）の量と人数の抽選: `enemyBeguile.js`。
 *   ACT の区切りとクリアの決着: `actPlace.js`。
