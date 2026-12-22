@@ -35,7 +35,17 @@ import { buildBeguileTrack } from './beguileShow.js';
 import { endureStepMs } from './endureShow.js';
 import { buildChantTrack, chantTrackEnd } from './chantShow.js';
 import { buildTheftTrack, theftEnd } from './theftShow.js';
-import { addEnemyShields, createEnemyBody, defeatEnemyBody, enemyBodyEnd, hitEnemyBody, hitEnemyShield, isEnemyFigureDown } from './enemyBody.js';
+import {
+  addEnemyShields,
+  createEnemyBody,
+  defeatEnemyBody,
+  dropBornMinions,
+  enemyBodyEnd,
+  hitEnemyBody,
+  hitEnemyBodyByRiposte,
+  hitEnemyShield,
+  isEnemyFigureDown,
+} from './enemyBody.js';
 import { addHitMark, createHitMarkList, hitMarksEnd } from './hitMarks.js';
 import { createImpactLog, recordStepImpacts, watchStep } from './impactLog.js';
 import { battleFxEnd } from './battleFx.js';
@@ -325,8 +335,22 @@ function addCastleHit(state, step, t) {
 }
 
 /**
+ * 本体に当たる段の後の倒れる処理。敵の体が倒れる時点（`isEnemyFigureDown`）なら、時刻 time に敵の体の倒れる処理（`defeatEnemyBody`。残ったシールドと守りの兵も落ちる）を記録し、
+ * 残っている攻城兵器も崩れ始め（撃たない）、残っている軍勢の兵も落ちる（`routLegion`）。本体に当たる段はすべてこの関数を呼ぶ。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {number} time 当たりで HP の表示が減り終わる時刻（ms）
+ * @returns {void}
+ */
+function settleDefeat(state, time) {
+  if (!isEnemyFigureDown(state.body, state.enemyShown)) return;
+  defeatEnemyBody(state.body, state.roster, time, state.enemyShown <= 0);
+  breakSiegeAt(state.siege, time);
+  routLegion(state.legion, state.roster, time);
+}
+
+/**
  * 攻撃の兵が敵に当たって（精鋭は自分のポイントを1回で使い）、敵の HP の表示が減る段。HP の表示は当たるたびにその当たりのポイントだけ減る。きっかけは当たりごと。
- * HP の表示が 0 になる時刻に、敵の体の倒れる処理（`defeatEnemyBody`。残ったシールドと守りの兵も落ちる）を記録し、残っている攻城兵器も崩れ始め（撃たない）、残っている軍勢の兵も落ちる（`routLegion`）。
+ * HP の表示が 0 になる時刻に倒れる処理（`settleDefeat`）を通す。
  * 当たる先（`step.part`）は敵の体へ渡し、親の絵が倒れる時刻は `isEnemyFigureDown` で決める。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
@@ -336,11 +360,25 @@ function addCastleHit(state, step, t) {
 function addEnemyHit(state, step, t) {
   const hits = hitEnemyBody(state.body, state.roster, step.amount, t, step.part ?? null);
   const d = dropEnemyHpByHits(state, step.amount, hits, t);
-  if (isEnemyFigureDown(state.body, state.enemyShown)) {
-    defeatEnemyBody(state.body, state.roster, t + d, state.enemyShown <= 0);
-    breakSiegeAt(state.siege, t + d);
-    routLegion(state.legion, state.roster, t + d);
-  }
+  settleDefeat(state, t + d);
+  return d;
+}
+
+/**
+ * 英雄の返しが敵の本体に当たる段。兵は動かさず、当たる時刻（返しが当たる時刻を決めるのはここだけ）に敵の体の量を減らし（`hitEnemyBodyByRiposte`）、
+ * 同じ時刻から敵の HP の表示が減る。倒れる処理は剣の当たりと同じ `settleDefeat`。敵全体が倒れたときは、先に生まれていた子（先制の攻防）も同じ時刻に落とす。
+ * きっかけは当たる時刻。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {import('./battleSteps.js').BattleStep} step 段（`amount`・親子の敵は `part`）
+ * @param {number} t 開始時刻（ms）
+ * @returns {number} 段の長さ（ms）
+ */
+function addRiposteHit(state, step, t) {
+  const arriveAt = t + BATTLE_ANIM.hitMoveMs;
+  const hits = hitEnemyBodyByRiposte(state.body, state.roster, step.amount, arriveAt, step.part ?? null);
+  const d = dropEnemyHpByHits(state, step.amount, hits, t);
+  settleDefeat(state, t + d);
+  if (state.enemyShown <= 0) dropBornMinions(state.roster, t + d);
   return d;
 }
 
@@ -722,6 +760,7 @@ const STEP_BUILDERS = {
   shieldBlock: addShieldBlock,
   enemyHit: addEnemyHit,
   pierceHit: addPierceHit,
+  riposteHit: addRiposteHit,
   legionHit: addLegionHitStep,
   siegeHit: addSiegeHitStep,
   siegeFire: addSiegeFireStep,

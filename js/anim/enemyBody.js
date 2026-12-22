@@ -1,5 +1,5 @@
 /**
- * 敵の体（群れ・絵・シールドを名簿へ置く、攻撃の兵が当たる（精鋭は自分のポイントを1回で使う）・シールドが剥がれる（印の上限つき）、倒れたとき絵が跳ねて落ち、残ったシールドと守りの兵も落ちる記録）と、
+ * 敵の体（群れ・絵・シールドを名簿へ置く、攻撃の兵が当たる（精鋭は自分のポイントを1回で使う）・英雄の返しが当たる・シールドが剥がれる（印の上限つき）、倒れたとき絵が跳ねて落ち、残ったシールドと守りの兵も落ちる記録）と、
  * 時計からの絵の見た目とシールドの残りの数を求める。体の見せ方ごとの違いはこのファイルの表で分ける。描画も状態の変更もしない。
  */
 
@@ -7,8 +7,8 @@ import { BATTLE_ANIM } from './battleAnimConfig.js';
 import { enemyBodyStyle, enemyDents } from './enemyShows.js';
 import { createFigureDash, sampleFigureDash } from './figureDash.js';
 import { createTroopUnit, sampleTroop, setTroopEnd } from './troopMotion.js';
-import { chargePairs, chargePoints, placeTroops, popTroops } from './troopRoster.js';
-import { bodyScale, scaledShieldArea, scaledX } from '../view/figureScale.js';
+import { chargePairs, chargePoints, placeTroops, popTroops, spendFront } from './troopRoster.js';
+import { bodyScale, scaledShieldArea, scaledX, scaledY } from '../view/figureScale.js';
 import { isWoundedBody, splitPoints } from '../view/bodyPoints.js';
 
 /**
@@ -18,7 +18,8 @@ import { isWoundedBody, splitPoints } from '../view/bodyPoints.js';
  * @property {number|null} hitX 絵・シールドに当たる剣が止まる位置の x（絵の置き場所の x `figure.origin.x`。縮む軸（絵の原点）と同じ点で、倍率で動かさない。体ごと突進する敵が絵の原点を合わせる x にも使う。群れは null）。`retinue` の体は絵の前の縁（`contactX`。王の絵は原点から離れた所に描くので、剣を原点まで走らせない）。`retinue` は駆け寄る見せ方（`ATTACK_SHOWS` で `dashes` が真の見せ方）と組み合わせない（`hitX` が絵の原点ではなく前の縁になるため）
  * @property {import('./figureDash.js').FigureDash|null} dash 絵の駆け寄りの記録（絵だけ。群れは null）
  * @property {number|null} contactX 絵の前の縁の x（`figure.frontX` を縮む軸（絵の原点）から攻防の前の HP の倍率で縮めた位置。駆け寄りの行き先から横のずれを求める。群れは null）
- * @property {number[]|null} dents 体に当たった兵の着いた時刻（ms。昇順。当たるとへこむ敵だけ。へこまない敵・群れは null）
+ * @property {number[]|null} dents 体に当たった兵（と英雄の返し）の着いた時刻（ms。昇順。当たるとへこむ敵だけ。へこまない敵・群れは null）
+ * @property {{x: number, y: number}|null} riposteAt 英雄の返しが絵に当たる位置（攻防の前の HP の倍率で縮めた絵の枠の中央。駆け寄り・飛び方では動かさない。絵のない体は null）
  * @property {import('./troopMotion.js').TroopUnit|null} fall 倒れる動きだけに使う1体（群れは null。名簿には入れない）
  * @property {number} fallOutY 絵が消える足元の y（群れは 0）
  * @property {{parent: number, child: number}|null} partHp 親と子の残りの HP（親子の敵だけ。攻防の前の写しで、当たりのたびに減らす。ほかの敵は null）
@@ -75,6 +76,7 @@ const BODY_SETUPS = Object.freeze({
         dash: null,
         contactX: null,
         dents: null,
+        riposteAt: null,
         fall: null,
         fallOutY: 0,
         partHp: null,
@@ -103,6 +105,10 @@ const BODY_SETUPS = Object.freeze({
         dash: createFigureDash(),
         contactX: scaledX(figure, figure.frontX, scale),
         dents: enemyDents(typeId) ? [] : null,
+        riposteAt: {
+          x: scaledX(figure, figure.rect.x + figure.rect.w / 2, scale),
+          y: scaledY(figure, figure.rect.y + figure.rect.h / 2, scale),
+        },
         fall: createTroopUnit('figure', 0, figure.rect.x + figure.rect.w / 2, figure.rect.y + figure.rect.h, 0, 0),
         fallOutY: battleLayout.area.y + battleLayout.area.h + figure.rect.h,
         partHp: null,
@@ -170,6 +176,35 @@ const BODY_HITS = Object.freeze({
   retinue: (body, roster, count, t, part) => BODY_HITS.brood(body, roster, count, t, part),
   // 軍勢の体の当たりは絵（皇帝本人）への当たり。軍勢の兵に当たる剣は別の段（`legionShow.js`）が扱う
   legion: (body, roster, count, t) => BODY_HITS.figure(body, roster, count, t),
+});
+
+/**
+ * 群れの体に英雄の返しを当てる。前からの群れの兵が、剣と相打ちにせず、時刻 time に量のポイントだけ使われる（使い切れば落ち、残れば傷ついて残る）。
+ * @param {import('./troopRoster.js').TroopRoster} roster 名簿
+ * @param {number} count 当たるポイントの量
+ * @param {number} time 当たる時刻（ms）
+ * @returns {Array<{unit: import('./troopMotion.js').TroopUnit, time: number}>} 当たった兵と時刻（前から）
+ * @throws {Error} 群れのポイントが足りないとき
+ */
+function spendHorde(roster, count, time) {
+  return spendFront(roster, 'goblin', count, (n) => new Array(n).fill(time)).map((s) => ({ unit: s.unit, time: s.time }));
+}
+
+/**
+ * 体の見せ方ごとの、英雄の返しの当たり方。使われる群れの兵の並びを返す（絵への当たりは兵を使わないので空）。
+ * 親子の体（`brood`・`retinue`）は当たる先 `part` で分ける（`child` は群れ、`parent` は絵）。軍勢の体（`legion`）は絵（皇帝本人）だけに当て、軍勢の兵には触れない。
+ * @type {Readonly<Record<string, function(import('./troopRoster.js').TroopRoster, number, number, ('parent'|'child'|null)): Array<{unit: import('./troopMotion.js').TroopUnit, time: number}>>>}
+ */
+const RIPOSTE_HITS = Object.freeze({
+  horde: (roster, count, time) => spendHorde(roster, count, time),
+  figure: () => [],
+  brood: (roster, count, time, part) => {
+    if (part === 'child') return spendHorde(roster, count, time);
+    if (part === 'parent') return [];
+    throw new Error(`enemyBody: 親子の体の当たる先が不正です ${part}`);
+  },
+  retinue: (roster, count, time, part) => RIPOSTE_HITS.brood(roster, count, time, part),
+  legion: () => [],
 });
 
 /**
@@ -307,6 +342,50 @@ export function hitEnemyBody(body, roster, count, t, part = null) {
 }
 
 /**
+ * 敵の HP を減らす英雄の返しの当たり（名簿の `strikes` に足す形。`impactLog.js` の段 `riposteHit` が読む）。
+ * `bodies` は使われた群れの兵（絵への当たりは空）、`x`・`y` は返しが当たる位置（群れは最初の兵の体の中央、絵は `body.riposteAt`）。
+ * @typedef {import('./troopRoster.js').TroopHit & {x: number, y: number}} RiposteStrike
+ */
+
+/**
+ * 英雄の返しを敵の体に当てる（兵は進まない）。シールド・守りの兵・軍勢の兵は通らず、本体の残り（群れは兵、絵は数だけ）を量の分だけ減らす。
+ * 剣の当たりと同じく、親子の体は `body.partHp` を減らし、へこむ敵は `body.dents` に時刻を足し、名簿の `strikes` に当たり（`RiposteStrike`）を足す。
+ * 倒れる処理は呼ぶ側が `defeatEnemyBody` を呼ぶ。
+ * @param {EnemyBody} body 敵の体
+ * @param {import('./troopRoster.js').TroopRoster} roster 名簿
+ * @param {number} count 返す量
+ * @param {number} time 当たる時刻（ms。呼ぶ側が決める）
+ * @param {'parent'|'child'|null} [part] 当たる先（親子の体だけが読む）
+ * @returns {import('./troopRoster.js').TroopHit[]} 当たり（1つ）
+ * @throws {Error} 群れのポイントが足りないとき、親子の体の当たる先が不正なとき
+ */
+export function hitEnemyBodyByRiposte(body, roster, count, time, part = null) {
+  const bodies = RIPOSTE_HITS[body.style](roster, count, time, part);
+  if (body.partHp !== null) body.partHp[part] -= count;
+  let at = body.riposteAt;
+  if (bodies.length > 0) {
+    const { unit } = bodies[0];
+    at = { x: unit.homeX, y: unit.homeY - (unit.size > 0 ? unit.size : roster.layout.size) / 2 };
+  }
+  /** @type {RiposteStrike} */
+  const strike = { time, points: count, bodies, x: at.x, y: at.y };
+  roster.strikes.push(strike);
+  if (body.dents !== null) body.dents.push(time);
+  return [strike];
+}
+
+/**
+ * その攻防で生まれて待っている子（`minionBorn`）を全部、時刻 time に落とす。
+ * 先制の攻防で子が生まれた後に、英雄の返しで敵全体が倒れたときに呼ぶ（剣が倒した攻防では子が生まれない）。
+ * @param {import('./troopRoster.js').TroopRoster} roster 名簿
+ * @param {number} time 落とす時刻（ms）
+ * @returns {void}
+ */
+export function dropBornMinions(roster, time) {
+  dropRest(roster, 'minionBorn', time);
+}
+
+/**
  * 絵が倒れる（跳ねて落ちる）時点かを返す。親子の体は親の残りの HP が 0 以下のとき、ほかは敵の HP の表示値が 0 以下のとき。
  * @param {EnemyBody} body 敵の体
  * @param {number} shownHp 敵の HP の今の表示値（合計）
@@ -340,7 +419,7 @@ export function defeatEnemyBody(body, roster, time, enemyDead) {
 /**
  * まだ終わっていない種類の兵を全部、時刻 time に落とす。
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿
- * @param {'shield'|'enemyGuard'} kind 種類
+ * @param {'shield'|'enemyGuard'|'minionBorn'} kind 種類
  * @param {number} time 落とす時刻（ms）
  * @returns {void}
  */

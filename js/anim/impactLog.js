@@ -180,6 +180,25 @@ function recordEnemyHit(c) {
 }
 
 /**
+ * 英雄の返しが当たる段。段で足された返しの当たり（`roster.strikes` の `RiposteStrike`。`enemyBody.js`）を、量が `step.amount` の `enemyDamage` 1つにする。
+ * 位置は使われた群れの兵の最初の当たり（同じ返しのほかの兵の当たりは記録しない）、兵を使わない絵への当たりは当たりの持つ位置。ほかの当たり（倒れて落ちるシールドなど）は `hit` にする。
+ * @param {RuleContext} c 引数
+ * @returns {void}
+ */
+function recordRiposteHit(c) {
+  const strike = /** @type {import('./enemyBody.js').RiposteStrike} */ (c.watch.roster.strikes[c.watch.strikesFrom]);
+  const found = c.events.filter((e) => strike.bodies.some((b) => b.unit === e.unit && b.time === e.time));
+  if (found.length > 0) {
+    addEventImpact(c.log, found[0], IMPACT_KINDS.enemyDamage, c.heavy, c.index, c.step.amount);
+  } else {
+    addImpact(c.log, strike.x, strike.y, strike.time, IMPACT_KINDS.enemyDamage, c.heavy, c.index, c.step.amount);
+  }
+  for (const event of c.events) {
+    if (!found.includes(event)) addEventImpact(c.log, event, IMPACT_KINDS.hit, c.heavy, c.index);
+  }
+}
+
+/**
  * その段で足されたヒットマークの最初の1つを、マークの位置・時刻で、量が `step.amount` の `castleDamage` 1つにする（石の当たり1つが量の全部の城の被害）。
  * @param {RuleContext} c 引数
  * @returns {void}
@@ -241,6 +260,7 @@ const IMPACT_RULES = Object.freeze({
   castleHit: recordCastleHit,
   enemyHit: recordEnemyHit,
   pierceHit: recordEnemyHit,
+  riposteHit: recordRiposteHit,
   legionHit: recordAllHit,
   siegeHit: recordEnemyHit,
   siegeFire: recordSiegeFire,
