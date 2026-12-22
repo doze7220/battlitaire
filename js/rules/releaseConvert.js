@@ -103,6 +103,7 @@ export function convertRelease(calc, kept, converts) {
 
     const filled = segmentOrbs.filter((orb) => orb.points > 0);
     const shares = sharesOf(filled.length > 0 ? filled : partOrbs.filter((orb) => orb.points > 0), converted - total);
+    /** 玉の `converted`（変わる前のポイントはそのまま、増えた分の分け前を足す）。 @type {(orb: ConvertOrb) => import('./release.js').ReleaseConverted} */
     const mark = (orb) => ({ gauge: to, points: orb.points, amount: orb.points + (shares.get(orb) ?? 0) });
     for (const orb of segmentOrbs) {
       if (orb.points > 0) segments[orb.index] = { ...segments[orb.index], converted: mark(orb) };
