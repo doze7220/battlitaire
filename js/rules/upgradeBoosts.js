@@ -1,11 +1,14 @@
 /**
- * 責務: 取った強化（と、ジョーカーの枚数では枠に英雄がいるか）から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・控えの枠の数・列の数・英雄の枠の数・ジョーカーの枚数（枠ごと）・精鋭の確率と能力・城の結界（英雄の結界と城のシールドを合わせた量）・勝利後の回復の量・常時の行動の足し分・城が一度だけ倒れないの百分率・合わせた値（`upgradeTotalsOf`）を求める（ルール層）。
+ * 責務: 取った強化（と、ジョーカーの枚数では枠に英雄がいるか）から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・控えの枠の数・控えに置く行動の数・列の数・英雄の枠の数・ジョーカーの枚数（枠ごと）・精鋭の確率と能力・城の結界（英雄の結界と城のシールドを合わせた量）・勝利後の回復の量・常時の行動の足し分・城が一度だけ倒れないの百分率・合わせた値（`upgradeTotalsOf`）を求める（ルール層）。
  * 種類ごとの分岐は効き方の表に任せ、ここは表の口を引いて足し、頭打ちするだけ（枠ごとのジョーカーの枚数では、英雄のいる枠に設定の初めの枚数を足す）。乱数は渡されたものだけを使う。
  */
 
 import { isJoker, LEAD_HERO_SLOT, HERO_SLOT_COUNT } from './card.js';
 import { effectOf } from './upgradeEffects.js';
 import { upgradeIds, upgradeSpecOf, upgradeTakenOf, turnGainsOf } from './upgrades.js';
+
+/** 控えに置く操作が、強化の減りがないときに使う行動の数（1回の操作の行動）。 */
+const HOLD_ACTIONS = 1;
 
 /**
  * 札の +◯ の合計（全種類の `cardBoosts` の合計）。
@@ -246,6 +249,21 @@ export function handSizeOf(config, state) {
     total += effectOf(spec).handSlots(spec, upgradeTakenOf(state, id));
   }
   return total;
+}
+
+/**
+ * 控えに置く行動の数（`max(0, HOLD_ACTIONS − 全種類の holdDiscount の合計)`）。控えに置く行動の数を求めるのはここだけ。状態は変えない。
+ * @param {{ upgrades: Object }} config ルールの設定
+ * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
+ * @returns {number} 行動の数（0 以上）
+ */
+export function holdActionsOf(config, state) {
+  let discount = 0;
+  for (const id of upgradeIds(config)) {
+    const spec = upgradeSpecOf(config, id);
+    discount += effectOf(spec).holdDiscount(spec, upgradeTakenOf(state, id));
+  }
+  return Math.max(0, HOLD_ACTIONS - discount);
 }
 
 /**

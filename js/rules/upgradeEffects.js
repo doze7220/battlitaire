@@ -1,12 +1,12 @@
 /**
- * 強化の「効き方の種類」ごとの表（出せるか・上限・値の抽選・DEBUG の値・取る・外す・足し分・札の +◯・発動率・控えの枠・列の数・英雄の枠の数・ジョーカーの枚数・精鋭の確率と能力・城のシールド・勝利後の回復・常時の行動・倒れないの百分率・使い切りの印・取る前と後の値・「強化」タブの値）。
+ * 強化の「効き方の種類」ごとの表（出せるか・上限・値の抽選・DEBUG の値・取る・外す・足し分・札の +◯・発動率・控えの枠・控えに置く行動の減り・列の数・英雄の枠の数・ジョーカーの枚数・精鋭の確率と能力・城のシールド・勝利後の回復・常時の行動・倒れないの百分率・使い切りの印・取る前と後の値・「強化」タブの値）。
  * 強化の種類の識別子では分岐せず、設定の `effect` でこの表を引く（ルール層。渡された乱数だけを使う）。
  */
 /**
  * 足すときに書き足す所（強化の効き方の種類）:
  * - 効き方が既存の種類（`UPGRADE_EFFECTS` にある種類）ならここは要らない。新しい効き方のときだけ、`js/rules/upgradeEffects.js` の `UPGRADE_EFFECTS` に1行 `Object.freeze({ ...EFFECT_DEFAULTS, …その行の口 })`。
  * - 口は `UpgradeEffect` の各口。`roll`・`fixedValue`・`preview` は各行が必ず書き、ほかの口は既定（`EFFECT_DEFAULTS`）のままでよい。
- * - 合計は種類ごとに書き足さず、表から引く: 城の最大 HP（`castleMaxHpBonus`）・ターンの頭のゲージ（`turnGains`）の足し分は `upgrades.js`（`castleMaxHpBonus`・`turnGainsOf`）が合計し、札の +◯（`cardBoosts`）・束の補正の段・4スートそろいの足し分・発動率・控えの枠の数・列の数（`columnCountOf`）・英雄の枠の数（`heroSlotCountOf`）・ジョーカーの枚数（`jokerCountsOf`・`jokerCountOf`）・精鋭の確率と能力（`eliteStatusOf`）・城のシールド・勝利後の回復・常時の行動の足し分（`steadyActionsOf`）・城が一度だけ倒れないの百分率（`castleEndureOf`）は `upgradeBoosts.js` が合計する（`Game`・`release.js` は書き足さない）。
+ * - 合計は種類ごとに書き足さず、表から引く: 城の最大 HP（`castleMaxHpBonus`）・ターンの頭のゲージ（`turnGains`）の足し分は `upgrades.js`（`castleMaxHpBonus`・`turnGainsOf`）が合計し、札の +◯（`cardBoosts`）・束の補正の段・4スートそろいの足し分・発動率・控えの枠の数・控えに置く行動の数（`holdActionsOf`）・列の数（`columnCountOf`）・英雄の枠の数（`heroSlotCountOf`）・ジョーカーの枚数（`jokerCountsOf`・`jokerCountOf`）・精鋭の確率と能力（`eliteStatusOf`）・城のシールド・勝利後の回復・常時の行動の足し分（`steadyActionsOf`）・城が一度だけ倒れないの百分率（`castleEndureOf`）は `upgradeBoosts.js` が合計する（`Game`・`release.js` は書き足さない）。
  * - 道中と ACT バフを合わせた値（確率・発動率の頭打ちなど）が要る口（`canOffer`・`roll`・`fixedValue`）は、引数 `totals`（`upgradeBoosts.js` の `UpgradeTotals`）で受け取る。この表のファイルは `upgradeBoosts.js` を import できない（逆向きの import がある）ので、呼ぶ側が `upgradeTotalsOf` で求めて渡す。`preview` はゲームの問い合わせ `game.upgradeTotals()` を読む。
  * - `status`・`preview` はゲームの問い合わせ（`eliteStatus()`・`upgradeTotals()`。型 `UpgradeTarget`）を読んでよい。
  */
@@ -106,6 +106,7 @@ import { heroSpecOf } from './heroes.js';
  * @property {(spec: Object, taken: UpgradeTaken) => number} allSuitsExtra 4スートそろいの足し分。
  * @property {(spec: Object, taken: UpgradeTaken) => ChanceActions} actionChance ターンの始まりの行動の発動率と増える数。
  * @property {(spec: Object, taken: UpgradeTaken) => number} handSlots 控えの枠の足し分。
+ * @property {(spec: Object, taken: UpgradeTaken) => number} holdDiscount 控えに置くときに減る行動の数。
  * @property {(spec: Object, taken: UpgradeTaken) => number} columnSlots 列の数の足し分。
  * @property {(spec: Object, taken: UpgradeTaken) => number} heroSlots 英雄の枠の数の足し分。
  * @property {(spec: Object, taken: UpgradeTaken) => number} jokerCards ジョーカーの札の枚数の足し分（1つ目の枠の分）。
@@ -136,6 +137,7 @@ export const EFFECT_DEFAULTS = Object.freeze({
   allSuitsExtra: () => 0,
   actionChance: () => ({ percent: 0, actions: 0 }),
   handSlots: () => 0,
+  holdDiscount: () => 0,
   columnSlots: () => 0,
   heroSlots: () => 0,
   jokerCards: () => 0,
@@ -463,6 +465,17 @@ export const UPGRADE_EFFECTS = Object.freeze({
       before: game.heroSlotCount(),
       after: game.heroSlotCount() + value,
     }),
+  }),
+  /**
+   * 控えに置くが無料（山札の札を控えに置く操作の行動が、取った量だけ減る。減らした後の数は `upgradeBoosts.js` の `holdActionsOf`）。
+   * 取った記録から求めるので、`take`・`untake` は既定のまま（取る・外すとその場で変わる）。前後は形だけ。
+   */
+  freeHold: Object.freeze({
+    ...EFFECT_DEFAULTS,
+    roll: (spec) => spec.amount,
+    fixedValue: (spec) => spec.amount,
+    holdDiscount: (spec, taken) => taken.amount,
+    preview: (game, spec, taken, value) => ({ before: 0, after: value }),
   }),
 });
 

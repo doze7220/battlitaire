@@ -23,7 +23,7 @@ import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
 import { computeRelease, reshapeRelease, columnCardTotals, looseCardTotal } from './release.js';
 import { isJoker, heroSlotOf, LEAD_HERO_SLOT, SECOND_HERO_SLOT } from './card.js';
 import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.js';
-import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf, castleBarrierOf, castleEndureOf, victoryHealOf, jokerCountsOf, heroSlotCountOf } from './upgradeBoosts.js';
+import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf, castleBarrierOf, castleEndureOf, victoryHealOf, jokerCountsOf, heroSlotCountOf, holdActionsOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
 import { createCastle, createEnemy } from './combatants.js';
 import { behaviorCountdown } from './enemyBehaviors.js';
@@ -791,7 +791,7 @@ export class Game {
   }
 
   /**
-   * 山札の一番上のカードを控えの空き枠に入れる。条件を満たさなければ何もしない。
+   * 山札の一番上のカードを控えの空き枠に入れる。条件を満たさなければ何もしない。使う行動の数は `upgradeBoosts.js` の `holdActionsOf` で決まる。
    * @param {number} d 山札の番号
    * @param {number} s 控えの枠の番号
    * @returns {import('./planningResults.js').HoldResult|null} 結果。入れられなければ `null`
@@ -800,7 +800,7 @@ export class Game {
     if (!this.canHold(d, s)) return null;
     const card = takeTop(this.decks[d]);
     this.hand[s] = card;
-    this.actionsLeft -= 1;
+    this.actionsLeft -= holdActionsOf(this.config, this.upgrades);
     const refills = this.refillDecks();
     return { type: 'hold', deckIndex: d, slotIndex: s, card, actionsLeft: this.actionsLeft, refills };
   }
