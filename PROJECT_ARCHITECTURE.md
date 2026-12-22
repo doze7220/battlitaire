@@ -48,7 +48,7 @@
 *   敵の仕組みの呼び合わせ: `enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` の表（`Game.js` に書かない。例外は魅了の `charmMarked`）。
 *   精鋭1体ずつのポイントの割り振り: `enemyRaise.js` の `elitePointsOf`（英雄を含む陣地の割り振りの入口は `campElitePointsOf`）。
 *   ジョーカー: 見分けと英雄の枠は `card.js`、札の id は `piles.js` の `jokerCardOf`、置ける列・数字・束のつながりは `joker.js`、山札に入れる位置・残り・戻る抽選・取り除くは `jokerDeck.js`、区切りは `release.js`、攻防の後に控えへ戻る札（残りの回数・どれが待つか・どこへ戻るか）は `jokerReturn.js`。
-*   英雄: 効き目と常駐の判定・量（枠ごとの合わせ方も）は `heroes.js`、放った後の行き先と控えに戻る抽選は `heroAfter.js`、束の兵の付け替えと上乗せは `release.js` の `reshapeRelease`、出撃と休み・選べるか・替えてよいかは `heroRoster.js`。放つ束だけの精鋭の確率は `upgradeBoosts.js` の `eliteStatusOf`。
+*   英雄: 効き目と常駐の判定・量（枠ごとの合わせ方、敵の守りを抜ける兵の判定、盾が受けた量から返す量も）は `heroes.js`、放った後の行き先と控えに戻る抽選は `heroAfter.js`、束の兵の付け替えと上乗せは `release.js` の `reshapeRelease`、出撃と休み・選べるか・替えてよいかは `heroRoster.js`。放つ束だけの精鋭の確率は `upgradeBoosts.js` の `eliteStatusOf`。
 *   もらえる英雄の候補と抽選: `heroGift.js`。英雄のレベルの上限: `buildHeroes.js`。
 *   敵の妨害を防ぐかの判定と残りの回数: `ailmentGuard.js`。
 *   魅了の量と予告: `enemyCharm.js`。魅了（小）の量と人数の抽選: `enemyBeguile.js`。
