@@ -1,6 +1,6 @@
 /**
  * ジョーカーと山札の決まり（始めと後から足すときに入れる位置・見えない残りの枚数・山札へ戻る抽選・DEBUG の山札の上へ・札を取り除く（DEBUG の外す・2つ目の枠の札の出し入れ））。
- * 乱数は渡された関数だけ（2つ目の枠の札は種とステージの番号から位置を決め、乱数を呼ばない）。ルール層。山札・捨て札・列・控えの並びは書き換える。ジョーカーを入れる位置・山札へ戻る確率を決めるのはここだけ。
+ * 乱数は渡された関数だけ（2つ目の枠の札は種とステージの番号から位置を決め、乱数を呼ばない）。ルール層。山札・捨て札・列・控えの並び（取り除くときは待っている札も）は書き換える。ジョーカーを入れる位置・山札へ戻る確率を決めるのはここだけ。
  */
 
 import { isJoker, heroSlotOf } from './card.js';
@@ -84,8 +84,9 @@ export function addJokerCards(decks, state, cards, random) {
 /**
  * ジョーカーの札を今ある場所から取り除く（DEBUG の「すべて外す」。効き方 `extraJoker` の外す。`fitSlotJokers`（2つ目の枠の札の出し入れ））。
  * 山札・捨て札は札を外し、列は外してその列の残りのジョーカーの数字を `rerankColumn` で求め直し、控えは枠を `null` にする。
+ * 待っている札（`waitingJoker`）が取り除く並びにあれば `null` にする。
  * 控えのロック（`handLock`）が取り除いた札の id を指していても、`isLockedSlot` は枠の札の id で比べるので何も起きない（ロックは次の段階で外れる）。
- * @param {{ decks: import('./piles.js').Deck[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[] }} piles 各置き場（書き換わる）。
+ * @param {{ decks: import('./piles.js').Deck[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[], waitingJoker?: import('./card.js').Card|null }} piles 各置き場（書き換わる）。
  * @param {import('./joker.js').JokerState} state 今のジョーカーの状態（書き換えない）。
  * @param {number[]} ids 取り除くジョーカーの札の id。
  * @param {import('./joker.js').JokerRankConfig} config 数字の上り下りの設定。
@@ -98,6 +99,7 @@ export function removeJokerCards(piles, state, ids, config) {
   for (let i = 0; i < piles.hand.length; i++) {
     if (gone(piles.hand[i])) piles.hand[i] = null;
   }
+  if (piles.waitingJoker && gone(piles.waitingJoker)) piles.waitingJoker = null;
   let next = withoutJokerCards(state, ids);
   for (let c = 0; c < piles.columns.length; c++) {
     if (!piles.columns[c].some(gone)) continue;
@@ -125,11 +127,11 @@ export function insertJokerAtSpot(decks, joker, seed, stageNumber) {
 }
 
 /**
- * 英雄の枠 `slot` の札を、場（山札・捨て札・列・控え）でちょうど `cards` にそろえる（2つ目の枠の札の出し入れ。乱数を呼ばない）。
+ * 英雄の枠 `slot` の札を、場（山札・捨て札・列・控え・待っている札）でちょうど `cards` にそろえる（2つ目の枠の札の出し入れ。乱数を呼ばない）。
  * 場にあってその枠で `cards` にない札は `removeJokerCards` で取り除く（列から抜いたら残りの数字を求め直し、控えなら枠を空にする）。
  * `cards` にあって場にない札は id の順に `insertJokerAtSpot` で入れ、`withJokerCards` で未定・回数 0 の行を足す。
  * ほかの枠の札は触らない。そろっていれば同じ `state` を返す。
- * @param {{ decks: import('./piles.js').Deck[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[] }} piles 各置き場（書き換わる）。
+ * @param {{ decks: import('./piles.js').Deck[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[], waitingJoker?: import('./card.js').Card|null }} piles 各置き場（書き換わる）。
  * @param {import('./joker.js').JokerState} state 今のジョーカーの状態（書き換えない）。
  * @param {number} slot 英雄の枠の番号。
  * @param {import('./card.js').Card[]} cards その枠にあるべきジョーカーの札（呼ぶ側が `piles.js` の `jokerCardsOf` で作る）。
@@ -144,6 +146,7 @@ export function fitSlotJokers(piles, state, slot, cards, seed, stageNumber, conf
     ...piles.discard,
     ...piles.columns.flat(),
     ...piles.hand,
+    piles.waitingJoker ?? null,
   ].filter((card) => card !== null && isJoker(card) && heroSlotOf(card) === slot);
   const wantIds = cards.map((card) => card.id);
   const extraIds = onField.filter((card) => !wantIds.includes(card.id)).map((card) => card.id);
@@ -160,7 +163,7 @@ export function fitSlotJokers(piles, state, slot, cards, seed, stageNumber, conf
  * DEBUG: ジョーカーを選んだ山札の一番上へ移す。状態の行の順（id の順）に、山札か捨て札にあって
  * 「選んだ山札の一番上」でない最初のジョーカーを選ぶ。山札にあれば今の位置から外して、捨て札にあれば外して
  * 一番上へ置きその札の回数を 0 に戻す。どれもなければ（列・控えにある・全部もう選んだ山札の一番上）`null`（何もしない）。
- * 2枚とも山札にあれば、押すたびに一番上の札が入れ替わる。
+ * 2枚とも山札にあれば、押すたびに一番上の札が入れ替わる。待っている札（山札にも捨て札にもない）は、列・控えにある札と同じく飛ばす。
  * @param {import('./piles.js').Deck[]} decks 山札（書き換わる）。
  * @param {import('./card.js').Card[]} discard 捨て札（書き換わる）。
  * @param {import('./joker.js').JokerState} state ジョーカーの状態（書き換えない）。

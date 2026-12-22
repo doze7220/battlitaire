@@ -395,7 +395,7 @@ function residencesOf(heroes, placesBySlot, config) {
  * ターンの頭にゲージへ足す常駐の量を求める。金貨の量を求めるのはここだけ（`Game.heroIncome` が呼ぶ。画面・演出は読むだけ）。
  * 重なったら量を足す（今の英雄の表では重ならない）。
  * @param {ReadonlyArray<HeroState|null>} heroes 枠ごとの英雄の状態（空の枠は `null`）。
- * @param {ReadonlyArray<string[]>} placesBySlot 枠ごとのジョーカーの札の場所の並び（`joker.js` の `jokerPlacesOf` の値の並び。添字＝枠の番号。`'deck'|'discard'|'column'|'hand'`）。
+ * @param {ReadonlyArray<string[]>} placesBySlot 枠ごとのジョーカーの札の場所の並び（`joker.js` の `jokerPlacesOf` の値の並び。添字＝枠の番号。`'deck'|'discard'|'column'|'hand'|'waiting'`）。
  * @param {HeroConfig} config 設定。
  * @returns {Object<string, number>} ゲージ → 足す量。常駐の量があり 1 以上のときだけ `{ [gauge]: amount }`、なければ `{}`。
  */

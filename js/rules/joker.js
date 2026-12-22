@@ -213,10 +213,10 @@ export function withoutJokerCards(state, ids) {
 
 /**
  * 英雄の枠のジョーカーの札ごとの場所の並びを返す（常駐の英雄の問い合わせ（`Game.jokerPlacesBySlot`）が使う）。
- * 札が何枚あっても1枚ごとに1件（山札 → 捨て札 → 列 → 控えの順）。どこにもなければ空。
+ * 札が何枚あっても1枚ごとに1件（山札 → 捨て札 → 列 → 控え → 待っている札の順）。どこにもなければ空。
  * @param {Parameters<typeof jokerLocationsOf>[0]} piles 各置き場。
  * @param {number} slot 英雄の枠の番号（`card.js` の `heroSlotOf` の値）。
- * @returns {Array<'deck'|'discard'|'column'|'hand'>} その枠のジョーカーの札ごとの場所。
+ * @returns {Array<'deck'|'discard'|'column'|'hand'|'waiting'>} その枠のジョーカーの札ごとの場所。
  */
 export function jokerPlacesOf(piles, slot) {
   return jokerLocationsOf(piles)
@@ -225,9 +225,9 @@ export function jokerPlacesOf(piles, slot) {
 }
 
 /**
- * 置き場のジョーカーの札と、その場所の並びを返す（山札 → 捨て札 → 列 → 控えの順）。
- * @param {{ decks: { cards: import('./card.js').Card[] }[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[] }} piles 各置き場。
- * @returns {{ card: import('./card.js').Card, place: 'deck'|'discard'|'column'|'hand' }[]} 札と場所の並び。
+ * 置き場のジョーカーの札と、その場所の並びを返す（山札 → 捨て札 → 列 → 控え → 待っている札の順）。
+ * @param {{ decks: { cards: import('./card.js').Card[] }[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[], waitingJoker?: import('./card.js').Card|null }} piles 各置き場（`waitingJoker` は攻防の後に控えへ戻るのを待っている札。省略可）。
+ * @returns {{ card: import('./card.js').Card, place: 'deck'|'discard'|'column'|'hand'|'waiting' }[]} 札と場所の並び。
  */
 function jokerLocationsOf(piles) {
   return [
@@ -235,6 +235,7 @@ function jokerLocationsOf(piles) {
     ...piles.discard.filter(isJoker).map((card) => ({ card, place: /** @type {const} */ ('discard') })),
     ...piles.columns.flatMap((column) => column.filter(isJoker).map((card) => ({ card, place: /** @type {const} */ ('column') }))),
     ...piles.hand.filter((card) => card !== null && isJoker(card)).map((card) => ({ card: /** @type {import('./card.js').Card} */ (card), place: /** @type {const} */ ('hand') })),
+    ...(piles.waitingJoker && isJoker(piles.waitingJoker) ? [{ card: piles.waitingJoker, place: /** @type {const} */ ('waiting') }] : []),
   ];
 }
 

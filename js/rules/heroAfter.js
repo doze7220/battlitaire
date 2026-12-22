@@ -1,10 +1,11 @@
 /**
- * 放った英雄のジョーカーの行き先（行き先の表 `HERO_AFTERS`）と、控えに戻る抽選・戻った札を控えの空いた枠へ入れること・戻った札の控えでのロック（かける時点・選べない枠・外す時点の決まり）を決める。
- * 乱数は渡された関数だけを使う（ルール層。控え・捨て札の並びは書き換える）。戻る確率は `heroes.js` の `heroReturnChanceOf` で引く。
+ * 放った札の行き先（英雄の行き先の表 `HERO_AFTERS`）と、武道家の控えに戻る抽選・戻った札を控えの空いた枠へ入れること・戻った札の控えでのロック（かける時点・選べない枠・外す時点の決まり）を決める。
+ * 乱数は渡された関数だけを使う（ルール層。控え・捨て札の並びは書き換える）。戻る確率は `heroes.js` の `heroReturnChanceOf`、攻防の後に戻る待つ札は `jokerReturn.js` で引く。
  * 英雄の識別子で分岐しない（行き先の行を引く）。
  */
 import { heroSpecOf, heroReturnChanceOf, heroCardIndexOf } from './heroes.js';
 import { hasCardInSlot, isEmptySlot } from './hand.js';
+import { waitingIndexOf } from './jokerReturn.js';
 
 /**
  * 行き先の表（行き先の識別子＝`HeroSpec.after` → `{ backToHand }`）。
@@ -37,8 +38,10 @@ function afterOf(spec) {
  * 控えの空いた枠（空きが2つ以上なら番号の小さい＝左の枠）を先に決め、英雄の枠の順（1つ目の枠から）に、その枠の効き目を引く札があり、魅了でなく、控えに空いた枠があり、英雄の行き先の行が `backToHand` の枠だけ乱数を1回呼んで戻る抽選をする。
  * 1枚戻ったら残りの枠は抽選しない（乱数を呼ばない）。理由: 同じ英雄は2つの枠に入らず、今の英雄の表で控えに戻る行き先の英雄は武道家だけなので、1回の放つで控えに戻る札は1枚まで
  * （`returned`・`Game.handLock` は1つのまま。2人とも戻る英雄の表になったら、ここ・`ReleaseResult.returned`・`handLock` を見直す）。英雄が1人だけのときは、乱数は戻る抽選の1回まで。
- * 当たればジョーカーを控えのその枠へ入れ、ほかの札を捨て札へ入れる。それ以外は乱数を呼ばず、全部の札を捨て札へ入れる（今までの捨て札へ移すのと同じ）。
- * 控えに戻る抽選・控えへ入れる所はここだけ（控えに戻る確率は `heroes.js` の `heroReturnChanceOf`。山札へ戻る抽選は `jokerDeck.js`）。
+ * 当たればジョーカーを控えのその枠へ入れる。
+ * `waits` が真なら、抽選の後に、戻った札を除いた中の待つ札を `jokerReturn.js` の `waitingIndexOf` で選んで返す（控えにも捨て札にも入れない。持つのは呼ぶ側。乱数は呼ばない）。
+ * 戻った札と待つ札を除いた残りの札は捨て札へ入れる。
+ * 武道家の札が戻る抽選・放った瞬間に控えへ入れる所はここだけ（控えに戻る確率は `heroes.js` の `heroReturnChanceOf`。山札へ戻る抽選は `jokerDeck.js`。攻防の後に控えへ戻る、すぐ戻るジョーカーは `jokerReturn.js`）。
  * ロックをかけるのは、ここが返す `lock` を `Game.handLock` に入れるときだけ。
  * ロックを外すのは攻防の後の段階を抜けるとき（`Game.advancePhase`＝次のターンの始まり、`Game.beginUpgradeChoice`＝敵を倒した後の3択の始まり）だけで、
  * どちらも攻防の演出が終わる時点・中断データの保存の前なので、保存の時点のロックはいつも `null`（中断データに入れない）。
@@ -49,9 +52,10 @@ function afterOf(spec) {
  * @param {import('./heroes.js').HeroConfig} config 設定
  * @param {() => number} random 乱数の関数
  * @param {boolean} [toEnemy] 魅了で敵につくときは true（抽選しない）
- * @returns {{ returned: { cardIndex: number, slotIndex: number }|null, lock: number|null }} 戻った札の位置と枠（戻らなければ null）と、ロックする札の id（戻らなければ null）
+ * @param {boolean} [waits] 放ったジョーカーを待たせてよいときは true（呼ぶ側が `jokerReturn.js` の `canWait` で求める）
+ * @returns {{ returned: { cardIndex: number, slotIndex: number }|null, lock: number|null, waiting: import('./card.js').Card|null }} 戻った札の位置と枠（戻らなければ null）、ロックする札の id（戻らなければ null）、待つ札（なければ null）
  */
-export function sendReleasedCards(cards, hand, discard, heroes, config, random, toEnemy = false) {
+export function sendReleasedCards(cards, hand, discard, heroes, config, random, toEnemy = false, waits = false) {
   const slotIndex = hand.findIndex((_, s) => isEmptySlot(hand, s));
   let cardIndex = -1;
   for (let slot = 0; slot < heroes.length; slot += 1) {
@@ -69,13 +73,12 @@ export function sendReleasedCards(cards, hand, discard, heroes, config, random, 
       break;
     }
   }
-  if (cardIndex < 0) {
-    discard.push(...cards);
-    return { returned: null, lock: null };
-  }
-  discard.push(...cards.filter((_, i) => i !== cardIndex));
+  const waitIndex = waits ? waitingIndexOf(cards, cardIndex) : -1;
+  const waiting = waitIndex >= 0 ? cards[waitIndex] : null;
+  discard.push(...cards.filter((_, i) => i !== cardIndex && i !== waitIndex));
+  if (cardIndex < 0) return { returned: null, lock: null, waiting };
   hand[slotIndex] = cards[cardIndex];
-  return { returned: { cardIndex, slotIndex }, lock: cards[cardIndex].id };
+  return { returned: { cardIndex, slotIndex }, lock: cards[cardIndex].id, waiting };
 }
 
 /**
