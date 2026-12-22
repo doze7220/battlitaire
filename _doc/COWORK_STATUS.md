@@ -41,7 +41,6 @@
 * （英雄と兵の仮の絵・P23）将軍・強化術師・暗殺者・復讐者・錬金術師（`unit_hero_general.js`・`_enchanter`・`_assassin`・`_avenger`・`_alchemist`）と、修理から変わったゴーレムの兵（`unit_soldier_golem.js`）は仮の絵（元データ `source` なし）なので、描き直して同じ名前で差し替える。
 * （発注者の作業・音）準備終了の音 `ready` と BATTLE! の音 `battleStart` は、どちらも仮に `./assets/sounds/turnEnd.wav` を指している（`js/audio/soundConfig.js`）。別の音に差し替えるとき、`tools/makeSounds.mjs` が今も `turnEnd` の名前で合成している説明もあわせて整理する（05-03 RES 5章）。
 * （素材の利用規約）BGM・効果音のクレジット表記を確かめて `README.md` に書く（`_doc/PROJECT_MILESTONE.md` の「公開の準備」）。
-* （発注者の作業・0.3.1 の残り）`oz/SETUP.md` の「`oz/` の更新のしかた」（6-1）の順9（2章の「設定が効いていることの確かめ方」の表）は、発注者がまだ行っていない。順10（6-4 の2つめ。`js/` を直す REQ）は、0.3.1 で公開 API が変わっていないので不要の見込み。
 
 #### C. REQ を書くときの注意（間違えても Error にならないもの）
 * （注意・保存データの型の番号）敵・顔ぶれ・★の抽選・強さ・点・3択の表などを変える REQ には、`SAVE_VERSION` のどの桁を上げるかを書く。桁の決まりは `js/rules/saveVersion.js` の先頭（`XX` は英雄の記録が消えるので、避けられないときだけ）。デバッグで開いたときは消さず、保存もしない。番号を変えて試すときは、`XX` だけはプライベートウィンドウで見る（17-01 RES 5章）。
