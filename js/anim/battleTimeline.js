@@ -281,7 +281,7 @@ function dropHp(state, target, amount, arrivals, t) {
  * 当たりのポイントの合計と量が同じときだけ当たりごとにし、違うときは dropHp に任せる。きっかけは当たりの時刻ごと。
  * @param {BuildState} state 組み立て中の状態
  * @param {number} amount 減る量
- * @param {import('./troopRoster.js').TroopHit[]} hits 当たり（着く時刻の昇順）
+ * @param {import('./troopRoster.js').EnemyStrike[]} hits 当たり（着く時刻の昇順。剣の当たりは `TroopHit`、返しは `RiposteStrike`）
  * @param {number} t 段の開始時刻（ms）
  * @returns {number} 段の長さ（ms）
  */

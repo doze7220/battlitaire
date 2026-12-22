@@ -344,7 +344,7 @@ export function hitEnemyBody(body, roster, count, t, part = null) {
 /**
  * 敵の HP を減らす英雄の返しの当たり（名簿の `strikes` に足す形。`impactLog.js` の段 `riposteHit` が読む）。
  * `bodies` は使われた群れの兵（絵への当たりは空）、`x`・`y` は返しが当たる位置（群れは最初の兵の体の中央、絵は `body.riposteAt`）。
- * @typedef {import('./troopRoster.js').TroopHit & {x: number, y: number}} RiposteStrike
+ * @typedef {import('./troopRoster.js').EnemyStrike & {x: number, y: number}} RiposteStrike
  */
 
 /**
@@ -356,7 +356,7 @@ export function hitEnemyBody(body, roster, count, t, part = null) {
  * @param {number} count 返す量
  * @param {number} time 当たる時刻（ms。呼ぶ側が決める）
  * @param {'parent'|'child'|null} [part] 当たる先（親子の体だけが読む）
- * @returns {import('./troopRoster.js').TroopHit[]} 当たり（1つ）
+ * @returns {RiposteStrike[]} 当たり（1つ）
  * @throws {Error} 群れのポイントが足りないとき、親子の体の当たる先が不正なとき
  */
 export function hitEnemyBodyByRiposte(body, roster, count, time, part = null) {
