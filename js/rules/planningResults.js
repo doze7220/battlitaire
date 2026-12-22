@@ -31,7 +31,7 @@
  * @property {number} columnIndex 放った列の番号
  * @property {import('./card.js').Card[]} cards 放ったカード（列の下から順）
  * @property {import('./release.js').ReleaseSegment[]} segments 区切りごとの計算結果（付け替えの効き目で付け替えた区切りは `gauge` が付け替え先・`amount` が上乗せ後の量・`reshaped` を持つ。`heroBonus` は束の札ごとの兵を増やす英雄の足し分の合計で、`sum` に含む。効き目がなければ 0）
- * @property {Object<string, number>} gains ゲージごとの加算量（付け替えの後の量。4スートそろいの加算を含む。人数だけで、精鋭の上振れは含まない）。石像で消える兵を引く前の放った量（`segments`・`allSuits`・`elites` と同じ基準）。英雄（`heroes`）は含まない。実際にゲージへ足した人数（英雄を除く）は `gains` から、`vanished.gauges` のうち英雄を除いた分（消えた英雄の数を引いた値）を引いた値で、英雄の強さは `heroes` から数える
+ * @property {Object<string, number>} gains ゲージごとの加算量（付け替えの後の量。4スートそろいの加算を含む。人数だけで、精鋭の上振れは含まない）。石像で消える兵を引く前の放った量（`segments`・`allSuits`・`elites` と同じ基準）。英雄（`heroes`）は含まない。実際にゲージへ足した人数（英雄を除く）は `gains` から、`vanished.gauges` のうち英雄を除いた分（消えた英雄の数を引いた値）を引いた値で、英雄の強さは `heroes` から数える。控えの英雄で行き先が変わった分は `gains` に反映しないので、`segments`・`allSuits.parts` の `converted` から数える（`converted` のある玉の兵は、元のゲージに足さず `converted.gauge` に `converted.amount` 人を足し、その玉の精鋭は足さない）
  * @property {import('./release.js').AllSuitsBonus|null} allSuits 4スートそろいの加算（そろわない・量 0 なら `null`）
  * @property {import('./elites.js').EliteDraw} elites 精鋭の抽選の結果（区切り・4スートそろいごとの精鋭の数、1体のポイント、ゲージごとの増えた数・上振れ。ゲージには `gains` に加えて上振れが足される）
  * @property {import('./enemyStone.js').VanishedTroops|null} vanished 石像がある間に消えた放った兵の量（`segments`・`allSuits` と同じ並び。`people` は精鋭を含む人数。`gauges` は英雄を含む人数、`heroes` は放った英雄と同じ並びの消えたかの真偽）。消えなければ（石像がない・消える数が 0）`null`

@@ -17,6 +17,15 @@ import { isJoker, heroSlotOf } from './card.js';
  * @property {number} bonus 足す量（`min(max, perCard × (count - 1))`。数字の札を持たない区切り（つないだジョーカーだけ）は 0）
  * @property {number} amount 加算量（`sum + bonus`。付け替えた区切りは上乗せ後の `base + boost`）
  * @property {{ base: number, boost: number }} [reshaped] 付け替えた区切りだけ。`base` は上乗せ前の加算量（`sum + bonus`）、`boost` は上乗せの量。`gauge` は付け替え先
+ * @property {ReleaseConverted} [converted] 控えの英雄で行き先が変わった区切りだけ（付けるのは `releaseConvert.js`。ここでは付けない）。`gauge`・`amount` は変わる前のまま
+ */
+
+/**
+ * 行き先が変わった玉（区切りか、4スートそろいの part）の値。
+ * @typedef {Object} ReleaseConverted
+ * @property {string} gauge 先のゲージの識別子
+ * @property {number} points 変わる前のポイント（石像で消えた分を引き、精鋭の強さを含む）
+ * @property {number} amount 変わった後の人数（全員ふつうの兵）
  */
 
 /**
@@ -31,7 +40,7 @@ import { isJoker, heroSlotOf } from './card.js';
  * 4スートそろい（放った列に全スートが1枚以上ある）の加算。
  * @typedef {Object} AllSuitsBonus
  * @property {number} amount 各ゲージに足す量（設定の `allSuitsBonus` + 足し分。1回の放つで1度だけ足す）
- * @property {Array<{ suit: string, gauge: string }>} parts 足すスートと加算先のゲージ（`config.suits` の順）
+ * @property {Array<{ suit: string, gauge: string, converted?: ReleaseConverted }>} parts 足すスートと加算先のゲージ（`config.suits` の順。`converted` は控えの英雄で行き先が変わった part だけで、`releaseConvert.js` が付ける）
  */
 
 /**
