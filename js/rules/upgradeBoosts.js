@@ -1,5 +1,5 @@
 /**
- * 責務: 取った強化（と、ジョーカーの枚数では枠に英雄がいるか）から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・控えの枠の数・控えに置く行動の数・列の数・英雄の枠の数・ジョーカーの枚数（枠ごと）・1戦闘にジョーカーが控えに戻る回数・1ターンに総攻撃できる回数・精鋭の確率と能力・城の結界（英雄の結界と城のシールドを合わせた量）・勝利後の回復の量・常時の行動の足し分・城が一度だけ倒れないの百分率・合わせた値（`upgradeTotalsOf`）を求める（ルール層）。
+ * 責務: 取った強化（と、ジョーカーの枚数では枠に英雄がいるか）から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・控えの枠の数・控えに置く行動の数・列の数・英雄の枠の数・ジョーカーの枚数（枠ごと）・1戦闘にジョーカーが控えに戻る回数・1ターンに総攻撃できる回数・1戦闘に敵の妨害を防ぐ回数・精鋭の確率と能力・城の結界（英雄の結界と城のシールドを合わせた量）・勝利後の回復の量・常時の行動の足し分・城が一度だけ倒れないの百分率・合わせた値（`upgradeTotalsOf`）を求める（ルール層）。
  * 種類ごとの分岐は効き方の表に任せ、ここは表の口を引いて足し、頭打ちするだけ（枠ごとのジョーカーの枚数では、英雄のいる枠に設定の初めの枚数を足す）。乱数は渡されたものだけを使う。
  */
 
@@ -360,6 +360,21 @@ export function releaseAllLimitOf(config, state) {
   for (const id of upgradeIds(config)) {
     const spec = upgradeSpecOf(config, id);
     total += effectOf(spec).releaseAlls(spec, upgradeTakenOf(state, id));
+  }
+  return total;
+}
+
+/**
+ * 1戦闘に敵の妨害を防ぐ回数（全種類の `ailmentGuards` の合計）。この回数を求めるのはここだけ。状態は変えない。
+ * @param {{ upgrades: Object }} config ルールの設定
+ * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
+ * @returns {number} 回数（0 以上）
+ */
+export function ailmentGuardLimitOf(config, state) {
+  let total = 0;
+  for (const id of upgradeIds(config)) {
+    const spec = upgradeSpecOf(config, id);
+    total += effectOf(spec).ailmentGuards(spec, upgradeTakenOf(state, id));
   }
   return total;
 }

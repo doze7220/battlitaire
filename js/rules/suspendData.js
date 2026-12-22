@@ -61,6 +61,7 @@ import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf
  * @property {number} turnBaseActions そのターンの基本の行動回数（行動のゲージのブロックの数。再開した盤面のゲージの形を保つため）
  * @property {boolean} endureUsed 城が一度だけ倒れないを使ったか
  * @property {number} jokerReturnsUsed この戦闘でジョーカーが控えに戻った回数（0 以上の整数）
+ * @property {number} ailmentGuardsUsed この戦闘で敵の妨害を防いだ回数（0 以上の整数）
  * @property {{ suit: string, cards: import('./card.js').Card[] }[]} decks 山札（並びの順）
  * @property {import('./card.js').Card[]} discard 捨て札
  * @property {import('./card.js').Card[][]} columns 列
@@ -258,6 +259,13 @@ const FIELDS = Object.freeze({
     check: (value) => isIntFrom(value, 0),
     load: (game, value) => {
       game.jokerReturnsUsed = /** @type {number} */ (value);
+    },
+  }),
+  ailmentGuardsUsed: Object.freeze({
+    save: (game) => game.ailmentGuardsUsed,
+    check: (value) => isIntFrom(value, 0),
+    load: (game, value) => {
+      game.ailmentGuardsUsed = /** @type {number} */ (value);
     },
   }),
   decks: Object.freeze({

@@ -146,7 +146,7 @@
  * - 効き方:
  *   - 効き方が既存の種類（`js/rules/upgradeEffects.js` の `UPGRADE_EFFECTS` にある種類）ならここは要らない。新しい効き方のときは、`js/rules/upgradeEffects.js` の先頭の「足すときに書き足す所（強化の効き方の種類）」に加えて、`js/rules/buildUpgrades.js` の `UPGRADE_EFFECT_NEEDS` に同じキーの1行（新しい値の名前は `UPGRADE_VALUE_DEFS` に1行と `UpgradeSpec` の項目）。
  * - ゲームの状態:
- *   - 効き方の `take` が `game.upgrades` 以外のゲームの状態を持つとき（例: `battleActions` が `game.battleActionBonus` を持つ）は、その状態を `Game` に足し、`js/rules/suspendData.js` の `FIELDS` にその1行（`save`・`check`・`load`）と型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` の更新も足す。消す時点（`battleActionBonus` は `beginUpgradeChoice` で 0）と、`untake` での戻しも書く。例: `castleEndure` は `game.endureUsed` を持つ（`resolveBattle` で真、`untake` で偽）。`jokerReturn` は `game.jokerReturnsUsed` を持つ（控えに戻ったら `settleWaitingJoker` で 1 足し、`spawnEnemy` と `untake` で 0）。`releaseAll` は `game.releaseAllUsed` を持つ（`Game.releaseAll` で 1 足し、`advancePhase` と `untake` で 0。ターンの始まりで戻るので保存しない）。
+ *   - 効き方の `take` が `game.upgrades` 以外のゲームの状態を持つとき（例: `battleActions` が `game.battleActionBonus` を持つ）は、その状態を `Game` に足し、`js/rules/suspendData.js` の `FIELDS` にその1行（`save`・`check`・`load`）と型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` の更新も足す。消す時点（`battleActionBonus` は `beginUpgradeChoice` で 0）と、`untake` での戻しも書く。例: `castleEndure` は `game.endureUsed` を持つ（`resolveBattle` で真、`untake` で偽）。`jokerReturn` は `game.jokerReturnsUsed` を持つ（控えに戻ったら `settleWaitingJoker` で 1 足し、`spawnEnemy` と `untake` で 0）。`releaseAll` は `game.releaseAllUsed` を持つ（`Game.releaseAll` で 1 足し、`advancePhase` と `untake` で 0。ターンの始まりで戻るので保存しない）。`ailmentGuard` は `game.ailmentGuardsUsed` を持つ（妨害を防いだ所で 1 足し、`spawnEnemy` と `untake` で 0）。
  * - 新しい効き方が見た目や攻防に関わるときは（自動兵士のように陣地・兵に出す、札の +◯・行動のゲージの右の表示・控えの枠の配置のように盤面に出すなど）:
  *   - その見せ方を別に足す（強化の一覧だけでは足りない）。兵士の枠の強化（精鋭）は、陣地の青い兵（`troopView.js`・`campTroops.js`・`releaseShow.js`）・人数の表示の「+◯」（`troopCountView.js`・`boardView.js`）・山札の角（`deckView.js`）・攻防のポイントでの消し合い（`troopRoster.js`・`enemyBody.js`・`enemyAttacks.js`・`impactLog.js`・`battleTimeline.js`・`troopCounter.js`）・中断データの `elites` まで関わるので、精鋭と同じ見せ方で新しい種類の兵を足すときは、これらも見直す。
  */
@@ -474,7 +474,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {string} effect 効き方の種類（`upgradeEffects.js` の `UPGRADE_EFFECTS` のキー）。
  * @property {Readonly<AmountRangeSpec>} [range] 3択が出たときに抽選する量の幅（'castleMaxHp'・'actionChance'・'eliteChance'。後ろ2つは確率の百分率の幅）。値の表の `range_min`・`range_max`。
  * @property {string} [gauge] 効くゲージの識別子（'autoTroop'＝ターンの頭に足すゲージ、'eliteChance'・'elitePower'＝精鋭になるゲージ）。
- * @property {number} [amount] 取った1回あたりの量（'autoTroop'・'cardSuit'・'cardRank'・'allSuitsBoost'・'comboBoost'・'battleActions'・'handSlot'・'elitePower' が使う。'steadyActions'＝毎ターンの基本の行動回数に足す数、'castleEndure'＝残る HP の最大 HP に対する百分率、'columnSlot'＝増える列の数（本）、'extraJoker'＝増えるジョーカーの札の枚数（枚）、'heroSlot'＝増える英雄の枠の数（つ）、'freeHold'＝控えに置くときに減る行動の数、'jokerReturn'＝1戦闘に控えへ戻る回数、'releaseAll'＝1ターンに総攻撃できる回数）。
+ * @property {number} [amount] 取った1回あたりの量（'autoTroop'・'cardSuit'・'cardRank'・'allSuitsBoost'・'comboBoost'・'battleActions'・'handSlot'・'elitePower' が使う。'steadyActions'＝毎ターンの基本の行動回数に足す数、'castleEndure'＝残る HP の最大 HP に対する百分率、'columnSlot'＝増える列の数（本）、'extraJoker'＝増えるジョーカーの札の枚数（枚）、'heroSlot'＝増える英雄の枠の数（つ）、'freeHold'＝控えに置くときに減る行動の数、'jokerReturn'＝1戦闘に控えへ戻る回数、'releaseAll'＝1ターンに総攻撃できる回数、'ailmentGuard'＝1戦闘に敵の妨害を防ぐ回数）。
  * @property {string} [after] この強化の種類が上限に着いた後だけ出す（`upgrades` のキー＝強化の表の `id`。値の表の `after` の行。行がなければ条件なし）。
  * @property {string} [requires] この強化の種類を1回以上取っているときだけ出す（`upgrades` のキー＝強化の表の `id`。値の表の `requires` の行。行がなければ条件なし。`elitePower` だけは必須）。
  * @property {string} [suit] 札の +◯ を足すスート（'cardSuit' のみ）。

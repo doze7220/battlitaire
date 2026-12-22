@@ -90,7 +90,7 @@ export function takenUpgradeList(config, state) {
 /**
  * 「強化」タブに出す行。道中の強化（`star` が `null`）を先に（一覧の順。回数 1 以上で、効き方の `status` の `shown` が真の種類だけ）、
  * 続けて★の付いた強化（ACT バフ。回数 1 以上ならいつも出し、値は取った量 `amount`、2つ目の値 `limit` は 0）を一覧の順に返す。
- * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number }, endureUsed: boolean, jokerReturnsUsed: number, eliteStatus: () => Object }} game ゲーム（`eliteStatus` は精鋭の強化の `status` が読む。`endureUsed` は使い切りの印が読む。`jokerReturnsUsed` は残りの回数が読む）
+ * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number }, endureUsed: boolean, jokerReturnsUsed: number, ailmentGuardsUsed: number, eliteStatus: () => Object }} game ゲーム（`eliteStatus` は精鋭の強化の `status` が読む。`endureUsed` は使い切りの印が読む。`jokerReturnsUsed`・`ailmentGuardsUsed` は残りの回数が読む）
  * @returns {UpgradeRow[]} 行の並び
  */
 export function takenUpgradeRows(game) {
@@ -132,7 +132,7 @@ export function takeUpgrade(game, id, value) {
 
 /**
  * 取った強化をすべて外す（DEBUG 用）。種類ごとに効き方の `untake` を呼び、状態を空にする。
- * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number } }} game ゲーム（効き方の `untake` が読む・書く `decks`・`discard`・`jokerState`・`hand`・`columns`・`endureUsed`・`waitingJoker`・`jokerReturnsUsed` などは `upgradeEffects.js` の `UpgradeTarget`。強化の表の順に外す）
+ * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number } }} game ゲーム（効き方の `untake` が読む・書く `decks`・`discard`・`jokerState`・`hand`・`columns`・`endureUsed`・`waitingJoker`・`jokerReturnsUsed`・`ailmentGuardsUsed` などは `upgradeEffects.js` の `UpgradeTarget`。強化の表の順に外す）
  */
 export function clearUpgrades(game) {
   for (const id of upgradeIds(game.config)) {

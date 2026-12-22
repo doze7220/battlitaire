@@ -1,6 +1,6 @@
 /**
- * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制・控えのロック・攻防の後に控えへ戻るのを待つジョーカーと戻った回数）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え）の提供。
- * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札の行き先（控えに戻る抽選）と控えのロックの判定は `heroAfter.js`、攻防の後に控えへ戻るジョーカーの決まりは `jokerReturn.js`、総攻撃で放つ列は `releaseAll.js` に任せる。
+ * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制・控えのロック・攻防の後に控えへ戻るのを待つジョーカーと戻った回数・敵の妨害を防いだ回数）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え）の提供。
+ * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札の行き先（控えに戻る抽選）と控えのロックの判定は `heroAfter.js`、攻防の後に控えへ戻るジョーカーの決まりは `jokerReturn.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js` に任せる。
  * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js` に任せる。`suspendData.js` は import しない。
  */
 
@@ -21,11 +21,12 @@ import { heroSpecOf, releaseSlotHeroes, campHeroesOf, releaseSequenceOf, heroTur
 import { sendReleasedCards, isLockedSlot, lockedSlotsOf } from './heroAfter.js';
 import { returnsLeftOf, canWait, settleWaiting } from './jokerReturn.js';
 import { releaseAllTargetsOf } from './releaseAll.js';
+import { ailmentGuardsLeftOf, usableAilmentGuardsOf } from './ailmentGuard.js';
 import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
 import { computeRelease, reshapeRelease, columnCardTotals, looseCardTotal } from './release.js';
 import { isJoker, heroSlotOf, LEAD_HERO_SLOT, SECOND_HERO_SLOT } from './card.js';
 import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.js';
-import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf, castleBarrierOf, castleEndureOf, victoryHealOf, jokerCountsOf, heroSlotCountOf, holdActionsOf, jokerReturnLimitOf, releaseAllLimitOf } from './upgradeBoosts.js';
+import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf, castleBarrierOf, castleEndureOf, victoryHealOf, jokerCountsOf, heroSlotCountOf, holdActionsOf, jokerReturnLimitOf, releaseAllLimitOf, ailmentGuardLimitOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
 import { createCastle, createEnemy } from './combatants.js';
 import { behaviorCountdown } from './enemyBehaviors.js';
@@ -199,6 +200,8 @@ export class Game {
     this.waitingJoker = null;
     /** @type {number} この戦闘で、待っていたジョーカーが控えに戻った回数（足すのは `settleWaitingJoker`。敵が替わると `spawnEnemy` で 0 に戻る。強化の `jokerReturn` の `untake`（DEBUG の「すべて外す」）も 0 に戻す） */
     this.jokerReturnsUsed = 0;
+    /** @type {number} この戦闘で敵の妨害を防いだ回数（敵が替わると `spawnEnemy` で 0 に戻る。強化の `ailmentGuard` の `untake`（DEBUG の「すべて外す」）も 0 に戻す） */
+    this.ailmentGuardsUsed = 0;
     /** @type {number} このターンに総攻撃した回数（足すのは `releaseAll`。`advancePhase` と、強化の `releaseAll` の `untake`（DEBUG の「すべて外す」）が 0 に戻す。中断データに入れない。ターンの始まりの保存ではいつも 0。3択の段階の保存では 1 のことがあるが、再開すると 0 から始まり、選んだ後の `advancePhase` でも 0 に戻るので食い違わない） */
     this.releaseAllUsed = 0;
     this.enterStage(1);
@@ -223,7 +226,7 @@ export class Game {
   }
 
   /**
-   * 指定した種類の敵（今のステージの加算後の HP 満タン・決まりの状態は初期値・予告は null）に入れ替え、戦闘のターンを 1 に戻し、戦闘の記録を新しくし、ジョーカーが控えに戻った回数を 0 に戻す（乱数は呼ばない。予告は呼ぶ側が `planIntent` で決める）。呼ぶのは `enterStage` とデバッグの `switchEnemy`。
+   * 指定した種類の敵（今のステージの加算後の HP 満タン・決まりの状態は初期値・予告は null）に入れ替え、戦闘のターンを 1 に戻し、戦闘の記録を新しくし、ジョーカーが控えに戻った回数と敵の妨害を防いだ回数を 0 に戻す（乱数は呼ばない。予告は呼ぶ側が `planIntent` で決める）。呼ぶのは `enterStage` とデバッグの `switchEnemy`。
    * @param {string} typeId 敵の種類の識別子
    */
   spawnEnemy(typeId) {
@@ -231,6 +234,7 @@ export class Game {
     this.battleTurn = 1;
     this.battleRecord = createBattleRecord();
     this.jokerReturnsUsed = 0;
+    this.ailmentGuardsUsed = 0;
   }
 
   /**
@@ -1101,6 +1105,23 @@ export class Game {
    */
   castleEndure() {
     return castleEndureOf(this.config, this.upgrades, this.endureUsed);
+  }
+
+  /**
+   * この戦闘で敵の妨害を防げる残りの回数。状態は変えない（求めるのは `ailmentGuard.js` の `ailmentGuardsLeftOf`）。ボス戦でも残りを返す（盤面の印が読む。妨害の判定は `usableAilmentGuards`）。
+   * @returns {number} 残りの回数（0 以上）
+   */
+  ailmentGuardsLeft() {
+    return ailmentGuardsLeftOf(ailmentGuardLimitOf(this.config, this.upgrades), this.ailmentGuardsUsed);
+  }
+
+  /**
+   * 今の敵の妨害に使える回数。状態は変えない（求めるのは `ailmentGuard.js` の `usableAilmentGuardsOf`。ボスは 0）。妨害を防ぐ判定はこの値を使う。
+   * @returns {number} 使える回数（0 以上）
+   */
+  usableAilmentGuards() {
+    const boss = isBossSpec(enemySpecOf(this.config, this.enemy.typeId));
+    return usableAilmentGuardsOf(ailmentGuardLimitOf(this.config, this.upgrades), this.ailmentGuardsUsed, boss);
   }
 
   /**

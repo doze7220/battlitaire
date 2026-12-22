@@ -1,12 +1,12 @@
 /**
- * 強化の「効き方の種類」ごとの表（出せるか・上限・値の抽選・DEBUG の値・取る・外す・足し分・札の +◯・発動率・控えの枠・控えに置く行動の減り・列の数・英雄の枠の数・ジョーカーの枚数・ジョーカーが控えに戻る回数と残りの回数・総攻撃の回数・精鋭の確率と能力・城のシールド・勝利後の回復・常時の行動・倒れないの百分率・使い切りの印・取る前と後の値・「強化」タブの値）。
+ * 強化の「効き方の種類」ごとの表（出せるか・上限・値の抽選・DEBUG の値・取る・外す・足し分・札の +◯・発動率・控えの枠・控えに置く行動の減り・列の数・英雄の枠の数・ジョーカーの枚数・ジョーカーが控えに戻る回数と残りの回数・総攻撃の回数・敵の妨害を防ぐ回数と残りの回数・精鋭の確率と能力・城のシールド・勝利後の回復・常時の行動・倒れないの百分率・使い切りの印・取る前と後の値・「強化」タブの値）。
  * 強化の種類の識別子では分岐せず、設定の `effect` でこの表を引く（ルール層。渡された乱数だけを使う）。
  */
 /**
  * 足すときに書き足す所（強化の効き方の種類）:
  * - 効き方が既存の種類（`UPGRADE_EFFECTS` にある種類）ならここは要らない。新しい効き方のときだけ、`js/rules/upgradeEffects.js` の `UPGRADE_EFFECTS` に1行 `Object.freeze({ ...EFFECT_DEFAULTS, …その行の口 })`。
  * - 口は `UpgradeEffect` の各口。`roll`・`fixedValue`・`preview` は各行が必ず書き、ほかの口は既定（`EFFECT_DEFAULTS`）のままでよい。
- * - 合計は種類ごとに書き足さず、表から引く: 城の最大 HP（`castleMaxHpBonus`）・ターンの頭のゲージ（`turnGains`）の足し分は `upgrades.js`（`castleMaxHpBonus`・`turnGainsOf`）が合計し、札の +◯（`cardBoosts`）・束の補正の段・4スートそろいの足し分・発動率・控えの枠の数・控えに置く行動の数（`holdActionsOf`）・列の数（`columnCountOf`）・英雄の枠の数（`heroSlotCountOf`）・ジョーカーの枚数（`jokerCountsOf`・`jokerCountOf`）・1戦闘にジョーカーが控えに戻る回数（`jokerReturnLimitOf`）・1ターンに総攻撃できる回数（`releaseAllLimitOf`）・精鋭の確率と能力（`eliteStatusOf`）・城のシールド・勝利後の回復・常時の行動の足し分（`steadyActionsOf`）・城が一度だけ倒れないの百分率（`castleEndureOf`）は `upgradeBoosts.js` が合計する（`Game`・`release.js` は書き足さない）。
+ * - 合計は種類ごとに書き足さず、表から引く: 城の最大 HP（`castleMaxHpBonus`）・ターンの頭のゲージ（`turnGains`）の足し分は `upgrades.js`（`castleMaxHpBonus`・`turnGainsOf`）が合計し、札の +◯（`cardBoosts`）・束の補正の段・4スートそろいの足し分・発動率・控えの枠の数・控えに置く行動の数（`holdActionsOf`）・列の数（`columnCountOf`）・英雄の枠の数（`heroSlotCountOf`）・ジョーカーの枚数（`jokerCountsOf`・`jokerCountOf`）・1戦闘にジョーカーが控えに戻る回数（`jokerReturnLimitOf`）・1ターンに総攻撃できる回数（`releaseAllLimitOf`）・1戦闘に敵の妨害を防ぐ回数（`ailmentGuardLimitOf`）・精鋭の確率と能力（`eliteStatusOf`）・城のシールド・勝利後の回復・常時の行動の足し分（`steadyActionsOf`）・城が一度だけ倒れないの百分率（`castleEndureOf`）は `upgradeBoosts.js` が合計する（`Game`・`release.js` は書き足さない）。
  * - 道中と ACT バフを合わせた値（確率・発動率の頭打ちなど）が要る口（`canOffer`・`roll`・`fixedValue`）は、引数 `totals`（`upgradeBoosts.js` の `UpgradeTotals`）で受け取る。この表のファイルは `upgradeBoosts.js` を import できない（逆向きの import がある）ので、呼ぶ側が `upgradeTotalsOf` で求めて渡す。`preview` はゲームの問い合わせ `game.upgradeTotals()` を読む。
  * - `status`・`preview` はゲームの問い合わせ（`eliteStatus()`・`upgradeTotals()`。型 `UpgradeTarget`）を読んでよい。
  */
@@ -21,6 +21,7 @@ import { LEAD_HERO_SLOT } from './card.js';
 import { jokerCardOf } from './piles.js';
 import { addJokerCards, removeJokerCards } from './jokerDeck.js';
 import { returnsLeftOf, dropWaiting } from './jokerReturn.js';
+import { ailmentGuardsLeftOf } from './ailmentGuard.js';
 import { heroSpecOf } from './heroes.js';
 
 /**
@@ -67,6 +68,7 @@ import { heroSpecOf } from './heroes.js';
  * @property {Object|null} waitingJoker 攻防の後に控えへ戻るのを待っている札（`Game.waitingJoker`。`null` に戻すのは `Game.settleWaitingJoker`・`jokerDeck.js` の `removeJokerCards`・効き方 `jokerReturn` の `untake`）。
  * @property {number} jokerReturnsUsed この戦闘でジョーカーが控えに戻った回数（状態は `Game` が持つ）。
  * @property {number} releaseAllUsed このターンに総攻撃した回数（状態は `Game` が持つ）。
+ * @property {number} ailmentGuardsUsed この戦闘で敵の妨害を防いだ回数（状態は `Game` が持つ）。
  * @property {Array} columns 列（長さは `upgradeBoosts.js` の `columnCountOf` と等しい。足す・減らすのは効き方 `columnSlot`）。
  * @property {Array} decks 山札（効き方 `extraJoker` が札を入れる・取り除く）。
  * @property {() => number} random プレイ用の乱数の関数（`Game.random`。効き方 `extraJoker` の取るが入れる山札と位置を決める）。
@@ -116,6 +118,7 @@ import { heroSpecOf } from './heroes.js';
  * @property {(spec: Object, taken: UpgradeTaken) => number} jokerCards ジョーカーの札の枚数の足し分（1つ目の枠の分）。
  * @property {(spec: Object, taken: UpgradeTaken) => number} jokerReturns 1戦闘に、放ったジョーカーが控えに戻る回数。
  * @property {(spec: Object, taken: UpgradeTaken) => number} releaseAlls 1ターンに総攻撃できる回数。
+ * @property {(spec: Object, taken: UpgradeTaken) => number} ailmentGuards 1戦闘に敵の妨害を防ぐ回数。
  * @property {(game: UpgradeTarget, spec: Object, taken: UpgradeTaken) => number|null} usesLeft この戦闘で残っている回数（回数を持たない種類は null）。
  * @property {(spec: Object, taken: UpgradeTaken) => Object<string, number>} eliteChance 精鋭になる確率の百分率（ゲージ → 百分率）。
  * @property {(spec: Object, taken: UpgradeTaken) => Object<string, number>} elitePower 精鋭の能力の足し分（ゲージ → 量）。
@@ -150,6 +153,7 @@ export const EFFECT_DEFAULTS = Object.freeze({
   jokerCards: () => 0,
   jokerReturns: () => 0,
   releaseAlls: () => 0,
+  ailmentGuards: () => 0,
   usesLeft: () => null,
   eliteChance: () => ({}),
   elitePower: () => ({}),
@@ -517,6 +521,21 @@ export const UPGRADE_EFFECTS = Object.freeze({
       game.releaseAllUsed = 0;
     },
     releaseAlls: (spec, taken) => taken.amount,
+    preview: (game, spec, taken, value) => ({ before: 0, after: value }),
+  }),
+  /**
+   * 状態異常防御（1戦闘に取った量の回数まで、敵の妨害を自動で防ぐ。決まりは `ailmentGuard.js`、回数の合計は `upgradeBoosts.js` の `ailmentGuardLimitOf`）。
+   * 取った記録から求めるので、取るとすぐ効く。外すと、使った回数 `game.ailmentGuardsUsed` を 0 に戻す。前後は形だけ。
+   */
+  ailmentGuard: Object.freeze({
+    ...EFFECT_DEFAULTS,
+    roll: (spec) => spec.amount,
+    fixedValue: (spec) => spec.amount,
+    untake: (game) => {
+      game.ailmentGuardsUsed = 0;
+    },
+    ailmentGuards: (spec, taken) => taken.amount,
+    usesLeft: (game, spec, taken) => ailmentGuardsLeftOf(taken.amount, game.ailmentGuardsUsed),
     preview: (game, spec, taken, value) => ({ before: 0, after: value }),
   }),
 });
