@@ -1,6 +1,6 @@
 /**
  * 責務: 英雄の表・英雄のスキルデータの表（マスター）から、`RULES.heroes`（英雄の種類の設定）を組み立てる純粋関数（ルール層）。
- * 値の名前と設定の置き場の対応・効き目と行き先ごとに要る値はこのファイルだけが持つ。表は `config.js` が引数で渡す（マスターを import しない）。
+ * 値の名前と設定の置き場の対応・効き目と行き先ごとに要る値・英雄のレベルの上限の決め方はこのファイルだけが持つ。表は `config.js` が引数で渡す（マスターを import しない）。
  */
 
 /*
@@ -13,7 +13,7 @@
  * - 英雄1人の中のキーの順は、どの英雄も同じ（`HERO_VALUE_DEFS` の順）。英雄どうしの並びは英雄の表の行の順。
  *
  * 確かめない線: 値の範囲・意味（レベルごとの並びの長さ、ゲージ・スートの識別子が使う側の一覧にあるか、`type` が `HERO_TYPES` にあるかなど）は確かめない（`masterRows.js` の「確かめない線」と同じ）。
- * 確かめるのは、列の型、`star` が 1〜3 の整数か、`effect`・`after` が要る値の表にあるか、値の過不足、スキルデータの表 → 英雄の表、`level` の抜け・重なり、`max_level` を超える `level`。
+ * 確かめるのは、列の型、`star` が 1〜3 の整数か、`effect`・`after` が要る値の表にあるか、値の過不足、スキルデータの表 → 英雄の表、`level` の抜け・重なり、値の名前ごとのレベルごとの行の数が 1 か上限か（`maxLevelOf`）。
  */
 
 import { activeRows } from './masterRows.js';
@@ -91,13 +91,40 @@ const HERO_AFTER_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
 const HERO_OPTIONAL_VALUES = Object.freeze(['link_suit']);
 
 /**
+ * 英雄1人のレベルの上限を、レベルごとの値の行の数から決める（上限を決めるのはここだけ）。
+ * 値の名前ごとに `level` を持つ行を数え、いちばん多い数を上限にする（レベルごとの値がなければ 1）。
+ * 値の名前ごとの行の数は、上限（1 から上限まで全部）か 1（Lv1 の1行だけ。全レベル同じ値）でなければならない。
+ * `level` が 1 から抜けなく・重ならないことは確かめないので、`readValueRows` を通した後の行を渡す。
+ * @param {string} where Error の文に出す英雄の名前（`表 heroes の行 saint`）
+ * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} skillRows 英雄1人の値の行
+ * @returns {number} レベルの上限（1 以上の整数）
+ * @throws {Error} 行の数が 1 でも上限でもない値の名前があるとき（文に `where`・値の名前・行の数・上限を含める）
+ */
+function maxLevelOf(where, skillRows) {
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  for (const row of skillRows) {
+    if ((row.level ?? null) === null) continue;
+    const valueName = /** @type {string} */ (row.value_name);
+    counts.set(valueName, (counts.get(valueName) ?? 0) + 1);
+  }
+  const maxLevel = Math.max(1, ...counts.values());
+  for (const [valueName, count] of counts) {
+    if (count !== 1 && count !== maxLevel) {
+      throw new Error(`${where}: 値の名前 ${valueName} のレベルごとの行が ${count} 行です（上限 ${maxLevel} 行すべてか、Lv1 の1行だけにしてください）`);
+    }
+  }
+  return maxLevel;
+}
+
+/**
  * 英雄の表・英雄のスキルデータの表から、`RULES.heroes` の形（英雄の識別子 → `HeroSpec`）を組み立てる。
  * キーの順は英雄の表の行の順（`flag` が 0 の行は飛ばす）。英雄1人の中のキーの順は `name`・`star`・`type`・`effect`・`after`・`HERO_VALUE_DEFS` の順の値・`maxLevel`。
  * 英雄の識別子・効き目・行き先で分岐しない。レベルごとの値は `level` の順に並べる（行の順によらない）。返す物は深く凍結する。
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} heroTable 英雄の表（`js/master/heroes.js` の `HEROES`）
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} skillTable 英雄のスキルデータの表（`js/master/heroSkills.js` の `HERO_SKILLS`）
  * @returns {Readonly<Record<string, Readonly<Record<string, any>>>>} 凍結した `RULES.heroes` の形
- * @throws {Error} 表の形が決まりに合わないとき（`activeRows` の文）、列の型・効き目・行き先・値の過不足・`level` が決まりに合わないとき、スキルデータの表が英雄の表を引けないとき（どの文にも表の名前と行の `id` を含める）
+ * @throws {Error} 表の形が決まりに合わないとき（`activeRows` の文）、列の型・効き目・行き先・値の過不足・`level`・レベルごとの行の数が決まりに合わないとき、スキルデータの表が英雄の表を引けないとき（どの文にも表の名前と行の `id` を含める）
  */
 export function buildHeroes(heroTable, skillTable) {
   const heroRows = activeRows(heroTable, 'heroes');
@@ -117,10 +144,6 @@ export function buildHeroes(heroTable, skillTable) {
     if (typeof star !== 'number' || !Number.isInteger(star) || star < HERO_STAR_MIN || star > HERO_STAR_MAX) {
       throw new Error(`${where}: star が ${HERO_STAR_MIN}〜${HERO_STAR_MAX} の整数ではありません`);
     }
-    const maxLevel = row.max_level;
-    if (typeof maxLevel !== 'number' || !Number.isInteger(maxLevel) || maxLevel < 1) {
-      throw new Error(`${where}: max_level が 1 以上の整数ではありません`);
-    }
     const effect = /** @type {string} */ (row.effect);
     const after = /** @type {string} */ (row.after);
     if (!Object.hasOwn(HERO_EFFECT_NEEDS, effect)) {
@@ -130,13 +153,9 @@ export function buildHeroes(heroTable, skillTable) {
       throw new Error(`${where}: 行き先 ${after} は HERO_AFTER_NEEDS にありません`);
     }
     const skillRows = skillsByHero.get(id) ?? [];
-    for (const skillRow of skillRows) {
-      if (typeof skillRow.level === 'number' && skillRow.level > maxLevel) {
-        throw new Error(`${where}: 表 heroSkills の行 ${skillRow.id} の level ${skillRow.level} が max_level ${maxLevel} を超えています`);
-      }
-    }
     const needs = [...new Set([...HERO_EFFECT_NEEDS[effect], ...HERO_AFTER_NEEDS[after]])];
     const values = readValueRows(where, HERO_VALUE_DEFS, skillRows, needs, HERO_OPTIONAL_VALUES);
+    const maxLevel = maxLevelOf(where, skillRows);
     heroes[id] = { name: row.name, star, type: row.type, effect, after, ...values, maxLevel };
   }
   return deepFreeze(heroes);
