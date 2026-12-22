@@ -71,6 +71,8 @@ export const HERO_GUIDE_TEXTS = Object.freeze({
   foreman: Object.freeze(['列に置いている間、毎ターン城を直す。放つと修理の兵として出る。', 'レベルが上がると、直す量と兵の強さが増える。']),
   prophet: Object.freeze(['控えに置いている間、山札を選ぶと2枚目が見える。', 'レベルが上がると、4枚目まで見えるようになる。']),
   martialArtist: Object.freeze(['剣の兵として出る。ときどき、次のターンに控えへ戻る。', 'レベルが上がると、戻りやすくなる。']),
+  general: Object.freeze(['放った束の剣が、精鋭になりやすくなる。', 'レベルが上がると、もっとなりやすくなる。']),
+  enchanter: Object.freeze(['混ぜて放つと、束の札1枚ごとに兵が増える。', 'レベルが上がると、増える数が多くなる。']),
 });
 
 /**

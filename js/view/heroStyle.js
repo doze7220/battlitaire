@@ -29,6 +29,8 @@ export const HERO_LOOKS = Object.freeze({
   foreman: Object.freeze({ body: SPRITE_IDS.foreman, orbColor: '#d9a066' }),
   prophet: Object.freeze({ body: SPRITE_IDS.prophet, orbColor: '#4fd1c5' }),
   martialArtist: Object.freeze({ body: SPRITE_IDS.martialArtist, orbColor: '#ff8fb1' }),
+  general: Object.freeze({ body: SPRITE_IDS.general, orbColor: '#d6337c' }),
+  enchanter: Object.freeze({ body: SPRITE_IDS.enchanter, orbColor: '#b6f03c' }),
 });
 
 /**
