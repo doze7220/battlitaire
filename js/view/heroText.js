@@ -73,6 +73,8 @@ export const HERO_GUIDE_TEXTS = Object.freeze({
   martialArtist: Object.freeze(['剣の兵として出る。ときどき、次のターンに控えへ戻る。', 'レベルが上がると、戻りやすくなる。']),
   general: Object.freeze(['放った束の剣が、精鋭になりやすくなる。', 'レベルが上がると、もっとなりやすくなる。']),
   enchanter: Object.freeze(['混ぜて放つと、束の札1枚ごとに兵が増える。', 'レベルが上がると、増える数が多くなる。']),
+  assassin: Object.freeze(['敵の守りをすり抜けて、本体を攻撃する。', 'レベルが上がると、攻撃が強くなる。']),
+  avenger: Object.freeze(['そのターン、盾が受けたダメージを敵に返す。', 'レベルが上がると、返す割合が増える。']),
 });
 
 /**

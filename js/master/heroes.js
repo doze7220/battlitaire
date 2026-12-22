@@ -32,4 +32,6 @@ export const HEROES = Object.freeze([
   Object.freeze({ flag: 1, id: 'martialArtist', name: '武道家', star: 2, type: 'release', effect: 'troop', after: 'hand', memo: '武道家: 放つと剣の兵として出て（強さはいつも 6）、放った瞬間に控えに空いた枠があれば一定の確率で控えに戻る' }),
   Object.freeze({ flag: 1, id: 'general', name: '将軍', star: 2, type: 'mix', effect: 'rally', after: 'discard', memo: '将軍: 混ぜて放った束の剣が精鋭になる確率を上げる（今の確率に足してから倍率をかける）' }),
   Object.freeze({ flag: 1, id: 'enchanter', name: '強化術師', star: 2, type: 'mix', effect: 'enhance', after: 'discard', memo: '強化術師: 混ぜて放った束の数字の札1枚ごとに、出る兵を増やす' }),
+  Object.freeze({ flag: 1, id: 'assassin', name: '暗殺者', star: 2, type: 'release', effect: 'pierce', after: 'discard', memo: '暗殺者: 放つと剣の兵として出て（強さはレベルで決まり、出るたびに伸びない）、敵の守りを抜けて本体に当たる' }),
+  Object.freeze({ flag: 1, id: 'avenger', name: '復讐者', star: 3, type: 'release', effect: 'riposte', after: 'discard', memo: '復讐者: 放ったターンの攻防で、盾の兵が受けた量の割合を敵の本体に返す（兵は出ない）' }),
 ]);

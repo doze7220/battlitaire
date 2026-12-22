@@ -95,4 +95,13 @@ export const HERO_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'enchanter_card_extra_3', hero_id: 'enchanter', level: 3, value_name: 'card_extra', value: 2, memo: '強化術師: 束の数字の札1枚ごとに増やす兵の量（ポイント）（Lv 3）' }),
   Object.freeze({ flag: 1, id: 'enchanter_card_extra_4', hero_id: 'enchanter', level: 4, value_name: 'card_extra', value: 2, memo: '強化術師: 束の数字の札1枚ごとに増やす兵の量（ポイント）（Lv 4）' }),
   Object.freeze({ flag: 1, id: 'enchanter_card_extra_5', hero_id: 'enchanter', level: 5, value_name: 'card_extra', value: 3, memo: '強化術師: 束の数字の札1枚ごとに増やす兵の量（ポイント）（Lv 5）' }),
+  Object.freeze({ flag: 1, id: 'assassin_unit', hero_id: 'assassin', level: null, value_name: 'unit', value: 'attack', memo: '暗殺者: 兵のゲージ（attack＝攻撃）' }),
+  Object.freeze({ flag: 1, id: 'assassin_pierce_power_1', hero_id: 'assassin', level: 1, value_name: 'pierce_power', value: 5, memo: '暗殺者: 出る兵の強さ（ポイント）（Lv 1）' }),
+  Object.freeze({ flag: 1, id: 'assassin_pierce_power_2', hero_id: 'assassin', level: 2, value_name: 'pierce_power', value: 6, memo: '暗殺者: 出る兵の強さ（ポイント）（Lv 2）' }),
+  Object.freeze({ flag: 1, id: 'assassin_pierce_power_3', hero_id: 'assassin', level: 3, value_name: 'pierce_power', value: 7, memo: '暗殺者: 出る兵の強さ（ポイント）（Lv 3）' }),
+  Object.freeze({ flag: 1, id: 'assassin_pierce_power_4', hero_id: 'assassin', level: 4, value_name: 'pierce_power', value: 8, memo: '暗殺者: 出る兵の強さ（ポイント）（Lv 4）' }),
+  Object.freeze({ flag: 1, id: 'assassin_pierce_power_5', hero_id: 'assassin', level: 5, value_name: 'pierce_power', value: 9, memo: '暗殺者: 出る兵の強さ（ポイント）（Lv 5）' }),
+  Object.freeze({ flag: 1, id: 'avenger_riposte_percent_1', hero_id: 'avenger', level: 1, value_name: 'riposte_percent', value: 50, memo: '復讐者: 盾が受けた量のうち敵に返す割合（百分率）（Lv 1）' }),
+  Object.freeze({ flag: 1, id: 'avenger_riposte_percent_2', hero_id: 'avenger', level: 2, value_name: 'riposte_percent', value: 75, memo: '復讐者: 盾が受けた量のうち敵に返す割合（百分率）（Lv 2）' }),
+  Object.freeze({ flag: 1, id: 'avenger_riposte_percent_3', hero_id: 'avenger', level: 3, value_name: 'riposte_percent', value: 100, memo: '復讐者: 盾が受けた量のうち敵に返す割合（百分率）（Lv 3）' }),
 ]);
