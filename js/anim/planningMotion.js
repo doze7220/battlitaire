@@ -1,5 +1,5 @@
 /**
- * 責務: 操作前後の盤面の写しと段取りの操作の結果から、動き（カードの移動・山札のめくれ・長い列の詰め直し）を組み立てる。放った札は releaseShow.js が見せる（控えに戻る英雄の札の移動はここで組み立てる）。
+ * 責務: 操作前後の盤面の写しと段取りの操作の結果から、動き（カードの移動・山札のめくれ・長い列の詰め直し）を組み立てる。放った札は releaseShow.js が見せる（控えに戻る英雄の札と、攻防の後に控えへ戻るジョーカーの移動はここで組み立てる）。
  * ルール層は import せず、描画も状態の変更も行わない。
  */
 
@@ -146,4 +146,24 @@ export function buildPlanningMotion(result, before, after, layout) {
     }
   }
   return motion;
+}
+
+/**
+ * 攻防の後に控えへ戻るジョーカーの動き（捨て札の位置から控えの枠への移動1つ。遅れはなし）を組み立てる。
+ * 先が控えなので、動いている間は控えのその札が隠れる。
+ * @param {{ card: import('../rules/card.js').Card, slotIndex: number }} returned 控えに戻った札と枠の番号（`NextPhaseResult.returnedJoker`）
+ * @param {number} handSize 控えの枠の数（戻った後の `game.hand.length`）
+ * @param {import('../view/layout.js').Layout} layout 画面の配置
+ * @returns {Motion} 動き
+ */
+export function buildJokerReturnMotion(returned, handSize, layout) {
+  const tween = createCardTween({
+    card: returned.card,
+    from: layout.discard,
+    to: layout.hand.slotsFor(handSize)[returned.slotIndex],
+    delay: 0,
+    duration: ANIM_TIMING.cardMoveMs,
+    dest: 'hand',
+  });
+  return { tweens: [tween], flips: [], settles: [] };
 }

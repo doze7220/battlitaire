@@ -180,7 +180,7 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
       peek: ui.peekCards[d].length > 0 ? { cards: ui.peekCards[d], lift: peekLift?.get(d) ?? 0 } : null,
     });
   }
-  drawDiscard(ctx, layout.discard, game.discard.length, anim.discardPending + (burn === null ? 0 : burn.discardPending));
+  drawDiscard(ctx, layout.discard, game.discardCount(), anim.discardPending + (burn === null ? 0 : burn.discardPending));
 
   const mark = game.columnMark();
   for (let c = 0; c < layout.columns.length; c++) {
