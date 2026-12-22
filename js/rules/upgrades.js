@@ -21,6 +21,7 @@ import { effectOf } from './upgradeEffects.js';
  * @property {number} limit 効き方の `status` の2つ目の値（使わなければ 0）。
  * @property {number|null} star 強化の設定の `star`（道中の強化は `null`、ACT バフは★）。
  * @property {boolean|null} oneShotUsed 使い切りの効き目を使ったか（効き方の `oneShotUsed`。使い切りの効き目を持たない種類は `null`）。
+ * @property {number|null} usesLeft この戦闘で残っている回数（効き方の `usesLeft`。回数を持たない種類は `null`）。
  */
 
 /**
@@ -89,7 +90,7 @@ export function takenUpgradeList(config, state) {
 /**
  * 「強化」タブに出す行。道中の強化（`star` が `null`）を先に（一覧の順。回数 1 以上で、効き方の `status` の `shown` が真の種類だけ）、
  * 続けて★の付いた強化（ACT バフ。回数 1 以上ならいつも出し、値は取った量 `amount`、2つ目の値 `limit` は 0）を一覧の順に返す。
- * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number }, endureUsed: boolean, eliteStatus: () => Object }} game ゲーム（`eliteStatus` は精鋭の強化の `status` が読む。`endureUsed` は使い切りの印が読む）
+ * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number }, endureUsed: boolean, jokerReturnsUsed: number, eliteStatus: () => Object }} game ゲーム（`eliteStatus` は精鋭の強化の `status` が読む。`endureUsed` は使い切りの印が読む。`jokerReturnsUsed` は残りの回数が読む）
  * @returns {UpgradeRow[]} 行の並び
  */
 export function takenUpgradeRows(game) {
@@ -101,13 +102,14 @@ export function takenUpgradeRows(game) {
     const spec = upgradeSpecOf(game.config, id);
     const effect = effectOf(spec);
     const oneShotUsed = effect.oneShotUsed(game, spec, taken);
+    const usesLeft = effect.usesLeft(game, spec, taken);
     if (spec.star !== null) {
-      starRows.push({ id, count: taken.count, amount: taken.amount, value: taken.amount, limit: 0, star: spec.star, oneShotUsed });
+      starRows.push({ id, count: taken.count, amount: taken.amount, value: taken.amount, limit: 0, star: spec.star, oneShotUsed, usesLeft });
       continue;
     }
     const status = effect.status(game, spec, taken);
     if (status.shown) {
-      rows.push({ id, count: taken.count, amount: taken.amount, value: status.value, limit: status.limit, star: null, oneShotUsed });
+      rows.push({ id, count: taken.count, amount: taken.amount, value: status.value, limit: status.limit, star: null, oneShotUsed, usesLeft });
     }
   }
   return rows.concat(starRows);
@@ -130,7 +132,7 @@ export function takeUpgrade(game, id, value) {
 
 /**
  * 取った強化をすべて外す（DEBUG 用）。種類ごとに効き方の `untake` を呼び、状態を空にする。
- * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number } }} game ゲーム（効き方の `untake` が読む・書く `decks`・`discard`・`jokerState`・`hand`・`columns`・`endureUsed` などは `upgradeEffects.js` の `UpgradeTarget`。強化の表の順に外す）
+ * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number } }} game ゲーム（効き方の `untake` が読む・書く `decks`・`discard`・`jokerState`・`hand`・`columns`・`endureUsed`・`waitingJoker`・`jokerReturnsUsed` などは `upgradeEffects.js` の `UpgradeTarget`。強化の表の順に外す）
  */
 export function clearUpgrades(game) {
   for (const id of upgradeIds(game.config)) {

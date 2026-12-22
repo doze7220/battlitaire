@@ -62,6 +62,7 @@ const UPGRADE_EFFECT_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
   castleEndure: ['amount'],
   handSlot: ['amount', 'max_count'],
   freeHold: ['amount'],
+  jokerReturn: ['amount'],
   columnSlot: ['amount'],
   extraJoker: ['amount'],
   heroSlot: ['amount'],
