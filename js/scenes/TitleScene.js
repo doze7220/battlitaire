@@ -128,6 +128,7 @@ export class TitleScene extends Scene {
   /**
    * 「DEBUG MODE」のレイヤーを描き、タイトル画面を描く（状態は変えない）。
    * 「再開」の下の ACT・STAGE は `actPlaceOf` で引き、ACT の区切りを数え直さない（中断データは `RULES` で確かめて読んだものなので同じ表で引く）。
+   * クリアの報酬の段階の中断データなら、`reward` を真にして渡す（文字は titleText.js が決める）。
    * @param {CanvasRenderingContext2D} ctx 描画先
    * @param {string} layer レイヤー名
    * @returns {void}
@@ -143,6 +144,7 @@ export class TitleScene extends Scene {
         actStage: place.actStage,
         battleTurn: this.suspend.battleTurn,
         offerKind: this.suspend.stage === 'choosing' ? this.suspend.upgradeOffer.kind : null,
+        reward: this.suspend.stage === 'rewarding',
       };
     }
     drawTitle(ctx, this.layout, resumePlace);
