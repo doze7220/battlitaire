@@ -17,6 +17,7 @@ export const PLANNING_SE = Object.freeze({
   move: 'place',
   discard: 'discard',
   release: 'release',
+  releaseAll: 'release',
 });
 
 /**

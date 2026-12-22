@@ -45,6 +45,7 @@ export function snapshotBoard(game) {
  * 列にもとからあったカードが新しい位置へ動く詰め直し（`settles`）を足す。
  * 束を移すときは移す元の列も同じ時刻から。攻防の演出中の燃える札では詰め直しは起きない。
  * 放つ結果で控えに戻った札（`result.returned`）があれば、放つ前の列の位置から操作後の控えの枠へ、`heroReturnDelayMs` の遅れの後に動く移動を足す（移動の間は控えのその札を隠す）。
+ * 総攻撃の結果（'releaseAll'）は、`releases` の列ごとに同じ移動を足し、補充のめくれは全部の `refills` の山札につき1回にする。
  * @param {import('../rules/planningResults.js').PlanningResult} result 操作の結果
  * @param {BoardSnapshot} before 操作前の写し
  * @param {BoardSnapshot} after 操作後の写し
@@ -91,6 +92,21 @@ export function buildPlanningMotion(result, before, after, layout) {
     if (settle !== null) motion.settles.push(settle);
   };
 
+  /**
+   * 1列の放つ結果で控えに戻った英雄の札があれば、放つ前の列の位置から控えの枠へ動く移動を motion に足す（玉と兵は releaseShow.js が今のまま見せる）。
+   * @param {import('../rules/planningResults.js').ReleaseResult} release 1列の放つ結果
+   * @returns {void}
+   */
+  const addReturn = (release) => {
+    const back = release.returned ?? null;
+    if (back === null) return;
+    const c = release.columnIndex;
+    const from = layout.columnCardRects(c, before.columnLengths[c])[back.cardIndex];
+    addTween(release.cards[back.cardIndex], from, layout.hand.slotsFor(after.handSize)[back.slotIndex], 'hand', ANIM_TIMING.heroReturnDelayMs);
+  };
+  /** 操作で起きた山札の補充（総攻撃は列ごとの結果にある）。 */
+  let refills = result.refills ?? [];
+
   switch (result.type) {
     case 'place':
       addTween(result.card, layout.decks[result.deckIndex], columnTop(result.columnIndex), 'column');
@@ -124,21 +140,17 @@ export function buildPlanningMotion(result, before, after, layout) {
     case 'release':
       // 列の札をすべて放ち列が空になるので、残るカードがなく詰め直しは起きない（作らない）
       // 放った札は releaseShow.js が玉で見せる（ここでは補充のめくれだけを後の共通の処理で足す）
-      {
-        // 控えに戻った英雄の札は、放つ前の列の位置から控えの枠へ動く（玉と兵は releaseShow.js が今のまま見せる）
-        const back = result.returned ?? null;
-        if (back !== null) {
-          const c = result.columnIndex;
-          const from = layout.columnCardRects(c, before.columnLengths[c])[back.cardIndex];
-          addTween(result.cards[back.cardIndex], from, layout.hand.slotsFor(after.handSize)[back.slotIndex], 'hand', ANIM_TIMING.heroReturnDelayMs);
-        }
-      }
+      addReturn(result);
+      break;
+    case 'releaseAll':
+      result.releases.forEach(addReturn);
+      refills = result.releases.flatMap((release) => release.refills ?? []);
       break;
     default:
       return motion;
   }
 
-  for (const refill of result.refills ?? []) flipDecks.add(refill.deckIndex);
+  for (const refill of refills) flipDecks.add(refill.deckIndex);
   for (const d of flipDecks) {
     if ((after.deckVisibleCounts[d] ?? 0) >= 1) {
       // 抜けたカードが半分ほど離れた頃にめくれ始める。待つ間は裏のまま（sampleDeckFlip）。補充のめくれも同じ

@@ -44,7 +44,8 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @property {number} bigSize 大きい玉の直径。
  * @property {number} burstSize 弾け切ったときの直径。
  * @property {number} arcRise 飛ぶ弧の持ち上がり。
- * @property {number} labelDir 式を出す向き（1 = 玉の右、-1 = 左）。
+ * @property {number} labelDir 式を出す向き（1 = 玉の右、-1 = 左、0 = 玉の中央に重ねる）。
+ * @property {number|null} labelMaxW 式の最大の幅（null は限らない）。
  * @property {number} holdUntil 最後の札が玉に変わる時刻。
  * @property {number} endTime 最後の玉（区切り・英雄・効き目の玉）の弾け終わる時刻。
  * @property {number[]} chainTimes 札が玉に変わる時刻（昇順。添字+1 が何枚目か）。
@@ -82,7 +83,8 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @property {number} x 玉の中心 x。
  * @property {number} y 玉の中心 y。
  * @property {number} gap 玉の半径（玉から文字までの間の基準）。
- * @property {number} dir 式を出す向き（1 = 右、-1 = 左）。
+ * @property {number} dir 式を出す向き（1 = 右、-1 = 左、0 = 玉の中央に重ねる）。
+ * @property {number|null} maxW 式の最大の幅（null は限らない）。
  */
 
 /**
@@ -131,7 +133,7 @@ export function flyPoint(from, to, rise, u) {
  * 札の矩形は札の並びの番号（`release.cards.indexOf(card)`）で引く（ジョーカーが区切りの間にあっても位置がずれない）。玉に変わる時刻の順は今の `k`。
  * 玉の合体する位置・飛ぶ先は `geometry` の `mergePoints[s]`・`targets[s]`（`s` は `sequence` の番号）。
  * @param {{cards: Array<*>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, reshaped?: {base: number, boost: number}}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null}>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>}} release 放った結果（`ReleaseResult` の `cards`・`segments`・`heroes`・`effects`・`sequence`）
- * @param {{cardRects:Array<{x:number,y:number,w:number,h:number}>, mergePoints:Array<{x:number,y:number}>, targets:Array<{x:number,y:number}>, smallSize:number, bigSize:number, burstSize:number, arcRise:number, labelDir:number}} geometry 放つ演出の配置。
+ * @param {{cardRects:Array<{x:number,y:number,w:number,h:number}>, mergePoints:Array<{x:number,y:number}>, targets:Array<{x:number,y:number}>, smallSize:number, bigSize:number, burstSize:number, arcRise:number, labelDir:number, labelMaxW:(number|null)}} geometry 放つ演出の配置。
  * @param {number} t0 放った時計の値。
  * @returns {ReleaseOrbs} 玉の記録。
  */
@@ -235,6 +237,7 @@ export function createReleaseOrbs(release, geometry, t0) {
     burstSize: geometry.burstSize,
     arcRise: geometry.arcRise,
     labelDir: geometry.labelDir,
+    labelMaxW: geometry.labelMaxW,
     holdUntil,
     endTime,
     chainTimes,
@@ -286,6 +289,7 @@ export function sampleReleaseOrbs(orbs, clock, out) {
         y: point.y,
         gap: orbs.bigSize / 2,
         dir: orbs.labelDir,
+        maxW: orbs.labelMaxW,
       });
     } else if (clock < seg.arriveAt) {
       const p = flyPoint(point, target, orbs.arcRise, progress(clock, seg.flyStart, ANIM_TIMING.orbFlyMs));

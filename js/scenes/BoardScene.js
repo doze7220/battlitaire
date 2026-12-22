@@ -247,8 +247,9 @@ export class BoardScene extends Scene {
 
   /**
    * 段取りの操作の結果を、盤面の動き（札の移動・めくれ・詰め直し）と、放つ結果なら放つ演出へ渡す（タップと、ひとりでに放つの共通）。
-   * 放つ結果なら、放つ演出の配置（releaseGeometry）へ、玉ごとのゲージ（`result.sequence` の `gauge`。区切りと英雄）・金貨のゲージの識別子（config.muscleConversion.gauge）と4スートそろいの玉のゲージの識別子（allSuits の各 gauge）を渡す。
-   * 操作の前の合計の写し（beforeTotals）があり、結果が放つ（'release'）でないときだけ、合計が変わったすでに列にあった札の光りを始める（`changedTotalIds`。放つときと、ひとりでに放つ道（写しを渡さない）は光らせない）。
+   * 放つ結果（'release' は1件、総攻撃の 'releaseAll' は `releases` の列ごと）があれば、全件を1回で放つ演出（ReleaseShow.start）へ渡す。2件以上のときは放つ演出の配置を列の幅に収める（sideBySide）。
+   * 放つ演出の配置（releaseGeometry）へは、玉ごとのゲージ（`result.sequence` の `gauge`。区切りと英雄）・金貨のゲージの識別子（config.muscleConversion.gauge）と4スートそろいの玉のゲージの識別子（allSuits の各 gauge）を渡す。
+   * 操作の前の合計の写し（beforeTotals）があり、結果に放つ結果がないときだけ、合計が変わったすでに列にあった札の光りを始める（`changedTotalIds`。放つときと、ひとりでに放つ道（写しを渡さない）は光らせない）。
    * @param {import('../rules/planningResults.js').PlanningResult} result 操作の結果
    * @param {import('../anim/planningMotion.js').BoardSnapshot} before 操作の前の盤面の写し
    * @param {Map<number, import('../anim/totalFlash.js').TotalEntry>|null} [beforeTotals] 操作の前の札の合計の写し（省く・null は光らせない）
@@ -258,22 +259,24 @@ export class BoardScene extends Scene {
     const game = this.game;
     const layout = this.boardLayout();
     this.animator.start(buildPlanningMotion(result, before, snapshotBoard(game), layout));
-    if (beforeTotals !== null && result.type !== 'release') {
-      this.totalFlash.start(changedTotalIds(beforeTotals, snapshotTotals(game)));
+    const releases = result.type === 'releaseAll' ? result.releases : result.type === 'release' ? [result] : [];
+    if (releases.length === 0) {
+      if (beforeTotals !== null) this.totalFlash.start(changedTotalIds(beforeTotals, snapshotTotals(game)));
+      return;
     }
-    if (result.type === 'release') {
-      this.releaseShow.start(
-        result,
-        releaseGeometry(
-          layout,
-          result.columnIndex,
-          result.cards.length,
-          result.sequence.map((p) => p.gauge),
-          game.config.muscleConversion.gauge,
-          result.allSuits === null ? [] : result.allSuits.parts.map((p) => p.gauge),
-        ),
-      );
-    }
+    const sideBySide = releases.length >= 2;
+    this.releaseShow.start(releases.map((release) => ({
+      result: release,
+      geometry: releaseGeometry(
+        layout,
+        release.columnIndex,
+        release.cards.length,
+        release.sequence.map((p) => p.gauge),
+        game.config.muscleConversion.gauge,
+        release.allSuits === null ? [] : release.allSuits.parts.map((p) => p.gauge),
+        sideBySide,
+      ),
+    })));
   }
 
   /**

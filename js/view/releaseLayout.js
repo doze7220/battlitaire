@@ -1,5 +1,5 @@
 /**
- * 責務: 放つ演出の配置（放った札の矩形・区切りごとの合体する位置と飛ぶ先・玉の大きさ・弧の持ち上がり・式の向き・4スートそろいの文字と玉）を、`layout.js` の配置の矩形から求める。
+ * 責務: 放つ演出の配置（放った札の矩形・区切りごとの合体する位置と飛ぶ先・玉の大きさ・弧の持ち上がり・式の向きと幅・4スートそろいの文字と玉）を、`layout.js` の配置の矩形から求める。
  * 状態は変えず、ルール層は import しない。
  */
 
@@ -33,6 +33,9 @@ export const ALL_SUITS_LABEL_MAX_W = 180;
 /** 4スートそろいの文字・玉の列が、画面の左右の端から空ける間（px）。 */
 export const ALL_SUITS_EDGE = 8;
 
+/** 2列以上を同時に放つとき、列の受け持つ幅から引いて式と4スートそろいの幅の上限にする間（px）。 */
+export const SIDE_BY_SIDE_GAP = 8;
+
 /**
  * 放つ演出の配置。
  * @typedef {Object} ReleaseGeometry
@@ -44,7 +47,8 @@ export const ALL_SUITS_EDGE = 8;
  * @property {number} burstSize 弾けて広がり切ったときの直径
  * @property {number} smallBurstSize 4スートそろいの玉が弾けて広がり切ったときの直径
  * @property {number} arcRise 飛ぶ弧の持ち上がり
- * @property {(1|-1)} labelDir 式を出す向き（1 は玉の右、-1 は左）
+ * @property {(1|-1|0)} labelDir 式を出す向き（1 は玉の右、-1 は左、0 は玉の中央に重ねる）
+ * @property {number|null} labelMaxW 式の最大の幅（2列以上を同時に放つときだけ。それ以外は null で幅を限らない）
  * @property {{label: {x: number, y: number, maxW: number}, starts: Array<{x: number, y: number}>, targets: Array<{x: number, y: number}>}|null} allSuits 4スートそろいの配置（文字の中心と最大の幅・玉の現れる位置と飛ぶ先。玉は `bonusGauges` の順。そろわないときは null）
  */
 
@@ -59,16 +63,19 @@ function centerOf(r) {
 
 /**
  * 放つ演出の配置を求める。
+ * `sideBySide` は、同じ瞬間に2列以上を放つ（放つ結果が2件以上の）ときだけ真にする。玉の横に式を出すと隣の列の式と重なるので、
+ * 式を玉の中央に重ね、式・4スートそろいの文字・4スートそろいの玉の間隔を列の受け持つ幅に収める。
  * @param {import('./layout.js').Layout} layout 画面の配置
  * @param {number} columnIndex 放った列の番号
  * @param {number} cardCount 放った札の枚数
  * @param {(string|null)[]} segmentGauges 玉ごとのゲージ（放った札の順の区切り・英雄・効き目の玉。`ReleaseResult.sequence` の `gauge`。`null` は城へ飛ぶ効き目の玉）
  * @param {string} coinGauge 金貨のゲージの識別子（陣地のない区切りのうち、最上部の金貨のゲージへ飛ぶもの）
  * @param {string[]} [bonusGauges] 4スートそろいの玉ごとのゲージ名（そろわないときは空。省くと空）
+ * @param {boolean} [sideBySide] 列の受け持つ幅に収めるか（省くと false）
  * @returns {ReleaseGeometry} 放つ演出の配置
  * @throws {Error} 陣地（`layout.battle.troops.camps`）になく、金貨のゲージ（coinGauge）でもない区切り・玉があるとき
  */
-export function releaseGeometry(layout, columnIndex, cardCount, segmentGauges, coinGauge, bonusGauges = []) {
+export function releaseGeometry(layout, columnIndex, cardCount, segmentGauges, coinGauge, bonusGauges = [], sideBySide = false) {
   const cardRects = layout.columnCardRects(columnIndex, cardCount);
   const col = layout.columns[columnIndex];
   const cardW = layout.card.w;
@@ -89,7 +96,9 @@ export function releaseGeometry(layout, columnIndex, cardCount, segmentGauges, c
     targets.push(flyTarget(layout, segmentGauges[s], coinGauge));
   }
 
-  const labelDir = centerX < layout.screen.width / 2 ? 1 : -1;
+  const labelMaxW = sideBySide ? col.slotW - SIDE_BY_SIDE_GAP : null;
+  const sideDir = centerX < layout.screen.width / 2 ? 1 : -1;
+  const labelDir = sideBySide ? 0 : sideDir;
   return {
     cardRects,
     mergePoints,
@@ -100,7 +109,8 @@ export function releaseGeometry(layout, columnIndex, cardCount, segmentGauges, c
     smallBurstSize: smallSize * ORB_BURST_RATIO,
     arcRise: ORB_ARC_RISE,
     labelDir,
-    allSuits: allSuitsGeometry(layout, centerX, baseY, smallSize, bonusGauges, coinGauge),
+    labelMaxW,
+    allSuits: allSuitsGeometry(layout, centerX, baseY, smallSize, bonusGauges, coinGauge, labelMaxW),
   };
 }
 
@@ -112,18 +122,21 @@ export function releaseGeometry(layout, columnIndex, cardCount, segmentGauges, c
  * @param {number} smallSize 小さい玉の直径
  * @param {string[]} bonusGauges 玉ごとのゲージ名
  * @param {string} coinGauge 金貨のゲージの識別子
+ * @param {number|null} fitW 文字と玉の列を収める幅（null は限らない）
  * @returns {{label: {x: number, y: number, maxW: number}, starts: Array<{x: number, y: number}>, targets: Array<{x: number, y: number}>}|null} 配置
  */
-function allSuitsGeometry(layout, centerX, baseY, smallSize, bonusGauges, coinGauge) {
+function allSuitsGeometry(layout, centerX, baseY, smallSize, bonusGauges, coinGauge, fitW) {
   const n = bonusGauges.length;
   if (n === 0) return null;
-  const rowHalf = ((n - 1) * ALL_SUITS_ORB_STEP) / 2 + smallSize / 2;
-  const half = Math.max(ALL_SUITS_LABEL_MAX_W / 2, rowHalf);
+  const maxW = fitW === null ? ALL_SUITS_LABEL_MAX_W : Math.min(ALL_SUITS_LABEL_MAX_W, fitW);
+  const orbStep = fitW === null || n === 1 ? ALL_SUITS_ORB_STEP : Math.min(ALL_SUITS_ORB_STEP, (fitW - smallSize) / (n - 1));
+  const rowHalf = ((n - 1) * orbStep) / 2 + smallSize / 2;
+  const half = Math.max(maxW / 2, rowHalf);
   const lo = ALL_SUITS_EDGE + half;
   const x = Math.min(Math.max(centerX, lo), layout.screen.width - lo);
   return {
-    label: { x, y: baseY - ALL_SUITS_LABEL_DY, maxW: ALL_SUITS_LABEL_MAX_W },
-    starts: bonusGauges.map((_, k) => ({ x: x + (k - (n - 1) / 2) * ALL_SUITS_ORB_STEP, y: baseY })),
+    label: { x, y: baseY - ALL_SUITS_LABEL_DY, maxW },
+    starts: bonusGauges.map((_, k) => ({ x: x + (k - (n - 1) / 2) * orbStep, y: baseY })),
     targets: bonusGauges.map((gauge) => flyTarget(layout, gauge, coinGauge)),
   };
 }

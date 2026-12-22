@@ -23,7 +23,7 @@ import { heroGuideLines, heroNameLevelText } from '../view/heroText.js';
  */
 
 /**
- * 行動が残っているときのタップを処理する（山札・控え・列・放つボタンの当たりだけを扱う）。ルール層の操作を呼ぶことがある。
+ * 行動が残っているときのタップを処理する（山札・控え・列・放つボタン・総攻撃のバーの当たりだけを扱う）。ルール層の操作を呼ぶことがある。
  * @param {import('../rules/Game.js').Game} game ゲーム
  * @param {BoardSelection} selection 今の選択
  * @param {import('../view/layout.js').Hit|null} hit 当たったもの（何もなければ null）
@@ -35,6 +35,7 @@ export function applyTap(game, selection, hit) {
   if (hit.kind === 'hand') return tapHand(game, selection, hit.index);
   if (hit.kind === 'column') return tapColumn(game, selection, hit.index, hit.cardIndex ?? null);
   if (hit.kind === 'release') return tapRelease(game, selection, hit.index);
+  if (hit.kind === 'releaseAll') return tapReleaseAll(game, selection);
   return { selection: null, result: null };
 }
 
@@ -118,6 +119,17 @@ function tapColumn(game, selection, column, cardIndex) {
  */
 function tapRelease(game, selection, column) {
   if (game.canRelease(column)) return { selection: null, result: game.release(column) };
+  return { selection, result: null };
+}
+
+/**
+ * 総攻撃のバーのタップ（押せれば放てる列を全部放って選択を外す。押せなければ選択はそのまま）。
+ * @param {import('../rules/Game.js').Game} game ゲーム
+ * @param {BoardSelection} selection 今の選択
+ * @returns {TapStep} タップ後の選択と、操作の結果
+ */
+function tapReleaseAll(game, selection) {
+  if (game.canReleaseAll()) return { selection: null, result: game.releaseAll() };
   return { selection, result: null };
 }
 

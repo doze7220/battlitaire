@@ -53,10 +53,10 @@ export function drawReleaseCards(ctx, cards, faceOf = () => NO_FACE) {
  * 玉（スートの色の光。英雄の玉・効き目の玉は英雄の色）と、区切りの式の文字（英雄の玉は「英雄 N」。上乗せがあれば末尾に「→ N」）を描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{orbs: {suit: string|null, hero?: string|null, x: number, y: number, size: number, alpha: number}[],
- *   formulas: {sum: number, bonus: number, amount: number, base?: number|null, heroPower?: number|null, x: number, y: number, gap: number, dir: number}[],
+ *   formulas: {sum: number, bonus: number, amount: number, base?: number|null, heroPower?: number|null, x: number, y: number, gap: number, dir: number, maxW?: number|null}[],
  *   labels: {suitCount: number, amount: number, x: number, y: number, maxW: number, scale: number, alpha: number}[],
  *   vanishes?: {x: number, y: number, amount: number, alpha: number}[]}} look
- *   描く見た目（ReleaseLook のうち orbs と formulas と labels と vanishes。`orbs` の `hero` があればその英雄の色で描く。`formulas` の `base` は上乗せ前の量で、あれば式に「→ N」が付く。vanishes は消える兵の「−N」の印で、省く・空なら何も描かない）
+ *   描く見た目（ReleaseLook のうち orbs と formulas と labels と vanishes。`orbs` の `hero` があればその英雄の色で描く。`formulas` の `base` は上乗せ前の量で、あれば式に「→ N」が付く。`formulas` の `dir` が 0 なら玉の中心に中央ぞろえで重ねる。`maxW` は式の最大の幅で、null・省略なら限らない。vanishes は消える兵の「−N」の印で、省く・空なら何も描かない）
  * @returns {void}
  */
 export function drawReleaseOrbs(ctx, look) {
@@ -77,7 +77,7 @@ export function drawReleaseOrbs(ctx, look) {
   for (const f of look.formulas) {
     ctx.save();
     ctx.font = FORMULA_FONT;
-    ctx.textAlign = f.dir > 0 ? 'left' : 'right';
+    ctx.textAlign = f.dir > 0 ? 'left' : f.dir < 0 ? 'right' : 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.lineWidth = FORMULA_STROKE_W;
@@ -85,8 +85,10 @@ export function drawReleaseOrbs(ctx, look) {
     ctx.fillStyle = FORMULA_COLOR;
     const text = (f.heroPower ?? null) !== null ? heroFormulaText(f.heroPower) : releaseFormulaText(f.sum, f.bonus, f.amount, f.base ?? null);
     const tx = f.x + f.dir * (f.gap + FORMULA_PAD);
-    ctx.strokeText(text, tx, f.y);
-    ctx.fillText(text, tx, f.y);
+    // 幅の引数に null を渡すと幅 0 とみなされて文字が消えるので、限らないときは引数を渡さない
+    const widthArgs = (f.maxW ?? null) === null ? [] : [f.maxW];
+    ctx.strokeText(text, tx, f.y, ...widthArgs);
+    ctx.fillText(text, tx, f.y, ...widthArgs);
     ctx.restore();
   }
   for (const l of look.labels) {

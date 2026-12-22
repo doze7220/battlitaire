@@ -63,8 +63,27 @@ export class ReleaseShow {
   }
 
   /**
-   * 放った結果を、玉の動きと兵として記録に足す。
-   * `start` が結果の `elites` を玉ごとに `addArrival(…, elites, points)` へ渡す（区切りの玉 `i` は `elites.segments[i]`、4スートそろいの玉 `j` は `elites.allSuits[j]`、ポイントはゲージごと）。
+   * 同じ瞬間に放つ結果の並びを渡す。全件を同じ時計の値で記録に足すので、どの列の札も同じ瞬間に変わり始める。
+   * 連鎖の音は札の一番多い列（`chainTimes` が一番長い記録。同じなら並びの先の列）の分だけを `chainCues` に入れる（同じ瞬間の音が1回分になる）。
+   * @param {Array<{result: Parameters<ReleaseShow['add']>[0], geometry: import('../view/releaseLayout.js').ReleaseGeometry}>} entries 放った結果と放つ演出の配置の組（左の列から順）
+   * @returns {void}
+   */
+  start(entries) {
+    /** @type {number[]} */
+    let longest = [];
+    for (const { result, geometry } of entries) {
+      const chainTimes = this.add(result, geometry);
+      if (chainTimes.length > longest.length) longest = chainTimes;
+    }
+    longest.forEach((time, i) => this.chainCues.push({ time, ordinal: i + 1 }));
+    this.chainCues.sort((a, b) => a.time - b.time);
+    // 作り直した入れ物は visible が 0 なので、update が0回のフレームでも消えないよう今の時計で書き込む
+    this.camp.sample(this.clock);
+  }
+
+  /**
+   * 放った結果1件を、玉の動きと兵として記録に足す（`start` の内部の口。連鎖のきっかけは足さず、時刻を返す）。
+   * `add` が結果の `elites` を玉ごとに `addArrival(…, elites, points)` へ渡す（区切りの玉 `i` は `elites.segments[i]`、4スートそろいの玉 `j` は `elites.allSuits[j]`、ポイントはゲージごと）。
    * 石像で消えた兵は結果の `vanished`（`segments[i]`・`allSuits[j]` の `people`・`elites`）を読むだけで、数え直さない。
    * 玉に着かせる兵は放った量 `amount` から消えた人数 `people` を引き、精鋭は `elites` から消えた精鋭 `elites` を引く。玉・式・4スートそろいの文字は放った量のまま。
    * 消えた分が 1 以上なら、玉の着く位置に灰色の「−N」の印を出す（`vanishMarkMs`）。`vanished` が `null`・省略なら今と同じ。
@@ -73,13 +92,11 @@ export class ReleaseShow {
    * 兵を出さない効き目の玉（`seg.part.type === 'effect'`）は兵を着かせない。城へ飛ぶ玉（`seg.gauge === null`）の着く時刻は `castleOrbAt` に持つ（`view` の `castleOrbPending` になる）。
    * @param {{cards: Array<*>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number, vanished: boolean}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null}>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, reshaped?: {base: number, boost: number}}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string}>}|null), elites?: *, vanished?: ({segments: Array<{people: number, elites: number}>, allSuits: Array<{people: number, elites: number}>}|null)}} result 放った結果（`ReleaseResult`）
    * @param {import('../view/releaseLayout.js').ReleaseGeometry} geometry 放つ演出の配置
-   * @returns {void}
+   * @returns {number[]} 札が玉に変わる時刻（昇順。`ReleaseOrbs.chainTimes`）
    */
-  start(result, geometry) {
+  add(result, geometry) {
     const orbs = createReleaseOrbs(result, geometry, this.clock);
     this.releases.push(orbs);
-    orbs.chainTimes.forEach((time, i) => this.chainCues.push({ time, ordinal: i + 1 }));
-    this.chainCues.sort((a, b) => a.time - b.time);
     let end = Math.max(this.endTime, orbs.endTime);
     const elites = result.elites ?? null;
     const vanished = result.vanished ?? null;
@@ -115,8 +132,7 @@ export class ReleaseShow {
       });
     }
     this.endTime = end;
-    // 作り直した入れ物は visible が 0 なので、update が0回のフレームでも消えないよう今の時計で書き込む
-    this.camp.sample(this.clock);
+    return orbs.chainTimes;
   }
 
   /**
