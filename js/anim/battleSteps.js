@@ -1,6 +1,6 @@
 /**
  * 攻防の前の値の写しと、攻防の出来事の並びから演出の段の並びを組み立てる。
- * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（minionShow.js）・兵器の段（siegeShow.js）・軍勢に当たる段（legionHit）・飛ぶ段（flightShow.js）・石像の段（視線で石になる・石の盾が砕ける。stoneShow.js）・全回復の段（regrow）・受け止めの段の首ごとの行・魅了（小）の段（beguile）・デスで兵が全員即死して寝返る段（death。魅了（小）の段の後・ための段の前に置く）も付ける。先制の攻防（出来事 `firstStrike`）は出来事の並びの順に組む。
+ * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（minionShow.js）・兵器の段（siegeShow.js）・軍勢に当たる段（legionHit）・飛ぶ段（flightShow.js）・石像の段（視線で石になる・石の盾が砕ける。stoneShow.js）・全回復の段（regrow）・受け止めの段の首ごとの行・魅了（小）の段（beguile）・デスで兵が全員即死して寝返る段（death。魅了（小）の段の後・ための段の前に置く）も付ける。先制の攻防（出来事 `firstStrike`）は出来事の並びの順に組む。敵の妨害を防いだ段（`ailmentGuard`）と盗むを防いだ印（`theftGuarded`）も、結果を写して作る。
  * 穴掘りの段（`diggerHit`・`burrowRaid`）は出来事の量の写しで作り、`burrowRaid` を並びの先頭に置く（出来事から段を作る部分は burrowShow.js）。守りで防いだ攻防の段（`guarded`・`guardRepair`）・城の結界の段・親方の直しの段は出来事の量の写しで作る。城の弓兵の矢（`archerShot`）は自軍の突撃の量に足すだけで、段にはしない。待つ魅了の弾は写し（`charmIdle`）に持つだけで、散る段は時間割が作る。軍勢は写し（`legion`）に持つだけで、軍勢の体と表示値は時間割が作る。デス詠唱の中断の線は写し（`chant`）に持つだけで、「中断まで」の減りと「中断！」の記録は時間割が作る。ルールの判定や計算はせず、描画も状態の変更も行わない。
  */
 
@@ -45,9 +45,9 @@ import { burrowRaidStepsOf } from './burrowShow.js';
 /**
  * 演出の1段。
  * @typedef {Object} BattleStep
- * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'strikeIntercept'|'swordMiss'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'soar'|'flyAway'|'flyBack'|'legionHit'|'siegeHit'|'siegeFire'|'petrify'|'stoneCrack'|'regrow'|'guardRepair'|'beguile'|'endure'|'diggerHit'|'burrowRaid'|'death'} type 段の種類
+ * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'strikeIntercept'|'swordMiss'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'soar'|'flyAway'|'flyBack'|'legionHit'|'siegeHit'|'siegeFire'|'petrify'|'stoneCrack'|'regrow'|'guardRepair'|'beguile'|'endure'|'diggerHit'|'burrowRaid'|'death'|'ailmentGuard'} type 段の種類
  * @property {'parent'|'child'} [part] `enemyHit` のみ: 当たる先（出来事 `enemyDamage` に `parts` があるときだけ付く）
- * @property {number} amount 量（`form`・`charge`・`soar`・`flyAway`・`flyBack` は 0、`burn` は燃える枚数、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数、`strikeIntercept` は受け止めた量、`swordMiss` は空振りした剣の量、`petrify` は 0、`death` は即死した人数（出来事 `death` の `amount`＝寝返る人数の写し）、`stoneCrack` は砕けたポイント（出来事の量の写し）、`regrow` は全回復の量（出来事 `enemyRegen` の量の写し）、`guardRepair` は守りの修理の量（出来事 `guardRepair` の量の写し。親方の直し（出来事 `mend`）の量の写しも）、`endure` は倒れずに残る城の HP（出来事 `endure` の量の写し）、`diggerHit` は剣が穴掘りに当たる量（出来事 `diggerHit` の量の写し）、`burrowRaid` は守りで防いだ（`guarded`）ときは防いだ量・そうでなければ城の被害（結界で全部受け止めれば 0）。どちらも出来事の量の写し）
+ * @property {number} amount 量（`form`・`charge`・`soar`・`flyAway`・`flyBack`・`ailmentGuard` は 0、`burn` は燃える枚数、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数、`strikeIntercept` は受け止めた量、`swordMiss` は空振りした剣の量、`petrify` は 0、`death` は即死した人数（出来事 `death` の `amount`＝寝返る人数の写し）、`stoneCrack` は砕けたポイント（出来事の量の写し）、`regrow` は全回復の量（出来事 `enemyRegen` の量の写し）、`guardRepair` は守りの修理の量（出来事 `guardRepair` の量の写し。親方の直し（出来事 `mend`）の量の写しも）、`endure` は倒れずに残る城の HP（出来事 `endure` の量の写し）、`diggerHit` は剣が穴掘りに当たる量（出来事 `diggerHit` の量の写し）、`burrowRaid` は守りで防いだ（`guarded`）ときは防いだ量・そうでなければ城の被害（結界で全部受け止めれば 0）。どちらも出来事の量の写し）
  * @property {string} [gauge] `strikeIntercept` のみ: 打たれる自軍の兵の種類（'attack'・'heal'。出来事 `intercept` の `gauge` の写し）。`stoneCrack` のみ: 砕ける石像のゲージ（出来事 `stoneCrack` の `gauge` の写し）
  * @property {{attack: number, defense: number, heal: number}} [amounts] `petrify` のみ: 石になる自軍のポイント（出来事 `petrify` の `amounts` の写し。0 もそのまま）。`death` のみ: 即死する自軍の兵のポイント（出来事 `death` の `amounts` の写し）
  * @property {{attack: number, defense: number, heal: number}} [dead] `death` のみ: 即死する自軍の兵のゲージごとの人数（出来事 `death` の `dead` の写し。演出の名簿との照合に使う）
@@ -65,9 +65,11 @@ import { burrowRaidStepsOf } from './burrowShow.js';
  * @property {'enemy'|'flame'|'minion'} [kind] `enemyMarch`・`block`・`castleHit` のみ: 敵の側の兵の種類（'minion' は子の相打ち・城への当たり）
  * @property {'offscreen'|'mouth'|'legion'} [from] `enemyMarch` のみ: 敵の側の兵の出る場所（'legion' は軍勢の兵と入れ替えて出る）
  * @property {'defense'|'attack'|'heal'|'castle'|'guard'} [to] `dash` のみ: 絵が駆け寄る行き先（防御の兵の前・剣の兵の前・修理の兵の前・城の置き場所・守りのドームの縁）
- * @property {boolean} [parallel] `burn`・`form` のみ: true なら次の段と同時に始める（`form` は敵の攻撃があれば攻撃の側と同時に現れる。攻撃の量が 0 なら守りだけが現れる）
+ * @property {boolean} [parallel] `burn`・`form`・札が燃えるのを防いだ `ailmentGuard` のみ: true なら次の段と同時に始める（`form` は敵の攻撃があれば攻撃の側と同時に現れる。攻撃の量が 0 なら守りだけが現れる）
  * @property {Array<{head: number, taken: number, castle: number}>} [bites] `block`・`castleHit`・`strikeBlock`・`strikeCastle`・`strikeIntercept` のみ: この段の噛む先を噛んだ首の行（出来事 `enemyAttack.bites` のうち噛む先が段に合う行の写し。合う行があるときだけ付く）
  * @property {number} [stolen] `castleHit`・`strikeCastle` のみ（出来事 `castleDamage` から作る段。盾・守り・結界の段には付けない）: 城に通った攻撃で次のターンの行動回数から引かれる数（攻防の結果の `stolenActions` の写し。1 以上のときだけ付く。金貨が飛ぶ演出の枚数の元）
+ * @property {boolean} [theftGuarded] `castleHit`・`strikeCastle` のみ（`stolen` と同じ段）: 盗むを防いだ攻防（`BattleResult.ailmentGuarded` に `theft`）なら true（そうでなければ付けない）。金貨が飛び始めるはずの時刻に「防いだ！」を出す
+ * @property {string} [ailment] `ailmentGuard` のみ: 防いだ妨害の種類（出来事 `ailmentGuard` の `ailment` の写し。'petrify'・'beguile'・'burn'）
  * @property {number} [raised] `block`・`strikeBlock` のみ: この段で倒れた盾の兵のうち亡者に変わる人数（出来事 `block` の `raised`（子の相打ちの段は `raisedByMinions`）の写し。出来事が持つときだけ付く）
  */
 
@@ -127,6 +129,15 @@ function stolenMarkOf(stolenActions) {
 }
 
 /**
+ * 出来事 `ailmentGuard`（防いだ妨害）から段を作る（種類を写すだけで、防ぐかは決め直さない）。
+ * @param {{ailment: string}} event 出来事 `ailmentGuard`
+ * @returns {BattleStep} 段 `ailmentGuard`
+ */
+function ailmentGuardStepOf(event) {
+  return { type: 'ailmentGuard', amount: 0, ailment: event.ailment };
+}
+
+/**
  * 攻防の前（`resolveBattle()` を呼ぶ前）の値を写す。読むだけで変更しない。
  * @param {import('../rules/Game.js').Game} game ゲーム
  * @returns {BattleSnapshot} 攻防の前の値
@@ -179,6 +190,8 @@ export function snapshotBattle(game) {
  * 出来事 `archerShot`（城の弓兵の矢）からは段を作らない。自軍の突撃の量 `marchAmount` に矢の量を足し（剣の兵がいなくても弓兵が行進する）、相殺（`enemyBlock`）・兵器（`siegeHit`）・本体（`enemyHit`）の段は剣の兵と矢を合わせた出来事の量の写しのままにする。
  * 攻防の結果の `stolenActions` が 1 以上なら、出来事 `castleDamage` から作る段（盾・守り・結界の段は除く）に `stolen`（その写し）を付ける。
  * 出来事 `endure`（城が一度だけ倒れないで残った）は段 `endure`（量は残る HP の写し。城の HP を数え直さない）にする。城の被害の段の後に並ぶ（駆け寄りの戻り `dashBack` が入るときはその後）。
+ * 出来事 `ailmentGuard`（防いだ妨害）は段 `ailmentGuard` にし、起きるはずだった段の位置に置く（魅了（小）は段の並びの一番先頭、石化は出来事の位置、札が燃えるは段 `burn` と同じ置き方で、敵の攻撃があれば `parallel`）。
+ * `result.ailmentGuarded` に `theft` があれば、`stolen` を付けるのと同じ段に `theftGuarded: true` を付ける。
  * 演出の段はどれも出来事の1つの項目をそのまま写す。当たる順・空振りは出来事（`intercept`・`swordMiss`）と予告の項目（`evade`）を読むだけで、ここでは決め直さない（段の量は出来事の量の写し）。
  * 出来事の並びの頭の穴掘りの直接攻撃（`burrow: true` の `guarded`・`barrier`・`burrowRaid` と、続く `endure`・`lose`）は、最初に `burrowRaidStepsOf` で段（`burrowRaid`・`endure`）にして段の並びの一番先頭に置き、以後は読み残した並び（`rest`）だけを読む（ほかの段の組み立て・子の段へ穴掘りの出来事を渡さない）。`lose` まで読んだ（城が落ちた）ときは、その段だけを返して早く終える（敵の行動の出来事がなく、先制の確かめもしない）。
  * 出来事 `diggerHit`（剣が穴掘りに当たった量）は段 `diggerHit`（量の写し）にし、剣の行進を前に置く（相殺 `enemyBlock` の後・軍勢 `legionHit` の前に並ぶ）。
@@ -210,6 +223,8 @@ export function buildBattleSteps(result, before) {
   if (firstStrike !== ((before.firstStrike ?? null) !== null)) {
     throw new Error('buildBattleSteps: 攻防の前の先制の写しと出来事 firstStrike が食い違っています');
   }
+  const beguileGuard = events.find((e) => e.type === 'ailmentGuard' && e.ailment === 'beguile');
+  if (beguileGuard) steps.push(ailmentGuardStepOf(beguileGuard));
   if (beguile) {
     steps.push({
       type: 'beguile',
@@ -235,12 +250,19 @@ export function buildBattleSteps(result, before) {
   const blockPairs = blockEvent ? blockEvent.amount - (blockEvent.minions ?? 0) : 0;
   const enemyBlockPairs = defenseShow.unit !== null && enemyBlockEvent ? enemyBlockEvent.amount : 0;
   const burnEvent = events.find((e) => e.type === 'cardBurn' && e.amount > 0);
+  const burnGuard = events.find((e) => e.type === 'ailmentGuard' && e.ailment === 'burn');
+  /** @type {BattleStep|null} 札が燃える位置に置く段（燃える札の段か、防いだ段。どちらもなければ null） */
+  const burnStep = burnEvent
+    ? { type: 'burn', amount: burnEvent.amount, burns: [...burnEvent.burns] }
+    : burnGuard
+      ? ailmentGuardStepOf(burnGuard)
+      : null;
   let burnPlaced = false;
   /** @type {BattleStep[]} 敵の攻撃の出だしの段（燃える札・敵の行進・子の段）。先制でなければ今の位置にそのまま足し、先制ならループで敵の攻撃の側の最初の出来事の前に足す */
   const opening = [];
   if (enemyAttack && enemyAttack.amount > 0) {
-    if (burnEvent) {
-      opening.push({ type: 'burn', amount: burnEvent.amount, burns: [...burnEvent.burns], parallel: true });
+    if (burnStep !== null) {
+      opening.push({ ...burnStep, parallel: true });
       if (!firstStrike) burnPlaced = true;
     }
     if (show.unit !== null) {
@@ -260,6 +282,7 @@ export function buildBattleSteps(result, before) {
       if (e.type === 'archerShot') return sum - e.amount;
       return sum;
     }, 0);
+  const theftGuardMark = result.ailmentGuarded?.includes('theft') ? { theftGuarded: true } : {};
   let marchDone = marchAmount <= 0;
   let stoppedByLose = false;
   for (const event of events) {
@@ -270,17 +293,20 @@ export function buildBattleSteps(result, before) {
     if (event.type === 'beguile' || event.type === 'death') continue;
     if (!openingPlaced && (ENEMY_SIDE_START.has(event.type) || ((event.type === 'guarded' || event.type === 'barrier') && event.siege !== true))) {
       steps.push(...opening);
-      if (opening.some((s) => s.type === 'burn')) burnPlaced = true;
+      if (opening.some((s) => s.parallel === true)) burnPlaced = true;
       openingPlaced = true;
     }
     if (!marchDone && (MARCH_BEFORE.has(event.type) || ((event.type === 'guarded' || event.type === 'barrier') && event.siege === true))) {
       steps.push({ type: 'march', amount: marchAmount, pairs: enemyBlockPairs });
       marchDone = true;
     }
-    if (event.type === 'cardBurn') {
-      if (event.amount > 0 && !burnPlaced) {
-        steps.push({ type: 'burn', amount: event.amount, burns: [...event.burns] });
-      }
+    if (event.type === 'cardBurn' || (event.type === 'ailmentGuard' && event.ailment === 'burn')) {
+      if (burnStep !== null && !burnPlaced) steps.push(burnStep);
+      continue;
+    }
+    if (event.type === 'ailmentGuard') {
+      // 魅了（小）を防いだ段は先頭に置き済み。石化を防いだ段はここ（石化の段の位置）
+      if (event.ailment === 'petrify') steps.push(ailmentGuardStepOf(event));
       continue;
     }
     if (event.type === 'block' || event.type === 'castleDamage') {
@@ -289,7 +315,7 @@ export function buildBattleSteps(result, before) {
         const type = event.type === 'block' ? show.blockStep : show.castleStep;
         const raisedMark = raisedMarkOf(event);
         const biteMark = biteRowsOf(enemyAttack, event.type === 'block' ? 'defense' : BITE_TARGET_CASTLE);
-        const stolenMark = event.type === 'castleDamage' ? stolenMarkOf(result.stolenActions) : {};
+        const stolenMark = event.type === 'castleDamage' ? { ...stolenMarkOf(result.stolenActions), ...theftGuardMark } : {};
         steps.push(
           show.unit !== null
             ? { type, amount: own, kind: show.unit, ...heavyMark, ...raisedMark, ...biteMark, ...stolenMark }

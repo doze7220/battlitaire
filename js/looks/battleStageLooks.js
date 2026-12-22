@@ -1,5 +1,5 @@
 /**
- * 責務: 戦闘の段の、敵ごとでない見え方の値（識別子で引く背景の表・地面・城・自軍の兵と兵の動く範囲・敵の置き場の基準・子の帯・シールドマーク・怒りマーク・首ごとの数字・英雄の強さの数字・魅了の待つ弾の置き場所と光の縁と散る欠片・魅了（小）の「魅了！」の文字・デス詠唱の「中断！」の文字・城が倒れずに残ったときの「不屈！」の文字・盗まれた金貨の見え方）を凍結して持つ。
+ * 責務: 戦闘の段の、敵ごとでない見え方の値（識別子で引く背景の表・地面・城・自軍の兵と兵の動く範囲・敵の置き場の基準・子の帯・シールドマーク・怒りマーク・首ごとの数字・英雄の強さの数字・魅了の待つ弾の置き場所と光の縁と散る欠片・魅了（小）の「魅了！」の文字・デス詠唱の「中断！」の文字・城が倒れずに残ったときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・盗まれた金貨の見え方）を凍結して持つ。
  * 何も import しない値の表だけで、組み立てる関数は持たない（組み立ては js/view/ が行う）。
  */
 
@@ -26,6 +26,7 @@
  * @property {{ textX: number, textY: number, intentGapY: number, font: string, color: string, strokeColor: string, strokeWidth: number }} beguile 魅了（小）の「魅了！」の文字。`textX`・`textY` は文字の中心の敵の体の枠に対する比（x は左端から幅に対する比、y は上端から高さに対する比。ただし中心 y は予告の下端から `intentGapY` より上に出さない（`js/view/beguileView.js` の `drawBeguileCall`））、`intentGapY` は予告の下端（サブ行動予告エリアの下端。`BattleLayout.intentBottom`）から文字の中心までの最小の距離（px。文字の高さの半分と縁の太さの半分に、出る瞬間の倍率（`js/anim/battleAnimConfig.js` の `beguileCallPopScale`）をかけた値より大きくする（太字 44px・縁 6・倍率 1.4 で約 35）。字体・縁・その倍率を変えたら見直す）、`font` は字体、`color` は文字の色、`strokeColor`・`strokeWidth` は縁の色と太さ（px）。弾の大きさと光の縁は `charm` の値を使う
  * @property {{ textX: number, textY: number, intentGapY: number, font: string, color: string, strokeColor: string, strokeWidth: number }} chantBreak デス詠唱が止まったときの「中断！」の文字（初期値。試遊で決め直す）。`textX`・`textY` は文字の中心の敵の体の枠に対する比（`beguile` と同じ。中心 y は予告の下端から `intentGapY` より上に出さない）、`intentGapY` は予告の下端から文字の中心までの最小の距離（px。`beguile` と同じく、文字の高さの半分と縁の太さの半分に、出る瞬間の倍率（`js/anim/battleAnimConfig.js` の `chantBreakCallPopScale`）をかけた値より大きくする（太字 44px・縁 6・倍率 1.4 で約 35）。字体・縁・その倍率を変えたら見直す）、`font` は字体、`color` は文字の色、`strokeColor`・`strokeWidth` は縁の色と太さ（px）
  * @property {{ offsetX: number, offsetY: number, font: string, color: string, strokeColor: string, strokeWidth: number }} endure 城が倒れずに残ったときの「不屈！」の文字（初期値。試遊で決め直す）。`offsetX`・`offsetY` は城の絵の原点（`BattleLayout.castlePlace`。足元の基準の線の上）から文字の中心までのずらし量（px。上は負）、`font` は字体、`color` は文字の色、`strokeColor`・`strokeWidth` は縁の色と太さ（px）
+ * @property {{ offsetX: number, offsetY: number, font: string, color: string, strokeColor: string, strokeWidth: number }} ailmentGuardCall 敵の妨害を防いだときの「防いだ！」の文字（初期値。試遊で決め直す）。項目の意味は `endure` と同じ。「不屈！」と同時に出ても文字が重ならないよう、`endure` より下に置く（上は城の HP のゲージに重なる）
  * @property {{ coinSize: number, arcH: number, spreadY: number }} theft 行動回数を奪われるときの金貨（城の当たりの範囲の中心から敵の体の中心へ飛ぶ）。`coinSize` は金貨の絵の長い方の辺（px）、`arcH` は弧の頂点の持ち上がり（px）、`spreadY` は着く位置を金貨の番号ごとに縦にずらす幅（px。試遊で決め直す初期値）
  */
 
@@ -118,6 +119,14 @@ export const BATTLE_STAGE_LOOKS = Object.freeze({
     font: 'bold 44px sans-serif',
     color: '#fff2b0',
     strokeColor: 'rgba(90, 60, 10, 0.9)',
+    strokeWidth: 6,
+  }),
+  ailmentGuardCall: Object.freeze({
+    offsetX: -42.5,
+    offsetY: -106.5,
+    font: 'bold 44px sans-serif',
+    color: '#d6f0ff',
+    strokeColor: 'rgba(20, 50, 90, 0.9)',
     strokeWidth: 6,
   }),
   theft: Object.freeze({ coinSize: 28, arcH: 70, spreadY: 16 }),

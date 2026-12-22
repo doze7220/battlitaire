@@ -1,6 +1,6 @@
 /**
  * 責務: 攻防の演出中の最上段の描画の取りまとめ（揺らして段の中で切り抜く戦闘の段（倒れる絵・兵を渡す）・ヒットマーク・エフェクト、段の暗さと光、
- * 攻城兵器の石・城から敵へ飛ぶ金貨・溜めを持つ敵のシールドの残りの数の数字・軍勢の数の数字・人数の表示（石像の人数つき）・敵の予告（右上の枠。人数の表示の直後に、揺らさず段の暗さの上に描く）・最上部の HP・敵の名前・「激昂」・TURN・金貨のゲージ・城が倒れずに残ったときの「不屈！」・デス詠唱が止まったときの「中断！」・敵を倒したときの案内（「倒した！」・内訳・合計・出そろった後のタップの案内））。
+ * 攻城兵器の石・城から敵へ飛ぶ金貨・溜めを持つ敵のシールドの残りの数の数字・軍勢の数の数字・人数の表示（石像の人数つき）・敵の予告（右上の枠。人数の表示の直後に、揺らさず段の暗さの上に描く）・最上部の HP・敵の名前・「激昂」・TURN・金貨のゲージ・城が倒れずに残ったときの「不屈！」・敵の妨害を防いだときの「防いだ！」・デス詠唱が止まったときの「中断！」・敵を倒したときの案内（「倒した！」・内訳・合計・出そろった後のタップの案内））。
  * 敵の左上の怒りマークは渡された種類・体と演出の脈打ちの倍率を戦闘の段へ渡す。魅了の待つ弾と散る弾は演出の見た目の値（`look.charm`）、魅了（小）の弾と「魅了！」（`look.beguile`）をそのまま戦闘の段へ渡す。予告に出す予告（`look.intent`）は人数の表示の直後の予告へ渡し、デス詠唱の「中断まで」の残り（`look.chant.left`）も予告へ、「中断！」（`look.chant.call`）は「不屈！」の直後に描く。状態は変えず、ルール層・anim は実行時に import しない。
  */
 
@@ -9,7 +9,7 @@ import { drawSiegeShot } from './siegeView.js';
 import { drawHitMarks } from './hitMarkView.js';
 import { drawImpactFx, drawStageOverlay } from './battleFxView.js';
 import { drawTheftCoins } from './theftView.js';
-import { drawEndureCall } from './endureView.js';
+import { drawAilmentGuardCall, drawEndureCall } from './endureView.js';
 import { drawChantCall } from './chantView.js';
 import { drawTroopCounter } from './troopCountView.js';
 import { drawEnemyIntent } from './intentView.js';
@@ -87,6 +87,7 @@ function drawDefeat(ctx, battleLayout, defeat, tally) {
  * 城の守りの印は、演出の見た目の値（`look.castleGuard`。演出が終わるまで攻防の前の守り）をそのまま戦闘の段へ渡す。
  * 城の結界の印は、演出の見た目の値（`look.castleBarrier`。結界が受け止めるたびに量が減る）をそのまま戦闘の段へ渡す。
  * 城が倒れずに残ったときの「不屈！」の文字は、演出の見た目の値（`look.endure`。出ていないときは null）を、揺れの外・段の暗さの上（`drawStageOverlay` の後・人数の表示の前）に描く。
+ * 敵の妨害を防いだときの「防いだ！」の文字は、演出の見た目の値（`look.ailmentGuardCall`。出ていないときは null）を「不屈！」の直後に同じように描く。
  * 穴と穴掘りの見た目（`look.burrow.stage`。攻防の間に剣が当たって倒れる・城を直接攻撃する・もぐる穴掘りと穴。体がなければ null）は戦闘の段へ、予告の札に出す穴掘りの値（`look.burrow.intent`。掘ったターンはまだ倒れていない数、掘った次のターンは直接攻撃が終わるまでの数。なければ null）は予告へ、そのまま渡す（数え直さない）。
  * デス詠唱の「中断まで」の残りと「中断！」の文字は、演出の見た目の値（`look.chant`。デス詠唱のない攻防は null）をそのまま予告と `drawChantCall` へ渡す（予告の残りは null なら予告の中断の線のまま。判定し直さない）。
  * 最上部のゲージは戦闘の段の中のほかの表示より手前に、敵を倒したときの案内の暗幕の下に描き、人数の表示とともに揺れ（`look.stage.shakeX`・`shakeY`）では揺らさない。
@@ -143,6 +144,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
   ctx.restore();
   drawStageOverlay(ctx, area, look.stage);
   drawEndureCall(ctx, battleLayout, look.endure);
+  drawAilmentGuardCall(ctx, battleLayout, look.ailmentGuardCall);
   drawChantCall(ctx, battleLayout, game.enemy.typeId, look.chant?.call ?? null);
   drawTroopCounter(ctx, battleLayout.troopCounter, look.troopCounts, look.troopExtras, look.stoneCounts);
   drawEnemyIntent(ctx, battleLayout.intentPanel, { typeId: game.enemy.typeId, hp: look.enemyHp, intent: look.intent }, game.attackCountdown(), null, siege, look.vanish, look.bites, look.theftForecast, look.burrow?.intent ?? null, look.chant?.left ?? null);
