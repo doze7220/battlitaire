@@ -144,7 +144,7 @@ function createBoardMenu(target) {
 /**
  * DEBUG タブ付きのメニューの窓のシーンを作る（盤面のタブの一覧の後ろに DEBUG タブを足す。並びは 敵情報・強化・設定・DEBUG。開くたびに新しい窓。デバッグのゲームの盤面だけが使う）。
  * 窓の見た目は boardLook: true で MENU_LOOK。
- * @param {import('./scenes/boardDebug.js').BoardMenuTarget} target 盤面の部品（game・battleLayout・releaseShow・charmShow・flow）
+ * @param {import('./scenes/boardDebug.js').BoardMenuTarget} target 盤面の部品（game・battleLayout・releaseShow・charmShow・guardShow・flow）
  * @returns {Scene} 新しいメニューのシーン
  */
 function createDebugMenu(target) {

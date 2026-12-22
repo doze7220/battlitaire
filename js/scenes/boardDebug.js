@@ -1,6 +1,6 @@
 /**
  * 責務: 盤面のデバッグの口。ルール層のデバッグ用の操作（ルールの値・攻城兵器を含む）を呼び、段取りの間の兵の数・戦闘の曲・
- * ステージの始まりの印（始まりの場面の出し直しを含む）・陣地の石像の絵を合わせ、魅了の演出を止め、DEBUG タブが読む値を答える（Scene を継承しない）。
+ * ステージの始まりの印（始まりの場面の出し直しを含む）・陣地の石像の絵を合わせ、魅了と「防いだ！」の演出を止め、DEBUG タブが読む値を答える（Scene を継承しない）。
  */
 import {
   setTroopGauge,
@@ -53,6 +53,7 @@ import { upgradeSpecOf } from '../rules/upgrades.js';
  * @property {import('../rules/Game.js').Game} game ルール層の状態
  * @property {import('../anim/releaseShow.js').ReleaseShow} releaseShow 放つ演出の管理
  * @property {import('../anim/charmShow.js').CharmShow} charmShow 魅了の放つ演出の管理（敵・ステージの入れ替えで止める）
+ * @property {import('../anim/ailmentGuardShow.js').AilmentGuardShow} guardShow 「防いだ！」の文字の時計（敵・ステージの入れ替えで止める）
  * @property {import('./boardFlow.js').BoardFlow} flow 盤面の段階の管理
  * @property {import('../view/layout.js').BattleLayout} battleLayout 盤面の攻防の配置（敵情報タブの絵が読む。DEBUG の口は使わない）
  */
@@ -66,7 +67,7 @@ export class BoardDebug {
   /**
    * @param {BoardMenuTarget} target 盤面の部品
    */
-  constructor({ game, releaseShow, charmShow, flow }) {
+  constructor({ game, releaseShow, charmShow, guardShow, flow }) {
     /**
      * ルール層の状態。
      * @type {import('../rules/Game.js').Game}
@@ -82,6 +83,11 @@ export class BoardDebug {
      * @type {import('../anim/charmShow.js').CharmShow}
      */
     this.charmShow = charmShow;
+    /**
+     * 「防いだ！」の文字の時計。
+     * @type {import('../anim/ailmentGuardShow.js').AilmentGuardShow}
+     */
+    this.guardShow = guardShow;
     /**
      * 盤面の段階の管理。
      * @type {import('./boardFlow.js').BoardFlow}
@@ -256,23 +262,25 @@ export class BoardDebug {
   }
 
   /**
-   * 敵を入れ替える。入れ替わったら、魅了の演出を止め（`charmShow.stop`。待ち・動きが残ると段階の管理が先へ進まない）、ステージの始まりを出さずに戦闘の曲を流し、石像がなくなっていれば（`game.stoneTroops()` が null）陣地の石像の絵を消す（`releaseShow.dropStones`）。
+   * 敵を入れ替える。入れ替わったら、魅了の演出を止め（`charmShow.stop`。待ち・動きが残ると段階の管理が先へ進まない）、「防いだ！」の待ち・文字を捨て（`guardShow.stop`）、ステージの始まりを出さずに戦闘の曲を流し、石像がなくなっていれば（`game.stoneTroops()` が null）陣地の石像の絵を消す（`releaseShow.dropStones`）。
    * すでに下駄つきの家にいる生きた兵は、次の攻防まで後ろの家のまま（DEBUG だけの見た目の差）。
    * @param {string} typeId 敵の種類の識別子
    */
   switchEnemy(typeId) {
     if (!switchEnemy(this.game, typeId)) return;
     this.charmShow.stop();
+    this.guardShow.stop();
     this.flow.enterSwitchedEnemy(this.game);
     if (this.game.stoneTroops() === null) this.releaseShow.dropStones();
   }
 
   /**
-   * ステージ・ACT を移った後の処理の共通の下請け。魅了の演出を止め（`charmShow.stop`）、ステージの始まりを出さずに戦闘の曲を流し、石像がなくなっていれば（`game.stoneTroops()` が null）陣地の石像の絵を消す（敵の入れ替えと同じ）。
+   * ステージ・ACT を移った後の処理の共通の下請け。魅了の演出を止め（`charmShow.stop`）、「防いだ！」の待ち・文字を捨て（`guardShow.stop`）、ステージの始まりを出さずに戦闘の曲を流し、石像がなくなっていれば（`game.stoneTroops()` が null）陣地の石像の絵を消す（敵の入れ替えと同じ）。
    * @returns {void}
    */
   afterMoved() {
     this.charmShow.stop();
+    this.guardShow.stop();
     this.flow.enterSwitchedEnemy(this.game);
     if (this.game.stoneTroops() === null) this.releaseShow.dropStones();
   }
