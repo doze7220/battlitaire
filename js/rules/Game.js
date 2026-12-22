@@ -105,9 +105,8 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * 「3択を選ぶ」操作の結果。
  * @typedef {Object} UpgradeChoiceResult
  * @property {'upgrade'} type 操作の種類
- * @property {import('./upgradeOffer.js').UpgradeChoice|null} picked 選んだ強化（城を修理・英雄の枠を選んだときは null）
- * @property {import('./upgradeOffer.js').HeroCard|null} heroCard 選んだ英雄の枠の札の写し（英雄の枠を選んだときだけ。強化・修理のときは null。記録を書くのはシーンで、ここは触れない）
- * @property {number} repaired 修理で回復した量（強化・英雄の枠を選んだときは 0）
+ * @property {import('./upgradeOffer.js').UpgradeChoice|null} picked 選んだ強化（城を修理を選んだときは null）
+ * @property {number} repaired 修理で回復した量（強化を選んだときは 0）
  * @property {NextPhaseResult|null} nextPhase 次のステージへ進んだ結果（候補の行き先が 'stage' のときだけ。'planning' なら null）
  */
 
@@ -210,7 +209,7 @@ export class Game {
     this.stats = createGameStats(config);
     /** @type {import('./upgrades.js').UpgradeState} 取った強化の状態（新しいゲームで空）。強化で変わる値（最大 HP の足し分・自動兵士の量・札の +◯ など）は `config` を書き換えずゲームの状態（`upgrades`・`battleActionBonus`・`hand`・`elites`）で持つ。負けて新しく始めると強化は消える */
     this.upgrades = createUpgradeState();
-    /** @type {import('./upgradeOffer.js').UpgradeOffer|null} 3択の候補（3択を選んでいる間だけ。通常の3択か ACT バフかは `kind`。英雄の枠の札は `heroCard`（出さないときは null）。選ぶと `null` に戻る。そうでなければ null） */
+    /** @type {import('./upgradeOffer.js').UpgradeOffer|null} 3択の候補（3択を選んでいる間だけ。通常の3択か ACT バフかは `kind`。強化を選ぶ前にもらう英雄は `heroGift`（もらわないときは null。記録を書くのはシーンで、ここは触れない）。選ぶと `null` に戻る。そうでなければ null） */
     this.upgradeOffer = null;
     /** @type {number} この戦闘の間、毎ターン足す行動の数（新しいゲームで 0。敵を倒して3択が始まると 0 に戻る） */
     this.battleActionBonus = 0;
@@ -1292,7 +1291,7 @@ export class Game {
   /**
    * 3択を始める（敵を倒した直後の `'result'` から）。候補を引いて段階を `'choosing'` にする。条件を満たさなければ何もしない。
    * 引く表の種類は、倒したステージの行（ステージの表の `offer_kind`）が決める（種類を決めるのは `upgradeOffer.js` の `defeatOfferKind` で、ここでは数え直さない）。最後の ACT のボスは決着（段階 `'over'`）になり、ここへ来ない。控えのロック（`handLocks`）を外し、待っているジョーカーの行き先を決める（`settleWaitingJoker`）。順は この2つ → 勝利後の回復 → 3択の抽選（どれも3択の段階の保存の前）。勝利後の回復（`upgradeBoosts.js` の `victoryHealOf`）は3択を引く前・保存の前に城の HP へ足す（修理の札の前後の値は回復の後の HP から出る。再開しても重ならない）。
-   * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} [heroRaises] 英雄ごとの、選んだら記録がどう変わるか（`heroRecord.js` の `heroRaisesOf` の値。シーンが3択を始める時点の記録から作って渡す。渡さなければどの英雄も枠に出ない）
+   * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} [heroRaises] 英雄ごとの、もらったら記録がどう変わるか（`heroRecord.js` の `heroRaisesOf` の値。シーンが3択を始める時点の記録から作って渡す。渡さなければ英雄はもらえない）
    * @returns {import('./upgradeOffer.js').UpgradeOffer|null} 候補の写し（行き先 `'stage'`）。始められなければ `null`
    */
   beginUpgradeChoice(heroRaises = {}) {
@@ -1304,7 +1303,7 @@ export class Game {
     this.offerUpgrades(defeatOfferKind(this.config, this.stageNumber), 'stage', heroRaises);
     return {
       kind: this.upgradeOffer.kind,
-      heroCard: this.upgradeOffer.heroCard ? { ...this.upgradeOffer.heroCard } : null,
+      heroGift: this.upgradeOffer.heroGift ? { ...this.upgradeOffer.heroGift } : null,
       choices: this.upgradeOffer.choices.map((c) => ({ ...c })),
       next: this.upgradeOffer.next,
     };
@@ -1314,7 +1313,7 @@ export class Game {
    * 3択の候補を引いて段階を `'choosing'` にする（条件は呼ぶ側が確かめる。抽選は `upgradeOffer.js` の `drawUpgradeOffer` に任せ、ここは呼ぶだけ）。
    * @param {string} kind 表の種類（設定 `upgradeOffers` のキー。`'normal'`＝通常の3択、`'actBuff'`＝ACT バフ）
    * @param {'stage'|'planning'} next 選んだ後の行き先（`'stage'` は次のステージ、`'planning'` は今の段取りへ戻る）
-   * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} [heroRaises] 英雄ごとの、選んだら記録がどう変わるか（`heroRecord.js` の `heroRaisesOf` の値。シーンが3択を始める時点の記録から作って渡す。渡さなければどの英雄も枠に出ない）
+   * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} [heroRaises] 英雄ごとの、もらったら記録がどう変わるか（`heroRecord.js` の `heroRaisesOf` の値。シーンが3択を始める時点の記録から作って渡す。渡さなければ英雄はもらえない）
    * @returns {void}
    */
   offerUpgrades(kind, next, heroRaises = {}) {
@@ -1323,8 +1322,8 @@ export class Game {
   }
 
   /**
-   * 3択の札の並び（上から。英雄の枠 `'hero'`・強化の番号・修理の札 `'repair'`）。値は `chooseUpgrade` にそのまま渡す。3択の段階でなければ空の配列（問い合わせ。状態は変えない。並びを決めるのは `upgradeOffer.js` の `offerCardsOf`）。
-   * @returns {Array<'hero'|number|'repair'>} 札の並び
+   * 3択の札の並び（上から。強化の番号・修理の札 `'repair'`）。値は `chooseUpgrade` にそのまま渡す。3択の段階でなければ空の配列（問い合わせ。状態は変えない。並びを決めるのは `upgradeOffer.js` の `offerCardsOf`）。
+   * @returns {Array<number|'repair'>} 札の並び
    */
   offerCards() {
     if (!this.isChoosingUpgrade() || !this.upgradeOffer) return [];
@@ -1340,21 +1339,17 @@ export class Game {
   }
 
   /**
-   * 3択を選ぶ。強化なら取り、`'repair'` なら城を修理し、`'hero'` なら強化は取らずに英雄の枠の札の写しを結果に入れる。行き先が `'stage'` なら次のステージへ進み、`'planning'` なら段取りへ戻る。
-   * 英雄の枠を選んでも記録には触れない（記録はシーンが結果の `heroCard` を見て `heroStore.js` で書く）。次のステージへ進むときは `advancePhase` が休みを数えるが、英雄はここでは替えない（シーンが記録を書いた後に `settleHero` を呼ぶ）。
-   * @param {number|'repair'|'hero'} choice 候補の番号（0 から）・`'repair'`・`'hero'`（値は `offerCards()` の並びのもの）
-   * @returns {UpgradeChoiceResult|null} 結果。3択の段階でない・番号が範囲外・修理の札が出ていない表で `'repair'`・英雄の枠がなくて `'hero'` なら `null`（状態は変えない）
+   * 3択を選ぶ。強化なら取り、`'repair'` なら城を修理する。行き先が `'stage'` なら次のステージへ進み、`'planning'` なら段取りへ戻る。
+   * もらう英雄の記録はここでは触れない（シーンが `upgradeOffer.heroGift` を見て `heroStore.js` で書く）。次のステージへ進むときは `advancePhase` が休みを数えるが、英雄はここでは替えない（シーンが記録を書いた後に `settleHero` を呼ぶ）。
+   * @param {number|'repair'} choice 候補の番号（0 から）・`'repair'`（値は `offerCards()` の並びのもの）
+   * @returns {UpgradeChoiceResult|null} 結果。3択の段階でない・番号が範囲外・修理の札が出ていない表で `'repair'` なら `null`（状態は変えない）
    */
   chooseUpgrade(choice) {
     if (!this.isChoosingUpgrade() || !this.upgradeOffer) return null;
     const { choices, next } = this.upgradeOffer;
     let picked = null;
-    let heroCard = null;
     let repaired = 0;
-    if (choice === 'hero') {
-      if (!this.upgradeOffer.heroCard) return null;
-      heroCard = { ...this.upgradeOffer.heroCard };
-    } else if (choice === 'repair') {
+    if (choice === 'repair') {
       if (!this.offersRepair()) return null;
       repaired = this.castleRepairAmount();
     } else if (Number.isInteger(choice) && choice >= 0 && choice < choices.length) {
@@ -1363,7 +1358,7 @@ export class Game {
       return null;
     }
     if (picked) takeUpgrade(this, picked.id, picked.value);
-    else if (!heroCard) this.castle.hp += repaired;
+    else this.castle.hp += repaired;
     this.upgradeOffer = null;
     let nextPhase = null;
     if (next === 'stage') {
@@ -1372,7 +1367,7 @@ export class Game {
     } else {
       this.stage = 'planning';
     }
-    return { type: 'upgrade', picked, heroCard, repaired, nextPhase };
+    return { type: 'upgrade', picked, repaired, nextPhase };
   }
 
   /**

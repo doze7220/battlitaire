@@ -1,13 +1,17 @@
 /**
- * 責務: 3択の画面のシーン。時計を進め、入りきった後の1タップで札を選び、反応が終わったらルール層の選ぶ操作を呼んで外れること。
- * 英雄の枠を選んだときは英雄の記録に残し（heroStore.js）、次のステージへ進んだときは次のステージの英雄をルール層に決めさせ（settleHero）、最初のターンの始まりを中断データとして保存する（デバッグでは保存されない）。ゲームの状態はルール層の操作でしか変えない。
+ * 責務: 3択の画面のシーン。英雄をもらうときは先にもらう画面を出し（init で英雄の記録に書く。heroStore.js）、タップで札を選ぶ画面に替える。札を1つ選ばせ、ルール層の選ぶ操作を呼んで外れる。
+ * 次のステージへ進んだときは次の英雄をルール層に決めさせ（settleHero）、中断データを保存する（デバッグでは保存されない）。ゲームの状態はルール層の操作でしか変えない。
  */
 import { Engine, Scene } from 'oz';
 import { saveSuspend } from './suspendStore.js';
-import { raiseRecordedHero, recordedHeroRows } from './heroStore.js';
+import { grantRecordedHero, recordedHeroRows } from './heroStore.js';
+import { playHeroGiftSe } from './soundCues.js';
+import { HeroGiftShow } from '../anim/heroGiftShow.js';
 import { UpgradeChoiceShow } from '../anim/upgradeChoiceShow.js';
 import { createUpgradeChoiceLayout, upgradeChoiceHitTest } from '../view/upgradeChoiceLayout.js';
 import { drawUpgradeChoice, upgradeChoiceModel } from '../view/upgradeChoiceView.js';
+import { createHeroGiftLayout } from '../view/heroGiftLayout.js';
+import { drawHeroGiftScreen, heroGiftModel } from '../view/heroGiftView.js';
 
 /**
  * @typedef {Object} UpgradeChoiceOptions UpgradeChoiceScene に渡すオプション
@@ -16,7 +20,7 @@ import { drawUpgradeChoice, upgradeChoiceModel } from '../view/upgradeChoiceView
  * @property {import('../view/layout.js').Layout} layout 盤面の配置（画面の大きさ `screen` を使う）
  */
 
-/** 敵を倒した後の3択（強化と、出すときは城を修理。ボスの後は ACT バフ）を見せ、1つ選ばせて次のステージへ進めるシーン（盤面のシーンの上に積む） */
+/** 敵を倒した後の3択（強化と、出すときは城を修理。ボスの後は英雄をもらってから ACT バフ）を見せ、1つ選ばせて次のステージへ進めるシーン（盤面のシーンの上に積む） */
 export class UpgradeChoiceScene extends Scene {
   /**
    * @param {UpgradeChoiceOptions} options オプション
@@ -29,33 +33,58 @@ export class UpgradeChoiceScene extends Scene {
     this.game = game;
     /** @type {import('../view/layout.js').Layout} 盤面の配置 */
     this.layout = layout;
-    /** @type {import('../view/upgradeChoiceLayout.js').UpgradeChoiceLayout|null} 3択の画面の配置（init で作る） */
+    /** @type {import('../view/upgradeChoiceLayout.js').UpgradeChoiceLayout|null} 3択の画面の配置（札を選ぶ画面に入るときに作る） */
     this.choiceLayout = null;
-    /** @type {UpgradeChoiceShow|null} 3択の画面の動き（init で作る） */
+    /** @type {UpgradeChoiceShow|null} 3択の画面の動き（札を選ぶ画面に入るときに作る） */
     this.show = null;
+    /** @type {import('../view/heroGiftLayout.js').HeroGiftLayout|null} もらう画面の配置（もらう英雄があるときに init で作る） */
+    this.giftLayout = null;
+    /** @type {HeroGiftShow|null} もらう画面の動き（もらう画面を出している間だけ。null なら札を選ぶ画面） */
+    this.giftShow = null;
     /** @type {boolean} 選ぶ操作を呼んで外れる処理を済ませたか（1回に限るためだけに使う） */
     this.finished = false;
   }
 
   /**
-   * 配置と動きを作る（札の数は game.offerCards() の修理以外の数で、画面のモデルが並べる数と同じ。修理の札の有無は game.offersRepair()。画面の大きさは盤面の配置の screen から）。
+   * もらう英雄（`game.upgradeOffer.heroGift`）があれば、英雄の記録に書いて（何度書いても結果は同じ）音を鳴らし、もらう画面を出す。なければ札を選ぶ画面に入る。
    * @returns {void}
    */
   init() {
+    const gift = this.game.upgradeOffer.heroGift;
+    if (gift === null) {
+      this.openChoice(false);
+      return;
+    }
+    grantRecordedHero(gift);
+    playHeroGiftSe();
+    this.giftLayout = createHeroGiftLayout(this.layout.screen);
+    this.giftShow = new HeroGiftShow();
+  }
+
+  /**
+   * 札を選ぶ画面の配置と動きを作る（札の数は game.offerCards() の修理以外の数で、画面のモデルが並べる数と同じ。修理の札の有無は game.offersRepair()。画面の大きさは盤面の配置の screen から）。
+   * @param {boolean} backdropShown 暗幕がもう出ているか（もらう画面から替わるとき true）
+   * @returns {void}
+   */
+  openChoice(backdropShown) {
     const cards = this.game.offerCards();
     const count = cards.filter((card) => card !== 'repair').length;
     const repair = this.game.offersRepair();
     this.choiceLayout = createUpgradeChoiceLayout(this.layout.screen, count, repair);
-    this.show = new UpgradeChoiceShow(count + (repair ? 1 : 0));
+    this.show = new UpgradeChoiceShow(count + (repair ? 1 : 0), backdropShown);
   }
 
   /**
-   * 時計を進め（演出の速さの設定には合わせない）、反応が終わったら1回だけ終える。
+   * 時計を進め（演出の速さの設定には合わせない）、札の反応が終わったら1回だけ終える。もらう画面の間はその時計だけを進める。
    * @param {number} dt 1ティックの長さ（ミリ秒）
    * @returns {void}
    */
   update(dt) {
     if (this.finished) return;
+    if (this.giftShow !== null) {
+      this.giftShow.update(dt);
+      return;
+    }
     this.show.update(dt);
     if (this.show.isDone()) this.finish();
   }
@@ -63,8 +92,7 @@ export class UpgradeChoiceScene extends Scene {
   /**
    * 選んだ札でルール層の選ぶ操作を呼び、次のステージへ進んだら中断データを保存して、このシーンを外す（1回だけ）。
    * 札の番号と選ぶ値の対応は `game.offerCards()` の並び（ここで数え直さない）。
-   * 英雄の記録に書くのは、選ぶ操作が確定したこの1回だけ（結果の `heroCard` の英雄を `raiseRecordedHero`。中断データの保存より前）。
-   * 次のステージへ進んだときは、その記録の行（`recordedHeroRows()`。書いた後に読む）を `game.settleHero` に渡して次のステージの英雄を決めさせ、その後に `saveSuspend` する（1ステージに1回だけ。この順を変えない）。
+   * 次のステージへ進んだときは、記録の行（`recordedHeroRows()`。もらう英雄は `init` で書き済み）を `game.settleHero` に渡して次のステージの英雄を決めさせ、その後に `saveSuspend` する（1ステージに1回だけ。この順を変えない）。
    * @returns {void}
    */
   finish() {
@@ -72,7 +100,6 @@ export class UpgradeChoiceScene extends Scene {
     const index = this.show.chosenIndex();
     const choice = this.game.offerCards()[index];
     const result = this.game.chooseUpgrade(choice);
-    if (result !== null && result.heroCard) raiseRecordedHero(result.heroCard.id);
     if (result !== null && result.nextPhase !== null) {
       this.game.settleHero(recordedHeroRows());
       saveSuspend(this.game);
@@ -81,19 +108,26 @@ export class UpgradeChoiceScene extends Scene {
   }
 
   /**
-   * 押したとき（'down'）だけ、入りきった後に当たった札を選ぶ（入りきるまで・選んだ後は何もしない）。
+   * 押したとき（'down'）だけ反応する。もらう画面では、受けるようになった後のタップで札を選ぶ画面に替える（画面のどこでもよい）。
+   * 札を選ぶ画面では、入りきった後に当たった札を選ぶ（入りきるまで・選んだ後は何もしない）。
    * @param {{ type: string, x: number, y: number }} pointer ポインタ入力
    * @returns {void}
    */
   onPointer(pointer) {
     if (pointer.type !== 'down' || this.finished) return;
+    if (this.giftShow !== null) {
+      if (!this.giftShow.isReady()) return;
+      this.giftShow = null;
+      this.openChoice(true);
+      return;
+    }
     if (!this.show.isSettled()) return;
     const hit = upgradeChoiceHitTest(this.choiceLayout, pointer.x, pointer.y);
     if (hit !== null) this.show.choose(hit);
   }
 
   /**
-   * 3択の画面を描く（状態は変えない）。
+   * もらう画面か札を選ぶ画面を描く（状態は変えない）。
    * @param {CanvasRenderingContext2D} ctx 描画先
    * @param {string} layer レイヤー名
    * @returns {void}
@@ -101,6 +135,10 @@ export class UpgradeChoiceScene extends Scene {
   draw(ctx, layer) {
     if (layer !== this.layer) return;
     if (this.finished) return;
+    if (this.giftShow !== null) {
+      drawHeroGiftScreen(ctx, this.giftLayout, heroGiftModel(this.game), this.giftShow.look());
+      return;
+    }
     drawUpgradeChoice(ctx, this.choiceLayout, upgradeChoiceModel(this.game), this.show.look());
   }
 }

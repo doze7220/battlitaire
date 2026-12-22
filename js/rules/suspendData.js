@@ -40,7 +40,8 @@ import { isGameStats } from './gameStats.js';
 import { isBattleRecord } from './battleRecord.js';
 import { isUpgradeState } from './upgrades.js';
 import { isEliteState } from './elites.js';
-import { isUpgradeOffer, defeatOfferKind, offerHeroIdsOf, offerChoicesFresh } from './upgradeOffer.js';
+import { isUpgradeOffer, defeatOfferKind, offerChoicesFresh } from './upgradeOffer.js';
+import { heroGiftFitsAct } from './heroGift.js';
 import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf } from './upgradeBoosts.js';
 
 /**
@@ -74,7 +75,7 @@ import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf
  * @property {import('./battleRecord.js').BattleRecord} battleRecord 今の敵との戦闘の記録（使ったターン数・城が被害を受けたか・一番長い区切りの枚数。3択の段階では倒した敵の記録）
  * @property {import('./upgrades.js').UpgradeState} upgrades 取った強化
  * @property {import('./elites.js').EliteState} elites ゲージごとの精鋭の数と上振れ（ターンの始まりはいつも 0、3択の段階は攻防のターンの値）
- * @property {import('./upgradeOffer.js').UpgradeOffer|null} upgradeOffer 3択の候補（種類 `kind`・英雄の枠 `heroCard`（なければ null）を含む。3択の段階のときだけ。それ以外は null）
+ * @property {import('./upgradeOffer.js').UpgradeOffer|null} upgradeOffer 3択の候補（種類 `kind`・もらう英雄 `heroGift`（なければ null）を含む。3択の段階のときだけ。それ以外は null）
  * @property {import('./joker.js').JokerState} joker ジョーカーの状態（札ごとの `{ id, rank, refills }`。列にあるときの決まった数字・捨て札に行ってから山札を作り直した回数）
  * @property {(import('./heroes.js').HeroState|null)[]} heroes 枠ごとの英雄（添字＝枠の番号。長さは英雄の枠の数の上限。1つ目の枠はいつも英雄、2つ目の枠は空 `null` になれる。識別子・レベル・出た回数）
  * @property {Object<string, number>} turnStartGauges ターンの頭の計算の前のゲージ（英雄を替えたときの金貨・行動回数の差の基準）
@@ -458,7 +459,7 @@ const FIELDS = Object.freeze({
  * 項目をまたぐ段階の整合を確かめる（'planning' は敵が生きていて候補なし、'choosing' は敵が倒れていて候補があり行き先が 'stage'）。
  * 3択の段階でない敵の HP 0 のデータ・DEBUG の候補（行き先 'planning'）はここで捨てる。
  * 'choosing' の候補の種類は、倒したステージの行（ステージの表の `offer_kind`）が決めた種類（決めるのは `defeatOfferKind`。ここで数え直さない）。
- * 英雄の枠の英雄が、倒したステージの ACT のボスの表にないデータは捨てる（表を引くのは `offerHeroIdsOf`。ここで数え直さない）。
+ * もらう英雄が、倒したステージの ACT の段の条件に合わないデータは捨てる（決めるのは `heroGiftFitsAct`。ここで数え直さない）。
  * 候補に使い切った ACT バフ（取り済みの★付きの強化）があるデータも捨てる（決めるのは `offerChoicesFresh`）。
  * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定（ACT の表を引く）
@@ -472,8 +473,8 @@ function isStageConsistent(data, config) {
     data.upgradeOffer.next === 'stage' &&
     data.upgradeOffer.kind === defeatOfferKind(config, data.stageNumber) &&
     offerChoicesFresh(config, data.upgradeOffer, data.upgrades) &&
-    (data.upgradeOffer.heroCard === null ||
-      offerHeroIdsOf(config, actPlaceOf(config.acts, data.stageNumber)).includes(data.upgradeOffer.heroCard.id))
+    (data.upgradeOffer.heroGift === null ||
+      heroGiftFitsAct(config, actPlaceOf(config.acts, data.stageNumber), data.upgradeOffer.heroGift))
   );
 }
 

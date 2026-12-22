@@ -163,7 +163,7 @@
 /**
  * 足すときに書き足す所（3択の表の種類）:
  * - 3択の候補の表は 3択の表（`js/master/upgradeOffers.js`。`id` は `normal`・`actBuff`）の行と、枠で引く表（`star_slot` が空）なら枠の重みの表（`js/master/upgradeOfferSlots.js`）のその種類の行から `buildUpgradeOffers` が組み立てる（`RULES.upgradeOffers`）。表の種類で分岐する if は書かない。抽選の入口は `js/rules/upgradeOffer.js` の `drawUpgradeOffer` で、強化は表の `starSlot` が空なら `drawUpgradeChoices`（枠 → 強化）、文字なら `drawStarChoices`（★ → 強化）が引く。
- * - 英雄の枠を出す表は 3択の表の `hero_slot` が真の行（枠の抽選・札の並びは `js/rules/upgradeOffer.js` の `drawHeroCard`・`offerCardsOf`。出す英雄はボスから出る英雄の表（`js/master/bossHeroes.js`）のボスの行）。`choice_count` は英雄の枠を含む札の数。
+ * - 選ぶ前に英雄を1人もらう表は 3択の表の `hero_gift` が真の行（引くのは `js/rules/upgradeOffer.js` の `drawUpgradeOffer` で、だれがもらえるかは `js/rules/heroGift.js` ともらえる英雄の表（`js/master/heroGifts.js`））。`choice_count` は強化の札の数（修理の札は含まない）。
  * - どの場面でどの表を出すかは、ステージの表の `offer_kind`（敵を倒した後。`defeatOfferKind` が引く）と DEBUG の操作（`js/rules/debugControls.js`）。
  * - ★で引く表（3択の表の `star_slot` が文字の行。今は `actBuff`）: `star_slot` の値が、引く強化の表の `slot`（ACT バフの行は `'actBuff'`）。枠の重みの表（`js/master/upgradeOfferSlots.js`）には行を書かない（`act_buff_*` の4行は `flag` 0 で残している）。札の数・修理は3択の表の `choice_count`・`repair`、★の割合は ACT バフの★の割合の表（`js/master/actBuffStars.js`）。ACT バフの強化の行は強化の表（`js/master/upgrades.js`）に `slot` が `actBuff`・`star` が 1 以上の行で足す（行の足し方は「強化の種類」の段）。通常の3択の枠の重みの表には `actBuff` の枠を書かない（書くと通常の3択に ACT バフが出る）。
  * - 表の種類を足すとき: 3択の表に1行と、枠で引く表（`star_slot` が空）なら枠の重みの表にその種類の行（1行以上）、★で引く表なら `star_slot` に強化の表の `slot`（枠の重みの表には書かない）、`js/view/upgradeText.js` の `UPGRADE_HEADING_TEXTS`（見出しとタイトルの「再開」の下の文字）と `js/view/upgradeChoiceView.js` の `CHOICE_LOOKS`（暗幕・札の縁・見出しの色）に同じ識別子で1行、出す場面をステージの表の `offer_kind` か DEBUG の操作に書く。候補の一式に種類を保存するので、識別子を変える・消すときは型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` を上げる。
@@ -192,7 +192,7 @@
  * - 絵: `assets/sprites/` に英雄の体の絵、`js/view/spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE`（先頭の「足すときに書き足す所（スプライト）」）、`js/view/heroStyle.js` の `HERO_LOOKS` に1行（体の絵・玉の色）。
  * - 中断データ: 英雄を足すだけでは型の番号の `ZZ` は上げない（`heroes`・`heroRoster`・`heroTroops` の確かめは `heroes` の表から引く。守り `Game.heroGuard`・先制 `Game.heroFirstStrike` は攻防までの値で保存しない。常駐の結界・城を直す量はジョーカーの場所から求める問い合わせで保存しない。控えのロック `Game.handLocks` は保存の時点でいつも空で保存しない。山札の見える枚数はジョーカーの場所から求める問い合わせで保存しない）。
  * - 英雄の記録: 英雄を足すだけでは `js/rules/heroRecord.js` の `HERO_RECORD_VERSION` は上げない（足した英雄は未解放・レベル 1 で読まれる）。最初のステージでジョーカーとして入る英雄は記録の選んでいる英雄（初めは `startHero`。定数の表（`js/master/constants.js`）の `start_hero_id`（英雄の表の `id`）・`start_hero_level`）。次のステージからの英雄は `js/rules/heroRoster.js` が決める。
- * - 一覧の説明の文: `js/view/heroText.js` の `HERO_GUIDE_TEXTS` に1行（キーは英雄の識別子。1〜2行）。文を使う所は、英雄画面（1要素を1段落として折り返す）・ジョーカーの説明の窓・3択の英雄の枠（1行目だけ）。タイトルの英雄の一覧と DEBUG の英雄の段は表から並べるので書き足さない。
+ * - 一覧の説明の文: `js/view/heroText.js` の `HERO_GUIDE_TEXTS` に1行（キーは英雄の識別子。1〜2行）。文を使う所は、英雄画面（1要素を1段落として折り返す）・ジョーカーの説明の窓・もらう画面（1行目だけ）。タイトルの英雄の一覧と DEBUG の英雄の段は表から並べるので書き足さない。
  */
 
 import { CONSTANTS } from '../master/constants.js';
@@ -463,9 +463,9 @@ import { buildJoker } from './buildJoker.js';
  * 3択の表1つ（種類ごとの行）。3択の表（`js/master/upgradeOffers.js`）の1行と、枠の重みの表（`js/master/upgradeOfferSlots.js`）のその種類の行から `buildUpgradeOffers` が組み立てる。
  * @typedef {Object} UpgradeOfferSpec
  * @property {Readonly<Object<string, number>>} slots 枠の識別子から枠の重みへの対応（枠の重みの表のその種類の行の `slot`・`weight`。行の順が枠の並び。書いていない枠の強化はその表には出ない）。
- * @property {number} choiceCount 札の数（3択の表の `choice_count`。英雄の枠を含む。修理の札は含まない）。
+ * @property {number} choiceCount 強化の札の数（3択の表の `choice_count`。修理の札は含まない）。
  * @property {boolean} repair 城の修理の札を出すか（3択の表の `repair`）。
- * @property {boolean} heroSlot 英雄の枠を一番上に1枚出すか（3択の表の `hero_slot`。出すときは強化の数が `choiceCount - 1`）。
+ * @property {boolean} heroGift この表で選ぶ前に、英雄を1人もらうか（3択の表の `hero_gift`）。
  * @property {string|null} starSlot ★で引く表か（3択の表の `star_slot`。`null` は枠の重みの表で枠 → 強化と引く表。文字は、その値の枠（強化の表の `slot`）の強化を★の割合で引く表で、そのときの `slots` は空のオブジェクト）。
  */
 
