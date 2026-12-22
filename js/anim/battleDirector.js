@@ -66,6 +66,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {number} markScale 怒りマークの脈打ちの倍率（演出の時計から求める。ヒットストップの間は時計と一緒に止まる。1 で等倍）
  * @property {{count: number, ready: boolean}|null} legion 軍勢の数の見た目（`count` は時間割の `legion` を演出の時計で引いた表示値、`ready` は攻防の前の写し `before.legion.ready` のまま。軍勢を持たない敵は null。読むだけ）
  * @property {{heroId: string, repairPercent: number}|null} castleGuard 城の守り（攻防の前の写し `before.castleGuard` をそのまま渡す。演出が終わったら null。守りがなければ・古い写しなら null。守りの印は読むだけ）
+ * @property {import('../rules/heroes.js').HeroRiposte|null} castleRiposte 返し（攻防の前の写し `before.riposte` をそのまま渡す。演出が終わったら null。返しがなければ・古い写しなら null。返す印は読むだけ）
  * @property {{heroId: string|null, amount: number}|null} castleBarrier 城の結界（攻防の前の写し `before.barrier` があれば、英雄の識別子と時間割の `barrierChanges` を演出の時計で引いた量。演出が終わったら・結界がなければ・古い写しなら null）
  * @property {{stage: import('../view/burrowView.js').BurrowStageLook, intent: ({count: number, now: boolean}|null)}|null} burrow 穴と穴掘りの見た目と予告の札に出す穴掘りの値（時間割の `burrow` を `sampleBurrow` で演出の時計から引いたもの。`stage` は戦闘の段へ、`intent` は予告の札へそのまま渡す。穴掘りの体がない攻防は null。読むだけ。毎回同じ入れ物）
  * @property {import('./riposteShow.js').RiposteLightLook[]|null} riposteLights 返しで盾の兵から敵の体へ飛ぶ光の見た目（時間割の `riposte` を演出の時計で引いた、見える光の並び。記録がなければ null。出る位置は view が求める）
@@ -312,6 +313,7 @@ export class BattleDirector {
       markScale: rageMarkScale(this.clock),
       legion: this.legionLook(),
       castleGuard: finished ? null : this.before.castleGuard ?? null,
+      castleRiposte: finished ? null : this.before.riposte ?? null,
       castleBarrier: finished || !this.before.barrier ? null : { heroId: this.before.barrier.heroId, amount: sampleHp(tl.barrierStart, tl.barrierChanges, this.clock) },
       burrow: this.burrowLook,
       finished,

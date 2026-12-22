@@ -154,6 +154,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {Rect} castle 城の枠（足元を下端の中央に置く矩形）
  * @property {{ x: number, y: number }} castlePlace 城の絵の原点の画面の位置（凍結。x は城の置き場所 `BATTLE_STAGE_LOOKS.castle.cx`、y は基準の線 `lineY`。`battleStageView.js` がこの点に城の絵を描く）
  * @property {{ cx: number, baseY: number, rx: number, ry: number }} castleGuard 城の守りのドームの楕円（凍結。`cx` は城の枠の中心の x、`baseY` は城の枠の下端、`rx`・`ry` は横・縦の半径。上半分を描く。描く側（守りの印）と動く側（防いだ段の当たりの位置 `troops.guardHitX`・`guardHitArea`）が同じ値を読む）
+ * @property {{ x: number, y: number }} castleRiposte 返す印の丸の中心（凍結。城の絵の原点 `castlePlace` と `BATTLE_STAGE_LOOKS.castleRiposte` のずらし量で決まる。`castleRiposteView.js` が描く）
  * @property {Rect} castleArcher 城の弓兵の絵の矩形（凍結。大きさは兵の大きさ `troops.size`（四方）、下端が足元 `troops.archerHome`。段取りの間に `castleArcherView.js` が描く）
  * @property {Object<string, import('./enemyFigures.js').EnemyFigure>} enemyFigures 敵の種類の識別子 → 敵の絵の配置（凍結。絵を持たない敵は含まれない）
  * @property {TopGaugeLayout} topGauges 画面の最上部のゲージ（城と敵の HP・敵の名前とレベル・戦闘ごとの TURN の番号・金貨）の配置
@@ -598,6 +599,10 @@ function createBattleLayout(width, coinBlockCount) {
     rx: (castle.w / 2) * (1 + guardLook.pad),
     ry: castle.h * (1 + guardLook.pad),
   });
+  const castleRiposte = Object.freeze({
+    x: castlePlace.x + BATTLE_STAGE_LOOKS.castleRiposte.offsetX,
+    y: castlePlace.y + BATTLE_STAGE_LOOKS.castleRiposte.offsetY,
+  });
   const contactTop = lineY - troopLook.contactHalfH;
   const contactBottom = lineY + troopLook.contactHalfH;
   const guardContactY = lineY;
@@ -835,6 +840,7 @@ function createBattleLayout(width, coinBlockCount) {
     castle,
     castlePlace,
     castleGuard,
+    castleRiposte,
     castleArcher,
     topGauges: createTopGaugeLayout(width, coinBlockCount, intentBottom + SIEGE_GAUGE_GAP_Y),
     enemyFigures,

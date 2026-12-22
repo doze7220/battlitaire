@@ -34,6 +34,7 @@ import { burrowRaidStepsOf } from './burrowShow.js';
  * @property {Array<{head: number, aim: string, target: string, amount: number}>|null} [bites] 攻防の前の首ごとの噛む先（`game.biteTargets()`。攻防が使うのと同じ値。首を持たない敵・予告なしは null。省かれた古い写しは null）
  * @property {number} [theftForecast] 攻防の前の、攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（`game.theftForecast()`。予告の札の「（AP −N）」に使う。省かれた古い写しは 0）
  * @property {{heroId: string, repairPercent: number}|null} [castleGuard] 攻防の前の城の守り（`game.castleGuard()` の写し。守りがなければ null。省かれた古い写しは null）
+ * @property {import('../rules/heroes.js').HeroRiposte|null} [riposte] 攻防の前の英雄の返し（`game.castleRiposte()` の写し。返す印に使う。返しがなければ null。省かれた古い写しは null）
  * @property {{heroId: string, power: number}|null} [archer] 攻防の前の城の弓兵（`game.castleArcher()` の写し。弓兵がいなければ null。省かれた古い写しは null）
  * @property {import('../rules/upgradeBoosts.js').CastleBarrier|null} [barrier] 攻防の前の城の結界（`game.castleBarrier()` の写し。攻防の入力 `barrier` と同じ値。結界がなければ null。省かれた古い写しは null）
  * @property {import('../rules/heroes.js').HeroFirstStrike|null} [firstStrike] 攻防の前の英雄の先制（`game.heroFirstStrike` の写し。攻防の入力 `firstStrike` と同じ値なので、null でなければ出来事 `firstStrike` がある。先制でなければ null。省かれた古い写しは null）
@@ -152,6 +153,7 @@ export function snapshotBattle(game) {
   return {
     castleHp: game.castle.hp,
     castleGuard: game.castleGuard(),
+    riposte: game.castleRiposte(),
     enemyHp: game.enemy.hp,
     enemyParts: game.enemy.parts ? { parent: game.enemy.parts.parent, child: game.enemy.parts.child } : null,
     enemyMaxHp: game.enemy.maxHp,
