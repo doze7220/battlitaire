@@ -1,6 +1,6 @@
 /**
  * 責務: 盤面のシーン。入力を受けてルール層の操作を呼び、選択の状態を持ち（扱いは boardSelection.js）、山札の2枚目以降が持ち上がる動き（DeckPeek）を進め、札の合計が変わった合図（TotalFlash）を進めて光りを盤面へ渡し、view を呼んで盤面と合図を描くこと。
- * 操作の結果を anim に渡して時間を進め、行動を使い切った後に印の列の束をひとりでに放たせ、段階の管理（boardFlow.js）を進めて、TURN の表示で（石像が解けるターンは解ける見せ方に続けて）自動兵士を陣地に現し・商人など常駐の英雄が足した金貨の「+N」の印を出し（攻城兵器が出たターンは兵器の現れる動きも、軍勢が駆けつけたターンは駆けつける動きも、穴掘りが待機するターンは湧いて出る動きも始め。中断からの再開でも TURN の表示で始めるので見せ直す）、BATTLE! が終わったら攻防に入り待っていた兵の数（自動兵士の印の数・待っている精鋭を含む）を演出のシーンへ渡し、新しいゲームの始まりを中断データに保存し、中断データがあればそのターンの始まりへ戻して始めること。
+ * 操作の結果を anim に渡して時間を進め、行動を使い切った後に印の列の束をひとりでに放たせ、段階の管理（boardFlow.js）を進めて、TURN の表示で（石像が解けるターンは解ける見せ方に続けて）自動兵士を陣地に現し・商人など常駐の英雄が足した金貨の「+N」の印を出し（攻城兵器が出たターンは兵器の現れる動きも、軍勢が駆けつけたターンは駆けつける動きも、穴掘りが待機するターンは湧いて出る動きも始め。中断からの再開でも TURN の表示で始めるので見せ直す）、BATTLE! が終わったら攻防に入り待っていた兵の数（自動兵士の印の数・待っている精鋭を含む）を演出のシーンへ渡し、新しいゲームの始まりを中断データに保存し、中断データがあればそのターンの始まり（報酬を選んでいる途中ならその段階）へ戻して始めること。攻防の解決の直後にクリアの報酬を始め、報酬の段階なら報酬の英雄画面を積み、受け取った後の行き先（結果の画面か盤面）へ進むこと（保存と記録の順は clearRewardFlow.js）。
  * 魅了の演出（CharmShow）を持ち、攻防の演出のシーンの onNextPhase で札を止め、TURN の表示の後に始め、その間は盤面の操作を受けず、見た目と待つ弾の値を盤面へ渡すこと。混乱・歌の魅了を防いだ「防いだ！」の時計（AilmentGuardShow）も持ち、歌の分は TURN の表示の後に始め、待ち・文字の間は盤面の操作を受けないこと。敵の左上の怒りマークを出すかと種類を選んで盤面へ渡し（rageMarkPick.js）、3択の段階なら3択の画面を、ステージの始まりなら始まりの場面を積み、操作・連鎖のきっかけで効果音を鳴らし（soundCues.js）、積んだ演出のシーンから札が燃える段の盤面を読んで描き、TURN の区画でメニューの窓を積み、兵と盤面の印の焼き付けを init で作り destroy で手放し、状態異常防御がまだ使えると見せる間は印の焼き付けを盤面へ渡すこと。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
  */
 import { Engine, Scene } from 'oz';
@@ -11,6 +11,7 @@ import { BattleShowScene } from './BattleShowScene.js';
 import { UpgradeChoiceScene } from './UpgradeChoiceScene.js';
 import { LineupIntroScene } from './LineupIntroScene.js';
 import { saveSuspend } from './suspendStore.js';
+import { settleClear, skipRewardIfNone, createClearRewardList } from './clearRewardFlow.js';
 import { snapshotBattle } from '../anim/battleSteps.js';
 import { turnStartHeld } from '../anim/stoneShow.js';
 import { createLayout } from '../view/layout.js';
@@ -190,6 +191,7 @@ export class BoardScene extends Scene {
    * 最後に、札の移動・山札のめくれ・玉に変わる前の札・玉・兵が全部止まっているかを段階の管理（BoardFlow.update）に渡して進め、'battle'（BATTLE! が終わった）と返されたら攻防に入り（startBattle）、'turn'（TURN の表示を出した）と返されたら解ける石像と自動兵士を陣地に現し（ReleaseShow.startTurn。量はルール層の autoTroopGains・stoneTroops・heroIncome の金貨のゲージの量）、'mark'（ひとりでに放つ）と返されたら releaseMarked を呼び、'charm'（魅了の札が止まって待っている）と返されたら魅了の演出を始めて放つ音を鳴らし、'guard'（歌の魅了を防いだ「防いだ！」が待っている）と返されたら文字を出し始め、'lineup'（ステージの始まり）と返されたら始まりの場面のシーンを積む。魅了の演出が動いている間は札・玉・兵の動きが止まっていないものとして段階の管理へ渡す。
    * 敵の待機の動き（EnemyIdle）には、群れの体の数を bodyCount(hordeHpOf(敵), game.enemyUnitPoints())（bodyHp.js・bodyPoints.js）で求めて渡す。
    * 頭で `this.battleShow` を外し（update は最前面のときだけ呼ばれるので、攻防の演出のシーンが外れた後になる）、ゲームが3択の段階（再開・DEBUG の「3択を出す」）なら3択の画面を積んで戻る。
+   * ゲームがクリアの報酬の段階（再開・DEBUG）なら `openClearReward` を呼んで戻る。
    * @param {number} dt 1ティックの長さ（ミリ秒）
    * @returns {void}
    */
@@ -197,6 +199,10 @@ export class BoardScene extends Scene {
     this.battleShow = null; // update は最前面のときだけ呼ばれる＝演出のシーンが外れた後
     if (this.game.isChoosingUpgrade()) {
       Engine.pushScene(this.createUpgradeChoice());
+      return;
+    }
+    if (this.game.isChoosingReward()) {
+      this.openClearReward();
       return;
     }
     this.animator.update(dt);
@@ -328,7 +334,31 @@ export class BoardScene extends Scene {
   }
 
   /**
-   * 攻防に入る（BATTLE! が消えたとき update が呼ぶ。`stolenActions` を 0 に戻す → 攻防の前の値の写し → 待っている兵の数（自動兵士の印のある数・待っている精鋭も） → 攻防の解決 → 放つ演出の作り直し（攻防の解決の後の `game.stoneTroops()` を渡す。視線の攻防の後は石のまま、解けたターンの攻防の後は null。作り直すので、解けた後の石像の絵は次のフェーズへ持ち越さない） → 攻防の演出のシーンを積む）。
+   * クリアの報酬の英雄画面を積む（攻防の演出のシーンの敵を倒した後のタップと、update の頭の報酬の段階の道が使う）。
+   * 選べる英雄がいなければ（`skipRewardIfNone`）、画面を出さずに行き先へ進む。
+   * @returns {void}
+   */
+  openClearReward() {
+    const skipped = skipRewardIfNone(this.game);
+    if (skipped !== null) {
+      this.leaveClearReward(skipped);
+      return;
+    }
+    Engine.pushScene(createClearRewardList({ layer: this.layer, game: this.game, onDone: (done) => this.leaveClearReward(done) }));
+  }
+
+  /**
+   * 報酬を終えた後の行き先へ進む。'over' なら結果の画面を積み、'planning'（DEBUG）なら何もしない（盤面に戻る）。
+   * @param {{ next: 'over'|'planning', bests: import('../rules/clearReward.js').ClearReward['bests'] }} done `game.finishClearReward()` の戻り値
+   * @returns {void}
+   */
+  leaveClearReward({ next, bests }) {
+    if (next !== 'over') return;
+    Engine.pushScene(this.createResult({ game: this.game, battleLayout: this.layout.battle, bests }));
+  }
+
+  /**
+   * 攻防に入る（BATTLE! が消えたとき update が呼ぶ。`stolenActions` を 0 に戻す → 攻防の前の値の写し → 待っている兵の数（自動兵士の印のある数・待っている精鋭も） → 攻防の解決 → クリアの報酬を始められれば始めて保存（`settleClear`。演出の途中で閉じても報酬が残る） → 放つ演出の作り直し（攻防の解決の後の `game.stoneTroops()` を渡す。視線の攻防の後は石のまま、解けたターンの攻防の後は null。作り直すので、解けた後の石像の絵は次のフェーズへ持ち越さない） → 攻防の演出のシーンを積む）。
    * 攻防を解決できなければ、`stolenActions` を 0 に戻すほかは何もしない。
    * @returns {void}
    */
@@ -341,6 +371,7 @@ export class BoardScene extends Scene {
     const waitingElites = this.releaseShow.waitingElites();
     this.lastResult = game.resolveBattle();
     if (this.lastResult === null) return;
+    settleClear(game);
     this.releaseShow = new ReleaseShow(this.layout.battle.troops, game.stoneTroops()); // 次のフェーズは生きた兵のいない状態から（石像は残っていれば置く）
     this.battleShow = new BattleShowScene({
       layer: this.layer,
@@ -350,6 +381,7 @@ export class BoardScene extends Scene {
       result: this.lastResult,
       createResult: (bests) => this.createResult({ game, battleLayout: this.layout.battle, bests }),
       createUpgradeChoice: () => this.createUpgradeChoice(),
+      openReward: () => this.openClearReward(),
       waiting,
       waitingAuto,
       waitingElites,

@@ -1,6 +1,6 @@
 /**
  * 責務: 攻防の演出のシーン。結果を anim に渡して時間を進め、敵を倒した後のタップだけを受けること（演出の途中のタップでは何もしない）。
- * 終わったら（敵が生きていれば）次のフェーズへ進めて（ターンの始まりを中断データに保存して）戻る／敵を倒したときは内訳が出そろった後のタップで3択を始めて（3択の段階を保存して）3択の画面か、決着（クリア）していれば結果の画面を積む／決着（負け・クリア）が出たとき中断データを消してベストを記録し（bestStore.js）、負けはすぐ結果の画面を積み、見た目の値を view に渡して描き、背面の盤面のシーンへ札が燃える段の盤面の見た目と「防いだ！」がまだ出ていないかを答えること。
+ * 終わったら（敵が生きていれば）次のフェーズへ進めて（ターンの始まりを中断データに保存して）戻る／敵を倒したときは内訳が出そろった後のタップで3択を始めて（3択の段階を保存して）3択の画面か、クリアの報酬の段階なら報酬の画面を開く口を呼ぶか、決着（クリア）していれば結果の画面を積む／決着（負け・クリア）が出たとき中断データを消してベストを記録し（bestStore.js。報酬の段階では決着の時点で記録と保存が済んでいるのでしない）、負けはすぐ結果の画面を積み、見た目の値を view に渡して描き、背面の盤面のシーンへ札が燃える段の盤面の見た目と「防いだ！」がまだ出ていないかを答えること。
  * 敵の左上の怒りマークは攻防の前の状態から init で1回だけ選んで渡し（rageMarkPick.js）、攻防のきっかけ・決着と敵の撃破の表示で効果音を鳴らし（soundCues.js）、HP が 0 になった瞬間に BGM を止めること（bgmCues.js）。設定の演出の速さで時間を進めること。
  */
 import { Engine, Scene } from 'oz';
@@ -28,6 +28,7 @@ import { drawActionGaugeLabel } from '../view/actionGaugeView.js';
  * @property {import('../rules/Game.js').BattleResult} result game.resolveBattle() の戻り値
  * @property {(bests: {today: {score: number, isNew: boolean}, best: {score: number, isNew: boolean}}|null) => Scene} createResult 結果の画面のシーンを作る関数（決着（負け・クリア）が出たとき、記録したベスト（デバッグは null）を渡して積む）
  * @property {() => Scene} createUpgradeChoice 3択の画面のシーンを作る関数（敵を倒した後のタップで積む）
+ * @property {() => void} openReward クリアの報酬の画面を開く口（盤面の `openClearReward`。報酬の段階で敵を倒した後のタップで呼ぶ）
  * @property {{attack: number, defense: number, heal: number}} waiting 段取りの間に陣地で待っていた兵の数（時間割へ引き継ぐ）
  * @property {{attack: number, defense: number, heal: number}} [waitingAuto] 待っていた兵のうち自動兵士の印のある数（時間割へ引き継ぐ。見た目だけ。省略は 0・0・0）
  * @property {{attack: Array<{index: number, points: number, hero?: string|null}>, defense: Array<{index: number, points: number, hero?: string|null}>, heal: Array<{index: number, points: number, hero?: string|null}>}} [waitingElites] 待っていた精鋭（番号と1体のポイント。時間割へ引き継ぐ。英雄は `hero`（英雄の識別子）を持つ（`campTroops.js` の `eliteUnits()` の値をそのまま時間割へ引き継ぐ）。省略は空の並び3つ）
@@ -39,7 +40,7 @@ export class BattleShowScene extends Scene {
   /**
    * @param {BattleShowOptions} options オプション
    */
-  constructor({ layer, game, layout, before, result, createResult, createUpgradeChoice, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] }, onNextPhase = null }) {
+  constructor({ layer, game, layout, before, result, createResult, createUpgradeChoice, openReward, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] }, onNextPhase = null }) {
     super();
     /** @type {string} 描くレイヤー名 */
     this.layer = layer;
@@ -55,6 +56,8 @@ export class BattleShowScene extends Scene {
     this.createResult = createResult;
     /** @type {() => Scene} 3択の画面のシーンを作る関数 */
     this.createUpgradeChoice = createUpgradeChoice;
+    /** @type {() => void} クリアの報酬の画面を開く口 */
+    this.openReward = openReward;
     /** @type {{attack: number, defense: number, heal: number}} 段取りの間に待っていた兵の数 */
     this.waiting = waiting;
     /** @type {{attack: number, defense: number, heal: number}} 待っていた兵のうち自動兵士の印のある数（見た目だけ） */
@@ -160,7 +163,7 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 演出の時計に dt に倍率（speedRate）を掛けた時間を足し（ヒットストップ・音のきっかけ・BGM を止める時刻を含む演出の全体が同じ割合で速くなる。攻防の結果は変わらない）、演出が終わった後だけ敵を倒したときの内訳の動きを同じ時間で進め、その間に起きた攻防のきっかけの効果音を鳴らし、HP が 0 になったら BGM を止め、演出が終わったとき（決着・敵を倒したとき、1回だけ）に決着の音（敵を倒したときは敵を倒した音）を鳴らし、決着（負け・クリア）が出ていれば中断データを消してベストを記録し（bestStore.js。デバッグでは記録しない）、敵を倒していない決着（負け）はすぐ結果の画面を積む（敵を倒した決着は onPointer が内訳の後に積む）。決着も敵の撃破もしていなければ間の後に次のフェーズへ進めて戻る。
+   * 演出の時計に dt に倍率（speedRate）を掛けた時間を足し（ヒットストップ・音のきっかけ・BGM を止める時刻を含む演出の全体が同じ割合で速くなる。攻防の結果は変わらない）、演出が終わった後だけ敵を倒したときの内訳の動きを同じ時間で進め、その間に起きた攻防のきっかけの効果音を鳴らし、HP が 0 になったら BGM を止め、演出が終わったとき（決着・敵を倒したとき、1回だけ）に決着の音（敵を倒したときは敵を倒した音）を鳴らし、決着（負け・クリア）が出ていて報酬の段階でなければ中断データを消してベストを記録し（bestStore.js。デバッグでは記録しない。報酬の段階では `settleClear` が決着の時点で記録と保存を済ませている）、敵を倒していない決着（負け）はすぐ結果の画面を積む（敵を倒した決着は onPointer が内訳の後に進める）。決着も敵の撃破もしていなければ間の後に次のフェーズへ進めて戻る。
    * @param {number} dt 1ティックの長さ（ミリ秒）
    * @returns {void}
    */
@@ -174,7 +177,7 @@ export class BattleShowScene extends Scene {
     if (this.director.isFinished() && !this.outcomeSePlayed) {
       this.outcomeSePlayed = true;
       playOutcomeSe(this.result.outcome, this.result.defeat);
-      if (this.result.outcome !== null) {
+      if (this.result.outcome !== null && !this.game.isChoosingReward()) {
         clearSuspend();
         this.bests = recordBestScores(this.game.seed, this.game.gameStats().score);
         if (this.result.defeat === null) this.pushResult();
@@ -186,7 +189,7 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 押したとき（'down'）だけ反応する。終わっていて敵を倒したときは内訳が出そろった後だけ、3択を始められれば3択の画面へ（goToUpgradeChoice）、始められず決着していれば結果の画面へ（pushResult）、終わっていなければ・内訳が出そろう前は何もしない（早送り・スキップはない）。決着のタップでタイトルへ行く道はない。
+   * 押したとき（'down'）だけ反応する。終わっていて敵を倒したときは内訳が出そろった後だけ、3択を始められれば3択の画面へ（goToUpgradeChoice）、クリアの報酬の段階なら報酬の画面へ（openReward）、どちらでもなく決着していれば結果の画面へ（pushResult）、終わっていなければ・内訳が出そろう前は何もしない（早送り・スキップはない）。決着のタップでタイトルへ行く道はない。
    * @param {{ type: string, x: number, y: number }} pointer ポインタ入力
    * @returns {void}
    */
@@ -196,6 +199,8 @@ export class BattleShowScene extends Scene {
     if (this.result.defeat === null || !this.tally.isComplete()) return;
     if (this.game.canBeginUpgradeChoice()) {
       this.goToUpgradeChoice();
+    } else if (this.game.isChoosingReward()) {
+      this.openReward();
     } else if (this.result.outcome !== null) {
       this.pushResult();
     }

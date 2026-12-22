@@ -26,8 +26,8 @@ function writeSuspend(value) {
 }
 
 /**
- * ゲームの今の状態（ターンの始まり、または3択の段階）を中断データとして上書きで保存する。デバッグなら何もしない。ゲームは変えない。
- * 呼ぶのは次の5か所だけ: 新しいゲームの BoardScene.init（再開の盤面では呼ばない）・BattleShowScene.goToNextPhase()・BattleShowScene.goToUpgradeChoice()・UpgradeChoiceScene（選んで次のステージへ進んだとき）・stageHeroList.js（始まりの場面で英雄を替えた直後）。
+ * ゲームの今の状態（ターンの始まり、3択の段階、またはクリアの報酬の段階）を中断データとして上書きで保存する。デバッグなら何もしない。ゲームは変えない。
+ * 呼ぶのは次の7か所だけ: 新しいゲームの BoardScene.init（再開の盤面では呼ばない）・BattleShowScene.goToNextPhase()・BattleShowScene.goToUpgradeChoice()・UpgradeChoiceScene（選んで次のステージへ進んだとき）・stageHeroList.js（始まりの場面で英雄を替えた直後）・clearRewardFlow.js の settleClear（クリアの決着の時点）・clearRewardFlow.js の報酬の英雄を選んだ直後（選び済みの画面を開くときの書き直しを含む）。
  * @param {import('../rules/Game.js').Game} game 保存するゲーム
  * @returns {void}
  */
