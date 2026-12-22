@@ -90,7 +90,8 @@
  * @property {'markRelease'} type 操作の種類
  * @property {string} kind 印の種類（`columnMarks.js` の MARK_KINDS のキー）
  * @property {number} columnIndex 印の列の番号
- * @property {ReleaseResult|null} release 放った結果（自分で放つのと同じ形。行動の数は変わらない）。列が空で空振りなら null
+ * @property {ReleaseResult|null} release 放った結果（自分で放つのと同じ形。行動の数は変わらない）。列が空で空振りか、防いだ（`guarded`）なら null
+ * @property {boolean} guarded 状態異常防御で防いだか（真なら放たず、束は列に残る。列が空の空振りは偽）
  */
 
 /**
@@ -98,7 +99,8 @@
  * @typedef {Object} CharmResult
  * @property {string} kind 印の種類（`columnMarks.js` の MARK_KINDS のキー）
  * @property {number} columnIndex 放った（放つはずだった）列の番号
- * @property {ReleaseResult|null} release 放った結果（`charmed` を持つ。行動の数は変わらない）。列が空で空振りなら null
+ * @property {ReleaseResult|null} release 放った結果（`charmed` を持つ。行動の数は変わらない）。列が空で空振りか、防いだ（`guarded`）なら null
+ * @property {boolean} guarded 状態異常防御で防いだか（真なら放たず、束は列に残る。列が空の空振りは偽）
  */
 
 /**

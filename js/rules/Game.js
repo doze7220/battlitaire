@@ -21,7 +21,7 @@ import { heroSpecOf, releaseSlotHeroes, campHeroesOf, releaseSequenceOf, heroTur
 import { sendReleasedCards, isLockedSlot, lockedSlotsOf } from './heroAfter.js';
 import { returnsLeftOf, canWait, settleWaiting } from './jokerReturn.js';
 import { releaseAllTargetsOf } from './releaseAll.js';
-import { ailmentGuardsLeftOf, usableAilmentGuardsOf } from './ailmentGuard.js';
+import { ailmentGuardsLeftOf, usableAilmentGuardsOf, guardsAilment } from './ailmentGuard.js';
 import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
 import { computeRelease, reshapeRelease, columnCardTotals, looseCardTotal } from './release.js';
 import { isJoker, heroSlotOf, LEAD_HERO_SLOT, SECOND_HERO_SLOT } from './card.js';
@@ -96,7 +96,7 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * @property {number} chanceActions このフェーズの行動回数に足したアクションポイントの発動分（発動しなければ 0）
  * @property {number} steadyActions このフェーズの行動回数に足した常時の行動の足し分（強化がなければ 0。記録のため）
  * @property {number} stolenActions このフェーズの行動回数から実際に引いた数（盗まれなければ 0。引く前の行動回数が足りなければ引けた分だけ）
- * @property {import('./planningResults.js').CharmResult|null} charm このフェーズの頭に起きた魅了（前の予告の魅了する印の列を放った結果。`release` は列が空の空振りで `null`）。魅了が起きなかった（印がない・敵が入れ替わった）ときは `null`
+ * @property {import('./planningResults.js').CharmResult|null} charm このフェーズの頭に起きた魅了（前の予告の魅了する印の列を放った結果。`release` は列が空の空振りか、防いだ（`guarded`）ときに `null`）。魅了が起きなかった（印がない・敵が入れ替わった）ときは `null`
  * @property {{ card: import('./card.js').Card, slotIndex: number }|null} returnedJoker このフェーズの頭に控えへ戻ったジョーカーと枠の番号（戻る札がない・空きがなく捨て札へ行った・3択の始まりで戻した後は `null`）
  */
 
@@ -912,14 +912,18 @@ export class Game {
    * 印の列の束を、行動を使わずにひとりでに放つ（行動を使い切った後・攻防の前。印は済みになり、1ターンに1回）。
    * 列が空なら何も放たない（空振り。印は済みになる）。放つ計算・精鋭の抽選・補充は自分で放つ `release` と同じ道。
    * 自分で印の列を放っても印は済みにならず、行動を使い切ったあとのこの操作が（束が空なら）空振りで印を済みにする。
+   * 列が空でなく防げるとき（`ailmentGuard.js` の `guardsAilment`。大きさは列の枚数）は、放たずに `ailmentGuardsUsed` へ 1 を足し、`guarded` を真にして返す（束は列に残り、印は済みになる。放たないので乱数は呼ばない）。
    * @returns {import('./planningResults.js').MarkReleaseResult|null} 結果。ひとりでに放てなければ `null`
    */
   releaseMarked() {
     if (!this.canReleaseMarked()) return null;
     const { kind, column } = this.columnMark();
     this.enemy.intent = settleMark(this.enemy.intent);
-    const release = this.columns[column].length > 0 ? this.releaseColumn(column, false) : null;
-    return { type: 'markRelease', kind, columnIndex: column, release };
+    const size = this.columns[column].length;
+    const guarded = guardsAilment(this.usableAilmentGuards(), size);
+    if (guarded) this.ailmentGuardsUsed += 1;
+    const release = !guarded && size > 0 ? this.releaseColumn(column, false) : null;
+    return { type: 'markRelease', kind, columnIndex: column, release, guarded };
   }
 
   /**
@@ -927,6 +931,7 @@ export class Game {
    * 列は `charmMarkOf`（`activeMark` の決まりで今の列から選び直した列）で決める。列が空なら空振り（`enemy.charm` は `null`）。印がない・敵が入れ替わって前の予告がない・魅了しない印では何もせず `enemy.charm` を `null` にする。
    * 放つ計算・精鋭の抽選・捨て札・山札の補充は自分で放つのと同じ道（`releaseColumn(c, false, true)`）で、ゲージ・精鋭・記録には足さない。
    * `releaseMarked` と同じく、札を動かし乱数（精鋭の抽選・山札の補充）を呼ぶ放つ操作なので、敵の仕組みの表（`enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` は `game` を読むだけで返った値を入れる形）には書けず、`Game` の操作として書く。数え方・予告・見せる値は `enemyCharm.js`。
+   * 列が空でなく防げるとき（`ailmentGuard.js` の `guardsAilment`。大きさは列の枚数）は、放たずに `ailmentGuardsUsed` へ 1 を足し、`enemy.charm` を `null` にして `guarded` を真で返す（束は列に残る。放たないので乱数は呼ばない。予告は空振りと同じになる）。`advancePhase` の中なので、回数は中断データの保存より前に入る。
    * @returns {import('./planningResults.js').CharmResult|null} 結果。魅了する印がなければ `null`
    */
   charmMarked() {
@@ -935,9 +940,12 @@ export class Game {
       this.enemy.charm = null;
       return null;
     }
-    const release = this.columns[mark.column].length > 0 ? this.releaseColumn(mark.column, false, true) : null;
+    const size = this.columns[mark.column].length;
+    const guarded = guardsAilment(this.usableAilmentGuards(), size);
+    if (guarded) this.ailmentGuardsUsed += 1;
+    const release = !guarded && size > 0 ? this.releaseColumn(mark.column, false, true) : null;
     this.enemy.charm = release?.charmed ?? null;
-    return { kind: mark.kind, columnIndex: mark.column, release };
+    return { kind: mark.kind, columnIndex: mark.column, release, guarded };
   }
 
   /**
