@@ -1,5 +1,5 @@
 /**
- * 責務: ルールの調整値 `RULES` を組み立てて凍結して持つ設定ファイル（ルール層）。遊びの釣り合いの値（札と盤面・放つ計算・城・精鋭・激昂・点の数のような1つずつの数、敵・排出テーブル・ACT・ステージ・強化・3択の表・英雄・ボスから出る英雄・もらえる英雄・ジョーカー）は、どれもマスターの表（`js/master/`）から読む（1つずつの数は定数の表から `masterRows.js` で、残りは `js/rules/build*.js` の組み立てで）。マスターを import するのはこのファイルだけ。
+ * 責務: ルールの調整値 `RULES` を組み立てて凍結して持つ設定ファイル（ルール層）。遊びの釣り合いの値（札と盤面・放つ計算・城・精鋭・激昂・点の数のような1つずつの数、敵・排出テーブル・ACT・ステージ・強化・3択の表・英雄・もらえる英雄・ジョーカー）は、どれもマスターの表（`js/master/`）から読む（1つずつの数は定数の表から `masterRows.js` で、残りは `js/rules/build*.js` の組み立てで）。マスターを import するのはこのファイルだけ。
  * ここに残すのは、ゲームの形を決める識別子の並びと対応（スート・ゲージ・スートとゲージの対応・当たる順の既定・残すゲージ・金貨のゲージ）と、★ごとの並び方の決まりの名前（`starOrders` の `order`）だけ。
  */
 /**
@@ -26,7 +26,7 @@
  *   - 最初に出る敵を変えるときは、定数の表（`js/master/constants.js`）の `star_order_first_star_{★}` の行の `value` を変える（敵の基本データの表の `id`。ゲームで最初のその★のステージの ACT の顔ぶれにいなければ、その ACT の顔ぶれから選ばれる。Error にならない。敵の設定のどこにもない識別子だけは、ステージを引いたときに Error）。
  *   - ★の種類（★4 など）を足すときは、`js/rules/config.js` の `starOrders` にその★の1行（項目は `StarOrderSpec` を参照。最初の1体を決めるなら定数の表に `star_order_first_star_{★}` の行も）と、使う排出テーブルの★の抽選の表（`js/master/enemyPoolDraws.js`）にその★の行（項目は `StarDrawSpec` を参照。列の意味は表の先頭）と、そのテーブルの中身の表にその★の敵の行と、`js/view/debugText.js` の `RULE_ITEM_TEXT` に項目名 `riseStar{★}` の1行（DEBUG の上がる量の項目は設定から組み立てる）と、`js/master/constants.js` の定数の表に `score_strong_star_{★}` の1行と、`js/rules/config.js` の `scoreItems.strong.byStar` の組み立てにその★の1つ（表にない★の点は `ScoreItemsSpec` の `strong` を参照）。どの★の敵もいない設定は起動の時点で Error。
  * - ボスを足すとき:
- *   - 敵の基本データの表に `boss` が真・`star` が空の1行と、スキルデータの表のその敵の行（★の抽選・袋には入らない。排出テーブルの中身の表に入れると起動で Error）と、ステージの表（`js/master/stages.js`）のボスの行の `boss_enemy_id` にその識別子。ACT バフの英雄の枠に英雄を出すなら、ボスから出る英雄の表（`js/master/bossHeroes.js`）にその識別子の行（1行＝ボス×英雄。意味は `EnemySpec` の `offerHeroes`）。
+ *   - 敵の基本データの表に `boss` が真・`star` が空の1行と、スキルデータの表のその敵の行（★の抽選・袋には入らない。排出テーブルの中身の表に入れると起動で Error）と、ステージの表（`js/master/stages.js`）のボスの行の `boss_enemy_id` にその識別子。
  *   - 絵・見え方・音はほかの敵と同じ行（スプライト・`ENEMY_LOOKS`・`ENEMY_ATTACK_SE`）。強敵の点は定数の表の `score_strong_boss`（`scoreItems.strong.boss`）。行動の決まりを差し替えるときは、基本データの表の `behavior` の列とスキルデータの表の行だけ（新しい行動の決まりなら上のルール層の行に従う）。
  * - 絵:
  *   - 絵の敵・群れの敵とも、`js/view/spriteView.js` の `SPRITE_IDS` と `SPRITE_TABLE`（ユニットの絵の行は範囲を持たず `sprite` と `unit: true` だけ）と `assets/sprites/` のスプライトが要る（`js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
@@ -184,7 +184,6 @@
  * - 英雄の表（`js/master/heroes.js`）に1行（`id`・`name`・★ `star`（1〜3 の整数。それ以外は起動で Error）・型 `type`・効き目 `effect`・行き先 `after`。`RULES.heroes` の一覧の並びは行の順）と、英雄のスキルデータの表（`js/master/heroSkills.js`）にその効き目・行き先が使う値の行（1行＝値1つ。レベルごとの値は1行＝1レベル。値の名前と、効き目・行き先ごとに要る値は `js/rules/buildHeroes.js` の `HERO_VALUE_DEFS`・`HERO_EFFECT_NEEDS`・`HERO_AFTER_NEEDS`。項目の意味は `HeroSpec`）。値の過不足は起動の時点で Error。レベルの上限は、レベルごとの値の行の数で決まる（`js/rules/buildHeroes.js`）。
  * - ACT のボスを倒してもらえる英雄の候補には、★から自動で入る（もらえる英雄の表（`js/master/heroGifts.js`）に英雄の名前は書かないので書き足さない）。
  * - 放つ計算でジョーカーを区切りにつなぐときは、スキルデータの表に `value_name` が `link_suit` の行（意味は `HeroSpec` の `linkSuit`）。
- * - ACT バフの英雄の枠に出すときは、ボスから出る英雄の表（`js/master/bossHeroes.js`）にそのボスの識別子と英雄の識別子の行を足す（ボスは敵の基本データの表の `boss` が真の行）。
  * - 新しい効き目（`js/rules/heroes.js` の `HERO_EFFECTS` に1行足すとき）は `js/rules/buildHeroes.js` の `HERO_EFFECT_NEEDS` に、新しい行き先（`js/rules/heroAfter.js` の `HERO_AFTERS` に1行足すとき）は `HERO_AFTER_NEEDS` にも同じキーの1行。新しい値の名前は `HERO_VALUE_DEFS` に1行と `HeroSpec` の項目。
  * - 型が新しいときは `js/rules/heroes.js` の `HERO_TYPES` に1行（その型が引く効き目の口の名前と、効く間ジョーカーがある場所 `resides`）と、使う効き目の行（`HERO_EFFECTS`）にその口。効き目が新しいときは `HERO_EFFECTS` に1行（放つ型の口は `HeroEffectResult` を返す。兵・守り・付け替え・先制のほかの結果を返すときは `Game.releaseColumn`・攻防・演出の見直しが要る。常駐の型（`HERO_TYPES` の `resides` が `null` でない型）の口 `reside` は `HeroResidence` を返す。金貨・弓兵・結界・城を直す量・見える枚数のほかの結果を返すときは `Game` の常駐の問い合わせ（`heroIncome`・`castleArcher`・`castleBarrier`・`castleMend`・`peekCards`）・攻防・演出の見直しが要る。常駐の型の効き目が口 `release` を持つと、放ったときにその口を引く（`heroes.js` の `releaseHookOf`））。今ある型・効き目の英雄なら `heroes.js` は要らない。
  * - 兵を出さない効き目の玉の飛ぶ先は効き目の結果の `gauge`（`null` は城）。
@@ -209,7 +208,6 @@ import { UPGRADE_OFFERS } from '../master/upgradeOffers.js';
 import { UPGRADE_OFFER_SLOTS } from '../master/upgradeOfferSlots.js';
 import { HEROES } from '../master/heroes.js';
 import { HERO_SKILLS } from '../master/heroSkills.js';
-import { BOSS_HEROES } from '../master/bossHeroes.js';
 import { HERO_GIFTS } from '../master/heroGifts.js';
 import { JOKER_RETURNS } from '../master/jokerReturns.js';
 import { rowById, rowByRef } from './masterRows.js';
@@ -220,7 +218,6 @@ import { buildActBuffStars } from './buildActBuffStars.js';
 import { buildUpgrades } from './buildUpgrades.js';
 import { buildUpgradeOffers } from './buildUpgradeOffers.js';
 import { buildHeroes } from './buildHeroes.js';
-import { buildBossHeroes } from './buildBossHeroes.js';
 import { buildHeroGifts } from './buildHeroGifts.js';
 import { buildJoker } from './buildJoker.js';
 
@@ -400,7 +397,7 @@ import { buildJoker } from './buildJoker.js';
  */
 
 /**
- * 敵の種類の設定。名前・★・ボスの印・最大 HP・1体のポイント・行動の決まりの種類・並びの組の鍵は敵の基本データの表（`js/master/enemies.js`）、そのほかの値は敵のスキルデータの表（`js/master/enemySkills.js`）に書き、`js/rules/buildEnemies.js` が組み立てる（`offerHeroes` は、ボスから出る英雄の表（`js/master/bossHeroes.js`）から `buildBossHeroes` で組み立てた並びを渡す）。
+ * 敵の種類の設定。名前・★・ボスの印・最大 HP・1体のポイント・行動の決まりの種類・並びの組の鍵は敵の基本データの表（`js/master/enemies.js`）、そのほかの値は敵のスキルデータの表（`js/master/enemySkills.js`）に書き、`js/rules/buildEnemies.js` が組み立てる。
  * @typedef {Object} EnemySpec
  * @property {string} name 敵の名前（表示用）。
  * @property {number} [star] 敵の★（`starOrders` に書いた★のどれか。ステージの★と同じ★の敵が、その ACT の排出テーブル（`enemyPools`）の候補から選ばれる）。ボスの行（`boss: true`）は書かない。ほかの行は必須。
@@ -419,7 +416,6 @@ import { buildJoker } from './buildJoker.js';
  * @property {Readonly<EnemyTheftSpec>} [theft] 盗みの設定（任意。書かなければ盗まない。攻撃が城に通ったダメージに応じて次のターンの行動回数が減る）。
  * @property {Readonly<EnemyHeadsSpec>} [heads] 首の設定（任意。書かなければ首を持たない）。
  * @property {Readonly<EnemyLegionSpec>} [legion] 軍勢の設定（任意。書かなければ軍勢を持たない。皇帝の盾になる兵）。
- * @property {readonly string[]} [offerHeroes] ボスの行だけ。ACT バフの英雄の枠に出る英雄の表（`heroes` の識別子の並び。値はボスから出る英雄の表（`js/master/bossHeroes.js`）のそのボスの行の `hero_id` を行の順に並べたもの。行がなければ書かない＝英雄の枠は出ない）。引くのは `upgradeOffer.js` の `offerHeroIdsOf` だけ。
  */
 
 /**
@@ -655,12 +651,6 @@ const POOL_STARS = buildPoolStars(ENEMY_POOL_DRAWS);
 const OFFER_TABLES = buildUpgradeOffers(UPGRADE_OFFERS, UPGRADE_OFFER_SLOTS);
 
 /**
- * ボスから出る英雄の表から組み立てた、ボスの敵の識別子 → 英雄の識別子の並び（ボスの `offerHeroes` の元。意味は `EnemySpec` の `offerHeroes` を参照）。`buildEnemies` の3つ目の引数に渡す。
- * @type {ReturnType<typeof buildBossHeroes>}
- */
-const BOSS_OFFER_HERO_IDS = buildBossHeroes(BOSS_HEROES, ENEMIES, HEROES);
-
-/**
  * ACT の表・ステージの表から組み立てた物（`RULES.acts`・`actPools`・`actBackdrops`・`stageSpecs` の元。`buildStages` を1回だけ呼ぶ）。
  * @type {ReturnType<typeof buildStages>}
  */
@@ -670,7 +660,7 @@ const STAGE_TABLES = buildStages(ACTS, STAGES, ENEMIES, POOL_STARS, Object.keys(
  * ゲームのルールの調整値（凍結済み）。
  * 1つずつの値（札と盤面・放つ計算・城・城の修理の割合・金貨のゲージ・精鋭・激昂・★ごとの最初の1体・英雄の記録の初め・英雄の休み（`heroRestStages`）・点の内訳の数）はマスターの定数の表から `id` で読む（各キーの `numberConstant`・`booleanConstant`・`textConstant` の呼び出しが、どの行かを示す）。
  * 移さない値: `suits`・`gauges`・`suitGauge`・`strikeOrder`・`keptGauges`・`muscleConversion.gauge`・`starOrders` の `order` は、ゲームの形を決める識別子の並びと対応・選び方の決まりの名前で、遊びの釣り合いの数ではない（変えるにはコードの直しが要る）のでここに書く。
- * `enemies` は敵の基本データの表（`js/master/enemies.js`）とスキルデータの表（`js/master/enemySkills.js`）から `buildEnemies` で組み立てる。ボスの `offerHeroes` は、ボスから出る英雄の表（`js/master/bossHeroes.js`）から `buildBossHeroes` で組み立てて渡す。
+ * `enemies` は敵の基本データの表（`js/master/enemies.js`）とスキルデータの表（`js/master/enemySkills.js`）から `buildEnemies` で組み立てる。
  * `acts`・`actPools`・`actBackdrops`・`stageSpecs` は ACT の表（`js/master/acts.js`）とステージの表（`js/master/stages.js`）から `buildStages` で組み立てる（`acts` の `stars` は排出テーブルの★の抽選の表（`js/master/enemyPoolDraws.js`）の `buildPoolStars` の答えから）。`enemyPools` は排出テーブルの中身の表（`js/master/enemyPoolMembers.js`）から組み立てる。
  * `actBuffStars` は ACT の表と ACT バフの★の割合の表（`js/master/actBuffStars.js`）から `buildActBuffStars` で組み立てる。
  * `heroGifts` は ACT の表ともらえる英雄の表（`js/master/heroGifts.js`）から `buildHeroGifts` で組み立てる。
@@ -704,7 +694,7 @@ export const RULES = Object.freeze({
   allSuitsBonus: numberConstant('all_suits_bonus'),
   castleMaxHp: numberConstant('castle_max_hp'),
   strikeOrder: Object.freeze(['defense']),
-  enemies: buildEnemies(ENEMIES, ENEMY_SKILLS, BOSS_OFFER_HERO_IDS),
+  enemies: buildEnemies(ENEMIES, ENEMY_SKILLS),
   acts: STAGE_TABLES.acts,
   actPools: STAGE_TABLES.actPools,
   actBackdrops: STAGE_TABLES.actBackdrops,

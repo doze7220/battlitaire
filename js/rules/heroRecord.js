@@ -1,5 +1,5 @@
 /**
- * 責務: 英雄の記録（英雄ごとの解放・レベルと選んでいる英雄）の形（版番号）、保存の値の読み方（形・版が違えば初めの記録、知らない英雄は無視、レベルは 1〜上限に収め、未解放・知らない選択は初めの英雄、初めの英雄はいつも解放）、書き換え（選ぶ・解放の切り替え・レベル・全部解放・英雄の枠で上がる中身（解放かレベル上げか）とその書き換え、もらった英雄の書き込み）と一覧の行を求める純粋な計算。
+ * 責務: 英雄の記録（英雄ごとの解放・レベルと選んでいる英雄）の形（版番号）、保存の値の読み方（形・版が違えば初めの記録、知らない英雄は無視、レベルは 1〜上限に収め、未解放・知らない選択は初めの英雄、初めの英雄はいつも解放）、書き換え（選ぶ・解放の切り替え・レベル・全部解放・もらった英雄の書き込み）、もらう英雄として上がる中身（解放かレベル上げか）と一覧の行を求める純粋な計算。
  * 保存・読み込みはしない（Storage・Engine は import しない。何も import しない）。英雄の種類は渡された設定の表（heroes・startHero）を引き、英雄の識別子で分岐しない。
  */
 
@@ -193,7 +193,7 @@ export function unlockAllHeroes(record, config) {
 }
 
 /**
- * 英雄の枠（ACT バフの三択）で英雄を1段上げるときの中身。
+ * もらう英雄を1段上げるときの中身。
  * @typedef {Object} HeroRaise
  * @property {'unlock'|'level'} raise 解放か（未解放の英雄）、レベル上げか（解放済みの英雄）
  * @property {number} level 今のレベル
@@ -201,14 +201,14 @@ export function unlockAllHeroes(record, config) {
  */
 
 /**
- * 英雄の枠で上がるレベルの量（`HeroRaise.raise` → 量）。札の形の確かめにも使う。
+ * もらう英雄で上がるレベルの量（`HeroRaise.raise` → 量）。もらう英雄の形の確かめにも使う。
  * @type {Readonly<{unlock: number, level: number}>}
  */
 export const HERO_RAISE_STEPS = Object.freeze({ unlock: 0, level: 1 });
 
 /**
- * 英雄を英雄の枠で上げられるか、上げるなら解放かレベル上げか・上げた後のレベルを答える。
- * 上げられるか・上げた後のレベルを決めるのはここだけ（3択の抽選・画面は数え直さない）。
+ * 英雄をもらって上げられるか、上げるなら解放かレベル上げか・上げた後のレベルを答える。
+ * 上げられるか・上げた後のレベルを決めるのはここだけ（もらう英雄の抽選・画面は数え直さない）。
  * 表にない識別子では呼ばない（`heroRaisesOf` は表の英雄だけを返す）。英雄の識別子で分岐しない。
  * @param {HeroRecord} record `readHeroRecord` を通った記録だけを渡す
  * @param {string} id 英雄の識別子（表にあること）
@@ -233,25 +233,6 @@ export function heroRaisesOf(record, config) {
   const raises = {};
   for (const id of Object.keys(config.heroes)) raises[id] = heroRaiseOf(record, id, config);
   return raises;
-}
-
-/**
- * 英雄の枠で英雄を1段上げる（未解放なら解放、解放済みならレベル +1）。上げる中身は `heroRaiseOf` で決める。
- * 表にない識別子・上限なら変わらない。引数は書き換えない。
- * @param {HeroRecord} record 記録
- * @param {string} id 英雄の識別子
- * @param {HeroRecordConfig} config 設定
- * @returns {HeroRecord} 新しい記録
- */
-export function raiseHero(record, id, config) {
-  const next = copyOf(record, config);
-  if (!Object.hasOwn(next.heroes, id)) return next;
-  const raise = heroRaiseOf(next, id, config);
-  if (raise !== null) {
-    next.heroes[id].unlocked = true;
-    next.heroes[id].level = raise.nextLevel;
-  }
-  return readHeroRecord(next, config);
 }
 
 /**

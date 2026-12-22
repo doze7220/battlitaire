@@ -1,5 +1,5 @@
 /**
- * 責務: 英雄の記録を Storage に読み書きする唯一の所（今の記録から、最初のステージの英雄の選び・一覧の行を答え、選ぶ・DEBUG の書き換えを保存する口。英雄の枠の上がる中身を答え、英雄の枠を選んだ書き換え・もらった英雄を保存する）。デバッグ（Engine.debug）のときは保存せず、変えた記録をページを閉じるまで持つ。
+ * 責務: 英雄の記録を Storage に読み書きする唯一の所（今の記録から、最初のステージの英雄の選び・一覧の行を答え、選ぶ・DEBUG の書き換えを保存する口。もらう英雄として上がる中身を答え、もらった英雄を保存する）。デバッグ（Engine.debug）のときは保存せず、変えた記録をページを閉じるまで持つ。
  * 記録の形・読み方・書き換えの計算は rules/heroRecord.js の持ち分（ここは RULES を渡して呼ぶだけ）。記録を消す口（clearHeroRecord）も持つ。
  * シーンの補助（Scene を継承しない）。
  */
@@ -14,7 +14,6 @@ import {
   unlockAllHeroes,
   heroRecordRows,
   heroRaisesOf,
-  raiseHero,
   grantHero,
 } from '../rules/heroRecord.js';
 
@@ -82,21 +81,11 @@ export function recordedHeroRows() {
 }
 
 /**
- * 英雄の枠で上がる中身を表の英雄ごとに答える（3択を始める時点の記録の写しを渡す口。状態は変えない）。
+ * もらう英雄として上がる中身を表の英雄ごとに答える（3択を始める時点の記録の写しを渡す口。状態は変えない）。
  * @returns {Object<string, import('../rules/heroRecord.js').HeroRaise|null>} 英雄の識別子 → 上げられる中身、上限なら null
  */
 export function recordedHeroRaises() {
   return heroRaisesOf(currentRecord(), RULES);
-}
-
-/**
- * 英雄の枠を選んだ書き換えを記録する（未解放なら解放、解放済みならレベル +1）。
- * 英雄の枠を選んだときに呼ぶ。選ぶ時点の記録に当てる（上限・表にない識別子では変わらない）。
- * @param {string} id 英雄の識別子
- * @returns {void}
- */
-export function raiseRecordedHero(id) {
-  writeRecord(raiseHero(currentRecord(), id, RULES));
 }
 
 /**

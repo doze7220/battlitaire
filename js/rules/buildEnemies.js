@@ -1,5 +1,5 @@
 /**
- * 責務: 敵の基本データの表・スキルデータの表（マスター）と、`buildBossHeroes` が組み立てたボスの英雄の並びから、`RULES.enemies`（敵の種類の設定）を組み立てる純粋関数（ルール層）。
+ * 責務: 敵の基本データの表・スキルデータの表（マスター）から、`RULES.enemies`（敵の種類の設定）を組み立てる純粋関数（ルール層）。
  * 値の名前と設定の置き場の対応はこのファイルの `SKILL_VALUES` だけ。表は `config.js` が引数で渡す（マスターを import しない）。
  */
 
@@ -118,7 +118,7 @@ const SKILL_VALUES = Object.freeze([
  * @type {ReadonlyArray<string>}
  */
 const SPEC_KEYS = Object.freeze([
-  'name', 'star', 'boss', 'offerHeroes', 'maxHp', 'unitPoints', 'motion', 'carryDefense', 'raise',
+  'name', 'star', 'boss', 'maxHp', 'unitPoints', 'motion', 'carryDefense', 'raise',
   'defense', 'brood', 'split', 'heads', 'legion', 'behavior', 'siege', 'petrify', 'theft',
 ]);
 
@@ -273,15 +273,14 @@ function collectSkillValues(enemyId, behaviorType, rows) {
 }
 
 /**
- * 敵の基本データの表・スキルデータの表・ボスの英雄の並びから、`RULES.enemies` の形（敵の識別子 → `EnemySpec`）を組み立てる。
+ * 敵の基本データの表・スキルデータの表から、`RULES.enemies` の形（敵の識別子 → `EnemySpec`）を組み立てる。
  * キーの順は基本データの表の行の順（`flag` が 0 の行は飛ばす）。敵の識別子・★で分岐しない。返す物は深く凍結する。
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} enemyTable 敵の基本データの表（`js/master/enemies.js` の `ENEMIES`）
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} skillTable 敵のスキルデータの表（`js/master/enemySkills.js` の `ENEMY_SKILLS`）
- * @param {Readonly<Record<string, ReadonlyArray<string>>>} offerHeroes ボスの敵の `id` → ACT バフの英雄の枠に出る英雄の識別子の並び（`buildBossHeroes` の答え。`config.js` が渡す）
  * @returns {Readonly<Record<string, Readonly<Record<string, any>>>>} 凍結した `RULES.enemies` の形
  * @throws {Error} 表の形が決まりに合わないとき（`activeRows` の文）、敵の値が決まりに合わないとき（どの文にも敵の `id` を含める。スキルデータの値の誤りは、値の名前・まとまりの名前・行の `id` のどれかも含む）、行動の決まりの設定の確かめ（`behaviorSpecError`）に外れたとき
  */
-export function buildEnemies(enemyTable, skillTable, offerHeroes) {
+export function buildEnemies(enemyTable, skillTable) {
   const enemyRows = activeRows(enemyTable, 'enemies');
   const skillRows = activeRows(skillTable, 'enemySkills');
 
@@ -297,13 +296,6 @@ export function buildEnemies(enemyTable, skillTable, offerHeroes) {
       rowById(enemyTable, 'enemies', enemyId);
     } catch (error) {
       throw new Error(`敵 ${enemyId}: スキルデータの行 ${list[0].id} の enemy_id が基本データの表で引けません（${error.message}）`, { cause: error });
-    }
-  }
-
-  for (const heroEnemyId of Object.keys(offerHeroes)) {
-    const row = rowById(enemyTable, 'enemies', heroEnemyId);
-    if (row.boss !== true) {
-      throw new Error(`敵 ${heroEnemyId}: offerHeroes の敵はボスでなければなりません`);
     }
   }
 
@@ -346,9 +338,6 @@ export function buildEnemies(enemyTable, skillTable, offerHeroes) {
     }
     if (row.boss) {
       parts.boss = true;
-    }
-    if (Object.hasOwn(offerHeroes, id)) {
-      parts.offerHeroes = [...offerHeroes[id]];
     }
     if (row.unit_points !== null) {
       parts.unitPoints = row.unit_points;
