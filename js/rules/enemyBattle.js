@@ -14,7 +14,7 @@ import { strikeOrderOf, isEvading } from './enemyStrike.js';
 import { isPetrifying, petrifyCountOf, stoneBattleInput, stoneAfterBattle } from './enemyStone.js';
 import { isDeathStrike, deathBattleInput } from './enemyDeath.js';
 import { biteTargetsOf, isRegenerating } from './enemyHeads.js';
-import { beguileBattleInput } from './enemyBeguile.js';
+import { beguileBattleInput, beguiledPierceOf } from './enemyBeguile.js';
 import { legionBattleInput, legionAfterBattle } from './enemyLegion.js';
 import { theftAfterBattle } from './enemyTheft.js';
 import { burrowBattleInput, burrowAfterBattle } from './enemyBurrow.js';
@@ -99,6 +99,7 @@ const AFTER_BATTLE = Object.freeze([
  * 魅了（小）の奪う兵は攻防の頭（敵が攻撃する前）の陣地のゲージで決める（表の行 `beguile`）。
  * 英雄の守り `game.heroGuard`（`null` は守りなし）は、ゲージ・城と同じ並びで入力 `heroGuard` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。
  * 英雄の先制 `game.heroFirstStrike`（`null` は先制でない）も、ゲージ・城と同じ並びで入力 `firstStrike` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。
+ * 敵の守りを抜ける兵 `game.pierceTroops()`（`null` はなし）は入力 `pierce` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。そのうち魅了（小）で奪われる分 `beguiled` は、表の行 `beguile` の値から `beguiledPierceOf` で求めるので、表を通した後に入れる。
  * 城の結界 `game.castleBarrier()`（英雄の結界と城のシールドを合わせた量。合わせるのは `upgradeBoosts.js` の `castleBarrierOf`）・城を直す量 `game.castleMend()`（`null` はなし）も、城の弓兵と同じく入力 `barrier`・`mend` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない。攻防の頭の列で決まる）。
  * 城が一度だけ倒れない `game.castleEndure()`（使った後・効き目なしは `null`）も、城の結界と同じ並びで入力 `endure` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない。使ったかを `game` に入れるのは呼ぶ側 `Game.resolveBattle`）。
  * 城の弓兵 `game.castleArcher()`（`null` は弓兵なし）も、ゲージ・城と同じ並びで入力 `archer` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。攻防の頭（敵が攻撃する前）の列で決める（この攻防の敵の行動でエルフが燃えても、その攻防の矢は飛ぶ）。
@@ -140,6 +141,8 @@ export function resolveEnemyBattle(game) {
     ailmentGuards: game.usableAilmentGuards(),
   };
   for (const row of BATTLE_INPUTS) input[row.key] = row.input(game, spec, intent);
+  const piercing = game.pierceTroops();
+  input.pierce = piercing === null ? null : { total: piercing.total, beguiled: beguiledPierceOf(input.beguile, piercing.heroIds, game) };
   const calc = computeBattle(input);
   const enemy = { hp: calc.enemyHp };
   for (const row of AFTER_BATTLE) enemy[row.key] = row.after(game, spec, intent, calc);

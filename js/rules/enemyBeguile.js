@@ -1,5 +1,5 @@
 /**
- * 責務: 魅了（小）（攻防の頭に陣地の兵を奪い、敵の攻撃・防御に足すこと）の人数の抽選・奪う兵と足す量の求め方・攻防の入力・中断データの形の確かめ。
+ * 責務: 魅了（小）（攻防の頭に陣地の兵を奪い、敵の攻撃・防御に足すこと）の人数の抽選・奪う兵と足す量（奪われる抜ける兵の強さも）の求め方・攻防の入力・中断データの形の確かめ。
  * ルール層（渡された乱数だけを使い、ゲームの状態は書き換えない）。import は `amountRoll.js`・`enemyRaise.js`・`enemyCharm.js`・`heroes.js` だけ。
  */
 
@@ -85,6 +85,35 @@ export function beguileTakenOf(setting, count, game) {
   }
   if (total === 0) return null;
   return { troops, added };
+}
+
+/**
+ * 魅了（小）で奪う兵のうち、敵の守りを抜ける兵の強さの合計を求める（純粋関数。乱数なし。引数は書き換えない）。
+ * 同じゲージに同じポイントの兵が並ぶときは、抜ける兵を最後に奪われる扱いにする（`taken` の人数・ポイント・形は変えない）。
+ * 例: 剣の精鋭が 5（抜ける兵）と 5（ほか）で、5 を1体奪うなら 0、2体奪うなら 5。
+ * @param {BeguileTaken|null} taken 魅了（小）で奪う兵（`beguileTakenOf` の値。null は魅了（小）なし）
+ * @param {readonly string[]} heroIds 抜ける兵の英雄の識別子（`heroes.js` の `heroPierceOf` の `heroIds`）
+ * @param {Parameters<typeof beguileTakenOf>[2]} game ゲーム（`taken` を求めたときと同じ陣地。読むだけ）
+ * @returns {number} 奪われる抜ける兵の強さの合計（0 以上）
+ */
+export function beguiledPierceOf(taken, heroIds, game) {
+  if (taken === null) return 0;
+  const heroTroops = game.heroTroops ?? [];
+  const heroPowers = heroPowersByGauge(heroTroops);
+  const piercing = heroPowersByGauge(heroTroops.filter((troop) => heroIds.includes(troop.heroId)));
+  let total = 0;
+  for (const [gauge, powers] of Object.entries(piercing)) {
+    const troop = taken.troops[gauge];
+    if (!troop) continue;
+    const camp = splitCampTroops(game.gauges[gauge] ?? 0, game.elites?.[gauge], heroPowers[gauge]);
+    for (const point of new Set(powers)) {
+      const same = (/** @type {number} */ value) => value === point;
+      const inCamp = point === 1 ? camp.plain : camp.elites.filter(same).length;
+      const takenCount = point === 1 ? troop.plain : troop.elites.filter(same).length;
+      total += point * Math.max(0, powers.filter(same).length - (inCamp - takenCount));
+    }
+  }
+  return total;
 }
 
 /**
