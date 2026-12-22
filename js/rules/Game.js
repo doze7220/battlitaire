@@ -1,7 +1,7 @@
 /**
- * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制・控えのロック・攻防の後に控えへ戻るのを待つジョーカーと戻った回数・敵の妨害を防いだ回数）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え）の提供。
+ * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制・控えのロック・攻防の後に控えへ戻るのを待つジョーカーと戻った回数・敵の妨害を防いだ回数・クリアの報酬）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え・クリアの報酬）の提供。
  * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札の行き先（控えに戻る抽選）と控えのロックの判定は `heroAfter.js`、攻防の後に控えへ戻るジョーカーの決まりは `jokerReturn.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js` に任せる。
- * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js` に任せる。`suspendData.js` は import しない。
+ * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js`、クリアの報酬の決まりは `clearReward.js` に任せる。`suspendData.js` は import しない。
  */
 
 import { RULES } from './config.js';
@@ -36,6 +36,7 @@ import { theftForecastOf, actionsAfterTheft } from './enemyTheft.js';
 import { applyBurns } from './cardBurn.js';
 import { enemySpecOf, isBossSpec } from './enemyTypes.js';
 import { actPlaceOf, battleOutcomeOf } from './actPlace.js';
+import { hasRewardPick, pickReward, rewardRows } from './clearReward.js';
 import { actLineupOf } from './actLineup.js';
 import { enemyTypeIdOfStage } from './stageOrder.js';
 import { siegeEngineView } from './enemySiege.js';
@@ -184,7 +185,7 @@ export class Game {
     this.phase = 1;
     /** @type {number} いまの敵との戦闘で何ターン目か（1 から。敵が替わると 1 に戻る。画面の TURN の番号（最上部・始まりの演出）はこちら。次のフェーズへ進むとき、敵が替われば 1、そうでなければ +1 し、予告を決める前に更新する） */
     this.battleTurn = 1;
-    /** @type {'planning'|'result'|'choosing'|'over'} 段階（段取り中・攻防の結果を見ている・3択を選んでいる・決着） */
+    /** @type {'planning'|'result'|'choosing'|'over'|'rewarding'} 段階（段取り中・攻防の結果を見ている・3択を選んでいる・決着・クリアの報酬の英雄を選んでいる） */
     this.stage = 'planning';
     /** @type {'lose'|'clear'|null} 決着（決着前は null。城が落ちたら 'lose'、最後の ACT のボスを倒したら 'clear'。決めるのは `actPlace.js` の `battleOutcomeOf`） */
     this.outcome = null;
@@ -211,6 +212,8 @@ export class Game {
     this.upgrades = createUpgradeState();
     /** @type {import('./upgradeOffer.js').UpgradeOffer|null} 3択の候補（3択を選んでいる間だけ。通常の3択か ACT バフかは `kind`。強化を選ぶ前にもらう英雄は `heroGift`（もらわないときは null。記録を書くのはシーンで、ここは触れない）。選ぶと `null` に戻る。そうでなければ null） */
     this.upgradeOffer = null;
+    /** @type {import('./clearReward.js').ClearReward|null} クリアの報酬（段階が 'rewarding' の間だけ。そうでなければ null） */
+    this.clearReward = null;
     /** @type {number} この戦闘の間、毎ターン足す行動の数（新しいゲームで 0。敵を倒して3択が始まると 0 に戻る） */
     this.battleActionBonus = 0;
     this.planIntent();
@@ -608,6 +611,83 @@ export class Game {
    */
   canBeginUpgradeChoice() {
     return this.stage === 'result' && this.enemy.hp === 0;
+  }
+
+  /**
+   * クリアの報酬の英雄を選んでいる段階か。
+   * @returns {boolean} 選んでいれば `true`
+   */
+  isChoosingReward() {
+    return this.stage === 'rewarding';
+  }
+
+  /**
+   * クリアの報酬を始められるか（クリアで決着していて、選べる英雄がいる）。`outcome` は `actPlace.js` の `battleOutcomeOf` が決めた値で、ここで最後のボスかを数え直さない。
+   * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} heroRaises `heroRecord.js` の `heroRaisesOf` の値
+   * @returns {boolean} 始められるなら `true`
+   */
+  canBeginClearReward(heroRaises) {
+    return this.stage === 'over' && this.outcome === 'clear' && hasRewardPick(heroRaises);
+  }
+
+  /**
+   * クリアの決着の後の報酬を始める（`canBeginClearReward` が偽なら何もしない）。受け取った後の段階は 'over'。
+   * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} heroRaises `heroRecord.js` の `heroRaisesOf` の値
+   * @param {import('./clearReward.js').ClearReward['bests']} bests 記録したベスト（結果の画面へ渡す控え）
+   * @returns {boolean} 始めたら `true`
+   */
+  beginClearReward(heroRaises, bests) {
+    if (!this.canBeginClearReward(heroRaises)) return false;
+    this.offerClearReward('over', bests);
+    return true;
+  }
+
+  /**
+   * 報酬を作って段階を `'rewarding'` にする（条件は呼ぶ側が確かめる。`beginClearReward` と DEBUG が使う）。
+   * @param {'over'|'planning'} next 受け取った後の段階
+   * @param {import('./clearReward.js').ClearReward['bests']} bests 記録したベスト（DEBUG は null）
+   * @returns {void}
+   */
+  offerClearReward(next, bests) {
+    this.clearReward = { next, bests, pick: null };
+    this.stage = 'rewarding';
+  }
+
+  /**
+   * 報酬の画面の行（作るのは `clearReward.js` の `rewardRows`。状態は変えない）。
+   * @param {readonly import('./heroRecord.js').HeroRecordRow[]} recordRows 英雄の記録の行（`heroStore.js` の `recordedHeroRows()`）
+   * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} heroRaises `heroRecord.js` の `heroRaisesOf` の値
+   * @returns {import('./clearReward.js').ClearRewardRow[]} 行。段階が `'rewarding'` でなければ空の配列
+   */
+  clearRewardRows(recordRows, heroRaises) {
+    if (!this.isChoosingReward()) return [];
+    return rewardRows(recordRows, heroRaises, this.clearReward);
+  }
+
+  /**
+   * 報酬の英雄を選ぶ（決めるのは `clearReward.js` の `pickReward`）。記録はここでは触れない（シーンが返った値を `heroStore.js` で書く）。
+   * @param {string} id 英雄の識別子
+   * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} heroRaises `heroRecord.js` の `heroRaisesOf` の値
+   * @returns {import('./heroGift.js').HeroGift|null} 選んだ英雄（写し）。段階が違う・選び済み・選べない英雄なら null（状態は変えない）
+   */
+  pickRewardHero(id, heroRaises) {
+    if (!this.isChoosingReward()) return null;
+    const reward = pickReward(this.clearReward, id, heroRaises);
+    if (reward === null) return null;
+    this.clearReward = reward;
+    return { ...reward.pick };
+  }
+
+  /**
+   * 報酬を終える。段階を `next` にし、`clearReward` を null に戻す。選ばずに抜ける道（選べる英雄がいない）でも使う。
+   * @returns {{ next: 'over'|'planning', bests: import('./clearReward.js').ClearReward['bests'] }|null} 行き先と控えたベスト。段階が `'rewarding'` でなければ null
+   */
+  finishClearReward() {
+    if (!this.isChoosingReward()) return null;
+    const { next, bests } = this.clearReward;
+    this.stage = next;
+    this.clearReward = null;
+    return { next, bests };
   }
 
   /**
