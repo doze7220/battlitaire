@@ -2,6 +2,8 @@
 
 見た目はソリティア、結果はバトルになるターン制のパズルゲーム。ブラウザの Canvas 2D と Vanilla JS（ES Modules、ビルドなし）で、OZ Engine の上に作る。`oz/` は OZ Engine（外から届いたエンジン本体）で、編集しない。エンジンの資料の入口は `oz/README.md` である。エンジンの使い方を知るには、`oz/README.md` から読み始め、`oz/ENGINE_API.md` と分冊の `oz/ENGINE_API_UI.md`（UI 部品）だけを見る（3D の層は使わないので `oz/ENGINE_API_THREE.md` は読まない）。コードを変更する者は必ず `./PROJECT_CONSTITUTION.md` に従うこと。
 
+「エンジンを更新して」と頼まれたら、`oz/SETUP.md` の「`oz/` の更新のしかた」に従う。
+
 開発は DIR/REQ/RES 駆動で行う（DIR: `_log/dir/`、REQ: `_log/req/`、RES: `_log/res/`）。
 
 * **プロジェクト立ち上げ前**（`PROJECT_ARCHITECTURE.md` がまだ雛形のまま）なら、`_doc/INITIAL_PROJECT_STARTUP.md` の手順に従う。

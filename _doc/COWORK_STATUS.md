@@ -20,7 +20,7 @@
 * **英雄**: 16人（★1 見習い勇者、★2 8人、★3 7人。一覧は `node tools/listHeroes.mjs`）。レベルの上限は★1・★2 が 5、★3 が 3。もらえる英雄は `js/master/heroGifts.js`（ACT1・2 は★2、ACT3・4 は★3、ACT5 はまだ仲間でない英雄）で、仲間ならレベルが上がる。ジョーカーの札として山札に1枚入り、ステージの始めに替えられる（★3 の ACT バフで、2人まで・札は最大3枚）。★2 は出撃の後の 1 ステージ、★3 は 2 ステージ休む。解放とレベルは記録に残る。
 * **値の置き場**: 遊びの釣り合いに効く値は `js/master/` の表16枚。見え方は `js/looks/`、演出の時間は `js/anim/animConfig.js`・`battleAnimConfig.js`、音は `js/audio/soundConfig.js`、絵の決まりは `_doc/SPRITE_RULES.md`。保存データの型の番号は `01.09.04`（`js/rules/saveVersion.js`）。
 * **確かめのスクリプト**: `tools/check.mjs`（決まりの検査）・`tools/checkIds.mjs`（識別子のつながり）・`tools/listStages.mjs`（ステージの一覧。`--check` で並びの決まり）・`tools/listHeroes.mjs`（英雄の一覧）。
-* **エンジン**: OZ Engine 0.3.3。資料は `oz/README.md` から読み、`oz/ENGINE_API.md`・`oz/ENGINE_API_UI.md` まで（3D の層は使わない）。
+* **エンジン**: OZ Engine 0.4.1。資料は `oz/README.md` から読み、`oz/ENGINE_API.md`・`oz/ENGINE_API_UI.md` まで（3D の層は使わない）。
 * **開発資料**: `PROJECT_ARCHITECTURE.md` の本文は 4,955 字（2章の A を参照）。
 
 ---
@@ -41,7 +41,7 @@
 * （英雄と兵の仮の絵・P23）将軍・強化術師・暗殺者・復讐者・錬金術師（`unit_hero_general.js`・`_enchanter`・`_assassin`・`_avenger`・`_alchemist`）と、修理から変わったゴーレムの兵（`unit_soldier_golem.js`）は仮の絵（元データ `source` なし）なので、描き直して同じ名前で差し替える。
 * （発注者の作業・音）準備終了の音 `ready` と BATTLE! の音 `battleStart` は、どちらも仮に `./assets/sounds/turnEnd.wav` を指している（`js/audio/soundConfig.js`）。別の音に差し替えるとき、`tools/makeSounds.mjs` が今も `turnEnd` の名前で合成している説明もあわせて整理する（05-03 RES 5章）。
 * （素材の利用規約）BGM・効果音のクレジット表記を確かめて `README.md` に書く（`_doc/PROJECT_MILESTONE.md` の「公開の準備」）。
-* （発注者の作業・0.3.1 の残り）`oz/README.md` 10-3 の順5（4章の「設定が効いていることの確かめ方」の表）は、発注者がまだ行っていない。順6（9-4。`js/` を直す REQ）は、0.3.1 で公開 API が変わっていないので不要の見込み。
+* （発注者の作業・0.3.1 の残り）`oz/SETUP.md` の「`oz/` の更新のしかた」（6-1）の順9（2章の「設定が効いていることの確かめ方」の表）は、発注者がまだ行っていない。順10（6-4 の2つめ。`js/` を直す REQ）は、0.3.1 で公開 API が変わっていないので不要の見込み。
 
 #### C. REQ を書くときの注意（間違えても Error にならないもの）
 * （注意・保存データの型の番号）敵・顔ぶれ・★の抽選・強さ・点・3択の表などを変える REQ には、`SAVE_VERSION` のどの桁を上げるかを書く。桁の決まりは `js/rules/saveVersion.js` の先頭（`XX` は英雄の記録が消えるので、避けられないときだけ）。デバッグで開いたときは消さず、保存もしない。番号を変えて試すときは、`XX` だけはプライベートウィンドウで見る（17-01 RES 5章）。
