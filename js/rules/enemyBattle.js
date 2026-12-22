@@ -99,6 +99,7 @@ const AFTER_BATTLE = Object.freeze([
  * 魅了（小）の奪う兵は攻防の頭（敵が攻撃する前）の陣地のゲージで決める（表の行 `beguile`）。
  * 英雄の守り `game.heroGuard`（`null` は守りなし）は、ゲージ・城と同じ並びで入力 `heroGuard` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。
  * 英雄の先制 `game.heroFirstStrike`（`null` は先制でない）も、ゲージ・城と同じ並びで入力 `firstStrike` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。
+ * 英雄の返し `game.castleRiposte()`（`null` は返さない）は入力 `riposte` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。
  * 敵の守りを抜ける兵 `game.pierceTroops()`（`null` はなし）は入力 `pierce` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。そのうち魅了（小）で奪われる分 `beguiled` は、表の行 `beguile` の値から `beguiledPierceOf` で求めるので、表を通した後に入れる。
  * 城の結界 `game.castleBarrier()`（英雄の結界と城のシールドを合わせた量。合わせるのは `upgradeBoosts.js` の `castleBarrierOf`）・城を直す量 `game.castleMend()`（`null` はなし）も、城の弓兵と同じく入力 `barrier`・`mend` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない。攻防の頭の列で決まる）。
  * 城が一度だけ倒れない `game.castleEndure()`（使った後・効き目なしは `null`）も、城の結界と同じ並びで入力 `endure` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない。使ったかを `game` に入れるのは呼ぶ側 `Game.resolveBattle`）。
@@ -134,6 +135,7 @@ export function resolveEnemyBattle(game) {
     burns,
     heroGuard: game.heroGuard ?? null,
     firstStrike: game.heroFirstStrike ?? null,
+    riposte: game.castleRiposte(),
     archer: game.castleArcher(),
     barrier: game.castleBarrier(),
     endure: game.castleEndure(),
