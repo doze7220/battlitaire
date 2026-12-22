@@ -1,5 +1,5 @@
 /**
- * 責務: 取った強化（と、ジョーカーの枚数では枠に英雄がいるか）から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・控えの枠の数・控えに置く行動の数・列の数・英雄の枠の数・ジョーカーの枚数（枠ごと）・1戦闘にジョーカーが控えに戻る回数・1ターンに総攻撃できる回数・1戦闘に敵の妨害を防ぐ回数・精鋭の確率と能力・城の結界（英雄の結界と城のシールドを合わせた量）・勝利後の回復の量・常時の行動の足し分・城が一度だけ倒れないの百分率・合わせた値（`upgradeTotalsOf`）を求める（ルール層）。
+ * 責務: 取った強化（と、ジョーカーの枚数では枠に英雄がいるか）から、札の +◯・放つ計算の足し分・ターンの始まりの行動の足し分（発動の抽選を含む）・控えの枠の数・控えに置く行動の数・列の数・英雄の枠の数・ジョーカーの枚数（枠ごと）・1戦闘にジョーカーが控えに戻る回数・1ターンに総攻撃できる回数・1戦闘に敵の妨害を防ぐ回数・精鋭の確率と能力（放つ束だけの英雄の効き目もここで合わせる）・城の結界（英雄の結界と城のシールドを合わせた量）・勝利後の回復の量・常時の行動の足し分・城が一度だけ倒れないの百分率・合わせた値（`upgradeTotalsOf`）を求める（ルール層）。
  * 種類ごとの分岐は効き方の表に任せ、ここは表の口を引いて足し、頭打ちするだけ（枠ごとのジョーカーの枚数では、英雄のいる枠に設定の初めの枚数を足す）。乱数は渡されたものだけを使う。
  */
 
@@ -83,16 +83,19 @@ export function allSuitsExtraOf(config, state) {
 }
 
 /**
- * 放つ計算に渡す強化の足し分を作る。
+ * 放つ計算に渡す足し分（強化と、放つ束だけに効く英雄の札1枚ごとの足し分）を作る。
+ * `enhance` を渡すのは `Game.releaseColumn` だけ（待っている間の札の数字・列の印には英雄の足し分を入れない）。
  * @param {{ upgrades: Object }} config ルールの設定
  * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
- * @returns {import('./release.js').ReleaseBoost} 足し分（`cardBonus` は `cardBonusOf` を呼ぶ関数）
+ * @param {import('./heroes.js').HeroEnhance|null} [enhance] 放つ束の札ごとの兵を増やす英雄の効き目（省くと足し分なし）
+ * @returns {import('./release.js').ReleaseBoost} 足し分（`cardBonus` は `cardBonusOf` を呼ぶ関数。`heroCardBonus` は `enhance.amount`、なければ 0）
  */
-export function releaseBoostOf(config, state) {
+export function releaseBoostOf(config, state, enhance = null) {
   return {
     cardBonus: (card) => cardBonusOf(config, state, card),
     comboSteps: comboStepsOf(config, state),
     allSuitsExtra: allSuitsExtraOf(config, state),
+    heroCardBonus: enhance?.amount ?? 0,
   };
 }
 
@@ -182,7 +185,7 @@ export function castleEndureOf(config, state, used) {
 /**
  * ゲージ1つぶんの精鋭の状態。
  * @typedef {Object} EliteStatus
- * @property {number} percent 精鋭になる確率の百分率（全種類の `eliteChance` のそのゲージの合計。`config.eliteChanceTotalMaxPercent` で頭打ち）。
+ * @property {number} percent 精鋭になる確率の百分率（全種類の `eliteChance` のそのゲージの合計。`config.eliteChanceTotalMaxPercent` で頭打ち。英雄の効き目を渡したときはそのゲージだけ上がった後の値）。
  * @property {number} power 精鋭の能力（`config.eliteBasePower` + 全種類の `elitePower` のそのゲージの合計）。
  * @property {number} points 精鋭1体のポイント（兵1人 = 1 ポイントに能力を足した 1 + power）。
  * @property {boolean} capped ★の無い行（道中の強化）だけで決める。道中の確率が 0 より大きく、そのゲージの道中の確率の行がすべて上限に着いているか。
@@ -191,11 +194,14 @@ export function castleEndureOf(config, state, used) {
 
 /**
  * ゲージごとの精鋭の確率・能力・1体のポイント（全種類の `eliteChance`・`elitePower` の合計）。
+ * `rally` を渡すと、同じゲージの確率だけを、頭打ちした値から `(確率 + addPercent) × factor` にして同じ上限で頭打ちする（`power`・`points`・`capped`・`raised` は変えない）。
+ * `rally` を渡すのは `Game.releaseColumn` だけ（待っている間の精鋭の確率の表示には英雄の効き目を入れない）。
  * @param {{ gauges: readonly string[], eliteBasePower: number, eliteChanceTotalMaxPercent: number, upgrades: Object }} config ルールの設定
  * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態
+ * @param {import('./heroes.js').HeroRally|null} [rally] 放つ束の精鋭の確率を上げる英雄の効き目（省くと上げない）
  * @returns {Object<string, EliteStatus>} ゲージ → 精鋭の状態（`config.gauges` の全キー）
  */
-export function eliteStatusOf(config, state) {
+export function eliteStatusOf(config, state, rally = null) {
   const percent = {};
   const roadPercent = {};
   const power = {};
@@ -225,8 +231,12 @@ export function eliteStatusOf(config, state) {
   }
   const result = {};
   for (const gauge of config.gauges) {
+    let total = Math.min(percent[gauge], config.eliteChanceTotalMaxPercent);
+    if (rally !== null && rally.gauge === gauge) {
+      total = Math.min((total + rally.addPercent) * rally.factor, config.eliteChanceTotalMaxPercent);
+    }
     result[gauge] = {
-      percent: Math.min(percent[gauge], config.eliteChanceTotalMaxPercent),
+      percent: total,
       power: power[gauge],
       points: 1 + power[gauge],
       capped: roadPercent[gauge] > 0 && capped[gauge],

@@ -1,5 +1,5 @@
 /**
- * 責務: 列のカードから「放ったときのゲージの加算量」を求める純粋な計算（状態は変えない。強化の足し分を受ける）。
+ * 責務: 列のカードから「放ったときのゲージの加算量」を求める純粋な計算（状態は変えない。強化と英雄の札1枚ごとの足し分を受ける）。
  * 同じスートが続く区切りごとに足す量と加算量を出し、4スートそろい（全スート）の足す量も求める。束の補正の式もここに置く（式は `scaledReleaseBonus`・`bundleBonus` の1か所）。ジョーカーは区切りを切り（札の枠のつなぐスートを渡されたときはそのスートの1枚として区切りに数える）、合計に足さない。束の兵の付け替えと上乗せ（`reshapeRelease`）、札ごとの合計と内訳（加算量の札ごとの割り振り。`columnCardTotals`）も持つ。
  */
 
@@ -11,7 +11,8 @@ import { isJoker, heroSlotOf } from './card.js';
  * @property {string} suit 区切りのスート
  * @property {string} gauge 加算先のゲージの識別子（`config.suitGauge` による）
  * @property {import('./card.js').Card[]} cards 区切りに含まれるふつうの札（列の下から順。つないだジョーカーは入れない＝ジョーカーだけの区切りは空）
- * @property {number} sum 区切りの数字の合計（強化の札の +◯ を含む。つないだジョーカーは足さない）
+ * @property {number} sum 区切りの数字の合計（強化の札の +◯ と `heroBonus` を含む。つないだジョーカーは足さない）
+ * @property {number} heroBonus 区切りの英雄の足し分の合計（数字の札の枚数 × `ReleaseBoost.heroCardBonus`。`sum` に含む。付け替えの後も残る）
  * @property {number} count 区切りの枚数（つないだジョーカーを含む）
  * @property {number} bonus 足す量（`min(max, perCard × (count - 1))`。数字の札を持たない区切り（つないだジョーカーだけ）は 0）
  * @property {number} amount 加算量（`sum + bonus`。付け替えた区切りは上乗せ後の `base + boost`）
@@ -34,18 +35,19 @@ import { isJoker, heroSlotOf } from './card.js';
  */
 
 /**
- * 放つ計算に受ける強化の足し分。
+ * 放つ計算に受ける足し分（強化と、放つ束だけに効く英雄の足し分）。
  * @typedef {Object} ReleaseBoost
  * @property {(card: import('./card.js').Card) => number} cardBonus 札の +◯（区切りの合計に足す）
  * @property {number} comboSteps 束の補正の段（`perCard`・`max` に `× (1 + 段)`）
  * @property {number} allSuitsExtra 4スートそろいの足し分
+ * @property {number} heroCardBonus 数字の札1枚ごとの英雄の足し分（ふだん 0。束の補正・4スートそろいの量は変えない）
  */
 
 /**
- * 強化の足し分なし（今までと同じ計算）。
+ * 強化と英雄の足し分なし。
  * @type {Readonly<ReleaseBoost>}
  */
-export const NO_RELEASE_BOOST = Object.freeze({ cardBonus: () => 0, comboSteps: 0, allSuitsExtra: 0 });
+export const NO_RELEASE_BOOST = Object.freeze({ cardBonus: () => 0, comboSteps: 0, allSuitsExtra: 0, heroCardBonus: 0 });
 
 /**
  * 束の補正の係数に、強化の段を掛ける。
@@ -139,20 +141,21 @@ function runsOf(cards, linkSuits) {
  * 数字の札1枚の合計と内訳（札の上に出す値）。
  * @typedef {Object} CardTotal
  * @property {number} base 元の数字（card.rank）
- * @property {number} upgrade カード強化（札の +◯。boost.cardBonus(card)）
+ * @property {number} upgrade カード強化と英雄の足し分（`boost.cardBonus(card) + boost.heroCardBonus`。札の上に出す値では英雄の足し分は 0）
  * @property {number} combo コンボ数値（束の補正の割り振り + 4スートそろいの割り振り。列にない札は 0）
  * @property {number} total 合計（base + upgrade + combo）
  */
 
 /**
  * 数字の札1枚の値（コンボ数値なし）。数字の札だけを受ける（ジョーカーの扱いは持たない）。
+ * 英雄の札1枚ごとの足し分（`boost.heroCardBonus`）を足すのはここだけ（ジョーカーには呼ばないので、つなぐスートのある札にも付かない）。
  * @param {import('./card.js').Card} card 数字の札
- * @param {ReleaseBoost} boost 強化の足し分（札の +◯ を使う）
- * @returns {CardTotal} `{ base: card.rank, upgrade: 札の +◯, combo: 0, total: base + upgrade }`
+ * @param {ReleaseBoost} boost 足し分（札の +◯ と英雄の足し分を使う）
+ * @returns {CardTotal} `{ base: card.rank, upgrade: 札の +◯ + 英雄の足し分, combo: 0, total: base + upgrade }`
  */
 export function looseCardTotal(card, boost) {
   const base = card.rank;
-  const upgrade = boost.cardBonus(card);
+  const upgrade = boost.cardBonus(card) + boost.heroCardBonus;
   return { base, upgrade, combo: 0, total: base + upgrade };
 }
 
@@ -165,7 +168,7 @@ export function looseCardTotal(card, boost) {
  * 4スートそろいの判定にはどちらも数えない（スートを持たない）。
  * @param {import('./card.js').Card[]} cards 列のカード（[0] が一番下）
  * @param {{ suits: readonly string[], gauges: readonly string[], suitGauge: Object<string, string>, releaseBonus: { perCard: number, max: number }, allSuitsBonus: number }} config ルールの設定
- * @param {ReleaseBoost} [boost] 強化の足し分（札の +◯・束の補正の段・4スートそろいの足し分。省くと足し分なし）
+ * @param {ReleaseBoost} [boost] 足し分（札の +◯・束の補正の段・4スートそろいの足し分・英雄の札1枚ごとの足し分。省くと足し分なし）
  * @param {ReadonlyArray<string|null>} [linkSuits] 枠ごとのつなぐスートの並び（`heroes.js` の `heroLinkSuitsOf`。`Game` が `cardTotals`・`releaseColumn` の両方に同じ値を渡す。省くとつながない）
  * @returns {ReleaseCalc} 計算結果
  */
@@ -178,6 +181,7 @@ export function computeRelease(cards, config, boost = NO_RELEASE_BOOST, linkSuit
       gauge: config.suitGauge[run.suit],
       cards: [],
       sum: 0,
+      heroBonus: 0,
       count: run.members.length,
       bonus: 0,
       amount: 0,
@@ -187,6 +191,7 @@ export function computeRelease(cards, config, boost = NO_RELEASE_BOOST, linkSuit
       if (isJoker(card)) continue;
       seg.cards.push(card);
       seg.sum += looseCardTotal(card, boost).total;
+      seg.heroBonus += boost.heroCardBonus;
     }
     return seg;
   });
