@@ -1,6 +1,6 @@
 /**
  * 責務: 状態は変えず、兵（攻撃・防御・修理の兵と石像、敵兵・敵の守り・HP の群れの兵・子（子スライム）・シールド・炎）を1体ずつ描き、地面の下端の y（`BattleLayout` の `groundY`）で奥・手前に分けて描く（下の帯の子と、帯で並ぶ群れの手前の範囲の兵は絵の手前の層）こと。
- * 見た目と大きさごとの焼き付けの一覧を作り、焼き付けがあればそれで描く（描き分けは drawTroop の1か所。自動兵士は自動兵士の絵・精鋭は精鋭の絵・英雄は英雄ごとの体（drawTroop の引数 hero）と頭の上の強さの数字）。ルール層・anim は実行時に import しない。
+ * 見た目と大きさごとの焼き付けの一覧を作り、焼き付けがあればそれで描く（描き分けは drawTroop の1か所。行き先が変わった兵はゴーレムの絵・自動兵士は自動兵士の絵・精鋭は精鋭の絵・英雄は英雄ごとの体（drawTroop の引数 hero）と頭の上の強さの数字）。ルール層・anim は実行時に import しない。
  */
 
 import { SPRITE_IDS, SIDES, unitFacing, drawTroopFigure, troopFigureBakeBounds } from './spriteView.js';
@@ -30,6 +30,7 @@ const STONE_TINT = 'rgba(128, 128, 128, 0.72)';
  * @property {boolean} [minion] 子（次のターンに持ち越す攻撃のユニット）の兵の種類か（真なら drawTroop の enemyTypeId の子の絵で描く。この項目の体は絵を引けないときの既定）
  * @property {Readonly<TroopLook>} [eliteLook] 精鋭の見た目（持つ行だけ、drawTroop の elite が効く。自軍の兵・石像。`side` は持たず元の行の値を使う。体は精鋭の絵）
  * @property {Readonly<TroopLook>} [autoLook] 自動兵士の見た目（持つ行だけ、drawTroop の auto が効く。自軍の兵。`side` は持たず元の行の値を使う。体は自動兵士の絵。精鋭の印が付いていても自動兵士の絵で描く）
+ * @property {Readonly<TroopLook>} [convertedLook] 放った後に行き先が変わった兵の見た目（持つ行だけ、drawTroop の converted が効く。行き先のゲージの兵の行が持つ。`side` は持たず元の行の値を使う。体はゴーレムの兵の絵。自動兵士・精鋭の印より優先し、傷ついた姿もこの体で描く）
  * @property {boolean} [stone] 石像の兵の種類か（真なら体の上に灰色 `STONE_TINT` を重ねて描く。自軍の同じゲージの兵と同じ体。精鋭の石像も同じ灰色で、精鋭の絵に重ねる）
  */
 
@@ -41,10 +42,11 @@ const STONE_TINT = 'rgba(128, 128, 128, 0.72)';
  * attackStone・defenseStone・healStone は陣地に残る石像（体は自軍の同じゲージの兵と同じ構えの絵で、灰色を重ねる）。
  * 自軍の兵と石像の行は `eliteLook`（精鋭の見た目。体は精鋭の絵。焼き付けの識別子は `attackElite` など）を持つ（石像の精鋭は精鋭の絵に同じ灰色）。
  * 自軍の兵の行（attack・defense・heal）は `autoLook`（自動兵士の見た目。体は自動兵士の絵。焼き付けの識別子は `attackAuto` など）も持つ。
+ * attack の行は `convertedLook`（行き先が変わって攻撃になった兵の見た目。体はゴーレムの兵の絵。焼き付けの識別子は `attackConverted`）も持つ。
  * @type {Readonly<Object<string, TroopLook>>}
  */
 const TROOP_LOOKS = Object.freeze({
-  attack: Object.freeze({ body: SPRITE_IDS.soldierSword, bake: 'attack', autoLook: Object.freeze({ body: SPRITE_IDS.soldierSwordAuto, bake: 'attackAuto' }), eliteLook: Object.freeze({ body: SPRITE_IDS.soldierSwordElite, bake: 'attackElite' }), side: SIDES.own }),
+  attack: Object.freeze({ body: SPRITE_IDS.soldierSword, bake: 'attack', autoLook: Object.freeze({ body: SPRITE_IDS.soldierSwordAuto, bake: 'attackAuto' }), eliteLook: Object.freeze({ body: SPRITE_IDS.soldierSwordElite, bake: 'attackElite' }), convertedLook: Object.freeze({ body: SPRITE_IDS.soldierGolem, bake: 'attackConverted' }), side: SIDES.own }),
   defense: Object.freeze({ body: SPRITE_IDS.soldierShield, bake: 'defense', autoLook: Object.freeze({ body: SPRITE_IDS.soldierShieldAuto, bake: 'defenseAuto' }), eliteLook: Object.freeze({ body: SPRITE_IDS.soldierShieldElite, bake: 'defenseElite' }), side: SIDES.own }),
   heal: Object.freeze({ body: SPRITE_IDS.soldierHammer, bake: 'heal', autoLook: Object.freeze({ body: SPRITE_IDS.soldierHammerAuto, bake: 'healAuto' }), eliteLook: Object.freeze({ body: SPRITE_IDS.soldierHammerElite, bake: 'healElite' }), side: SIDES.own }),
   enemy: Object.freeze({ body: SPRITE_IDS.goblinSword, bake: 'goblinSword', horde: 'attackSkin', side: SIDES.enemy }),
@@ -170,6 +172,7 @@ function bakeSizes(bake, battleLayout) {
  * 子の絵（minionSkins）は、その敵の種類の子の大きさ（minionPlaces）で1枚焼き付ける（子は傷つかないので傷ついた絵はなし）。
  * 精鋭の見た目（`TROOP_LOOKS` の行の `eliteLook`）は、自分の焼き付けの識別子（`attackElite` など）で1段目に一緒に焼き付ける。
  * 自動兵士の見た目（`TROOP_LOOKS` の行の `autoLook`）も、自分の焼き付けの識別子（`attackAuto` など）で1段目に一緒に焼き付ける（配置の兵の大きさで種類ごとに1枚）。
+ * 行き先が変わった兵の見た目（`TROOP_LOOKS` の行の `convertedLook`）も、自分の焼き付けの識別子（`attackConverted`）で1段目に一緒に焼き付ける。
  * 石像（stone の見た目。精鋭を含む）の絵（灰色を重ねたもの）も、同じ識別子の決まりで1枚ずつ焼き付ける（傷ついた兵・石像は直接描く）。
  * 盤面のシーンの init から呼び、戻り値を destroy で dispose() する（Engine.start の後に呼ぶ）。
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置
@@ -206,6 +209,7 @@ export function createTroopBakes(battleLayout) {
     troopLooks.push(look);
     if (look.eliteLook !== undefined) troopLooks.push(look.eliteLook);
     if (look.autoLook !== undefined) troopLooks.push(look.autoLook);
+    if (look.convertedLook !== undefined) troopLooks.push(look.convertedLook);
   }
   const hordeLooks = [];
   for (const set of Object.values(HORDE_SKINS)) {
@@ -253,10 +257,11 @@ export function createTroopBakes(battleLayout) {
  * @param {boolean} [auto=false] 自動兵士の絵で描くか（autoLook を持つ行で、wounded が偽のときだけ効く。精鋭の印も付いていれば自動兵士の絵が優先。焼き付けがあればそれを貼る。傷ついた自動兵士はふつうの傷ついた姿）
  * @param {boolean} [elite=false] 精鋭の絵で描くか（eliteLook を持つ行だけ精鋭の絵にする。石像の灰色・傷ついた姿はその上にかかる。自動兵士の絵で描くときは使わない）
  * @param {string|null} [hero=null] 英雄の識別子（英雄の兵だけ。null でなければ体を英雄ごとの絵（`heroLook(hero).body`）に差し替える。英雄ごとの体の絵の焼き付けはない（焼き付けは兵の種類ごと）ので焼き付けは使わず直接描く。英雄の絵には自動兵士の絵は使わない）
+ * @param {boolean} [converted=false] 行き先が変わった兵の絵で描くか（convertedLook を持つ行だけ。自動兵士・精鋭の印より優先し、傷ついた姿もこの体で描く（直接描く）。英雄の兵は英雄の体が優先）
  * @returns {void}
  * @throws {Error} 未知の種類のとき
  */
-export function drawTroop(ctx, kind, x, footY, size, tilt, alpha, scaleX, scaleY, enemyTypeId = null, wounded = false, auto = false, elite = false, hero = null) {
+export function drawTroop(ctx, kind, x, footY, size, tilt, alpha, scaleX, scaleY, enemyTypeId = null, wounded = false, auto = false, elite = false, hero = null, converted = false) {
   let look = Object.prototype.hasOwnProperty.call(TROOP_LOOKS, kind) ? TROOP_LOOKS[kind] : undefined;
   if (look === undefined) throw new Error(`未知の兵の種類: ${kind}`);
   const side = look.side;
@@ -268,7 +273,8 @@ export function drawTroop(ctx, kind, x, footY, size, tilt, alpha, scaleX, scaleY
     if (skin !== null) look = skin;
   }
   const autoLook = auto && !wounded ? look.autoLook : undefined;
-  if (autoLook !== undefined) look = autoLook;
+  if (converted && look.convertedLook !== undefined) look = look.convertedLook;
+  else if (autoLook !== undefined) look = autoLook;
   else if (elite && look.eliteLook !== undefined) look = look.eliteLook;
   if (hero !== null) look = { body: heroLook(hero).body, bake: look.bake };
   const bakeId = wounded ? woundedBake(look.bake) : look.bake;
@@ -304,7 +310,7 @@ const OVER_FIGURE_KINDS = Object.freeze(new Set(['shield', 'flame']));
  * 絵の手前の子は、`minionFront` が null でなく、子の兵の種類（`TROOP_LOOKS` の `minion` が真）で、sortY が depthY より小さく、`isMinionInFront(minionFront, homeY, x)` が真の兵（下の帯に家があり、体の枠の左端より右にいる子）。
  * 帯で並ぶ群れの手前の兵は、`hordeFront` が null でなく、sortY が depthY より小さく、絵の手前に描く種類でなく、`isMinionInFront(hordeFront, sortY[i], x[i])` が真の兵（いま地面の上の足元の y が手前の範囲の上端以上で、x が体の枠の左端以上に立っている兵。種類によらない）。これも層 `'minionFront'`。
  * 奥の兵は sortY が depthY より小さく、絵の手前に描く種類でなく、絵の手前の子でも帯の群れの手前の兵でもない兵。手前の兵は奥の兵でも絵の手前の層の兵でもない兵（`minionFront`・`hordeFront` が null なら今と同じ奥・手前）。
- * 名簿の自動兵士・精鋭の印（`auto`・`elite`）は、`drawTroop` の引数 `auto`・`elite` へ渡す。
+ * 名簿の自動兵士・精鋭・行き先が変わった兵の印（`auto`・`elite`・`converted`）は、`drawTroop` の引数 `auto`・`elite`・`converted` へ渡す。
  * 名簿の英雄の識別子（`hero`。なければ null）は `drawTroop` の引数 `hero` へ渡し、英雄の兵には続けて頭の上に強さの数字（名簿の `heroPower`）を描く（文字だけ `drawHeroPower`）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('../anim/troopSwarm.js').TroopSwarmLook} troops 名簿の見た目
@@ -319,7 +325,7 @@ const OVER_FIGURE_KINDS = Object.freeze(new Set(['shield', 'flame']));
  */
 export function drawTroopSwarm(ctx, troops, size, layer = 'all', depthY = 0, enemyTypeId = null, minionFront = null, hordeFront = null) {
   if (layer !== 'all' && layer !== 'back' && layer !== 'minionFront' && layer !== 'front') throw new Error(`未知の層: ${layer}`);
-  const { count, kinds, order, visible, sortY, homeY, x, footY, tilt, alpha, size: sizes, scaleX, scaleY, wounded, auto, elite } = troops;
+  const { count, kinds, order, visible, sortY, homeY, x, footY, tilt, alpha, size: sizes, scaleX, scaleY, wounded, auto, elite, converted } = troops;
   const heroes = troops.hero ?? null;
   const heroPowers = troops.heroPower ?? null;
   for (let n = 0; n < count; n++) {
@@ -340,7 +346,7 @@ export function drawTroopSwarm(ctx, troops, size, layer = 'all', depthY = 0, ene
     }
     const drawSize = sizes[i] > 0 ? sizes[i] : size;
     const heroId = heroes === null ? null : (heroes[i] ?? null);
-    drawTroop(ctx, kinds[i], x[i], footY[i], drawSize, tilt[i], alpha[i], scaleX[i], scaleY[i], enemyTypeId, wounded[i] === 1, auto[i] === 1, elite[i] === 1, heroId);
+    drawTroop(ctx, kinds[i], x[i], footY[i], drawSize, tilt[i], alpha[i], scaleX[i], scaleY[i], enemyTypeId, wounded[i] === 1, auto[i] === 1, elite[i] === 1, heroId, converted[i] === 1);
     if (heroId !== null) drawHeroPower(ctx, heroPowers === null ? 0 : heroPowers[i], x[i], footY[i] - drawSize * scaleY[i] - BATTLE_STAGE_LOOKS.heroPowerLabel.gap, alpha[i]);
   }
 }
