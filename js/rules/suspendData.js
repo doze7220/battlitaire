@@ -1,5 +1,5 @@
 /**
- * 責務: 中断データ（ターンの始まり、または3択の段階（候補が決まった後）のゲームの状態）の形（型の番号・項目の表）、ゲームからデータへの変換、データの確かめ、データからゲームへの復元。
+ * 責務: 中断データ（ターンの始まり、3択の段階（候補が決まった後）、またはクリアの報酬の段階のゲームの状態）の形（型の番号・項目の表）、ゲームからデータへの変換、データの確かめ、データからゲームへの復元。
  * 純粋な計算だけ（保存先・画面・エンジンには触れない。ルール層）。
  * ブラウザを閉じても「再開」から続けるためのデータ。
  */
@@ -13,7 +13,7 @@
 import { RULES } from './config.js';
 import { SAVE_VERSION } from './saveVersion.js';
 import { Game } from './Game.js';
-import { hasStage, actPlaceOf } from './actPlace.js';
+import { hasStage, actPlaceOf, battleOutcomeOf } from './actPlace.js';
 import { createRng, isRngState } from './rng.js';
 import { createDecks } from './piles.js';
 import { isJoker, heroSlotOf } from './card.js';
@@ -42,11 +42,13 @@ import { isUpgradeState } from './upgrades.js';
 import { isEliteState } from './elites.js';
 import { isUpgradeOffer, defeatOfferKind, offerChoicesFresh } from './upgradeOffer.js';
 import { heroGiftFitsAct } from './heroGift.js';
+import { isClearReward } from './clearReward.js';
 import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf } from './upgradeBoosts.js';
 
 /**
- * 中断データ（ターンの始まり、または3択の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
- * 保存しないもの: `outcome`（いつも null。決着の後は保存しない）・`config`・画面の状態・`enemy.stolenActions`（保存の時点ではいつも 0。減った回数は `actionsMax`・`actionsLeft` に入っている）・`heroRestOn`（DEBUG の英雄の休みの有無。再開すると「あり」に戻る）・`waitingJoker`（保存の時点ではいつも `null`。ターンの始まりより前の `advancePhase`、3択の段階より前の `beginUpgradeChoice` で控えか捨て札へ移っている）。
+ * 中断データ（ターンの始まり、3択の段階、またはクリアの報酬の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
+ * 保存しないもの: `config`・画面の状態・`enemy.stolenActions`（保存の時点ではいつも 0。減った回数は `actionsMax`・`actionsLeft` に入っている）・`heroRestOn`（DEBUG の英雄の休みの有無。再開すると「あり」に戻る）・`waitingJoker`（ターンの始まりと3択の段階の保存の時点ではいつも `null`。ターンの始まりより前の `advancePhase`、3択の段階より前の `beginUpgradeChoice` で控えか捨て札へ移っている。クリアの報酬の段階だけは待っていることがあり、その札は `discard` の後ろに足して保存する）。
+ * クリアの報酬の段階は攻防の計算の直後に保存するので、控えのロック `handLocks` などが残っていることがあるが、保存しない（受け取った後は盤面で遊ばない）。
  * 再開した3択は入りから始める。激昂の倍率は持たない（予告の `amount`・`baseAmount` は保存した値のまま）。
  * 並びそのものは持たず、`seed`・ステージの番号・今の敵から続く。
  * @typedef {Object} SuspendData
@@ -54,7 +56,9 @@ import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf
  * @property {number[]} rng 乱数の状態（4つの整数）
  * @property {number} seed 敵の並びの種
  * @property {number} stageNumber ACT をまたいだ通しの番号（ACT の表の中）。ACT は保存せず `actPlace()` で求める
- * @property {'planning'|'choosing'} stage 段階（'planning' はターンの始まり、'choosing' は3択を選んでいる）
+ * @property {'planning'|'choosing'|'rewarding'} stage 段階（'planning' はターンの始まり、'choosing' は3択を選んでいる、'rewarding' はクリアの報酬の英雄を選んでいる）
+ * @property {'clear'|null} outcome 決着（クリアの報酬の段階だけ 'clear'。ほかは null。負けは保存しない）
+ * @property {import('./clearReward.js').ClearReward|null} clearReward クリアの報酬（クリアの報酬の段階のときだけ。それ以外は null）
  * @property {number} phase 通しのフェーズ（ターン）
  * @property {number} battleTurn 戦闘のターン
  * @property {number} actionsMax そのターンの行動の回数
@@ -64,23 +68,23 @@ import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf
  * @property {number} jokerReturnsUsed この戦闘でジョーカーが控えに戻った回数（0 以上の整数）
  * @property {number} ailmentGuardsUsed この戦闘で敵の妨害を防いだ回数（0 以上の整数）
  * @property {{ suit: string, cards: import('./card.js').Card[] }[]} decks 山札（並びの順）
- * @property {import('./card.js').Card[]} discard 捨て札
+ * @property {import('./card.js').Card[]} discard 捨て札（クリアの報酬の段階で待っている札があれば、後ろに含む）
  * @property {import('./card.js').Card[][]} columns 列
  * @property {(import('./card.js').Card|null)[]} hand 控え（`null` は空き枠。長さは設定の初めの枠の数 + 取った控えの枠）
- * @property {number} battleActionBonus この戦闘の間、毎ターン足す行動の数（3択の段階では 0）
+ * @property {number} battleActionBonus この戦闘の間、毎ターン足す行動の数（3択の段階では 0。クリアの報酬の段階は攻防のターンの値）
  * @property {Object<string, number>} gauges ゲージの識別子 → 値
  * @property {{ hp: number, maxHp: number }} castle 城
  * @property {{ typeId: string, hp: number, maxHp: number, parts: import('./enemyParts.js').EnemyParts|null, minions: number, defenseStock: number, charm: import('./enemyCharm.js').CharmTroops|null, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, legion: import('./enemyLegion.js').LegionState|null, burrow: import('./enemyBurrow.js').BurrowState|null, intent: import('./combatants.js').EnemyIntent, behaviorState: object }} enemy 敵（予告 `intent` の `beguile` は魅了（小）が起きるターンの奪う人数（1 以上の整数）で、起きないターンはキーなし。名前は設定から引くので持たない。`parts` は親子の敵だけ値を持ち、合計が `hp`。`minions` は待っている子（スライムの子スライム・亡者）の数で、子を持たない敵は 0。`defenseStock` は持ち越した防御（溜め）で、持ち越さない敵は 0。`charm` は魅了のターンに敵についた兵の人数（ゲージごと。魅了のターンの段取りの段階だけ値を持ち、攻防の後・魅了のない敵・ターンは null。スートは保存せず `splitCharm` が設定から添える）。`siege` は攻城兵器の状態（兵器の HP・最大 HP・威力の元・撃つまでのターン・このターンに出たか、次の兵器までのターン）で、兵器を持たない敵は null。`stone` は石像（種類ごとの兵・消える数・解けるまでのターン）で、石化しない敵と石像がない間は null。`legion` は軍勢（今の人数・次の総攻撃の人数 `rally`・このターンに駆けつけた人数 `arrived`）で、軍勢を持たない敵は null。`burrow` は穴掘りの状態（待機の数 `waiting`・次のターンに城を直接攻撃する数 `raid`。同時に 1 以上にならない）で、穴掘りを持たない敵は null。予告の `rally` は構えの攻めてくる人数、`fromLegion` は総攻撃の印、`dig` は穴を掘る行動の印、`death` はデスの行動の印（`variant: 'death'` と組）、`chant` はデス詠唱の準備のターンの印、`breakLine` はそのターンの中断の線。`behaviorState` にはデス詠唱の状態 `{ step, rest, amount, percent, broken }` も入る）
  * @property {import('./gameStats.js').GameStats} stats 結果の記録（倒した数・総ターン数・スコア・項目ごとの合計と回数・倒した敵の並び・最大の一撃・一番長いコンボ）
- * @property {import('./battleRecord.js').BattleRecord} battleRecord 今の敵との戦闘の記録（使ったターン数・城が被害を受けたか・一番長い区切りの枚数。3択の段階では倒した敵の記録）
+ * @property {import('./battleRecord.js').BattleRecord} battleRecord 今の敵との戦闘の記録（使ったターン数・城が被害を受けたか・一番長い区切りの枚数。3択の段階・クリアの報酬の段階では倒した敵の記録）
  * @property {import('./upgrades.js').UpgradeState} upgrades 取った強化
- * @property {import('./elites.js').EliteState} elites ゲージごとの精鋭の数と上振れ（ターンの始まりはいつも 0、3択の段階は攻防のターンの値）
+ * @property {import('./elites.js').EliteState} elites ゲージごとの精鋭の数と上振れ（ターンの始まりはいつも 0、3択の段階・クリアの報酬の段階は攻防のターンの値）
  * @property {import('./upgradeOffer.js').UpgradeOffer|null} upgradeOffer 3択の候補（種類 `kind`・もらう英雄 `heroGift`（なければ null）を含む。3択の段階のときだけ。それ以外は null）
  * @property {import('./joker.js').JokerState} joker ジョーカーの状態（札ごとの `{ id, rank, refills }`。列にあるときの決まった数字・捨て札に行ってから山札を作り直した回数）
  * @property {(import('./heroes.js').HeroState|null)[]} heroes 枠ごとの英雄（添字＝枠の番号。長さは英雄の枠の数の上限。1つ目の枠はいつも英雄、2つ目の枠は空 `null` になれる。識別子・レベル・出た回数）
  * @property {Object<string, number>} turnStartGauges ターンの頭の計算の前のゲージ（英雄を替えたときの金貨・行動回数の差の基準）
  * @property {import('./heroRoster.js').HeroRoster} heroRoster 英雄の選びの状態（休み・どの枠にも選んでいない英雄の出た回数・替えてよいか・枠ごとの休みで替わった英雄）
- * @property {import('./heroes.js').HeroTroop[]} heroTroops 陣地の英雄（ターンの始まりはいつも空、3択の段階は攻防のターンの値）
+ * @property {import('./heroes.js').HeroTroop[]} heroTroops 陣地の英雄（ターンの始まりはいつも空、3択の段階・クリアの報酬の段階は攻防のターンの値）
  */
 
 /**
@@ -208,9 +212,23 @@ const FIELDS = Object.freeze({
   }),
   stage: Object.freeze({
     save: (game) => game.stage,
-    check: (value) => value === 'planning' || value === 'choosing',
+    check: (value) => value === 'planning' || value === 'choosing' || value === 'rewarding',
     load: (game, value) => {
-      game.stage = /** @type {'planning'|'choosing'} */ (value);
+      game.stage = /** @type {'planning'|'choosing'|'rewarding'} */ (value);
+    },
+  }),
+  outcome: Object.freeze({
+    save: (game) => game.outcome,
+    check: (value) => value === null || value === 'clear',
+    load: (game, value) => {
+      game.outcome = /** @type {'clear'|null} */ (value);
+    },
+  }),
+  clearReward: Object.freeze({
+    save: (game) => structuredClone(game.clearReward),
+    check: (value, config) => value === null || isClearReward(value, config),
+    load: (game, value) => {
+      game.clearReward = structuredClone(/** @type {any} */ (value));
     },
   }),
   phase: Object.freeze({
@@ -282,8 +300,9 @@ const FIELDS = Object.freeze({
       game.decks = structuredClone(/** @type {any} */ (value));
     },
   }),
+  /** 待っている札（`Game.waitingJoker`。クリアの報酬の段階の保存でだけありうる）は、捨て札の後ろに足した写しを保存する（どの置き場にもないと全部の札の確かめ `hasAllCards` で読み捨てるため）。ゲームの状態は変えない。 */
   discard: Object.freeze({
-    save: (game) => structuredClone(game.discard),
+    save: (game) => structuredClone(game.waitingJoker === null ? game.discard : [...game.discard, game.waitingJoker]),
     check: (value) => isCardList(value),
     load: (game, value) => {
       game.discard = structuredClone(/** @type {any} */ (value));
@@ -456,7 +475,8 @@ const FIELDS = Object.freeze({
 });
 
 /**
- * 項目をまたぐ段階の整合を確かめる（'planning' は敵が生きていて候補なし、'choosing' は敵が倒れていて候補があり行き先が 'stage'）。
+ * 項目をまたぐ段階の整合を確かめる（'planning' は敵が生きていて候補なし、'choosing' は敵が倒れていて候補があり行き先が 'stage'。この2つは決着も報酬もなし）。
+ * 'rewarding' は敵が倒れていて候補がなく、決着が 'clear'、報酬の行き先が 'over'（DEBUG の 'planning' は捨てる）で、倒したステージがクリアで決着する所（決めるのは `battleOutcomeOf`。ここで数え直さない）。
  * 3択の段階でない敵の HP 0 のデータ・DEBUG の候補（行き先 'planning'）はここで捨てる。
  * 'choosing' の候補の種類は、倒したステージの行（ステージの表の `offer_kind`）が決めた種類（決めるのは `defeatOfferKind`。ここで数え直さない）。
  * もらう英雄が、倒したステージの ACT の段の条件に合わないデータは捨てる（決めるのは `heroGiftFitsAct`。ここで数え直さない）。
@@ -466,6 +486,17 @@ const FIELDS = Object.freeze({
  * @returns {boolean} 整合していれば true
  */
 function isStageConsistent(data, config) {
+  if (data.stage === 'rewarding') {
+    return (
+      data.enemy.hp === 0 &&
+      data.upgradeOffer === null &&
+      data.outcome === 'clear' &&
+      data.clearReward !== null &&
+      data.clearReward.next === 'over' &&
+      battleOutcomeOf(null, true, actPlaceOf(config.acts, data.stageNumber)) === 'clear'
+    );
+  }
+  if (data.outcome !== null || data.clearReward !== null) return false;
   if (data.stage === 'planning') return data.enemy.hp >= 1 && data.upgradeOffer === null;
   return (
     data.enemy.hp === 0 &&
@@ -562,9 +593,9 @@ function hasAllCards(data, config) {
 }
 
 /**
- * ゲームから中断データを作る（ターンの始まり、または3択の段階（候補が決まった後）で、操作の前に呼ぶ。`game` は変えない。結果は `game` と参照を共有しない）。
- * ターンの始まりは予告などの抽選が決まった後。3択の段階は敵を倒した後。
- * @param {Game} game ターンの始まり、または3択の段階（候補が決まった後）のゲーム
+ * ゲームから中断データを作る（ターンの始まり、3択の段階（候補が決まった後）、またはクリアの報酬の段階で呼ぶ。ターンの始まりと3択の段階は操作の前に呼ぶ。`game` は変えない。結果は `game` と参照を共有しない）。
+ * ターンの始まりは予告などの抽選が決まった後。3択の段階は敵を倒した後。クリアの報酬の段階は、クリアの攻防の計算の直後と、英雄を選んだ後。
+ * @param {Game} game ターンの始まり、3択の段階（候補が決まった後）、またはクリアの報酬の段階のゲーム
  * @returns {SuspendData} 中断データ
  */
 export function toSuspendData(game) {
@@ -611,7 +642,7 @@ export function readSuspendData(raw, config = RULES) {
  * 新しいゲームを作った時の抽選の結果は捨て、全項目を上書きする（乱数の状態も保存したものに戻る）。
  * @param {SuspendData} data `readSuspendData` が返したデータ（書き換えない。参照を共有しない）
  * @param {Readonly<import('./config.js').Rules>} [config] ルールの設定（既定は `RULES`）
- * @returns {Game} ターンの始まり、または3択の段階のゲーム
+ * @returns {Game} ターンの始まり、3択の段階、またはクリアの報酬の段階のゲーム
  */
 export function restoreGame(data, config = RULES) {
   const game = new Game({ rng: createRng(data.rng), seed: data.seed, config });

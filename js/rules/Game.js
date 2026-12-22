@@ -166,7 +166,7 @@ export class Game {
     this.heroGuard = null;
     /** @type {import('./heroes.js').HeroFirstStrike|null} このターンの攻防を先制にする英雄の印（放った束の効き目で入り、攻防の後とターンの頭に `null` に戻る。保存の時点ではいつも `null` なので中断データに入れない） */
     this.heroFirstStrike = null;
-    /** @type {number[]} 控えでロックされている札の id の並び（武道家の札が放った瞬間に控えへ戻ったとき `heroAfter.js` の `sendReleasedCards` が返す値を足す。ロックされた札は選べない。攻防の後の段階を抜けるとき（`advancePhase`・`beginUpgradeChoice`）に空に戻る。保存の時点ではいつも空なので中断データに入れない） */
+    /** @type {number[]} 控えでロックされている札の id の並び（武道家の札が放った瞬間に控えへ戻ったとき `heroAfter.js` の `sendReleasedCards` が返す値を足す。ロックされた札は選べない。攻防の後の段階を抜けるとき（`advancePhase`・`beginUpgradeChoice`）に空に戻る。ターンの始まりと3択の段階の保存の時点ではいつも空。クリアの報酬の段階の保存では残っていることがあるが、受け取った後は盤面で遊ばないので、中断データに入れない） */
     this.handLocks = [];
     /** @type {Object<string, number>} ゲージ（`config.gauges` の順） */
     this.gauges = {};
@@ -197,13 +197,13 @@ export class Game {
     this.enemy = undefined;
     /** @type {import('./battleRecord.js').BattleRecord} 今の敵との戦闘の記録（`spawnEnemy` で新しくなり（敵が替わる・デバッグの敵の切り替え）、`release`（`recordRelease`）と `resolveBattle`（`recordBattle`）で足す） */
     this.battleRecord = createBattleRecord();
-    /** @type {import('./card.js').Card|null} 攻防の後に控えへ戻るのを待っている札（山札・捨て札・列・控えのどれにも入れない。入れるのは `releaseColumn`、行き先を決めるのは `settleWaitingJoker`。攻防の後の段階を抜けるとき（`advancePhase`・`beginUpgradeChoice`）に `null` に戻るので、保存の時点ではいつも `null`。中断データに入れない） */
+    /** @type {import('./card.js').Card|null} 攻防の後に控えへ戻るのを待っている札（山札・捨て札・列・控えのどれにも入れない。入れるのは `releaseColumn`、行き先を決めるのは `settleWaitingJoker`。攻防の後の段階を抜けるとき（`advancePhase`・`beginUpgradeChoice`）に `null` に戻るので、ターンの始まりと3択の段階の保存の時点ではいつも `null`。クリアの報酬の段階の保存だけは待っていることがあり、中断データは捨て札の後ろに足して保存する（`suspendData.js`）。この項目は中断データに入れない） */
     this.waitingJoker = null;
     /** @type {number} この戦闘で、待っていたジョーカーが控えに戻った回数（足すのは `settleWaitingJoker`。敵が替わると `spawnEnemy` で 0 に戻る。強化の `jokerReturn` の `untake`（DEBUG の「すべて外す」）も 0 に戻す） */
     this.jokerReturnsUsed = 0;
     /** @type {number} この戦闘で敵の妨害を防いだ回数（敵が替わると `spawnEnemy` で 0 に戻る。強化の `ailmentGuard` の `untake`（DEBUG の「すべて外す」）も 0 に戻す） */
     this.ailmentGuardsUsed = 0;
-    /** @type {number} このターンに総攻撃した回数（足すのは `releaseAll`。`advancePhase` と、強化の `releaseAll` の `untake`（DEBUG の「すべて外す」）が 0 に戻す。中断データに入れない。ターンの始まりの保存ではいつも 0。3択の段階の保存では 1 のことがあるが、再開すると 0 から始まり、選んだ後の `advancePhase` でも 0 に戻るので食い違わない） */
+    /** @type {number} このターンに総攻撃した回数（足すのは `releaseAll`。`advancePhase` と、強化の `releaseAll` の `untake`（DEBUG の「すべて外す」）が 0 に戻す。中断データに入れない。ターンの始まりの保存ではいつも 0。3択の段階の保存では 1 のことがあるが、再開すると 0 から始まり、選んだ後の `advancePhase` でも 0 に戻るので食い違わない。クリアの報酬の段階の保存でも 1 のことがあるが、受け取った後は盤面で遊ばない） */
     this.releaseAllUsed = 0;
     this.enterStage(1);
     /** @type {import('./gameStats.js').GameStats} 結果の記録（放つ・攻防・敵を倒すごとに足す。新しいゲームで 0 から） */
