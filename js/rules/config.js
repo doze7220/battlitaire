@@ -188,7 +188,7 @@
  * - 兵を出さない効き目の玉の飛ぶ先は効き目の結果の `gauge`（`null` は城）。
  * - 行き先は `js/rules/heroAfter.js` の `HERO_AFTERS` のキー（今ある行き先なら書き足さない）。行き先が新しいときは `HERO_AFTERS` に1行と、`heroAfter.js` の `sendReleasedCards`（放った札を捨て札・控えへ送る所）・`js/rules/Game.js` の `releaseColumn`・放つ動き（`js/anim/planningMotion.js` の控えに戻る札の移動）の見直しが要る。
  * - 絵: `assets/sprites/` に英雄の体の絵、`js/view/spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE`（先頭の「足すときに書き足す所（スプライト）」）、`js/view/heroStyle.js` の `HERO_LOOKS` に1行（体の絵・玉の色）。
- * - 中断データ: 英雄を足すだけでは型の番号の `ZZ` は上げない（`heroes`・`heroRoster`・`heroTroops` の確かめは `heroes` の表から引く。守り `Game.heroGuard`・先制 `Game.heroFirstStrike` は攻防までの値で保存しない。常駐の結界・城を直す量はジョーカーの場所から求める問い合わせで保存しない。控えのロック `Game.handLock` は保存の時点でいつも `null` で保存しない。山札の見える枚数はジョーカーの場所から求める問い合わせで保存しない）。
+ * - 中断データ: 英雄を足すだけでは型の番号の `ZZ` は上げない（`heroes`・`heroRoster`・`heroTroops` の確かめは `heroes` の表から引く。守り `Game.heroGuard`・先制 `Game.heroFirstStrike` は攻防までの値で保存しない。常駐の結界・城を直す量はジョーカーの場所から求める問い合わせで保存しない。控えのロック `Game.handLocks` は保存の時点でいつも空で保存しない。山札の見える枚数はジョーカーの場所から求める問い合わせで保存しない）。
  * - 英雄の記録: 英雄を足すだけでは `js/rules/heroRecord.js` の `HERO_RECORD_VERSION` は上げない（足した英雄は未解放・レベル 1 で読まれる）。最初のステージでジョーカーとして入る英雄は記録の選んでいる英雄（初めは `startHero`。定数の表（`js/master/constants.js`）の `start_hero_id`（英雄の表の `id`）・`start_hero_level`）。次のステージからの英雄は `js/rules/heroRoster.js` が決める。
  * - 一覧の説明の文: `js/view/heroText.js` の `HERO_GUIDE_TEXTS` に1行（キーは英雄の識別子。1〜2行）。文を使う所は、英雄画面（1要素を1段落として折り返す）・ジョーカーの説明の窓・3択の英雄の枠（1行目だけ）。タイトルの英雄の一覧と DEBUG の英雄の段は表から並べるので書き足さない。
  */

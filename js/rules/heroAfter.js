@@ -37,14 +37,14 @@ function afterOf(spec) {
  * 戻る札は `heroCardIndexOf` の1枚（その枠のジョーカーのうち束の下の札）。ほかのジョーカー（同じ枠の2枚目を含む）は捨て札へ行く。
  * 控えの空いた枠（空きが2つ以上なら番号の小さい＝左の枠）を先に決め、英雄の枠の順（1つ目の枠から）に、その枠の効き目を引く札があり、魅了でなく、控えに空いた枠があり、英雄の行き先の行が `backToHand` の枠だけ乱数を1回呼んで戻る抽選をする。
  * 1枚戻ったら残りの枠は抽選しない（乱数を呼ばない）。理由: 同じ英雄は2つの枠に入らず、今の英雄の表で控えに戻る行き先の英雄は武道家だけなので、1回の放つで控えに戻る札は1枚まで
- * （`returned`・`Game.handLock` は1つのまま。2人とも戻る英雄の表になったら、ここ・`ReleaseResult.returned`・`handLock` を見直す）。英雄が1人だけのときは、乱数は戻る抽選の1回まで。
+ * （`returned`・`lock` は1つのまま。2人とも戻る英雄の表になったら、ここ・`ReleaseResult.returned`・`lock` を見直す）。英雄が1人だけのときは、乱数は戻る抽選の1回まで。
  * 当たればジョーカーを控えのその枠へ入れる。
  * `waits` が真なら、抽選の後に、戻った札を除いた中の待つ札を `jokerReturn.js` の `waitingIndexOf` で選んで返す（控えにも捨て札にも入れない。持つのは呼ぶ側。乱数は呼ばない）。
  * 戻った札と待つ札を除いた残りの札は捨て札へ入れる。
  * 武道家の札が戻る抽選・放った瞬間に控えへ入れる所はここだけ（控えに戻る確率は `heroes.js` の `heroReturnChanceOf`。山札へ戻る抽選は `jokerDeck.js`。攻防の後に控えへ戻る、すぐ戻るジョーカーは `jokerReturn.js`）。
- * ロックをかけるのは、ここが返す `lock` を `Game.handLock` に入れるときだけ。
+ * ロックをかけるのは、ここが返す `lock` を `Game.handLocks`（札の id の並び）に足すときだけ。1回の放つで足すのは1枚までで、1ターンに複数の放つがあれば並びに足していく。
  * ロックを外すのは攻防の後の段階を抜けるとき（`Game.advancePhase`＝次のターンの始まり、`Game.beginUpgradeChoice`＝敵を倒した後の3択の始まり）だけで、
- * どちらも攻防の演出が終わる時点・中断データの保存の前なので、保存の時点のロックはいつも `null`（中断データに入れない）。
+ * どちらも攻防の演出が終わる時点・中断データの保存の前なので、保存の時点の並びはいつも空（中断データに入れない）。
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順。書き換えない）
  * @param {import('./hand.js').Hand} hand 控え（戻ったら書き換わる）
  * @param {import('./card.js').Card[]} discard 捨て札（書き換わる）
@@ -84,20 +84,20 @@ export function sendReleasedCards(cards, hand, discard, heroes, config, random, 
 /**
  * 控えの枠の札がロックされた札か（ロックの判定はここだけ。`Game.canSelectHandSlot` が呼ぶ）。ロックは札の id で持つので、枠の数が変わってもずれない。
  * @param {import('./hand.js').Hand} hand 控え
- * @param {number|null} lock ロックされた札の id（`Game.handLock`。なければ null）
+ * @param {ReadonlyArray<number>} locks ロックされた札の id の並び（`Game.handLocks`。なければ空）
  * @param {number} s 枠の番号
  * @returns {boolean} その枠の札がロックされた札なら true
  */
-export function isLockedSlot(hand, lock, s) {
-  return lock !== null && hasCardInSlot(hand, s) && hand[s].id === lock;
+export function isLockedSlot(hand, locks, s) {
+  return hasCardInSlot(hand, s) && locks.includes(hand[s].id);
 }
 
 /**
  * ロックされた枠の番号の並び（画面が暗く描く。`Game.lockedHandSlots` が呼ぶ）。
  * @param {import('./hand.js').Hand} hand 控え
- * @param {number|null} lock ロックされた札の id（`Game.handLock`。なければ null）
+ * @param {ReadonlyArray<number>} locks ロックされた札の id の並び（`Game.handLocks`。なければ空）
  * @returns {number[]} ロックされた枠の番号（小さい順）
  */
-export function lockedSlotsOf(hand, lock) {
-  return hand.map((_, s) => s).filter((s) => isLockedSlot(hand, lock, s));
+export function lockedSlotsOf(hand, locks) {
+  return hand.map((_, s) => s).filter((s) => isLockedSlot(hand, locks, s));
 }

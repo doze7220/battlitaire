@@ -163,8 +163,8 @@ export class Game {
     this.heroGuard = null;
     /** @type {import('./heroes.js').HeroFirstStrike|null} このターンの攻防を先制にする英雄の印（放った束の効き目で入り、攻防の後とターンの頭に `null` に戻る。保存の時点ではいつも `null` なので中断データに入れない） */
     this.heroFirstStrike = null;
-    /** @type {number|null} 控えでロックされている札の id（武道家の札が放った瞬間に控えへ戻ったとき `heroAfter.js` の `sendReleasedCards` が返す値。ロックされた札は選べない。攻防の後の段階を抜けるとき（`advancePhase`・`beginUpgradeChoice`）に `null` に戻る。保存の時点ではいつも `null` なので中断データに入れない） */
-    this.handLock = null;
+    /** @type {number[]} 控えでロックされている札の id の並び（武道家の札が放った瞬間に控えへ戻ったとき `heroAfter.js` の `sendReleasedCards` が返す値を足す。ロックされた札は選べない。攻防の後の段階を抜けるとき（`advancePhase`・`beginUpgradeChoice`）に空に戻る。保存の時点ではいつも空なので中断データに入れない） */
+    this.handLocks = [];
     /** @type {Object<string, number>} ゲージ（`config.gauges` の順） */
     this.gauges = {};
     for (const gauge of config.gauges) this.gauges[gauge] = 0;
@@ -461,7 +461,7 @@ export class Game {
    * @returns {boolean} 選べるなら `true`
    */
   canSelectHandSlot(s) {
-    return this.stage === 'planning' && !this.isOutOfActions() && hasCardInSlot(this.hand, s) && !isLockedSlot(this.hand, this.handLock, s);
+    return this.stage === 'planning' && !this.isOutOfActions() && hasCardInSlot(this.hand, s) && !isLockedSlot(this.hand, this.handLocks, s);
   }
 
   /**
@@ -469,7 +469,7 @@ export class Game {
    * @returns {number[]} ロックされた枠の番号の並び
    */
   lockedHandSlots() {
-    return lockedSlotsOf(this.hand, this.handLock);
+    return lockedSlotsOf(this.hand, this.handLocks);
   }
 
   /**
@@ -1073,7 +1073,7 @@ export class Game {
   /**
    * 列のカードをすべて放つ本体（条件は呼ぶ側が確かめる）。`spendAction` が偽なら行動を使わない（ほかは自分で放つのと同じ）。
    * `toEnemy` が真（魅了）なら、`recordRelease`・`addRelease`（戦闘の記録・最長の束）を呼ばず、ゲージ・`elites` に足さない。放つ計算・精鋭の抽選（乱数）・補正・捨て札・山札の補充（乱数）は同じ道で、敵についた兵（`charmedTroopsOf`）を結果の `charmed` に入れる。偽なら結果に `charmed` のキーは付かない（今と同じ）。
-   * 順は、英雄の数え（`releaseSlotHeroes`。枠ごとに放つたびに数え、同じ枠の札が何枚あっても1回分（`heroCardIndexOf`）で、ここで強さを数え直さない。効き目の付け替え（重なったときの上下の比べも）・守り・先制も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま）→ 精鋭の抽選 → 補正（石像で英雄も消える）→ 記録（石像で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 放った札の行き先（`heroAfter.js` の `sendReleasedCards`。行き先が控えの英雄は、魅了でなく控えに空きがあるときだけ戻る抽選で乱数を1回呼び、当たればジョーカーは控えへ入り `handLock` でロックされる。すぐ戻るジョーカーの回数が残っていて待っている札がなく魅了でなければ、ジョーカー1枚を `waitingJoker` に置く（決まりは `jokerReturn.js`。補充の前なので、その放つでの補充には入らない）。ほかは捨て札へ）・行動 → 山札の作り直しとジョーカーが山札へ戻る抽選（`refillDecks`）。放ったジョーカーは行き先に従う（今の英雄の多くは捨て札へ）。放つ計算には枠ごとのつなぐスート（`linkSuits()`。`heroLinkSuitsOf`）を渡す（区切りを組み立てるのは `release.js` の `runsOf`。`computeRelease` などが使う）。
+   * 順は、英雄の数え（`releaseSlotHeroes`。枠ごとに放つたびに数え、同じ枠の札が何枚あっても1回分（`heroCardIndexOf`）で、ここで強さを数え直さない。効き目の付け替え（重なったときの上下の比べも）・守り・先制も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま）→ 精鋭の抽選 → 補正（石像で英雄も消える）→ 記録（石像で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 放った札の行き先（`heroAfter.js` の `sendReleasedCards`。行き先が控えの英雄は、魅了でなく控えに空きがあるときだけ戻る抽選で乱数を1回呼び、当たればジョーカーは控えへ入り、札の id を `handLocks` に足してロックされる。すぐ戻るジョーカーの回数が残っていて待っている札がなく魅了でなければ、ジョーカー1枚を `waitingJoker` に置く（決まりは `jokerReturn.js`。補充の前なので、その放つでの補充には入らない）。ほかは捨て札へ）・行動 → 山札の作り直しとジョーカーが山札へ戻る抽選（`refillDecks`）。放ったジョーカーは行き先に従う（今の英雄の多くは捨て札へ）。放つ計算には枠ごとのつなぐスート（`linkSuits()`。`heroLinkSuitsOf`）を渡す（区切りを組み立てるのは `release.js` の `runsOf`。`computeRelease` などが使う）。
    * 精鋭の抽選の後に `adjustRelease` を呼び、石像がある間は放った兵が消える（消えた分はゲージ・`elites` に足さない）。結果の `gains`・`segments`・`allSuits`・`elites` は消える前の放った量のまま、消えた量は `vanished` に出す（石像がなければ `vanished` は `null` で、結果は今と同じ）。
    * @param {number} c 列の番号
    * @param {boolean} spendAction 行動を 1 使うか
@@ -1119,7 +1119,7 @@ export class Game {
     const waits = canWait(left, this.waitingJoker, toEnemy);
     const sent = sendReleasedCards(cards, this.hand, this.discard, this.heroes, this.config, this.random, toEnemy, waits);
     if (sent.waiting !== null) this.waitingJoker = sent.waiting;
-    if (sent.lock !== null) this.handLock = sent.lock;
+    if (sent.lock !== null) this.handLocks = this.handLocks.concat(sent.lock);
     if (spendAction) this.actionsLeft -= 1;
     const refills = this.refillDecks();
     const result = {
@@ -1217,14 +1217,14 @@ export class Game {
 
   /**
    * 3択を始める（敵を倒した直後の `'result'` から）。候補を引いて段階を `'choosing'` にする。条件を満たさなければ何もしない。
-   * 引く表の種類は、倒したステージの行（ステージの表の `offer_kind`）が決める（種類を決めるのは `upgradeOffer.js` の `defeatOfferKind` で、ここでは数え直さない）。最後の ACT のボスは決着（段階 `'over'`）になり、ここへ来ない。控えのロック（`handLock`）を外し、待っているジョーカーの行き先を決める（`settleWaitingJoker`）。順は この2つ → 勝利後の回復 → 3択の抽選（どれも3択の段階の保存の前）。勝利後の回復（`upgradeBoosts.js` の `victoryHealOf`）は3択を引く前・保存の前に城の HP へ足す（修理の札の前後の値は回復の後の HP から出る。再開しても重ならない）。
+   * 引く表の種類は、倒したステージの行（ステージの表の `offer_kind`）が決める（種類を決めるのは `upgradeOffer.js` の `defeatOfferKind` で、ここでは数え直さない）。最後の ACT のボスは決着（段階 `'over'`）になり、ここへ来ない。控えのロック（`handLocks`）を外し、待っているジョーカーの行き先を決める（`settleWaitingJoker`）。順は この2つ → 勝利後の回復 → 3択の抽選（どれも3択の段階の保存の前）。勝利後の回復（`upgradeBoosts.js` の `victoryHealOf`）は3択を引く前・保存の前に城の HP へ足す（修理の札の前後の値は回復の後の HP から出る。再開しても重ならない）。
    * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} [heroRaises] 英雄ごとの、選んだら記録がどう変わるか（`heroRecord.js` の `heroRaisesOf` の値。シーンが3択を始める時点の記録から作って渡す。渡さなければどの英雄も枠に出ない）
    * @returns {import('./upgradeOffer.js').UpgradeOffer|null} 候補の写し（行き先 `'stage'`）。始められなければ `null`
    */
   beginUpgradeChoice(heroRaises = {}) {
     if (!this.canBeginUpgradeChoice()) return null;
     this.battleActionBonus = 0;
-    this.handLock = null; // 控えのロックは攻防の後の段階を抜けるときに外れる（heroAfter.js）
+    this.handLocks = []; // 控えのロックは攻防の後の段階を抜けるときに外れる（heroAfter.js）
     this.settleWaitingJoker();
     this.castle.hp += victoryHealOf(this.config, this.upgrades, this.castle);
     this.offerUpgrades(defeatOfferKind(this.config, this.stageNumber), 'stage', heroRaises);
@@ -1332,7 +1332,7 @@ export class Game {
     this.heroTroops = []; // 陣地の英雄も精鋭と一緒に空に戻る
     this.heroGuard = null; // 攻防を経ずに進んだときの守りの持ち越しを防ぐ
     this.heroFirstStrike = null; // 攻防を経ずに進んだときの先制の持ち越しを防ぐ
-    this.handLock = null; // 控えのロックは次のターンの始まりで外れる（heroAfter.js）
+    this.handLocks = []; // 控えのロックは次のターンの始まりで外れる（heroAfter.js）
     const autoTroops = this.autoTroopGains();
     for (const gauge of Object.keys(autoTroops)) {
       this.gauges[gauge] = (this.gauges[gauge] ?? 0) + autoTroops[gauge];
