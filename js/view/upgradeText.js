@@ -1,5 +1,5 @@
 /**
- * 3択の画面・「強化」タブの文字（表の種類ごとの見出し・枠の名前（★付きを含む）・強化の種類ごとの文字の表（ACT バフを含む）・修理・英雄の枠の札の文字・取った強化の行の文字）を持つ。
+ * 3択の画面・「強化」タブの文字（表の種類ごとの見出し・枠の名前（★付きを含む）・強化の種類ごとの文字の表（ACT バフを含む）・修理・英雄の枠の札の文字・英雄をもらう画面の文字・取った強化の行の文字）を持つ。
  * 何も import せず、値を並べるだけで前後の値の計算はしない（前後の値はルール層の preview が返す）。
  */
 
@@ -441,6 +441,28 @@ export const HERO_RAISE_TITLES = Object.freeze({
  */
 export function heroChoiceText(card, name, guide) {
   return { title: HERO_RAISE_TITLES[card.raise](name, card.level, card.nextLevel), detail: guide };
+}
+
+/** 英雄をもらう画面の見出しと、タップで進む案内の文字。試遊で決め直す。 */
+export const HERO_GIFT_TEXT = Object.freeze({ heading: '英雄を手に入れた', hint: 'タップで次へ' });
+
+/**
+ * 英雄をもらう画面の `raise`（解放・レベル上げ）→ 結果の文字を作る関数。
+ * キー `unlock`・`level` は `rules/heroRecord.js` の `HERO_RAISE_STEPS` のキーと一致させる（足すときは両方に足す）。
+ * @type {Readonly<Record<string, (level: number, nextLevel: number) => string>>}
+ */
+export const HERO_GIFT_RESULTS = Object.freeze({
+  unlock: () => '仲間になった！',
+  level: (level, nextLevel) => `Lv ${level} → Lv ${nextLevel}`,
+});
+
+/**
+ * 英雄をもらう画面の結果の文字。上限・次のレベルは数え直さず、もらう英雄（`heroGift`）の値を並べるだけ。
+ * @param {{ raise: string, level: number, nextLevel: number }} gift もらう英雄（ルール層の HeroGift）
+ * @returns {string} 結果の文字
+ */
+export function heroGiftResultText(gift) {
+  return HERO_GIFT_RESULTS[gift.raise](gift.level, gift.nextLevel);
 }
 
 /**

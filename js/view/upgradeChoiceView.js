@@ -1,6 +1,6 @@
 /**
  * 責務: 3択の画面（暗幕・表の種類ごとの見出しと色・候補（英雄の枠を含む）と、出すときは修理の札）を描く。ゲームを読んで描く文字の組み立て（model）も持つ。
- * 状態は変えず、ルール層・anim は実行時に import しない（型の参照だけ）。
+ * 暗幕と見出し・板の描画と縁の色は、英雄をもらう画面（heroGiftView.js）にも貸す。状態は変えず、ルール層・anim は実行時に import しない（型の参照だけ）。
  */
 
 import { roundRectPath } from './cardView.js';
@@ -101,13 +101,22 @@ export function upgradeChoiceModel(game) {
 }
 
 /**
+ * 表の種類の板の縁の色を引く。
+ * @param {string} kind 3択の表の種類（`'normal'`・`'actBuff'`）
+ * @returns {string} 縁の色
+ */
+export function choicePanelStroke(kind) {
+  return CHOICE_LOOKS[kind].panelStroke;
+}
+
+/**
  * 角の丸い板を塗って縁取る。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{ x: number, y: number, w: number, h: number }} r 矩形
  * @param {string} stroke 縁の色
  * @returns {void}
  */
-function drawPanel(ctx, r, stroke) {
+export function drawPanel(ctx, r, stroke) {
   roundRectPath(ctx, r.x, r.y, r.w, r.h, PANEL_RADIUS);
   ctx.fillStyle = PANEL_FILL;
   ctx.fill();
@@ -169,6 +178,30 @@ function drawCard(ctx, rect, spots, card, item, slideDistance, stroke) {
 }
 
 /**
+ * 暗幕と見出しを描く。暗幕の色と見出しの色は `kind` で `CHOICE_LOOKS` から引く。状態は変えない。
+ * @param {CanvasRenderingContext2D} ctx 描画先
+ * @param {{ curtain: { x: number, y: number, w: number, h: number }, heading: { x: number, y: number } }} layout 暗幕の矩形と見出しの中心
+ * @param {string} kind 3択の表の種類（`'normal'`・`'actBuff'`）
+ * @param {string} heading 見出しの文字
+ * @param {number} alpha 暗幕と見出しの濃さ（0〜1）
+ * @returns {void}
+ */
+export function drawChoiceBackdrop(ctx, layout, kind, heading, alpha) {
+  const looks = CHOICE_LOOKS[kind];
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = looks.backdropFill;
+  ctx.fillRect(layout.curtain.x, layout.curtain.y, layout.curtain.w, layout.curtain.h);
+
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  ctx.font = HEADING_FONT;
+  ctx.fillStyle = looks.headingColor;
+  ctx.fillText(heading, layout.heading.x, layout.heading.y);
+  ctx.restore();
+}
+
+/**
  * 3択の画面（暗幕・見出し・候補と、あれば修理の札）を描く。状態は変えない。
  * 暗幕・見出しの文字と色・札の縁は `model.kind` で表（`UPGRADE_HEADING_TEXTS`・`CHOICE_LOOKS`）から引く。
  * ★の付いた札（`card.star` が null でない）の縁は `STAR_LOOKS`（★が表に無ければ `CHOICE_LOOKS`）から引く。
@@ -180,18 +213,7 @@ function drawCard(ctx, rect, spots, card, item, slideDistance, stroke) {
  */
 export function drawUpgradeChoice(ctx, layout, model, look) {
   const looks = CHOICE_LOOKS[model.kind];
-  ctx.save();
-  ctx.globalAlpha = look.backdrop;
-  ctx.fillStyle = looks.backdropFill;
-  ctx.fillRect(layout.curtain.x, layout.curtain.y, layout.curtain.w, layout.curtain.h);
-
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'center';
-  ctx.font = HEADING_FONT;
-  ctx.fillStyle = looks.headingColor;
-  ctx.fillText(UPGRADE_HEADING_TEXTS[model.kind], layout.heading.x, layout.heading.y);
-
-  ctx.restore();
+  drawChoiceBackdrop(ctx, layout, model.kind, UPGRADE_HEADING_TEXTS[model.kind], look.backdrop);
 
   ctx.save();
   ctx.globalAlpha = look.backdrop;

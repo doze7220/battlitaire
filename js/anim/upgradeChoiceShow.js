@@ -28,8 +28,9 @@ import { clamp01, lerp, easeOutCubic } from './easing.js';
 export class UpgradeChoiceShow {
   /**
    * @param {number} itemCount 札の数（候補の数。修理の札があれば + 1（修理））
+   * @param {boolean} [backdropShown] 暗幕がもう出ているか（もらう画面から替わるとき true。暗幕を一度消さないため）
    */
-  constructor(itemCount) {
+  constructor(itemCount, backdropShown = false) {
     /** @type {number} 札の数（候補の数。修理の札があれば + 1） */
     this.itemCount = itemCount;
     /** @type {number} 3択の画面を出してからの経過時間（ミリ秒） */
@@ -38,6 +39,8 @@ export class UpgradeChoiceShow {
     this.chosen = -1;
     /** @type {number} 選んだ時刻（時計の値。まだなら 0） */
     this.chosenAt = 0;
+    /** @type {boolean} 暗幕がもう出ているか（true なら暗幕の進みははじめから 1） */
+    this.backdropShown = backdropShown;
   }
 
   /**
@@ -109,6 +112,6 @@ export class UpgradeChoiceShow {
       }
       items.push({ enter, scale, flash, alpha });
     }
-    return { backdrop: clamp01(this.clock / A.backdropMs), items };
+    return { backdrop: this.backdropShown ? 1 : clamp01(this.clock / A.backdropMs), items };
   }
 }

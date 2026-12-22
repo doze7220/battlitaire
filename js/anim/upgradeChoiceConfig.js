@@ -1,5 +1,5 @@
 /**
- * 3択の画面の動きの長さ・ずれ・反応の値を1か所に凍結して持つ。
+ * 3択の画面の動きの長さ・ずれ・反応の値と、その前に出る英雄をもらう画面の動きの値を1か所に凍結して持つ。
  * 動きの数値はほかのファイルに書かない。値は試遊で決め直す。
  */
 
@@ -27,4 +27,24 @@ export const UPGRADE_CHOICE_ANIM = Object.freeze({
   pressScale: 0.94,
   flashAlpha: 0.5,
   dimAlpha: 0.45,
+});
+
+/**
+ * 英雄をもらう画面の動きの設定。時間はミリ秒。演出の速さの設定には合わせない（誤タップを防ぐ一定の長さ）。
+ * @typedef {Object} HeroGiftAnim
+ * @property {number} backdropMs 暗幕が濃くなりきるまでの長さ
+ * @property {number} panelMs 板が出きるまでの長さ
+ * @property {number} panelFromScale 板の出始めの倍率
+ * @property {number} lockMs 出てからタップを受けない長さ
+ */
+
+/**
+ * 英雄をもらう画面の動きの設定（凍結）。すべて試遊で決め直す値。
+ * @type {Readonly<HeroGiftAnim>}
+ */
+export const HERO_GIFT_ANIM = Object.freeze({
+  backdropMs: 150,
+  panelMs: 250,
+  panelFromScale: 0.9,
+  lockMs: 400,
 });
