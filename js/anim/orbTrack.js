@@ -1,5 +1,5 @@
 /**
- * 1回の放つの、札1枚ごと・区切りごとの玉の記録（玉に変わる・上る・合体・式・飛ぶ・弾けるの時刻と位置）を組み立て、
+ * 1回の放つの、札1枚ごと・区切りごとの玉の記録（玉に変わる・上る・合体・式・飛ぶ・弾ける、束に効く英雄の光の時刻と位置）を組み立て、
  * 時計から見た目（玉に変わる前の札・玉・式）を求める。時刻の式はここだけに置く。描画も状態の変更もしない。
  */
 import { ANIM_TIMING } from './animConfig.js';
@@ -20,11 +20,14 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @property {{type: 'segment'|'hero'|'effect', index: number}} part 結果の何か（`ReleasePart` の `type`・`index`。`segments`・`heroes`・`effects` の番号）。
  * @property {{id: string, power: number|null}|null} hero 英雄の玉なら英雄の識別子と強さ（兵を出さない効き目の玉の強さは null）。区切りの玉は null。
  * @property {string|null} suit スート（英雄の玉・効き目の玉は null）。
- * @property {string|null} gauge 加算先のゲージ（効き目の玉の `null` は城へ飛ぶ）。
+ * @property {string|null} gauge 加算先のゲージ（効き目の玉の `null` は城へ飛ぶ。`toBundle` が真の玉は `null` でも飛ばない）。
  * @property {number} sum 札の合計（英雄の玉・効き目の玉は 0）。
  * @property {number} bonus 足す量（英雄の玉・効き目の玉は 0）。
  * @property {number} amount 加算量（英雄の玉は着く人数 1、効き目の玉は 0）。
- * @property {boolean} effect 兵を出さない効き目の玉か（兵は着かず、式も出さない）。
+ * @property {boolean} effect 兵を出さない効き目の玉か（兵は着かない。式は `elitePercent` があるときだけ出す）。
+ * @property {boolean} toBundle 放った束に効く効き目の玉か（飛ばずに合体する位置で弾ける。`target` は `point`、`arriveAt` は `flyStart` と同じ）。
+ * @property {number} heroBonus 区切りの合計に含まれる英雄の足し分（`ReleaseSegment.heroBonus`。英雄の玉・効き目の玉は 0）。
+ * @property {number|null} elitePercent 効き目の玉が式の場所に出す、束の精鋭の確率の百分率（`BoostedEffectRelease.elitePercent`。ほかは null）。
  * @property {number|null} base 束の兵を付け替えて上乗せした区切りの、上乗せ前の量（`ReleaseSegment.reshaped.base`）。それ以外は null。
  * @property {{x:number,y:number}} point 合体する位置（玉の中心）。
  * @property {{x:number,y:number}} target 飛ぶ先（玉の中心）。
@@ -36,6 +39,17 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  */
 
 /**
+ * 束に効く英雄の玉から、効いた区切りの玉へ飛ぶ光1つの記録。
+ * @typedef {Object} OrbBoost
+ * @property {string} hero 英雄の識別子（光の色を決める）。
+ * @property {{x:number,y:number}} from 飛び始める位置（英雄の玉の合体する位置）。
+ * @property {{x:number,y:number}} to 着く位置（区切りの玉の合体する位置）。
+ * @property {number} startAt 飛び始める時刻（両方の玉が合体し終えた時刻の遅い方）。
+ * @property {number} arriveAt 着く時刻。
+ * @property {number} burstEnd 弾け終わる時刻。
+ */
+
+/**
  * 1回の放つの玉の記録。
  * @typedef {Object} ReleaseOrbs
  * @property {OrbCard[]} cards 放った札。列の下から順。
@@ -43,11 +57,13 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @property {number} smallSize 小さい玉の直径。
  * @property {number} bigSize 大きい玉の直径。
  * @property {number} burstSize 弾け切ったときの直径。
+ * @property {number} smallBurstSize 小さい玉（光）が弾け切ったときの直径。
+ * @property {OrbBoost[]} boosts 束に効く英雄の光（なければ空）。
  * @property {number} arcRise 飛ぶ弧の持ち上がり。
  * @property {number} labelDir 式を出す向き（1 = 玉の右、-1 = 左、0 = 玉の中央に重ねる）。
  * @property {number|null} labelMaxW 式の最大の幅（null は限らない）。
  * @property {number} holdUntil 最後の札が玉に変わる時刻。
- * @property {number} endTime 最後の玉（区切り・英雄・効き目の玉）の弾け終わる時刻。
+ * @property {number} endTime 全部の玉（区切り・英雄・効き目の玉と光）の弾け終わる時刻の一番遅いもの。
  * @property {number[]} chainTimes 札が玉に変わる時刻（昇順。添字+1 が何枚目か）。
  */
 
@@ -78,6 +94,8 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @property {number} sum 札の合計。
  * @property {number} bonus 足す量。
  * @property {number} amount 加算量。
+ * @property {number} heroBonus 合計に含まれる英雄の足し分（区切りの玉。ほかは 0）。
+ * @property {number|null} elitePercent 束の精鋭の確率の百分率（効き目の玉だけ。ほかは null。あれば式の代わりにこれを出す）。
  * @property {number|null} base 上乗せ前の量（付け替えて上乗せした区切りだけ。なければ null）。
  * @property {number|null} heroPower 英雄の玉の強さ（区切りの玉は null）。
  * @property {number} x 玉の中心 x。
@@ -128,12 +146,14 @@ export function flyPoint(from, to, rise, u) {
  * 1回の放つの玉の記録を組み立てる。玉は `release.sequence`（放った札の順の区切りと英雄）の順に作る。
  * 区切りの玉は `release.segments[part.index]`、英雄の玉は `release.heroes[part.index]`、効き目の玉は `release.effects[part.index]` を読むだけ（英雄の強さ・人数を数え直さない）。
  * 英雄の玉は、ジョーカーの札1枚が玉に変わり（`cards: [release.cards[hero.cardIndex]]`）、`suit: null`・`sum: 0`・`bonus: 0`・`amount: 1`・`hero: {id, power}` になる。
- * 効き目の玉（兵を出さない）も、ジョーカーの札1枚が英雄の色の玉になり、`hero: {id, power: null}`・`suit: null`・`gauge: part.gauge`（`null` は城）・`amount: 0`・`effect: true` で、式は出さない。
+ * 効き目の玉（兵を出さない）も、ジョーカーの札1枚が英雄の色の玉になり、`hero: {id, power: null}`・`suit: null`・`gauge: part.gauge`（`null` は城）・`amount: 0`・`effect: true` で、式は `elitePercent`（`effect.elitePercent`）があるときだけ出す。
+ * `effect.toBundle` が真の玉は飛ばない（`target` は合体する位置、`arriveAt` は `flyStart`）。その玉から `effect.boostedSegments` の区切りの玉へ、光の記録 `boosts` を1つずつ作る（効いた区切りは結果を読むだけで求め直さない）。
+ * 区切りの玉の `heroBonus` は `seg.heroBonus`（省略は 0）。
  * 区切りの玉の `base` は `seg.reshaped?.base ?? null`（付け替えて上乗せした区切りの、式に出す上乗せ前の量）。
  * 札の矩形は札の並びの番号（`release.cards.indexOf(card)`）で引く（ジョーカーが区切りの間にあっても位置がずれない）。玉に変わる時刻の順は今の `k`。
  * 玉の合体する位置・飛ぶ先は `geometry` の `mergePoints[s]`・`targets[s]`（`s` は `sequence` の番号）。
- * @param {{cards: Array<*>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, reshaped?: {base: number, boost: number}}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null}>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>}} release 放った結果（`ReleaseResult` の `cards`・`segments`・`heroes`・`effects`・`sequence`）
- * @param {{cardRects:Array<{x:number,y:number,w:number,h:number}>, mergePoints:Array<{x:number,y:number}>, targets:Array<{x:number,y:number}>, smallSize:number, bigSize:number, burstSize:number, arcRise:number, labelDir:number, labelMaxW:(number|null)}} geometry 放つ演出の配置。
+ * @param {{cards: Array<*>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null}>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>}} release 放った結果（`ReleaseResult` の `cards`・`segments`・`heroes`・`effects`・`sequence`）
+ * @param {{cardRects:Array<{x:number,y:number,w:number,h:number}>, mergePoints:Array<{x:number,y:number}>, targets:Array<{x:number,y:number}>, smallSize:number, bigSize:number, burstSize:number, smallBurstSize:number, arcRise:number, labelDir:number, labelMaxW:(number|null)}} geometry 放つ演出の配置。
  * @param {number} t0 放った時計の値。
  * @returns {ReleaseOrbs} 玉の記録。
  */
@@ -175,10 +195,11 @@ export function createReleaseOrbs(release, geometry, t0) {
     const gatherAt = lastConvert + ANIM_TIMING.orbRiseMs;
     const mergeEnd = gatherAt + ANIM_TIMING.orbMergeMs;
     const flyStart = mergeEnd + ANIM_TIMING.orbFormulaMs;
-    const arriveAt = flyStart + ANIM_TIMING.orbFlyMs;
+    const toBundle = p.effect?.toBundle === true;
+    const arriveAt = toBundle ? flyStart : flyStart + ANIM_TIMING.orbFlyMs;
     const timing = {
       point: geometry.mergePoints[s],
-      target: geometry.targets[s],
+      target: toBundle ? geometry.mergePoints[s] : geometry.targets[s],
       gatherAt,
       mergeEnd,
       flyStart,
@@ -196,6 +217,9 @@ export function createReleaseOrbs(release, geometry, t0) {
         bonus: 0,
         amount: 0,
         effect: true,
+        toBundle,
+        heroBonus: 0,
+        elitePercent: p.effect.elitePercent ?? null,
         base: null,
         ...timing,
       });
@@ -209,6 +233,9 @@ export function createReleaseOrbs(release, geometry, t0) {
         bonus: 0,
         amount: 1,
         effect: false,
+        toBundle,
+        heroBonus: 0,
+        elitePercent: null,
         base: null,
         ...timing,
       });
@@ -222,19 +249,36 @@ export function createReleaseOrbs(release, geometry, t0) {
         bonus: p.seg.bonus,
         amount: p.seg.amount,
         effect: false,
+        toBundle,
+        heroBonus: p.seg.heroBonus ?? 0,
+        elitePercent: null,
         base: p.seg.reshaped?.base ?? null,
         ...timing,
       });
     }
   });
   const holdUntil = cards.length > 0 ? cards[cards.length - 1].convertAt : t0;
-  const endTime = segs.length > 0 ? segs[segs.length - 1].burstEnd : t0;
+  /** @type {OrbBoost[]} */
+  const boosts = [];
+  parts.forEach((p, s) => {
+    if (!segs[s].toBundle) return;
+    const source = segs[s];
+    for (const i of p.effect.boostedSegments ?? []) {
+      const dest = segs.find((seg) => seg.part.type === 'segment' && seg.part.index === i);
+      const startAt = Math.max(source.mergeEnd, dest.mergeEnd);
+      const arriveAt = startAt + ANIM_TIMING.orbBoostMs;
+      boosts.push({ hero: source.hero.id, from: source.point, to: dest.point, startAt, arriveAt, burstEnd: arriveAt + ANIM_TIMING.orbBoostBurstMs });
+    }
+  });
+  const endTime = [...segs, ...boosts].reduce((latest, orb) => Math.max(latest, orb.burstEnd), t0);
   return {
     cards,
     segments: segs,
     smallSize: geometry.smallSize,
     bigSize: geometry.bigSize,
     burstSize: geometry.burstSize,
+    smallBurstSize: geometry.smallBurstSize,
+    boosts,
     arcRise: geometry.arcRise,
     labelDir: geometry.labelDir,
     labelMaxW: geometry.labelMaxW,
@@ -278,11 +322,13 @@ export function sampleReleaseOrbs(orbs, clock, out) {
       out.orbs.push({ suit: seg.suit, hero: seg.hero === null ? null : seg.hero.id, x: point.x, y: point.y, size: lerp(orbs.smallSize, orbs.bigSize, p), alpha: 1 });
     } else if (clock < seg.flyStart) {
       out.orbs.push({ suit: seg.suit, hero: seg.hero === null ? null : seg.hero.id, x: point.x, y: point.y, size: orbs.bigSize, alpha: 1 });
-      if (seg.effect) continue;
+      if (seg.effect && seg.elitePercent === null) continue;
       out.formulas.push({
         sum: seg.sum,
         bonus: seg.bonus,
         amount: seg.amount,
+        heroBonus: seg.heroBonus,
+        elitePercent: seg.elitePercent,
         base: seg.base,
         heroPower: seg.hero === null ? null : seg.hero.power,
         x: point.x,
@@ -297,6 +343,18 @@ export function sampleReleaseOrbs(orbs, clock, out) {
     } else {
       const p = progress(clock, seg.arriveAt, ANIM_TIMING.orbBurstMs);
       out.orbs.push({ suit: seg.suit, hero: seg.hero === null ? null : seg.hero.id, x: target.x, y: target.y, size: lerp(orbs.bigSize, orbs.burstSize, p), alpha: 1 - p });
+    }
+  }
+  // 光は玉の上に重ねるので、玉より後に足す
+  for (const boost of orbs.boosts) {
+    const { hero, from, to } = boost;
+    if (clock < boost.startAt || clock >= boost.burstEnd) continue;
+    if (clock < boost.arriveAt) {
+      const e = easeInOutQuad(progress(clock, boost.startAt, ANIM_TIMING.orbBoostMs));
+      out.orbs.push({ suit: null, hero, x: lerp(from.x, to.x, e), y: lerp(from.y, to.y, e), size: orbs.smallSize, alpha: 1 });
+    } else {
+      const p = progress(clock, boost.arriveAt, ANIM_TIMING.orbBoostBurstMs);
+      out.orbs.push({ suit: null, hero, x: to.x, y: to.y, size: lerp(orbs.smallSize, orbs.smallBurstSize, p), alpha: 1 - p });
     }
   }
 }

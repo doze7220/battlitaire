@@ -24,7 +24,7 @@ import { BATTLE_ANIM } from './battleAnimConfig.js';
  * @property {{x: number, y: number, amount: number, alpha: number}[]} vanishes 消える兵の灰色の「−N」の印（`amount` は消えた人数。浮きながら薄くなる）
  * @property {{amount: number, alpha: number, rise: number}|null} coinIncome ターンの頭に常駐の英雄が足した金貨の「+N」の印（`amount` は足した量、`rise` は浮いた高さ（px）。浮きながら薄くなる。なければ null）
  * @property {import('./campTroops.js').CampCounts} stoneCounts この時計でまだ終わっていない石像の数（ゲージごと。人数の表示の「石N」）
- * @property {boolean} castleOrbPending 城へ飛ぶ効き目の玉（`gauge` が `null`）がまだ城に着いていないか（守りの印を出す時点の判断に使う）
+ * @property {boolean} castleOrbPending 城へ飛ぶ効き目の玉（`gauge` が `null` で `toBundle` でない玉）がまだ城に着いていないか（守りの印を出す時点の判断に使う）
  */
 
 /**
@@ -89,8 +89,8 @@ export class ReleaseShow {
    * 消えた分が 1 以上なら、玉の着く位置に灰色の「−N」の印を出す（`vanishMarkMs`）。`vanished` が `null`・省略なら今と同じ。
    * 玉は結果の `sequence`（放った札の順の区切り・英雄・効き目）の順で、`seg.part.type` で分ける。区切りは `seg.part.index` の番号で `elites`・`vanished` を読み、
    * 英雄は `result.heroes[seg.part.index]` を読んで、消えていれば `lost = { people: 1, elites: 1 }`、着く兵は精鋭1体・ポイントは英雄の強さ・英雄の印を付ける。英雄の強さ・消えたかは結果の `heroes` を読むだけで、数え直さない。
-   * 兵を出さない効き目の玉（`seg.part.type === 'effect'`）は兵を着かせない。城へ飛ぶ玉（`seg.gauge === null`）の着く時刻は `castleOrbAt` に持つ（`view` の `castleOrbPending` になる）。
-   * @param {{cards: Array<*>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number, vanished: boolean}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null}>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, reshaped?: {base: number, boost: number}}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string}>}|null), elites?: *, vanished?: ({segments: Array<{people: number, elites: number}>, allSuits: Array<{people: number, elites: number}>}|null)}} result 放った結果（`ReleaseResult`）
+   * 兵を出さない効き目の玉（`seg.part.type === 'effect'`）は兵を着かせない。城へ飛ぶ玉（`seg.gauge === null` で `seg.toBundle` でない）の着く時刻は `castleOrbAt` に持つ（`view` の `castleOrbPending` になる）。束に効く玉（`seg.toBundle`）は飛ばないので動かさない（先に放った城へ飛ぶ玉の時刻もそのまま）。
+   * @param {{cards: Array<*>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number, vanished: boolean}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null}>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string}>}|null), elites?: *, vanished?: ({segments: Array<{people: number, elites: number}>, allSuits: Array<{people: number, elites: number}>}|null)}} result 放った結果（`ReleaseResult`）
    * @param {import('../view/releaseLayout.js').ReleaseGeometry} geometry 放つ演出の配置
    * @returns {number[]} 札が玉に変わる時刻（昇順。`ReleaseOrbs.chainTimes`）
    */
@@ -102,7 +102,7 @@ export class ReleaseShow {
     const vanished = result.vanished ?? null;
     orbs.segments.forEach((seg) => {
       if (seg.part.type === 'effect') {
-        if (seg.gauge === null) this.castleOrbAt = Math.max(this.castleOrbAt, seg.arriveAt);
+        if (seg.gauge === null && !seg.toBundle) this.castleOrbAt = Math.max(this.castleOrbAt, seg.arriveAt);
         return;
       }
       if (seg.part.type === 'hero') {

@@ -45,7 +45,7 @@ export const SIDE_BY_SIDE_GAP = 8;
  * @property {number} smallSize 小さい玉の直径
  * @property {number} bigSize 大きい玉の直径
  * @property {number} burstSize 弾けて広がり切ったときの直径
- * @property {number} smallBurstSize 4スートそろいの玉が弾けて広がり切ったときの直径
+ * @property {number} smallBurstSize 小さい玉（4スートそろいの玉・束に効く英雄の光）が弾けて広がり切ったときの直径
  * @property {number} arcRise 飛ぶ弧の持ち上がり
  * @property {(1|-1|0)} labelDir 式を出す向き（1 は玉の右、-1 は左、0 は玉の中央に重ねる）
  * @property {number|null} labelMaxW 式の最大の幅（2列以上を同時に放つときだけ。それ以外は null で幅を限らない）
@@ -68,7 +68,7 @@ function centerOf(r) {
  * @param {import('./layout.js').Layout} layout 画面の配置
  * @param {number} columnIndex 放った列の番号
  * @param {number} cardCount 放った札の枚数
- * @param {(string|null)[]} segmentGauges 玉ごとのゲージ（放った札の順の区切り・英雄・効き目の玉。`ReleaseResult.sequence` の `gauge`。`null` は城へ飛ぶ効き目の玉）
+ * @param {(string|null)[]} segmentGauges 玉ごとのゲージ（放った札の順の区切り・英雄・効き目の玉。`ReleaseResult.sequence` の `gauge`。`null` は城へ飛ぶ効き目の玉。ただし束に効く玉（`toBundle` が真）は `null` でも城へ飛ばず、求めた `targets` は使わない）
  * @param {string} coinGauge 金貨のゲージの識別子（陣地のない区切りのうち、最上部の金貨のゲージへ飛ぶもの）
  * @param {string[]} [bonusGauges] 4スートそろいの玉ごとのゲージ名（そろわないときは空。省くと空）
  * @param {boolean} [sideBySide] 列の受け持つ幅に収めるか（省くと false）

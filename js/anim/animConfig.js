@@ -1,6 +1,6 @@
 /**
  * 演出の時間の設定（カードの移動・めくれ・めくれの待ち・長い列の詰め直し・放つときの玉（玉に変わる・
- * 上る・合体・式・飛ぶ・弾ける）・4スートそろいの文字と玉・金貨の数字が増える時間・「混乱！」の文字の時間と出始めの倍率・山札の持ち上がり・控えに戻る札の動き始め・札の合計が変わった合図）を1か所に凍結して持つ。演出の時間の数値は、ほかのファイルに書かない。
+ * 上る・合体・式・飛ぶ・弾ける・束に効く英雄の光）・4スートそろいの文字と玉・金貨の数字が増える時間・「混乱！」の文字の時間と出始めの倍率・山札の持ち上がり・控えに戻る札の動き始め・札の合計が変わった合図）を1か所に凍結して持つ。演出の時間の数値は、ほかのファイルに書かない。
  */
 
 /**
@@ -18,6 +18,8 @@
  * @property {number} orbFormulaMs 合体した後、式を出したまま待つ時間（ms）。試遊で決め直す。
  * @property {number} orbFlyMs 大きい玉が飛ぶ先まで飛ぶ時間（ms）。試遊で決め直す。
  * @property {number} orbBurstMs 着いた玉が広がって消える時間（ms）。試遊で決め直す。
+ * @property {number} orbBoostMs 束に効く英雄の玉から区切りの玉へ、光（小さい玉）が飛ぶ時間（ms）。試遊で決め直す。
+ * @property {number} orbBoostBurstMs 区切りの玉に着いた光が広がって消える時間（ms）。札が玉に変わるずれ（`orbConvertMaxMs`）+ `orbBoostMs` + この時間が `orbFormulaMs` 以内なら、光は式を出している間に消える。試遊で決め直す。
  * @property {number} coinCountMs 金貨の玉が着いてから数字が増え終わるまでの時間（ms。0 なら着いた瞬間）。試遊で決め直す。
  * @property {number} allSuitsAppearMs 4スートそろいの文字と玉が現れる（倍率・直径が 0 から育つ）時間（ms）。試遊で決め直す。
  * @property {number} allSuitsHoldMs 4スートそろいの玉が現れてから、1つ目が飛び始めるまでの待ち（ms）。試遊で決め直す。
@@ -51,6 +53,8 @@ export const ANIM_TIMING = Object.freeze({
   orbFormulaMs: 600,
   orbFlyMs: 500,
   orbBurstMs: 200,
+  orbBoostMs: 180,
+  orbBoostBurstMs: 120,
   coinCountMs: 300,
   allSuitsAppearMs: 150,
   allSuitsHoldMs: 300,
