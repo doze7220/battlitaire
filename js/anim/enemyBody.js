@@ -1,5 +1,5 @@
 /**
- * 敵の体（群れ・絵・シールドを名簿へ置く、攻撃の兵が当たる（精鋭は自分のポイントを1回で使う）・シールドが剥がれる（印の上限つき）、倒れたとき絵が跳ねて落ちる記録）と、
+ * 敵の体（群れ・絵・シールドを名簿へ置く、攻撃の兵が当たる（精鋭は自分のポイントを1回で使う）・シールドが剥がれる（印の上限つき）、倒れたとき絵が跳ねて落ち、残ったシールドと守りの兵も落ちる記録）と、
  * 時計からの絵の見た目とシールドの残りの数を求める。体の見せ方ごとの違いはこのファイルの表で分ける。描画も状態の変更もしない。
  */
 
@@ -26,6 +26,7 @@ import { isWoundedBody, splitPoints } from '../view/bodyPoints.js';
  * @property {number} shieldStart 攻防の前のシールドの数（＝防御の量。シールドを張らない体は 0。上限を越える分も数える）
  * @property {number} shieldsLeft シールドの残りの数（時間割の組み立て中に、剣が当たるたびに減る）
  * @property {number[]} shieldDrops 剣のポイントがシールドに当たった時刻（ms。当たった順）
+ * @property {number|null} shieldClearedAt 絵が倒れて、残ったシールドを全部片づけた時刻（ms。まだなら null。この時刻から数は 0。`defeatEnemyBody` が入れる）
  * @property {import('../view/layout.js').Rect|null} shieldArea シールドの並べ先の矩形（`createEnemyBody` が入れる。群れ・シールドを張らない体は null。`addEnemyShields` が並べ直しに読む）
  * @property {Array<{time: number, count: number}>} shieldAdds 魅了（小）で足したシールドの記録（足した時刻と数。足していなければ空。`shieldCountAt` が数字の増えを答える）
  */
@@ -81,6 +82,7 @@ const BODY_SETUPS = Object.freeze({
         shieldStart: 0,
         shieldsLeft: 0,
         shieldDrops: [],
+        shieldClearedAt: null,
         shieldArea: null,
         shieldAdds: [],
       },
@@ -108,6 +110,7 @@ const BODY_SETUPS = Object.freeze({
         shieldStart: 0,
         shieldsLeft: 0,
         shieldDrops: [],
+        shieldClearedAt: null,
         shieldArea: null,
         shieldAdds: [],
       },
@@ -226,7 +229,8 @@ export function hitEnemyShield(body, roster, count, t) {
       body.shieldsLeft -= 1;
     }
   }
-  popTroops(roster, 'shield', popTimes);
+  // 絵が倒れて片づけた後（`defeatEnemyBody`）は、落とす印が残っていない
+  if (body.shieldClearedAt === null) popTroops(roster, 'shield', popTimes);
   return hits.map((hit) => hit.time);
 }
 
@@ -261,12 +265,13 @@ export function addEnemyShields(body, roster, battleLayout, count, t) {
 }
 
 /**
- * シールドの残りの数を、時計の値で答える（攻防の前の数に、その時刻までに魅了（小）で足した数を足し、その時刻までに剣のポイントが当たった数を引く。シールドを張らない体は 0）。
+ * シールドの残りの数を、時計の値で答える（攻防の前の数に、その時刻までに魅了（小）で足した数を足し、その時刻までに剣のポイントが当たった数を引く。シールドを張らない体と、絵が倒れて片づけた時刻（`shieldClearedAt`）からは 0）。
  * @param {EnemyBody} body 敵の体
  * @param {number} clock 時計の値（ms）
  * @returns {number} シールドの残りの数
  */
 export function shieldCountAt(body, clock) {
+  if (body.shieldClearedAt !== null && clock >= body.shieldClearedAt) return 0;
   let gone = 0;
   for (const time of body.shieldDrops) {
     if (time <= clock) gone += 1;
@@ -312,15 +317,36 @@ export function isEnemyFigureDown(body, shownHp) {
 }
 
 /**
- * 倒れたとき、絵が跳ねて落ちる終わり方を記録する（群れは `enemyHit` で全部落ちているので何もしない）。
+ * 敵の体が倒れる処理。絵が跳ねて落ちる終わり方を記録し（群れの体は当たりの段で全部落ちている）、まだ終わっていないシールドを同じ時刻に全部落として
+ * 数を 0 にする（`shieldClearedAt`）。敵全体が倒れた（`enemyDead`）なら、残っている守りの兵（`enemyGuard`）も落とす。
+ * 守りを抜けて本体に当たる兵は、シールドと守りの兵を残したまま倒すので、本体を倒す段はすべてこの関数を呼ぶ。同じ体へ何度呼んでもよい。
  * @param {EnemyBody} body 敵の体
+ * @param {import('./troopRoster.js').TroopRoster} roster 名簿
  * @param {number} time 倒れる（HP が 0 になる）時刻（ms）
+ * @param {boolean} enemyDead 敵全体の HP が 0 になったか（親子の敵の親だけが倒れたときは false。子の守りは残す）
  * @returns {void}
  */
-export function defeatEnemyBody(body, time) {
+export function defeatEnemyBody(body, roster, time, enemyDead) {
   if (body.fall !== null && body.fall.end === null) {
     setTroopEnd(body.fall, 'fall', time, body.fallOutY);
   }
+  if (body.shieldClearedAt === null) {
+    body.shieldClearedAt = time;
+    dropRest(roster, 'shield', time);
+  }
+  if (enemyDead) dropRest(roster, 'enemyGuard', time);
+}
+
+/**
+ * まだ終わっていない種類の兵を全部、時刻 time に落とす。
+ * @param {import('./troopRoster.js').TroopRoster} roster 名簿
+ * @param {'shield'|'enemyGuard'} kind 種類
+ * @param {number} time 落とす時刻（ms）
+ * @returns {void}
+ */
+function dropRest(roster, kind, time) {
+  const left = (roster.ranked[kind] ?? []).filter((unit) => unit.end === null).length;
+  if (left > 0) popTroops(roster, kind, new Array(left).fill(time));
 }
 
 /**

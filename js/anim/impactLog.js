@@ -240,6 +240,7 @@ const IMPACT_RULES = Object.freeze({
   strikeIntercept: recordAllHit,
   castleHit: recordCastleHit,
   enemyHit: recordEnemyHit,
+  pierceHit: recordEnemyHit,
   legionHit: recordAllHit,
   siegeHit: recordEnemyHit,
   siegeFire: recordSiegeFire,

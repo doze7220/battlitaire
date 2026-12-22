@@ -30,6 +30,7 @@ export const BATTLE_CUE_SE = Object.freeze({
   shieldBlock: 'block',
   castleHit: 'castleHit',
   enemyHit: 'enemyHit',
+  pierceHit: 'enemyHit',
   heal: 'heal',
   regrow: 'heal',
   burn: 'discard',
@@ -221,7 +222,7 @@ export function battleCueSeName(type, enemyTypeId, variant) {
  * @type {ReadonlySet<string>}
  */
 export const HIT_CUE_TYPES = Object.freeze(
-  new Set(['block', 'enemyBlock', 'shieldBlock', 'castleHit', 'enemyHit', 'strikeBlock', 'strikeCastle', 'strikeIntercept', 'siegeHit', 'legionHit', 'diggerHit', 'burrowRaid']),
+  new Set(['block', 'enemyBlock', 'shieldBlock', 'castleHit', 'enemyHit', 'pierceHit', 'strikeBlock', 'strikeCastle', 'strikeIntercept', 'siegeHit', 'legionHit', 'diggerHit', 'burrowRaid']),
 );
 
 /**

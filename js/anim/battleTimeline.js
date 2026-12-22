@@ -16,6 +16,8 @@ import {
   marchSquad,
   markAutoTroops,
   markEliteTroops,
+  markPierceTroops,
+  orderPierceTroops,
   OWN_KINDS,
   rosterEndTime,
   rosterEndTimes,
@@ -324,7 +326,7 @@ function addCastleHit(state, step, t) {
 
 /**
  * 攻撃の兵が敵に当たって（精鋭は自分のポイントを1回で使い）、敵の HP の表示が減る段。HP の表示は当たるたびにその当たりのポイントだけ減る。きっかけは当たりごと。
- * HP の表示が 0 になる時刻に、敵の体の倒れる動きを記録し、残っている攻城兵器も崩れ始め（撃たない）、残っている軍勢の兵も落ちる（`routLegion`）。
+ * HP の表示が 0 になる時刻に、敵の体の倒れる処理（`defeatEnemyBody`。残ったシールドと守りの兵も落ちる）を記録し、残っている攻城兵器も崩れ始め（撃たない）、残っている軍勢の兵も落ちる（`routLegion`）。
  * 当たる先（`step.part`）は敵の体へ渡し、親の絵が倒れる時刻は `isEnemyFigureDown` で決める。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
@@ -335,7 +337,7 @@ function addEnemyHit(state, step, t) {
   const hits = hitEnemyBody(state.body, state.roster, step.amount, t, step.part ?? null);
   const d = dropEnemyHpByHits(state, step.amount, hits, t);
   if (isEnemyFigureDown(state.body, state.enemyShown)) {
-    defeatEnemyBody(state.body, t + d);
+    defeatEnemyBody(state.body, state.roster, t + d, state.enemyShown <= 0);
     breakSiegeAt(state.siege, t + d);
     routLegion(state.legion, state.roster, t + d);
   }
@@ -343,13 +345,28 @@ function addEnemyHit(state, step, t) {
 }
 
 /**
- * 攻撃の兵が出て、敵の守りとぶつかる位置まで進む段。
+ * 敵の守りを抜ける兵が、守りの列を通り抜けて本体に当たる段。抜ける兵を前からの並びの一番前にしてから（`orderPierceTroops`）、
+ * 本体への当たり（`addEnemyHit`。いる所から当たる位置まで1本の脚）をそのまま使う。HP の表示・体の落ち方・へこみ・倒れる処理・当たり先（`step.part`）は同じ。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {import('./battleSteps.js').BattleStep} step 段
+ * @param {number} t 開始時刻（ms）
+ * @returns {number} 段の長さ（ms）
+ */
+function addPierceHit(state, step, t) {
+  orderPierceTroops(state.roster, 'lead');
+  return addEnemyHit(state, step, t);
+}
+
+/**
+ * 攻撃の兵が出て、敵の守りとぶつかる位置まで進む段。敵の守りを抜ける兵は並びの一番後ろにして（`orderPierceTroops`）、
+ * この後の守り・穴掘り・軍勢・兵器との当たり合いに使わない。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）
  * @returns {number} 段の長さ（ms）
  */
 function addMarch(state, step, t) {
+  orderPierceTroops(state.roster, 'held');
   return marchSquad(state.roster, {
     kind: 'attack',
     partnerKind: 'enemyGuard',
@@ -704,6 +721,7 @@ const STEP_BUILDERS = {
   enemyBlock: (state, step, t) => addClash(state, 'attack', step.amount, t),
   shieldBlock: addShieldBlock,
   enemyHit: addEnemyHit,
+  pierceHit: addPierceHit,
   legionHit: addLegionHitStep,
   siegeHit: addSiegeHitStep,
   siegeFire: addSiegeFireStep,
@@ -731,6 +749,7 @@ const STEP_BUILDERS = {
  * 段の並びから時間割を組み立てる。段取りの間に待っていた自軍の兵と、敵の体（群れ・シールド）を、時刻 0 から置く。
  * 段ごとに、その段で終わり方が決まった兵とヒットマークから当たりの記録（`impacts`）も作る（時刻は名簿・打撃の値を写す）。
  * 攻防の前に城の弓兵がいれば（`before.archer`）、待っていた兵を置いた後に名簿へ弓兵の兵を1体足す（`spawnArcher`。家は `troopLayout.archerHome`。英雄なので最後に使われる＝矢は剣の兵の後。人数の表示の元には数えない）。
+ * 攻防の前に敵の守りを抜ける兵がいれば（`before.pierce`）、待っていた兵のうちその英雄に印を付ける（`markPierceTroops`。抜ける兵の当たりは段 `pierceHit`）。
  * 敵の体には親と子の HP（`before.enemyParts`）を渡す。攻防の前に石像があれば（`before.stone`）、状態が `'stone'` なら石像を家 0〜に置いて家の下駄を付けてから待っていた兵を出し、
  * `'thawed'` なら自動兵士の印を解けた兵の人数（`plain` + 精鋭の数）の後ろの番号から付ける。石像の人数は `before.stone` の値を読むだけで数え直さない。
  * `parallel` の段は直前の段と同じ時刻に始め、時計を進めない。使われなかった兵は最後の段（`parallel` の段を含む）の終わりから帰る。
@@ -800,6 +819,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     markEliteTroops(state.roster, kind, elites);
     waitingTotal += waiting[kind];
   }
+  markPierceTroops(state.roster, before.pierce?.heroIds ?? []);
   const archer = before.archer ?? null;
   if (archer !== null) spawnArcher(state.roster, troopLayout.archerHome, archer.heroId, archer.power, 0);
   state.body = createEnemyBody(state.roster, boardLayout.battle, before.enemyTypeId, before.enemyHp, before.enemyDefense, before.enemyMaxHp, before.enemyUnit, before.enemyParts, before.legion?.count ?? 0);

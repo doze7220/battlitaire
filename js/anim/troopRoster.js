@@ -1,5 +1,5 @@
 /**
- * 兵1体ずつの名簿を作り（自動兵士・精鋭・英雄の印を付けること、城の弓兵の兵を足すことを含む）、段ごとに兵へ脚と終わり方を割り当てる
+ * 兵1体ずつの名簿を作り（自動兵士・精鋭・英雄・敵の守りを抜ける兵の印を付けることと抜ける兵の並び替え、城の弓兵の兵を足すことを含む）、段ごとに兵へ脚と終わり方を割り当てる
  * （出す・置く・行進・当たる（敵の HP を減らす当たりの記録・空振りして当たって残る剣を含む）・相打ち・前からポイントを使って落とす・城へ入る・右へ帰す・家へ跳ばす（後ろの精鋭を含む）・入れ替えて家へ跳ばす（総攻撃で軍勢の兵が剣の兵になる）・段取りの間の名簿から消す・精鋭の印を消す・石像の分の家の下駄を持つ・自軍の家の位置を引く）。
  * 前から遅らせる式と、兵ごとのずれ（troopJitter.js）の足し方はここだけに置く。乱数は使わない。
  */
@@ -23,7 +23,7 @@ import { matchPoints, spendFromFront } from './pointMatch.js';
  * @typedef {Object} TroopRoster
  * @property {import('../view/layout.js').TroopLayout} layout 兵の配置（陣地・当たる位置・落ちて消える y）
  * @property {import('./troopMotion.js').TroopUnit[]} units 全員（作った順）
- * @property {Object<string, import('./troopMotion.js').TroopUnit[]>} ranked 種類ごとの前からの並び（自軍はふつうの兵が前・精鋭・英雄の順に後ろで、それぞれ家の x の大きい順、敵の側は小さい順、同じなら番号順）
+ * @property {Object<string, import('./troopMotion.js').TroopUnit[]>} ranked 種類ごとの前からの並び（自軍はふつうの兵が前・精鋭・英雄・敵の守りを抜ける兵の順に後ろで（抜ける兵の位置は `orderPierceTroops` が段ごとに変える）、それぞれ家の x の大きい順、敵の側は小さい順、同じなら番号順）
  * @property {TroopContact[]} contacts 行進で決めた、まだ相打ちになっていない組（作った順）
  * @property {EnemyStrike[]} strikes 敵の HP を減らす当たり（`enemyBody.js` が足し、`impactLog.js` が読む。作った順）
  * @property {Object<string, number>} homeBase 種類 → 家の番号の下駄（陣地に石像があるとき、生きた兵の家を石像の数だけ後ろにずらす。`spawnTroops`・`landTroops` が読む。ない種類は 0）。
@@ -179,18 +179,65 @@ function spreadOf(n, staggerMs, maxMs) {
 }
 
 /**
- * 種類の前からの並びを並べ替える（自軍は「ふつうの兵 → 精鋭 → 英雄 → 城の弓兵の兵」の順で、それぞれ家の x の大きい順、敵の側は小さい順、同じなら番号順）。
+ * 敵の守りを抜ける兵の、前からの並びの中の順位（小さいほど前。抜けない兵の順位は ふつう 0・精鋭 1・英雄 2・城の弓兵の兵 4）。
+ * `camp` はいつもの並び（英雄の後ろ・弓兵の前。敵に受け止められるときに剣の中で一番後ろ）、
+ * `held` は弓兵より後ろ（自軍の突撃で、守り・穴掘り・軍勢・兵器との当たり合いに使わない）、
+ * `lead` は一番前（抜ける兵の段で先に使う）。
+ * @type {Readonly<{camp: number, held: number, lead: number}>}
+ */
+const PIERCE_RANKS = Object.freeze({ camp: 3, held: 5, lead: -1 });
+
+/**
+ * 種類の前からの並びを並べ替える（自軍は「ふつうの兵 → 精鋭 → 英雄 → 敵の守りを抜ける兵 → 城の弓兵の兵」の順で、それぞれ家の x の大きい順、敵の側は小さい順、同じなら番号順）。
  * 使われるのは前からなので、精鋭はふつうの兵が全員使われた後になり、英雄は最後に使われる（倒れる。ルール層の `campElitePointsOf`・`keepRelease` と同じ順）。
  * 城の弓兵の兵（`archer`）は英雄よりさらに後ろで、矢は剣の兵（英雄を含む）の後に当たる。
+ * 抜ける兵（`pierce`）の順位は `pierceRank`（`PIERCE_RANKS` の値）で、攻防の段ごとの付け替えは `orderPierceTroops` だけが行う。
  * @param {import('./troopMotion.js').TroopUnit[]} list 並べ替える並び（その場で並べ替える）
  * @param {string} kind 種類
+ * @param {number} [pierceRank] 抜ける兵の順位（省くといつもの並び）
  * @returns {void}
  */
-function sortRanked(list, kind) {
+function sortRanked(list, kind, pierceRank = PIERCE_RANKS.camp) {
   const own = OWN_KINDS.includes(kind);
   const sign = own ? -1 : 1;
-  const rankOf = (u) => (u.archer ? 3 : u.hero !== null ? 2 : u.elite ? 1 : 0);
+  const rankOf = (u) => (u.archer ? 4 : u.pierce ? pierceRank : u.hero !== null ? 2 : u.elite ? 1 : 0);
   list.sort((a, b) => (own ? rankOf(a) - rankOf(b) : 0) || sign * (a.homeX - b.homeX) || a.index - b.index);
+}
+
+/**
+ * 自軍の兵のうち、英雄の識別子が `heroIds` にある兵に、敵の守りを抜ける印（`pierce`）を付け、前からの並びを並べ直す。
+ * 城の弓兵の兵（`archer`）には付けない。`heroIds` が空なら何もしない。英雄の印を付けた後（`markEliteTroops`）に呼ぶ。
+ * @param {TroopRoster} roster 名簿（その場で書き換える）
+ * @param {readonly string[]} heroIds 抜ける英雄の識別子（攻防の前の写しの `pierce.heroIds`）
+ * @returns {void}
+ */
+export function markPierceTroops(roster, heroIds) {
+  if (heroIds.length === 0) return;
+  for (const kind of OWN_KINDS) {
+    const list = roster.ranked[kind];
+    if (!list) continue;
+    for (const unit of list) {
+      if (!unit.archer && unit.hero !== null && heroIds.includes(unit.hero)) unit.pierce = true;
+    }
+    sortRanked(list, kind);
+  }
+}
+
+/**
+ * 敵の守りを抜ける兵の、前からの並びの中の位置を付け替える（抜ける兵がいない種類は何もしない）。
+ * 自軍の突撃の段の始めに `'held'`（一番後ろ。弓兵より後ろ）、抜ける兵の段の始めに `'lead'`（一番前）で呼ぶ。
+ * その後に兵を足す操作（並べ直す）はいつもの並びに戻すので、段ごとに呼び直す。
+ * @param {TroopRoster} roster 名簿（その場で並べ替える）
+ * @param {'held'|'lead'} place 抜ける兵の位置
+ * @returns {void}
+ * @throws {Error} 未知の位置のとき
+ */
+export function orderPierceTroops(roster, place) {
+  if (!Object.hasOwn(PIERCE_RANKS, place)) throw new Error(`orderPierceTroops: 未知の位置です（${place}）`);
+  for (const kind of OWN_KINDS) {
+    const list = roster.ranked[kind];
+    if (list && list.some((unit) => unit.pierce)) sortRanked(list, kind, PIERCE_RANKS[place]);
+  }
 }
 
 /**
@@ -411,6 +458,7 @@ export function clearEliteTroops(roster, kind) {
     unit.elite = false;
     unit.hero = null;
     unit.heroPower = 0;
+    unit.pierce = false;
     unit.size = roster.layout.kindSizes[kind] ?? 0;
     unit.points = 1;
     cleared = true;

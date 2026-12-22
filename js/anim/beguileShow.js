@@ -56,7 +56,7 @@ import { staggerDelay } from './troopRoster.js';
 /**
  * 段の `troops` の1ゲージ分に合う兵を、名簿の生きた兵から選ぶ（照合だけ。選び方は決め直さない）。
  * ふつうの兵（精鋭でない、またはポイント 1。`petrifyTroops` と同じ見分け方）を前から `plain` 体、
- * 精鋭は `elites` の各ポイントと同じポイントの精鋭を番号の小さい方から1体ずつ選ぶ。
+ * 精鋭は `elites` の各ポイントと同じポイントの精鋭を番号の小さい方から1体ずつ選ぶ（同じポイントなら敵の守りを抜ける兵（`pierce`）でない方が先。ルール層の `beguiledPierceOf` と同じ）。
  * 城の弓兵の兵（`archer`）は生きた兵に数えない（弓兵は魅了（小）で奪われない）。
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿
  * @param {string} gauge ゲージ
@@ -72,7 +72,7 @@ function chooseBeguiled(roster, gauge, troop) {
     throw new Error(`buildBeguileTrack: ふつうの兵が足りません ${gauge}（必要 ${troop.plain}、いる ${plain.length}）`);
   }
   const chosen = plain.slice(0, troop.plain);
-  const elites = living.filter(isElite).sort((a, b) => a.index - b.index);
+  const elites = living.filter(isElite).sort((a, b) => Number(a.pierce) - Number(b.pierce) || a.index - b.index);
   for (const points of troop.elites) {
     const at = elites.findIndex((unit) => unit.points === points);
     if (at < 0) throw new Error(`buildBeguileTrack: ポイント ${points} の精鋭がいません ${gauge}`);
