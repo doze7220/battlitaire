@@ -1,5 +1,5 @@
 /**
- * 責務: 戦闘の段の、敵ごとでない見え方の値（識別子で引く背景の表・地面・城・自軍の兵と兵の動く範囲・敵の置き場の基準・子の帯・シールドマーク・怒りマーク・首ごとの数字・英雄の強さの数字・魅了の待つ弾の置き場所と光の縁と散る欠片・魅了（小）の「魅了！」の文字・デス詠唱の「中断！」の文字・城が倒れずに残ったときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・盗まれた金貨の見え方）を凍結して持つ。
+ * 責務: 戦闘の段の、敵ごとでない見え方の値（識別子で引く背景の表・地面・城・自軍の兵と兵の動く範囲・敵の置き場の基準・子の帯・シールドマーク・怒りマーク・首ごとの数字・英雄の強さの数字・魅了の待つ弾の置き場所と光の縁と散る欠片・魅了（小）の「魅了！」の文字・デス詠唱の「中断！」の文字・城が倒れずに残ったときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・盗まれた金貨の見え方・返しの光の見え方）を凍結して持つ。
  * 何も import しない値の表だけで、組み立てる関数は持たない（組み立ては js/view/ が行う）。
  */
 
@@ -28,6 +28,7 @@
  * @property {{ offsetX: number, offsetY: number, font: string, color: string, strokeColor: string, strokeWidth: number }} endure 城が倒れずに残ったときの「不屈！」の文字（初期値。試遊で決め直す）。`offsetX`・`offsetY` は城の絵の原点（`BattleLayout.castlePlace`。足元の基準の線の上）から文字の中心までのずらし量（px。上は負）、`font` は字体、`color` は文字の色、`strokeColor`・`strokeWidth` は縁の色と太さ（px）
  * @property {{ offsetX: number, offsetY: number, font: string, color: string, strokeColor: string, strokeWidth: number }} ailmentGuardCall 敵の妨害を防いだときの「防いだ！」の文字（初期値。試遊で決め直す）。項目の意味は `endure` と同じ。「不屈！」と同時に出ても文字が重ならないよう、`endure` より下に置く（上は城の HP のゲージに重なる）
  * @property {{ coinSize: number, arcH: number, spreadY: number }} theft 行動回数を奪われるときの金貨（城の当たりの範囲の中心から敵の体の中心へ飛ぶ）。`coinSize` は金貨の絵の長い方の辺（px）、`arcH` は弧の頂点の持ち上がり（px）、`spreadY` は着く位置を金貨の番号ごとに縦にずらす幅（px。試遊で決め直す初期値）
+ * @property {{ radius: number, glowRadius: number, glowAlpha: number, arcH: number, tailCount: number, tailStep: number, color: string, glowColor: string }} riposte 英雄の返しの光（盾の兵の当たる位置から敵の体へ弧を描いて飛ぶ。初期値。試遊で決め直す）。`radius` は芯の半径（px）、`glowRadius` は外の光の半径（px）、`glowAlpha` は外の光の濃さ（0〜1）、`arcH` は弧の頂点の持ち上がり（px）、`tailCount` は尾の丸の数、`tailStep` は尾の丸の間（進み具合の差）、`color` は芯の色、`glowColor` は外の光と尾の色
  */
 
 /**
@@ -130,4 +131,5 @@ export const BATTLE_STAGE_LOOKS = Object.freeze({
     strokeWidth: 6,
   }),
   theft: Object.freeze({ coinSize: 28, arcH: 70, spreadY: 16 }),
+  riposte: Object.freeze({ radius: 9, glowRadius: 18, glowAlpha: 0.45, arcH: 90, tailCount: 5, tailStep: 0.05, color: '#fff1d6', glowColor: '#ff5a3c' }),
 });

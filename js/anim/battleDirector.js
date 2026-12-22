@@ -1,6 +1,6 @@
 /**
  * 攻防の演出全体の管理。時計を進め（ヒットストップ）、終わったか・次へ進んでよいか・HP が 0 になったか・直前の進みの間に起きたきっかけを答え、
- * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・城が倒れずに残るときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・デス詠唱の「中断まで」の残りと「中断！」の文字・城から敵へ飛ぶ金貨・予告の札に出す予告・城の守り・城の結界・穴と穴掘りの見た目と予告の札に出す穴掘りの値）を作る。描画せず、ゲームの状態に触れない。
+ * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・城が倒れずに残るときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・デス詠唱の「中断まで」の残りと「中断！」の文字・城から敵へ飛ぶ金貨・返しで盾の兵から敵へ飛ぶ光・予告の札に出す予告・城の守り・城の結界・穴と穴掘りの見た目と予告の札に出す穴掘りの値）を作る。描画せず、ゲームの状態に触れない。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -25,6 +25,7 @@ import { sampleHeads } from './headShow.js';
 import { createCharmScatterSeeds, sampleCharmScatter } from './charmScatter.js';
 import { sampleBeguile } from './beguileShow.js';
 import { sampleTheft } from './theftShow.js';
+import { sampleRiposte } from './riposteShow.js';
 import { endureCallLook } from './endureShow.js';
 import { chantCallLook, chantLeftAt } from './chantShow.js';
 import { createBurrowSample, sampleBurrow } from './burrowShow.js';
@@ -67,6 +68,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {{heroId: string, repairPercent: number}|null} castleGuard 城の守り（攻防の前の写し `before.castleGuard` をそのまま渡す。演出が終わったら null。守りがなければ・古い写しなら null。守りの印は読むだけ）
  * @property {{heroId: string|null, amount: number}|null} castleBarrier 城の結界（攻防の前の写し `before.barrier` があれば、英雄の識別子と時間割の `barrierChanges` を演出の時計で引いた量。演出が終わったら・結界がなければ・古い写しなら null）
  * @property {{stage: import('../view/burrowView.js').BurrowStageLook, intent: ({count: number, now: boolean}|null)}|null} burrow 穴と穴掘りの見た目と予告の札に出す穴掘りの値（時間割の `burrow` を `sampleBurrow` で演出の時計から引いたもの。`stage` は戦闘の段へ、`intent` は予告の札へそのまま渡す。穴掘りの体がない攻防は null。読むだけ。毎回同じ入れ物）
+ * @property {import('./riposteShow.js').RiposteLightLook[]|null} riposteLights 返しで盾の兵から敵の体へ飛ぶ光の見た目（時間割の `riposte` を演出の時計で引いた、見える光の並び。記録がなければ null。出る位置は view が求める）
  * @property {boolean} finished 演出が終わったか
  */
 
@@ -297,6 +299,7 @@ export class BattleDirector {
       bites: this.before.bites ?? null,
       theftForecast: this.before.theftForecast ?? 0,
       theftCoins: tl.theft === null ? null : sampleTheft(tl.theft, this.clock),
+      riposteLights: tl.riposte === null ? null : sampleRiposte(tl.riposte, this.clock),
       shieldCount: shieldCountAt(tl.body, this.clock),
       castleHp: finished ? this.result.castleHp : sampleHp(tl.castleHpStart, tl.castleHpChanges, this.clock),
       enemyHp: finished ? this.result.enemyHp : sampleHp(tl.enemyHpStart, tl.enemyHpChanges, this.clock),

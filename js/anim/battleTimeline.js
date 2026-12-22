@@ -1,6 +1,6 @@
 /**
  * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・城の結界の表示値の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
- * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`、穴掘りに当たる段・城への直接攻撃の段は `burrowShow.js` の `addDiggerHit`・`addBurrowRaid`。もぐる動きの時刻は `sinkBurrow` が決めるが、きっかけの時刻は返さない）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・デスの段（deathShow.js。兵が倒れて亡者として起き上がる。きっかけは段の始め）・首の段（headShow.js。全回復の段と、落ちる・生える首の時間割。落ちる首は段の下端 `boardLayout.battle.area` と首の絵の上端を読む）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。穴掘りの体（burrowShow.js。穴掘りに当たる段 `diggerHit`・城への直接攻撃の段 `burrowRaid` と、段がすべて終わった後の生き残りのもぐる動き）も作る（量・守り・結界は段の写しだけを使う）。城が一度だけ倒れないで残る段（城の HP の表示が 0 で止まって戻る時刻と「不屈！」の出る時刻。式はここと `endureShow.js` の段の長さだけ）も置く。デス詠唱の「中断まで」の減りと「中断！」の記録（chantShow.js）は、敵の HP の変化がそろった後に作り、「中断！」が消える時刻を演出の終わりに含める。敵の妨害を防いだときの「防いだ！」の出る時刻（段 `ailmentGuard` の始め、盗むは段の `theftGuarded` の城への当たりの時刻）も置く。
+ * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`、穴掘りに当たる段・城への直接攻撃の段は `burrowShow.js` の `addDiggerHit`・`addBurrowRaid`。もぐる動きの時刻は `sinkBurrow` が決めるが、きっかけの時刻は返さない）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・デスの段（deathShow.js。兵が倒れて亡者として起き上がる。きっかけは段の始め）・首の段（headShow.js。全回復の段と、落ちる・生える首の時間割。落ちる首は段の下端 `boardLayout.battle.area` と首の絵の上端を読む）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。返しが本体に当たる段では、盾の兵から敵の体へ飛ぶ光の記録（riposteShow.js）を足す。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。穴掘りの体（burrowShow.js。穴掘りに当たる段 `diggerHit`・城への直接攻撃の段 `burrowRaid` と、段がすべて終わった後の生き残りのもぐる動き）も作る（量・守り・結界は段の写しだけを使う）。城が一度だけ倒れないで残る段（城の HP の表示が 0 で止まって戻る時刻と「不屈！」の出る時刻。式はここと `endureShow.js` の段の長さだけ）も置く。デス詠唱の「中断まで」の減りと「中断！」の記録（chantShow.js）は、敵の HP の変化がそろった後に作り、「中断！」が消える時刻を演出の終わりに含める。敵の妨害を防いだときの「防いだ！」の出る時刻（段 `ailmentGuard` の始め、盗むは段の `theftGuarded` の城への当たりの時刻）も置く。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -35,6 +35,7 @@ import { buildBeguileTrack } from './beguileShow.js';
 import { endureStepMs } from './endureShow.js';
 import { buildChantTrack, chantTrackEnd } from './chantShow.js';
 import { buildTheftTrack, theftEnd } from './theftShow.js';
+import { addRiposteLight, riposteEnd } from './riposteShow.js';
 import {
   addEnemyShields,
   createEnemyBody,
@@ -83,6 +84,7 @@ import { addBurrowRaid, addDiggerHit, burrowBodyEnd, createBurrowBody, sinkBurro
  * @property {import('./charmScatter.js').CharmScatterSpan|null} charmScatter 待つ魅了の弾が散る段の開始と長さ（散る弾の元 `idleOrbs` があるときだけ。最後の段・エフェクトなどすべてが終わった時刻から始まる。なければ null）
  * @property {import('./beguileShow.js').BeguileTrack|null} beguile 魅了（小）の演出の記録（段 `beguile` があるときだけ。なければ null）
  * @property {import('./theftShow.js').TheftTrack|null} theft 金貨が城から敵へ飛ぶ演出の記録（`stolen` を持つ段があるときだけ。出る時刻はその段の城の HP の表示が減り始める時刻 `cueTimes[0]`。なければ null）
+ * @property {import('./riposteShow.js').RiposteTrack|null} riposte 返しの光の記録（段 `riposteHit` があるときだけ。光が着く時刻はその段の敵の HP の表示が減り始める時刻。なければ null）
  * @property {import('./endureShow.js').EndureTrack|null} endure 城が一度だけ倒れないで残る演出の記録（段 `endure` があるときだけ。「不屈！」の出る時刻を持つ。なければ null）
  * @property {import('./chantShow.js').ChantTrack|null} chant デス詠唱の「中断まで」の減りと「中断！」の記録（攻防の前の写しの `chant` があるときだけ。敵の HP の表示値の変化の写しで作る。なければ null）
  * @property {{start: number}|null} ailmentGuard 敵の妨害を防いだときの「防いだ！」が出る時刻（段 `ailmentGuard` か段の `theftGuarded` があるときだけ。なければ null）。文字の時間と見た目の値は「不屈！」と同じ（`endureShow.js`）
@@ -117,6 +119,7 @@ import { addBurrowRaid, addDiggerHit, burrowBodyEnd, createBurrowBody, sinkBurro
  * @property {number} riseEnd 亡者に変わった兵（デスで即死して寝返った兵も含む）が待つ場所に着く最後の時刻（ms。なければ 0。演出の終わりに含める）
  * @property {import('./beguileShow.js').BeguileTrack|null} beguile 魅了（小）の演出の記録（段 `beguile` の builder が入れる。なければ null）
  * @property {import('./theftShow.js').TheftTrack|null} theft 金貨が飛ぶ演出の記録（段に `stolen` があるとき、`buildBattleTimeline` の段のループが入れる。なければ null）
+ * @property {import('./riposteShow.js').RiposteTrack|null} riposte 返しの光の記録（段 `riposteHit` の builder が足す。なければ null）
  * @property {import('./endureShow.js').EndureTrack|null} endure 城が残る演出の記録（段 `endure` の builder が入れる。なければ null）
  * @property {{start: number}|null} ailmentGuard 「防いだ！」が出る時刻（`markAilmentGuard` が入れる。なければ null）
  */
@@ -365,8 +368,8 @@ function addEnemyHit(state, step, t) {
 }
 
 /**
- * 英雄の返しが敵の本体に当たる段。兵は動かさず、当たる時刻（返しが当たる時刻を決めるのはここだけ）に敵の体の量を減らし（`hitEnemyBodyByRiposte`）、
- * 同じ時刻から敵の HP の表示が減る。倒れる処理は剣の当たりと同じ `settleDefeat`。敵全体が倒れたときは、先に生まれていた子（先制の攻防）も同じ時刻に落とす。
+ * 英雄の返しが敵の本体に当たる段。兵は動かさず、段の始めに盾の兵の当たる位置から光が出て、光が着く時刻（段の始めの `riposteFlyMs` 後。返しが当たる時刻を決めるのはここだけ）に
+ * 敵の体の量を減らし（`hitEnemyBodyByRiposte`）、同じ時刻から敵の HP の表示が減る。光の着く位置は返しの当たりの位置（`addRiposteLight`）。倒れる処理は剣の当たりと同じ `settleDefeat`。敵全体が倒れたときは、先に生まれていた子（先制の攻防）も同じ時刻に落とす。
  * きっかけは当たる時刻。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段（`amount`・親子の敵は `part`）
@@ -374,8 +377,10 @@ function addEnemyHit(state, step, t) {
  * @returns {number} 段の長さ（ms）
  */
 function addRiposteHit(state, step, t) {
-  const arriveAt = t + BATTLE_ANIM.hitMoveMs;
+  const arriveAt = t + BATTLE_ANIM.riposteFlyMs;
   const hits = hitEnemyBodyByRiposte(state.body, state.roster, step.amount, arriveAt, step.part ?? null);
+  const strike = /** @type {import('./enemyBody.js').RiposteStrike} */ (hits[0]);
+  state.riposte = addRiposteLight(state.riposte, t, arriveAt, strike);
   const d = dropEnemyHpByHits(state, step.amount, hits, t);
   settleDefeat(state, t + d);
   if (state.enemyShown <= 0) dropBornMinions(state.roster, t + d);
@@ -834,6 +839,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     riseEnd: 0,
     beguile: null,
     theft: null,
+    riposte: null,
     endure: null,
     ailmentGuard: null,
   };
@@ -910,6 +916,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
   endTime = Math.max(endTime, enemyBodyEnd(state.body), siegeBodyEnd(state.siege), burrowBodyEnd(state.burrow), hitMarksEnd(state.hitMarks));
   endTime = Math.max(endTime, battleFxEnd(state.impacts, timed));
   endTime = Math.max(endTime, theftEnd(state.theft));
+  endTime = Math.max(endTime, riposteEnd(state.riposte));
   if (state.ailmentGuard !== null) endTime = Math.max(endTime, state.ailmentGuard.start + BATTLE_ANIM.endureCallMs);
   const heads = buildHeadTrack(before, timed, state.enemyChanges, boardLayout.battle, before.enemyTypeId);
   endTime = Math.max(endTime, headTrackEnd(heads));
@@ -937,6 +944,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     charmScatter,
     beguile: state.beguile,
     theft: state.theft,
+    riposte: state.riposte,
     endure: state.endure,
     ailmentGuard: state.ailmentGuard,
     chant,

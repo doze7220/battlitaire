@@ -130,6 +130,7 @@
  * @property {number} theftCoinFlyMs 金貨が城から敵へ飛ぶ時間（ms）。試遊で決め直す。
  * @property {number} theftCoinStaggerMs 金貨が1枚ずつ出るときの1枚ごとの遅れ（ms）。試遊で決め直す。
  * @property {number} theftCoinStaggerMaxMs 金貨が出る遅れの広がり全体の上限（ms）。試遊で決め直す。
+ * @property {number} riposteFlyMs 返しの光が盾の兵の当たる位置から敵の体へ飛ぶ時間（ms。着いた時刻に敵の HP の表示・体・数字が動く）。試遊で決め直す。
  * @property {number} endureDelayMs 城が倒れずに残る段で、城の HP が 0 のまま止まる間（ms。この後に HP が戻り始める）。試遊で決め直す。
  * @property {number} endureRiseMs 城の HP の表示が 0 から残る HP まで戻る時間（ms）。試遊で決め直す。
  * @property {number} endureCallMs 「不屈！」「防いだ！」の文字が出てから消えるまでの時間（ms。段 `ailmentGuard` の長さも決める）。試遊で決め直す。
@@ -271,6 +272,7 @@ export const BATTLE_ANIM = Object.freeze({
   theftCoinFlyMs: 500,
   theftCoinStaggerMs: 80,
   theftCoinStaggerMaxMs: 300,
+  riposteFlyMs: 500,
   endureDelayMs: 200,
   endureRiseMs: 500,
   endureCallMs: 1100,
