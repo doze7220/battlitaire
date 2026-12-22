@@ -163,6 +163,7 @@ export function boardUiFor(game, selection) {
     selectedHandSlot: hand,
     selectedRun: run !== null ? { column: run.column, from: run.from } : null,
     releasable: game.columns.map((_, c) => game.canRelease(c)),
+    releaseAllReady: game.canReleaseAll(),
     heroTip: heroTipFor(game, selection),
     peekCards: game.decks.map((_, d) => (peekDecks.includes(d) ? game.peekCards(d) : [])),
     lockedHandSlots: game.lockedHandSlots(),

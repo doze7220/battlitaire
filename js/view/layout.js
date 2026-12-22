@@ -87,9 +87,9 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
 
 /**
  * 当たり判定の結果。
- * `index` は山札・控えの枠・列・放つボタンの番号。`cardIndex` は列のときだけ意味を持ち、
+ * `index` は山札・控えの枠・列・放つボタンの番号（'releaseAll'＝総攻撃のバーは 1 つだけなので常に 0）。`cardIndex` は列のときだけ意味を持ち、
  * 当たった列のカードの番号（下から数える。どのカードにも当たらなければ null）。
- * @typedef {{ kind: 'deck'|'hand'|'column'|'release', index: number, cardIndex?: (number|null) }} Hit
+ * @typedef {{ kind: 'deck'|'hand'|'column'|'release'|'releaseAll', index: number, cardIndex?: (number|null) }} Hit
  */
 
 /**
@@ -218,12 +218,13 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {ColumnLayout[]} columns 列の領域（その配置の列の数の分）
  * @property {HandLayout} hand 控えの枠
  * @property {Rect[]} releaseButtons 放つボタンの領域（その配置の列の数の分）
+ * @property {Rect|null} releaseAllButton 総攻撃のバーの領域（放つボタンの下。左端は一番左の放つボタンの左端、右端は一番右の放つボタンの右端。バーのない配置は null）
  * @property {ActionGaugeLayout} actionGauge 行動のゲージの帯とブロックと帯の上のラベル
  * @property {BattleLayout} battle 最上段（戦闘）
  * @property {import('./heroTipLayout.js').HeroTipLayout} heroTip 英雄の説明の窓の配置（山札の裏の札の重なりの場所の上。当たり判定には入れない）
  * @property {function(number, number): Rect[]} columnCardRects 列の番号と枚数から、下から順の各カードの矩形（長い列の詰めを含む。その配置の列の数の分）
- * @property {function(number, number, number[]=, number=): (Hit|null)} hitTest 座標（と列ごとのカードの枚数・控えの枠の数）から当たったものを返す（山札は表の札の矩形と重なりの場所を合わせた矩形で当たる。列・放つボタンはその配置の列の数の分）
- * @property {function(number): Layout} forColumns 列の数から、列の部分（`columns`・`releaseButtons`・`columnCardRects`・`hitTest`）だけをその数で作り直した配置を返す（純粋。列の数が同じならこの配置そのもの。ほかの項目は同じ物を共有し、覚えない。返した配置も `forColumns` を持つ）
+ * @property {function(number, number, number[]=, number=): (Hit|null)} hitTest 座標（と列ごとのカードの枚数・控えの枠の数）から当たったものを返す（山札は表の札の矩形と重なりの場所を合わせた矩形で当たる。列・放つボタンはその配置の列の数の分。総攻撃のバーがある配置ではバーも）
+ * @property {function(number, boolean=): Layout} forColumns 列の数と総攻撃のバーの有無（既定 false）から、列の部分（`columns`・`releaseButtons`・`releaseAllButton`・`columnCardRects`・`hitTest`）だけを作り直した配置を返す（純粋。列の数とバーの有無がどちらも同じならこの配置そのもの。ほかの項目は同じ物を共有し、覚えない。返した配置も `forColumns` を持つ）
  * @property {function(number, number): boolean} turnHitTest 座標が最上部の「TURN」の区画の押せる範囲（`topGauges.turnHit`。右端・下端は含まない）に入るか（`hitTest` には混ぜない）
  */
 
@@ -317,6 +318,10 @@ const DECK_PEEK_STEP = 36;
 const ROW_GAP_Y = 12;
 /** 放つボタンの高さ */
 const RELEASE_H = 80;
+/** 総攻撃のバーの高さ。試遊で決め直す。 */
+const RELEASE_ALL_H = 44;
+/** 放つボタンの下端と総攻撃のバーの間のすき間。試遊で決め直す。 */
+const RELEASE_ALL_GAP = 8;
 /** 列のカードの重ねのずらし幅の初期値 */
 const COLUMN_STEP_DEFAULT = 36;
 /** 列の領域の下端と放つボタンの間のすき間 */
@@ -928,18 +933,22 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
 
   /** 列の領域の上端（上の行のカードの下端から ROW_GAP_Y 下） */
   const columnTop = rowY + cardH + ROW_GAP_Y;
-  const releaseY = sections.solitaire.y + sections.solitaire.h - SOLITAIRE_PAD_BOTTOM - RELEASE_H;
-  const areaH = releaseY - COLUMN_BOTTOM_GAP - columnTop;
   const step = COLUMN_STEP_DEFAULT;
 
   const battle = createBattleLayout(W, coinBlockCount);
 
   /**
-   * 列の部分（列・放つボタン・列のカードの矩形・当たり判定）を、列の数 `count` から作る。列の x の式（列1本の受け持つ幅 `slotW` を等分した中にカードを中央寄せ）はここだけに書く。
+   * 列の部分（列・放つボタン・総攻撃のバー・列のカードの矩形・当たり判定）を、列の数 `count` と総攻撃のバーの有無 `releaseAll` から作る。列の x の式（列1本の受け持つ幅 `slotW` を等分した中にカードを中央寄せ）はここだけに書く。
+   * 放つボタンの上端と列の領域の高さの式もここだけに書く。バーがあるときは、放つボタンをバーとすき間の分だけ上げ、列の領域をその分低くする。
    * @param {number} count 列の数
-   * @returns {{ columns: ColumnLayout[], releaseButtons: Rect[], columnCardRects: Layout['columnCardRects'], hitTest: Layout['hitTest'] }} 列の部分
+   * @param {boolean} releaseAll 総攻撃のバーを置くか
+   * @returns {{ columns: ColumnLayout[], releaseButtons: Rect[], releaseAllButton: Rect|null, columnCardRects: Layout['columnCardRects'], hitTest: Layout['hitTest'] }} 列の部分
    */
-  function createColumnPart(count) {
+  function createColumnPart(count, releaseAll) {
+    /** 放つボタンの上端 */
+    const releaseY = sections.solitaire.y + sections.solitaire.h - SOLITAIRE_PAD_BOTTOM - RELEASE_H
+      - (releaseAll ? RELEASE_ALL_H + RELEASE_ALL_GAP : 0);
+    const areaH = releaseY - COLUMN_BOTTOM_GAP - columnTop;
     const pitch = (W - SIDE_MARGIN * 2) / count;
     const columns = [];
     const releaseButtons = [];
@@ -948,6 +957,14 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
       columns.push({ x, y: columnTop, w: cardW, h: areaH, step, cardW, cardH, slotW: pitch });
       releaseButtons.push({ x, y: releaseY, w: cardW, h: RELEASE_H });
     }
+    const releaseAllButton = releaseAll
+      ? {
+          x: columns[0].x,
+          y: releaseY + RELEASE_H + RELEASE_ALL_GAP,
+          w: columns[count - 1].x + cardW - columns[0].x,
+          h: RELEASE_ALL_H,
+        }
+      : null;
 
     /**
      * 列のカードの矩形を下から順に求める（`columnCardYs` を使うので長い列の詰めを含む）。
@@ -961,7 +978,7 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
     }
 
     /**
-     * 座標から当たったものを返す（放つボタン → 山札 → 控えの枠 → 列 の順）。
+     * 座標から当たったものを返す（放つボタン → 総攻撃のバー（ある配置だけ） → 山札 → 控えの枠 → 列 の順）。
      * 山札は、表の札の矩形とその上の重なりの場所（`DECK_STACK_MAX` 枚分。裏の札が描かれていない所を含む）を合わせた矩形で当たる（山札が空でも同じ）。
      * 控えの枠は後ろの番号（手前）から調べる（2枠以上で重なる所は手前の枠、奥の枠は手前に隠れていない所で当たる）。
      * @param {number} x x 座標
@@ -974,6 +991,7 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
       for (let i = 0; i < releaseButtons.length; i++) {
         if (inRect(releaseButtons[i], x, y)) return { kind: 'release', index: i };
       }
+      if (releaseAllButton !== null && inRect(releaseAllButton, x, y)) return { kind: 'releaseAll', index: 0 };
       for (let i = 0; i < deckHits.length; i++) {
         if (inRect(deckHits[i], x, y)) return { kind: 'deck', index: i };
       }
@@ -996,7 +1014,7 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
       return null;
     }
 
-    return { columns, releaseButtons, columnCardRects, hitTest };
+    return { columns, releaseButtons, releaseAllButton, columnCardRects, hitTest };
   }
 
   /**
@@ -1025,25 +1043,27 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
   };
 
   /**
-   * 共有する項目に、列の数 `count` の列の部分を組み合わせた配置を作る。
+   * 共有する項目に、列の数 `count` と総攻撃のバーの有無 `releaseAll` の列の部分を組み合わせた配置を作る。
    * @param {number} count 列の数
+   * @param {boolean} releaseAll 総攻撃のバーを置くか
    * @returns {Layout} 配置（`forColumns` を持つ）
    */
-  function assemble(count) {
-    const part = createColumnPart(count);
+  function assemble(count, releaseAll) {
+    const part = createColumnPart(count, releaseAll);
     /** @type {Layout} */
     const layout = {
       ...shared,
       columns: part.columns,
       releaseButtons: part.releaseButtons,
+      releaseAllButton: part.releaseAllButton,
       columnCardRects: part.columnCardRects,
       hitTest: part.hitTest,
-      forColumns: (c) => (c === count ? layout : assemble(c)),
+      forColumns: (c, r = false) => (c === count && r === releaseAll ? layout : assemble(c, r)),
     };
     return layout;
   }
 
-  return assemble(columnCount);
+  return assemble(columnCount, false);
 }
 
 /**

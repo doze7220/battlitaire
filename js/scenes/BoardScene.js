@@ -372,13 +372,13 @@ export class BoardScene extends Scene {
   }
 
   /**
-   * 今の列の数（`game.columns.length`）に合わせた盤面の配置を返す（状態は変えない）。
-   * 列に関わる配置（描く・当たり・動き・放つ演出・魅了の演出・攻防の演出に渡す配置）は、いつもここで今の列の数に合わせた配置を引く。
-   * `this.layout` の列の部分は init の時点の列の数なので、列に関わる所で直に使わない。
-   * @returns {import('../view/layout.js').Layout} 列の部分が今の列の数の配置
+   * 今の列の数（`game.columns.length`）と総攻撃のバーの有無（`game.hasReleaseAll()`）に合わせた盤面の配置を返す（状態は変えない）。
+   * 列に関わる配置（描く・当たり・動き・放つ演出・魅了の演出・攻防の演出に渡す配置）は、いつもここで今の列の数とバーの有無に合わせた配置を引く。
+   * `this.layout` の列の部分は init の時点の列の数でバーのない配置なので、列に関わる所で直に使わない。
+   * @returns {import('../view/layout.js').Layout} 列の部分が今の列の数とバーの有無の配置
    */
   boardLayout() {
-    return this.layout.forColumns(this.game.columns.length);
+    return this.layout.forColumns(this.game.columns.length, this.game.hasReleaseAll());
   }
 
   /**

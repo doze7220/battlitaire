@@ -1,11 +1,11 @@
 /**
- * 責務: 盤面全体の描画の取りまとめ（背景・戦闘の段（段取りの間の兵・怒りマーク・城の弓兵を渡す）・軍勢の数の数字（駆けつける動きの見た目を戦闘の段へ渡す）・人数の表示（石像の人数を含む）・敵の予告（右上の枠）・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡し、金貨の「+N」の印も渡す）・行動のゲージの帯とラベル・山札・捨て札・列・控え・英雄の説明の窓・放つボタンの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
+ * 責務: 盤面全体の描画の取りまとめ（背景・戦闘の段（段取りの間の兵・怒りマーク・城の弓兵を渡す）・軍勢の数の数字（駆けつける動きの見た目を戦闘の段へ渡す）・人数の表示（石像の人数を含む）・敵の予告（右上の枠）・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡し、金貨の「+N」の印も渡す）・行動のゲージの帯とラベル・山札・捨て札・列・控え・英雄の説明の窓・放つボタン・総攻撃のバーの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
  * 札が燃える段は、渡された見た目の値で列・捨て札の枚数・明滅と札の上の炎・飛ぶ札を差し替える。印の列の染め・印・「混乱！」も描く。状態は読むだけで変えず、ルールの判定は行わない。
  */
 
 import { drawCardFace, drawCardTint } from './cardView.js';
 import { drawDeck, drawDiscard } from './deckView.js';
-import { drawColumn, drawReleaseButton } from './columnView.js';
+import { drawColumn, drawReleaseButton, drawReleaseAllButton } from './columnView.js';
 import { drawHand } from './handView.js';
 import { drawHeroTip } from './heroTipView.js';
 import { drawBattleStage } from './battleStageView.js';
@@ -37,6 +37,7 @@ const BURN_FLASH_COLOR = '#ff3b1f';
  * @property {number|null} selectedHandSlot 選択中の控えの枠の番号（なければ null）
  * @property {{ column: number, from: number }|null} selectedRun 選択中の束（なければ null）
  * @property {boolean[]} releasable 列ごとの「放つ」が押せるか
+ * @property {boolean} releaseAllReady 「総攻撃」が押せるか（バーのない配置では使わない）
  * @property {import('./heroTipView.js').HeroTip|null} heroTip 英雄の説明の窓の値（山札の一番上のジョーカーを選んでいる間だけ。なければ null で描かない）
  * @property {import('../rules/card.js').Card[][]} peekCards 山札ごとの持ち上げて見せる札（見せない山札は空の配列）
  * @property {number[]} lockedHandSlots ロックされた控えの枠の番号
@@ -107,7 +108,7 @@ function topGaugeValues(game, release, siege) {
 }
 
 /**
- * 盤面全体を描く（背景 → 戦闘の段（奥の兵・城・敵・手前の兵の順） → 人数の表示（石像の人数 `release.stoneCounts` も渡す。3択の間は描かない） → 敵の予告（人数の表示の直後。右上の決まった場所に描く。魅了の待ち・動きの間（`charmLook.intentHidden`）は描かない。3択の間も描く） → 最上部のゲージ → 行動のゲージの帯 → 行動のゲージのラベル → 山札・捨て札 → 列と放つボタン → 燃える札の明滅 → 玉に変わる前の札 → 控え → 英雄の説明の窓（`ui.heroTip` があるとき） → 動いているカード（燃えて飛ぶ札を含む） → 玉と式 → 「混乱！」の順。「混乱！」はその列が今の配置にあるときだけ描く）。印の列（game.columnMark()。済んでいない印だけ）は、列の染めを札の奥に、印を放つボタンの手前に描く。札には game.cardTotals()・game.cardTotal(card)・game.jokerHero(card)・game.jokerRank(card) の答えから作った「札の表に出す値」（列の札は列の合計、山札・控え・玉に変わる前の札は元の数字 + カード強化、ジョーカーの札は英雄の絵・レベル・強さ。足し算はしない）を、行動のゲージのラベルには game.actionUpgradeStatus() の値（右の強化の表示）を、山札には game.eliteStatus() の値（左下の精鋭の角の表示。スートのゲージごとの状態）を渡して描く。game は読むだけで、何も書き換えない。
+ * 盤面全体を描く（背景 → 戦闘の段（奥の兵・城・敵・手前の兵の順） → 人数の表示（石像の人数 `release.stoneCounts` も渡す。3択の間は描かない） → 敵の予告（人数の表示の直後。右上の決まった場所に描く。魅了の待ち・動きの間（`charmLook.intentHidden`）は描かない。3択の間も描く） → 最上部のゲージ → 行動のゲージの帯 → 行動のゲージのラベル → 山札・捨て札 → 列と放つボタン → 総攻撃のバー（`layout.releaseAllButton` があるとき） → 燃える札の明滅 → 玉に変わる前の札 → 控え → 英雄の説明の窓（`ui.heroTip` があるとき） → 動いているカード（燃えて飛ぶ札を含む） → 玉と式 → 「混乱！」の順。「混乱！」はその列が今の配置にあるときだけ描く）。印の列（game.columnMark()。済んでいない印だけ）は、列の染めを札の奥に、印を放つボタンの手前に描く。札には game.cardTotals()・game.cardTotal(card)・game.jokerHero(card)・game.jokerRank(card) の答えから作った「札の表に出す値」（列の札は列の合計、山札・控え・玉に変わる前の札は元の数字 + カード強化、ジョーカーの札は英雄の絵・レベル・強さ。足し算はしない）を、行動のゲージのラベルには game.actionUpgradeStatus() の値（右の強化の表示）を、山札には game.eliteStatus() の値（左下の精鋭の角の表示。スートのゲージごとの状態）を渡して描く。game は読むだけで、何も書き換えない。
  * 魅了の見た目（`charm`）は2か所に分けて描く。札・玉・式・4スートそろいの文字は今の放つ演出と同じ位置（札は玉に変わる前の札の直後、飛ぶ弾の光の縁と玉と式は玉と式の直後）で描き、戦闘の段へは待つ弾だけを渡す（札・玉・式は戦闘の段の中では描かない）。
  * 戦闘の段へ、今のステージの背景の識別子（`backdropId: game.backdropId()`。背景を選ぶ）と、ルール層の敵の1体のポイント（`unitPoints: game.enemyUnitPoints()`）と、首の姿勢（`heads: restHeadPoses(game.enemyHeads())`。首の数はルール層の値を読むだけ）も渡す。首ごとの噛む先（`game.biteTargets()`。放つと陣地が変わるので毎回求める）は予告に渡す。城の守りの印（`castleGuard`）は、聖女の玉が城に着くまで（`release.castleOrbPending`）は渡さず、着いてからルール層の答え `game.castleGuard()` をそのまま渡す。城の弓兵（`castleArcher: game.castleArcher()`）はルール層の答えをそのまま渡す（攻防の演出の描画は別で、渡さない）。城の結界（`castleBarrier: game.castleBarrier()`）はルール層の答えをそのまま渡す。
  * 山札には持ち上げて見せる札（`ui.peekCards`）と持ち上がりの割合（`peekLift`）を、控えにはロックされた枠（`ui.lockedHandSlots`）を渡す。
@@ -193,6 +194,7 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
     drawReleaseButton(ctx, layout.releaseButtons[c], ui.releasable[c]);
     if (marked) drawColumnMarkIcon(ctx, layout.columns[c], layout.releaseButtons[c], mark.kind);
   }
+  if (layout.releaseAllButton !== null) drawReleaseAllButton(ctx, layout.releaseAllButton, ui.releaseAllReady);
   if (burn !== null && burn.flash !== null) {
     const r = burn.flash.rect;
     drawCardTint(ctx, r.x, r.y, r.w, r.h, BURN_FLASH_COLOR, burn.flash.alpha);

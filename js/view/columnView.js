@@ -1,5 +1,5 @@
 /**
- * 責務: 列（重ねたカード・長い列の詰めと詰め直し中の位置・動いている最中のカードを隠す描画・空き枠・置ける列の強調・選んだ束の枠）と「放つ」ボタンの見た目を描く。
+ * 責務: 列（重ねたカード・長い列の詰めと詰め直し中の位置・動いている最中のカードを隠す描画・空き枠・置ける列の強調・選んだ束の枠）と「放つ」ボタン・「総攻撃」のバーの見た目を描く。
  * 状態は変えず、ルール層は実行時に import しない。
  */
 
@@ -26,6 +26,13 @@ const ARROW_H = 52;
 const ARROW_SHAFT_W = 14;
 /** 矢印の頭の高さ（全体の高さのうち）。 */
 const ARROW_HEAD_H = 26;
+/** 総攻撃のバーの塗り・縁の色（押せるとき。押せないときは放つボタンの押せないときの色）。 */
+const RELEASE_ALL_ON_FILL = '#c0392b';
+const RELEASE_ALL_ON_STROKE = '#ffd0c8';
+/** 総攻撃のバーの文字・書体・文字の色（押せるとき。押せないときは押せない矢印の色）。 */
+const RELEASE_ALL_LABEL = '総攻撃';
+const RELEASE_ALL_FONT = 'bold 24px sans-serif';
+const RELEASE_ALL_TEXT_COLOR = '#ffffff';
 
 /**
  * 列を描く。カードの位置は、詰め直し中の位置 cardYs が渡されればそれを使い、なければ columnCardYs で求め、下から順に重ねる。空なら空き枠。
@@ -97,5 +104,29 @@ export function drawReleaseButton(ctx, rect, enabled) {
   ctx.closePath();
   ctx.fillStyle = enabled ? ARROW_ON_COLOR : ARROW_OFF_COLOR;
   ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * 「総攻撃」のバーを描く（角丸の中央に「総攻撃」の太字）。押せないときは暗い灰色にする。
+ * @param {CanvasRenderingContext2D} ctx 描画先
+ * @param {{ x: number, y: number, w: number, h: number }} rect バーの領域
+ * @param {boolean} enabled 押せるか
+ * @returns {void}
+ */
+export function drawReleaseAllButton(ctx, rect, enabled) {
+  const { x, y, w, h } = rect;
+  ctx.save();
+  roundRectPath(ctx, x, y, w, h, BUTTON_CORNER);
+  ctx.fillStyle = enabled ? RELEASE_ALL_ON_FILL : BUTTON_OFF_FILL;
+  ctx.fill();
+  ctx.lineWidth = BUTTON_LINE_WIDTH;
+  ctx.strokeStyle = enabled ? RELEASE_ALL_ON_STROKE : BUTTON_OFF_STROKE;
+  ctx.stroke();
+  ctx.font = RELEASE_ALL_FONT;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = enabled ? RELEASE_ALL_TEXT_COLOR : ARROW_OFF_COLOR;
+  ctx.fillText(RELEASE_ALL_LABEL, x + w / 2, y + h / 2);
   ctx.restore();
 }
