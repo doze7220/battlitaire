@@ -1,5 +1,5 @@
 /**
- * 英雄の種類の表（`RULES.heroes`）を引くこと・型（発動の時点）の表 `HERO_TYPES` と効き目の表 `HERO_EFFECTS`・選んでいる英雄の状態と強さ・放った札から出る英雄と効き目（守り・付け替え・先制・束だけを強くする2つ。常駐の型が放ったときに出る兵も）と束に効いた区切り・守りの修理の量・放つ計算でジョーカーをつなぐスート・ジョーカーの札に出す英雄の値を求める。
+ * 英雄の種類の表（`RULES.heroes`）を引くこと・型（発動の時点）の表 `HERO_TYPES` と効き目の表 `HERO_EFFECTS`・選んでいる英雄の状態と強さ・放った札から出る英雄と効き目（守り・付け替え・先制・返し・束だけを強くする2つ。常駐の型が放ったときに出る兵も）と束に効いた区切り・敵の守りを抜ける兵の判定・守りの修理の量・盾が受けた量から返す量・放つ計算でジョーカーをつなぐスート・ジョーカーの札に出す英雄の値を求める。
  * 常駐の型の判定と常駐の量（ターンの頭に足す量・城の弓兵・城の結界・城を直す量・山札の見える枚数）・放ったジョーカーが控えに戻る確率・放った札の順の区切りと英雄・効き目の並び・陣地の英雄の精鋭への足し方とポイントの引き方・形の確かめも持つ（純粋関数。ルール層。乱数は呼ばない）。
  * 英雄の識別子で分岐しない（種類は表を引く）。同じ枠のジョーカーが何枚あっても効果は1回分（`heroCardIndexOf`）。枠ごとの効き目の合わせ方（付け替えが重なったら英雄ごとの束の一番上の札 `heroTopIndexOf` で上下を比べる）もここ。import は `./card.js` の `isJoker`・`heroSlotOf` だけ。
  */
@@ -50,6 +50,13 @@ import { isJoker, heroSlotOf } from './card.js';
  */
 
 /**
+ * そのターンの攻防の返し（盾の兵が受けた量の割合を敵の本体に返す）。
+ * @typedef {Object} HeroRiposte
+ * @property {string} heroId 英雄の識別子。
+ * @property {number} percent 受けた量のうち返す百分率。
+ */
+
+/**
  * 束の兵の付け替え先と上乗せ。
  * @typedef {Object} HeroReshape
  * @property {string} heroId 英雄の識別子。
@@ -82,6 +89,7 @@ import { isJoker, heroSlotOf } from './card.js';
  * @property {HeroFirstStrike|null} firstStrike そのターンの攻防を先制にする印（なければ `null`）。
  * @property {HeroRally|null} rally その束の精鋭の確率を上げる効き目（なければ `null`）。
  * @property {HeroEnhance|null} enhance その束の札ごとの兵を増やす効き目（なければ `null`）。
+ * @property {HeroRiposte|null} riposte そのターンの攻防の返し（なければ `null`）。
  * @property {string|null} gauge 兵を出さない効き目の玉の飛ぶ先（`null` は城。`rally`・`enhance` を出す効き目は `null` でも城へ飛ばず、束に効く）。
  */
 
@@ -182,6 +190,17 @@ export function guardRepairOf(guard, blocked, room) {
 }
 
 /**
+ * 盾の兵が受けた量から敵の本体に返す量を求める。`floor(blocked × riposte.percent / 100)`。
+ * 返す量を求めるのはここだけ（画面・演出は出来事の量を読むだけ）。敵の残りの HP で切るのは呼ぶ側。
+ * @param {HeroRiposte} riposte そのターンの攻防の返し。
+ * @param {number} blocked 盾の兵が受けた量。
+ * @returns {number} 返す量（0 以上の整数）。
+ */
+export function riposteAmountOf(riposte, blocked) {
+  return Math.floor((blocked * riposte.percent) / 100);
+}
+
+/**
  * 型（発動の時点）の表（型の識別子 → `{ hook, resides }`）。`hook` はその型の英雄が効き目の表 `HERO_EFFECTS` で引く口の名前。
  * `resides` はその型の英雄が効く間ジョーカーがあるべき場所（`joker.js` の `jokerPlacesOf` が返す場所の名前 `'hand'`・`'column'`）で、`null` は放つ時点で効く型。
  * 型を足すときはここへ1行（`config.js` の先頭の「足すときに書き足す所（英雄の種類）」）と、使う効き目の行にその口。
@@ -201,12 +220,14 @@ export const HERO_TYPES = Object.freeze({
 
 /**
  * 効き目の表（効き目の識別子 → 口の名前 → `(spec, hero) => 結果`）。放つ型の口（`release`・`mix`）は `HeroEffectResult`、口 `reside` は `HeroResidence` を返す。
- * 効き目を足すときはここへ1行（兵・守り・付け替え・先制・束だけを強くする2つ（`rally`・`enhance`）・金貨・弓兵・結界・城を直す量・見える枚数のほかの結果を返すときは `Game.releaseColumn`・`Game` の常駐の問い合わせ・攻防・演出の見直しが要る）。
+ * 効き目を足すときはここへ1行（兵・守り・付け替え・先制・返し・束だけを強くする2つ（`rally`・`enhance`）・金貨・弓兵・結界・城を直す量・見える枚数のほかの結果を返すときは `Game.releaseColumn`・`Game` の常駐の問い合わせ・攻防・演出の見直しが要る）。
  * `troop`（口 `release`）: 兵が1体出る。`guard`（口 `release`）: そのターンの敵の攻撃を全て防ぐ（玉は城へ飛ぶ）。`berserk`（口 `mix`）: 束の兵を付け替えて上乗せする。
  * `vanguard`（口 `release`）: 兵が1体出て（強さはレベルで決まり、出るたびに伸びない）、そのターンの攻防が先制になる。
  * `income`（口 `reside`）: 控えにある間、ターンの頭にゲージへ量を足す。`archer`（口 `reside`）: 列にある間、城の弓兵が攻防で剣として攻撃する。
  * `barrier`（口 `reside`）: 列にある間、攻防で城の結界が敵の攻撃を受け止める。`mend`（口 `reside`・`release`）: 列にある間、攻防の修理の段で城を直し、放つと兵が1体出る（強さはレベルで決まり、出るたびに伸びない）。
  * `peek`（口 `reside`）: 控えにある間、段取りの間に山札の一番上の後ろの札が見える（放っても何も出ない）。
+ * `pierce`（口 `release`）: 兵が1体出る（強さはレベルで決まり、出るたびに伸びない）。この兵の攻撃は敵の守りを抜ける（抜ける効き目の名前は `HERO_PIERCE_EFFECTS`）。
+ * `riposte`（口 `release`）: 兵は出ず、そのターンの攻防で盾の兵が受けた量の割合を敵の本体に返す（玉は城へ飛ぶ）。
  * `rally`（口 `mix`）: その束の `spec.unit` の精鋭の確率を上げる。`enhance`（口 `mix`）: その束の数字の札1枚ごとに兵を増やす。どちらも兵も玉の飛ぶ先もなく、束に効く。
  * @type {Readonly<Object<string, Readonly<Object<string, (spec: Readonly<import('./config.js').HeroSpec>, hero: HeroState) => any>>>>}
  */
@@ -219,6 +240,7 @@ export const HERO_EFFECTS = Object.freeze({
       firstStrike: null,
       rally: null,
       enhance: null,
+      riposte: null,
       gauge: spec.unit,
     }),
   }),
@@ -230,6 +252,7 @@ export const HERO_EFFECTS = Object.freeze({
       firstStrike: null,
       rally: null,
       enhance: null,
+      riposte: null,
       gauge: null,
     }),
   }),
@@ -241,6 +264,7 @@ export const HERO_EFFECTS = Object.freeze({
       firstStrike: null,
       rally: null,
       enhance: null,
+      riposte: null,
       gauge: spec.unit,
     }),
   }),
@@ -252,6 +276,7 @@ export const HERO_EFFECTS = Object.freeze({
       firstStrike: { heroId: hero.id },
       rally: null,
       enhance: null,
+      riposte: null,
       gauge: spec.unit,
     }),
   }),
@@ -297,6 +322,7 @@ export const HERO_EFFECTS = Object.freeze({
       firstStrike: null,
       rally: null,
       enhance: null,
+      riposte: null,
       gauge: spec.unit,
     }),
   }),
@@ -317,6 +343,7 @@ export const HERO_EFFECTS = Object.freeze({
       firstStrike: null,
       rally: { heroId: hero.id, gauge: spec.unit, addPercent: levelValueOf(spec.eliteAddPercents, hero.level), factor: spec.eliteFactor },
       enhance: null,
+      riposte: null,
       gauge: null,
     }),
   }),
@@ -328,10 +355,41 @@ export const HERO_EFFECTS = Object.freeze({
       firstStrike: null,
       rally: null,
       enhance: { heroId: hero.id, amount: levelValueOf(spec.cardExtras, hero.level) },
+      riposte: null,
+      gauge: null,
+    }),
+  }),
+  pierce: Object.freeze({
+    release: (spec, hero) => ({
+      troop: { heroId: hero.id, gauge: spec.unit, power: levelValueOf(spec.piercePowers, hero.level) },
+      guard: null,
+      reshape: null,
+      firstStrike: null,
+      rally: null,
+      enhance: null,
+      riposte: null,
+      gauge: spec.unit,
+    }),
+  }),
+  riposte: Object.freeze({
+    release: (spec, hero) => ({
+      troop: null,
+      guard: null,
+      reshape: null,
+      firstStrike: null,
+      rally: null,
+      enhance: null,
+      riposte: { heroId: hero.id, percent: levelValueOf(spec.ripostePercents, hero.level) },
       gauge: null,
     }),
   }),
 });
+
+/**
+ * 出る兵の攻撃が敵の守りを抜ける効き目の名前（`HERO_EFFECTS` のキー）。`heroPierceOf` が読む。
+ * @type {ReadonlyArray<string>}
+ */
+const HERO_PIERCE_EFFECTS = Object.freeze(['pierce']);
 
 /** 常駐の型の英雄を放ったときに引く効き目の口の名前。 */
 const RESIDENT_RELEASE_HOOK = 'release';
@@ -612,20 +670,20 @@ export function heroTopIndexOf(cards, slot) {
  * 放った札の中のその枠の効き目を引く1枚（`heroCardIndexOf`）について1回だけ、型の口で効き目を引いて出る英雄と効き目を求める（同じ枠のほかのジョーカー・ほかの枠のジョーカーは何も出さない）。
  * 常駐の型（型の行の `resides` が `null` でない）の英雄は、効き目の行が口 `release` を持つときだけ放つ型と同じくその口を引き、持たなければ何も出ない（兵も効き目の玉も出さず、出た回数も数えない）。
  * 強さは出る前の回数で決まる（1回目は回数 0）。何かが残ったときだけ `appearances` を 1 足す。乱数は呼ばない。
- * 魅了（`toEnemy` が真）では守り・付け替え・先制・束だけを強くする効き目（`rally`・`enhance`）を捨てて兵だけを残す（守り・付け替え・束だけを強くする効き目の英雄は何も起きず、玉も出ない）。
+ * 魅了（`toEnemy` が真）では守り・付け替え・先制・返し・束だけを強くする効き目（`rally`・`enhance`）を捨てて兵だけを残す（守り・付け替え・返し・束だけを強くする効き目の英雄は何も起きず、玉も出ない）。
  * @param {HeroState} hero その枠の英雄の状態（書き換えない）。
  * @param {number} slot 英雄の枠の番号（`card.js` の `heroSlotOf` の値）。
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
  * @param {HeroConfig} config 設定。
  * @param {boolean} [toEnemy] 魅了で敵につくときは `true`。
  * @param {boolean} [dropReshape] `true` なら魅了と同じく付け替えだけを捨てる（`releaseSlotHeroes` が付け替えの上下で負けた枠に使う）。捨てた後に何も残らなければ玉も出さず、出た回数も数えない。
- * @returns {{ troops: HeroRelease[], effects: HeroEffectRelease[], guard: HeroGuard|null, reshape: HeroReshape|null, firstStrike: HeroFirstStrike|null, rally: HeroRally|null, enhance: HeroEnhance|null, hero: HeroState }}
- *   出た英雄の並び・兵を出さない効き目の玉の並び・その放つで最後に出た守り・付け替え・先制・束だけを強くする2つ（なければ `null`）・新しい英雄の状態（何も出なければ同じオブジェクト）。
+ * @returns {{ troops: HeroRelease[], effects: HeroEffectRelease[], guard: HeroGuard|null, reshape: HeroReshape|null, firstStrike: HeroFirstStrike|null, rally: HeroRally|null, enhance: HeroEnhance|null, riposte: HeroRiposte|null, hero: HeroState }}
+ *   出た英雄の並び・兵を出さない効き目の玉の並び・その放つで最後に出た守り・付け替え・先制・返し・束だけを強くする2つ（なければ `null`）・新しい英雄の状態（何も出なければ同じオブジェクト）。
  */
 export function releaseHeroes(hero, slot, cards, config, toEnemy = false, dropReshape = false) {
   const spec = heroSpecOf(config, hero.id);
   const hook = releaseHookOf(spec);
-  if (hook === null) return { troops: [], effects: [], guard: null, reshape: null, firstStrike: null, rally: null, enhance: null, hero };
+  if (hook === null) return { troops: [], effects: [], guard: null, reshape: null, firstStrike: null, rally: null, enhance: null, riposte: null, hero };
   /** @type {HeroRelease[]} */
   const troops = [];
   /** @type {HeroEffectRelease[]} */
@@ -640,6 +698,8 @@ export function releaseHeroes(hero, slot, cards, config, toEnemy = false, dropRe
   let rally = null;
   /** @type {HeroEnhance|null} */
   let enhance = null;
+  /** @type {HeroRiposte|null} */
+  let riposte = null;
   let current = hero;
   const cardIndex = heroCardIndexOf(cards, slot);
   if (cardIndex >= 0) {
@@ -650,21 +710,23 @@ export function releaseHeroes(hero, slot, cards, config, toEnemy = false, dropRe
     const struck = toEnemy ? null : result.firstStrike ?? null;
     const rallied = toEnemy ? null : result.rally ?? null;
     const enhanced = toEnemy ? null : result.enhance ?? null;
+    const returned = toEnemy ? null : result.riposte ?? null;
     if (troop) {
       troops.push({ ...troop, cardIndex });
-    } else if (kept || reshaped || struck || rallied || enhanced) {
+    } else if (kept || reshaped || struck || rallied || enhanced || returned) {
       effects.push({ heroId: hero.id, cardIndex, gauge: result.gauge, toBundle: Boolean(rallied || enhanced) });
     }
-    if (troop || kept || reshaped || struck || rallied || enhanced) {
+    if (troop || kept || reshaped || struck || rallied || enhanced || returned) {
       if (kept) guard = kept;
       if (reshaped) reshape = reshaped;
       if (struck) firstStrike = struck;
       if (rallied) rally = rallied;
       if (enhanced) enhance = enhanced;
+      if (returned) riposte = returned;
       current = { ...current, appearances: current.appearances + 1 };
     }
   }
-  return { troops, effects, guard, reshape, firstStrike, rally, enhance, hero: current };
+  return { troops, effects, guard, reshape, firstStrike, rally, enhance, riposte, hero: current };
 }
 
 /**
@@ -673,14 +735,14 @@ export function releaseHeroes(hero, slot, cards, config, toEnemy = false, dropRe
  * 2. 付け替え（`reshape`）が2つ以上の枠から出たら、`heroTopIndexOf` が一番大きい枠（束の上の札）の付け替えだけを残し、ほかの枠は `dropReshape` を真にして引き直す。
  *    例: 下から 聖騎士・狂戦士・聖騎士 は、聖騎士の一番上の札が上なので盾（聖騎士）の付け替えが効き、狂戦士の付け替えは効かない。負けた枠の英雄は玉も出ず、出た回数も数えない。
  * 3. `troops`・`effects` は枠ごとの結果をつなぎ、`cardIndex` の小さい順（放った札の順）に並べ直す（`releaseSequenceOf`・`campHeroesOf`・`adjustRelease` はこの並びを読む）。
- * 4. 守り `guard`・先制 `firstStrike`・束だけを強くする `rally`・`enhance` は種類ごとに、出た枠が1つならそれ。同じ種類が2つ以上出たら（今の英雄の表では起きない）、その枠の効き目を引く札（`heroCardIndexOf`）が束の上の枠のもの。種類が違えばどちらも残る。
+ * 4. 守り `guard`・先制 `firstStrike`・返し `riposte`・束だけを強くする `rally`・`enhance` は種類ごとに、出た枠が1つならそれ。同じ種類が2つ以上出たら（今の英雄の表では起きない）、その枠の効き目を引く札（`heroCardIndexOf`）が束の上の枠のもの。種類が違えばどちらも残る。
  * 5. 枠ごとの出た回数は、その枠の英雄に書き戻した `heroes` で返す（同じ枠の札が何枚あっても1回分）。
  * @param {ReadonlyArray<HeroState|null>} heroes 枠ごとの英雄の状態（空の枠は `null`。書き換えない）。
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
  * @param {HeroConfig} config 設定。
  * @param {boolean} [toEnemy] 魅了で敵につくときは `true`。
- * @returns {{ troops: HeroRelease[], effects: HeroEffectRelease[], guard: HeroGuard|null, reshape: HeroReshape|null, firstStrike: HeroFirstStrike|null, rally: HeroRally|null, enhance: HeroEnhance|null, heroes: (HeroState|null)[] }}
- *   出た英雄の並び・兵を出さない効き目の玉の並び（どちらも放った札の順）・守り・付け替え・先制・束だけを強くする2つ（なければ `null`）・枠ごとに書き戻した英雄の状態（何も出なかった枠は同じオブジェクト）。
+ * @returns {{ troops: HeroRelease[], effects: HeroEffectRelease[], guard: HeroGuard|null, reshape: HeroReshape|null, firstStrike: HeroFirstStrike|null, rally: HeroRally|null, enhance: HeroEnhance|null, riposte: HeroRiposte|null, heroes: (HeroState|null)[] }}
+ *   出た英雄の並び・兵を出さない効き目の玉の並び（どちらも放った札の順）・守り・付け替え・先制・返し・束だけを強くする2つ（なければ `null`）・枠ごとに書き戻した英雄の状態（何も出なかった枠は同じオブジェクト）。
  */
 export function releaseSlotHeroes(heroes, cards, config, toEnemy = false) {
   let results = heroes.map((hero, slot) => (hero === null ? null : releaseHeroes(hero, slot, cards, config, toEnemy)));
@@ -706,10 +768,13 @@ export function releaseSlotHeroes(heroes, cards, config, toEnemy = false) {
   let rally = null;
   /** @type {HeroEnhance|null} */
   let enhance = null;
+  /** @type {HeroRiposte|null} */
+  let riposte = null;
   let guardAt = -1;
   let strikeAt = -1;
   let rallyAt = -1;
   let enhanceAt = -1;
+  let riposteAt = -1;
   results.forEach((result, slot) => {
     if (result === null) return;
     troops.push(...result.troops);
@@ -731,6 +796,10 @@ export function releaseSlotHeroes(heroes, cards, config, toEnemy = false) {
       enhance = result.enhance;
       enhanceAt = at;
     }
+    if (result.riposte !== null && at > riposteAt) {
+      riposte = result.riposte;
+      riposteAt = at;
+    }
     if (result.reshape !== null) reshape = result.reshape;
   });
   troops.sort((a, b) => a.cardIndex - b.cardIndex);
@@ -743,6 +812,7 @@ export function releaseSlotHeroes(heroes, cards, config, toEnemy = false) {
     firstStrike,
     rally,
     enhance,
+    riposte,
     heroes: results.map((result, slot) => (result === null ? null : result.hero)),
   };
 }
@@ -776,7 +846,7 @@ export function releaseEffectsOf(effects, rally, enhance, segments, status) {
 /**
  * 放った札の順に、区切りの最初の札・英雄の札・兵を出さない効き目の玉の札を並べる（演出が玉の並びに使う。演出は数え直さない）。
  * 区切りは `segments[s].cards.length` 枚（つないだジョーカーは区切りの札に数えず、英雄の札として扱う）ずつ数えて進み、札を持たない区切り（つないだジョーカーだけの区切り。量 0）は玉にしないので飛ばす。
- * 同じ枠の2枚目のジョーカーや、兵も効き目も残らなかったジョーカー（魅了で守り・付け替え・束だけを強くする効き目が捨てられた英雄や、放っても何も出ない常駐の型の英雄など）は飛ばす。
+ * 同じ枠の2枚目のジョーカーや、兵も効き目も残らなかったジョーカー（魅了で守り・付け替え・返し・束だけを強くする効き目が捨てられた英雄や、放っても何も出ない常駐の型の英雄など）は飛ばす。
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
  * @param {Array<{ gauge: string, cards: Array<*> }>} segments 区切りの並び（`computeRelease` の結果）。
  * @param {HeroRelease[]} troops 出た英雄の並び。
@@ -809,6 +879,23 @@ export function releaseSequenceOf(cards, segments, troops, effects = []) {
     remaining -= 1;
   });
   return parts;
+}
+
+/**
+ * 陣地の英雄のうち、攻撃が敵の守りを抜ける兵の強さの合計と英雄の識別子を求める。抜ける兵を決めるのはここだけ（英雄の識別子で分岐しない。設定の `effect` が `HERO_PIERCE_EFFECTS` にあるか）。
+ * 陣地の英雄の項目は増やさず、そのつど表から引く（保存の形を変えない）。引数は書き換えない。
+ * @param {readonly HeroTroop[]} heroTroops 陣地の英雄。
+ * @param {HeroConfig['heroes']} heroes 英雄の種類の表（`RULES.heroes`）。
+ * @returns {{ total: number, heroIds: string[] }|null} `total` は抜ける兵の強さの合計、`heroIds` はその英雄の識別子（重なりなし）。抜ける兵がいなければ `null`。
+ * @throws {Error} 表にない識別子のとき。
+ */
+export function heroPierceOf(heroTroops, heroes) {
+  const piercing = heroTroops.filter((troop) => HERO_PIERCE_EFFECTS.includes(heroSpecOf(/** @type {HeroConfig} */ ({ heroes }), troop.heroId).effect));
+  if (piercing.length === 0) return null;
+  return {
+    total: piercing.reduce((sum, troop) => sum + troop.power, 0),
+    heroIds: [...new Set(piercing.map((troop) => troop.heroId))],
+  };
 }
 
 /**

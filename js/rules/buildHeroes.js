@@ -56,6 +56,8 @@ const HERO_VALUE_DEFS = Object.freeze([
   ['elite_factor', ['eliteFactor'], 'number'],
   ['card_extra', ['cardExtras'], 'levels'],
   ['hand_return_chance', ['handReturnChances'], 'levels'],
+  ['pierce_power', ['piercePowers'], 'levels'],
+  ['riposte_percent', ['ripostePercents'], 'levels'],
   ['link_suit', ['linkSuit'], 'text'],
 ].map(([name, path, kind]) => Object.freeze({ name, path: Object.freeze(path), kind })));
 
@@ -76,6 +78,8 @@ const HERO_EFFECT_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
   peek: ['peek_count'],
   rally: ['unit', 'elite_add_percent', 'elite_factor'],
   enhance: ['card_extra'],
+  pierce: ['unit', 'pierce_power'],
+  riposte: ['riposte_percent'],
 }).map(([effect, needs]) => [effect, Object.freeze(needs)])));
 
 /**

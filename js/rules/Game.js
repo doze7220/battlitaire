@@ -1,5 +1,5 @@
 /**
- * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制・控えのロック・攻防の後に控えへ戻るのを待つジョーカーと戻った回数・敵の妨害を防いだ回数・クリアの報酬）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え・クリアの報酬）の提供。
+ * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制と返し・控えのロック・攻防の後に控えへ戻るのを待つジョーカーと戻った回数・敵の妨害を防いだ回数・クリアの報酬）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え・クリアの報酬）の提供。
  * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札の行き先（控えに戻る抽選）と控えのロックの判定は `heroAfter.js`、攻防の後に控えへ戻るジョーカーの決まりは `jokerReturn.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js` に任せる。
  * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js`、クリアの報酬の決まりは `clearReward.js` に任せる。`suspendData.js` は import しない。
  */
@@ -17,7 +17,7 @@ import {
   jokerPlacesOf,
 } from './joker.js';
 import { returnJokers, hiddenCountOf, fitSlotJokers } from './jokerDeck.js';
-import { heroSpecOf, releaseSlotHeroes, releaseEffectsOf, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitsOf, jokerHeroOf } from './heroes.js';
+import { heroSpecOf, releaseSlotHeroes, releaseEffectsOf, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitsOf, jokerHeroOf, heroPierceOf } from './heroes.js';
 import { sendReleasedCards, isLockedSlot, lockedSlotsOf } from './heroAfter.js';
 import { returnsLeftOf, canWait, settleWaiting } from './jokerReturn.js';
 import { releaseAllTargetsOf } from './releaseAll.js';
@@ -166,6 +166,8 @@ export class Game {
     this.heroGuard = null;
     /** @type {import('./heroes.js').HeroFirstStrike|null} このターンの攻防を先制にする英雄の印（放った束の効き目で入り、攻防の後とターンの頭に `null` に戻る。保存の時点ではいつも `null` なので中断データに入れない） */
     this.heroFirstStrike = null;
+    /** @type {import('./heroes.js').HeroRiposte|null} このターンの攻防の英雄の返し（放った束の効き目で入り（2回放っても重ならず上書き）、攻防の後とターンの頭に `null` に戻る。保存の時点ではいつも `null` なので中断データに入れない） */
+    this.heroRiposte = null;
     /** @type {number[]} 控えでロックされている札の id の並び（武道家の札が放った瞬間に控えへ戻ったとき `heroAfter.js` の `sendReleasedCards` が返す値を足す。ロックされた札は選べない。攻防の後の段階を抜けるとき（`advancePhase`・`beginUpgradeChoice`）に空に戻る。ターンの始まりと3択の段階の保存の時点ではいつも空。クリアの報酬の段階の保存では残っていることがあるが、受け取った後は盤面で遊ばないので、中断データに入れない） */
     this.handLocks = [];
     /** @type {Object<string, number>} ゲージ（`config.gauges` の順） */
@@ -1045,6 +1047,22 @@ export class Game {
   }
 
   /**
+   * このターンの攻防に掛かっている英雄の返しの写し。状態は変えない（画面・演出はこれを読むだけ）。
+   * @returns {import('./heroes.js').HeroRiposte|null} 返しの写し。掛かっていなければ `null`
+   */
+  castleRiposte() {
+    return this.heroRiposte ? { ...this.heroRiposte } : null;
+  }
+
+  /**
+   * 陣地の英雄のうち、敵の守りを抜ける兵。状態は変えない（判定は `heroes.js` の `heroPierceOf`）。
+   * @returns {{ total: number, heroIds: string[] }|null} 抜ける兵の強さの合計と英雄の識別子。いなければ `null`
+   */
+  pierceTroops() {
+    return heroPierceOf(this.heroTroops, this.config.heroes);
+  }
+
+  /**
    * 控えに常駐する英雄が、ターンの頭にゲージへ足す量。状態は変えない（画面はこれを読むだけ。量は `heroes.js` の `heroTurnGainsOf` が求める）。
    * @returns {Object<string, number>} `{ ゲージ: 量 }`。常駐していなければ `{}`
    */
@@ -1223,7 +1241,7 @@ export class Game {
   /**
    * 列のカードをすべて放つ本体（条件は呼ぶ側が確かめる）。`spendAction` が偽なら行動を使わない（ほかは自分で放つのと同じ）。
    * `toEnemy` が真（魅了）なら、`recordRelease`・`addRelease`（戦闘の記録・最長の束）を呼ばず、ゲージ・`elites` に足さない。放つ計算・精鋭の抽選（乱数）・補正・捨て札・山札の補充（乱数）は同じ道で、敵についた兵（`charmedTroopsOf`）を結果の `charmed` に入れる。偽なら結果に `charmed` のキーは付かない（今と同じ）。
-   * 順は、英雄の数え（`releaseSlotHeroes`。枠ごとに放つたびに数え、同じ枠の札が何枚あっても1回分（`heroCardIndexOf`）で、ここで強さを数え直さない。効き目の付け替え（重なったときの上下の比べも）・守り・先制・束だけを強くする2つ（`rally`・`enhance`。その束の計算だけに使い、状態に入れない）も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 放つ計算（`computeRelease`。`enhance` の札ごとの足し分は `releaseBoostOf` に渡す）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま。増えた後の量に上乗せがかかる）→ 精鋭の抽選（`rally` は `eliteStatusOf` に渡して、その束だけ確率を上げる。同じ値と区切りを `releaseEffectsOf` に渡して、効き目の玉に束に効いた所を付ける）→ 補正（石像で英雄も消える）→ 記録（石像で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 放った札の行き先（`heroAfter.js` の `sendReleasedCards`。行き先が控えの英雄は、魅了でなく控えに空きがあるときだけ戻る抽選で乱数を1回呼び、当たればジョーカーは控えへ入り、札の id を `handLocks` に足してロックされる。すぐ戻るジョーカーの回数が残っていて待っている札がなく魅了でなければ、ジョーカー1枚を `waitingJoker` に置く（決まりは `jokerReturn.js`。補充の前なので、その放つでの補充には入らない）。ほかは捨て札へ）・行動 → 山札の作り直しとジョーカーが山札へ戻る抽選（`refillDecks`）。放ったジョーカーは行き先に従う（今の英雄の多くは捨て札へ）。放つ計算には枠ごとのつなぐスート（`linkSuits()`。`heroLinkSuitsOf`）を渡す（区切りを組み立てるのは `release.js` の `runsOf`。`computeRelease` などが使う）。
+   * 順は、英雄の数え（`releaseSlotHeroes`。枠ごとに放つたびに数え、同じ枠の札が何枚あっても1回分（`heroCardIndexOf`）で、ここで強さを数え直さない。効き目の付け替え（重なったときの上下の比べも）・守り・先制・返し・束だけを強くする2つ（`rally`・`enhance`。その束の計算だけに使い、状態に入れない）も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 放つ計算（`computeRelease`。`enhance` の札ごとの足し分は `releaseBoostOf` に渡す）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま。増えた後の量に上乗せがかかる）→ 精鋭の抽選（`rally` は `eliteStatusOf` に渡して、その束だけ確率を上げる。同じ値と区切りを `releaseEffectsOf` に渡して、効き目の玉に束に効いた所を付ける）→ 補正（石像で英雄も消える）→ 記録（石像で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 放った札の行き先（`heroAfter.js` の `sendReleasedCards`。行き先が控えの英雄は、魅了でなく控えに空きがあるときだけ戻る抽選で乱数を1回呼び、当たればジョーカーは控えへ入り、札の id を `handLocks` に足してロックされる。すぐ戻るジョーカーの回数が残っていて待っている札がなく魅了でなければ、ジョーカー1枚を `waitingJoker` に置く（決まりは `jokerReturn.js`。補充の前なので、その放つでの補充には入らない）。ほかは捨て札へ）・行動 → 山札の作り直しとジョーカーが山札へ戻る抽選（`refillDecks`）。放ったジョーカーは行き先に従う（今の英雄の多くは捨て札へ）。放つ計算には枠ごとのつなぐスート（`linkSuits()`。`heroLinkSuitsOf`）を渡す（区切りを組み立てるのは `release.js` の `runsOf`。`computeRelease` などが使う）。
    * 精鋭の抽選の後に `adjustRelease` を呼び、石像がある間は放った兵が消える（消えた分はゲージ・`elites` に足さない）。結果の `gains`・`segments`・`allSuits`・`elites` は消える前の放った量のまま、消えた量は `vanished` に出す（石像がなければ `vanished` は `null` で、結果は今と同じ）。
    * @param {number} c 列の番号
    * @param {boolean} spendAction 行動を 1 使うか
@@ -1238,6 +1256,7 @@ export class Game {
     this.heroes = appeared.heroes;
     if (appeared.guard) this.heroGuard = appeared.guard;
     if (appeared.firstStrike) this.heroFirstStrike = appeared.firstStrike;
+    if (appeared.riposte) this.heroRiposte = appeared.riposte;
     const calc = reshapeRelease(
       computeRelease(cards, this.config, releaseBoostOf(this.config, this.upgrades, appeared.enhance), this.linkSuits()),
       appeared.reshape,
@@ -1308,7 +1327,7 @@ export class Game {
   /**
    * 攻防を計算し、城・敵の HP と段階を更新する。条件を満たさなければ何もしない。
    * 決着（`battleOutcomeOf` で決める。城が落ちたら負け、最後の ACT のボスを倒したらクリア）しなければ段階は 'result'、決着したら 'over' になる（敵を倒しただけなら 'result'。クリアでは3択を始められない）。
-   * 攻防を計算した直後に英雄の守り `heroGuard`・先制 `heroFirstStrike` を `null` に戻す（守り・先制はその回の攻防だけ）。
+   * 攻防を計算した直後に英雄の守り `heroGuard`・先制 `heroFirstStrike`・返し `heroRiposte` を `null` に戻す（守り・先制・返しはその回の攻防だけ）。
    * `calc.endured` が真なら `endureUsed` を真にする（残った攻防は、同じ攻防の後の被害でまた 0 にならなければ `calc.outcome` が null で、負けでは決着しない。決着は前の行のとおり `battleOutcomeOf` が決める）。
    * この攻防で防いだ敵の妨害の数（`resolveEnemyBattle` の `ailmentGuarded` の長さ）を `ailmentGuardsUsed` に足す。
    * 敵は入れ替えない（入れ替わりは次のフェーズの頭）。行動の `burn` があれば列の札を燃やして捨て札へ移す。
@@ -1325,6 +1344,7 @@ export class Game {
     this.ailmentGuardsUsed += ailmentGuarded.length;
     this.heroGuard = null; // 英雄の守りはその回の攻防だけ
     this.heroFirstStrike = null; // 先制はその回の攻防だけ
+    this.heroRiposte = null; // 返しはその回の攻防だけ
     this.castle.hp = calc.castleHp;
     if (calc.endured) this.endureUsed = true;
     Object.assign(this.enemy, enemy);
@@ -1482,6 +1502,7 @@ export class Game {
     this.heroTroops = []; // 陣地の英雄も精鋭と一緒に空に戻る
     this.heroGuard = null; // 攻防を経ずに進んだときの守りの持ち越しを防ぐ
     this.heroFirstStrike = null; // 攻防を経ずに進んだときの先制の持ち越しを防ぐ
+    this.heroRiposte = null; // 攻防を経ずに進んだときの返しの持ち越しを防ぐ
     this.handLocks = []; // 控えのロックは次のターンの始まりで外れる（heroAfter.js）
     this.releaseAllUsed = 0; // 総攻撃の回数は1ターンごと
     const autoTroops = this.autoTroopGains();
