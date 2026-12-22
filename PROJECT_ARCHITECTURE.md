@@ -53,6 +53,7 @@
 *   敵の妨害を防ぐかの判定と残りの回数: `ailmentGuard.js`。
 *   魅了の量と予告: `enemyCharm.js`。魅了（小）の量と人数の抽選: `enemyBeguile.js`。
 *   ACT の区切りとクリアの決着: `actPlace.js`。
+*   クリアの報酬（出すか・選べる英雄・受け取り済みか）: `clearReward.js`。保存と記録の順は `js/scenes/clearRewardFlow.js`。
 *   首ごとの噛む先と受け止めの割り振り・一斉攻撃と全回復の量: `enemyHeads.js`。
 *   軍勢の数え（駆けつける数・上限と線・攻めてくる人数・攻防の後の人数）: `enemyLegion.js`。城に通った攻撃で減る行動回数: `enemyTheft.js`。
 *   穴掘りの数え（待機の数の抽選・剣が当たった数・生き残り・城への直接攻撃の量）: `enemyBurrow.js`。
