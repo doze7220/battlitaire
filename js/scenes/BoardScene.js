@@ -358,7 +358,7 @@ export class BoardScene extends Scene {
   }
 
   /**
-   * 攻防に入る（BATTLE! が消えたとき update が呼ぶ。`stolenActions` を 0 に戻す → 攻防の前の値の写し → 待っている兵の数（自動兵士の印のある数・待っている精鋭も） → 攻防の解決 → クリアの報酬を始められれば始めて保存（`settleClear`。演出の途中で閉じても報酬が残る） → 放つ演出の作り直し（攻防の解決の後の `game.stoneTroops()` を渡す。視線の攻防の後は石のまま、解けたターンの攻防の後は null。作り直すので、解けた後の石像の絵は次のフェーズへ持ち越さない） → 攻防の演出のシーンを積む）。
+   * 攻防に入る（BATTLE! が消えたとき update が呼ぶ。`stolenActions` を 0 に戻す → 攻防の前の値の写し → 待っている兵の数（自動兵士の印のある数・行き先が変わった兵の番号・待っている精鋭も） → 攻防の解決 → クリアの報酬を始められれば始めて保存（`settleClear`。演出の途中で閉じても報酬が残る） → 放つ演出の作り直し（攻防の解決の後の `game.stoneTroops()` を渡す。視線の攻防の後は石のまま、解けたターンの攻防の後は null。作り直すので、解けた後の石像の絵は次のフェーズへ持ち越さない） → 攻防の演出のシーンを積む）。
    * 攻防を解決できなければ、`stolenActions` を 0 に戻すほかは何もしない。
    * @returns {void}
    */
@@ -369,6 +369,7 @@ export class BoardScene extends Scene {
     const waiting = this.releaseShow.waitingCounts();
     const waitingAuto = this.releaseShow.waitingAutoCounts();
     const waitingElites = this.releaseShow.waitingElites();
+    const waitingConverted = this.releaseShow.waitingConverted();
     this.lastResult = game.resolveBattle();
     if (this.lastResult === null) return;
     settleClear(game);
@@ -385,6 +386,7 @@ export class BoardScene extends Scene {
       waiting,
       waitingAuto,
       waitingElites,
+      waitingConverted,
       onNextPhase: (next) => this.onNextPhase(next),
     });
     Engine.pushScene(this.battleShow);

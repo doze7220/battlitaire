@@ -15,6 +15,7 @@ import {
   finishTroops,
   marchSquad,
   markAutoTroops,
+  markConvertedTroops,
   markEliteTroops,
   markPierceTroops,
   orderPierceTroops,
@@ -813,9 +814,10 @@ const STEP_BUILDERS = {
  * @param {{attack: Array<{index: number, points: number, hero?: string|null}>, defense: Array<{index: number, points: number, hero?: string|null}>, heal: Array<{index: number, points: number, hero?: string|null}>}} [waitingElites] 待っていた精鋭（番号と1体のポイント。
  *   任意の `hero`（英雄の識別子）がある兵は、`markEliteTroops` で英雄の印・強さの数字も付く。
  *   種類ごとに `before.elites` の数・上振れ（Σ(points − 1)）と合わなければ Error。省くと空の並び3つ）
+ * @param {{attack: number[], defense: number[], heal: number[]}} [waitingConverted] 待っていた兵のうち行き先が変わった兵の番号（`markConvertedTroops` で印を付ける。見た目だけの印。省くと空の並び3つ）
  * @returns {BattleTimeline} 時間割
  */
-export function buildBattleTimeline(steps, before, troopLayout, boardLayout, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] }) {
+export function buildBattleTimeline(steps, before, troopLayout, boardLayout, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] }, waitingConverted = { attack: [], defense: [], heal: [] }) {
   /** @type {BuildState} */
   const state = {
     roster: createTroopRoster(troopLayout),
@@ -862,6 +864,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     const thawed = stone !== null && stone.state === 'thawed' && stone.troops[kind] !== undefined ? stone.troops[kind].plain + stone.troops[kind].count : 0;
     markAutoTroops(state.roster, kind, waitingAuto[kind] ?? 0, thawed);
     markEliteTroops(state.roster, kind, elites);
+    markConvertedTroops(state.roster, kind, waitingConverted[kind] ?? []);
     waitingTotal += waiting[kind];
   }
   markPierceTroops(state.roster, before.pierce?.heroIds ?? []);

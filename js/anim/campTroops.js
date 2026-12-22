@@ -1,6 +1,6 @@
 /**
  * 段取りの間に陣地で待つ自軍の兵（名簿と、全員の見た目の入れ物）を持ち、弾けた玉から兵を足し、時計から見た目を書き込み、種類ごとの数を答える。
- * 種類の兵の数をその場でそろえ（精鋭は消える）、自動兵士（印つき）を家に現し、印のある兵の数と待っている精鋭を答える。陣地の石像を置き・解かし・絵を消し、石像の数を答える（石像の値は読むだけ）。
+ * 種類の兵の数をその場でそろえ（精鋭は消える）、自動兵士（印つき）を家に現し、自動兵士の数・行き先が変わった兵の番号・待っている精鋭を答える。陣地の石像を置き・解かし・絵を消し、石像の数を答える（石像の値は読むだけ）。
  * 描画も状態の変更（ルール層）もしない。
  */
 
@@ -16,6 +16,14 @@ import { TroopSwarm } from './troopSwarm.js';
  * @property {number} attack 攻撃の兵の数
  * @property {number} defense 防御の兵の数
  * @property {number} heal 修理の兵の数
+ */
+
+/**
+ * 段取りの間に待っている自軍の兵の、種類ごとの番号の並び（昇順）。
+ * @typedef {Object} CampIndexes
+ * @property {number[]} attack 攻撃の兵の番号
+ * @property {number[]} defense 防御の兵の番号
+ * @property {number[]} heal 修理の兵の番号
  */
 
 /**
@@ -226,6 +234,22 @@ export class CampTroops {
       for (const unit of this.roster.ranked[kind] ?? []) {
         if (unit.auto) out[kind]++;
       }
+    }
+    return out;
+  }
+
+  /**
+   * 待っている兵のうち、行き先が変わった兵（印 `converted`）の番号（種類ごと。番号の昇順）。
+   * 変わった兵は放つたびにほかの兵の間に入り、続きの番号とは限らないので、数ではなく番号の並びで攻防の時間割へ引き継ぐ。
+   * @returns {CampIndexes}
+   */
+  convertedIndexes() {
+    const out = { attack: [], defense: [], heal: [] };
+    for (const kind of OWN_KINDS) {
+      for (const unit of this.roster.ranked[kind] ?? []) {
+        if (unit.converted) out[kind].push(unit.index);
+      }
+      out[kind].sort((a, b) => a - b);
     }
     return out;
   }

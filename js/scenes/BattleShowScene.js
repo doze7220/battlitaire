@@ -32,6 +32,7 @@ import { drawActionGaugeLabel } from '../view/actionGaugeView.js';
  * @property {{attack: number, defense: number, heal: number}} waiting 段取りの間に陣地で待っていた兵の数（時間割へ引き継ぐ）
  * @property {{attack: number, defense: number, heal: number}} [waitingAuto] 待っていた兵のうち自動兵士の印のある数（時間割へ引き継ぐ。見た目だけ。省略は 0・0・0）
  * @property {{attack: Array<{index: number, points: number, hero?: string|null}>, defense: Array<{index: number, points: number, hero?: string|null}>, heal: Array<{index: number, points: number, hero?: string|null}>}} [waitingElites] 待っていた精鋭（番号と1体のポイント。時間割へ引き継ぐ。英雄は `hero`（英雄の識別子）を持つ（`campTroops.js` の `eliteUnits()` の値をそのまま時間割へ引き継ぐ）。省略は空の並び3つ）
+ * @property {{attack: number[], defense: number[], heal: number[]}} [waitingConverted] 待っていた兵のうち行き先が変わった兵の番号（時間割へ引き継ぐ。見た目だけ。省略は空の並び3つ）
  * @property {((next: import('../rules/Game.js').NextPhaseResult) => void)|null} [onNextPhase] 次のフェーズへ進めて保存した後・この演出のシーンを外す前に呼ぶ関数（盤面のシーンが `next.charm` の魅了の演出を準備するために使う。省略は null＝呼ばない）
  */
 
@@ -40,7 +41,7 @@ export class BattleShowScene extends Scene {
   /**
    * @param {BattleShowOptions} options オプション
    */
-  constructor({ layer, game, layout, before, result, createResult, createUpgradeChoice, openReward, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] }, onNextPhase = null }) {
+  constructor({ layer, game, layout, before, result, createResult, createUpgradeChoice, openReward, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] }, waitingConverted = { attack: [], defense: [], heal: [] }, onNextPhase = null }) {
     super();
     /** @type {string} 描くレイヤー名 */
     this.layer = layer;
@@ -64,6 +65,8 @@ export class BattleShowScene extends Scene {
     this.waitingAuto = waitingAuto;
     /** @type {{attack: Array<{index: number, points: number}>, defense: Array<{index: number, points: number}>, heal: Array<{index: number, points: number}>}} 待っていた精鋭（番号と1体のポイント） */
     this.waitingElites = waitingElites;
+    /** @type {{attack: number[], defense: number[], heal: number[]}} 待っていた兵のうち行き先が変わった兵の番号（見た目だけ） */
+    this.waitingConverted = waitingConverted;
     /** @type {((next: import('../rules/Game.js').NextPhaseResult) => void)|null} 次のフェーズへ進めて保存した後に呼ぶ関数（呼ばないなら null） */
     this.onNextPhase = onNextPhase;
     /** @type {BattleDirector|null} 演出全体の管理（init で作る） */
@@ -85,7 +88,7 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 演出の管理を作る（シーンの操作はしない）。敵の左上の怒りマークを攻防の前の写し（種類・HP・親子の HP）から1回だけ選ぶ（攻防の途中で最後のうり坊が倒れても金色の怒りマークは出ない）。待っていた兵の数（自動兵士の印のある数・待っていた精鋭を含む）を時間割へ渡し、設定の演出の速さの倍率を1回読む（次の攻防から効く。演出の途中ではメニューを開けない）。敵を倒したときだけ内訳の動き（DefeatTally）を作る。群れの敵の配置は troopsFor で引く。
+   * 演出の管理を作る（シーンの操作はしない）。敵の左上の怒りマークを攻防の前の写し（種類・HP・親子の HP）から1回だけ選ぶ（攻防の途中で最後のうり坊が倒れても金色の怒りマークは出ない）。待っていた兵の数（自動兵士の印のある数・行き先が変わった兵の番号・待っていた精鋭を含む）を時間割へ渡し、設定の演出の速さの倍率を1回読む（次の攻防から効く。演出の途中ではメニューを開けない）。敵を倒したときだけ内訳の動き（DefeatTally）を作る。群れの敵の配置は troopsFor で引く。
    * @returns {void}
    */
   init() {
@@ -93,7 +96,7 @@ export class BattleShowScene extends Scene {
     const troopLayout = this.layout.battle.troopsFor(this.before.enemyTypeId);
     const steps = buildBattleSteps(this.result, this.before);
     this.director = new BattleDirector({
-      timeline: buildBattleTimeline(steps, this.before, troopLayout, this.layout, this.waiting, this.waitingAuto, this.waitingElites),
+      timeline: buildBattleTimeline(steps, this.before, troopLayout, this.layout, this.waiting, this.waitingAuto, this.waitingElites, this.waitingConverted),
       result: this.result,
       before: this.before,
     });

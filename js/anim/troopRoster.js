@@ -1,5 +1,5 @@
 /**
- * 兵1体ずつの名簿を作り（自動兵士・精鋭・英雄・敵の守りを抜ける兵の印を付けることと抜ける兵の並び替え、城の弓兵の兵を足すことを含む）、段ごとに兵へ脚と終わり方を割り当てる
+ * 兵1体ずつの名簿を作り（自動兵士・行き先が変わった兵・精鋭・英雄・敵の守りを抜ける兵の印を付けることと抜ける兵の並び替え、城の弓兵の兵を足すことを含む）、段ごとに兵へ脚と終わり方を割り当てる
  * （出す・置く・行進・当たる（敵の HP を減らす当たりの記録・空振りして当たって残る剣を含む）・相打ち・前からポイントを使って落とす・城へ入る・右へ帰す・家へ跳ばす（後ろの精鋭を含む）・入れ替えて家へ跳ばす（総攻撃で軍勢の兵が剣の兵になる）・段取りの間の名簿から消す・精鋭の印を消す・石像の分の家の下駄を持つ・自軍の家の位置を引く）。
  * 前から遅らせる式と、兵ごとのずれ（troopJitter.js）の足し方はここだけに置く。乱数は使わない。
  */
@@ -399,6 +399,22 @@ export function markAutoTroops(roster, kind, count, first = 0) {
   if (!list || count <= 0) return;
   for (const unit of list) {
     if (unit.index >= first && unit.index < first + count) unit.auto = true;
+  }
+}
+
+/**
+ * 種類 kind の兵のうち、指定の番号の兵に行き先が変わった兵の印 `converted` を付ける（見た目だけの印。動き・時刻・当たる順・結果は変えない）。
+ * @param {TroopRoster} roster 名簿（その場で書き換える）
+ * @param {string} kind 種類
+ * @param {readonly number[]} indexes 印を付ける兵の番号（番号がいない兵は無視する）
+ * @returns {void}
+ */
+export function markConvertedTroops(roster, kind, indexes) {
+  const list = roster.ranked[kind];
+  if (!list || indexes.length === 0) return;
+  const marked = new Set(indexes);
+  for (const unit of list) {
+    if (marked.has(unit.index)) unit.converted = true;
   }
 }
 
