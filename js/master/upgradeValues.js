@@ -223,6 +223,9 @@ export const UPGRADE_VALUES = Object.freeze([
   // ★3 ジョーカーがすぐ戻る（jokerReturnStar3）
   Object.freeze({ flag: 1, id: 'joker_return_star3_amount', upgrade_id: 'jokerReturnStar3', value_name: 'amount', value: 1, memo: '★3 ジョーカーがすぐ戻る: 1戦闘に控えへ戻る回数（回）' }),
 
+  // ★3 総攻撃（releaseAllStar3）
+  Object.freeze({ flag: 1, id: 'release_all_star3_amount', upgrade_id: 'releaseAllStar3', value_name: 'amount', value: 1, memo: '★3 総攻撃: 1ターンに総攻撃できる回数（回）' }),
+
   // ★3 列（columnSlotStar3）
   Object.freeze({ flag: 1, id: 'column_slot_star3_amount', upgrade_id: 'columnSlotStar3', value_name: 'amount', value: 1, memo: '★3 列: 増える列の数（本）' }),
 

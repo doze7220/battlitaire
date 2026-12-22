@@ -563,6 +563,7 @@ export function upgradeChoices(config) {
  * 英雄の枠を足す強化は、枠の数はその場で増え、2つ目の枠は次に始まりの場面が出たときから使える。
  * 控えに置くが無料は取るとすぐ効く（次に控えに置く操作から行動を使わない）。
  * ジョーカーがすぐ戻るは次に放つときから効き、戻る札は攻防の後に控えへ入る。
+ * 総攻撃は取るとすぐ使える（放つボタンの下にバーが出る）。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {string} id 強化の種類の識別子
  * @returns {boolean} 取ったら true（条件外・上限なら false）
@@ -583,6 +584,7 @@ export function addUpgrade(game, id) {
  * 2つ目の枠を空にし、2人目の札を取り除く（ジョーカーを足す強化と両方取っていても、外した後のジョーカーは1つ目の枠の札だけ）。
  * 控えに置くが無料は、外すと次の操作から控えに置くのに行動を使う。
  * ジョーカーがすぐ戻るは、控えに戻るのを待っている札を捨て札の後ろへ移し、使った回数（`game.jokerReturnsUsed`）を 0 に戻す（足した札なら、続けて取り除く）。
+ * 総攻撃は、外すとバーが消え、このターンに使った回数（`game.releaseAllUsed`）も 0 に戻る。
  * @param {import('./Game.js').Game} game ゲーム
  * @returns {boolean} 外したら true
  */

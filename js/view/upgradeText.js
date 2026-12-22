@@ -355,6 +355,14 @@ export const UPGRADE_TEXTS = Object.freeze({
     }),
     taken: (row) => (row.usesLeft > 0 ? `ジョーカーがすぐ戻る（残り ${row.usesLeft} 回）` : 'ジョーカーがすぐ戻る（使った）'),
   }),
+  releaseAllStar3: Object.freeze({
+    name: '総攻撃',
+    choice: (value) => ({
+      title: '総攻撃',
+      detail: `1ターンに${value}回、行動1で全ての列を放つ`,
+    }),
+    taken: () => '総攻撃',
+  }),
   columnSlotStar3: Object.freeze({
     name: '列',
     choice: (value, preview) => ({
