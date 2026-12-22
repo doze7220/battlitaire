@@ -30,13 +30,13 @@
  * @property {'release'} type 操作の種類
  * @property {number} columnIndex 放った列の番号
  * @property {import('./card.js').Card[]} cards 放ったカード（列の下から順）
- * @property {import('./release.js').ReleaseSegment[]} segments 区切りごとの計算結果（付け替えの効き目で付け替えた区切りは `gauge` が付け替え先・`amount` が上乗せ後の量・`reshaped` を持つ）
+ * @property {import('./release.js').ReleaseSegment[]} segments 区切りごとの計算結果（付け替えの効き目で付け替えた区切りは `gauge` が付け替え先・`amount` が上乗せ後の量・`reshaped` を持つ。`heroBonus` は束の札ごとの兵を増やす英雄の足し分の合計で、`sum` に含む。効き目がなければ 0）
  * @property {Object<string, number>} gains ゲージごとの加算量（付け替えの後の量。4スートそろいの加算を含む。人数だけで、精鋭の上振れは含まない）。石像で消える兵を引く前の放った量（`segments`・`allSuits`・`elites` と同じ基準）。英雄（`heroes`）は含まない。実際にゲージへ足した人数（英雄を除く）は `gains` から、`vanished.gauges` のうち英雄を除いた分（消えた英雄の数を引いた値）を引いた値で、英雄の強さは `heroes` から数える
  * @property {import('./release.js').AllSuitsBonus|null} allSuits 4スートそろいの加算（そろわない・量 0 なら `null`）
  * @property {import('./elites.js').EliteDraw} elites 精鋭の抽選の結果（区切り・4スートそろいごとの精鋭の数、1体のポイント、ゲージごとの増えた数・上振れ。ゲージには `gains` に加えて上振れが足される）
  * @property {import('./enemyStone.js').VanishedTroops|null} vanished 石像がある間に消えた放った兵の量（`segments`・`allSuits` と同じ並び。`people` は精鋭を含む人数。`gauges` は英雄を含む人数、`heroes` は放った英雄と同じ並びの消えたかの真偽）。消えなければ（石像がない・消える数が 0）`null`
  * @property {Array<import('./heroes.js').HeroRelease & { vanished: boolean }>} heroes 放った英雄（英雄の枠ごとに1体。同じ枠の札が何枚あっても1回分。放った札の順。強さ・ゲージ・札の位置・石像で消えたか。英雄が出なければ空）
- * @property {import('./heroes.js').HeroEffectRelease[]} effects 兵を出さない英雄の効き目の玉（兵を出さない効き目の英雄の枠ごとに1つ。同じ枠の札が何枚あっても1回分。放った札の順。`gauge` が `null` なら城へ飛ぶ）。魅了・効き目がなければ空
+ * @property {import('./heroes.js').BoostedEffectRelease[]} effects 兵を出さない英雄の効き目の玉（兵を出さない効き目の英雄の枠ごとに1つ。同じ枠の札が何枚あっても1回分。放った札の順。`toBundle` が真の玉は飛ばず束に効き、効いた区切りの番号 `boostedSegments` と上がった後の精鋭の確率 `elitePercent` を持つ（`releaseEffectsOf` の値）。ほかの玉は `gauge` へ飛ぶ（`null` は城））。魅了・効き目がなければ空
  * @property {import('./heroes.js').ReleasePart[]} sequence 放った札の順の区切り（`segments`）・英雄（`heroes`）・効き目（`effects`）の玉の並び。放つ演出の玉の順
  * @property {{ cardIndex: number, slotIndex: number }|null} returned 控えに戻った英雄の札（放った札の並びの位置 `cardIndex` と、入った控えの枠の番号 `slotIndex`。戻らなければ null。戻った札は捨て札に入らず、控えでロックされる。魅了では null）。1回の放つで1枚まで（理由は `heroAfter.js` の `sendReleasedCards`）
  * @property {number} actionsLeft 操作後の残り行動回数

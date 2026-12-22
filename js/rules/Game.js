@@ -17,7 +17,7 @@ import {
   jokerPlacesOf,
 } from './joker.js';
 import { returnJokers, hiddenCountOf, fitSlotJokers } from './jokerDeck.js';
-import { heroSpecOf, releaseSlotHeroes, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitsOf, jokerHeroOf } from './heroes.js';
+import { heroSpecOf, releaseSlotHeroes, releaseEffectsOf, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitsOf, jokerHeroOf } from './heroes.js';
 import { sendReleasedCards, isLockedSlot, lockedSlotsOf } from './heroAfter.js';
 import { returnsLeftOf, canWait, settleWaiting } from './jokerReturn.js';
 import { releaseAllTargetsOf } from './releaseAll.js';
@@ -770,7 +770,7 @@ export class Game {
   }
 
   /**
-   * 全部の列の数字の札ごとの合計と内訳（札の上に出す値）。放つ計算（`releaseColumn` の `computeRelease`）と同じ強化の足し分（`releaseBoostOf`）と枠ごとのつなぐスート（`linkSuits()`。求めるのは `heroes.js` の `heroLinkSuitsOf`）を渡すので、放つ計算と食い違わない。
+   * 全部の列の数字の札ごとの合計と内訳（札の上に出す値）。放つ計算（`releaseColumn` の `computeRelease`）と同じ強化の足し分（`releaseBoostOf`）と枠ごとのつなぐスート（`linkSuits()`。求めるのは `heroes.js` の `heroLinkSuitsOf`）を渡すので、放つ計算と食い違わない（放つ束だけに効く英雄の足し分は入れない）。
    * 状態は変えず、乱数は呼ばない。画面は答えを読むだけで、足し算・割り振りを数え直さない。
    * @returns {Map<number, import('./release.js').CardTotal>} 数字の札の id → 合計と内訳（ジョーカーは入らない）
    */
@@ -1223,7 +1223,7 @@ export class Game {
   /**
    * 列のカードをすべて放つ本体（条件は呼ぶ側が確かめる）。`spendAction` が偽なら行動を使わない（ほかは自分で放つのと同じ）。
    * `toEnemy` が真（魅了）なら、`recordRelease`・`addRelease`（戦闘の記録・最長の束）を呼ばず、ゲージ・`elites` に足さない。放つ計算・精鋭の抽選（乱数）・補正・捨て札・山札の補充（乱数）は同じ道で、敵についた兵（`charmedTroopsOf`）を結果の `charmed` に入れる。偽なら結果に `charmed` のキーは付かない（今と同じ）。
-   * 順は、英雄の数え（`releaseSlotHeroes`。枠ごとに放つたびに数え、同じ枠の札が何枚あっても1回分（`heroCardIndexOf`）で、ここで強さを数え直さない。効き目の付け替え（重なったときの上下の比べも）・守り・先制も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま）→ 精鋭の抽選 → 補正（石像で英雄も消える）→ 記録（石像で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 放った札の行き先（`heroAfter.js` の `sendReleasedCards`。行き先が控えの英雄は、魅了でなく控えに空きがあるときだけ戻る抽選で乱数を1回呼び、当たればジョーカーは控えへ入り、札の id を `handLocks` に足してロックされる。すぐ戻るジョーカーの回数が残っていて待っている札がなく魅了でなければ、ジョーカー1枚を `waitingJoker` に置く（決まりは `jokerReturn.js`。補充の前なので、その放つでの補充には入らない）。ほかは捨て札へ）・行動 → 山札の作り直しとジョーカーが山札へ戻る抽選（`refillDecks`）。放ったジョーカーは行き先に従う（今の英雄の多くは捨て札へ）。放つ計算には枠ごとのつなぐスート（`linkSuits()`。`heroLinkSuitsOf`）を渡す（区切りを組み立てるのは `release.js` の `runsOf`。`computeRelease` などが使う）。
+   * 順は、英雄の数え（`releaseSlotHeroes`。枠ごとに放つたびに数え、同じ枠の札が何枚あっても1回分（`heroCardIndexOf`）で、ここで強さを数え直さない。効き目の付け替え（重なったときの上下の比べも）・守り・先制・束だけを強くする2つ（`rally`・`enhance`。その束の計算だけに使い、状態に入れない）も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 放つ計算（`computeRelease`。`enhance` の札ごとの足し分は `releaseBoostOf` に渡す）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま。増えた後の量に上乗せがかかる）→ 精鋭の抽選（`rally` は `eliteStatusOf` に渡して、その束だけ確率を上げる。同じ値と区切りを `releaseEffectsOf` に渡して、効き目の玉に束に効いた所を付ける）→ 補正（石像で英雄も消える）→ 記録（石像で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 放った札の行き先（`heroAfter.js` の `sendReleasedCards`。行き先が控えの英雄は、魅了でなく控えに空きがあるときだけ戻る抽選で乱数を1回呼び、当たればジョーカーは控えへ入り、札の id を `handLocks` に足してロックされる。すぐ戻るジョーカーの回数が残っていて待っている札がなく魅了でなければ、ジョーカー1枚を `waitingJoker` に置く（決まりは `jokerReturn.js`。補充の前なので、その放つでの補充には入らない）。ほかは捨て札へ）・行動 → 山札の作り直しとジョーカーが山札へ戻る抽選（`refillDecks`）。放ったジョーカーは行き先に従う（今の英雄の多くは捨て札へ）。放つ計算には枠ごとのつなぐスート（`linkSuits()`。`heroLinkSuitsOf`）を渡す（区切りを組み立てるのは `release.js` の `runsOf`。`computeRelease` などが使う）。
    * 精鋭の抽選の後に `adjustRelease` を呼び、石像がある間は放った兵が消える（消えた分はゲージ・`elites` に足さない）。結果の `gains`・`segments`・`allSuits`・`elites` は消える前の放った量のまま、消えた量は `vanished` に出す（石像がなければ `vanished` は `null` で、結果は今と同じ）。
    * @param {number} c 列の番号
    * @param {boolean} spendAction 行動を 1 使うか
@@ -1233,19 +1233,20 @@ export class Game {
   releaseColumn(c, spendAction, toEnemy = false) {
     const cards = this.columns[c].splice(0);
     this.jokerState = jokerAfterLeaving(this.jokerState, cards);
-    // 英雄は放つたびに数える（強さを数え直さない。乱数は呼ばない）。付け替え（混ぜて放つ型 `mix`）は放つ計算の後に掛ける
+    // 英雄は放つたびに数える（強さを数え直さない。乱数は呼ばない）。付け替え（混ぜて放つ型 `mix`）は放つ計算の後に掛ける。`rally`・`enhance` はこの束の計算にだけ渡す
     const appeared = releaseSlotHeroes(this.heroes, cards, this.config, toEnemy);
     this.heroes = appeared.heroes;
     if (appeared.guard) this.heroGuard = appeared.guard;
     if (appeared.firstStrike) this.heroFirstStrike = appeared.firstStrike;
     const calc = reshapeRelease(
-      computeRelease(cards, this.config, releaseBoostOf(this.config, this.upgrades), this.linkSuits()),
+      computeRelease(cards, this.config, releaseBoostOf(this.config, this.upgrades, appeared.enhance), this.linkSuits()),
       appeared.reshape,
       this.config,
     );
     const { segments, gains, allSuits } = calc;
     // 精鋭の抽選は、放つ量が決まった後・山札の補充の前（確率 0 のゲージは乱数を呼ばない）
-    const elites = drawElites(calc, this.eliteStatus(), this.random);
+    const eliteStatus = eliteStatusOf(this.config, this.upgrades, appeared.rally);
+    const elites = drawElites(calc, eliteStatus, this.random);
     // 抽選の後に、敵の仕組みで補正する（石像がある間に放った兵が消える。乱数は呼ばない）
     const kept = adjustRelease(this, calc, elites, appeared.troops);
     // 陣地へ足す英雄の値（求めるのは `heroes.js` の `campHeroesOf`。ここは入れるだけ）
@@ -1282,7 +1283,7 @@ export class Game {
       elites,
       vanished: kept.vanished,
       heroes: camp.results,
-      effects: appeared.effects,
+      effects: releaseEffectsOf(appeared.effects, appeared.rally, appeared.enhance, segments, eliteStatus),
       sequence: releaseSequenceOf(cards, segments, appeared.troops, appeared.effects),
       returned: sent.returned,
       actionsLeft: this.actionsLeft,
