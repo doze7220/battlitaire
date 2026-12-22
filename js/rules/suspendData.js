@@ -45,7 +45,7 @@ import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf
 
 /**
  * 中断データ（ターンの始まり、または3択の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
- * 保存しないもの: `outcome`（いつも null。決着の後は保存しない）・`config`・画面の状態・`enemy.stolenActions`（保存の時点ではいつも 0。減った回数は `actionsMax`・`actionsLeft` に入っている）・`heroRestOn`（DEBUG の英雄の休みの有無。再開すると「あり」に戻る）。
+ * 保存しないもの: `outcome`（いつも null。決着の後は保存しない）・`config`・画面の状態・`enemy.stolenActions`（保存の時点ではいつも 0。減った回数は `actionsMax`・`actionsLeft` に入っている）・`heroRestOn`（DEBUG の英雄の休みの有無。再開すると「あり」に戻る）・`waitingJoker`（保存の時点ではいつも `null`。ターンの始まりより前の `advancePhase`、3択の段階より前の `beginUpgradeChoice` で控えか捨て札へ移っている）。
  * 再開した3択は入りから始める。激昂の倍率は持たない（予告の `amount`・`baseAmount` は保存した値のまま）。
  * 並びそのものは持たず、`seed`・ステージの番号・今の敵から続く。
  * @typedef {Object} SuspendData
@@ -60,6 +60,7 @@ import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf
  * @property {number} actionsLeft 残りの行動の回数
  * @property {number} turnBaseActions そのターンの基本の行動回数（行動のゲージのブロックの数。再開した盤面のゲージの形を保つため）
  * @property {boolean} endureUsed 城が一度だけ倒れないを使ったか
+ * @property {number} jokerReturnsUsed この戦闘でジョーカーが控えに戻った回数（0 以上の整数）
  * @property {{ suit: string, cards: import('./card.js').Card[] }[]} decks 山札（並びの順）
  * @property {import('./card.js').Card[]} discard 捨て札
  * @property {import('./card.js').Card[][]} columns 列
@@ -250,6 +251,13 @@ const FIELDS = Object.freeze({
     check: (value) => typeof value === 'boolean',
     load: (game, value) => {
       game.endureUsed = /** @type {boolean} */ (value);
+    },
+  }),
+  jokerReturnsUsed: Object.freeze({
+    save: (game) => game.jokerReturnsUsed,
+    check: (value) => isIntFrom(value, 0),
+    load: (game, value) => {
+      game.jokerReturnsUsed = /** @type {number} */ (value);
     },
   }),
   decks: Object.freeze({
