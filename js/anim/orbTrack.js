@@ -78,10 +78,10 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  */
 
 /**
- * 玉の見た目。
+ * 玉の見た目（束に効く英雄の光も同じ形）。
  * @typedef {Object} OrbLook
- * @property {string|null} suit スート（色を決める。英雄の玉・効き目の玉は null）。
- * @property {string|null} hero 英雄の識別子（英雄の玉の色を決める。区切りの玉は null）。
+ * @property {string|null} suit スート（色を決める。英雄の玉・効き目の玉・光は null）。
+ * @property {string|null} hero 英雄の識別子（英雄の玉・効き目の玉・光の色を決める。区切りの玉は null）。
  * @property {number} x 中心 x。
  * @property {number} y 中心 y。
  * @property {number} size 直径。
