@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面全体の描画の取りまとめ（背景・状態異常防御の盤面の印・戦闘の段（段取りの間の兵・怒りマーク・城の弓兵を渡す）・軍勢の数の数字（駆けつける動きの見た目を戦闘の段へ渡す）・人数の表示（石像の人数を含む）・敵の予告（右上の枠）・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡し、金貨の「+N」の印も渡す）・行動のゲージの帯とラベル・山札・捨て札・列・控え・英雄の説明の窓・放つボタン・総攻撃のバーの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
+ * 責務: 盤面全体の描画の取りまとめ（背景・状態異常防御の盤面の印・戦闘の段（段取りの間の兵・怒りマーク・城の弓兵を渡す）・軍勢の数の数字（駆けつける動きの見た目を戦闘の段へ渡す）・人数の表示（石像の人数を含む）・敵の予告（右上の枠）・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡し、金貨の「+N」の印も渡す）・行動のゲージの帯とラベル・山札・捨て札・列（火の列は列の部品へ渡す）・控え・英雄の説明の窓・放つボタン・総攻撃のバーの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
  * 札が燃える段は、渡された見た目の値で列・捨て札の枚数・明滅の赤と炎・飛ぶ札を差し替える。印の列の染め・印・「混乱！」・「防いだ！」も描く。状態は読むだけで変えず、ルールの判定は行わない。
  */
 
@@ -145,9 +145,10 @@ function arrivedMark(mark, pending) {
  * @param {{ dx: number, holeAlpha: number, visible: boolean }|null} [burrowArrival] 段取りの間の穴掘りの湧いて出る動きの見た目（横のずれ・足元の穴の濃さ・見えるか。`waitingBurrowLook` へ渡す。省く・null は見えて・ずれなし。穴掘りの待機（`game.enemy.burrow.waiting`）が 1 以上のときだけ家に並べて描く。待機・城を攻撃する予定の数は `burrowIntentOf` で予告の札へ渡す）
  * @param {{ scale: number, alpha: number }|null} [guardCall] 攻防の外で妨害を防いだ「防いだ！」の見た目（`AilmentGuardShow.look()`。省く・null は描かない）
  * @param {*} [guardMark] 盤面の印の焼き付け（`createAilmentGuardMarkBake`。出すかは呼ぶ側が決める。省く・null は描かない）
+ * @param {{ columns: number[], gameTime: number }|null} [columnFire] 火の列の番号の並びと、炎のゆらぎに使うゲーム内の累積時間（ms）。列ごとに `drawColumn` へ渡すだけ（省く・null は火なし）
  * @returns {void}
  */
-export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idle = null, entrance = null, markCall = null, siegeArrival = null, rageMark = null, charm = null, peekLift = null, totalGlow = null, legionArrival = null, burrowArrival = null, guardCall = null, guardMark = null) {
+export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idle = null, entrance = null, markCall = null, siegeArrival = null, rageMark = null, charm = null, peekLift = null, totalGlow = null, legionArrival = null, burrowArrival = null, guardCall = null, guardMark = null, columnFire = null) {
   ctx.save();
   ctx.fillStyle = BACKGROUND_COLOR;
   ctx.fillRect(0, 0, layout.screen.width, layout.screen.height);
@@ -205,8 +206,9 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
     if (marked) drawColumnMarkTint(ctx, layout.columns[c], mark.kind);
     const runFrom = ui.selectedRun !== null && ui.selectedRun.column === c ? ui.selectedRun.from : null;
     const cards = burn === null ? game.columns[c] : burn.columns[c];
+    const fire = columnFire !== null && columnFire.columns.includes(c) ? { column: c, gameTime: columnFire.gameTime } : null;
     drawColumn(ctx, layout.columns[c], cards, ui.placeableColumns.includes(c), runFrom, anim.hiddenCardIds,
-      burn === null ? (anim.columnYs.get(c) ?? null) : null, columnFaceOf);
+      burn === null ? (anim.columnYs.get(c) ?? null) : null, columnFaceOf, fire);
     drawReleaseButton(ctx, layout.releaseButtons[c], ui.releasable[c]);
     if (marked) drawColumnMarkIcon(ctx, layout.columns[c], layout.releaseButtons[c], mark.kind);
   }
