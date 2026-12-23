@@ -14,6 +14,7 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * @property {'castleHit'|'strikeCastle'} castleStep 城の被害の段の種類
  * @property {boolean} dashes 真なら絵が駆け寄る（駆け寄りの値は `enemyDash` で引く）
  * @property {boolean} soars 真なら最初の駆け寄りの前に飛び上がる段を入れる（飛び方の値は `enemyFlight` で引く。`flightShow.js` の `insertFlightSteps` が読む）
+ * @property {boolean} falls 真なら打撃の段の前に空から岩が落ちる段を入れる（`meteorFallShow.js` の `insertMeteorFallSteps`。`battleSteps.js` が読む）
  */
 
 /**
@@ -21,12 +22,13 @@ import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
  * @type {Readonly<Record<string, Readonly<AttackShow>>>}
  */
 export const ATTACK_SHOWS = Object.freeze({
-  march: Object.freeze({ unit: 'enemy', from: 'offscreen', blockStep: 'block', castleStep: 'castleHit', dashes: false, soars: false }),
-  flames: Object.freeze({ unit: 'flame', from: 'mouth', blockStep: 'block', castleStep: 'castleHit', dashes: false, soars: false }),
-  sortie: Object.freeze({ unit: 'enemy', from: 'legion', blockStep: 'block', castleStep: 'castleHit', dashes: false, soars: false }),
-  strike: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dashes: false, soars: false }),
-  dash: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dashes: true, soars: false }),
-  swoop: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dashes: true, soars: true }),
+  march: Object.freeze({ unit: 'enemy', from: 'offscreen', blockStep: 'block', castleStep: 'castleHit', dashes: false, soars: false, falls: false }),
+  flames: Object.freeze({ unit: 'flame', from: 'mouth', blockStep: 'block', castleStep: 'castleHit', dashes: false, soars: false, falls: false }),
+  sortie: Object.freeze({ unit: 'enemy', from: 'legion', blockStep: 'block', castleStep: 'castleHit', dashes: false, soars: false, falls: false }),
+  strike: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dashes: false, soars: false, falls: false }),
+  dash: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dashes: true, soars: false, falls: false }),
+  swoop: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dashes: true, soars: true, falls: false }),
+  meteor: Object.freeze({ unit: null, from: null, blockStep: 'strikeBlock', castleStep: 'strikeCastle', dashes: false, soars: false, falls: true }),
 });
 
 /**

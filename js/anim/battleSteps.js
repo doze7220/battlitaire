@@ -1,11 +1,12 @@
 /**
  * 攻防の前の値の写しと、攻防の出来事の並びから演出の段の並びを組み立てる。
- * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（minionShow.js）・兵器の段（siegeShow.js）・軍勢に当たる段（legionHit）・飛ぶ段（flightShow.js）・石像の段（視線で石になる・石の盾が砕ける。stoneShow.js）・全回復の段（regrow）・受け止めの段の首ごとの行・魅了（小）の段（beguile）・デスで兵が全員即死して寝返る段（death。魅了（小）の段の後・ための段の前に置く）も付ける。先制の攻防（出来事 `firstStrike`）は出来事の並びの順に組む。敵の妨害を防いだ段（`ailmentGuard`）と盗むを防いだ印（`theftGuarded`）も、結果を写して作る。敵の守りを抜ける兵の当たり（`by: 'pierce'` の `enemyDamage`）は段 `pierceHit`、英雄の返し（`by: 'riposte'`）は段 `riposteHit` にする。
+ * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・メテオの岩が落ちる段（meteorFall。meteorFallShow.js）・ための段・子の段（minionShow.js）・兵器の段（siegeShow.js）・軍勢に当たる段（legionHit）・飛ぶ段（flightShow.js）・石像の段（視線で石になる・石の盾が砕ける。stoneShow.js）・全回復の段（regrow）・受け止めの段の首ごとの行・魅了（小）の段（beguile）・デスで兵が全員即死して寝返る段（death。魅了（小）の段の後・ための段の前に置く）も付ける。先制の攻防（出来事 `firstStrike`）は出来事の並びの順に組む。敵の妨害を防いだ段（`ailmentGuard`）と盗むを防いだ印（`theftGuarded`）も、結果を写して作る。敵の守りを抜ける兵の当たり（`by: 'pierce'` の `enemyDamage`）は段 `pierceHit`、英雄の返し（`by: 'riposte'`）は段 `riposteHit` にする。
  * 穴掘りの段（`diggerHit`・`burrowRaid`）は出来事の量の写しで作り、`burrowRaid` を並びの先頭に置く（出来事から段を作る部分は burrowShow.js）。守りで防いだ攻防の段（`guarded`・`guardRepair`）・城の結界の段・親方の直しの段は出来事の量の写しで作る。城の弓兵の矢（`archerShot`）は自軍の突撃の量に足すだけで、段にはしない。待つ魅了の弾は写し（`charmIdle`）に持つだけで、散る段は時間割が作る。軍勢は写し（`legion`）に持つだけで、軍勢の体と表示値は時間割が作る。デス詠唱の中断の線は写し（`chant`）に持つだけで、「中断まで」の減りと「中断！」の記録は時間割が作る。復讐の剣の予告の値は写し（`revenge`）に持つだけで、溜まった量が増える記録は時間割が作る。メテオの予告の値は写し（`meteor`）に持つだけで、量が減る記録と「不発！」は時間割が作る。城の最大 HP が減る・戻る印（`maxHpLost`・`maxHpBack`）は出来事の写しを段に付けるだけで、赤い部分の表示値は時間割が作る。ルールの判定や計算はせず、描画も状態の変更も行わない。
  */
 
 import { insertDashSteps } from './dashSteps.js';
 import { insertFlightSteps } from './flightShow.js';
+import { insertMeteorFallSteps } from './meteorFallShow.js';
 import { minionAttackSteps } from './minionShow.js';
 import { enemyAttackShow, enemyDefenseShow, hasChargeShow, isHeavyAttack } from './enemyShows.js';
 import { siegeStepsOf } from './siegeShow.js';
@@ -51,7 +52,7 @@ import { burrowRaidStepsOf } from './burrowShow.js';
 /**
  * 演出の1段。
  * @typedef {Object} BattleStep
- * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'strikeIntercept'|'swordMiss'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'pierceHit'|'riposteHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'soar'|'flyAway'|'flyBack'|'legionHit'|'siegeHit'|'siegeFire'|'petrify'|'stoneCrack'|'regrow'|'guardRepair'|'beguile'|'endure'|'diggerHit'|'burrowRaid'|'death'|'ailmentGuard'} type 段の種類
+ * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'strikeIntercept'|'swordMiss'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'pierceHit'|'riposteHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'soar'|'flyAway'|'flyBack'|'legionHit'|'siegeHit'|'siegeFire'|'petrify'|'stoneCrack'|'regrow'|'guardRepair'|'beguile'|'endure'|'diggerHit'|'burrowRaid'|'death'|'ailmentGuard'|'meteorFall'} type 段の種類
  * @property {'parent'|'child'} [part] `enemyHit`・`pierceHit`・`riposteHit` のみ: 当たる先（出来事 `enemyDamage` に `parts` があるときだけ付く）
  * @property {number} amount 量（`form`・`charge`・`soar`・`flyAway`・`flyBack`・`ailmentGuard` は 0、`burn` は燃える枚数（火が残るだけなら 0）、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数、`strikeIntercept` は受け止めた量、`swordMiss` は空振りした剣の量、`petrify` は 0、`death` は即死した人数（出来事 `death` の `amount`＝寝返る人数の写し）、`stoneCrack` は砕けたポイント（出来事の量の写し）、`regrow` は全回復の量（出来事 `enemyRegen` の量の写し）、`guardRepair` は守りの修理の量（出来事 `guardRepair` の量の写し。親方の直し（出来事 `mend`）の量の写しも）、`endure` は倒れずに残る城の HP（出来事 `endure` の量の写し）、`diggerHit` は剣が穴掘りに当たる量（出来事 `diggerHit` の量の写し）、`burrowRaid` は守りで防いだ（`guarded`）ときは防いだ量・そうでなければ城の被害（結界で全部受け止めれば 0）。どちらも出来事の量の写し）。`heal`・`guardRepair` は、減った最大 HP だけを戻す（`maxHpBack` がある）とき 0
  * @property {string} [gauge] `strikeIntercept` のみ: 打たれる自軍の兵の種類（'attack'・'heal'。出来事 `intercept` の `gauge` の写し）。`stoneCrack` のみ: 砕ける石像のゲージ（出来事 `stoneCrack` の `gauge` の写し）
@@ -72,7 +73,7 @@ import { burrowRaidStepsOf } from './burrowShow.js';
  * @property {number} [barrier] `castleHit`・`strikeCastle`・`siegeFire`・`burrowRaid` のみ（`burrowRaid` は穴掘りの直接攻撃で結界が受け止めた量の写し。守りがないときだけ付き、城の被害 `amount` とは別）: この段で城の結界が受け止める量（出来事 `barrier` の量（子の段は `minions`）の写し。結界が受け止めるときだけ付く）。`guarded` も付く段は結界の縁（守りのドームと同じ楕円の縁）で止まり、城の HP は減らない。`guarded` のない `siegeFire` は、城の被害 `amount` と別に結界が受け止めた量
  * @property {'enemy'|'flame'|'minion'} [kind] `enemyMarch`・`block`・`castleHit` のみ: 敵の側の兵の種類（'minion' は子の相打ち・城への当たり）
  * @property {'offscreen'|'mouth'|'legion'} [from] `enemyMarch` のみ: 敵の側の兵の出る場所（'legion' は軍勢の兵と入れ替えて出る）
- * @property {'defense'|'attack'|'heal'|'castle'|'guard'} [to] `dash` のみ: 絵が駆け寄る行き先（防御の兵の前・剣の兵の前・修理の兵の前・城の置き場所・守りのドームの縁）
+ * @property {'defense'|'attack'|'heal'|'castle'|'guard'} [to] `dash`・`meteorFall` のみ: 絵が駆け寄る・岩が向かう行き先（防御の兵の前・剣の兵の前・修理の兵の前・城の置き場所・守りのドームの縁）
  * @property {boolean} [parallel] `burn`・`form`・札が燃えるのを防いだ `ailmentGuard` のみ: true なら次の段と同時に始める（`form` は敵の攻撃があれば攻撃の側と同時に現れる。攻撃の量が 0 なら守りだけが現れる）
  * @property {Array<{head: number, taken: number, castle: number}>} [bites] `block`・`castleHit`・`strikeBlock`・`strikeCastle`・`strikeIntercept` のみ: この段の噛む先を噛んだ首の行（出来事 `enemyAttack.bites` のうち噛む先が段に合う行の写し。合う行があるときだけ付く）
  * @property {number} [stolen] `castleHit`・`strikeCastle` のみ（出来事 `castleDamage` から作る段。盾・守り・結界の段には付けない）: 城に通った攻撃で次のターンの行動回数から引かれる数（攻防の結果の `stolenActions` の写し。1 以上のときだけ付く。金貨が飛ぶ演出の枚数の元）
@@ -450,5 +451,6 @@ export function buildBattleSteps(result, before) {
   if (!marchDone && !stoppedByLose) {
     steps.push({ type: 'march', amount: marchAmount, pairs: enemyBlockPairs });
   }
-  return [...burrow.steps, ...insertFlightSteps(show.dashes ? insertDashSteps(steps, stoppedByLose) : steps, action, show, stoppedByLose)];
+  const fallen = show.falls ? insertMeteorFallSteps(steps) : steps;
+  return [...burrow.steps, ...insertFlightSteps(show.dashes ? insertDashSteps(fallen, stoppedByLose) : fallen, action, show, stoppedByLose)];
 }

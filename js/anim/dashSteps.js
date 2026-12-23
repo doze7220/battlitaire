@@ -1,13 +1,14 @@
 /**
  * 敵の攻撃の段の並びに、打撃の段の前の駆け寄りの段と、最後の打撃の後の戻りの段を差し込む。
- * 段の並びを組み替えるだけで、時刻・見た目は求めない。描画も状態の変更もしない。
+ * 段の並びを組み替えるだけで、時刻・見た目は求めない。打撃の段の的の決め方の表も持つ（メテオの岩も使う）。描画も状態の変更もしない。
  */
 
 /**
  * 打撃の段の種類 → その段の駆け寄りの行き先を返す関数。`strikeIntercept` は打たれる兵の種類（段の `gauge`）。守りで防いだ `strikeCastle`（段の `guarded`）は城の置き場所ではなく守りのドームの縁 `'guard'`。
+ * 駆け寄り（`insertDashSteps`）とメテオの岩（`meteorFallShow.js`）が同じ決め方を使う。表にある種類が打撃の段。
  * @type {Readonly<Record<string, function(import('./battleSteps.js').BattleStep): string>>}
  */
-const STRIKE_TARGETS = Object.freeze({
+export const STRIKE_TARGETS = Object.freeze({
   strikeBlock: () => 'defense',
   strikeCastle: (step) => (step.guarded === true ? 'guard' : 'castle'),
   strikeIntercept: (step) => step.gauge,

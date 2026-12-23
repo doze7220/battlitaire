@@ -4,7 +4,7 @@
  */
 
 /**
- * 魔王の見え方（ハリボテのボス。絵の敵で、毎ターンふつうの打撃だけ。口から炎は出さず、振りかぶらない）。
+ * 魔王の見え方（絵の敵。ふつうの攻撃は打撃、メテオは空から岩を落とす大きな一撃。口から炎は出さず、振りかぶらない）。
  * @type {import('../enemyLooks.js').EnemyLook}
  */
 export const demonLordLook = Object.freeze({
@@ -26,8 +26,8 @@ export const demonLordLook = Object.freeze({
   siege: null,
   show: Object.freeze({
     body: 'figure',
-    attacks: Object.freeze({ default: 'strike' }),
-    heavy: Object.freeze([]),
+    attacks: Object.freeze({ default: 'strike', meteor: 'meteor' }),
+    heavy: Object.freeze(['meteor']),
     charge: Object.freeze([]),
     dents: false,
     hordeCharge: false,

@@ -183,7 +183,7 @@ export function playHeroGiftSe() {
  * エルダーリッチ（elderLich）は毎ターンのふつうの攻撃（default）で巨人の攻撃の音を鳴らす。
  * ドラゴン（dragon）は爪（default）でドラゴンの爪の音、ドラゴンブレス（breath）でブレスの音を鳴らす。
  * 黒騎士（blackKnight）は default だけを持ち、斬る・復讐の剣（`revenge`。表にないので default を引く）とも巨人の攻撃の音を鳴らす。
- * ハリボテのボス（demonLord）は毎ターンふつうの攻撃だけなので default を持ち、ドラゴンの爪の音を鳴らす。
+ * 魔王（demonLord）はふつうの攻撃（default）でドラゴンの爪の音、メテオ（meteor）で巨人の攻撃の音を鳴らす。
  * ゴブリンキング（goblinKing）は剣のゴブリンが攻めてくる攻撃（`march`）なので表に持たない（鳴らさない）。
  * 皇帝（emperor）は総攻撃（onslaught）だけ巨人の攻撃の音を鳴らし、ふだんの剣の軍勢の兵の攻撃（default。敵の種類 `imperialSoldiers` とは別）は鳴らさない。
  * @type {Readonly<Record<string, Readonly<Record<string, string>>>>}
@@ -199,7 +199,7 @@ export const ENEMY_ATTACK_SE = Object.freeze({
   emperor: Object.freeze({ onslaught: 'giantAttack' }),
   dragon: Object.freeze({ default: 'dragonClaw', breath: 'dragonBreath' }),
   blackKnight: Object.freeze({ default: 'giantAttack' }),
-  demonLord: Object.freeze({ default: 'dragonClaw' }),
+  demonLord: Object.freeze({ default: 'dragonClaw', meteor: 'giantAttack' }),
 });
 
 /**

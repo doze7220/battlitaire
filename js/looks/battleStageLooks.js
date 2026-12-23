@@ -1,5 +1,5 @@
 /**
- * 責務: 戦闘の段の、敵ごとでない見え方の値（識別子で引く背景の表・地面・城・自軍の兵と兵の動く範囲・敵の置き場の基準・子の帯・シールドマーク・怒りマーク・首ごとの数字・英雄の強さの数字・魅了の待つ弾の置き場所と光の縁と散る欠片・魅了（小）の「魅了！」の文字・デス詠唱の「中断！」とメテオの「不発！」の文字・城が倒れずに残ったときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・盗まれた金貨の見え方・返しの光の見え方・返す印の位置と見え方）を凍結して持つ。
+ * 責務: 戦闘の段の、敵ごとでない見え方の値（識別子で引く背景の表・地面・城・自軍の兵と兵の動く範囲・敵の置き場の基準・子の帯・シールドマーク・怒りマーク・首ごとの数字・英雄の強さの数字・魅了の待つ弾の置き場所と光の縁と散る欠片・魅了（小）の「魅了！」の文字・デス詠唱の「中断！」とメテオの「不発！」の文字・城が倒れずに残ったときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・盗まれた金貨の見え方・返しの光の見え方・返す印の位置と見え方・メテオの岩の見え方）を凍結して持つ。
  * 何も import しない値の表だけで、組み立てる関数は持たない（組み立ては js/view/ が行う）。
  */
 
@@ -30,6 +30,7 @@
  * @property {{ offsetX: number, offsetY: number, radius: number, rimWidth: number, rimColor: string, arrowWidth: number, arrowColor: string }} castleRiposte 城のそばの返す印（英雄の玉の色の小さい丸と返る矢印。初期値。試遊で決め直す）。`offsetX`・`offsetY` は城の絵の原点（`BattleLayout.castlePlace`）から丸の中心までのずらし量（px。上は負。守りのドーム・結界の数字・弓兵と重ならない、城の右上の空いた所）、`radius` は丸の半径（px）、`rimWidth`・`rimColor` は丸の縁の太さ（px）と色、`arrowWidth`・`arrowColor` は矢印の線の太さ（px）と色
  * @property {{ coinSize: number, arcH: number, spreadY: number }} theft 行動回数を奪われるときの金貨（城の当たりの範囲の中心から敵の体の中心へ飛ぶ）。`coinSize` は金貨の絵の長い方の辺（px）、`arcH` は弧の頂点の持ち上がり（px）、`spreadY` は着く位置を金貨の番号ごとに縦にずらす幅（px。試遊で決め直す初期値）
  * @property {{ radius: number, glowRadius: number, glowAlpha: number, arcH: number, tailCount: number, tailStep: number, color: string, glowColor: string }} riposte 英雄の返しの光（盾の兵の当たる位置から敵の体へ弧を描いて飛ぶ。初期値。試遊で決め直す）。`radius` は芯の半径（px）、`glowRadius` は外の光の半径（px）、`glowAlpha` は外の光の濃さ（0〜1）、`arcH` は弧の頂点の持ち上がり（px）、`tailCount` は尾の丸の数、`tailStep` は尾の丸の間（進み具合の差）、`color` は芯の色、`glowColor` は外の光と尾の色
+ * @property {{ radius: number, glowRadius: number, coreColor: string, midColor: string, rimColor: string, midStop: number, glowColor: string, glowEdgeColor: string, tailLength: number, tailColor: string, tailEndColor: string, startDx: number, startDy: number, burstScale: number }} meteor メテオの岩（空から落ちて的に当たる光の岩。初期値。試遊で決め直す）。`radius` は岩の半径（px。兵の大きさ `troops.size` の2倍以上）、`glowRadius` は外の光の半径（px）、`coreColor`・`midColor`・`rimColor` は岩の中心・中ほど・縁の色、`midStop` は中ほどの色を置く位置（中心が 0、縁が 1）、`glowColor`・`glowEdgeColor` は外の光の中心と端の色、`tailLength` は尾の長さ（px）、`tailColor`・`tailEndColor` は尾の根元と先の色、`startDx`・`startDy` は落ち始めの位置の最初の的からのずれ（px）、`burstScale` は消え終わりの大きさの倍率
  */
 
 /**
@@ -134,4 +135,20 @@ export const BATTLE_STAGE_LOOKS = Object.freeze({
   castleRiposte: Object.freeze({ offsetX: 57, offsetY: -148, radius: 15, rimWidth: 2, rimColor: '#222222', arrowWidth: 3, arrowColor: '#ffffff' }),
   theft: Object.freeze({ coinSize: 28, arcH: 70, spreadY: 16 }),
   riposte: Object.freeze({ radius: 9, glowRadius: 18, glowAlpha: 0.45, arcH: 90, tailCount: 5, tailStep: 0.05, color: '#fff1d6', glowColor: '#ff5a3c' }),
+  meteor: Object.freeze({
+    radius: 70,
+    glowRadius: 130,
+    coreColor: '#fffbe6',
+    midColor: '#ffb347',
+    rimColor: '#b8321f',
+    midStop: 0.55,
+    glowColor: 'rgba(255, 140, 60, 0.75)',
+    glowEdgeColor: 'rgba(255, 90, 40, 0)',
+    tailLength: 260,
+    tailColor: 'rgba(255, 170, 80, 0.85)',
+    tailEndColor: 'rgba(255, 90, 40, 0)',
+    startDx: 240,
+    startDy: -360,
+    burstScale: 1.8,
+  }),
 });
