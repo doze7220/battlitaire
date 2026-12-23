@@ -256,6 +256,7 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'dragon_breath_min', enemy_id: 'dragon', value_name: 'breath_min', value: 14, memo: 'ドラゴン: ドラゴンブレスの攻撃の量の幅の最小' }),
   Object.freeze({ flag: 1, id: 'dragon_breath_max', enemy_id: 'dragon', value_name: 'breath_max', value: 16, memo: 'ドラゴン: ドラゴンブレスの攻撃の量の幅の最大' }),
   Object.freeze({ flag: 1, id: 'dragon_breath_burn_all', enemy_id: 'dragon', value_name: 'breath_burn_all', value: true, memo: 'ドラゴン: ドラゴンブレスで列の札を全部燃やす' }),
+  Object.freeze({ flag: 1, id: 'dragon_breath_burn_fire', enemy_id: 'dragon', value_name: 'breath_burn_fire', value: true, memo: 'ドラゴン: ドラゴンブレスで札がなかった列に火を残す' }),
   Object.freeze({ flag: 1, id: 'dragon_inhale_chance', enemy_id: 'dragon', value_name: 'inhale_chance', value: 0.3, memo: 'ドラゴン: 吸い込むを予告する確率（0〜1。直前が吸い込む・ブレスでないとき）' }),
   // 黒騎士（ハリボテ）
   Object.freeze({ flag: 1, id: 'black_knight_attack_min', enemy_id: 'blackKnight', value_name: 'attack_min', value: 8, memo: '黒騎士（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
