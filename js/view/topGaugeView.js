@@ -1,5 +1,5 @@
 /**
- * 責務: 画面の最上部のゲージ（城と敵の HP・敵の名前とレベルと「激昂」・「TURN」の区画と戦闘ごとのターン番号・金貨とターンの頭の金貨の「+N」の印・攻城兵器の HP ゲージ）を描く。
+ * 責務: 画面の最上部のゲージ（城と敵の HP・城の減った最大 HP・敵の名前とレベルと「激昂」・「TURN」の区画と戦闘ごとのターン番号・金貨とターンの頭の金貨の「+N」の印・攻城兵器の HP ゲージ）を描く。
  * 状態は変えず、値は呼ぶ側から受け取る。ルール層・anim は実行時に import しない。
  */
 
@@ -10,7 +10,7 @@ import { enemyLabelText, rageLabelText, siegeGaugeText } from './battleText.js';
  * 最上部のゲージの描画に渡す値。
  * @typedef {Object} TopGaugeValues
  * @property {number} turn いまの敵との戦闘で何ターン目か（1 から）
- * @property {{ hp: number, maxHp: number }} castle 城の HP（表示値）と最大 HP
+ * @property {{ hp: number, maxHp: number, lostMaxHp?: number }} castle 城の HP（表示値）と本来の最大 HP と、減った最大 HP（表示値。省くと 0。HP ゲージの外側の端から塗る）
  * @property {{ name: string, hp: number, maxHp: number }} enemy 敵の名前と HP（表示値）と最大 HP
  * @property {number} level 敵のレベル（ステージの番号。名前に「Lv」を付けて描く）
  * @property {{ enraged: boolean, percent: number }} rage 敵の激昂（ルール層の RageStatus と同じ形。enraged のとき percent は倍率の百分率の整数）
@@ -38,6 +38,8 @@ const CASTLE_COLOR = '#3d8bff';
 const ENEMY_COLOR = '#e8453c';
 /** @type {string} HP ゲージの空の部分の色（試遊で決め直す）。 */
 const HP_EMPTY_COLOR = '#1c2130';
+/** @type {string} 城の HP ゲージの、減った最大 HP の部分の色（濃い赤。試遊で決め直す）。 */
+const CASTLE_LOST_COLOR = '#7a1420';
 /** @type {string} ゲージの縁の色。 */
 const EDGE_COLOR = 'rgba(0, 0, 0, 0.8)';
 /** @type {number} ゲージの縁の線の太さ。 */
@@ -134,17 +136,20 @@ function fillFromRoot(ctx, bar, ratio, fromRight, color) {
 }
 
 /**
- * HP ゲージを描く。空の部分を暗い色で塗り、外側の端から根元（中央）へ縮む形で満たし、縁を描く。
+ * HP ゲージを描く。空の部分を暗い色で塗り、外側の端から塗る部分（指定があるとき）を重ね、満ちた部分を外側の端から根元（中央）へ縮む形で塗り、縁を描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{ x: number, y: number, w: number, h: number }} bar ゲージの矩形
  * @param {number} ratio 満たす割合（0〜1）
  * @param {boolean} fromRight 右端が根元か（城は true、敵は false）
  * @param {string} color 満たす部分の色
+ * @param {number} [outerRatio] 外側の端（根元の反対の端）から塗る割合（0〜1。省くと塗らない）
+ * @param {string} [outerColor] 外側の端から塗る部分の色（省くと塗らない）
  * @returns {void}
  */
-function drawHpBar(ctx, bar, ratio, fromRight, color) {
+function drawHpBar(ctx, bar, ratio, fromRight, color, outerRatio, outerColor) {
   ctx.fillStyle = HP_EMPTY_COLOR;
   ctx.fillRect(bar.x, bar.y, bar.w, bar.h);
+  if (outerRatio !== undefined && outerColor !== undefined) fillFromRoot(ctx, bar, outerRatio, !fromRight, outerColor);
   fillFromRoot(ctx, bar, ratio, fromRight, color);
   ctx.strokeStyle = EDGE_COLOR;
   ctx.lineWidth = EDGE_WIDTH;
@@ -306,7 +311,10 @@ function drawTurnBox(ctx, box) {
 export function drawTopGauges(ctx, topLayout, values) {
   ctx.save();
   drawTurnBox(ctx, topLayout.turnBox);
-  drawHpBar(ctx, topLayout.castleBar, hpRatio(values.castle.hp, values.castle.maxHp), true, CASTLE_COLOR);
+  drawHpBar(
+    ctx, topLayout.castleBar, hpRatio(values.castle.hp, values.castle.maxHp), true, CASTLE_COLOR,
+    hpRatio(values.castle.lostMaxHp ?? 0, values.castle.maxHp), CASTLE_LOST_COLOR,
+  );
   drawHpBar(ctx, topLayout.enemyBar, hpRatio(values.enemy.hp, values.enemy.maxHp), false, ENEMY_COLOR);
   drawCoinGauge(ctx, topLayout, values.coins, values.coinConversion);
   if (values.coinIncome !== undefined && values.coinIncome !== null) drawCoinIncomeMark(ctx, topLayout, values.coinIncome);

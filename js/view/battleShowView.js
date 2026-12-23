@@ -95,7 +95,7 @@ function drawDefeat(ctx, battleLayout, defeat, tally) {
  * デス詠唱の「中断まで」の残りと「中断！」の文字は、演出の見た目の値（`look.chant`。デス詠唱のない攻防は null）をそのまま予告と `drawChantCall` へ渡す（予告の残りは null なら予告の中断の線のまま。判定し直さない）。
  * 復讐の剣の溜まった量（`look.revengeStock`）は、そのまま予告へ渡す（null なら予告の値のまま。数え直さない）。
  * 最上部のゲージは戦闘の段の中のほかの表示より手前に、敵を倒したときの案内の暗幕の下に描き、人数の表示とともに揺れ（`look.stage.shakeX`・`shakeY`）では揺らさない。
- * 最上部の HP ゲージと数字は演出の HP の表示値（`look.enemyHp`・`look.castleHp`）で縮み・減る（城の HP は修理で増える）。
+ * 最上部の HP ゲージと数字は演出の HP の表示値（`look.enemyHp`・`look.castleHp`）で縮み・減る（城の HP は修理で増える）。城の HP ゲージの赤い部分（減った最大 HP）も演出の表示値（`look.castleLostMaxHp`）で出し、`game.castle.lostMaxHp`（攻防の後の値）は読まない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置
  * @param {import('../rules/Game.js').Game} game ルール層のゲーム（背景の識別子（`backdropId()`。背景を選ぶ）・フェーズ・城と敵の最大 HP・攻防をした敵の種類・金貨の値と力こぶの換算の設定を読む）
@@ -157,7 +157,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
   const conv = game.config.muscleConversion;
   drawTopGauges(ctx, battleLayout.topGauges, {
     turn: game.battleTurn,
-    castle: { hp: look.castleHp, maxHp: game.castle.maxHp },
+    castle: { hp: look.castleHp, maxHp: game.castle.maxHp, lostMaxHp: look.castleLostMaxHp },
     enemy: { name: game.enemy.name, hp: look.enemyHp, maxHp: game.enemy.maxHp },
     level: game.stageNumber,
     rage: game.enemyRage(),
