@@ -68,6 +68,11 @@ export function insertMeteorFallSteps(steps) {
  */
 function targetPoint(roster, to) {
   const { guardHitArea, castleHitArea, contactTop, contactBottom } = roster.layout;
+  /**
+   * 当たりの範囲の中心を返す。
+   * @param {{x: number, y: number, w: number, h: number}} area 当たりの範囲
+   * @returns {{x: number, y: number}} 中心の位置
+   */
   const center = (area) => ({ x: area.x + area.w / 2, y: area.y + area.h / 2 });
   if (to === 'guard') return center(guardHitArea);
   if (to !== 'castle') {
