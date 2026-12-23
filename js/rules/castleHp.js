@@ -6,6 +6,7 @@
  * 言葉: 本来の最大＝`castle.maxHp`（強化を含む。戦闘で変わらない）、減った分＝`castle.lostMaxHp`（0 以上の整数）、今の最大＝本来の最大 − 減った分。
  * いつも守る決まり: `0 <= lostMaxHp` かつ `hp + lostMaxHp <= maxHp`（今の HP ≤ 今の最大 ≤ 本来の最大）。
  * 城を直すときは必ず `repairCastle` を通す。ほかで式を書かない。
+ * 例外は敵を倒した後だけの勝利後の回復（`Game.js` の `beginUpgradeChoice` と `upgradeBoosts.js` の `victoryHealOf`）で、減った分が 0 なので通らない。
  */
 
 /** @typedef {import('./combatants.js').Castle} Castle */
