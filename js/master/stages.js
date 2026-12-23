@@ -61,5 +61,5 @@ export const STAGES = Object.freeze([
   Object.freeze({ flag: 1, id: 'act6_05', act_id: 'act6', stage_no: 5, kind: 'normal', pool_id: 'act6', boss_enemy_id: null, hp_percent: 160, attack_bonus: 10, defense_bonus: 2, offer_kind: 'normal', memo: 'ACT6 の 5 ステージ目（排出テーブル: ACT6 用）' }),
   Object.freeze({ flag: 1, id: 'act6_06', act_id: 'act6', stage_no: 6, kind: 'normal', pool_id: 'act6', boss_enemy_id: null, hp_percent: 165, attack_bonus: 10, defense_bonus: 2, offer_kind: 'normal', memo: 'ACT6 の 6 ステージ目（排出テーブル: ACT6 用）' }),
   Object.freeze({ flag: 1, id: 'act6_07', act_id: 'act6', stage_no: 7, kind: 'normal', pool_id: 'act6', boss_enemy_id: null, hp_percent: 170, attack_bonus: 10, defense_bonus: 2, offer_kind: 'normal', memo: 'ACT6 の 7 ステージ目（排出テーブル: ACT6 用）' }),
-  Object.freeze({ flag: 1, id: 'act6_08', act_id: 'act6', stage_no: 8, kind: 'boss', pool_id: null, boss_enemy_id: 'demonLord', hp_percent: 175, attack_bonus: 10, defense_bonus: 2, offer_kind: 'actBuff', memo: 'ACT6 のボス: 魔王（ハリボテ）' }),
+  Object.freeze({ flag: 1, id: 'act6_08', act_id: 'act6', stage_no: 8, kind: 'boss', pool_id: null, boss_enemy_id: 'demonLord', hp_percent: 175, attack_bonus: 10, defense_bonus: 2, offer_kind: 'actBuff', memo: 'ACT6 のボス: 魔王' }),
 ]);

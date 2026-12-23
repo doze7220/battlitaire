@@ -42,5 +42,5 @@ export const ENEMIES = Object.freeze([
   Object.freeze({ flag: 1, id: 'emperor', name: '皇帝', star: null, boss: true, max_hp: 100, unit_points: null, behavior: 'muster', motion: null, memo: 'ACT3 のボス。軍勢を盾にし、溜まると総攻撃' }),
   Object.freeze({ flag: 1, id: 'dragon', name: 'ドラゴン', star: null, boss: true, max_hp: 120, unit_points: null, behavior: 'inhale', motion: null, memo: 'ACT4 のボス。サラマンダーの上位で、爪の攻撃と、吸い込んでからのドラゴンブレス（列の札を全部燃やす）' }),
   Object.freeze({ flag: 1, id: 'blackKnight', name: '黒騎士', star: null, boss: true, max_hp: 105, unit_points: null, behavior: 'avenge', motion: null, memo: 'ACT5 のボス。与えたダメージを溜め、決まったターンに復讐の剣でそのまま返す。防御しない' }),
-  Object.freeze({ flag: 1, id: 'demonLord', name: '魔王（ハリボテ）', star: null, boss: true, max_hp: 160, unit_points: null, behavior: 'assault', motion: null, memo: 'ACT6 のボス（ハリボテ。仮の行動）' }),
+  Object.freeze({ flag: 1, id: 'demonLord', name: '魔王', star: null, boss: true, max_hp: 87, unit_points: null, behavior: 'starfall', motion: null, memo: 'ACT6 のボス。ふだんは攻撃と防御、数ターンごとにチャージに入ってメテオを落とす（チャージの間に通したダメージの分だけ弱くなり、0 なら不発で次のターンはスタン）。絵は仮' }),
 ]);

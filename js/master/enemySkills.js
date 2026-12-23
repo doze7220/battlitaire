@@ -265,7 +265,15 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'black_knight_revenge_chance_rise', enemy_id: 'blackKnight', value_name: 'revenge_chance_rise', value: 0.05, memo: '黒騎士: ターンが1つ後ろになるごとに足す復讐の剣の確率（来ないターンの間も上がる。0〜1）' }),
   Object.freeze({ flag: 1, id: 'black_knight_revenge_wait_turns', enemy_id: 'blackKnight', value_name: 'revenge_wait_turns', value: 2, memo: '黒騎士: 復讐の剣が来ない最初のターン数（決め直すターンを1ターン目と数える）' }),
   Object.freeze({ flag: 1, id: 'black_knight_revenge_last_turn', enemy_id: 'blackKnight', value_name: 'revenge_last_turn', value: 6, memo: '黒騎士: 復讐の剣が必ず来るターン（決め直すターンを1ターン目と数える）' }),
-  // 魔王（ハリボテ）
-  Object.freeze({ flag: 1, id: 'demon_lord_attack_min', enemy_id: 'demonLord', value_name: 'attack_min', value: 10, memo: '魔王（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
-  Object.freeze({ flag: 1, id: 'demon_lord_attack_max', enemy_id: 'demonLord', value_name: 'attack_max', value: 12, memo: '魔王（ハリボテ）: 毎ターンの攻撃の量の幅の最大' }),
+  // 魔王
+  Object.freeze({ flag: 1, id: 'demon_lord_defense_chance', enemy_id: 'demonLord', value_name: 'defense_chance', value: 1, memo: '魔王: ふだんのターンに防御を張る確率（0〜1）' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_defense_min', enemy_id: 'demonLord', value_name: 'defense_min', value: 2, memo: '魔王: ふだんのターンの防御の量（ポイント。ステージの加算の前）の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_defense_max', enemy_id: 'demonLord', value_name: 'defense_max', value: 6, memo: '魔王: ふだんのターンの防御の量（ポイント。ステージの加算の前）の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_attack_min', enemy_id: 'demonLord', value_name: 'attack_min', value: 8, memo: '魔王: ふだんのターンの攻撃の量の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_attack_max', enemy_id: 'demonLord', value_name: 'attack_max', value: 10, memo: '魔王: ふだんのターンの攻撃の量の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_meteor_calm_turns_min', enemy_id: 'demonLord', value_name: 'meteor_calm_turns_min', value: 2, memo: '魔王: チャージに入るまでのふだんのターン数の幅の最小（1 以上の整数）' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_meteor_calm_turns_max', enemy_id: 'demonLord', value_name: 'meteor_calm_turns_max', value: 4, memo: '魔王: チャージに入るまでのふだんのターン数の幅の最大（1 以上の整数）' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_meteor_gather_turns_min', enemy_id: 'demonLord', value_name: 'meteor_gather_turns_min', value: 2, memo: '魔王: チャージのターン数の幅の最小（1 以上の整数）' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_meteor_gather_turns_max', enemy_id: 'demonLord', value_name: 'meteor_gather_turns_max', value: 3, memo: '魔王: チャージのターン数の幅の最大（1 以上の整数）' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_meteor_per_turn', enemy_id: 'demonLord', value_name: 'meteor_per_turn', value: 30, memo: '魔王: チャージ1ターンにつきのメテオの量（1 以上の整数。ステージの加算も激昂もかからない）' }),
 ]);
