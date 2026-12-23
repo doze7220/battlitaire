@@ -217,16 +217,22 @@
 | ACT の区切り | `actPlace.js` | 先頭と関数 |
 | クリアの決着 | `actPlace.js` の `battleOutcomeOf` | 関数 |
 | クリアの報酬（選べる英雄と上げる中身） | `clearReward.js` | 先頭 |
+| クリアの報酬を出すか（始めるか。DEBUG を除く） | `Game.js` の `canBeginClearReward` | 関数 |
 | クリアの報酬の保存と記録の順 | `js/scenes/clearRewardFlow.js` | 先頭（変えていない） |
 | 演出のきっかけの時刻の例外の5つの関数の名前 | `js/anim/battleTimeline.js` | 先頭 |
 
     *   テストプレイの確認の項目は「タイトルからステージ1 の BATTLE まで、ふつうに動く」だけ。
 
+### 追加の修正（全タスクの後）: クリアの報酬を「出すか」の持ち主に印を足す
+*   **作業内容** :
+    *   本文から外した「クリアの報酬を出すか」が 2章の `git grep` で出なかった（REQ の表がこの関数を挙げていなかった）ので、`js/rules/Game.js` の `canBeginClearReward` のコメントの今ある行に「クリアの後に報酬を始めるかを決めるのはここだけ（DEBUG を除く）。」を足した。コードの行と改行コード、`PROJECT_ARCHITECTURE.md` は変えていない。
+    *   `node tools/check.mjs`・`node tools/checkIds.mjs`・`node tools/listStages.mjs --check` は合格。
+
 ## 5. 懸念事項・要確認ポイント
 REQ の表と実際のソースが違った所（どれも、コードもファイルの分け方も直さない）:
 * **魅了（小）の人数の数えが2か所にある。** 奪う兵の人数の合計を、`enemyBeguile.js` の `beguileTakenOf` と、`battle.js` の `beguiledPeopleOf`（妨害を防ぐ判定の大きさ）の両方が足している。このため `enemyBeguile.js` の先頭には印を足さない。関数の印（2か所）で `git grep` には出る。
 * **軍勢の、攻めてくる人数の頭打ちが2か所にある。** 「予告の人数と軍勢の数の小さいほう」を、`enemyLegion.js` の `legionBattleInput` と、`enemyActions.js` の `onslaughtAction` の両方が求めている。構えで決まる人数（割合をかけて切り上げ）も `enemyActions.js` の `rallyAction` にある。このため `enemyLegion.js` の先頭には印を足さない。関数の印（4つの事実）で `git grep` には出る。
-* **クリアの報酬の「出すか」は `clearReward.js` だけでは決まらない。** 段階と決着の条件は `Game.js` の `canBeginClearReward` にあり、`clearReward.js` が決めるのは、選べる英雄がいるか（`hasRewardPick`）だけである。受け取り済みかも、`clearRewardFlow.js` が `pick` が空かを直接見ている。印は「選べる英雄と上げる中身」に絞る。
+* **クリアの報酬の「出すか」の持ち主は `clearReward.js` ではない。** クリアの後に始めるかは `Game.js` の `canBeginClearReward` が決め（関数のコメントに印がある。DEBUG を除く）、`clearReward.js` が決めるのは、選べる英雄がいるか（`hasRewardPick`）までである。再開のときに選べる英雄がいなければ画面を出さずに終える所は、`clearRewardFlow.js` の `skipRewardIfNone` にある（同じ `hasRewardPick` を呼ぶ）。受け取り済みかも、`clearRewardFlow.js` が `pick` が空かを直接見ている。`clearReward.js` の印は「選べる英雄と上げる中身」に絞る。
 
 印の範囲を絞ったもの（一部を `battle.js` などが決めている）:
 * 子: 城の側の子の分を、結界と城に割る所と、次のターンの子の数の合計（生まれた子・亡者・デスの寝返り）は `battle.js` にある。
@@ -257,5 +263,5 @@ REQ の表と実際のソースが違った所（どれも、コードもファ�
 * 対象のファイルの改行コードは、作業ツリーで CRLF と LF が混ざっている（ファイルごとには1種類）。CRLF は `config.js`・`enemyBurrow.js`・`enemyCharm.js`・`enemySiege.js`・`enemyStone.js`・`enemyTypes.js`・`upgradeOffer.js`・`battleTimeline.js`・`PROJECT_ARCHITECTURE.md`。ほかの対象は LF。
 
 タスク3 で気づいた所:
-* 本文から外した「クリアの報酬（出すか・受け取り済みか）」は、`clearReward.js` の印の範囲（選べる英雄と上げる中身）に入らない。出すかは `Game.js` の `canBeginClearReward`、受け取り済みかは `clearRewardFlow.js` を読む（上の「REQ の表と実際のソースが違った所」のとおり）。
+* 本文から外した「クリアの報酬（出すか・受け取り済みか）」は、`clearReward.js` の印の範囲（選べる英雄と上げる中身）に入らない。出すかは `Game.js` の `canBeginClearReward`（追加の修正で印を足したので `git grep` で出る）、受け取り済みかは `clearRewardFlow.js` を読む（上の「REQ の表と実際のソースが違った所」のとおり）。
 * 2章の `git grep` は「ここだけ」「このファイルだけ」「この関数だけ」の形だけを拾う。今後、印を足すときはこの3つの形にする（「ここでだけ」などは出ない）。

@@ -639,7 +639,7 @@ export class Game {
   }
 
   /**
-   * クリアの報酬を始められるか（クリアで決着していて、選べる英雄がいる）。`outcome` は `actPlace.js` の `battleOutcomeOf` が決めた値で、ここで最後のボスかを数え直さない。
+   * クリアの報酬を始められるか（クリアで決着していて、選べる英雄がいる）。`outcome` は `actPlace.js` の `battleOutcomeOf` が決めた値で、ここで最後のボスかを数え直さない。クリアの後に報酬を始めるかを決めるのはここだけ（DEBUG を除く）。
    * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} heroRaises `heroRecord.js` の `heroRaisesOf` の値
    * @returns {boolean} 始められるなら `true`
    */
