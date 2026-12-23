@@ -12,6 +12,7 @@
  * @property {import('./card.js').Card} card 置いたカード
  * @property {number} actionsLeft 操作後の残り行動回数
  * @property {import('./piles.js').Refill[]} refills 操作後に起きた補充
+ * @property {true} [burned] 火の列に置いて札が燃えたときだけ持つ（札は列に入らず捨て札へ移った）
  */
 
 /**
@@ -71,6 +72,8 @@
  * @property {number} columnIndex 置いた列の番号
  * @property {import('./card.js').Card} card 置いたカード
  * @property {number} actionsLeft 操作後の残り行動回数
+ * @property {true} [burned] 火の列に置いて札が燃えたときだけ持つ（札は列に入らず捨て札へ移った）
+ * @property {import('./piles.js').Refill[]} [refills] 操作後に起きた補充（札が燃えたときだけ持つ）
  */
 
 /**
@@ -82,6 +85,8 @@
  * @property {number} toColumn 移し先の列の番号
  * @property {import('./card.js').Card[]} cards 移したカード（下から順）
  * @property {number} actionsLeft 操作後の残り行動回数
+ * @property {true} [burned] 移し先が火の列で束が燃えたときだけ持つ（全部の札が移し先に入らず捨て札へ移った）
+ * @property {import('./piles.js').Refill[]} [refills] 操作後に起きた補充（札が燃えたときだけ持つ）
  */
 
 /**

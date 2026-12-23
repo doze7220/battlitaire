@@ -16,6 +16,7 @@ import { scaledReleaseBonus, bundleBonus } from './release.js';
 import { growHand, shrinkHand } from './hand.js';
 import { growColumns, shrinkColumns } from './columns.js';
 import { markWithinColumns } from './columnMarks.js';
+import { columnFiresWithin } from './columnFire.js';
 import { jokerAfterLeaving, jokerPlacesOf } from './joker.js';
 import { LEAD_HERO_SLOT } from './card.js';
 import { jokerCardOf } from './piles.js';
@@ -76,7 +77,7 @@ import { heroSpecOf } from './heroes.js';
  * @property {Array} jokerState ジョーカーの状態（`joker.js`。札ごとの行。2人目の札も含む。長さは `upgradeBoosts.js` の `jokerCountOf` に等しい。足す・取り除くのは効き方 `extraJoker`・`heroSlot` の外す・2つ目の枠の札の出し入れ `Game.fitExtraHeroJokers`）。
  * @property {() => number} heroSlotCount 使える英雄の枠の数の問い合わせ（`Game.heroSlotCount`。効き方 `heroSlot` の `preview` が読む）。
  * @property {() => void} clearExtraHeroes 1つ目の枠のほかの英雄を外し、2人目の札を取り除く（`Game.clearExtraHeroes`。効き方 `heroSlot` の外すだけが呼ぶ）。
- * @property {{ intent: Object|null }} enemy 敵（予告 `intent` だけ触る）。
+ * @property {{ intent: Object|null, columnFires: number[] }} enemy 敵（予告 `intent` と、列に残る火 `columnFires` だけ触る。火を触るのは効き方 `columnSlot` の外す）。
  * @property {number} battleActionBonus この戦闘の間の行動の足し分。
  * @property {boolean} endureUsed 城が一度だけ倒れないを使ったか（状態は `Game` が持つ）。
  * @property {() => Object<string, import('./upgradeBoosts.js').EliteStatus>} eliteStatus ゲージごとの精鋭の確率・能力・ポイントの問い合わせ（状態は変えない）。
@@ -410,7 +411,7 @@ export const UPGRADE_EFFECTS = Object.freeze({
   }),
   /**
    * 列の数の強化（取るとその場で右端に空の列が増え、外すと右端から元の数に戻り、外した列の札は捨て札の後ろへ移る。
-   * 外した列にあったジョーカーの数字だけ未定に、外した列を指す印は `markWithinColumns` で収める）。`status` は書かない（★の行は「強化」タブで `amount` を出す）。
+   * 外した列にあったジョーカーの数字だけ未定に、外した列を指す印は `markWithinColumns` で収め、外した列の火は `columnFiresWithin` で除く）。`status` は書かない（★の行は「強化」タブで `amount` を出す）。
    */
   columnSlot: Object.freeze({
     ...EFFECT_DEFAULTS,
@@ -425,6 +426,7 @@ export const UPGRADE_EFFECTS = Object.freeze({
       game.discard.push(...shrunk.removed);
       game.jokerState = jokerAfterLeaving(game.jokerState, shrunk.removed);
       game.enemy.intent = markWithinColumns(game.enemy.intent, game.columns.length);
+      game.enemy.columnFires = columnFiresWithin(game.enemy.columnFires, game.columns.length);
     },
     columnSlots: (spec, taken) => taken.amount,
     preview: (game, spec, taken, value) => ({

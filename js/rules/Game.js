@@ -1,12 +1,13 @@
 /**
  * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制と返し・控えのロック・攻防の後に控えへ戻るのを待つジョーカーと戻った回数・敵の妨害を防いだ回数・クリアの報酬）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え・クリアの報酬）の提供。
- * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札の行き先（控えに戻る抽選）と控えのロックの判定は `heroAfter.js`、攻防の後に控えへ戻るジョーカーの決まりは `jokerReturn.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js` に任せる。
+ * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札の行き先（控えに戻る抽選）と控えのロックの判定は `heroAfter.js`、攻防の後に控えへ戻るジョーカーの決まりは `jokerReturn.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js`、列に残る火の決まりは `columnFire.js` に任せる。
  * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js`、控えの英雄による放った兵の行き先の変更は `releaseConvert.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js`、クリアの報酬の決まりは `clearReward.js` に任せる。`suspendData.js` は import しない。
  */
 
 import { RULES } from './config.js';
 import { createDecks, jokerCardsOf, takeTop, refillEmptyDecks } from './piles.js';
 import { createColumns, placeableColumnIndices, runStartIndex } from './columns.js';
+import { isColumnOnFire, columnFiresAfterLanding } from './columnFire.js';
 import {
   createJokerState,
   rankedColumns,
@@ -404,16 +405,26 @@ export class Game {
 
   /**
    * 札の並びを列の上に置く（内部の口）。置いた後のジョーカーの数字を決めてから `push` する。
+   * 火の列に置いた札は列に入らない。火を消し、ジョーカーの数字を未定にして、全部を下から順に捨て札へ移す。
+   * 列に札を置く操作（`place`・`placeFromHand`・`moveRun`）は必ずこの口を通る。札が控えの枠・元の列から離れるのと行動を引くのは呼ぶ側で、燃えたときは呼ぶ側がその後に `refillDecks` を呼ぶ。
    * @param {number} c 列の番号
    * @param {import('./card.js').Card[]} cards 置く札（下から順）
+   * @returns {boolean} 札が燃えたら `true`
    */
   landOnColumn(c, cards) {
+    if (isColumnOnFire(this.enemy.columnFires, c)) {
+      this.enemy.columnFires = columnFiresAfterLanding(this.enemy.columnFires, c);
+      this.jokerState = jokerAfterLeaving(this.jokerState, cards);
+      this.discard.push(...cards);
+      return true;
+    }
     this.jokerState = jokerAfterLanding(this.jokerState, this.columns[c], cards, this.config);
     this.columns[c].push(...cards);
+    return false;
   }
 
   /**
-   * 空の山札を捨て札から作り直し、その後ジョーカーが山札へ戻るかを抽選する（内部の口。`place`・`discardTop`・`hold`・`releaseColumn` と、ターンの頭の `advancePhase` から呼ぶ）。空の山札がないとき・捨て札にそのスートの札がないときは、何もせず乱数も呼ばない。
+   * 空の山札を捨て札から作り直し、その後ジョーカーが山札へ戻るかを抽選する（内部の口。`place`・`discardTop`・`hold`・`releaseColumn` と、ターンの頭の `advancePhase`、札が燃えたときだけの `placeFromHand`・`moveRun` から呼ぶ）。空の山札がないとき・捨て札にそのスートの札がないときは、何もせず乱数も呼ばない。
    * @returns {import('./piles.js').Refill[]} 作り直しの記録
    */
   refillDecks() {
@@ -899,10 +910,12 @@ export class Game {
   place(d, c) {
     if (!this.placeableColumns(d).includes(c)) return null;
     const card = takeTop(this.decks[d]);
-    this.landOnColumn(c, [card]);
+    const burned = this.landOnColumn(c, [card]);
     this.actionsLeft -= 1;
     const refills = this.refillDecks();
-    return { type: 'place', deckIndex: d, columnIndex: c, card, actionsLeft: this.actionsLeft, refills };
+    const result = { type: 'place', deckIndex: d, columnIndex: c, card, actionsLeft: this.actionsLeft, refills };
+    if (burned) result.burned = true;
+    return result;
   }
 
   /**
@@ -943,10 +956,12 @@ export class Game {
   placeFromHand(s, c) {
     if (!this.handPlaceableColumns(s).includes(c)) return null;
     const card = this.hand[s];
-    this.landOnColumn(c, [card]);
+    const burned = this.landOnColumn(c, [card]);
     this.hand[s] = null;
     this.actionsLeft -= 1;
-    return { type: 'placeFromHand', slotIndex: s, columnIndex: c, card, actionsLeft: this.actionsLeft };
+    const result = { type: 'placeFromHand', slotIndex: s, columnIndex: c, card, actionsLeft: this.actionsLeft };
+    if (burned) Object.assign(result, { burned: true, refills: this.refillDecks() });
+    return result;
   }
 
   /**
@@ -959,9 +974,11 @@ export class Game {
     if (!this.runTargetColumns(c).includes(to)) return null;
     const start = this.runStart(c);
     const cards = this.columns[c].splice(start);
-    this.landOnColumn(to, cards);
+    const burned = this.landOnColumn(to, cards);
     this.actionsLeft -= 1;
-    return { type: 'move', fromColumn: c, fromIndex: start, toColumn: to, cards, actionsLeft: this.actionsLeft };
+    const result = { type: 'move', fromColumn: c, fromIndex: start, toColumn: to, cards, actionsLeft: this.actionsLeft };
+    if (burned) Object.assign(result, { burned: true, refills: this.refillDecks() });
+    return result;
   }
 
   /**
