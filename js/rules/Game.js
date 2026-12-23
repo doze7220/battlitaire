@@ -1242,7 +1242,7 @@ export class Game {
   /**
    * 列のカードをすべて放つ本体（条件は呼ぶ側が確かめる）。`spendAction` が偽なら行動を使わない（ほかは自分で放つのと同じ）。
    * `toEnemy` が真（魅了）なら、`recordRelease`・`addRelease`（戦闘の記録・最長の束）を呼ばず、ゲージ・`elites` に足さない。放つ計算・精鋭の抽選（乱数）・補正・捨て札・山札の補充（乱数）は同じ道で、敵についた兵（`charmedTroopsOf`）を結果の `charmed` に入れる。偽なら結果に `charmed` のキーは付かない（今と同じ）。
-   * 順は、英雄の数え（`releaseSlotHeroes`。枠ごとに放つたびに数え、同じ枠の札が何枚あっても1回分（`heroCardIndexOf`）で、ここで強さを数え直さない。効き目の付け替え（重なったときの上下の比べも）・守り・先制・返し・束だけを強くする2つ（`rally`・`enhance`。その束の計算だけに使い、状態に入れない）も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 放つ計算（`computeRelease`。`enhance` の札ごとの足し分は `releaseBoostOf` に渡す）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま。増えた後の量に上乗せがかかる）→ 精鋭の抽選（`rally` は `eliteStatusOf` に渡して、その束だけ確率を上げる。同じ値と区切りを `releaseEffectsOf` に渡して、効き目の玉に束に効いた所を付ける）→ 補正（石像で英雄も消える）→ 兵の行き先の変え方（`releaseConvert.js` の `convertRelease`。変え方は列から札を取り出す前の控えの英雄で決まり（`heroConvertsOf`）、魅了では空。精鋭の抽選と補正は元のゲージの兵として済んでいる）→ 記録（石像で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 放った札の行き先（`heroAfter.js` の `sendReleasedCards`。行き先が控えの英雄は、魅了でなく控えに空きがあるときだけ戻る抽選で乱数を1回呼び、当たればジョーカーは控えへ入り、札の id を `handLocks` に足してロックされる。すぐ戻るジョーカーの回数が残っていて待っている札がなく魅了でなければ、ジョーカー1枚を `waitingJoker` に置く（決まりは `jokerReturn.js`。補充の前なので、その放つでの補充には入らない）。ほかは捨て札へ）・行動 → 山札の作り直しとジョーカーが山札へ戻る抽選（`refillDecks`）。放ったジョーカーは行き先に従う（今の英雄の多くは捨て札へ）。放つ計算には枠ごとのつなぐスート（`linkSuits()`。`heroLinkSuitsOf`）を渡す（区切りを組み立てるのは `release.js` の `runsOf`。`computeRelease` などが使う）。
+   * 順は、英雄の数え（`releaseSlotHeroes`。枠ごとに放つたびに数え、同じ枠の札が何枚あっても1回分（`heroCardIndexOf`）で、ここで強さを数え直さない。効き目の付け替え（重なったときの上下の比べも）・守り・先制・返し・束だけを強くする2つ（`rally`・`enhance`。その束の計算だけに使い、状態に入れない）も。本人の金貨（`mintGains`）も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 放つ計算（`computeRelease`。`enhance` の札ごとの足し分は `releaseBoostOf` に渡す）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま。増えた後の量に上乗せがかかる）→ 精鋭の抽選（`rally` は `eliteStatusOf` に渡して、その束だけ確率を上げる。同じ値と区切りを `releaseEffectsOf` に渡して、効き目の玉に束に効いた所を付ける）→ 補正（石像で英雄も消える）→ 兵の行き先の変え方（`releaseConvert.js` の `convertRelease`。変え方は列から札を取り出す前の控えの英雄で決まり（`heroConvertsOf`）、魅了では空。精鋭の抽選と補正は元のゲージの兵として済んでいる）→ 記録（石像で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 本人の金貨（`releaseSlotHeroes` の `mintGains` をゲージへ足すだけ。石像の補正・結果の `gains`・精鋭・陣地の英雄に入らず、魅了では出ない）→ 放った札の行き先（`heroAfter.js` の `sendReleasedCards`。行き先が控えの英雄は、魅了でなく控えに空きがあるときだけ戻る抽選で乱数を1回呼び、当たればジョーカーは控えへ入り、札の id を `handLocks` に足してロックされる。すぐ戻るジョーカーの回数が残っていて待っている札がなく魅了でなければ、ジョーカー1枚を `waitingJoker` に置く（決まりは `jokerReturn.js`。補充の前なので、その放つでの補充には入らない）。ほかは捨て札へ）・行動 → 山札の作り直しとジョーカーが山札へ戻る抽選（`refillDecks`）。放ったジョーカーは行き先に従う（今の英雄の多くは捨て札へ）。放つ計算には枠ごとのつなぐスート（`linkSuits()`。`heroLinkSuitsOf`）を渡す（区切りを組み立てるのは `release.js` の `runsOf`。`computeRelease` などが使う）。
    * 精鋭の抽選の後に `adjustRelease` を呼び、石像がある間は放った兵が消える（消えた分はゲージ・`elites` に足さない）。結果の `gains`・`segments`・`allSuits`・`elites` は消える前の放った量のまま、消えた量は `vanished` に出す（石像がなければ `vanished` は `null` で、結果は今と同じ）。
    * 行き先が変わった分は、ゲージ・`elites` には `convertRelease` の値を足し、結果では `segments`・`allSuits` の `converted` にだけ出る（`gains`・`elites`・`vanished` は変える前のまま）。
    * @param {number} c 列の番号
@@ -1286,6 +1286,9 @@ export class Game {
       }
       for (const gauge of Object.keys(camp.gains)) {
         this.gauges[gauge] = (this.gauges[gauge] ?? 0) + camp.gains[gauge];
+      }
+      for (const gauge of Object.keys(appeared.mintGains)) {
+        this.gauges[gauge] = (this.gauges[gauge] ?? 0) + appeared.mintGains[gauge];
       }
       this.elites = addElites(addElites(this.elites, draw), camp.elites);
       this.heroTroops = this.heroTroops.concat(camp.troops);

@@ -60,7 +60,7 @@
 ## 3. タスクリスト
 ※ どのタスクも、REQ の【今回やらないこと】と `_doc/`・`oz/` に触れない。確かめ用のスクリプトはリポジトリの外（スクラッチ）に置き、残さない。変更前との比較には、コミット `c590b73` の `js/`・`tools/` を `git archive` でリポジトリの外に取り出して使う（`git checkout` は使わない）。
 
-*   [ ] タスク1: 新しい効き目 `transmute` と本人の金貨（ルール層）
+*   [x] タスク1: 新しい効き目 `transmute` と本人の金貨（ルール層）
     *   **監査** : あり（ルール層の新しい計算・ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/rules/heroes.js` : 更新
@@ -123,7 +123,12 @@
 
 ### タスク1: 新しい効き目 `transmute` と本人の金貨（ルール層）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `heroes.js`: 型 `HeroMint`、`HeroEffectResult` の `[mint]`（オブジェクト）、`HeroEffectRelease` の `[mint]`（数）、`HERO_EFFECTS.transmute`（口 `mix`）を足した。`releaseHeroes` は魅了で `mint` を捨て、`dropReshape` では残す（玉を出し回数を数える条件に含める）。戻り値に `mint`（早い `return` にも）。`releaseSlotHeroes` は戻り値に `mintGains`（ゲージごとの足し合わせ）。先頭の責務定義と関係する JSDoc を直した。
+    *   `buildHeroes.js`: `mint_amount`（`mintAmounts`）と `HERO_EFFECT_NEEDS.transmute`。`config.js`: `HeroSpec` と「足すときに書き足す所」（コメントだけ。`unit` の説明に `'muscle'`＝金貨も足した）。
+    *   `Game.js`: `releaseColumn` に `appeared.mintGains` を足すループと JSDoc。`planningResults.js`: `gains`・`effects` の説明。
+    *   確かめ: 変更した .js の構文チェック、`node tools/check.mjs`、`node tools/checkIds.mjs` は合格。`node tools/listHeroes.mjs` の出力は変更前（`c590b73`）と全く同じ。
+    *   錬金術師がいない放つ（狂戦士・聖騎士・将軍・強化術師・聖女・英雄の札なし × Lv × 乱数の種 100 × 魅了の有無、3600 件）で、結果の JSON・ゲージ・乱数を呼んだ回数・英雄・精鋭・陣地の英雄・守りが変更前と同じ。
+    *   スクラッチで `buildHeroes` に錬金術師の行を差し替えた表を渡して `Game` を動かした。例の束の金貨の増え方 28・36・45（`gains.muscle` は 23・26・30）、1枚だけの列 5・10・15、同じ札2枚は1回分。狂戦士・聖騎士が上なら束は剣・盾で金貨 +5、錬金術師が上なら束は金貨（相手は回数を数えない）。`heroTroops` は空、精鋭の数は 0 のまま。魅了は金貨が増えず、玉（`effects`）が出ず、回数も数えない。
 
 ### タスク2: 放つ演出（「金貨 +N」の文字と数え上げ）
 *   **作業内容** :
@@ -141,4 +146,7 @@
 * 【今の作り】と実コードの矛盾は見つからなかった。計画の時点ではコードを動かして確かめておらず、読んで確かめただけである（`node tools/check.mjs`・`node tools/checkIds.mjs` が今は合格することだけ実行した）。
 * 【関係する範囲】の外で読んだもの: `js/anim/gaugeCount.js`（金貨の表示値が着いた後に跳ばないかを見るため）、`js/view/boardView.js`・`js/view/battleShowView.js` の一部（金貨の表示値の渡し方と、段取り・攻防で同じ `drawTopGauges` を使うことを見るため）、`tools/listHeroes.mjs`・`tools/checkIds.mjs`（新しい値の名前がそのまま出るかを見るため）。どれも変更は要らない。
 * `mint` は新しい効き目の行だけが持ち、ほかの行には `mint: null` を書かない（REQ の「`berserk` は変えない」に合わせた）。`HeroEffectResult` のほかの項目は全部の行が `null` を書いているので、書き方はそろわない。
+* `mint` は `troop` と同時に返さない前提（`HeroEffectResult` の JSDoc に書いた）。両方返す効き目を足すと、金貨はゲージに足されるが玉が兵の玉になり、量が結果の `effects` に出ない。
+* `mintGains` は石像の補正（`adjustRelease`）を通さずに足す。金貨以外のゲージに本人の量を足す英雄を作るときは、石像・精鋭・記録の扱いを決め直す必要がある。
+* 石像がある間に放つ確かめは、このタスクでは実行していない（タスク3の REQ の確かめで見る）。
 * テストプレイで見てほしい所: まとめた数字「×N」の大きさと位置、錬金術師の玉の「金貨 +N」が区切りの式と重ならないか、説明の文がはみ出さないか。
