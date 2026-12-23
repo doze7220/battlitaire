@@ -8,12 +8,12 @@ import { DEBUG_TEXT, ruleItemText, ruleGroupText, percentText, wholePercentText 
 /**
  * ルールの値の種類ごとのスライダーの範囲と刻み。
  * DEBUG タブのスライダーの範囲で、ルールの値ではない。試遊で決め直す値。
- * 定数の表（`js/master/constants.js`）・敵の基本データの表（`js/master/enemies.js`）・敵のスキルデータの表（`js/master/enemySkills.js`）・★の抽選の表（`js/master/enemyPoolDraws.js`）の値を範囲の外にしたら見直す（敵の最大 HP は刻み 2。奇数の値にしたら見直す。激昂の上がる量は刻み 10 で、表示の倍率が小数第1位に収まる）。
+ * 定数の表（`js/master/constants.js`）・敵の基本データの表（`js/master/enemies.js`）・敵のスキルデータの表（`js/master/enemySkills.js`）・★の抽選の表（`js/master/enemyPoolDraws.js`）の値を範囲の外にしたら見直す（敵の最大 HP は刻み 1 で、奇数の値も選べる。激昂の上がる量は刻み 10 で、表示の倍率が小数第1位に収まる）。
  * @type {Readonly<Record<string, Readonly<{ min: number, max: number, step: number }>>>}
  */
 export const RULE_SLIDERS = Object.freeze({
   castleMaxHp: Object.freeze({ min: 5, max: 200, step: 5 }),
-  enemyMaxHp: Object.freeze({ min: 2, max: 300, step: 2 }),
+  enemyMaxHp: Object.freeze({ min: 2, max: 300, step: 1 }),
   defense: Object.freeze({ min: 0, max: 20, step: 1 }),
   amount: Object.freeze({ min: 0, max: 50, step: 1 }),
   chance: Object.freeze({ min: 0, max: 1, step: 0.05 }),
@@ -42,6 +42,7 @@ export const RULE_SLIDERS = Object.freeze({
   theftMax: Object.freeze({ min: 0, max: 5, step: 1 }),
   chantRestTurns: Object.freeze({ min: 0, max: 6, step: 1 }),
   deathPercent: Object.freeze({ min: 50, max: 400, step: 10 }),
+  revengeLastTurn: Object.freeze({ min: 1, max: 12, step: 1 }),
 });
 
 /**

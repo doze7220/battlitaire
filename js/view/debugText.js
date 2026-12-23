@@ -259,6 +259,10 @@ export const RULE_ITEM_TEXT = Object.freeze({
   siegeFuseMax: '出てから撃つまで 最大',
   theftDamagePer: '減り始めるダメージ',
   theftMax: '減る数の最大',
+  revengeChance: '復讐の剣の確率',
+  revengeChanceRise: '復讐の剣の確率の上がり幅',
+  revengeWaitTurns: '復讐の剣が来ないターン',
+  revengeLastTurn: '復讐の剣が必ず来るターン',
 });
 
 /**
@@ -298,6 +302,7 @@ export const RULE_TIMING_TEXT = Object.freeze({
   nextCharm: '次の魅了から',
   nextChant: '次のデス詠唱から',
   nextChantEnd: '次のスタン・デスから',
+  nextRevenge: '次に決め直すときから',
   nextBattle: '次の攻防から',
   nextStage: '次のステージから',
   onAppear: '出てきたときから',
@@ -386,6 +391,8 @@ export const INTENT_CHOICE_TEXT = Object.freeze({
   chant: 'デス詠唱（準備）',
   stun: 'スタン',
   death: 'デス',
+  slash: '斬る',
+  revenge: '復讐の剣',
 });
 
 /**

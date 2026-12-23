@@ -43,15 +43,18 @@ import {
   chantAction,
   stunAction,
   deathAction,
+  slashAction,
+  revengeAction,
 } from './enemyActions.js';
 import { rollAmount } from './amountRoll.js';
 import { rollBeguileCount } from './enemyBeguile.js';
+import { rollRevengeTurnsLeft } from './enemyRevenge.js';
 
 /**
  * 決まりの種類ごとの、指定できる行動の表。
  * - `ids`: 指定できる行動の識別子の並び（毎回新しい配列。局面を読むのは `brood` だけ）
  * - `plan`: 識別子から `{ action, state }` を作る（表にない識別子は Error）
- * - `chosen`: 今の予告に当たる識別子（当たるものがなければ null。第3引数は今の決まりの状態で、`cycle` だけが読む）
+ * - `chosen`: 今の予告に当たる識別子（当たるものがなければ null。第3引数は今の決まりの状態で、`cycle`・`avenge` だけが読む）
  * @type {Readonly<Object<string, {
  *   ids: (behavior: any, situation: string|null) => string[],
  *   plan: (behavior: any, id: string, random: () => number, unit: number, state: object|null, heads: number|null, legion: import('./enemyLegion.js').LegionView|null) => { action: import('./combatants.js').EnemyAction, state: object },
@@ -423,6 +426,25 @@ const INTENT_TABLE = Object.freeze({
     chosen: (behavior, intent) =>
       intent.variant === 'chant' || intent.variant === 'stun' || intent.variant === 'death' ? intent.variant : 'normal',
   }),
+  // 復讐の剣（黒騎士）。状態は `{ turnsLeft, stock }` で、どちらの行動も溜まった量 `stock` はそのまま残す（状態がなければ 0）。行動の予告と状態の `turnsLeft` は同じ値から作る。
+  // 「復讐の剣」`revenge`: 残りを 0 にして今の `stock` を放つ（乱数は呼ばない）。
+  // 「斬る」`slash`: 今が復讐の剣のターン（`turnsLeft` が 0）か、まだ決めていない（`null`。戦闘の中では起きず、`tools/listStages.mjs` が決まりの初めの状態で呼ぶときだけ）ときは
+  // 残りを決め直し、ほかは今の残りをそのままにする（乱数の順は 来るターン → 量）。決め直しは 1 以上にそろえる（`waitTurns` が 0 だと抽選が 0 を返しうるため）。
+  // `chosen` は状態の `turnsLeft` が 0 なら `revenge`、ほかは `slash`
+  avenge: Object.freeze({
+    ids: () => ['slash', 'revenge'],
+    plan: (behavior, id, random, unit, state) => {
+      const stock = state?.stock ?? 0;
+      if (id === 'revenge') return { action: revengeAction(stock), state: { turnsLeft: 0, stock } };
+      if (id !== 'slash') throw new Error(`unknown intent id: ${id}`);
+      const current = state?.turnsLeft ?? null;
+      const turnsLeft = current === null || current === 0
+        ? Math.max(1, rollRevengeTurnsLeft(behavior.revenge, random))
+        : current;
+      return { action: slashAction(behavior, random, unit, stock, turnsLeft), state: { turnsLeft, stock } };
+    },
+    chosen: (behavior, intent, state) => (state?.turnsLeft === 0 ? 'revenge' : 'slash'),
+  }),
 });
 
 /**
@@ -455,7 +477,7 @@ export function intentChoiceIds(behavior, situation = null) {
  * @param {string} id 指定する行動の識別子
  * @param {() => number} random 0以上1未満を返す乱数の関数
  * @param {number} [unit] 1体のポイント（量の抽選の刻み。既定 1。1 では今と同じ値）
- * @param {object|null} [state] 今の決まりの状態（`confuse` の「攻撃と防御」・`hoard` の「防御を取る」「攻撃」・`soar`・`glare`・`lure` の「ふつう」「ふつう＋魅了（小）」・`multihead` の「噛みつき」「全回復の準備」・`chant` の「ふつう」（間を空ける残りのターンを残す）だけが読む。ほかは無視する。既定 null）
+ * @param {object|null} [state] 今の決まりの状態（`confuse` の「攻撃と防御」・`hoard` の「防御を取る」「攻撃」・`soar`・`glare`・`lure` の「ふつう」「ふつう＋魅了（小）」・`multihead` の「噛みつき」「全回復の準備」・`chant` の「ふつう」（間を空ける残りのターンを残す）・`avenge`（溜まった量と残りのターン）だけが読む。ほかは無視する。既定 null）
  * @param {number|null} [heads] 今の首の数（`multihead` の「一斉攻撃」だけが読む。首を持たない敵・ほかの行動は無視する。既定 null）
  * @param {import('./enemyLegion.js').LegionView|null} [legion] 今の軍勢の値（`muster` の「総攻撃の構え」「総攻撃」だけが読む。軍勢を持たない敵・ほかの行動は無視する。既定 null）
  * @returns {{ action: import('./combatants.js').EnemyAction, state: object }} 行動と、決まりの状態
@@ -469,7 +491,7 @@ export function planChosenIntent(behavior, id, random, unit = 1, state = null, h
  * 今の予告がどの識別子に当たるかを返す。
  * @param {{ type: string }} behavior 行動の決まりの設定
  * @param {import('./combatants.js').EnemyAction|null} intent 今の予告
- * @param {object|null} [state] 今の決まりの状態（`cycle` だけが読む。振りかぶりの長さを状態から読む。ほかは無視する。既定 null）
+ * @param {object|null} [state] 今の決まりの状態（`cycle`（振りかぶりの長さ）・`avenge`（復讐の剣までの残りのターン）だけが読む。ほかは無視する。既定 null）
  * @returns {string|null} 当たる識別子。予告が null、または当たるものがなければ null
  * @throws {Error} 未知の種類のとき
  */
