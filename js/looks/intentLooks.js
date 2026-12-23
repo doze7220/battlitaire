@@ -85,5 +85,7 @@ export const INTENT_LOOKS = Object.freeze({
     stun: Object.freeze({ icon: 'windup' }),
     death: Object.freeze({ icon: 'breath' }),
     revenge: Object.freeze({ icon: 'attack' }),
+    gather: Object.freeze({ icon: 'windup' }),
+    meteor: Object.freeze({ icon: 'attack' }),
   }),
 });

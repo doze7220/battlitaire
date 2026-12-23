@@ -186,11 +186,12 @@ function drawIntentRows(ctx, panel, rows) {
  * @param {{ count: number, now: boolean }|null} [burrow=null] 穴掘りの値（数と、このターン城を攻撃するか。なければ null。null なら穴掘りの札は描かない）
  * @param {number|null} [chantLeft=null] 「中断まで」の残り（攻防の演出の間の値。null なら予告の breakLine を出す）
  * @param {number|null} [revengeStock=null] 復讐の剣の溜まった量（攻防の演出の間の値。null なら予告の revenge.stock を出す）
+ * @param {number|null} [meteorPower=null] チャージのメテオの量（攻防の演出の間の値。null なら予告の meteor.power を出す）
  * @returns {void}
  */
-export function drawEnemyIntent(ctx, panel, enemy, countdown, entrance, siege = null, vanish = null, bites = null, theft = 0, burrow = null, chantLeft = null, revengeStock = null) {
+export function drawEnemyIntent(ctx, panel, enemy, countdown, entrance, siege = null, vanish = null, bites = null, theft = 0, burrow = null, chantLeft = null, revengeStock = null, meteorPower = null) {
   const action = enemy.intent;
   if (action === null || enemy.hp <= 0) return;
   if (entrance !== null && !entrance.visible) return;
-  drawIntentRows(ctx, panel, intentCardsOf(enemy.typeId, action, countdown, siege, vanish, bites, theft, burrow, chantLeft, revengeStock));
+  drawIntentRows(ctx, panel, intentCardsOf(enemy.typeId, action, countdown, siege, vanish, bites, theft, burrow, chantLeft, revengeStock, meteorPower));
 }

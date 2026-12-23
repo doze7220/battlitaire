@@ -1,5 +1,5 @@
 /**
- * 責務: 敵の行動（爪・吸い込む・ブレス・溜める・大攻撃・突進・怒りを溜める・大突進・防御を取る・身をかがめる・体当たり・飛び立つ・強襲・目が光る・石化の視線・歌い出す・総攻撃の構え・総攻撃・魅了の種類と防御と子の数を含む）・予告の量の数字・子の数の数字・量の代わりの文字（身をかがめる・飛び立つ・石化の視線・構え）・攻撃の札に添える中の種類の文字（目が光る・次は一斉攻撃）・表にない予告の印・決着・敵を倒したときの案内・敵の名前とレベル・激昂の倍率・数え下ろし・当たりのダメージの数字・放った区切りの式（英雄の足し分の「(+N)」・上乗せの「→ N」を含む）・英雄の玉の文字・英雄本人の金貨の文字（「金貨 +5」）・束の精鋭の確率の文字（「精鋭 50%」）・4スートそろいの文字・攻城兵器の文字（始まりの文字・札の威力・発動まで・ゲージ）・当たる順と空振りの文字（始まりの文字）・石像の文字（始まりの文字の「石像: 剣 −5」・消える数の「−N」・人数の表示の「石N」）・攻めてくる軍勢の数字（「攻めてくる軍勢 N」。総攻撃の構えで攻めてくる人数）・軍勢の数の数字（「軍勢 N」）・穴掘りの文字（始まりの文字の「穴掘り N 次のターン城を直接攻撃」・札の数と添え書き）・デス詠唱の文字（準備・スタン・デスの名前、始まりの文字の「止めないと次のターン デス 20（中断まで 13）」・札の「デス」・「中断まで N」・呼びの「中断！」）・復讐の剣の文字（札と始まりの文字の「復讐の剣 38」「あと3ターン」・札の「このターン」）を、画面に出す文字に直す。
+ * 責務: 敵の行動（爪・吸い込む・ブレス・溜める・大攻撃・突進・怒りを溜める・大突進・防御を取る・身をかがめる・体当たり・飛び立つ・強襲・目が光る・石化の視線・歌い出す・総攻撃の構え・総攻撃・魅了の種類と防御と子の数を含む）・予告の量の数字・子の数の数字・量の代わりの文字（身をかがめる・飛び立つ・石化の視線・構え）・攻撃の札に添える中の種類の文字（目が光る・次は一斉攻撃）・表にない予告の印・決着・敵を倒したときの案内・敵の名前とレベル・激昂の倍率・数え下ろし・当たりのダメージの数字・放った区切りの式（英雄の足し分の「(+N)」・上乗せの「→ N」を含む）・英雄の玉の文字・英雄本人の金貨の文字（「金貨 +5」）・束の精鋭の確率の文字（「精鋭 50%」）・4スートそろいの文字・攻城兵器の文字（始まりの文字・札の威力・発動まで・ゲージ）・当たる順と空振りの文字（始まりの文字）・石像の文字（始まりの文字の「石像: 剣 −5」・消える数の「−N」・人数の表示の「石N」）・攻めてくる軍勢の数字（「攻めてくる軍勢 N」。総攻撃の構えで攻めてくる人数）・軍勢の数の数字（「軍勢 N」）・穴掘りの文字（始まりの文字の「穴掘り N 次のターン城を直接攻撃」・札の数と添え書き）・デス詠唱の文字（準備・スタン・デスの名前、始まりの文字の「止めないと次のターン デス 20（中断まで 13）」・札の「デス」・「中断まで N」・呼びの「中断！」）・復讐の剣の文字（札と始まりの文字の「復讐の剣 38」「あと3ターン」・札の「このターン」）・メテオの文字（チャージ・メテオの名前、札と始まりの文字の「チャージまで あと3ターン」「メテオ 90 あと3ターン」）を、画面に出す文字に直す。
  * 体の前のシールドの残りの数（溜めた防御の数字）と、溜めに足した量（「+5」）・予告の札で攻撃に子を足す「+」も文字にする。列の印の名前（「混乱」。予告の札と始まりの文字の頭）と、ひとりでに放つときの呼び（「混乱！」）・魅了（小）の呼び（「魅了！」）も文字に直す。計算はせず、量をそのまま文字にする。ルール層は実行時に import しない。
  * 城が倒れずに残ったときの呼び（「不屈！」）と敵の妨害を防いだときの呼び（「防いだ！」）も文字にする。首ごとの量の並び（噛みつき・一斉攻撃）・首ごとの数字（「受け止め N」「城 -N」）と全回復の準備の文字（「全回復まで あとN」）も文字にする。予告の出す側の判定は `intentParts.js`。内訳・合計の文字は `scoreText.js`、結果の画面の文字は `resultText.js` が持つ。
  */
@@ -46,6 +46,16 @@ const REVENGE_LABELS = Object.freeze({
 });
 
 /**
+ * メテオの文字の部品（技の名前・ふだんの札の頭・チャージの名前）。残りのターンの文字は `REVENGE_LABELS` と共用する（`revengeTurnsText`）。
+ * @type {Readonly<{ name: string, lead: string, gather: string }>}
+ */
+const METEOR_LABELS = Object.freeze({
+  name: 'メテオ',
+  lead: 'チャージまで',
+  gather: 'チャージ',
+});
+
+/**
  * 行動の中の種類（variant）→ 表示名の対応表（全部の敵に共通。敵ごとに変える分は `ENEMY_VARIANT_TEXTS`）。
  * @type {Readonly<Record<string, string>>}
  */
@@ -80,6 +90,8 @@ const VARIANT_LABELS = Object.freeze({
   stun: 'スタン',
   death: 'デス',
   revenge: REVENGE_LABELS.name,
+  gather: METEOR_LABELS.gather,
+  meteor: METEOR_LABELS.name,
 });
 
 /**
@@ -107,6 +119,7 @@ const BADGE_LABELS = Object.freeze({
   rally: '総攻撃の構え',
   dig: '穴を掘る',
   stun: 'スタン',
+  gather: METEOR_LABELS.gather,
 });
 
 /** デスの効果の文字（デスのターンの添え書きと、準備のターンの「止めないと次のターン デス N で…」が共用する） */
@@ -402,13 +415,15 @@ export function defeatHintText() {
  * 攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（theft）が 1 以上のときは、攻撃の側の文字の最後に「（AP −2）」を続ける（「攻撃 12（AP −2）」。渡された数を文字にするだけで、数えない）。
  * 復讐の剣が後のターンに来るとき（parts.revenge で予告の revenge.turnsLeft が 1 以上）は、全部の文字の最後に ` ／ 復讐の剣 38 あと3ターン`（revengeIntentText）を続ける。
  * 復讐の剣のターン（turnsLeft が 0）は何も続けない（攻撃の側の「復讐の剣 38」だけになる）。
+ * メテオがまだ後のターンのとき（parts.meteor で予告の meteor.turnsLeft が 1 以上）は、全部の文字の最後に ` ／ チャージまで あと3ターン`（ふだん）か ` ／ メテオ 90 あと3ターン`（チャージ）を続ける（meteorIntentText）。
+ * メテオのターン（turnsLeft が 0）は何も続けない（攻撃の側の「メテオ 45」だけになる）。
  * @param {import('../rules/combatants.js').EnemyIntent} action 敵の予告
  * @param {string|null} [typeId=null] 敵の種類の識別子（子の名前を MINION_LABELS で引く。null・表にない種類は「？」。敵ごとの表示名と添え書きを ENEMY_VARIANT_TEXTS で引く）
  * @param {{ power: number, turnsLeft: number }|null} [siege=null] 攻城兵器の値（なければ null で何も足さない）
  * @param {Readonly<Record<string, number>>|null} [vanish=null] 石像がある間の、ゲージごとの残りの消える数（なければ null、または全部 0 で何も足さない）
  * @param {number} [theft=0] 引かれる数（`game.theftForecast()` の値。0 なら何も足さない）
  * @param {{ count: number, now: boolean }|null} [burrow=null] 穴掘りの値（なければ null で何も足さない。あれば最後に ` ／ 穴掘り N 次のターン城を直接攻撃`（now なら「このターン城を直接攻撃」）を続ける。`burrowIntentOf` の値を写すだけで数えない）
- * @returns {string} （列の印があれば頭に「印の名前 ＋ 」）攻撃の側（表示名と量。variant が表にあればその表示名。「爪 10」「吸い込む」「ブレス 25」「振りかぶり」。種類が未知なら「？」）に子の側（「+子スライム 8」）を空白で続けたもの（予告の rally があれば、その後ろに「攻めてくる軍勢 N」）と、溜めの側（「防御を取る +5」）と、防御の側（「防御 量」）を ` ／ ` でつないだ文字（兵器・石像の消える数・穴掘り・後のターンの復讐の剣があれば最後に続く）
+ * @returns {string} （列の印があれば頭に「印の名前 ＋ 」）攻撃の側（表示名と量。variant が表にあればその表示名。「爪 10」「吸い込む」「ブレス 25」「振りかぶり」。種類が未知なら「？」）に子の側（「+子スライム 8」）を空白で続けたもの（予告の rally があれば、その後ろに「攻めてくる軍勢 N」）と、溜めの側（「防御を取る +5」）と、防御の側（「防御 量」）を ` ／ ` でつないだ文字（兵器・石像の消える数・穴掘り・後のターンの復讐の剣・後のターンのメテオがあれば最後に続く）
  */
 export function enemyActionText(action, typeId = null, siege = null, vanish = null, theft = 0, burrow = null) {
   const parts = intentParts(action);
@@ -432,7 +447,8 @@ export function enemyActionText(action, typeId = null, siege = null, vanish = nu
   const stoneText = vanishListText(vanish);
   const withStone = stoneText === null ? withSiege : `${withSiege}${SIDE_SEPARATOR}${stoneText}`;
   const withBurrow = burrow === null ? withStone : `${withStone}${SIDE_SEPARATOR}${burrowIntentText(burrow)}`;
-  return parts.revenge && action.revenge.turnsLeft > 0 ? `${withBurrow}${SIDE_SEPARATOR}${revengeIntentText(action.revenge)}` : withBurrow;
+  const withRevenge = parts.revenge && action.revenge.turnsLeft > 0 ? `${withBurrow}${SIDE_SEPARATOR}${revengeIntentText(action.revenge)}` : withBurrow;
+  return parts.meteor && action.meteor.turnsLeft > 0 ? `${withRevenge}${SIDE_SEPARATOR}${meteorIntentText(action.meteor)}` : withRevenge;
 }
 
 /**
@@ -453,7 +469,7 @@ export function revengeAmountText(stock) {
 }
 
 /**
- * 復讐の剣までの残りのターンの文字にする（予告の札と始まりの文字が共用する）。
+ * 復讐の剣・メテオ（とチャージ）までの残りのターンの文字にする（予告の札と始まりの文字が共用する）。
  * @param {number} turnsLeft 残りのターン（0 はこのターンに来る）
  * @returns {string} 1以上は「あとNターン」、0 は「このターン」
  */
@@ -468,6 +484,41 @@ export function revengeTurnsText(turnsLeft) {
  */
 export function revengeIntentText(revenge) {
   return `${revengeNameText()} ${revengeAmountText(revenge.stock)} ${revengeTurnsText(revenge.turnsLeft)}`;
+}
+
+/**
+ * メテオの技の名前の文字にする（予告の札の部分 `meteor` と始まりの文字が共用する）。
+ * @returns {string} 「メテオ」
+ */
+export function meteorNameText() {
+  return METEOR_LABELS.name;
+}
+
+/**
+ * ふだんのターンの、残りのターンの前に出す文字にする（予告の札の部分 `meteor` と始まりの文字が共用する）。
+ * @returns {string} 「チャージまで」
+ */
+export function meteorChargeLeadText() {
+  return METEOR_LABELS.lead;
+}
+
+/**
+ * メテオの量を数字の文字にする（予告の札と始まりの文字が共用する）。足し引きしない。
+ * @param {number} power メテオの量
+ * @returns {string} 量をそのまま文字にしたもの
+ */
+export function meteorAmountText(power) {
+  return String(power);
+}
+
+/**
+ * 後のターンに来るメテオ（ふだんは次のチャージ）を始まりの文字に出す文字にする。予告の meteor を写すだけで、数えない。
+ * @param {{ power: number|null, turnsLeft: number }} meteor 予告のメテオの値（power が null ならふだん）
+ * @returns {string} 「チャージまで あと3ターン」（ふだん）／「メテオ 90 あと3ターン」（チャージ）
+ */
+export function meteorIntentText(meteor) {
+  const head = meteor.power === null ? meteorChargeLeadText() : `${meteorNameText()} ${meteorAmountText(meteor.power)}`;
+  return `${head} ${revengeTurnsText(meteor.turnsLeft)}`;
 }
 
 /**

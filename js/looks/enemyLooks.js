@@ -165,8 +165,9 @@ import { demonLordLook } from './enemies/demonLord.js';
  * `upcoming`＝来る攻撃の量（攻撃の絵と量。予告の `upcoming` を持つ行動だけ。サブ行動予告エリアで札のすぐ左に数え下ろし「攻撃まで あとN」が付く）、
  * `burrow`＝穴掘り（穴掘りの絵と数。渡された穴掘りの値があり、見え方に `burrow` があるときだけ。サブ行動予告エリアで札のすぐ左に「次のターン城へ」／「このターン城へ」）、
  * `chant`＝デス詠唱の準備のターンのデスの量（行動の絵・「デス」・量。予告の `chant` を持つ行動だけ。サブ行動予告エリアに「中断まで N」）、
- * `revenge`＝復讐の剣（「復讐の剣」と溜まった量・残りのターン「あとNターン」／「このターン」。予告の `revenge` を持つ行動だけ。絵は持たない）。
- * @typedef {'attack'|'defense'|'strikeOrder'|'minions'|'mark'|'siege'|'omen'|'vanish'|'bites'|'regen'|'rally'|'theft'|'upcoming'|'burrow'|'chant'|'revenge'} IntentPartName
+ * `revenge`＝復讐の剣（「復讐の剣」と溜まった量・残りのターン「あとNターン」／「このターン」。予告の `revenge` を持つ行動だけ。絵は持たない）、
+ * `meteor`＝メテオ（ふだんは「チャージまで」、チャージは「メテオ」と量、どちらも残りのターン「あとNターン」。メテオのターンは「メテオ」と「このターン」。予告の `meteor` を持つ行動だけ。絵は持たない）。
+ * @typedef {'attack'|'defense'|'strikeOrder'|'minions'|'mark'|'siege'|'omen'|'vanish'|'bites'|'regen'|'rally'|'theft'|'upcoming'|'burrow'|'chant'|'revenge'|'meteor'} IntentPartName
  */
 
 /**

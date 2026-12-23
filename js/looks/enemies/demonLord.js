@@ -40,6 +40,7 @@ export const demonLordLook = Object.freeze({
       Object.freeze(['attack', 'defense']),
     ]),
     sub: Object.freeze([
+      Object.freeze(['meteor']),
       Object.freeze(['mark']),
       Object.freeze(['siege']),
     ]),
