@@ -55,7 +55,10 @@ const SKILL_VALUES = Object.freeze([
   ['attack', ['behavior', 'attackRange'], 'range', false],
   ['claw', ['behavior', 'claw', 'range'], 'range', false],
   ['breath', ['behavior', 'breath', 'range'], 'range', false],
-  ['breath_burn', ['behavior', 'breath', 'burn'], 'range', false],
+  // `breath_burn`（枚数の幅）と `breath_burn_all`（全部）はどちらか片方を書く（確かめは `behaviors/inhale.js` の `specError`）。
+  // 順は `breath_burn` → `breath_burn_all` を守る（逆だと幅が `all` を上書きして、両方書いた誤りを見つけられない）。
+  ['breath_burn', ['behavior', 'breath', 'burn'], 'range', true],
+  ['breath_burn_all', ['behavior', 'breath', 'burn', 'all'], 'true', true],
   ['inhale_chance', ['behavior', 'inhaleChance'], 'number', false],
   ['heavy_chance', ['behavior', 'heavyChance'], 'number', false],
   ['heavy', ['behavior', 'heavyRange'], 'range', false],

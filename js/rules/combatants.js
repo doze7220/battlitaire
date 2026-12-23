@@ -17,7 +17,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {number} amount 行動の量（攻撃なら攻撃の値、振りかぶり・防御だけなら 0。防御の量・ステージの加算は含まない＝加算の前）。行動の決まりが設定の幅から抽選した値
  * @property {number} [guard] 防御だけの行動、およびゴブリンキングの攻撃の行動（攻撃と防御を同時に出す）が持つ、加算の前の防御の量（任意。予告にするとき `createIntent` が `kind` を問わず防御に変えて取り除くので、予告には残らない）
  * @property {'claw'|'breath'|'inhale'|'charge'|'heavy'|'bigGuard'|'protect'|'rush'|'rage'|'bigRush'|'fortify'|'crouch'|'tackle'|'takeoff'|'swoop'|'landed'|'glint'|'gaze'|'bite'|'brace'|'volley'|'regrow'|'sing'|'charm'|'rally'|'onslaught'|'hunker'|'dig'|'chant'|'stun'|'death'} [variant] 行動の中の種類（任意。攻撃の爪・ブレス・大攻撃、振りかぶりの吸い込む・溜める、防御だけの大防御、親子の敵の守る（防御だけ）・突進・怒りを溜める（振りかぶり）・大突進（攻撃）、ゴーレムの防御を取る（防御だけ）・身をかがめる（振りかぶり）・体当たり（攻撃）、グリフォンの飛び立つ（振りかぶり）・強襲（攻撃）・隙（攻撃）、バジリスクの目が光る（攻撃）・石化の視線（振りかぶり）、ヒュドラの噛みつき（攻撃）・構え（振りかぶり）・一斉攻撃（攻撃）・全回復の準備（防御だけ）、セイレーンの歌い出す（振りかぶり）・魅了（攻撃）、ゴブリンキングの守りを固める・穴を掘る（どちらも防御だけ）、エルダーリッチのデス詠唱の準備（防御だけ）・スタン（振りかぶり）・デス（攻撃）。表示の違いだけで、城へのダメージ・行動の扱いは種類で変わらない）
- * @property {{ min: number, max: number }} [burn] 行動に付く列の札を燃やす効果の枚数の範囲（任意）
+ * @property {import('./config.js').BurnSpec} [burn] 行動に付く列の札を燃やす効果（任意）。枚数の幅 `{ min, max }` か全部 `{ all: true }`
  * @property {boolean} [spendStock] 真の行動（体当たり）の予告は、持ち越した溜めの全部を攻撃に移す（任意。持つのはこの行動だけ。移し方は `enemyStock.js` の `intentWithStock`、威力は `enemyIntent.js` の `stockedIntent`）
  * @property {readonly string[]} [strikeOrder] 当たる順（任意）。持つ行動の攻撃は、この並び（`attack`・`defense`・`heal` の重ならない並び）の順に自軍のゲージが受け止めてから城に当たる。持たない行動は設定の既定 `RULES.strikeOrder`。引き方は `enemyStrike.js` の `strikeOrderOf`
  * @property {true} [evade] 真の行動（空振り）のターンの攻防では自軍の剣が敵に当たらない（任意。判定は `enemyStrike.js` の `isEvading`）

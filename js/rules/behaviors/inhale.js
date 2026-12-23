@@ -1,9 +1,10 @@
 /**
- * 責務: 行動の決まり `inhale`（吸い込んでからブレス。サラマンダー）の実装（状態の初期値・状態の形の確かめ・次の行動・数え下ろし・隙か）。
+ * 責務: 行動の決まり `inhale`（吸い込んでからブレス。サラマンダー・ドラゴン）の実装（状態の初期値・状態の形の確かめ・次の行動・数え下ろし・隙か・設定の確かめ）。
  * 渡された乱数だけを使う純粋な関数（ルール層）。
  */
 
 import { breathAction, clawAction, inhaleAction } from '../enemyActions.js';
+import { isBurnShape } from '../cardBurn.js';
 
 /**
  * 値がプレーンなオブジェクト（`null`・配列・関数でない）か。
@@ -17,8 +18,9 @@ function isPlainObject(value) {
 /**
  * 吸い込んでからブレスの決まり。状態 `lastVariant` は 'claw'・'inhale'・'breath' のどれか（初期値 null は形の確かめを通らない＝戦闘の始まりの値）。
  * 乱数は、ブレス・爪は量の抽選、それ以外は吸い込むの抽選→外れなら爪の量。数え下ろしは持たない。隙は吸い込むターン。
- * 直前の予告が吸い込むなら必ずブレス、ブレスなら必ず爪、それ以外（サラマンダーが出た最初のフェーズを含む）は毎フェーズ確率で吸い込むを予告し、外れれば爪。
+ * 直前の予告が吸い込むなら必ずブレス、ブレスなら必ず爪、それ以外（敵が出た最初のフェーズを含む）は毎フェーズ確率で吸い込むを予告し、外れれば爪。
  * 直前に予告した行動を決まりの状態に持つ（予告の時点で進める）。
+ * 設定の確かめ（`specError`）: `breath.burn` が枚数の幅か全部かのどちらか片方の形（`isBurnShape`。書き忘れ・両方書きもここで見つかる）。
  * @type {import('../enemyBehaviors.js').BehaviorImpl}
  */
 export const inhaleBehavior = Object.freeze({
@@ -39,4 +41,7 @@ export const inhaleBehavior = Object.freeze({
   },
   countdown: () => null,
   isOpening: (action) => action.variant === 'inhale',
+  specError: (behavior) => (isBurnShape(behavior.breath.burn)
+    ? null
+    : 'breath.burn は枚数の幅（breath_burn_min・breath_burn_max。0 以上の整数で最小 ≤ 最大）か全部（breath_burn_all）のどちらか片方を書きます'),
 });

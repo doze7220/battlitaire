@@ -245,23 +245,22 @@ import { buildJoker } from './buildJoker.js';
  */
 
 /**
- * 燃やす札の枚数の範囲。
- * @typedef {Object} BurnSpec
- * @property {number} min 燃やす札の最小の枚数。
- * @property {number} max 燃やす札の最大の枚数（min 以上の整数）。
+ * 燃やす札の指定。枚数の幅 `{ min, max }`（`min` は燃やす札の最小の枚数、`max` は最大の枚数。min 以上の整数）か、
+ * 全部 `{ all: true }`（全部の列の札）のどちらか片方。形の確かめは `cardBurn.js` の `isBurnShape`。
+ * @typedef {{ min: number, max: number } | { all: true }} BurnSpec
  */
 
 /**
- * サラマンダーの爪の攻撃の設定。
+ * `inhale` の敵の爪の攻撃の設定。
  * @typedef {Object} ClawSpec
  * @property {Readonly<AmountRangeSpec>} range 爪の攻撃力の幅。
  */
 
 /**
- * サラマンダーのブレスの攻撃の設定。
+ * `inhale` の敵のブレスの攻撃の設定。
  * @typedef {Object} BreathSpec
  * @property {Readonly<AmountRangeSpec>} range ブレスの攻撃力の幅。
- * @property {Readonly<BurnSpec>} burn ブレスで燃やす札の枚数の範囲。
+ * @property {Readonly<BurnSpec>} burn ブレスで燃やす札の指定（枚数の幅か全部）。
  */
 
 /**

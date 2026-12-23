@@ -127,7 +127,10 @@ const BEHAVIOR_ITEMS = Object.freeze({
   inhale: (typeId, behavior, unit) => [
     ...rangeItems(`${typeId}.claw`, typeId, 'claw', 'amount', (c) => c.enemies[typeId].behavior.claw.range, unit),
     ...rangeItems(`${typeId}.breath`, typeId, 'breath', 'amount', (c) => c.enemies[typeId].behavior.breath.range, unit),
-    ...rangeItems(`${typeId}.burn`, typeId, 'burn', 'burn', (c) => c.enemies[typeId].behavior.breath.burn),
+    // 燃やす札の枚数は、幅を持つ敵だけに出す（全部燃やす `{ all: true }` には変える数がない）
+    ...(behavior.breath.burn.all === true
+      ? []
+      : rangeItems(`${typeId}.burn`, typeId, 'burn', 'burn', (c) => c.enemies[typeId].behavior.breath.burn)),
     item(`${typeId}.inhaleChance`, typeId, 'chance', 'inhaleChance', 'nextIntent', null, null,
       (c) => c.enemies[typeId].behavior.inhaleChance,
       (c, v) => { c.enemies[typeId].behavior.inhaleChance = v; }),

@@ -1,5 +1,5 @@
 /**
- * 責務: 行動に付く「列の札を燃やす」効果の、燃やす札の決め方と、列から捨て札への移し（純粋なルール。乱数は渡されたものだけ）。
+ * 責務: 行動に付く「列の札を燃やす」効果の、`burn` の形、燃やす札の決め方と、列から捨て札への移し（純粋なルール。乱数は渡されたものだけ）。
  */
 
 /**
@@ -11,16 +11,35 @@
  */
 
 /**
+ * 値が行動に付く `burn` の形かを返す（`BurnSpec`）。形は、枚数の幅 `{ min, max }`（0 ≤ min ≤ max の整数）か、
+ * 全部 `{ all: true }`（`min`・`max` なし）のどちらか片方。設定の確かめ（`behaviors/inhale.js` の `specError`）と
+ * 中断データの確かめ（`suspendData.js`）は、この関数だけを使う。
+ * @param {unknown} value 調べる値
+ * @returns {boolean} どちらかの形なら true
+ */
+export function isBurnShape(value) {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const { all, min, max } = /** @type {Record<string, any>} */ (value);
+  if (all !== undefined) return all === true && min === undefined && max === undefined;
+  return Number.isInteger(min) && Number.isInteger(max) && min >= 0 && max >= min;
+}
+
+/**
  * 行動に付く `burn` から、燃やす札を順に決める。`columns` は書き換えない。
- * `action.burn` がなければ乱数を呼ばず空配列を返す。あれば枚数に1回、1枚ごとに列の選択に1回、乱数を使う。
- * 札のある列がなくなったら、そこで止める。山札・控え・捨て札は燃えない。
- * @param {{ burn?: { min: number, max: number } }} action 敵の行動の予告
+ * `action.burn` がなければ乱数を呼ばず空配列を返す。山札・控え・捨て札は燃えない。
+ * 枚数の幅 `{ min, max }` は、枚数に1回、1枚ごとに列の選択に1回、乱数を使う。札のある列がなくなったら、そこで止める。
+ * 全部 `{ all: true }` は、乱数を呼ばず（0 回）、列の番号の順に、各列の一番上から一番下までを並べる（空の列からは何も出ない）。
+ * 各列の中が上から順なのは、`applyBurns` が記録の順に列の一番上から抜くから（逆にすると記録と抜ける札が食い違う）。
+ * @param {{ burn?: import('./config.js').BurnSpec }} action 敵の行動の予告
  * @param {import('./card.js').Card[][]} columns 列（`[0]` が一番下）
  * @param {() => number} random `[0, 1)` の値を返す乱数の関数
  * @returns {BurnedCard[]} 燃える札の並び（燃える順）
  */
 export function planActionBurns(action, columns, random) {
   if (!action.burn) return [];
+  if ('all' in action.burn) {
+    return columns.flatMap((column, columnIndex) => column.map((card, cardIndex) => ({ columnIndex, cardIndex, card })).reverse());
+  }
   const { min, max } = action.burn;
   const count = min + Math.floor(random() * (max - min + 1));
   const lengths = columns.map((column) => column.length);
