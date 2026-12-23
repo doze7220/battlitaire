@@ -258,9 +258,13 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'dragon_breath_burn_all', enemy_id: 'dragon', value_name: 'breath_burn_all', value: true, memo: 'ドラゴン: ドラゴンブレスで列の札を全部燃やす' }),
   Object.freeze({ flag: 1, id: 'dragon_breath_burn_fire', enemy_id: 'dragon', value_name: 'breath_burn_fire', value: true, memo: 'ドラゴン: ドラゴンブレスで札がなかった列に火を残す' }),
   Object.freeze({ flag: 1, id: 'dragon_inhale_chance', enemy_id: 'dragon', value_name: 'inhale_chance', value: 0.3, memo: 'ドラゴン: 吸い込むを予告する確率（0〜1。直前が吸い込む・ブレスでないとき）' }),
-  // 黒騎士（ハリボテ）
-  Object.freeze({ flag: 1, id: 'black_knight_attack_min', enemy_id: 'blackKnight', value_name: 'attack_min', value: 8, memo: '黒騎士（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
-  Object.freeze({ flag: 1, id: 'black_knight_attack_max', enemy_id: 'blackKnight', value_name: 'attack_max', value: 10, memo: '黒騎士（ハリボテ）: 毎ターンの攻撃の量の幅の最大' }),
+  // 黒騎士
+  Object.freeze({ flag: 1, id: 'black_knight_attack_min', enemy_id: 'blackKnight', value_name: 'attack_min', value: 8, memo: '黒騎士: 斬る（復讐の剣でないターン）の攻撃の量の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'black_knight_attack_max', enemy_id: 'blackKnight', value_name: 'attack_max', value: 10, memo: '黒騎士: 斬る（復讐の剣でないターン）の攻撃の量の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'black_knight_revenge_chance', enemy_id: 'blackKnight', value_name: 'revenge_chance', value: 0.2, memo: '黒騎士: 復讐の剣が来る確率の元の値（決め直すターンを1ターン目と数えた、1ターン目の確率。0〜1）' }),
+  Object.freeze({ flag: 1, id: 'black_knight_revenge_chance_rise', enemy_id: 'blackKnight', value_name: 'revenge_chance_rise', value: 0.05, memo: '黒騎士: ターンが1つ後ろになるごとに足す復讐の剣の確率（来ないターンの間も上がる。0〜1）' }),
+  Object.freeze({ flag: 1, id: 'black_knight_revenge_wait_turns', enemy_id: 'blackKnight', value_name: 'revenge_wait_turns', value: 2, memo: '黒騎士: 復讐の剣が来ない最初のターン数（決め直すターンを1ターン目と数える）' }),
+  Object.freeze({ flag: 1, id: 'black_knight_revenge_last_turn', enemy_id: 'blackKnight', value_name: 'revenge_last_turn', value: 6, memo: '黒騎士: 復讐の剣が必ず来るターン（決め直すターンを1ターン目と数える）' }),
   // 魔王（ハリボテ）
   Object.freeze({ flag: 1, id: 'demon_lord_attack_min', enemy_id: 'demonLord', value_name: 'attack_min', value: 10, memo: '魔王（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
   Object.freeze({ flag: 1, id: 'demon_lord_attack_max', enemy_id: 'demonLord', value_name: 'attack_max', value: 12, memo: '魔王（ハリボテ）: 毎ターンの攻撃の量の幅の最大' }),

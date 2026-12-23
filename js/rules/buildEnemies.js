@@ -107,6 +107,10 @@ const SKILL_VALUES = Object.freeze([
   ['chant_death_percent', ['behavior', 'chant', 'deathPercent'], 'number', false],
   ['rally_chance', ['behavior', 'rallyChance'], 'number', false],
   ['rally_percent', ['behavior', 'rallyPercent'], 'range', false],
+  ['revenge_chance', ['behavior', 'revenge', 'chance'], 'number', false],
+  ['revenge_chance_rise', ['behavior', 'revenge', 'chanceRise'], 'number', false],
+  ['revenge_wait_turns', ['behavior', 'revenge', 'waitTurns'], 'number', false],
+  ['revenge_last_turn', ['behavior', 'revenge', 'lastTurn'], 'number', false],
   ['siege_hp', ['siege', 'hp'], 'number', false],
   ['siege_power', ['siege', 'power'], 'number', false],
   ['siege_first_turn', ['siege', 'firstTurn'], 'range', false],
@@ -150,6 +154,7 @@ const BEHAVIOR_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
   muster: [['legion', 'behavior.attackRange', 'behavior.rallyChance', 'behavior.rallyPercent'], []],
   // chant: デスで寝返った兵は子の数に入るので、亡者（raise）を要る。
   chant: [['behavior.attackRange', 'behavior.chant', 'raise'], []],
+  avenge: [['behavior.attackRange', 'behavior.revenge'], []],
 }).map(([type, [needs, optional]]) => [type, Object.freeze({ needs: Object.freeze(needs), optional: Object.freeze(optional) })])));
 
 /**
