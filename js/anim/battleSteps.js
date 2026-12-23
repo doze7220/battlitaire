@@ -27,6 +27,7 @@ import { burrowRaidStepsOf } from './burrowShow.js';
  * @property {number} heal 攻防の前の修理ゲージの値（修理の兵のポイントの合計 = 人数 + 精鋭の上振れ）
  * @property {Object<string, {count: number, extra: number}>} elites 攻防の前のゲージごとの精鋭の数と上振れ（`game.eliteBoost()` の写し）
  * @property {Array<Array<*>>} columns 攻防の前の列ごとのカードの並びの写し（[0] が一番下）
+ * @property {number[]} columnFires 攻防の前の火のある列の番号の並びの写し（`game.enemy.columnFires`。火がなければ空）
  * @property {import('../rules/enemyStone.js').StoneView|null} [stone] 攻防の前の石像の値（`game.stoneTroops()`。石像がなければ null。省かれた古い写しは null）
  * @property {{hp: number, maxHp: number, power: number, turnsLeft: number, arrived: boolean}|null} siege 攻防の前の攻城兵器の値（`game.siegeEngine()`。兵器がなければ null）
  * @property {import('../rules/enemyHeads.js').HeadsView|null} [heads] 攻防の前の首の値（`game.enemyHeads()`。首を持たない敵は null。省かれた古い写しは null）
@@ -49,7 +50,7 @@ import { burrowRaidStepsOf } from './burrowShow.js';
  * @typedef {Object} BattleStep
  * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'strikeIntercept'|'swordMiss'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'pierceHit'|'riposteHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'soar'|'flyAway'|'flyBack'|'legionHit'|'siegeHit'|'siegeFire'|'petrify'|'stoneCrack'|'regrow'|'guardRepair'|'beguile'|'endure'|'diggerHit'|'burrowRaid'|'death'|'ailmentGuard'} type 段の種類
  * @property {'parent'|'child'} [part] `enemyHit`・`pierceHit`・`riposteHit` のみ: 当たる先（出来事 `enemyDamage` に `parts` があるときだけ付く）
- * @property {number} amount 量（`form`・`charge`・`soar`・`flyAway`・`flyBack`・`ailmentGuard` は 0、`burn` は燃える枚数、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数、`strikeIntercept` は受け止めた量、`swordMiss` は空振りした剣の量、`petrify` は 0、`death` は即死した人数（出来事 `death` の `amount`＝寝返る人数の写し）、`stoneCrack` は砕けたポイント（出来事の量の写し）、`regrow` は全回復の量（出来事 `enemyRegen` の量の写し）、`guardRepair` は守りの修理の量（出来事 `guardRepair` の量の写し。親方の直し（出来事 `mend`）の量の写しも）、`endure` は倒れずに残る城の HP（出来事 `endure` の量の写し）、`diggerHit` は剣が穴掘りに当たる量（出来事 `diggerHit` の量の写し）、`burrowRaid` は守りで防いだ（`guarded`）ときは防いだ量・そうでなければ城の被害（結界で全部受け止めれば 0）。どちらも出来事の量の写し）
+ * @property {number} amount 量（`form`・`charge`・`soar`・`flyAway`・`flyBack`・`ailmentGuard` は 0、`burn` は燃える枚数（火が残るだけなら 0）、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数、`strikeIntercept` は受け止めた量、`swordMiss` は空振りした剣の量、`petrify` は 0、`death` は即死した人数（出来事 `death` の `amount`＝寝返る人数の写し）、`stoneCrack` は砕けたポイント（出来事の量の写し）、`regrow` は全回復の量（出来事 `enemyRegen` の量の写し）、`guardRepair` は守りの修理の量（出来事 `guardRepair` の量の写し。親方の直し（出来事 `mend`）の量の写しも）、`endure` は倒れずに残る城の HP（出来事 `endure` の量の写し）、`diggerHit` は剣が穴掘りに当たる量（出来事 `diggerHit` の量の写し）、`burrowRaid` は守りで防いだ（`guarded`）ときは防いだ量・そうでなければ城の被害（結界で全部受け止めれば 0）。どちらも出来事の量の写し）
  * @property {string} [gauge] `strikeIntercept` のみ: 打たれる自軍の兵の種類（'attack'・'heal'。出来事 `intercept` の `gauge` の写し）。`stoneCrack` のみ: 砕ける石像のゲージ（出来事 `stoneCrack` の `gauge` の写し）
  * @property {{attack: number, defense: number, heal: number}} [amounts] `petrify` のみ: 石になる自軍のポイント（出来事 `petrify` の `amounts` の写し。0 もそのまま）。`death` のみ: 即死する自軍の兵のポイント（出来事 `death` の `amounts` の写し）
  * @property {{attack: number, defense: number, heal: number}} [dead] `death` のみ: 即死する自軍の兵のゲージごとの人数（出来事 `death` の `dead` の写し。演出の名簿との照合に使う）
@@ -58,7 +59,8 @@ import { burrowRaidStepsOf } from './burrowShow.js';
  * @property {{amount: number, defense: number}} [after] `beguile` のみ: 足した後の予告の量（出来事 `enemyAttack`・`enemyDefend` の量の写し。なければ 0）。予告の札に出す
  * @property {boolean} [heavy] 敵の攻撃の段（`enemyMarch`・`block`・`castleHit`・`strikeBlock`・`strikeCastle`・`strikeIntercept`）と兵器の撃つ段（`siegeFire`）と視線の段（`petrify`。白い光を出す）のみ: 大きな一撃なら true（そうでなければ付けない）
  * @property {boolean} [breaks] `siegeHit` のみ: この当たりで兵器が壊れるなら true（出来事に `siegeBreak` があるときだけ付く）
- * @property {Array<{columnIndex: number, cardIndex: number, card: *}>} [burns] `burn` のみ: 燃える札の並び（燃える順）
+ * @property {Array<{columnIndex: number, cardIndex: number, card: *}>} [burns] `burn` のみ: 燃える札の並び（燃える順。火が残るだけなら空）
+ * @property {number[]} [fires] `burn` のみ: この段の始めに火が付く列の番号の並び（出来事 `columnFire` の `columns` の写し。火が残らなければ付けない）
  * @property {boolean} [together] `burn` のみ: 全部の札が同時に燃えるなら true（予告の `burn.all` が true。そうでなければ付けない）
  * @property {number} [enemyGuards] `form` のみ: 現れる敵の守りの数（守りを出す敵だけ）
  * @property {number} [pairs] `enemyMarch` のみ: 防御の兵と相打ちで消し合うポイントの量（`block` の量から子の分を引いたもの。1体1ポイントなら組の数。なければ 0）。`minionMarch` のみ: 盾の兵と相打ちになる子の数（`block.minions`）。`march` のみ: 敵の守りと相打ちで消し合うポイントの量（`enemyBlock` の量。なければ 0）
@@ -167,6 +169,7 @@ export function snapshotBattle(game) {
     heal: game.gauges.heal ?? 0,
     elites: game.eliteBoost(),
     columns: game.columns.map((col) => col.slice()),
+    columnFires: game.enemy.columnFires.slice(),
     siege: game.siegeEngine(),
     stone: game.stoneTroops(),
     heads: game.enemyHeads(),
@@ -185,7 +188,7 @@ export function snapshotBattle(game) {
 
 /**
  * 攻防の出来事の並びから、演出の段の並びを組み立てる。
- * `lose` に来たらそこで読むのをやめる。量が 0 の段は作らない。兵器の出来事（`siegeHit`・`siegeFire`。`siegeBreak` は `siegeHit` の `breaks` に写す）は `siegeStepsOf` で段にする。出来事 `legionHit`（剣が軍勢に当たった量）は段 `legionHit`（量の写し）にする。攻撃の見せ方が駆け寄りを持つときは、最後に駆け寄り・戻りの段を差し込む。
+ * `lose` に来たらそこで読むのをやめる。量が 0 の段は作らない（例外: 出来事 `columnFire` があるときの段 `burn` は、燃える札がなくても量 0 で置く。`death` は下の説明）。兵器の出来事（`siegeHit`・`siegeFire`。`siegeBreak` は `siegeHit` の `breaks` に写す）は `siegeStepsOf` で段にする。出来事 `legionHit`（剣が軍勢に当たった量）は段 `legionHit`（量の写し）にする。攻撃の見せ方が駆け寄りを持つときは、最後に駆け寄り・戻りの段を差し込む。
  * ための動きを見せる振りかぶりの攻防の先頭に `charge` の段を足す。敵の攻撃の段がなければ、札が燃える段は城の被害の後に置く。
  * 子の段（`minionAttackSteps`）は敵自身の打撃の段より先に置く。
  * 出来事 `enemyDamage`（本体に通った量）は、印 `by` が `pierce`（敵の守りを抜ける兵）なら段 `pierceHit`、`riposte`（英雄の返し）なら段 `riposteHit`、ほかは段 `enemyHit` にする（量の写し。`parts` があれば当たる先ごとの段）。返しの当たりは自軍の突撃の段を差し込む合図にしない。
@@ -202,6 +205,7 @@ export function snapshotBattle(game) {
  * 出来事 `archerShot`（城の弓兵の矢）からは段を作らない。自軍の突撃の量 `marchAmount` に矢の量を足し（剣の兵がいなくても弓兵が行進する）、相殺（`enemyBlock`）・兵器（`siegeHit`）・本体（`enemyHit`・`pierceHit`）の段は剣の兵と矢を合わせた出来事の量の写しのままにする。
  * 攻防の結果の `stolenActions` が 1 以上なら、出来事 `castleDamage` から作る段（盾・守り・結界の段は除く）に `stolen`（その写し）を付ける。
  * 出来事 `endure`（城が一度だけ倒れないで残った）は段 `endure`（量は残る HP の写し。城の HP を数え直さない）にする。城の被害の段の後に並ぶ（駆け寄りの戻り `dashBack` が入るときはその後）。
+ * 出来事 `cardBurn` と `columnFire`（列に火が残る）は、どちらかがあれば1つの段 `burn` にまとめる（`columnFire` があれば段に `fires`＝火が付く列の写しを付ける。置き場所は段 `burn` の決まりのまま。火の列は出来事から読むだけで、数え直さない）。
  * 出来事 `ailmentGuard`（防いだ妨害）は段 `ailmentGuard` にし、起きるはずだった段の位置に置く（魅了（小）は段の並びの一番先頭、石化は出来事の位置、札が燃えるは段 `burn` と同じ置き方で、敵の攻撃があれば `parallel`）。
  * `result.ailmentGuarded` に `theft` があれば、`stolen` を付けるのと同じ段に `theftGuarded: true` を付ける。
  * 演出の段はどれも出来事の1つの項目をそのまま写す。当たる順・空振りは出来事（`intercept`・`swordMiss`）と予告の項目（`evade`）を読むだけで、ここでは決め直さない（段の量は出来事の量の写し）。
@@ -262,10 +266,17 @@ export function buildBattleSteps(result, before) {
   const blockPairs = blockEvent ? blockEvent.amount - (blockEvent.minions ?? 0) : 0;
   const enemyBlockPairs = defenseShow.unit !== null && enemyBlockEvent ? enemyBlockEvent.amount : 0;
   const burnEvent = events.find((e) => e.type === 'cardBurn' && e.amount > 0);
+  const fireEvent = events.find((e) => e.type === 'columnFire');
   const burnGuard = events.find((e) => e.type === 'ailmentGuard' && e.ailment === 'burn');
-  /** @type {BattleStep|null} 札が燃える位置に置く段（燃える札の段か、防いだ段。どちらもなければ null） */
-  const burnStep = burnEvent
-    ? { type: 'burn', amount: burnEvent.amount, burns: [...burnEvent.burns], ...(action.burn?.all === true ? { together: true } : {}) }
+  /** @type {BattleStep|null} 札が燃える位置に置く段（燃える札・残る火の段か、防いだ段。どれもなければ null） */
+  const burnStep = burnEvent || fireEvent
+    ? {
+        type: 'burn',
+        amount: burnEvent ? burnEvent.amount : 0,
+        burns: burnEvent ? [...burnEvent.burns] : [],
+        ...(action.burn?.all === true ? { together: true } : {}),
+        ...(fireEvent ? { fires: [...fireEvent.columns] } : {}),
+      }
     : burnGuard
       ? ailmentGuardStepOf(burnGuard)
       : null;
@@ -313,8 +324,11 @@ export function buildBattleSteps(result, before) {
       steps.push({ type: 'march', amount: marchAmount, pairs: enemyBlockPairs });
       marchDone = true;
     }
-    if (event.type === 'cardBurn' || (event.type === 'ailmentGuard' && event.ailment === 'burn')) {
-      if (burnStep !== null && !burnPlaced) steps.push(burnStep);
+    if (event.type === 'cardBurn' || event.type === 'columnFire' || (event.type === 'ailmentGuard' && event.ailment === 'burn')) {
+      if (burnStep !== null && !burnPlaced) {
+        steps.push(burnStep);
+        burnPlaced = true;
+      }
       continue;
     }
     if (event.type === 'ailmentGuard') {

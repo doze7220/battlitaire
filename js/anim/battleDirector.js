@@ -1,6 +1,6 @@
 /**
  * 攻防の演出全体の管理。時計を進め（ヒットストップ）、終わったか・次へ進んでよいか・HP が 0 になったか・直前の進みの間に起きたきっかけを答え、
- * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・城が倒れずに残るときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・デス詠唱の「中断まで」の残りと「中断！」の文字・城から敵へ飛ぶ金貨・返しで盾の兵から敵へ飛ぶ光・予告の札に出す予告・城の守り・城の結界・穴と穴掘りの見た目と予告の札に出す穴掘りの値）を作る。描画せず、ゲームの状態に触れない。
+ * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・城が倒れずに残るときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・デス詠唱の「中断まで」の残りと「中断！」の文字・城から敵へ飛ぶ金貨・返しで盾の兵から敵へ飛ぶ光・予告の札に出す予告・城の守り・城の結界・穴と穴掘りの見た目と予告の札に出す穴掘りの値）を作る。盤面に見せる火の列も答える。描画せず、ゲームの状態に触れない。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -231,6 +231,18 @@ export class BattleDirector {
   boardView() {
     if (this.timeline.burns.length === 0 || this.isFinished()) return null;
     return sampleBurnBoard(this.timeline.burns, this.before.columns, this.clock);
+  }
+
+  /**
+   * 演出の間に盤面へ見せる火の列を答える（状態は変えない）。攻防の前の火に、時計が火の付く時刻（時間割の `columnFires.start`）以上なら新しい火を合わせる。
+   * 演出が終わったら null（ルール層の火をそのまま描く。前のターンの火・倒した敵の火はそこで消える）。
+   * @returns {number[]|null} 火のある列の番号の並び（小さい順・重なりなし）
+   */
+  columnFires() {
+    if (this.isFinished()) return null;
+    const lit = this.timeline.columnFires;
+    const added = lit !== null && this.clock >= lit.start ? lit.columns : [];
+    return [...new Set([...this.before.columnFires, ...added])].sort((a, b) => a - b);
   }
 
   /**
