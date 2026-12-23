@@ -1,7 +1,7 @@
 /**
  * 攻防の前の値の写しと、攻防の出来事の並びから演出の段の並びを組み立てる。
  * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（minionShow.js）・兵器の段（siegeShow.js）・軍勢に当たる段（legionHit）・飛ぶ段（flightShow.js）・石像の段（視線で石になる・石の盾が砕ける。stoneShow.js）・全回復の段（regrow）・受け止めの段の首ごとの行・魅了（小）の段（beguile）・デスで兵が全員即死して寝返る段（death。魅了（小）の段の後・ための段の前に置く）も付ける。先制の攻防（出来事 `firstStrike`）は出来事の並びの順に組む。敵の妨害を防いだ段（`ailmentGuard`）と盗むを防いだ印（`theftGuarded`）も、結果を写して作る。敵の守りを抜ける兵の当たり（`by: 'pierce'` の `enemyDamage`）は段 `pierceHit`、英雄の返し（`by: 'riposte'`）は段 `riposteHit` にする。
- * 穴掘りの段（`diggerHit`・`burrowRaid`）は出来事の量の写しで作り、`burrowRaid` を並びの先頭に置く（出来事から段を作る部分は burrowShow.js）。守りで防いだ攻防の段（`guarded`・`guardRepair`）・城の結界の段・親方の直しの段は出来事の量の写しで作る。城の弓兵の矢（`archerShot`）は自軍の突撃の量に足すだけで、段にはしない。待つ魅了の弾は写し（`charmIdle`）に持つだけで、散る段は時間割が作る。軍勢は写し（`legion`）に持つだけで、軍勢の体と表示値は時間割が作る。デス詠唱の中断の線は写し（`chant`）に持つだけで、「中断まで」の減りと「中断！」の記録は時間割が作る。ルールの判定や計算はせず、描画も状態の変更も行わない。
+ * 穴掘りの段（`diggerHit`・`burrowRaid`）は出来事の量の写しで作り、`burrowRaid` を並びの先頭に置く（出来事から段を作る部分は burrowShow.js）。守りで防いだ攻防の段（`guarded`・`guardRepair`）・城の結界の段・親方の直しの段は出来事の量の写しで作る。城の弓兵の矢（`archerShot`）は自軍の突撃の量に足すだけで、段にはしない。待つ魅了の弾は写し（`charmIdle`）に持つだけで、散る段は時間割が作る。軍勢は写し（`legion`）に持つだけで、軍勢の体と表示値は時間割が作る。デス詠唱の中断の線は写し（`chant`）に持つだけで、「中断まで」の減りと「中断！」の記録は時間割が作る。復讐の剣の予告の値は写し（`revenge`）に持つだけで、溜まった量が増える記録は時間割が作る。ルールの判定や計算はせず、描画も状態の変更も行わない。
  */
 
 import { insertDashSteps } from './dashSteps.js';
@@ -43,6 +43,7 @@ import { burrowRaidStepsOf } from './burrowShow.js';
  * @property {{waiting: number, raid: number}|null} [burrow] 攻防の前の穴掘りの値（`game.enemy.burrow` の写し。穴掘りを持たない敵は null。省かれた古い写しは null）
  * @property {{total: number, heroIds: string[]}|null} [pierce] 攻防の前の陣地の、敵の守りを抜ける兵（`game.pierceTroops()` の写し。名簿の兵の印に使う。抜ける兵がいなければ null。省かれた古い写しは null）
  * @property {{line: number}|null} [chant] 攻防の前の予告の中断の線（予告の `breakLine` が整数のときだけ `{ line: breakLine }`。デス詠唱の準備のターン以外は null。省かれた古い写しは null）
+ * @property {{stock: number, turnsLeft: number}|null} [revenge] 攻防の前の予告の復讐の剣の値（予告の `revenge` の写し。復讐の剣を持たない敵は null。省かれた古い写しは null）
  */
 
 /**
@@ -183,6 +184,7 @@ export function snapshotBattle(game) {
     legion: game.legionView(),
     burrow: game.enemy.burrow ? { waiting: game.enemy.burrow.waiting, raid: game.enemy.burrow.raid } : null,
     chant: Number.isInteger(game.enemy.intent?.breakLine) ? { line: game.enemy.intent.breakLine } : null,
+    revenge: game.enemy.intent?.revenge ? { ...game.enemy.intent.revenge } : null,
   };
 }
 
