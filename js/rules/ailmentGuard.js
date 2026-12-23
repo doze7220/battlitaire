@@ -4,7 +4,7 @@
  */
 
 /**
- * 防げる妨害の種類（凍結）。`petrify`＝石化、`charm`＝歌の魅了、`beguile`＝魅了（小）、`confuse`＝混乱、`burn`＝札が燃える、`theft`＝盗む。
+ * 防げる妨害の種類（凍結）。`petrify`＝石化、`charm`＝歌の魅了、`beguile`＝魅了（小）、`confuse`＝混乱、`burn`＝札が燃える（火が残るを含む）、`theft`＝盗む。
  * ボスの技のうち防げる種類は `BOSS_GUARDED_AILMENTS` で別に決める。
  * 技ごとの所は、`guardsAilment` が真なら使った回数（`Game.ailmentGuardsUsed`）を 1 足し、その妨害を起こさない。
  * @type {ReadonlyArray<string>}

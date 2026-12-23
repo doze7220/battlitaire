@@ -21,13 +21,14 @@ import { burrowBattleInput, burrowAfterBattle } from './enemyBurrow.js';
 import { behaviorStateAfterBattle } from './enemyBehaviors.js';
 import { heroPowersByGauge } from './heroes.js';
 import { guardsAilment } from './ailmentGuard.js';
+import { planColumnFires, columnFiresAfterBattle } from './columnFire.js';
 
 /**
  * 1回の攻防の計算の結果と、攻防の後に `game.enemy` へ入れる値。
  * @typedef {Object} EnemyBattleOutcome
  * @property {import('./battle.js').BattleCalc} calc `computeBattle` の結果
  * @property {string[]} ailmentGuarded この攻防で防いだ妨害の種類の並び（`calc.ailmentGuarded` に、盗むを防いだときは `theft` を足したもの。`ailmentGuard.js` の `AILMENTS` の値。長さが使った回数）
- * @property {{ hp: number, parts: *, minions: number, defenseStock: number, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, legion: import('./enemyLegion.js').LegionState|null, stolenActions: number, burrow: import('./enemyBurrow.js').BurrowState|null, behaviorState: object }} enemy 攻防の後の敵の状態（`game.enemy` に入れる値）
+ * @property {{ hp: number, parts: *, minions: number, columnFires: number[], defenseStock: number, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, legion: import('./enemyLegion.js').LegionState|null, stolenActions: number, burrow: import('./enemyBurrow.js').BurrowState|null, behaviorState: object }} enemy 攻防の後の敵の状態（`game.enemy` に入れる値）
  */
 
 /**
@@ -35,7 +36,7 @@ import { guardsAilment } from './ailmentGuard.js';
  * 予告の量・当たる順のように攻防の計算がそのまま使う行動の属性（`kind`・`amount`・`defense`・`strikeOrder`・`evade`・`petrify`・`death`）はこの表の行にせず、`resolveEnemyBattle` の `enemyAction` に入れる。
  * 予告の項目から作る仕組みの入力（行 `minions` の子の数、行 `beguile` の魅了（小）で奪う兵）は表の行にする（行 `beguile` は予告の項目 `beguile` と陣地のゲージから作る）。
  * どの行も乱数を呼ばない。
- * 行: 1. `enemyParts`（親子の HP と当たる順。`battlePartsOf`）／2. `minions`（予告の子の数）／3. `split`（設定の `split`）／4. `raise`（亡者になりうる盾の兵。`raiseTroopsOf`。陣地の英雄のポイント `heroPowersByGauge(game.heroTroops)` も渡す）／5. `siege`（攻城兵器。`siegeBattleInput`）／6. `stone`（石の盾のポイント。`stoneBattleInput`。`game.enemy.stone ?? null` で受ける）／7. `beguile`（魅了（小）で奪う兵と足す量。`beguileBattleInput`。予告が `beguile` を持たなければ `null`）／8. `legion`（軍勢の入力。`legionBattleInput`。`game.enemy.legion ?? null` で受け、軍勢を持たない敵は `null`）／9. `burrow`（穴掘りの入力 `{ waiting, raid, power }`。`burrowBattleInput`。`game.enemy.burrow ?? null` で受け、穴掘りを持たない敵は `null`）／10. `death`（デスで即死する兵の人数 `DeathTroops`。`deathBattleInput`。予告がデスの行動でなければ `null`。英雄の守りの有無は見ない＝守りで起きないかは `computeBattle` が決める）／11. `petrifyCount`（石化で石になる兵の人数。`petrifyCountOf`。石化の行動でなければ 0）。
+ * 行: 1. `enemyParts`（親子の HP と当たる順。`battlePartsOf`）／2. `minions`（予告の子の数）／3. `split`（設定の `split`）／4. `raise`（亡者になりうる盾の兵。`raiseTroopsOf`。陣地の英雄のポイント `heroPowersByGauge(game.heroTroops)` も渡す）／5. `siege`（攻城兵器。`siegeBattleInput`）／6. `stone`（石の盾のポイント。`stoneBattleInput`。`game.enemy.stone ?? null` で受ける）／7. `beguile`（魅了（小）で奪う兵と足す量。`beguileBattleInput`。予告が `beguile` を持たなければ `null`）／8. `legion`（軍勢の入力。`legionBattleInput`。`game.enemy.legion ?? null` で受け、軍勢を持たない敵は `null`）／9. `burrow`（穴掘りの入力 `{ waiting, raid, power }`。`burrowBattleInput`。`game.enemy.burrow ?? null` で受け、穴掘りを持たない敵は `null`）／10. `death`（デスで即死する兵の人数 `DeathTroops`。`deathBattleInput`。予告がデスの行動でなければ `null`。英雄の守りの有無は見ない＝守りで起きないかは `computeBattle` が決める）／11. `petrifyCount`（石化で石になる兵の人数。`petrifyCountOf`。石化の行動でなければ 0）／12. `columnFires`（この攻防で火が残る列の番号。`planColumnFires`。攻防の間に列は変わらないので、攻防の頭の列＝札が燃える時点の列で決める。燃える札の並びからは求めない）。
  * @type {ReadonlyArray<Readonly<{ key: string, input: (game: import('./Game.js').Game, spec: object, intent: import('./combatants.js').EnemyIntent) => unknown }>>}
  */
 const BATTLE_INPUTS = Object.freeze([
@@ -53,12 +54,13 @@ const BATTLE_INPUTS = Object.freeze([
   Object.freeze({ key: 'burrow', input: (game, spec) => burrowBattleInput(spec, game.enemy.burrow ?? null) }),
   Object.freeze({ key: 'death', input: (game, spec, intent) => deathBattleInput(intent, game) }),
   Object.freeze({ key: 'petrifyCount', input: (game, spec, intent) => petrifyCountOf(game, intent) }),
+  Object.freeze({ key: 'columnFires', input: (game, spec, intent) => planColumnFires(intent, game.columns) }),
 ]);
 
 /**
  * 攻防の後の敵の状態のうち、仕組みごとの分の表。各行 `{ key, after }` の `key` は `game.enemy` の項目名、`after` は `(game, spec, intent, calc) => 値`。
  * 書いた順に通し、どの行も攻防の前の `game.enemy` を読む（`game` は書き換えない）。攻防の後の HP（`hp`）は表の行ではなく必ず入れる。
- * 行: 1. `parts`（親子の HP）／2. `minions`（敵の攻撃で死んだ盾の兵が次の子の数）／3. `defenseStock`（残った防御の溜め。`stockAfterBattle`）／4. `siege`（攻城兵器の状態。`siegeAfterBattle`。乱数を呼びうるのはこの行だけ）／5. `stone`（石像。`stoneAfterBattle`。`game.enemy.stone ?? null` で受ける）／6. `charm`（魅了で敵についた兵。攻防の後は必ず `null` に戻す。予告の `charmed: true` は攻防の後も残るので、攻防の後の段階は「`charmed === true` で `charm === null`」になる）／7. `legion`（攻防の後の軍勢。`legionAfterBattle`。`game.enemy.legion ?? null` で受け、軍勢を持たない敵は `null`。構えの予告の `rally` から軍勢に当たった量を引いて次の総攻撃の人数にする）／8. `stolenActions`（次のターンの始まりに行動回数から引く数。`theftAfterBattle`。前の値には足さず、攻防ごとに入れ直す。盗まない敵・敵を倒した攻防・決着した攻防は 0）／9. `burrow`（攻防の後の穴掘り。`burrowAfterBattle`。`game.enemy.burrow ?? null` で受け、穴掘りを持たない敵は `null`。敵を倒した攻防は `{ waiting: 0, raid: 0 }`、ほかは `raid` が待機の数から剣が当たった数 `calc.burrow.hit` を引いた生き残り）／10. `behaviorState`（行動の決まりの状態。`behaviorStateAfterBattle`。攻防の結果を次の行動に使う決まりだけ状態を変え、ほかは攻防の前の状態そのもの。乱数なし）。
+ * 行: 1. `parts`（親子の HP）／2. `minions`（敵の攻撃で死んだ盾の兵が次の子の数）／3. `defenseStock`（残った防御の溜め。`stockAfterBattle`）／4. `siege`（攻城兵器の状態。`siegeAfterBattle`。乱数を呼びうるのはこの行だけ）／5. `stone`（石像。`stoneAfterBattle`。`game.enemy.stone ?? null` で受ける）／6. `charm`（魅了で敵についた兵。攻防の後は必ず `null` に戻す。予告の `charmed: true` は攻防の後も残るので、攻防の後の段階は「`charmed === true` で `charm === null`」になる）／7. `legion`（攻防の後の軍勢。`legionAfterBattle`。`game.enemy.legion ?? null` で受け、軍勢を持たない敵は `null`。構えの予告の `rally` から軍勢に当たった量を引いて次の総攻撃の人数にする）／8. `stolenActions`（次のターンの始まりに行動回数から引く数。`theftAfterBattle`。前の値には足さず、攻防ごとに入れ直す。盗まない敵・敵を倒した攻防・決着した攻防は 0）／9. `burrow`（攻防の後の穴掘り。`burrowAfterBattle`。`game.enemy.burrow ?? null` で受け、穴掘りを持たない敵は `null`。敵を倒した攻防は `{ waiting: 0, raid: 0 }`、ほかは `raid` が待機の数から剣が当たった数 `calc.burrow.hit` を引いた生き残り）／10. `behaviorState`（行動の決まりの状態。`behaviorStateAfterBattle`。攻防の結果を次の行動に使う決まりだけ状態を変え、ほかは攻防の前の状態そのもの。乱数なし）／11. `columnFires`（列に残る火。`columnFiresAfterBattle`。前の値には足さず、攻防ごとに入れ直すので、前のターンの火はここで消える。敵を倒した攻防・決着した攻防は `[]`）。
  * @type {ReadonlyArray<Readonly<{ key: string, after: (game: import('./Game.js').Game, spec: object, intent: import('./combatants.js').EnemyIntent, calc: import('./battle.js').BattleCalc) => unknown }>>}
  */
 const AFTER_BATTLE = Object.freeze([
@@ -90,6 +92,7 @@ const AFTER_BATTLE = Object.freeze([
     key: 'behaviorState',
     after: (game, spec, intent, calc) => behaviorStateAfterBattle(spec.behavior, game.enemy.behaviorState, intent, calc),
   }),
+  Object.freeze({ key: 'columnFires', after: (game, spec, intent, calc) => columnFiresAfterBattle(calc) }),
 ]);
 
 /**
