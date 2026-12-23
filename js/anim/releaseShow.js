@@ -90,8 +90,8 @@ export class ReleaseShow {
    * 消えた分が 1 以上なら、玉の着く位置に灰色の「−N」の印を出す（`vanishMarkMs`）。`vanished` が `null`・省略なら今と同じ。
    * 玉は結果の `sequence`（放った札の順の区切り・英雄・効き目）の順で、`seg.part.type` で分ける。区切りは `seg.part.index` の番号で `elites`・`vanished` を読み、
    * 英雄は `result.heroes[seg.part.index]` を読んで、消えていれば `lost = { people: 1, elites: 1 }`、着く兵は精鋭1体・ポイントは英雄の強さ・英雄の印を付ける。英雄の強さ・消えたかは結果の `heroes` を読むだけで、数え直さない。
-   * 兵を出さない効き目の玉（`seg.part.type === 'effect'`）は兵を着かせない。城へ飛ぶ玉（`seg.gauge === null` で `seg.toBundle` でない）の英雄の識別子と着く時刻は `castleOrbs` に持つ（`view` の `castleOrbPending` になる）。束に効く玉（`seg.toBundle`）は飛ばないので動かさない（先に放った城へ飛ぶ玉の時刻もそのまま）。
-   * @param {{cards: Array<*>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number, vanished: boolean}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null}>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}, converted?: {gauge: string, points: number, amount: number}}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string, converted?: {gauge: string, points: number, amount: number}}>}|null), elites?: *, vanished?: ({segments: Array<{people: number, elites: number}>, allSuits: Array<{people: number, elites: number}>}|null)}} result 放った結果（`ReleaseResult`）
+   * 兵を出さない効き目の玉（`seg.part.type === 'effect'`）は兵を着かせない。英雄本人の金貨を持つ玉（`seg.mint` が null でない）は、着く時刻から `addArrival` で `seg.gauge` の表示値を `seg.mint` だけ数え上げる（量は結果を読むだけで数え直さない）。城へ飛ぶ玉（`seg.gauge === null` で `seg.toBundle` でない）の英雄の識別子と着く時刻は `castleOrbs` に持つ（`view` の `castleOrbPending` になる）。束に効く玉（`seg.toBundle`）は飛ばないので動かさない（先に放った城へ飛ぶ玉の時刻もそのまま）。
+   * @param {{cards: Array<*>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number, vanished: boolean}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null, mint?: number}>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}, converted?: {gauge: string, points: number, amount: number}}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string, converted?: {gauge: string, points: number, amount: number}}>}|null), elites?: *, vanished?: ({segments: Array<{people: number, elites: number}>, allSuits: Array<{people: number, elites: number}>}|null)}} result 放った結果（`ReleaseResult`）
    * @param {import('../view/releaseLayout.js').ReleaseGeometry} geometry 放つ演出の配置
    * @returns {number[]} 札が玉に変わる時刻（昇順。`ReleaseOrbs.chainTimes`）
    */
@@ -104,6 +104,7 @@ export class ReleaseShow {
     orbs.segments.forEach((seg) => {
       if (seg.part.type === 'effect') {
         if (seg.gauge === null && !seg.toBundle) this.castleOrbs.push({ heroId: seg.hero.id, at: seg.arriveAt });
+        if (seg.mint !== null) end = Math.max(end, this.addArrival(seg.gauge, seg.mint, seg.target, seg.arriveAt));
         return;
       }
       if (seg.part.type === 'hero') {
@@ -169,7 +170,7 @@ export class ReleaseShow {
   }
 
   /**
-   * 玉が着いたときの兵・金貨の加算を記録に足す（区切りの玉と4スートそろいの玉で共用）。
+   * 玉が着いたときの兵・金貨の加算を記録に足す（区切りの玉・4スートそろいの玉・英雄本人の金貨を持つ効き目の玉で共用）。
    * 自軍の兵のゲージなら陣地へ兵を `amount` 体着かせ（後ろの `elites` 体は精鋭）、それ以外（金貨）は `coinCountMs` で数え上げる。
    * 表示の数え上げは「人数 + 上振れ」まで、上振れの数え上げは上振れまでを、同じ時間で数える。
    * @param {string} gauge 加算先のゲージ

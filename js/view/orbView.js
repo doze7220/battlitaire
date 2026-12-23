@@ -1,11 +1,11 @@
 /**
- * 放つ演出の見た目（玉に変わる前の札・スートの色（英雄の玉・効き目の玉は英雄の色）の光の玉・弾ける玉・区切りの式（英雄の玉は「英雄 N」、効き目の玉の文字は束の精鋭の確率「精鋭 N%」だけ、英雄の足し分は「(+N)」、上乗せは「→ N」）の文字・4スートそろいの文字・消える兵の「−N」の印）を描く。
+ * 放つ演出の見た目（玉に変わる前の札・スートの色（英雄の玉・効き目の玉は英雄の色）の光の玉・弾ける玉・区切りの式（英雄の玉は「英雄 N」、効き目の玉の文字は束の精鋭の確率「精鋭 N%」か本人の金貨「金貨 +N」だけ、英雄の足し分は「(+N)」、上乗せは「→ N」）の文字・4スートそろいの文字・消える兵の「−N」の印）を描く。
  * 状態は変えず、ルール層・anim は実行時に import しない。
  */
 import { NO_FACE, drawCardFace } from './cardView.js';
 import { suitLook } from './suitStyle.js';
 import { heroLook } from './heroStyle.js';
-import { releaseFormulaText, heroFormulaText, eliteChanceText, allSuitsText, vanishCountText } from './battleText.js';
+import { releaseFormulaText, heroFormulaText, eliteChanceText, mintFormulaText, allSuitsText, vanishCountText } from './battleText.js';
 
 /** 玉の中心の色（白に近い色）。 */
 const ORB_CORE_COLOR = '#fffbe8';
@@ -37,13 +37,14 @@ const VANISH_STROKE_W = 4;
 const VANISH_COLOR = '#b8b8b8';
 
 /**
- * 式1つの文字を選ぶ。英雄の玉（`heroPower`）は「英雄 N」、束の精鋭の確率（`elitePercent`）は「精鋭 N%」、ほかは区切りの式。
- * @param {{sum: number, bonus: number, amount: number, base?: number|null, heroPower?: number|null, elitePercent?: number|null, heroBonus?: number}} formula 式の見た目
+ * 式1つの文字を選ぶ。英雄の玉（`heroPower`）は「英雄 N」、束の精鋭の確率（`elitePercent`）は「精鋭 N%」、英雄本人の金貨（`mint`）は「金貨 +N」、ほかは区切りの式。
+ * @param {{sum: number, bonus: number, amount: number, base?: number|null, heroPower?: number|null, elitePercent?: number|null, mint?: number|null, heroBonus?: number}} formula 式の見た目
  * @returns {string} 画面に出す文字
  */
 function formulaTextOf(formula) {
   if ((formula.heroPower ?? null) !== null) return heroFormulaText(formula.heroPower);
   if ((formula.elitePercent ?? null) !== null) return eliteChanceText(formula.elitePercent);
+  if ((formula.mint ?? null) !== null) return mintFormulaText(formula.mint);
   return releaseFormulaText(formula.sum, formula.bonus, formula.amount, formula.base ?? null, formula.heroBonus ?? 0);
 }
 
@@ -61,13 +62,13 @@ export function drawReleaseCards(ctx, cards, faceOf = () => NO_FACE) {
 }
 
 /**
- * 玉（スートの色の光。英雄の玉・効き目の玉は英雄の色）と、式の文字（英雄の玉は「英雄 N」。`elitePercent` があれば「精鋭 N%」。区切りの式は、英雄の足し分があれば「(+N)」、上乗せがあれば末尾に「→ N」）を描く。
+ * 玉（スートの色の光。英雄の玉・効き目の玉は英雄の色）と、式の文字（英雄の玉は「英雄 N」。`elitePercent` があれば「精鋭 N%」、`mint` があれば「金貨 +N」。区切りの式は、英雄の足し分があれば「(+N)」、上乗せがあれば末尾に「→ N」）を描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{orbs: {suit: string|null, hero?: string|null, x: number, y: number, size: number, alpha: number}[],
- *   formulas: {sum: number, bonus: number, amount: number, base?: number|null, heroPower?: number|null, elitePercent?: number|null, heroBonus?: number, x: number, y: number, gap: number, dir: number, maxW?: number|null}[],
+ *   formulas: {sum: number, bonus: number, amount: number, base?: number|null, heroPower?: number|null, elitePercent?: number|null, mint?: number|null, heroBonus?: number, x: number, y: number, gap: number, dir: number, maxW?: number|null}[],
  *   labels: {suitCount: number, amount: number, x: number, y: number, maxW: number, scale: number, alpha: number}[],
  *   vanishes?: {x: number, y: number, amount: number, alpha: number}[]}} look
- *   描く見た目（ReleaseLook のうち orbs と formulas と labels と vanishes。`orbs` の `hero` があればその英雄の色で描く。`formulas` の `base` は上乗せ前の量で、あれば式に「→ N」が付く。`formulas` の `elitePercent` は束の精鋭の確率で、あれば式の代わりに「精鋭 N%」を出す（null・省略なら出さない）。`formulas` の `heroBonus` は合計に含まれる英雄の足し分で、1 以上なら「(+N)」が付く（省略は 0）。`formulas` の `dir` が 0 なら玉の中心に中央ぞろえで重ねる。`maxW` は式の最大の幅で、null・省略なら限らない。vanishes は消える兵の「−N」の印で、省く・空なら何も描かない）
+ *   描く見た目（ReleaseLook のうち orbs と formulas と labels と vanishes。`orbs` の `hero` があればその英雄の色で描く。`formulas` の `base` は上乗せ前の量で、あれば式に「→ N」が付く。`formulas` の `elitePercent` は束の精鋭の確率で、あれば式の代わりに「精鋭 N%」を出す（null・省略なら出さない）。`formulas` の `mint` は英雄本人の金貨の量で、あれば式の代わりに「金貨 +N」を出す（null・省略なら出さない）。`formulas` の `heroBonus` は合計に含まれる英雄の足し分で、1 以上なら「(+N)」が付く（省略は 0）。`formulas` の `dir` が 0 なら玉の中心に中央ぞろえで重ねる。`maxW` は式の最大の幅で、null・省略なら限らない。vanishes は消える兵の「−N」の印で、省く・空なら何も描かない）
  * @returns {void}
  */
 export function drawReleaseOrbs(ctx, look) {

@@ -24,10 +24,11 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @property {number} sum 札の合計（英雄の玉・効き目の玉は 0）。
  * @property {number} bonus 足す量（英雄の玉・効き目の玉は 0）。
  * @property {number} amount 式に出す加算量（英雄の玉は着く人数 1、効き目の玉は 0）。行き先が変わって兵が増える区切りは、変わった後の人数 `converted.amount`。
- * @property {boolean} effect 兵を出さない効き目の玉か（兵は着かない。式は `elitePercent` があるときだけ出す）。
+ * @property {boolean} effect 兵を出さない効き目の玉か（兵は着かない。式は `elitePercent` か `mint` があるときだけ出す）。
  * @property {boolean} toBundle 放った束に効く効き目の玉か（飛ばずに合体する位置で弾ける。`target` は `point`、`arriveAt` は `flyStart` と同じ）。
  * @property {number} heroBonus 区切りの合計に含まれる英雄の足し分（`ReleaseSegment.heroBonus`。英雄の玉・効き目の玉は 0）。
  * @property {number|null} elitePercent 効き目の玉が式の場所に出す、束の精鋭の確率の百分率（`BoostedEffectRelease.elitePercent`。ほかは null）。
+ * @property {number|null} mint 効き目の玉が式の場所に出し、着いたときに `gauge` の表示値へ足す、英雄本人の金貨の量（`HeroEffectRelease.mint`。区切り・英雄の玉と、持たない効き目の玉は null）。
  * @property {number|null} base 式に出す上乗せ前の量。束の兵を付け替えて上乗せした区切りは `ReleaseSegment.reshaped.base`、行き先が変わって兵が増える区切りは上乗せ前の量（上乗せがなければ区切りの `amount`）。それ以外は null。
  * @property {import('../rules/release.js').ReleaseConverted|null} converted 行き先が変わった区切りの値（`ReleaseSegment.converted`。着く兵はこの `amount` で、全員ふつうの兵。なければ null）。
  * @property {{x:number,y:number}} point 合体する位置（玉の中心）。
@@ -97,6 +98,7 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @property {number} amount 加算量。
  * @property {number} heroBonus 合計に含まれる英雄の足し分（区切りの玉。ほかは 0）。
  * @property {number|null} elitePercent 束の精鋭の確率の百分率（効き目の玉だけ。ほかは null。あれば式の代わりにこれを出す）。
+ * @property {number|null} mint 英雄本人の金貨の量（効き目の玉だけ。ほかは null。あれば式の代わりにこれを出す）。
  * @property {number|null} base 上乗せ前の量（付け替えて上乗せした区切りだけ。なければ null）。
  * @property {number|null} heroPower 英雄の玉の強さ（区切りの玉は null）。
  * @property {number} x 玉の中心 x。
@@ -147,7 +149,7 @@ export function flyPoint(from, to, rise, u) {
  * 1回の放つの玉の記録を組み立てる。玉は `release.sequence`（放った札の順の区切りと英雄）の順に作る。
  * 区切りの玉は `release.segments[part.index]`、英雄の玉は `release.heroes[part.index]`、効き目の玉は `release.effects[part.index]` を読むだけ（英雄の強さ・人数を数え直さない）。
  * 英雄の玉は、ジョーカーの札1枚が玉に変わり（`cards: [release.cards[hero.cardIndex]]`）、`suit: null`・`sum: 0`・`bonus: 0`・`amount: 1`・`hero: {id, power}` になる。
- * 効き目の玉（兵を出さない）も、ジョーカーの札1枚が英雄の色の玉になり、`hero: {id, power: null}`・`suit: null`・`gauge: part.gauge`（`null` は城）・`amount: 0`・`effect: true` で、式は `elitePercent`（`effect.elitePercent`）があるときだけ出す。
+ * 効き目の玉（兵を出さない）も、ジョーカーの札1枚が英雄の色の玉になり、`hero: {id, power: null}`・`suit: null`・`gauge: part.gauge`（`null` は城）・`amount: 0`・`effect: true` で、式は `elitePercent`（`effect.elitePercent`）か `mint`（`effect.mint`。英雄本人の金貨の量。`amount` には入れない）があるときだけ出す。
  * `effect.toBundle` が真の玉は飛ばない（`target` は合体する位置、`arriveAt` は `flyStart`）。その玉から `effect.boostedSegments` の区切りの玉へ、光の記録 `boosts` を1つずつ作る（効いた区切りは結果を読むだけで求め直さない）。
  * 区切りの玉の `heroBonus` は `seg.heroBonus`（省略は 0）。
  * 区切りの玉の `base` は `seg.reshaped?.base ?? null`（付け替えて上乗せした区切りの、式に出す上乗せ前の量）。
@@ -155,7 +157,7 @@ export function flyPoint(from, to, rise, u) {
  * `converted.amount > converted.points` の区切りだけ、式の `amount` を `converted.amount`、`base` を `seg.reshaped?.base ?? seg.amount` にする（量・割合は結果を読むだけで求め直さない）。
  * 札の矩形は札の並びの番号（`release.cards.indexOf(card)`）で引く（ジョーカーが区切りの間にあっても位置がずれない）。玉に変わる時刻の順は今の `k`。
  * 玉の合体する位置・飛ぶ先は `geometry` の `mergePoints[s]`・`targets[s]`（`s` は `sequence` の番号）。
- * @param {{cards: Array<*>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}, converted?: {gauge: string, points: number, amount: number}}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null}>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>}} release 放った結果（`ReleaseResult` の `cards`・`segments`・`heroes`・`effects`・`sequence`）
+ * @param {{cards: Array<*>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}, converted?: {gauge: string, points: number, amount: number}}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null, mint?: number}>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>}} release 放った結果（`ReleaseResult` の `cards`・`segments`・`heroes`・`effects`・`sequence`）
  * @param {{cardRects:Array<{x:number,y:number,w:number,h:number}>, mergePoints:Array<{x:number,y:number}>, targets:Array<{x:number,y:number}>, smallSize:number, bigSize:number, burstSize:number, smallBurstSize:number, arcRise:number, labelDir:number, labelMaxW:(number|null)}} geometry 放つ演出の配置。
  * @param {number} t0 放った時計の値。
  * @returns {ReleaseOrbs} 玉の記録。
@@ -223,6 +225,7 @@ export function createReleaseOrbs(release, geometry, t0) {
         toBundle,
         heroBonus: 0,
         elitePercent: p.effect.elitePercent ?? null,
+        mint: p.effect.mint ?? null,
         base: null,
         converted: null,
         ...timing,
@@ -240,6 +243,7 @@ export function createReleaseOrbs(release, geometry, t0) {
         toBundle,
         heroBonus: 0,
         elitePercent: null,
+        mint: null,
         base: null,
         converted: null,
         ...timing,
@@ -259,6 +263,7 @@ export function createReleaseOrbs(release, geometry, t0) {
         toBundle,
         heroBonus: p.seg.heroBonus ?? 0,
         elitePercent: null,
+        mint: null,
         base: p.seg.reshaped?.base ?? (grown ? p.seg.amount : null),
         converted,
         ...timing,
@@ -330,13 +335,14 @@ export function sampleReleaseOrbs(orbs, clock, out) {
       out.orbs.push({ suit: seg.suit, hero: seg.hero === null ? null : seg.hero.id, x: point.x, y: point.y, size: lerp(orbs.smallSize, orbs.bigSize, p), alpha: 1 });
     } else if (clock < seg.flyStart) {
       out.orbs.push({ suit: seg.suit, hero: seg.hero === null ? null : seg.hero.id, x: point.x, y: point.y, size: orbs.bigSize, alpha: 1 });
-      if (seg.effect && seg.elitePercent === null) continue;
+      if (seg.effect && seg.elitePercent === null && seg.mint === null) continue;
       out.formulas.push({
         sum: seg.sum,
         bonus: seg.bonus,
         amount: seg.amount,
         heroBonus: seg.heroBonus,
         elitePercent: seg.elitePercent,
+        mint: seg.mint,
         base: seg.base,
         heroPower: seg.hero === null ? null : seg.hero.power,
         x: point.x,
