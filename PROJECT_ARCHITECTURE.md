@@ -52,7 +52,7 @@
 *   もらえる英雄の候補と抽選: `heroGift.js`。英雄のレベルの上限: `buildHeroes.js`。
 *   敵の妨害を防ぐかの判定と残りの回数: `ailmentGuard.js`。
 *   列に残る火（どの列に残るか・置いたら消えるか・いつ消えるか・形）: `columnFire.js`。状態は敵の `columnFires`。
-*   敵の仕組みごとの数えと量（数え直さない）: 魅了 `enemyCharm.js`・魅了（小）`enemyBeguile.js`・首と全回復 `enemyHeads.js`・軍勢 `enemyLegion.js`・行動回数の盗み `enemyTheft.js`・穴掘り `enemyBurrow.js`・デス詠唱 `enemyChant.js`・デス `enemyDeath.js`。
+*   敵の仕組みごとの数えと量（数え直さない）: 魅了 `enemyCharm.js`・魅了（小）`enemyBeguile.js`・首と全回復 `enemyHeads.js`・軍勢 `enemyLegion.js`・行動回数の盗み `enemyTheft.js`・穴掘り `enemyBurrow.js`・デス詠唱 `enemyChant.js`・デス `enemyDeath.js`・復讐の剣 `enemyRevenge.js`・本体に通った量 `bodyDamage.js`。
 *   ACT の区切りとクリアの決着: `actPlace.js`。
 *   クリアの報酬（出すか・選べる英雄・受け取り済みか）: `clearReward.js`。保存と記録の順は `js/scenes/clearRewardFlow.js`。
 *   演出のきっかけの時刻: `js/anim/battleTimeline.js`（例外: `siegeShow.js` の `addSiegeHit`・`legionShow.js` の `addLegionHit`・`burrowShow.js` の `addDiggerHit`・`addBurrowRaid`・`headShow.js` の `addRegrow`）。
