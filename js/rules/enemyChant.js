@@ -1,7 +1,8 @@
 /**
- * 責務: デス詠唱の数え（デス詠唱を持つか・中断の線・準備のターンの予告への中断の線の付け足し・攻防で本体に通ったダメージ・中断したかの判定・予告の形の確かめ）。
- * 乱数は使わない純粋な関数（ルール層。import は `js/rules/` の中の型の参照だけ）。
+ * 責務: デス詠唱の数え（デス詠唱を持つか・中断の線・準備のターンの予告への中断の線の付け足し・中断したかの判定・予告の形の確かめ）。
+ * 乱数は使わない純粋な関数（ルール層。import は `bodyDamage.js` と `js/rules/` の中の型の参照だけ）。
  */
+import { bodyDamageOf } from './bodyDamage.js';
 
 /**
  * 設定がデス詠唱を持つか。デス詠唱を持つかは設定の `behavior.chant` だけで決め、敵の種類の識別子では分けない。
@@ -39,20 +40,6 @@ export function chantedIntent(spec, intent, maxHp) {
 }
 
 /**
- * 攻防で本体に通ったダメージ（出来事 `enemyDamage` の量の合計）を求める。
- * 敵の防御に止められた分は `enemyBlock` で入らない。デス詠唱を持たない敵でも同じ式（呼ぶのは中断の判定だけ）。
- * @param {ReadonlyArray<import('./battle.js').BattleEvent>} events 攻防の出来事の並び
- * @returns {number} 本体に通った量の合計（0 以上）
- */
-export function chantDealtOf(events) {
-  let total = 0;
-  for (const event of events) {
-    if (event.type === 'enemyDamage') total += event.amount;
-  }
-  return total;
-}
-
-/**
  * 準備のターンの攻防で中断したか（本体に通った量が中断の線に届いたか）を判定する。
  * 呼ぶのは行動の決まり `chant` の `afterBattle` の1か所だけで、攻防ごとに1回。画面・演出は判定しない。
  * 印 `chant: true` のない予告・`breakLine` のない予告では何もせず偽。
@@ -62,7 +49,7 @@ export function chantDealtOf(events) {
  */
 export function isChantBroken(intent, calc) {
   if (intent.chant !== true || !Number.isInteger(intent.breakLine)) return false;
-  return chantDealtOf(calc.events) >= /** @type {number} */ (intent.breakLine);
+  return bodyDamageOf(calc.events) >= /** @type {number} */ (intent.breakLine);
 }
 
 /**
