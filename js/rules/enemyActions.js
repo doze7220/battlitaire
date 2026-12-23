@@ -1,7 +1,7 @@
 /**
  * 責務: 敵の行動（EnemyAction。攻撃・振りかぶり・防御だけと、その中の種類・印の求め・溜めを移す印）を作る小さな関数。
  * 行動の決まり・DEBUG の次の行動の指定から使う。渡された乱数だけを使う純粋な関数（ルール層）。
- * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`bitePercent`・`regenIn`・`charms`・`beguile`・`rally`・`fromLegion`・`dig`（穴を掘る印。`true` だけ。`variant: 'dig'` と組）・`chant`（デス詠唱の準備のターンの印。`true` だけ。`variant: 'chant'` と組）・`death`（デスの行動の印。`true` だけ。`variant: 'death'` と組）・`flatAmount`（量に加算と激昂をかけない印。`true` だけ）・`revenge`（復讐の剣の予告の値。`{ stock, turnsLeft }`）・`upcoming`・`windupPercent`（`cycle` と `chant` が使う））を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
+ * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`bitePercent`・`regenIn`・`charms`・`beguile`・`rally`・`fromLegion`・`dig`（穴を掘る印。`true` だけ。`variant: 'dig'` と組）・`chant`（デス詠唱の準備のターンの印。`true` だけ。`variant: 'chant'` と組）・`death`（デスの行動の印。`true` だけ。`variant: 'death'` と組）・`flatAmount`（量に加算と激昂をかけない印。`true` だけ）・`deepWound`（城に通った分だけ城の最大 HP も減らす印。`true` だけ）・`revenge`（復讐の剣の予告の値。`{ stock, turnsLeft }`）・`upcoming`・`windupPercent`（`cycle` と `chant` が使う））を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
  */
 
 import { CONFUSE_MARK, SONG_MARK } from './columnMarks.js';
@@ -94,11 +94,12 @@ export function slashAction(behavior, random, unit, stock, turnsLeft) {
 /**
  * 「復讐の剣」（溜まった量をそのまま返す攻撃）の行動を作る（乱数は呼ばない）。
  * 印 `flatAmount` があるので、予告の量にステージの加算も激昂の倍率もかからない。
+ * 印 `deepWound` があるので、城に通った分だけ城の最大 HP も減る（「斬る」には付けない）。
  * @param {number} stock 溜まった量（0 以上の整数）
- * @returns {import('./combatants.js').EnemyAction} `{ kind: 'attack', amount: stock, variant: 'revenge', flatAmount: true, revenge: { stock, turnsLeft: 0 } }` の新しい行動
+ * @returns {import('./combatants.js').EnemyAction} `{ kind: 'attack', amount: stock, variant: 'revenge', flatAmount: true, deepWound: true, revenge: { stock, turnsLeft: 0 } }` の新しい行動
  */
 export function revengeAction(stock) {
-  return { kind: 'attack', amount: stock, variant: 'revenge', flatAmount: true, revenge: { stock, turnsLeft: 0 } };
+  return { kind: 'attack', amount: stock, variant: 'revenge', flatAmount: true, deepWound: true, revenge: { stock, turnsLeft: 0 } };
 }
 
 /**

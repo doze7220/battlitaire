@@ -1,5 +1,5 @@
 /**
- * 責務: 復讐の剣の数えと量（復讐の剣を持つか・来るまでの残りターンの抽選・攻防の後の溜まった量・DEBUG の予告の量の差し替え・予告の形の確かめ）。
+ * 責務: 復讐の剣の数えと量（復讐の剣を持つか・来るまでの残りターンの抽選・攻防の後の溜まった量・城の最大 HP も減らす印の判定・DEBUG の予告の量の差し替え・予告の形の確かめ）。
  * 渡された乱数だけを使う純粋な関数で、引数を書き換えない（ルール層。import は `bodyDamage.js` と `js/rules/` の中の型の参照だけ）。
  */
 import { bodyDamageOf } from './bodyDamage.js';
@@ -49,6 +49,15 @@ export function rollRevengeTurnsLeft(revenge, random) {
 }
 
 /**
+ * 予告が、城に通った分だけ城の最大 HP も減らす攻撃か。印 `deepWound` だけで決め、敵の種類の識別子や `variant` では分けない。
+ * @param {import('./combatants.js').EnemyIntent} intent 今の予告
+ * @returns {boolean} `intent.deepWound === true` なら真
+ */
+export function isDeepWound(intent) {
+  return intent.deepWound === true;
+}
+
+/**
  * 攻防の後の溜まった量を求める。復讐の剣のターン（`turnsLeft === 0`）は溜めていた分を放ったので、その攻防で本体に通った量だけ。
  * ほかのターンは、溜まっていた量に本体に通った量を足す。
  * @param {{ turnsLeft: number|null, stock: number }} state 攻防の前の決まりの状態
@@ -80,20 +89,22 @@ export function intentWithRevengeStock(intent, stock) {
 
 /**
  * 予告の復讐の剣の形を確かめる（中断データ用）。
- * 復讐の剣を持たない敵の予告には `revenge`・`flatAmount` がないこと。
+ * 復讐の剣を持たない敵の予告には `revenge`・`flatAmount`・`deepWound` がないこと。
  * 持つ敵の予告は `revenge` があり、`stock`・`turnsLeft` が 0 以上の整数であること。
- * 復讐の剣のターン（`turnsLeft === 0`）だけ `flatAmount: true`・`variant: 'revenge'` があり、`amount`・`baseAmount` が `stock` と同じこと。
+ * 復讐の剣のターン（`turnsLeft === 0`）だけ `flatAmount: true`・`deepWound: true`・`variant: 'revenge'` があり、`amount`・`baseAmount` が `stock` と同じこと。
  * 予告の `stock` と決まりの状態の `stock` は突き合わせない（攻防の後は、予告が攻防の前の量、状態が攻防の後の量になる）。
  * @param {{ behavior?: { revenge?: unknown } }} spec 敵の設定
- * @param {{ revenge?: any, flatAmount?: unknown, variant?: unknown, amount?: unknown, baseAmount?: unknown }|null|undefined} intent 確かめる予告
+ * @param {{ revenge?: any, flatAmount?: unknown, deepWound?: unknown, variant?: unknown, amount?: unknown, baseAmount?: unknown }|null|undefined} intent 確かめる予告
  * @returns {boolean} 形が正しければ真
  */
 export function isIntentRevengeShape(spec, intent) {
   if (!intent) return true;
-  if (!hasRevenge(spec)) return intent.revenge === undefined && intent.flatAmount === undefined;
+  if (!hasRevenge(spec)) return intent.revenge === undefined && intent.flatAmount === undefined && intent.deepWound === undefined;
   const revenge = intent.revenge;
   if (!isPlainObject(revenge) || !isNonNegativeInteger(revenge.stock) || !isNonNegativeInteger(revenge.turnsLeft)) return false;
-  if (revenge.turnsLeft !== 0) return intent.flatAmount === undefined && intent.variant !== 'revenge';
-  return intent.flatAmount === true && intent.variant === 'revenge'
+  if (revenge.turnsLeft !== 0) {
+    return intent.flatAmount === undefined && intent.deepWound === undefined && intent.variant !== 'revenge';
+  }
+  return intent.flatAmount === true && intent.deepWound === true && intent.variant === 'revenge'
     && intent.amount === revenge.stock && intent.baseAmount === revenge.stock;
 }

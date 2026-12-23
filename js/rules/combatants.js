@@ -30,6 +30,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {number} [rally] 総攻撃の構えが持つ、次のターンに攻めてくる人数（任意。0 以上の整数。予告にそのまま写る）
  * @property {true} [fromLegion] 真の行動（総攻撃）は量が軍勢の人数で、ステージの加算も激昂の倍率もかけない（任意。`createIntent`・`refreshIntent` が読む。予告にそのまま写る）
  * @property {true} [flatAmount] 真の行動（復讐の剣。`variant: 'revenge'` と組）は量が溜まった量で、ステージの加算も激昂の倍率もかけない（任意。省くか `true`。`createIntent`・`refreshIntent` が読む。予告にそのまま写る）
+ * @property {true} [deepWound] 真の行動（復讐の剣。`variant: 'revenge'` と組）は、城に通った分だけ、その戦闘の間、城の最大 HP も減る（任意。省くか `true`。予告にそのまま写る。仕組みが読むのはこの印で、`variant` の文字は読まない。判定は `enemyRevenge.js` の `isDeepWound`）
  * @property {{ stock: number, turnsLeft: number }} [revenge] 復讐の剣を持つ敵の行動（斬る・復讐の剣）が持つ、予告に見せる値（任意。`stock`＝予告するときに溜まっている量、`turnsLeft`＝復讐の剣までの残りターンで 0 はこのターン。予告にそのまま写る。数えは `enemyRevenge.js`）
  * @property {true} [dig] 真の行動（穴を掘る。`variant: 'dig'` と組）は、穴掘りを出して次のターンに城を直接攻撃させる（任意。省くか `true`。予告にそのまま写る。仕組みが読むのはこの印で、`variant` の文字は読まない。数えは `enemyBurrow.js`）
  * @property {true} [chant] 真の行動（デス詠唱の準備。`variant: 'chant'` と組）は、準備のターンの攻防で本体に通ったダメージが中断の線に届くと詠唱が止まる（任意。省くか `true`。予告にそのまま写る。仕組みが読むのはこの印で、`variant` の文字は読まない。数えは `enemyChant.js`）
@@ -57,7 +58,7 @@ import { unitPointsOf } from './unitPoints.js';
  * 魅了の予告（`variant: 'charm'`）は `charmed: true` を持つ。量 `amount`・`baseAmount` は魅了で敵についた剣、`defense` は敵についた盾で、加算も激昂の倍率もかけず、`refreshIntent` も数え直さない。攻防の後も `charmed: true` は残る。
  * 総攻撃の予告（`variant: 'onslaught'`）は `fromLegion: true` を持つ。量 `amount`・`baseAmount` は攻めてくる軍勢の人数で、加算も激昂の倍率もかけず、`refreshIntent` も数え直さない。総攻撃の構えの予告（`variant: 'rally'`）は `rally`（次に攻めてくる人数）を持つ。
  * 振りかぶりの行動の予告（`cycle`）と、デス詠唱の準備のターンの予告（`chant`。割合はデスの倍率）だけ、来る攻撃の量 `upcoming`（`baseAmount` は加算と長さの割合をかけて切り上げた後・激昂の前、`amount` はそのターンの激昂の倍率をかけた量。予告の札が読むだけで、攻防には使わない）を持つ。攻撃の予告の `baseAmount` も長さの割合（デスのターンはデスの倍率）をかけて切り上げた後の量。
- * 復讐の剣を持つ敵の予告は、行動の `revenge`（`{ stock, turnsLeft }`）をそのまま持つ。復讐の剣のターンの予告（`variant: 'revenge'`）は `flatAmount: true` も持つ。量 `amount`・`baseAmount` は溜まった量そのままで、加算も激昂の倍率もかけず、`refreshIntent` も数え直さない。
+ * 復讐の剣を持つ敵の予告は、行動の `revenge`（`{ stock, turnsLeft }`）をそのまま持つ。復讐の剣のターンの予告（`variant: 'revenge'`）は `flatAmount: true` と `deepWound: true` も持つ。量 `amount`・`baseAmount` は溜まった量そのままで、加算も激昂の倍率もかけず、`refreshIntent` も数え直さない。
  * デスのターンの予告だけ、行動の印 `death`（`true`。デスの行動。そのままの写しで、数えは `enemyDeath.js`）を持つ。
  * 準備のターンの予告だけ、中断の線 `breakLine`（準備のターンの攻防で本体に通すべきダメージ。`enemyChant.js` の `chantedIntent` が付ける。1 以上の整数）を持つ。
  * @typedef {Omit<EnemyAction, 'mark'|'bites'|'upcoming'|'windupPercent'> & { baseAmount: number, defense: number, breakLine?: number, upcoming?: { baseAmount: number, amount: number }, bites?: ReadonlyArray<{ baseAmount: number, amount: number }>, minions?: number, stock?: { gain: number, spent: number }, mark?: import('./columnMarks.js').ColumnMark, charmed?: true }} EnemyIntent
