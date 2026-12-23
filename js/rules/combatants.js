@@ -64,10 +64,11 @@ import { unitPointsOf } from './unitPoints.js';
  */
 
 /**
- * 城の状態。
+ * 城の状態。いつも `0 <= lostMaxHp` かつ `hp + lostMaxHp <= maxHp`（今の最大・城を直す式の持ち主は `castleHp.js`）。
  * @typedef {Object} Castle
  * @property {number} hp 現在の HP
- * @property {number} maxHp 最大 HP
+ * @property {number} maxHp 本来の最大 HP（強化を含む。戦闘で変わらない）
+ * @property {number} lostMaxHp その戦闘の間だけ減っている最大 HP（0 以上の整数。今の最大は `maxHp - lostMaxHp`）
  */
 
 /**
@@ -94,10 +95,10 @@ import { unitPointsOf } from './unitPoints.js';
 /**
  * 城の初期状態を作る。
  * @param {{ castleMaxHp: number }} config ルールの設定
- * @returns {Castle} HP が最大の城
+ * @returns {Castle} HP が最大で、最大 HP が減っていない城
  */
 export function createCastle(config) {
-  return { hp: config.castleMaxHp, maxHp: config.castleMaxHp };
+  return { hp: config.castleMaxHp, maxHp: config.castleMaxHp, lostMaxHp: 0 };
 }
 
 /**
