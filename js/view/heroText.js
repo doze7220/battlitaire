@@ -75,7 +75,7 @@ export const HERO_GUIDE_TEXTS = Object.freeze({
   enchanter: Object.freeze(['混ぜて放つと、束の札1枚ごとに兵が増える。', 'レベルが上がると、増える数が多くなる。']),
   assassin: Object.freeze(['敵の守りをすり抜けて、本体を攻撃する。', 'レベルが上がると、攻撃が強くなる。']),
   avenger: Object.freeze(['そのターン、盾が受けたダメージを敵に返す。', 'レベルが上がると、返す割合が増える。']),
-  alchemist: Object.freeze(['控えにいる間、放った修理の兵が攻撃に変わる。', 'レベルが上がると、変わる兵が多くなる。']),
+  alchemist: Object.freeze(['混ぜた束がすべて金貨になる。本人も金貨を生む。', 'レベルが上がると、どちらの金貨も多くなる。']),
 });
 
 /**

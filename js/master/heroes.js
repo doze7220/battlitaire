@@ -34,5 +34,5 @@ export const HEROES = Object.freeze([
   Object.freeze({ flag: 1, id: 'enchanter', name: '強化術師', star: 3, type: 'mix', effect: 'enhance', after: 'discard', memo: '強化術師: 混ぜて放った束の数字の札1枚ごとに、出る兵を増やす' }),
   Object.freeze({ flag: 1, id: 'assassin', name: '暗殺者', star: 2, type: 'release', effect: 'pierce', after: 'discard', memo: '暗殺者: 放つと剣の兵として出て（強さはレベルで決まり、出るたびに伸びない）、敵の守りを抜けて本体に当たる' }),
   Object.freeze({ flag: 1, id: 'avenger', name: '復讐者', star: 3, type: 'release', effect: 'riposte', after: 'discard', memo: '復讐者: 放ったターンの攻防で、盾の兵が受けた量の割合を敵の本体に返す（兵は出ない）' }),
-  Object.freeze({ flag: 1, id: 'alchemist', name: '錬金術師', star: 3, type: 'hand', effect: 'convert', after: 'discard', memo: '錬金術師: 控えに置いている間、放った修理の兵が攻撃の兵に変わる（放っても何も出ない）' }),
+  Object.freeze({ flag: 1, id: 'alchemist', name: '錬金術師', star: 3, type: 'mix', effect: 'transmute', after: 'discard', memo: '錬金術師: 混ぜて放った束から出る兵をすべて金貨にし、区切りごとの量に上乗せする。本人も金貨を生む' }),
 ]);
