@@ -103,6 +103,7 @@
  * - 復讐の剣（本体に通ったダメージを溜め、決まったターンに加算も激昂もかけずにそのまま返す）を持つ敵を足すとき（上の各行に加えて。例は `blackKnight` の行（スキルデータの表）。持つかは設定の `behavior.revenge`（`js/rules/enemyRevenge.js` の `hasRevenge`）があるかで決まる）:
  *   - スキルデータの表に `revenge_chance`・`revenge_chance_rise`・`revenge_wait_turns`・`revenge_last_turn` の4行（意味は `EnemyRevengeSpec` を参照）と、ふだんの攻撃の行を書く。持てる行動の決まりは `avenge`（`js/rules/behaviors/avenge.js`。今は `behavior.revenge` を持てる決まりはこれだけ）。
  *   - 溜まった量と残りのターンは決まりの状態が持ち、攻防の後の更新は決まりの `afterBattle` なので、`js/rules/enemyTurn.js`・`js/rules/enemyBattle.js`・`js/rules/Game.js`・`js/rules/battle.js` は書き足さない。
+ *   - 城の最大 HP が減るのは行動の印 `deepWound: true`（`js/rules/enemyActions.js` の `revengeAction` が付ける）で決まり、攻防・中断データ・演出は全敵共通なので書き足さない。
  *   - 中断データ: 予告の `revenge` などの形の確かめは `enemyRevenge.js` の `isIntentRevengeShape`。持つ敵を足すだけでは型の番号の `ZZ` は上げない。
  *   - 見え方は `intent.sub` の先頭に部分 `revenge`（例は `js/looks/enemies/blackKnight.js`）。溜まった量が増える演出は `js/anim/revengeShow.js` が全敵共通で受け持つので、敵ごとの行は要らない。
  *   - DEBUG の予告の識別子は `slash`・`revenge`（`js/rules/debugIntents.js` の `INTENT_TABLE` の `avenge` の行）。

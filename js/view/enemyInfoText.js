@@ -227,6 +227,9 @@ export const ENEMY_GUIDES = Object.freeze({
     '盾や結界で防げる。',
     '撃つと溜まりはなくなり、',
     'また溜めはじめる。',
+    '復讐の剣で城が傷つくと',
+    '城の最大HPも減る。',
+    '余った修理で戻せる。',
   ]),
   demonLord: Object.freeze([
     '今は仮のボス。',
