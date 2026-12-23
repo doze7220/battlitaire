@@ -1,7 +1,7 @@
 /**
  * 責務: 敵の行動（EnemyAction。攻撃・振りかぶり・防御だけと、その中の種類・印の求め・溜めを移す印）を作る小さな関数。
  * 行動の決まり・DEBUG の次の行動の指定から使う。渡された乱数だけを使う純粋な関数（ルール層）。
- * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`bitePercent`・`regenIn`・`charms`・`beguile`・`rally`・`fromLegion`・`dig`（穴を掘る印。`true` だけ。`variant: 'dig'` と組）・`chant`（デス詠唱の準備のターンの印。`true` だけ。`variant: 'chant'` と組）・`death`（デスの行動の印。`true` だけ。`variant: 'death'` と組）・`upcoming`・`windupPercent`（`cycle` と `chant` が使う））を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
+ * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`bitePercent`・`regenIn`・`charms`・`beguile`・`rally`・`fromLegion`・`dig`（穴を掘る印。`true` だけ。`variant: 'dig'` と組）・`chant`（デス詠唱の準備のターンの印。`true` だけ。`variant: 'chant'` と組）・`death`（デスの行動の印。`true` だけ。`variant: 'death'` と組）・`flatAmount`（量に加算と激昂をかけない印。`true` だけ）・`revenge`（復讐の剣の予告の値。`{ stock, turnsLeft }`）・`upcoming`・`windupPercent`（`cycle` と `chant` が使う））を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
  */
 
 import { CONFUSE_MARK, SONG_MARK } from './columnMarks.js';
@@ -75,6 +75,30 @@ export function inhaleAction() {
  */
 export function steadyAttackAction(behavior, random, unit = 1) {
   return { kind: 'attack', amount: rollAmount(behavior.attackRange, random, unit) };
+}
+
+/**
+ * 「斬る」（復讐の剣を持つ敵のふつうの攻撃）の行動を作る。量の抽選は `steadyAttackAction` と同じで `random()` を1回呼ぶ。
+ * 予告に見せる復讐の剣の値 `revenge` を足す（予告にそのまま写る）。
+ * @param {{ attackRange: { min: number, max: number } }} behavior 行動の決まりの設定
+ * @param {() => number} random 0以上1未満を返す乱数の関数
+ * @param {number} unit 1体のポイント（量はこの倍数）
+ * @param {number} stock いま溜まっている量（0 以上の整数）
+ * @param {number} turnsLeft 復讐の剣までの残りターン（1 以上の整数）
+ * @returns {import('./combatants.js').EnemyAction} 新しい行動
+ */
+export function slashAction(behavior, random, unit, stock, turnsLeft) {
+  return { ...steadyAttackAction(behavior, random, unit), revenge: { stock, turnsLeft } };
+}
+
+/**
+ * 「復讐の剣」（溜まった量をそのまま返す攻撃）の行動を作る（乱数は呼ばない）。
+ * 印 `flatAmount` があるので、予告の量にステージの加算も激昂の倍率もかからない。
+ * @param {number} stock 溜まった量（0 以上の整数）
+ * @returns {import('./combatants.js').EnemyAction} `{ kind: 'attack', amount: stock, variant: 'revenge', flatAmount: true, revenge: { stock, turnsLeft: 0 } }` の新しい行動
+ */
+export function revengeAction(stock) {
+  return { kind: 'attack', amount: stock, variant: 'revenge', flatAmount: true, revenge: { stock, turnsLeft: 0 } };
 }
 
 /**

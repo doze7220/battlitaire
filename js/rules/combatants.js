@@ -16,7 +16,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {'attack'|'windup'|'guard'} kind 行動の種類（攻撃・振りかぶり（行動しない。量は 0）・防御だけ（攻撃しない。量は 0。防御の量は `guard`））
  * @property {number} amount 行動の量（攻撃なら攻撃の値、振りかぶり・防御だけなら 0。防御の量・ステージの加算は含まない＝加算の前）。行動の決まりが設定の幅から抽選した値
  * @property {number} [guard] 防御だけの行動、およびゴブリンキングの攻撃の行動（攻撃と防御を同時に出す）が持つ、加算の前の防御の量（任意。予告にするとき `createIntent` が `kind` を問わず防御に変えて取り除くので、予告には残らない）
- * @property {'claw'|'breath'|'inhale'|'charge'|'heavy'|'bigGuard'|'protect'|'rush'|'rage'|'bigRush'|'fortify'|'crouch'|'tackle'|'takeoff'|'swoop'|'landed'|'glint'|'gaze'|'bite'|'brace'|'volley'|'regrow'|'sing'|'charm'|'rally'|'onslaught'|'hunker'|'dig'|'chant'|'stun'|'death'} [variant] 行動の中の種類（任意。攻撃の爪・ブレス・大攻撃、振りかぶりの吸い込む・溜める、防御だけの大防御、親子の敵の守る（防御だけ）・突進・怒りを溜める（振りかぶり）・大突進（攻撃）、ゴーレムの防御を取る（防御だけ）・身をかがめる（振りかぶり）・体当たり（攻撃）、グリフォンの飛び立つ（振りかぶり）・強襲（攻撃）・隙（攻撃）、バジリスクの目が光る（攻撃）・石化の視線（振りかぶり）、ヒュドラの噛みつき（攻撃）・構え（振りかぶり）・一斉攻撃（攻撃）・全回復の準備（防御だけ）、セイレーンの歌い出す（振りかぶり）・魅了（攻撃）、ゴブリンキングの守りを固める・穴を掘る（どちらも防御だけ）、エルダーリッチのデス詠唱の準備（防御だけ）・スタン（振りかぶり）・デス（攻撃）。表示の違いだけで、城へのダメージ・行動の扱いは種類で変わらない）
+ * @property {'claw'|'breath'|'inhale'|'charge'|'heavy'|'bigGuard'|'protect'|'rush'|'rage'|'bigRush'|'fortify'|'crouch'|'tackle'|'takeoff'|'swoop'|'landed'|'glint'|'gaze'|'bite'|'brace'|'volley'|'regrow'|'sing'|'charm'|'rally'|'onslaught'|'hunker'|'dig'|'chant'|'stun'|'death'|'revenge'} [variant] 行動の中の種類（任意。攻撃の爪・ブレス・大攻撃、振りかぶりの吸い込む・溜める、防御だけの大防御、親子の敵の守る（防御だけ）・突進・怒りを溜める（振りかぶり）・大突進（攻撃）、ゴーレムの防御を取る（防御だけ）・身をかがめる（振りかぶり）・体当たり（攻撃）、グリフォンの飛び立つ（振りかぶり）・強襲（攻撃）・隙（攻撃）、バジリスクの目が光る（攻撃）・石化の視線（振りかぶり）、ヒュドラの噛みつき（攻撃）・構え（振りかぶり）・一斉攻撃（攻撃）・全回復の準備（防御だけ）、セイレーンの歌い出す（振りかぶり）・魅了（攻撃）、ゴブリンキングの守りを固める・穴を掘る（どちらも防御だけ）、エルダーリッチのデス詠唱の準備（防御だけ）・スタン（振りかぶり）・デス（攻撃）、黒騎士の復讐の剣（攻撃）。表示の違いだけで、城へのダメージ・行動の扱いは種類で変わらない）
  * @property {import('./config.js').BurnSpec} [burn] 行動に付く列の札を燃やす効果（任意）。枚数の幅 `{ min, max }` か全部 `{ all: true }`。任意の `fire: true` は火を残すブレスの印
  * @property {boolean} [spendStock] 真の行動（体当たり）の予告は、持ち越した溜めの全部を攻撃に移す（任意。持つのはこの行動だけ。移し方は `enemyStock.js` の `intentWithStock`、威力は `enemyIntent.js` の `stockedIntent`）
  * @property {readonly string[]} [strikeOrder] 当たる順（任意）。持つ行動の攻撃は、この並び（`attack`・`defense`・`heal` の重ならない並び）の順に自軍のゲージが受け止めてから城に当たる。持たない行動は設定の既定 `RULES.strikeOrder`。引き方は `enemyStrike.js` の `strikeOrderOf`
@@ -29,6 +29,8 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {number} [beguile] 魅了（小）で攻防の頭に奪う人数（任意。1 以上の整数。`kind: 'attack'` のふつうの攻撃だけが持つ。予告にそのまま写り、予告の札・文字は読まない。奪う兵・足す量は `enemyBeguile.js` が攻防の頭に決める）
  * @property {number} [rally] 総攻撃の構えが持つ、次のターンに攻めてくる人数（任意。0 以上の整数。予告にそのまま写る）
  * @property {true} [fromLegion] 真の行動（総攻撃）は量が軍勢の人数で、ステージの加算も激昂の倍率もかけない（任意。`createIntent`・`refreshIntent` が読む。予告にそのまま写る）
+ * @property {true} [flatAmount] 真の行動（復讐の剣。`variant: 'revenge'` と組）は量が溜まった量で、ステージの加算も激昂の倍率もかけない（任意。省くか `true`。`createIntent`・`refreshIntent` が読む。予告にそのまま写る）
+ * @property {{ stock: number, turnsLeft: number }} [revenge] 復讐の剣を持つ敵の行動（斬る・復讐の剣）が持つ、予告に見せる値（任意。`stock`＝予告するときに溜まっている量、`turnsLeft`＝復讐の剣までの残りターンで 0 はこのターン。予告にそのまま写る。数えは `enemyRevenge.js`）
  * @property {true} [dig] 真の行動（穴を掘る。`variant: 'dig'` と組）は、穴掘りを出して次のターンに城を直接攻撃させる（任意。省くか `true`。予告にそのまま写る。仕組みが読むのはこの印で、`variant` の文字は読まない。数えは `enemyBurrow.js`）
  * @property {true} [chant] 真の行動（デス詠唱の準備。`variant: 'chant'` と組）は、準備のターンの攻防で本体に通ったダメージが中断の線に届くと詠唱が止まる（任意。省くか `true`。予告にそのまま写る。仕組みが読むのはこの印で、`variant` の文字は読まない。数えは `enemyChant.js`）
  * @property {true} [death] 真の行動（デス。`variant: 'death'` と組）のターンの攻防の頭に、場の自軍の兵が全員即死して寝返る（任意。省くか `true`。予告にそのまま写る。仕組みが読むのはこの印で、`variant` の文字は読まない。数えは `enemyDeath.js`）
@@ -55,6 +57,7 @@ import { unitPointsOf } from './unitPoints.js';
  * 魅了の予告（`variant: 'charm'`）は `charmed: true` を持つ。量 `amount`・`baseAmount` は魅了で敵についた剣、`defense` は敵についた盾で、加算も激昂の倍率もかけず、`refreshIntent` も数え直さない。攻防の後も `charmed: true` は残る。
  * 総攻撃の予告（`variant: 'onslaught'`）は `fromLegion: true` を持つ。量 `amount`・`baseAmount` は攻めてくる軍勢の人数で、加算も激昂の倍率もかけず、`refreshIntent` も数え直さない。総攻撃の構えの予告（`variant: 'rally'`）は `rally`（次に攻めてくる人数）を持つ。
  * 振りかぶりの行動の予告（`cycle`）と、デス詠唱の準備のターンの予告（`chant`。割合はデスの倍率）だけ、来る攻撃の量 `upcoming`（`baseAmount` は加算と長さの割合をかけて切り上げた後・激昂の前、`amount` はそのターンの激昂の倍率をかけた量。予告の札が読むだけで、攻防には使わない）を持つ。攻撃の予告の `baseAmount` も長さの割合（デスのターンはデスの倍率）をかけて切り上げた後の量。
+ * 復讐の剣を持つ敵の予告は、行動の `revenge`（`{ stock, turnsLeft }`）をそのまま持つ。復讐の剣のターンの予告（`variant: 'revenge'`）は `flatAmount: true` も持つ。量 `amount`・`baseAmount` は溜まった量そのままで、加算も激昂の倍率もかけず、`refreshIntent` も数え直さない。
  * デスのターンの予告だけ、行動の印 `death`（`true`。デスの行動。そのままの写しで、数えは `enemyDeath.js`）を持つ。
  * 準備のターンの予告だけ、中断の線 `breakLine`（準備のターンの攻防で本体に通すべきダメージ。`enemyChant.js` の `chantedIntent` が付ける。1 以上の整数）を持つ。
  * @typedef {Omit<EnemyAction, 'mark'|'bites'|'upcoming'|'windupPercent'> & { baseAmount: number, defense: number, breakLine?: number, upcoming?: { baseAmount: number, amount: number }, bites?: ReadonlyArray<{ baseAmount: number, amount: number }>, minions?: number, stock?: { gain: number, spent: number }, mark?: import('./columnMarks.js').ColumnMark, charmed?: true }} EnemyIntent
@@ -85,7 +88,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {import('./enemyBurrow.js').BurrowState|null} burrow 穴掘りの状態（`{ waiting, raid }`。設定に `behavior.burrow` がない敵はいつも null。中断データの読み戻しは `suspendData.js` が入れる。画面・仕組みは `game.enemy.burrow ?? null` で受ける）
  * @property {number} stolenActions 次のターンの始まりに行動回数から引く数（0 以上の整数。ターンの始まりに使うと 0 に戻る。盗まない敵はいつも 0。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.stolenActions ?? 0` で受ける）
  * @property {number[]} columnFires 火のある列の番号の並び（小さい順・重なりなし。火がなければ `[]`。決まりは `columnFire.js`）
- * @property {object} behaviorState 行動の決まりの状態（steady・either では {}、cycle では { countdown, windupTurns, amount, percent }、inhale では { lastVariant }、buildup では { turnsToHeavy, chargeTurns }、confuse では { untilConfuse }、hoard では { untilFortify, fortifiesLeft, tackleNext }、soar では { untilTakeoff, follow }、glare では { untilGlint, follow }、multihead では { untilBrace, follow, regenLeft }、lure では { untilSing, follow }、chant では { step, rest, amount, percent, broken }）
+ * @property {object} behaviorState 行動の決まりの状態（steady・either では {}、cycle では { countdown, windupTurns, amount, percent }、inhale では { lastVariant }、buildup では { turnsToHeavy, chargeTurns }、confuse では { untilConfuse }、hoard では { untilFortify, fortifiesLeft, tackleNext }、soar では { untilTakeoff, follow }、glare では { untilGlint, follow }、multihead では { untilBrace, follow, regenLeft }、lure では { untilSing, follow }、chant では { step, rest, amount, percent, broken }、avenge では { turnsLeft, stock }）
  */
 
 /**

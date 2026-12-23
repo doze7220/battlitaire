@@ -22,12 +22,12 @@ import { unitPointsOf, floorToUnit } from './unitPoints.js';
  * 予告の `bites` を `[{ baseAmount, amount }, …]` にし、予告の `baseAmount`・`amount` はその合計にする（首ごとに丸めてから合計し、合計に倍率はかけない）。
  * 順は「加算を足す → 激昂をかけて切り捨て → 割合をかけて切り上げ」。`bitePercent` は予告にそのまま写る（噛みつきは持たず、割合をかけない）。
  * 例（量 7 の首4本、加算 8、激昂 120%、割合 40）: `bites` は `{15, 8}` が4つ、amount 32、baseAmount 60（15 → 18 → 18 の 40% = 7.2 → 8）。攻防・予告の札が使う首ごとの量は `bites[i].amount` だけ。
- * 総攻撃の行動（`fromLegion === true`。量は攻めてくる軍勢の人数）は、防御を決めた後に、ステージの加算も激昂の倍率もかけず `amount`・`baseAmount` を行動の量にする（乱数は防御の道だけ）。
+ * 総攻撃の行動（`fromLegion === true`。量は攻めてくる軍勢の人数）と、量をそのまま出す行動（`flatAmount === true`。復讐の剣の溜まった量）は、防御を決めた後に、ステージの加算も激昂の倍率もかけず `amount`・`baseAmount` を行動の量にする（乱数は防御の道だけ）。
  * 持たない行動は今のまま（キーも増えない）。`bites` は子・亡者・石化・石の盾・防御の持ち越しと組み合わせない。
  * 行動が振りかぶりの長さの割合 `windupPercent`（デス詠唱のデスのターンでは割合はデスの倍率）を持つときは、攻撃の `baseAmount` を「量＋攻撃の加算」に割合をかけて切り上げた量（`windupScaled`）にし、激昂の倍率はその後にかける（予告に `windupPercent` は残さない）。
  * 順は「加算を足す → 長さの割合をかけて切り上げ → 激昂をかけて切り捨て」。例（量 20・加算 0・割合 75・激昂 120%）: baseAmount 15、amount 18。
  * 行動が来る攻撃の量 `upcoming`（振りかぶりの行動と、デス詠唱の準備のターンの行動（`chant`。割合はデスの倍率）。加算の前・割合の前）を持つときは、予告に `upcoming: { baseAmount, amount }`（`baseAmount` は加算を足し割合をかけて切り上げた量、`amount` は激昂の倍率をかけた量）を足す。
- * 総攻撃（`fromLegion`）・首ごとの量（`bites`）の道は `upcoming`・`windupPercent` と組み合わせない。
+ * 総攻撃（`fromLegion`）・量をそのまま出す行動（`flatAmount`）・首ごとの量（`bites`）の道は `upcoming`・`windupPercent` と組み合わせない。
  * @param {{ unitPoints?: number, behavior: { type: string }, defense?: { chance: number, range: { min: number, max: number } } }} spec 敵の種類の設定
  * @param {import('./combatants.js').EnemyAction} action 行動の決まりが決めた行動（量は加算の前）
  * @param {import('./stageBonus.js').StageBonus} bonus ステージの加算量
@@ -47,7 +47,7 @@ export function createIntent(spec, action, bonus, battleTurn, rage, random) {
     const rolled = rollDefense(spec.defense, random, unit);
     defense = rolled === null ? 0 : rolled + defenseBonus;
   }
-  if (action.fromLegion === true) {
+  if (action.fromLegion === true || action.flatAmount === true) {
     return { ...rest, amount: action.amount, baseAmount: action.amount, defense };
   }
   const percent = rageStatusOf(rage, battleTurn).percent;
@@ -109,7 +109,7 @@ function sumBites(bites) {
  * 例（攻撃 4・溜め 5・1体のポイント 1）: 15 ターン目まで 9、16 ターン目 10、17 ターン目 12。
  * 予告が首ごとの量 `bites` を持つときは、首ごとに `baseAmount` から激昂をかけ、予告の `bitePercent`（あれば。設定ではなく予告の値を読む）の割合で切り上げた `amount` を、`createIntent` と同じ式（`biteShareOf`）で求め直して合計する（溜めは足さない。合計に倍率をかけない）。持たない予告は上のとおり。
  * 魅了の予告（`charmed === true`。量は魅了で敵についた剣）は数え直さず、そのまま写す（激昂の倍率はかけない。DEBUG の戦闘のターン・激昂の値の変更でも量が動かない）。
- * 総攻撃の予告（`fromLegion === true`。量は攻めてくる軍勢の人数）も同じく、数え直さずそのまま写す。
+ * 総攻撃の予告（`fromLegion === true`。量は攻めてくる軍勢の人数）と、量をそのまま出す予告（`flatAmount === true`。復讐の剣）も同じく、数え直さずそのまま写す。
  * ふつうの道で予告が来る攻撃の量 `upcoming` を持つときは、`upcoming.amount` も `upcoming.baseAmount` からそのターンの倍率で数え直す（`upcoming.baseAmount` はそのまま。持たない予告はキーが増えない）。
  * 攻撃の予告の `baseAmount` は割合をかけた後の量なので、上の式のままで割合を含む。
  * @param {{ unitPoints?: number }} spec 敵の種類の設定
@@ -119,7 +119,7 @@ function sumBites(bites) {
  * @returns {import('./combatants.js').EnemyIntent} 新しい予告
  */
 export function refreshIntent(spec, intent, battleTurn, rage) {
-  if (intent.charmed === true || intent.fromLegion === true) return { ...intent };
+  if (intent.charmed === true || intent.fromLegion === true || intent.flatAmount === true) return { ...intent };
   if (intent.bites !== undefined) {
     const percent = rageStatusOf(rage, battleTurn).percent;
     const unit = unitPointsOf(spec);

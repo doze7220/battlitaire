@@ -29,6 +29,7 @@ import { multiheadBehavior } from './behaviors/multihead.js';
 import { musterBehavior } from './behaviors/muster.js';
 import { reignBehavior } from './behaviors/reign.js';
 import { chantBehavior } from './behaviors/chant.js';
+import { avengeBehavior } from './behaviors/avenge.js';
 import { enemySituationOf } from './enemyParts.js';
 
 /**
@@ -67,6 +68,7 @@ const BEHAVIORS = Object.freeze({
   muster: musterBehavior,
   reign: reignBehavior,
   chant: chantBehavior,
+  avenge: avengeBehavior,
 });
 
 /**
