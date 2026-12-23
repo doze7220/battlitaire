@@ -6,6 +6,7 @@
 import { RULES } from './config.js';
 import { RULE_ITEMS, ruleItemById } from './debugRuleItems.js';
 import { fitPartsToMax } from './enemyParts.js';
+import { fitCastle } from './castleHp.js';
 import { refreshIntent } from './enemyIntent.js';
 import { behaviorSpecError } from './enemyBehaviors.js';
 import { enemySpecOf } from './enemyTypes.js';
@@ -96,7 +97,7 @@ function isValidValue(kind, value) {
 }
 
 /**
- * すぐ効く値を、城・今の敵の状態に効かせる（激昂の値は今の予告の攻撃の量を数え直す（乱数は呼ばない）。城の最大 HP は強化で増えた分を足す。敵の最大 HP は今のステージの加算後。今の HP は上げず、超えるときだけ下げる。親と子を持つ敵は、親と子の HP を新しい最大に合わせ、HP は合計にする）。
+ * すぐ効く値を、城・今の敵の状態に効かせる（激昂の値は今の予告の攻撃の量を数え直す（乱数は呼ばない）。城の最大 HP は強化で増えた分を足し、減った最大 HP と今の HP を `fitCastle` で収める。敵の最大 HP は今のステージの加算後。今の HP は上げず、超えるときだけ下げる。親と子を持つ敵は、親と子の HP を新しい最大に合わせ、HP は合計にする）。
  * 激昂の値は、敵の識別子では分けず、項目の種類（`rageTurn`・`rageStep`）で決める。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {import('./debugRuleItems.js').RuleItem} item 項目
@@ -108,7 +109,9 @@ function applyNow(game, item) {
   if (item.kind === 'castleMaxHp') {
     const maxHp = value + castleMaxHpBonus(game.config, game.upgrades);
     game.castle.maxHp = maxHp;
-    if (game.castle.hp > maxHp) game.castle.hp = maxHp;
+    const fitted = fitCastle(game.castle);
+    game.castle.hp = fitted.hp;
+    game.castle.lostMaxHp = fitted.lostMaxHp;
     return;
   }
   if (item.kind === 'rageTurn' || item.kind === 'rageStep') {

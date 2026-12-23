@@ -13,6 +13,7 @@ import { hasSiege, spawnSiegeEngine } from './enemySiege.js';
 import { advanceBurrow } from './enemyBurrow.js';
 import { hasLegion, withLegionCount, intentWithLegion } from './enemyLegion.js';
 import { hasRevenge, intentWithRevengeStock } from './enemyRevenge.js';
+import { currentMaxHpOf } from './castleHp.js';
 import { stageNumberAt } from './actPlace.js';
 import { clearEliteOf } from './elites.js';
 import { moveJokerToDeckTop } from './jokerDeck.js';
@@ -102,7 +103,7 @@ export function enemyChoices(config) {
 
 /**
  * 今の敵を指定した種類の敵（HP 満タン・決まりの状態は初期値）に入れ替え、ふつうに予告を決める。
- * 段取り中で、設定にある識別子で、今の敵の種類と違うときだけ。ステージの番号・通しのターンの番号・城・盤面・ゲージ・行動の回数・結果の集計は触らない（戦闘の記録は `spawnEnemy` で新しくなる）。戦闘のターンの番号は 1 に戻す。
+ * 段取り中で、設定にある識別子で、今の敵の種類と違うときだけ。ステージの番号・通しのターンの番号・城の HP と本来の最大 HP・盤面・ゲージ・行動の回数・結果の集計は触らない（戦闘の記録は `spawnEnemy` で新しくなり、城の減った最大 HP は 0 に戻る）。戦闘のターンの番号は 1 に戻す。
  * 加算は今のステージの分。倒すと次のステージのふつうの敵になる。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {string} typeId 敵の種類の識別子
@@ -120,7 +121,7 @@ export function switchEnemy(game, typeId) {
 /**
  * 通しの番号のステージへ入り、そのステージのふつうの敵（HP 満タン・決まりの状態は初期値）にして予告を決める共通の処理。
  * 段取り中で、行き先が今の通しの番号と違うときだけ。行き先は呼ぶ側が `actPlace.js` の答えで決める（区切りを数え直さない）。
- * 通しのターンの番号・城・盤面・ゲージ・行動の回数・結果の集計は触らない（戦闘の記録は `spawnEnemy` で新しくなる）。戦闘のターンの番号は 1 に戻る。
+ * 通しのターンの番号・城の HP と本来の最大 HP・盤面・ゲージ・行動の回数・結果の集計は触らない（戦闘の記録は `spawnEnemy` で新しくなり、城の減った最大 HP は 0 に戻る）。戦闘のターンの番号は 1 に戻る。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {number} target 行き先の通しの番号（ACT の表の中）
  * @returns {boolean} 移したら true
@@ -298,13 +299,15 @@ function setHp(game, target, hp) {
 }
 
 /**
- * 城の HP を指定した値にする（0 にはしない）。
+ * 城の HP を指定した値にする（0 にはしない）。今の最大（本来の最大 − 減った分。`currentMaxHpOf`）を超える値は、今の最大で頭打ちにする
+ * （DEBUG タブが本来の最大を渡すと、今の最大まで直す）。段取り中で、1 以上の整数で、頭打ちの後の値が今の HP と違うときだけ。減った最大 HP は変えない。
  * @param {import('./Game.js').Game} game ゲーム
- * @param {number} hp 新しい HP（1 以上・最大 HP 以下の整数）
+ * @param {number} hp 新しい HP（1 以上の整数）
  * @returns {boolean} 書き換えたら true
  */
 export function setCastleHp(game, hp) {
-  return setHp(game, game.castle, hp);
+  if (!Number.isInteger(hp) || hp < 1) return false;
+  return setHp(game, game.castle, Math.min(hp, currentMaxHpOf(game.castle)));
 }
 
 /**
