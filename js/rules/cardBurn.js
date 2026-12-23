@@ -60,7 +60,7 @@ export function planActionBurns(action, columns, random) {
 }
 
 /**
- * 燃えた札を、並びの順に列の一番上から取り除いて捨て札の末尾へ移す（渡された配列を書き換える）。山札の補充はしない。
+ * 燃えた札を、並びの順に列の一番上から取り除いて捨て札の末尾へ移す（渡された配列を書き換える）。山札の補充はしない（次のターンの頭に `Game.advancePhase` が行う）。
  * @param {import('./card.js').Card[][]} columns 列（書き換える）
  * @param {import('./card.js').Card[]} discard 捨て札（書き換える）
  * @param {BurnedCard[]} burns 燃える札の並び

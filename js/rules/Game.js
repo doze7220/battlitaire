@@ -413,7 +413,7 @@ export class Game {
   }
 
   /**
-   * 空の山札を捨て札から作り直し、その後ジョーカーが山札へ戻るかを抽選する（内部の口。`place`・`discardTop`・`hold`・`releaseColumn` から呼ぶ）。
+   * 空の山札を捨て札から作り直し、その後ジョーカーが山札へ戻るかを抽選する（内部の口。`place`・`discardTop`・`hold`・`releaseColumn` と、ターンの頭の `advancePhase` から呼ぶ）。空の山札がないとき・捨て札にそのスートの札がないときは、何もせず乱数も呼ばない。
    * @returns {import('./piles.js').Refill[]} 作り直しの記録
    */
   refillDecks() {
@@ -1339,7 +1339,7 @@ export class Game {
    * 攻防を計算した直後に英雄の守り `heroGuard`・先制 `heroFirstStrike`・返し `heroRiposte` を `null` に戻す（守り・先制・返しはその回の攻防だけ）。
    * `calc.endured` が真なら `endureUsed` を真にする（残った攻防は、同じ攻防の後の被害でまた 0 にならなければ `calc.outcome` が null で、負けでは決着しない。決着は前の行のとおり `battleOutcomeOf` が決める）。
    * この攻防で防いだ敵の妨害の数（`resolveEnemyBattle` の `ailmentGuarded` の長さ）を `ailmentGuardsUsed` に足す。
-   * 敵は入れ替えない（入れ替わりは次のフェーズの頭）。行動の `burn` があれば列の札を燃やして捨て札へ移す。
+   * 敵は入れ替えない（入れ替わりは次のフェーズの頭）。行動の `burn` があれば列の札を燃やして捨て札へ移す（ここでは空の山札を補充しない。補充は次のターンの頭の `advancePhase`）。
    * 攻防の計算と攻防の後の敵の状態（亡者の兵・持ち越す防御の溜め・攻城兵器・石像・親子の HP など）は `enemyBattle.js` の `resolveEnemyBattle` に任せ、返った値を城・敵の状態に入れる。
    * 最大の一撃の記録（`tallyBattle`）に渡す剣の量は、敵に当たりに行けた剣の量 `calc.strikingAttack`（受け止めで倒れた剣・空振りの剣を除く。ふつうの敵では放った剣の量と同じ。城の弓兵（`castleArcher`）の矢を含める）。先制の攻防では、当たりが受け止めの前なので受け止めで倒れる剣も含む（空振りの剣は除く）。
    * 敵を倒したときは、戦闘の記録からその敵の点を求めて結果の記録に足し（3択の段階の保存より前。乱数は呼ばない）、結果の `defeat.score` に載せる。負けた敵の分は入らない（城が落ちた攻防では足さない）。
@@ -1482,7 +1482,7 @@ export class Game {
 
   /**
    * 次のフェーズを始める（ゲージの戻し・ターンの頭の常駐の英雄の金貨・自動兵士・力こぶの換算・行動回数・倒した敵の入れ替わり・敵の予告）。条件を満たさなければ何もしない。
-   * 倒した敵（HP 0）は次のステージの敵（HP 最大）に入れ替わる。山札・列・捨て札・城の HP には触れない。
+   * 倒した敵（HP 0）は次のステージの敵（HP 最大）に入れ替わる。城の HP には触れない。山札・列・捨て札は、空の山札の補充・魅了の印の列を放つ・待っているジョーカーの行き先（どれも `advancePhase`）でだけ変わる。
    * @returns {NextPhaseResult|null} 結果。進めなければ `null`
    */
   startNextPhase() {
@@ -1494,14 +1494,15 @@ export class Game {
    * 次のフェーズを始める本体（条件は呼ぶ側が確かめる。`startNextPhase`・`chooseUpgrade` から呼ぶ）。ゲージの戻しの後に自動兵士の量を足し、予告を決めた後に強化の行動（この戦闘の間の足し分・発動の抽選。率 0 では乱数を呼ばない）を行動回数へ足す。
    * 行動の数は `start.actions` + 常時の行動の足し分（`steadyActions`。足すのはここの1か所） + 「この戦闘の間」の足し分 + アクションポイントの発動分（金貨の換算の分とは別に数える）から、盗まれた数 `enemy.stolenActions`（`actionsAfterTheft`。下限 0）を引いた数で、引いたら `enemy.stolenActions` を 0 に戻す（敵が入れ替わっても残らない）。発動の抽選は発動率が 0 より大きいときだけプレイ用の乱数を1回呼ぶ。発動は保存より前に決まるので、再開しても同じ行動の数になる。
    * 敵を倒した後のフェーズでは、3択で強化を選んだ後（`chooseUpgrade` の道だけ）に、次のステージへの入れ替えもここで（予告の前に）行い、英雄の休みを数える（`heroRoster.js` の `rosterAfterStage`。数えるのはここだけ。戦った英雄は今の枠ごとの英雄 `heroes`）。計算の前のゲージは `turnStartGauges` に写す。
-   * 順は 待っているジョーカーの行き先を決める（`settleWaitingJoker`。控えに戻った札は、次の常駐の英雄の金貨で控えにあると数える） → 戻し（控えのロックも外す） → 常駐の英雄の金貨（`heroIncome`。ターンの頭の控えにジョーカーがあるかで決め、`computePhaseStart` の `gains` として換算の前に足す） → 金貨の換算 → 自動兵士 → 敵の入れ替え → `turnStartTroops` → `charmMarked`（前の予告の魅了する印の列を放って兵を敵につける。敵が入れ替わったターンは前の予告が null なので何もしない）→ `planIntent`（予告の量は敵についた兵から決まる）→ 強化の行動。
-   * 保存は呼ぶ側が `advancePhase` の後に行うので、魅了は保存の前に済み、再開で魅了は起きない。
+   * 順は 待っているジョーカーの行き先を決める（`settleWaitingJoker`。控えに戻った札は、次の常駐の英雄の金貨で控えにあると数える） → 空の山札の補充（`refillDecks`。敵の種類は問わない。攻防で札が燃えると、空の山札のスートの札が捨て札に入ったまま残るので、ここで戻す。補充するものがなければ乱数を呼ばない） → 戻し（控えのロックも外す） → 常駐の英雄の金貨（`heroIncome`。ターンの頭の控えにジョーカーがあるかで決め、`computePhaseStart` の `gains` として換算の前に足す） → 金貨の換算 → 自動兵士 → 敵の入れ替え → `turnStartTroops` → `charmMarked`（前の予告の魅了する印の列を放って兵を敵につける。敵が入れ替わったターンは前の予告が null なので何もしない）→ `planIntent`（予告の量は敵についた兵から決まる）→ 強化の行動。
+   * 保存は呼ぶ側が `advancePhase` の後に行うので、空の山札の補充と魅了は保存の前に済み、再開でもう一度は起きない。
    * `turnBaseActions`（このターンの基本の行動回数）は `config.baseActions` + 常時の行動の足し分で、計算して入れるのはここだけ（再開のときは中断データが保存した値に戻す）。
    * ゲージの戻し・精鋭を空にする・自動兵士を足す・敵の入れ替えの後、予告を決める前に、`enemyCamp.js` の `turnStartTroops` を呼び、敵の仕組みが陣地へ戻す兵（解けた石像）をゲージと精鋭に足す（石像がなければ何も足さず、今と同じ）。
    * @returns {NextPhaseResult} 結果
    */
   advancePhase() {
     const returnedJoker = this.settleWaitingJoker(); // 金貨は戻った後の控えで決める
+    this.refillDecks(); // 攻防で燃えた札を、空の山札へ戻す（なければ何もしない）
     const heroIncome = this.heroIncome();
     this.turnStartGauges = { ...this.gauges };
     const start = computePhaseStart(this.gauges, this.config, heroIncome);
