@@ -25,7 +25,7 @@ export const BOSS_GUARDED_AILMENTS = Object.freeze(['burn']);
  */
 
 /**
- * この戦闘の残りの回数。ボスかどうかは見ない（盤面の印と「強化」タブが読む）。
+ * この戦闘の残りの回数。ボスかどうかは見ない（盤面の印と「強化」タブが読む）。残りの回数（上限 − 使った回数）を求めるのはここだけ。
  * @param {number} limit 1戦闘に防げる回数。
  * @param {number} used この戦闘で使った回数。
  * @returns {number} 残りの回数（0 より小さくしない）。

@@ -40,7 +40,7 @@ export function poolTypeIdsOf(config, actIndex) {
 }
 
 /**
- * その ACT の排出テーブルのうち、指定した★の敵の種類の識別子を、テーブルの中身の順に返す。ボスの行は★によらず入らない。
+ * その ACT の排出テーブルのうち、指定した★の敵の種類の識別子を、テーブルの中身の順に返す。ボスの行は★によらず入らない。★の候補を絞るのはここだけ。
  * @param {{enemies: Readonly<Object<string, {star?: number, boss?: boolean}>>, actPools: readonly string[], enemyPools: Readonly<Object<string, readonly string[]>>}} config ルールの設定。
  * @param {number} actIndex ACT の表の行の番号。
  * @param {number} star ★。

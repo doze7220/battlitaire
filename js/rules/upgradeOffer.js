@@ -194,7 +194,7 @@ export function starFallbackOrder(drawn, stars) {
 }
 
 /**
- * ★で引く表（表の `starSlot` が文字の表）の候補を抽選する。候補は `slot` が表の `starSlot` で `isOfferable` が真の強化（強化の表の順）。
+ * ★で引く表（表の `starSlot` が文字の表）の候補を抽選する。候補は `slot` が表の `starSlot` で `isOfferable` が真の強化（強化の表の順）。ACT バフの★を引くのはここだけ。
  * 札1枚ごとに、まだ選んでいない候補が無ければ終わる（乱数を呼ばない）。あれば ★を今の ACT の割合（`config.actBuffStars[place.actIndex]`）で引き（1回）→ `starFallbackOrder` の順で最初に候補のある★を決め → その★の候補から `weight` で1つ選ぶ（1回）。
  * 選び終えた後に、選んだ順に値（効き方の `roll`）を決める。乱数の順: ★ → 強化（札ごと）→ 値。同じ強化は重ならない。
  * @param {{ upgrades: Object, upgradeOffers: Object<string, import('./config.js').UpgradeOfferSpec>, actBuffStars: ReadonlyArray<ReadonlyArray<{star: number, percent: number}>>, gauges: readonly string[], eliteBasePower: number, eliteChanceTotalMaxPercent: number, actionChanceTotalMaxPercent: number }} config ルールの設定

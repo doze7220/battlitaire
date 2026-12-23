@@ -117,7 +117,7 @@
 
         *   コードの行が変わっていないことと、改行コードが変わっていないことを確かめる（2章の要件4 のコマンド）。`node tools/check.mjs` を通す。
         *   JSDoc コメントの記載漏れがないことを確認し、4章のタスク1 を書く。開発資料への影響が分かったら、更新予定の欄に追記する（資料は直さない）。
-*   [ ] タスク2: 残りの印と、敵の仕組みを足すときの決まりを書く（要件2 の後半・要件3）
+*   [x] タスク2: 残りの印と、敵の仕組みを足すときの決まりを書く（要件2 の後半・要件3）
     *   **監査** : あり（印の範囲が事実と合うかの判断が要る）
     *   **対象ファイル** :
         *   `./js/rules/castleHp.js`・`heroGift.js`・`clearReward.js` :（更新。先頭のコメントだけ）
@@ -167,7 +167,12 @@
 
 ### タスク2: 残りの印と、敵の仕組みを足すときの決まりを書く
 *   **作業内容** :
-    *   （未実施）
+    *   3章の表の7か所（`castleHp.js`・`heroGift.js`・`clearReward.js` の先頭と、`ailmentGuardsLeftOf`・`enemyTypeIdsOfStar`・`drawStarChoices`・`battleOutcomeOf` の説明の1行目）に、表の文をそのまま足した。
+    *   `config.js` の「- ルール層:」の「ターンをまたいで持つ新しい敵の状態…」の直前に1項目（1行）を足し、`battleTimeline.js` の先頭の例外の並びのかっこの終わりに「。例外を足したら、この並びに足す」を足した。
+    *   タスク1 の監査の指摘の直し: `enemySiege.js` の先頭の印の「当たる量」を「剣が兵器に当たる量」に直した（`siegeHitOf` は `min(剣の量, 兵器の HP)` を返し、`battle.js` はこれを呼ぶ。城への被害の量は指していない）。行は増やしていない。
+    *   足す前に、呼び出し元と語を `js/` で検索し直した。表の範囲と食い違って、足すのをやめたものはない（判断の要った所は5章）。
+    *   確かめた結果: コメント以外の差分は空。`git ls-files --eol js` は作業の前後で同じ。変えた10ファイルの構文チェックと `node tools/check.mjs` は合格。
+    *   開発資料の更新予定に足すものはない。
 
 ### タスク3: 開発資料を書き換え、全体を確かめる
 *   **作業内容** :
@@ -198,6 +203,11 @@ REQ の表と実際のソースが違った所（どれも、コードもファ�
 タスク1 で判断した所（どれも印の文は表のとおり）:
 * `enemyHeads.js` の「割り振り」は、噛みつきを首ごとに兵と城へ割り振ること（`biteTargetsOf`・`absorbBites`）を指す。一斉攻撃の首の数だけの量の並び（`bites`）と合計を作るのは `enemyActions.js` の `volleyAction`。
 * `columnFire.js` の「決めるのはここだけ」は、火がどの列に残り、いつ消えるかの決まりを指す。妨害を防いだ攻防で火が残らないようにする所は `battle.js` の `burnCards` にある。
+
+タスク2 で判断した所（どれも印の文は表のとおり）:
+* `castleHp.js` の「城を直す式」は、傷ついた城を直すこと（`repairCastle`）を指す。強化で最大 HP が上がるときに今の HP も同じだけ増やす所（`upgradeEffects.js` の `castleMaxHp` の `take`）は、直す式とは見なさなかった。
+* `enemyTypes.js` の「★の候補を絞る」は、排出テーブルから★で絞ること（`config.js` の言う「★の候補」）を指す。その候補から、動きの組や袋でどの敵を選ぶかは `stageOrder.js` が決める。
+* `clearReward.js` の「上げる中身を決める」は、どの中身が報酬に選べるか（`rewardRaiseOf`。レベル上げだけ）を指す。中身の値（今と次のレベル）は `heroRecord.js` が求める（同じ行の手前に書いてある）。
 
 作業のときの注意:
 * 対象のファイルの改行コードは、作業ツリーで CRLF と LF が混ざっている（ファイルごとには1種類）。CRLF は `config.js`・`enemyBurrow.js`・`enemyCharm.js`・`enemySiege.js`・`enemyStone.js`・`enemyTypes.js`・`upgradeOffer.js`・`battleTimeline.js`・`PROJECT_ARCHITECTURE.md`。ほかの対象は LF。

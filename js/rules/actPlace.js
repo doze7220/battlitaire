@@ -120,7 +120,7 @@ export function stageNumberAt(acts, actIndex, actStage) {
 }
 
 /**
- * 攻防の計算の決着と、敵を倒したかと、今の ACT の区切りから、ゲームの決着を求める。
+ * 攻防の計算の決着と、敵を倒したかと、今の ACT の区切りから、ゲームの決着を求める。クリアの決着を決めるのはここだけ。
  * クリアはステージ（最後の ACT のボスのステージ）で決まり、倒した敵の種類では決まらない。ACT の数・番号では分岐せず `place.finalStage` だけを見る。
  * @param {'lose'|null} calcOutcome 攻防の計算（`battle.js`）の決着
  * @param {boolean} enemyDefeated 敵を倒したか
