@@ -1,6 +1,6 @@
 /**
  * 責務: 敵の防御の量（張るかと量の抽選）の計算。
- * 渡された乱数だけを使う純粋な関数（ルール層）。予告の組み立ては enemyIntent.js。
+ * 渡された乱数だけを使う純粋な関数（ルール層）。予告の組み立ては enemyIntent.js。張るかと量の抽選はここだけ（行動が決める防御 `guard` は `enemyActions.js`）。
  */
 
 import { rollAmount } from './amountRoll.js';

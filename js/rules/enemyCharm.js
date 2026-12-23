@@ -1,6 +1,6 @@
 /**
  * 責務: 魅了（放った兵が敵につくこと）の数え方・魅了のターンの予告の付け足し・画面と演出が読む値の分け方・中断データの形の確かめ（純粋関数。ルール層）。
- * 乱数は呼ばず、ゲームの状態も書き換えない。魅了で束を放つ操作そのものは `Game.js` の `charmMarked`・`releaseColumn`。
+ * 乱数は呼ばず、ゲームの状態も書き換えない。魅了で束を放つ操作そのものは `Game.js` の `charmMarked`・`releaseColumn`。敵についた兵の数えと、それで決まる予告の量を求めるのはここだけ（ほかで数え直さない）。
  */
 
 import { activeMark, marksCharm } from './columnMarks.js';

@@ -1,6 +1,6 @@
 /**
  * 責務: 敵が陣地の兵を石像にする仕組みの純粋な計算（石になるゲージ・攻防の入力と攻防の後の石像・放った兵が消える計算・ターンの頭に解ける計算・画面に渡す値・形の確かめ）。
- * 呼ぶのは `enemyBattle.js`・`enemyCamp.js` の表の行・`suspendData.js`・`Game.stoneTroops()` だけ。import は `js/rules/` の中だけ（ルール層。乱数は呼ばない）。
+ * 呼ぶのは `enemyBattle.js`・`enemyCamp.js` の表の行・`suspendData.js`・`Game.stoneTroops()` だけ。import は `js/rules/` の中だけ（ルール層。乱数は呼ばない）。石像の兵の数え（石になる・砕けた後・消える・解ける）はここだけ（砕ける量は `battle.js`）。
  */
 
 import { splitCampTroops } from './enemyRaise.js';

@@ -89,7 +89,7 @@
 *   1章・3章は変えない。反映はタスク3（最終の固定タスク）だけで行う。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 敵の仕組みのファイルの先頭に印を足す（要件2 の前半）
+*   [x] タスク1: 敵の仕組みのファイルの先頭に印を足す（要件2 の前半）
     *   **監査** : あり（印の範囲が事実と合うかの判断が要る）
     *   **対象ファイル** :
         *   `./js/rules/enemyCharm.js`・`enemyHeads.js`・`enemyTheft.js`・`enemyBurrow.js`・`enemyChant.js`・`enemyRevenge.js`・`bodyDamage.js`・`columnFire.js` :（更新。先頭のコメントだけ）
@@ -160,7 +160,10 @@
 
 ### タスク1: 敵の仕組みのファイルの先頭に印を足す
 *   **作業内容** :
-    *   （未実施）
+    *   `js/rules/` の14ファイルの先頭の責務定義に、3章の表の文をそのまま足した（`enemyTheft.js` は2つ目の文の置き換え）。行は増やしていない。
+    *   足す前に、呼び出し元と語を `js/` で検索し直した。表の範囲と食い違って、足すのをやめたファイルはない（判断の要った所は5章）。
+    *   確かめた結果: コメント以外の差分は空。`git ls-files --eol js` は作業の前後で同じ。14ファイルの構文チェックと `node tools/check.mjs` は合格。
+    *   開発資料の更新予定に足すものはない。
 
 ### タスク2: 残りの印と、敵の仕組みを足すときの決まりを書く
 *   **作業内容** :
@@ -191,6 +194,10 @@ REQ の表と実際のソースが違った所（どれも、コードもファ�
 読んだ範囲（REQ の【関係する範囲】の外）:
 * 印が事実かを確かめるため、`js/` と `tools/` の全体を語で検索し、呼び出し元の該当の所を読んだ。主なものは `battle.js`・`Game.js`・`enemyIntent.js`・`enemyActions.js`・`debugIntents.js`・`debugControls.js`・`upgrades.js`・`upgradeEffects.js`・`starDraw.js`・`stageOrder.js`・`gameStats.js`・`behaviors/reign.js`・`js/anim/` の `chantShow.js`・`revengeShow.js`・`legionShow.js`・`stoneShow.js`・`releaseShow.js`・`js/view/charmLayout.js`・`js/scenes/clearRewardFlow.js`。
 * 字数の数え方を合わせるため、`oz/tools/checkDocs.mjs` を読んだ。
+
+タスク1 で判断した所（どれも印の文は表のとおり）:
+* `enemyHeads.js` の「割り振り」は、噛みつきを首ごとに兵と城へ割り振ること（`biteTargetsOf`・`absorbBites`）を指す。一斉攻撃の首の数だけの量の並び（`bites`）と合計を作るのは `enemyActions.js` の `volleyAction`。
+* `columnFire.js` の「決めるのはここだけ」は、火がどの列に残り、いつ消えるかの決まりを指す。妨害を防いだ攻防で火が残らないようにする所は `battle.js` の `burnCards` にある。
 
 作業のときの注意:
 * 対象のファイルの改行コードは、作業ツリーで CRLF と LF が混ざっている（ファイルごとには1種類）。CRLF は `config.js`・`enemyBurrow.js`・`enemyCharm.js`・`enemySiege.js`・`enemyStone.js`・`enemyTypes.js`・`upgradeOffer.js`・`battleTimeline.js`・`PROJECT_ARCHITECTURE.md`。ほかの対象は LF。

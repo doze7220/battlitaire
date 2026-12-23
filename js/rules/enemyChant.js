@@ -1,6 +1,6 @@
 /**
  * 責務: デス詠唱の数え（デス詠唱を持つか・中断の線・準備のターンの予告への中断の線の付け足し・中断したかの判定・予告の形の確かめ）。
- * 乱数は使わない純粋な関数（ルール層。import は `bodyDamage.js` と `js/rules/` の中の型の参照だけ）。
+ * 乱数は使わない純粋な関数（ルール層。import は `bodyDamage.js` と `js/rules/` の中の型の参照だけ）。中断の線と、中断したかを決めるのはここだけ。
  */
 import { bodyDamageOf } from './bodyDamage.js';
 
