@@ -85,6 +85,10 @@ const COIN_EMPTY_COLOR = 'rgba(0, 0, 0, 0.45)';
 const BADGE_COLOR = '#e02424';
 /** @type {string} 金貨のバッジの縁の色。 */
 const BADGE_EDGE_COLOR = '#5a0d0d';
+/** @type {number} 金貨のバッジを1つずつ並べる最大の個数。超えたら丸1つと「×N」にまとめる。 */
+const COIN_BADGE_MAX = 10;
+/** @type {string} まとめた金貨のバッジの数字「×N」のフォント（試遊で決め直す）。 */
+const COIN_BADGE_COUNT_FONT = 'bold 16px sans-serif';
 
 /** @type {string} 金貨の「+N」の印のフォント（試遊で決め直す）。 */
 const COIN_INCOME_FONT = 'bold 22px sans-serif';
@@ -178,10 +182,27 @@ function drawOutlinedText(ctx, text, x, y, align, font, color = TEXT_COLOR, stro
 }
 
 /**
+ * 金貨のバッジの赤い丸を1つ描く。
+ * @param {CanvasRenderingContext2D} ctx 描画先
+ * @param {{ x: number, y: number, w: number, h: number }} r バッジの矩形
+ * @returns {void}
+ */
+function drawCoinBadge(ctx, r) {
+  ctx.beginPath();
+  ctx.arc(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, 0, Math.PI * 2);
+  ctx.fillStyle = BADGE_COLOR;
+  ctx.fill();
+  ctx.strokeStyle = BADGE_EDGE_COLOR;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+/**
  * 金貨のゲージ（ブロック）と「GOLD」のラベルとバッジを描く。満タンの金貨 per（1 ブロック＝金貨 1 枚）。
  * v = max(0, floor(coins))。v < per は根元（ブロックの先頭）から min(n, v) 個を基本の色で塗る。
  * v >= per は全部を基本の色で塗り、根元から min(n, v % per) 個を別の色で重ねる。
- * バッジは floor(v / per) 個を赤い丸で描く。per が 0 以下なら空のブロックだけでバッジは描かない。
+ * バッジの数は floor(v / per)。`COIN_BADGE_MAX` 個以下なら赤い丸をその数だけ並べ、超えたら根元の丸1つと「×N」（N はバッジの数）を描く。
+ * per が 0 以下なら空のブロックだけでバッジは描かない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').TopGaugeLayout} topLayout 最上部のゲージの配置
  * @param {number} coins 金貨の表示値
@@ -227,16 +248,15 @@ function drawCoinGauge(ctx, topLayout, coins, conv) {
   if (!valid) return;
 
   const count = Math.floor(v / per);
-  for (let i = 0; i < count; i++) {
-    const r = topLayout.coinBadge(i);
-    ctx.beginPath();
-    ctx.arc(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, 0, Math.PI * 2);
-    ctx.fillStyle = BADGE_COLOR;
-    ctx.fill();
-    ctx.strokeStyle = BADGE_EDGE_COLOR;
-    ctx.lineWidth = 1;
-    ctx.stroke();
+  if (count <= COIN_BADGE_MAX) {
+    for (let i = 0; i < count; i++) drawCoinBadge(ctx, topLayout.coinBadge(i));
+    return;
   }
+  drawCoinBadge(ctx, topLayout.coinBadge(0));
+  drawOutlinedText(
+    ctx, `×${count}`, topLayout.coinBadgeCount.x, topLayout.coinBadgeCount.y, 'right', COIN_BADGE_COUNT_FONT,
+    COIN_BASE_COLOR, COIN_LABEL_STROKE_WIDTH,
+  );
 }
 
 /**

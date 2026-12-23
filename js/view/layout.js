@@ -68,6 +68,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {{ x: number, y: number }} coinLabel 「GOLD」のラベルの右端 x・中心 y（中心 y は金貨のゲージの中心から `COIN_LABEL_DY` 下。右寄せで描く）
  * @property {Rect[]} coinBlocks 金貨のゲージのブロックの矩形（根元＝右端から順に `coinBlockCount` 個。0 以下なら空）
  * @property {function(number): Rect} coinBadge 根元から数えて i 番目の金貨のバッジの矩形（i がいくつでも返す）
+ * @property {{ x: number, y: number }} coinBadgeCount バッジを丸1つにまとめたときの数字「×N」の右端 x・中心 y（根元の丸 `coinBadge(0)` の左。右寄せで描く）
  */
 
 /**
@@ -295,6 +296,8 @@ const COIN_BLOCK_GAP_X = 4;
 const COIN_BADGE_SIZE = 12;
 /** 金貨のバッジどうしの間。試遊で決め直す。 */
 const COIN_BADGE_GAP_X = 4;
+/** まとめた金貨のバッジの数字「×N」の右端と、根元の丸の左端の間。試遊で決め直す。 */
+const COIN_BADGE_COUNT_GAP_X = 4;
 /** 最上部のゲージの下端の y（金貨のバッジの下端）。ほかの定数から求める */
 const TOP_GAUGES_BOTTOM = TOP_GAUGE_Y + HP_GAUGE_H + COIN_GAUGE_GAP_Y + COIN_GAUGE_H + COIN_BADGE_GAP_Y + COIN_BADGE_SIZE;
 /** 左右の余白 */
@@ -436,7 +439,7 @@ export function columnCardYs(columnLayout, count) {
  * 画面の最上部のゲージの配置を作る。城の HP ゲージは中央の「PHASE」の欄の左（右端が根元）、
  * 敵の HP ゲージは右（左端が根元）で、長さは同じ。金貨のゲージは城の HP ゲージの真下に置き、
  * 右端（根元）は同じ位置のまま、左に「GOLD」のラベルの欄を取って狭める。ゲージは coinBlockCount 個の
- * ブロックに分け、根元から順に並べる。その下に赤い丸のバッジを根元から左へ並べる。
+ * ブロックに分け、根元から順に並べる。その下に赤い丸のバッジを根元から左へ並べる（まとめたときの数字の位置は根元の丸の左）。
  * 攻城兵器の HP ゲージは、渡された siegeTop に置く。
  * @param {number} width 画面の幅
  * @param {number} coinBlockCount 金貨のゲージのブロックの数（0 以下なら空）
@@ -476,6 +479,7 @@ function createTopGaugeLayout(width, coinBlockCount, siegeTop) {
     w: COIN_BADGE_SIZE,
     h: COIN_BADGE_SIZE,
   });
+  const rootBadge = coinBadge(0);
   return {
     castleBar,
     enemyBar,
@@ -493,6 +497,7 @@ function createTopGaugeLayout(width, coinBlockCount, siegeTop) {
     coinLabel: { x: coinBar.x - COIN_LABEL_GAP_X, y: coinBar.y + coinBar.h / 2 + COIN_LABEL_DY },
     coinBlocks,
     coinBadge,
+    coinBadgeCount: { x: rootBadge.x - COIN_BADGE_COUNT_GAP_X, y: rootBadge.y + rootBadge.h / 2 },
   };
 }
 
