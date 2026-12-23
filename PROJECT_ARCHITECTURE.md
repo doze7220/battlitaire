@@ -2,7 +2,7 @@
 ## バトリティア 入口の地図
 
 本資料は、AIが本プロジェクトのソースを読み始めるための入口の地図である。どのファイルが何を担うか・関数の中身・ファイルをまたぐ決まり・複数のファイルに書き足す手順は、すべてソースに書いてあり、ソースを直接読む。
-* **書くのは次の3つだけ**：1章「層の地図」（フォルダごとの責務を1行ずつと、import・呼び出ししてよい向き）、2章「責務の持ち主」（1か所に置かないと壊れる概念と、その持ち主のファイル）、3章「ソースの引き方」（ソースのどこに何が書いてあるかの約束と、ソースに置き場のないプロジェクト全体の約束）。
+* **書くのは次の3つだけ**：1章「層の地図」（フォルダごとの責務を1行ずつと、import・呼び出ししてよい向き）、2章「責務の持ち主」（1か所に置かないと壊れる概念と、その持ち主のファイル）、3章「ソースの引き方」（ソースのどこに何が書いてあるかの約束と、ソースに置き場のないプロジェクト全体の約束）。1つのファイルだけで決めるものの持ち主は、ソースのコメントに「ここだけ」と書けばよく、2章には挙げない（敵・英雄・強化などの種類や仕組みを足しても、2章に名前を足さない）。
 * **大きさの目安は 5,000 字まで**（分冊はそれぞれ。この冒頭の記載方針と注記を除き、1章からの本文で数える）。これを超えるのは、ソースに書くべきものが混ざっている印である。超えたら、まずソースへ移す。
 * **分冊**：ソースへ移しても 5,000 字を超えるなら、領域（表示・音・保存など、一緒に読むことの多い範囲）を大見出しにして、大見出しごとに分冊（本資料と同じ場所の `PROJECT_ARCHITECTURE_<領域>.md`）に分ける。本資料には、大見出しの一覧（領域名・分冊のパス・1行の説明）と、領域をまたぐ層の地図・責務の持ち主だけを残す。分冊も本資料と同じ3章立て・同じ方針で書く。読む側は、作業に関係する領域の分冊だけを読む。
 * **ソースに書くもの**（本資料には書かない）：ファイルの責務（各ファイルの先頭の責務定義）、関数・型の中身と使い方（ドキュメントコメント）、「ここだけで求める」「ほかで数え直さない」「この順に呼ぶ」のようなファイルをまたぐ決まりの中身と理由（その決まりを守る側の関数・型のドキュメントコメント）、複数のファイルに書き足す手順（その種類の一覧・表を持つファイルの先頭のコメント）。
@@ -27,11 +27,10 @@
 *   `_doc/`（発注者・設計AI用の資料）・`_log/`（REQ / RES）・`.claude/`（Claude Code の設定）。
 
 ## 2. 責務の持ち主
+*   1つのファイルだけで決める式・判定・数え・抽選は、ソースのコメントに「ここだけ」と書いてある所が持ち主である（下に挙げない。外で求め直さず、持ち主を呼ぶ）。足す前に探す: `git grep -nE '(ここ|この(ファイル|関数))だけ' -- 'js/*.js'`
+*   敵の仕組み（軍勢・穴掘りなど）の数えと量: 仕組み1つにつき `js/rules/` に1ファイル（下に挙げない）。足すときの決まりは `js/rules/config.js` の先頭。
 *   マスターの表の行の読み方: `js/rules/masterRows.js`。1行＝値1つの表は `valueRows.js`（敵は `buildEnemies.js`）。値の名前と設定の置き場の対応: 表の種類ごとに `build*.js` の1つ。
-*   ★の抽選の確率を戻す決まり: `buildEnemyPools.js`。★の候補: `enemyTypes.js` の `enemyTypeIdsOfStar`。
-*   通しの番号で引くステージの行: `stageSpecs.js` の `stageSpecOf`。3択の表の種類（敵を倒した後）と、ACT バフの★の抽選・出せるかの判定: `upgradeOffer.js`。
-*   強化の合計（道中と ACT バフを合わせた値と頭打ち。列・英雄の枠・ジョーカーの枚数、城の結界とシールドを合わせた量、控えに置く行動の数、ジョーカーがすぐ戻る・敵の妨害を防ぐ・総攻撃の回数も）: `upgradeBoosts.js`。
-*   総攻撃で放つ列と、押せるかの判定: `releaseAll.js`。
+*   強化の合計（道中と ACT バフを合わせた値と頭打ち）: `upgradeBoosts.js`。
 *   プレイ用の乱数: `Math.random` は `js/scenes/playRng.js` の `newPlayRng`。
 *   日付: `Engine.today`・`Date` は `js/scenes/dateSeed.js` の `todaySeed`。
 *   URL・デバッグの入口: URL は `js/main.js` の `isDebugQuery`。ほかは `Engine.debug`。
@@ -43,20 +42,12 @@
 *   ユニットの絵の向きと大きさ: `js/view/spriteView.js`。敵の側の左右反転は `drawUnit`・`drawUnitFit` と `troopView.js` の `drawTroop` だけ（ほかは陣営を渡す）。
 *   戦闘の段の基準の線（y）と、城・絵の敵の置き場所: `js/view/layout.js` の `createBattleLayout`（x の値は `js/looks/battleStageLooks.js`）。
 *   当たり判定: `js/view/layout.js`・`resultLayout.js`・`upgradeChoiceLayout.js`・`lineupIntroLayout.js`（`Engine.addButton` は使わない）。盤面の列の配置: `js/scenes/BoardScene.js` の `boardLayout`。
-*   攻防の結果（城が一度だけ倒れないの判定も）: `battle.js` の `computeBattle`。当たる順・空振りの判定・受け止めの量は `enemyStrike.js`。
-*   減った最大 HP と、城を直す式: `castleHp.js`。
-*   ステージの加算は `stageBonus.js`、激昂の倍率は `enemyRage.js`、敵の行動の形は `enemyActions.js`。束の補正の式と、札ごとの合計・内訳は `release.js`。
+*   攻防の結果: `battle.js` の `computeBattle`。当たる順・空振り・受け止めの量は `enemyStrike.js`。
+*   束の補正の式と、札ごとの合計・内訳: `release.js`。敵の行動の形: `enemyActions.js`。
 *   敵の仕組みの呼び合わせ: `enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` の表（`Game.js` に書かない。例外は魅了の `charmMarked`）。
-*   精鋭1体ずつのポイントの割り振り: `enemyRaise.js` の `elitePointsOf`（英雄を含む陣地の割り振りの入口は `campElitePointsOf`）。
 *   ジョーカー: 見分けと英雄の枠は `card.js`、札の id は `piles.js` の `jokerCardOf`、置ける列・数字・束のつながりは `joker.js`、山札に入れる位置・残り・戻る抽選・取り除くは `jokerDeck.js`、区切りは `release.js`、攻防の後に控えへ戻る札（残りの回数・どれが待つか・どこへ戻るか）は `jokerReturn.js`。
-*   英雄: 効き目と常駐の判定・量（枠ごとの合わせ方、敵の守りを抜ける兵の判定、盾が受けた量から返す量も）は `heroes.js`、放った兵の行き先を控えで変える量と玉ごとの分けは `releaseConvert.js`、放った後の行き先と控えに戻る抽選は `heroAfter.js`、束の兵の付け替えと上乗せは `release.js` の `reshapeRelease`、出撃と休み・選べるか・替えてよいかは `heroRoster.js`。放つ束だけの精鋭の確率は `upgradeBoosts.js` の `eliteStatusOf`。
-*   もらえる英雄の候補と抽選: `heroGift.js`。英雄のレベルの上限: `buildHeroes.js`。
-*   敵の妨害を防ぐかの判定と残りの回数: `ailmentGuard.js`。
-*   列に残る火（どの列に残るか・置いたら消えるか・いつ消えるか・形）: `columnFire.js`。状態は敵の `columnFires`。
-*   敵の仕組みごとの数えと量（数え直さない）: 魅了 `enemyCharm.js`・魅了（小）`enemyBeguile.js`・首と全回復 `enemyHeads.js`・軍勢 `enemyLegion.js`・行動回数の盗み `enemyTheft.js`・穴掘り `enemyBurrow.js`・デス詠唱 `enemyChant.js`・デス `enemyDeath.js`・復讐の剣 `enemyRevenge.js`・本体に通った量 `bodyDamage.js`。
-*   ACT の区切りとクリアの決着: `actPlace.js`。
-*   クリアの報酬（出すか・選べる英雄・受け取り済みか）: `clearReward.js`。保存と記録の順は `js/scenes/clearRewardFlow.js`。
-*   演出のきっかけの時刻: `js/anim/battleTimeline.js`（例外: `siegeShow.js` の `addSiegeHit`・`legionShow.js` の `addLegionHit`・`burrowShow.js` の `addDiggerHit`・`addBurrowRaid`・`headShow.js` の `addRegrow`）。
+*   英雄: 効き目と常駐の判定・量は `heroes.js`、放った兵の行き先を控えで変える量は `releaseConvert.js`、放った後の行き先と控えに戻る抽選は `heroAfter.js`、束の兵の付け替えと上乗せは `release.js` の `reshapeRelease`、出撃と休み・選べるか・替えてよいかは `heroRoster.js`。放つ束だけの精鋭の確率は `upgradeBoosts.js` の `eliteStatusOf`。
+*   演出のきっかけの時刻: `js/anim/battleTimeline.js`（例外の段は同じファイルの先頭にある）。
 
 ## 3. ソースの引き方
 *   全ファイルの先頭の責務定義を並べて読む（Git Bash）: `for f in $(git ls-files 'js/*.js'); do echo "== $f"; sed -n '0,/\*\//p' "$f"; done`

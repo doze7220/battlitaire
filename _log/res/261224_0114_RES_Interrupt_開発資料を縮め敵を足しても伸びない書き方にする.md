@@ -141,7 +141,7 @@
         *   `battleTimeline.js` に足す文（2章の要件3 の場所）: 「。例外を足したら、この並びに足す」
         *   コードの行と改行コードが変わっていないことを確かめる。`node tools/check.mjs` を通す。
         *   JSDoc コメントの記載漏れがないことを確認し、4章のタスク2 を書く。開発資料への影響が分かったら、更新予定の欄に追記する（資料は直さない）。
-*   [ ] タスク3（固定タスク）: 開発資料を書き換え、全体を確かめる（要件1・要件4）
+*   [x] タスク3（固定タスク）: 開発資料を書き換え、全体を確かめる（要件1・要件4）
     *   **監査** : あり（外した事実が、ソースからたどれるかを見る）
     *   **対象ファイル** :
         *   `./PROJECT_ARCHITECTURE.md` :（更新。REQ の例外として、このタスクだけで書き換える）
@@ -176,7 +176,51 @@
 
 ### タスク3: 開発資料を書き換え、全体を確かめる
 *   **作業内容** :
-    *   （未実施）
+    *   `PROJECT_ARCHITECTURE.md` の記載方針の「書くのは次の3つだけ」の項目に REQ の1文を足し、2章を REQ の「縮めた後の2章」にそのまま置き換えた（改行は CRLF のまま）。ソースと食い違って直した行はない。1章・3章は変えていない。
+    *   書き換えた後の本文は 3,982 字（書き換える前は 4,953 字。`checkArchitectureDoc` と同じ数え方）。
+    *   `node tools/check.mjs`・`node tools/checkIds.mjs`・`node tools/listStages.mjs --check` は合格。
+    *   PLAN のコミット（`ef3fdda`）を起点にした `js/` の差分は、コメント以外が空。`git diff --stat` は 23 ファイル。
+    *   2章の `git grep` の結果に、下の表のファイル（`clearRewardFlow.js`・`battleTimeline.js` を除く）が全部出ることを確かめた。
+    *   本文から外した事実と、移した先（「先頭」＝ファイルの先頭の責務定義、「関数」＝関数のコメント。フォルダを書かないものは `js/rules/`）:
+
+| 外した事実 | 移した先のファイル | 先頭か関数か |
+| --- | --- | --- |
+| ★の抽選の確率を戻す決まり | `buildEnemyPools.js` | 先頭 |
+| ★の候補 | `enemyTypes.js` の `enemyTypeIdsOfStar` | 関数 |
+| 通しの番号で引くステージの行 | `stageSpecs.js` | 先頭 |
+| 敵を倒した後の3択の表の種類、出せるかの判定 | `upgradeOffer.js` の `defeatOfferKind`・`isOfferable` | 関数 |
+| ACT バフの★の抽選 | `upgradeOffer.js` の `drawStarChoices` | 関数 |
+| 強化の合計のかっこの中 | `upgradeBoosts.js` | 関数 |
+| 総攻撃で放つ列と、押せるか | `releaseAll.js` | 先頭 |
+| 城が一度だけ倒れないの判定 | `battle.js`（`endureFall`） | 先頭と関数 |
+| 減った最大 HP と、城を直す式 | `castleHp.js` | 先頭 |
+| ステージの加算 | `stageBonus.js` | 先頭 |
+| 激昂の倍率 | `enemyRage.js` | 先頭 |
+| 精鋭1体ずつのポイントの割り振り | `enemyRaise.js` の `elitePointsOf`・`campElitePointsOf` | 関数 |
+| 英雄の枠ごとの合わせ方・守りを抜ける兵・盾が受けた量から返す量 | `heroes.js` | 関数 |
+| 放った兵の行き先を変える量の玉ごとの分け | `releaseConvert.js` | 先頭 |
+| もらえる英雄の候補と抽選 | `heroGift.js` | 先頭 |
+| 英雄のレベルの上限 | `buildHeroes.js` | 先頭と関数 |
+| 敵の妨害を防ぐかの判定 | `ailmentGuard.js` | 先頭 |
+| 敵の妨害を防ぐ残りの回数 | `ailmentGuard.js` の `ailmentGuardsLeftOf` | 関数 |
+| 列に残る火（状態の `columnFires` も） | `columnFire.js` | 先頭（どの列に残るかは関数にも） |
+| 魅了の数えと量 | `enemyCharm.js` | 先頭と関数 |
+| 魅了（小）の数えと量 | `enemyBeguile.js` | 関数（先頭には無い。5章） |
+| 首と全回復の数えと量 | `enemyHeads.js` | 先頭 |
+| 軍勢の数えと量 | `enemyLegion.js` | 関数（先頭には無い。5章） |
+| 行動回数の盗み | `enemyTheft.js` | 先頭と関数 |
+| 穴掘りの数えと量 | `enemyBurrow.js` | 先頭と関数 |
+| デス詠唱の数え | `enemyChant.js` | 先頭と関数 |
+| デスの数え | `enemyDeath.js` | 先頭と関数 |
+| 復讐の剣の数えと量 | `enemyRevenge.js` | 先頭 |
+| 本体に通った量 | `bodyDamage.js` | 先頭 |
+| ACT の区切り | `actPlace.js` | 先頭と関数 |
+| クリアの決着 | `actPlace.js` の `battleOutcomeOf` | 関数 |
+| クリアの報酬（選べる英雄と上げる中身） | `clearReward.js` | 先頭 |
+| クリアの報酬の保存と記録の順 | `js/scenes/clearRewardFlow.js` | 先頭（変えていない） |
+| 演出のきっかけの時刻の例外の5つの関数の名前 | `js/anim/battleTimeline.js` | 先頭 |
+
+    *   テストプレイの確認の項目は「タイトルからステージ1 の BATTLE まで、ふつうに動く」だけ。
 
 ## 5. 懸念事項・要確認ポイント
 REQ の表と実際のソースが違った所（どれも、コードもファイルの分け方も直さない）:
@@ -211,3 +255,7 @@ REQ の表と実際のソースが違った所（どれも、コードもファ�
 
 作業のときの注意:
 * 対象のファイルの改行コードは、作業ツリーで CRLF と LF が混ざっている（ファイルごとには1種類）。CRLF は `config.js`・`enemyBurrow.js`・`enemyCharm.js`・`enemySiege.js`・`enemyStone.js`・`enemyTypes.js`・`upgradeOffer.js`・`battleTimeline.js`・`PROJECT_ARCHITECTURE.md`。ほかの対象は LF。
+
+タスク3 で気づいた所:
+* 本文から外した「クリアの報酬（出すか・受け取り済みか）」は、`clearReward.js` の印の範囲（選べる英雄と上げる中身）に入らない。出すかは `Game.js` の `canBeginClearReward`、受け取り済みかは `clearRewardFlow.js` を読む（上の「REQ の表と実際のソースが違った所」のとおり）。
+* 2章の `git grep` は「ここだけ」「このファイルだけ」「この関数だけ」の形だけを拾う。今後、印を足すときはこの3つの形にする（「ここでだけ」などは出ない）。
