@@ -14,6 +14,7 @@ import { strikeOrderOf, isEvading } from './enemyStrike.js';
 import { isPetrifying, petrifyCountOf, stoneBattleInput, stoneAfterBattle } from './enemyStone.js';
 import { isDeathStrike, deathBattleInput } from './enemyDeath.js';
 import { biteTargetsOf, isRegenerating } from './enemyHeads.js';
+import { isDeepWound } from './enemyRevenge.js';
 import { beguileBattleInput, beguiledPierceOf } from './enemyBeguile.js';
 import { legionBattleInput, legionAfterBattle } from './enemyLegion.js';
 import { theftAfterBattle } from './enemyTheft.js';
@@ -33,7 +34,7 @@ import { planColumnFires, columnFiresAfterBattle } from './columnFire.js';
 
 /**
  * 攻防の計算の入力のうち、仕組みごとの分の表（敵の状態・設定・予告の項目・陣地のゲージから作る入力）。各行 `{ key, input }` の `key` は `BattleInput` の項目名、`input` は `(game, spec, intent) => 値`。
- * 予告の量・当たる順のように攻防の計算がそのまま使う行動の属性（`kind`・`amount`・`defense`・`strikeOrder`・`evade`・`petrify`・`death`）はこの表の行にせず、`resolveEnemyBattle` の `enemyAction` に入れる。
+ * 予告の量・当たる順のように攻防の計算がそのまま使う行動の属性（`kind`・`amount`・`defense`・`strikeOrder`・`evade`・`petrify`・`death`・`deepWound`）はこの表の行にせず、`resolveEnemyBattle` の `enemyAction` に入れる。
  * 予告の項目から作る仕組みの入力（行 `minions` の子の数、行 `beguile` の魅了（小）で奪う兵）は表の行にする（行 `beguile` は予告の項目 `beguile` と陣地のゲージから作る）。
  * どの行も乱数を呼ばない。
  * 行: 1. `enemyParts`（親子の HP と当たる順。`battlePartsOf`）／2. `minions`（予告の子の数）／3. `split`（設定の `split`）／4. `raise`（亡者になりうる盾の兵。`raiseTroopsOf`。陣地の英雄のポイント `heroPowersByGauge(game.heroTroops)` も渡す）／5. `siege`（攻城兵器。`siegeBattleInput`）／6. `stone`（石の盾のポイント。`stoneBattleInput`。`game.enemy.stone ?? null` で受ける）／7. `beguile`（魅了（小）で奪う兵と足す量。`beguileBattleInput`。予告が `beguile` を持たなければ `null`）／8. `legion`（軍勢の入力。`legionBattleInput`。`game.enemy.legion ?? null` で受け、軍勢を持たない敵は `null`）／9. `burrow`（穴掘りの入力 `{ waiting, raid, power }`。`burrowBattleInput`。`game.enemy.burrow ?? null` で受け、穴掘りを持たない敵は `null`）／10. `death`（デスで即死する兵の人数 `DeathTroops`。`deathBattleInput`。予告がデスの行動でなければ `null`。英雄の守りの有無は見ない＝守りで起きないかは `computeBattle` が決める）／11. `petrifyCount`（石化で石になる兵の人数。`petrifyCountOf`。石化の行動でなければ 0）／12. `columnFires`（この攻防で火が残る列の番号。`planColumnFires`。攻防の間に列は変わらないので、攻防の頭の列＝札が燃える時点の列で決める。燃える札の並びからは求めない）。
@@ -98,8 +99,9 @@ const AFTER_BATTLE = Object.freeze([
 /**
  * 1回の攻防を計算する（条件 `canResolveBattle` は呼ぶ側が確かめる）。`game` は書き換えない。
  * 乱数は 燃やす枚数 → 燃やす列 → （計算の後）兵器の次の抽選 の順に呼ぶ（当たる順・空振りは予告から引くだけで乱数を呼ばない）。
- * 入力の `enemyAction` は予告の行動の属性（`kind`・`amount`・`defense`、当たる順 `strikeOrder`＝行動が持たなければ設定の既定、空振り `evade`、石化 `petrify`、デス `death`、首ごとの噛む先 `bites`、全回復 `regen`）。敵の状態・設定・予告の項目・陣地のゲージから作る入力は `BATTLE_INPUTS` の表。
+ * 入力の `enemyAction` は予告の行動の属性（`kind`・`amount`・`defense`、当たる順 `strikeOrder`＝行動が持たなければ設定の既定、空振り `evade`、石化 `petrify`、デス `death`、首ごとの噛む先 `bites`、全回復 `regen`、城の最大 HP も減る印 `deepWound`＝`isDeepWound`）。敵の状態・設定・予告の項目・陣地のゲージから作る入力は `BATTLE_INPUTS` の表。
  * 魅了（小）の奪う兵は攻防の頭（敵が攻撃する前）の陣地のゲージで決める（表の行 `beguile`）。
+ * 城の減った最大 HP `game.castle.lostMaxHp` は、城の HP・本来の最大と同じ並びで入力 `castleLostMaxHp` に渡す。
  * 英雄の守り `game.heroGuard`（`null` は守りなし）は、ゲージ・城と同じ並びで入力 `heroGuard` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。
  * 英雄の先制 `game.heroFirstStrike`（`null` は先制でない）も、ゲージ・城と同じ並びで入力 `firstStrike` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。
  * 英雄の返し `game.castleRiposte()`（`null` は返さない）は入力 `riposte` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。
@@ -130,10 +132,12 @@ export function resolveEnemyBattle(game) {
       death: isDeathStrike(intent),
       bites: biteTargetsOf(spec, intent, game.gauges),
       regen: isRegenerating(intent),
+      deepWound: isDeepWound(intent),
     },
     enemyMaxHp: game.enemy.maxHp,
     castleHp: game.castle.hp,
     castleMaxHp: game.castle.maxHp,
+    castleLostMaxHp: game.castle.lostMaxHp,
     enemyHp: game.enemy.hp,
     burns,
     heroGuard: game.heroGuard ?? null,

@@ -1,11 +1,12 @@
 /**
  * 責務: 攻防（デスの即死と寝返り・敵の攻撃・防御・振りかぶり、当たる順の受け止め・城の被害・札が燃える（火が残るを含む）・空振り・敵への攻撃・回復・決着。首ごとの噛みつきの受け止めと敵の全回復も）の出来事の並びと結果を求める純粋な計算。
  * 親子の敵では、敵へのダメージを親と子に分けて出し、攻防の後の親と子の HP を返す。攻城兵器の敵では、剣を敵の防御 → 兵器 → 本体の順に当て、修理の後に兵器が撃つ。穴掘りを持つ敵では、頭で城を直接攻撃し、剣を敵の防御 → 穴掘り → 軍勢 → 兵器 → 本体の順に当てる。敵の守りを抜ける兵の分（入力 `pierce`）は敵の防御・穴掘り・軍勢・兵器を通らず本体に当てる。軍勢を持つ敵では、剣を敵の防御 → （穴掘り →）軍勢 → 兵器 → 本体の順に当て、総攻撃で攻めてくる人数（先制で先に倒した分を引く）と攻防の後の軍勢を返す（人数の式は `enemyLegion.js`）。
- * 敵の妨害を防ぐ回数があれば、石化・魅了（小）・札が燃えるを起こさずに出来事 `ailmentGuard` を入れる（防ぐかの判定は `ailmentGuard.js`）。子（次のターンに持ち越す攻撃のユニット）を持つ敵では、襲う子をふつうの攻撃に上乗せ（子が先）し、生まれる子の数（亡者の敵は敵の攻撃で死んだ盾の兵の人数を足す）を返す。英雄の守り（敵の攻撃・穴掘りの直接攻撃・兵器の一撃を防ぎ、防いだ量の一部で修理）・城の弓兵（剣の兵の後に剣として当たる）・英雄の先制（自軍の剣を敵の攻撃より先に当てる順）・城の結界（穴掘りの直接攻撃・受け止めの後の残り・兵器の一撃を城の手前で受け止める）・親方の直し・城が一度だけ倒れない（城の HP が 0 になる攻撃を受けても最大 HP の百分率で残る。判定と残る HP はここだけ）・英雄の返し（盾の兵が受けた量の割合を敵の本体に返す。入力 `riposte`）も扱う。
+ * 敵の妨害を防ぐ回数があれば、石化・魅了（小）・札が燃えるを起こさずに出来事 `ailmentGuard` を入れる（防ぐかの判定は `ailmentGuard.js`）。子（次のターンに持ち越す攻撃のユニット）を持つ敵では、襲う子をふつうの攻撃に上乗せ（子が先）し、生まれる子の数（亡者の敵は敵の攻撃で死んだ盾の兵の人数を足す）を返す。英雄の守り（敵の攻撃・穴掘りの直接攻撃・兵器の一撃を防ぎ、防いだ量の一部で修理）・城の弓兵（剣の兵の後に剣として当たる）・英雄の先制（自軍の剣を敵の攻撃より先に当てる順）・城の結界（穴掘りの直接攻撃・受け止めの後の残り・兵器の一撃を城の手前で受け止める）・親方の直し・城が一度だけ倒れない（城の HP が 0 になる攻撃を受けても最大 HP の百分率で残る。判定と残る HP はここだけ）・英雄の返し（盾の兵が受けた量の割合を敵の本体に返す。入力 `riposte`）も扱う。城の減った最大 HP（印 `deepWound` の攻撃で減る・余った修理で戻す・倒れないで残る所まで戻る・敵を倒すと戻る。城を直す式は `castleHp.js`）も扱う。
  */
 
 import { guardsAilment } from './ailmentGuard.js';
 import { guardRepairOf, riposteAmountOf } from './heroes.js';
+import { repairCastle, lostWithin } from './castleHp.js';
 import { splitPartDamage } from './enemyParts.js';
 import { minionBirths, minionShares } from './enemySplit.js';
 import { troopDeaths } from './enemyRaise.js';
@@ -21,10 +22,11 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * @property {number} attack 攻撃ゲージの値
  * @property {number} defense 防御ゲージの値
  * @property {number} heal 修理のゲージ（画面の「修理」。識別子 `heal`）の値
- * @property {{ kind: 'attack'|'windup'|'guard', amount: number, defense: number, strikeOrder: readonly string[], evade: boolean, petrify?: boolean, bites?: import('./enemyHeads.js').BiteTarget[]|null, regen?: boolean, death?: boolean }} enemyAction 敵の行動（予告の写し。amount は攻撃の量（振りかぶり・防御だけは 0）、defense はそのターンの防御の量（加算の後）、strikeOrder は攻撃が城より前に当たる自軍のゲージの並び（`attack`・`defense`・`heal` の重ならない並び。既定は [盾]＝今の 盾 → 城）、evade は真ならこのターンは自軍の剣が敵に当たらない（空振り）、petrify は真ならこの攻防の頭に陣地の兵が石像になる（石化。省く・偽は石化でない。真のとき自軍の剣・盾・修理は 0 として計算する）。bites は首ごとの噛む先（`biteTargetsOf` の値。省く・null は首ごとの量を持たない行動。あれば受け止めは `strikeOrder` でなく `absorbBites` で行い、噛む先がゲージの首はそのゲージだけで受け止め、受けきれない分と城を噛む首の量は城に当たる。量の合計は amount と同じ。首ごとの量を持つ行動は、子・亡者・石化・石の盾と組み合わせない）、regen は真ならこの攻防の終わりに敵が全回復する（省く・偽は全回復しない）。death は真ならデスの行動（`enemyDeath.js` の `isDeathStrike`）。英雄の守りがなければ攻防の頭に場の兵が全員即死して寝返り（剣・盾・修理は 0 として計算し、攻撃の合計は兵に受け止められず城へ来る）、守りがあればデスは起きない。真のとき入力 `death` が要り、石化・首ごとの量・魅了（小）とは組み合わせない。行動の属性は予告の行動ごとに決まる値で、仕組みごとの入力（`enemyParts` など）とは別にここへ入れる）
+ * @property {{ kind: 'attack'|'windup'|'guard', amount: number, defense: number, strikeOrder: readonly string[], evade: boolean, petrify?: boolean, bites?: import('./enemyHeads.js').BiteTarget[]|null, regen?: boolean, death?: boolean, deepWound?: boolean }} enemyAction 敵の行動（予告の写し。amount は攻撃の量（振りかぶり・防御だけは 0）、defense はそのターンの防御の量（加算の後）、strikeOrder は攻撃が城より前に当たる自軍のゲージの並び（`attack`・`defense`・`heal` の重ならない並び。既定は [盾]＝今の 盾 → 城）、evade は真ならこのターンは自軍の剣が敵に当たらない（空振り）、petrify は真ならこの攻防の頭に陣地の兵が石像になる（石化。省く・偽は石化でない。真のとき自軍の剣・盾・修理は 0 として計算する）。bites は首ごとの噛む先（`biteTargetsOf` の値。省く・null は首ごとの量を持たない行動。あれば受け止めは `strikeOrder` でなく `absorbBites` で行い、噛む先がゲージの首はそのゲージだけで受け止め、受けきれない分と城を噛む首の量は城に当たる。量の合計は amount と同じ。首ごとの量を持つ行動は、子・亡者・石化・石の盾と組み合わせない）、regen は真ならこの攻防の終わりに敵が全回復する（省く・偽は全回復しない）。death は真ならデスの行動（`enemyDeath.js` の `isDeathStrike`）。英雄の守りがなければ攻防の頭に場の兵が全員即死して寝返り（剣・盾・修理は 0 として計算し、攻撃の合計は兵に受け止められず城へ来る）、守りがあればデスは起きない。真のとき入力 `death` が要り、石化・首ごとの量・魅了（小）とは組み合わせない。deepWound は真なら、この行動の敵自身の攻撃で城に通った量（子の分を除く）だけ城の最大 HP も減る（省く・偽は減らない）。行動の属性は予告の行動ごとに決まる値で、仕組みごとの入力（`enemyParts` など）とは別にここへ入れる）
  * @property {number} castleHp 攻防の前の城の HP
  * @property {number} [enemyMaxHp] 敵の最大 HP（`enemyAction.regen` のときの全回復の量に使う。省くと全回復しない）
- * @property {number} castleMaxHp 城の最大 HP
+ * @property {number} castleMaxHp 城の本来の最大 HP（強化を含む。攻防で変わらない。今の最大は `castleMaxHp - castleLostMaxHp`）
+ * @property {number} [castleLostMaxHp] 攻防の前の城の減った最大 HP（省くと 0。`castleHp + castleLostMaxHp <= castleMaxHp`）
  * @property {number} enemyHp 攻防の前の敵の HP
  * @property {import('./cardBurn.js').BurnedCard[]} [burns] 行動で燃やす札の並び（省くと空。城が落ちたときは燃えない）
  * @property {number[]} [columnFires] この攻防で火が残る列の番号の並び（省くと空。`columnFire.js` の `planColumnFires` の値。札が燃えるときに一緒に残り、防げば残らない。城が落ちて札が燃えないときは残らない）
@@ -43,7 +45,7 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * @property {import('./upgradeBoosts.js').CastleBarrier|null} [barrier] 城の結界（英雄の結界と城のシールドを合わせた量。省く・null は結界なし。あれば、まず穴掘りの直接攻撃（攻防の頭）を城に当たる直前に量まで受け止め、残った結界で、当たる順の受け止めの後の残り（敵の攻撃 + 襲う子。子が先）と、その攻防の兵器の一撃を順に受け止める。兵ではないので、魅了（小）で奪われず・石化で 0 にならず・石の盾の砕け方に効かない。余りは持ち越さない。城のシールドは守り・先制と同時にありうる。守りがあると守りが先に防ぐので、結界は敵の攻撃も穴掘りの直接攻撃も兵器の一撃も受け止めない。先制で倒せなかったときは、敵の攻撃の側で受け止める）
  * @property {import('./enemyLegion.js').LegionBattleInput|null} [legion] 軍勢の入力（省く・null は軍勢がない。あれば剣は敵の防御 →（穴掘りがいればその後）軍勢 → 兵器 → 本体の順に当たり、総攻撃のターンは `enemyAttack` の量が攻めてくる人数（`legionAttackersOf`。先制では先に倒した分を引く。先に倒した軍勢の兵は攻めてこない）になる）
  * @property {import('./enemyBurrow.js').BurrowBattleInput|null} [burrow] 穴掘りの入力（省く・null は穴掘りなし。あれば攻防の一番頭で `raid` が 1 以上なら城を直接攻撃し（量は `raid × power`。守り → 結界 → 城の被害 → 倒れない → 0 なら負け。自軍の盾・剣・修理は受け止めない）、剣は敵の防御の後・軍勢の前で `waiting` まで穴掘りに当たる（`diggerHit`））
- * @property {import('./heroes.js').HeroMend|null} [mend] 城を直す量（省く・null は直さない。あれば回復の直後に量まで城を直す（城の最大 HP まで）。兵ではないので受け止め・魅了（小）・石化に入らない。敵の攻撃・穴掘りの直接攻撃で城が落ちた攻防では直らない（兵器の一撃で落ちる攻防では、直した後に撃たれる））
+ * @property {import('./heroes.js').HeroMend|null} [mend] 城を直す量（省く・null は直さない。あれば回復の直後に量まで城を直す（直し方は回復と同じ `repairCastle`）。兵ではないので受け止め・魅了（小）・石化に入らない。敵の攻撃・穴掘りの直接攻撃で城が落ちた攻防では直らない（兵器の一撃で落ちる攻防では、直した後に撃たれる））
  * @property {{ percent: number }|null} [endure] 城が一度だけ倒れない（省く・null は効き目なし、または使った後。あれば城の HP が 0 になる被害の直後（穴掘りの直接攻撃・敵の攻撃の側（先制の道を含む）・兵器の一撃の4か所のどれでも）に1回だけ、最大 HP の `percent`%（切り捨て。最低 1。最大 HP まで）で残り、出来事 `endure` を入れる。残った攻防は早く返らず、今までどおりの順で続く。入力を作るのは `upgradeBoosts.js` の `castleEndureOf`）
  * @property {import('./ailmentGuard.js').AilmentGuard} [ailmentGuard] 敵の妨害を防ぐ判定の元の値（省くと `{ left: 0, boss: false }`。`Game.ailmentGuard()` の値）。どの種類を防ぐかは `guardsAilment` が決める（ボスの技は防げる種類が限られる）。防ぐ順は起きる順（石化・魅了（小）は攻防の頭、札が燃えるは城の被害の後。札が燃えると火が残るは合わせて1回の判定で、大きさは燃える札の枚数 + 火が残る列の数）で、防ぐたびに残りが 1 減り、出来事 `ailmentGuard` を本来の出来事の位置に入れる。石化を防ぐと石化の行動でないもの、魅了（小）を防ぐと入力 `beguile` が null のものとして計算し、札が燃えるを防ぐと札は燃えず火も残らない（デス・魅了（小）の組み合わせの確かめは防ぐ前の値で行う）
  * @property {number} [petrifyCount] 石化で石になる兵の人数（省くと 0。`enemyStone.js` の `petrifyCountOf` の値。0 の石化は防がず、回数を使わない）
@@ -55,7 +57,7 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * 攻防で起きた出来事。量は実際に変わった値。
  * `ailmentGuard`（防いだ妨害。項目 `ailment`。量 0）は、防いだ妨害の出来事（`beguile`・`petrify`・`cardBurn` と `columnFire`）の代わりに同じ位置に入る。
  * `columnFire`（列に火が残る。量は列の数。項目 `columns`）は入力 `columnFires` が 1 列以上で札が燃えるを防がなかったとき、`cardBurn` の直後（`cardBurn` がないときは同じ位置）に入る。以下の説明で `cardBurn` の後とあるものは、`columnFire` があればその後になる。
- * `block`・`castleDamage`・`cardBurn`・`enemyDefend`・`enemyBlock`・`enemyDamage`・`heal` は量が0のとき並びに入らない（敵の行動 `enemyAttack`／`enemyWindup`／`enemyGuard` は必ず1つ入る。ただし穴掘りの直接攻撃で城が落ちた攻防は例外で、敵の行動の出来事が入らず、穴掘りの出来事と `lose` だけの並びになる）。
+ * `block`・`castleDamage`・`cardBurn`・`enemyDefend`・`enemyBlock`・`enemyDamage`・`heal` は量が0のとき並びに入らない（`heal` は減った最大 HP を戻すときだけ量 0 でも入る。敵の行動 `enemyAttack`／`enemyWindup`／`enemyGuard` は必ず1つ入る。ただし穴掘りの直接攻撃で城が落ちた攻防は例外で、敵の行動の出来事が入らず、穴掘りの出来事と `lose` だけの並びになる）。
  * 穴掘りの直接攻撃（入力 `burrow` の `raid` が 1 以上）の出来事は並びの先頭（`beguile` より前）に入る。守りがあるとき `guarded`（`burrow: true`。量は直接攻撃の量）→ `burrowRaid`（量 0）、守りがないとき `barrier`（`burrow: true`。結界が受け止めたとき）→ `burrowRaid`（量は城の被害。結界で全部受け止めれば 0）→ `endure`（城が倒れずに残ったとき）／`lose`（城が落ちたとき。ここで攻防は終わる）。`burrowRaid` の項目 `count` は直接攻撃した穴掘りの数。
  * `diggerHit`（剣が穴掘りに当たった量。1 ポイントで 1 体）は `enemyBlock` の後・`legionHit` の前に、量が 1 以上のとき入る（先制の攻防でも同じ位置。空振りの行動では当たらない）。
  * `minionAttack`（襲う子の数）は子が 1 以上のとき敵の攻撃の側（と敵の防御）の直後に、`minionSpawn`（生まれた子の数）は 1 以上のとき `enemyDamage` の直後に入る（倒した攻防では入らない。例外は返し（`riposte`）で、先制でない攻防は返した分も合わせた数が剣の後に1回入り、剣が本体に当たらなければ直前は `enemyDamage` でない。先制の攻防は剣の後の分に加えて、返しの `enemyDamage` の直後に足りない分がもう1回入りうる。先制で生まれた後に返しで倒した攻防は、並びには残るが結果の `minions` は 0）。
@@ -75,10 +77,13 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * `intercept`（盾以外のゲージによる受け止め。`gauge` と量）は、当たる順に盾以外を持つ行動だけが並びの順に `block` と同じ位置に入る。`swordMiss`（空振りした剣の量）は空振りの行動で剣が残るとき `cardBurn` の後に入る（先制の攻防では `archerShot` の後に入り、`cardBurn` の前）。
  * `beguile`（魅了（小）。項目 `troops`・`added`。量 0）は入力 `beguile` があるとき、穴掘りの出来事の次の並びの先頭に1つ入る（入力の写し）。続く `enemyAttack`・`enemyDefend` の量は `added` を足した後の量。
  * `guarded`（防いだ量。`minions` は子の分）は守りがあり攻撃の合計が 1 以上のとき受け止めの位置に入る（`block`・`intercept`・`stoneCrack`・`castleDamage` は入らない）。量は盾などで受け止める前の量（兵器は威力。城の HP で頭打ちにしない）。
- * 兵器が撃つ攻防では `siegeFire` の代わりに `siege: true` の `guarded` が入る（量 1 以上のとき）。`guardRepair`（修理した量）は 1 以上のとき兵器の後・`enemyRegen` の前に入る。
+ * 兵器が撃つ攻防では `siegeFire` の代わりに `siege: true` の `guarded` が入る（量 1 以上のとき）。`guardRepair`（修理した量）は 1 以上のとき（減った最大 HP を戻すときは量 0 でも）兵器の後・`enemyRegen` の前に入る。
  * `firstStrike`（先制。量 0）は入力 `firstStrike` があるとき、敵の行動・敵の防御・石化の直後に1つだけ入る（演出が先制の順を見分ける印）。先制の攻防では続けて `archerShot`・`swordMiss`・`enemyBlock`・`diggerHit`・`legionHit`・`siegeHit`・`siegeBreak`・`enemyDamage`・`minionSpawn`・`enemyDefeat` が並び、倒せなかったときだけ `minionAttack`・`block`・`intercept`・`guarded`・`stoneCrack`・`castleDamage`・`cardBurn` が続く（倒した攻防では入らない）。`enemyAttack`・`enemyDefend` は倒した攻防でも頭に入る（予告の量。当たらない）。城が落ちた先制の攻防では `cardBurn` は並ばず、`minionAttack`・`block`・`intercept`・`guarded`・`stoneCrack`・`castleDamage` までの後に `lose` が入る。
  * `barrier`（結界が受け止めた量。量 1 以上のときだけ入る）は、穴掘りの直接攻撃の分は `burrow: true` で並びの先頭の `burrowRaid` の直前に入り、敵の攻撃の分は `stoneCrack` の後・`castleDamage` の前に入り（`minions` は子の分）、兵器の一撃の分は `siege: true` で `siegeFire` の直前に入る。
- * `mend`（親方が城を直した量。1 以上のときだけ）は `heal` の直後・兵器が撃つ前に入る。
+ * `mend`（親方が城を直した量。1 以上のときだけ。減った最大 HP を戻すときは量 0 でも入る）は `heal` の直後・兵器が撃つ前に入る。
+ * 修理の出来事（`heal`・`mend`・`guardRepair`）の量は HP に効いた量で、減った最大 HP を戻した量が 1 以上のときだけ項目 `maxHpBack` を持つ（HP が今の最大なら量 0 で並びに入る。HP も最大も増えなければ入らない）。
+ * 印 `deepWound` の行動の `castleDamage` は、敵自身の分（量 − 子の分）が 1 以上なら、その量の項目 `maxHpLost` を持つ。
+ * 減った最大 HP は、倒れないで残った HP が今の最大を超えるときは `endure` の項目 `maxHpBack` の量だけ、敵を倒したときは `enemyDefeat` の項目 `maxHpBack` の量（減った分の全部）だけ戻る（どちらも 1 以上のときだけ持つ）。
  * `endure`（城が一度だけ倒れないで残った HP。量は残った HP）は、城の HP が 0 になった被害（`burrowRaid`・`castleDamage`・`siegeFire`）の直後に1回だけ入る（`lose` は入らず、攻防は続く）。
  * @typedef {Object} BattleEvent
  * @property {'barrier'|'mend'|'guarded'|'guardRepair'|'beguile'|'enemyAttack'|'enemyDefend'|'enemyWindup'|'enemyGuard'|'block'|'intercept'|'swordMiss'|'archerShot'|'castleDamage'|'cardBurn'|'columnFire'|'enemyBlock'|'enemyDamage'|'enemyDefeat'|'heal'|'lose'|'minionAttack'|'minionSpawn'|'legionHit'|'siegeHit'|'siegeBreak'|'siegeFire'|'petrify'|'death'|'stoneCrack'|'enemyRegen'|'firstStrike'|'endure'|'diggerHit'|'burrowRaid'|'ailmentGuard'} type 出来事の種類
@@ -97,6 +102,8 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * @property {boolean} [siege] 兵器の一撃を防いだ・受け止めた（`guarded`・`barrier` のとき。真のとき）
  * @property {boolean} [burrow] 穴掘りの直接攻撃を防いだ・受け止めた（`guarded`・`barrier` のとき。真のとき）
  * @property {number} [count] 直接攻撃した穴掘りの数（`burrowRaid` のときだけ）
+ * @property {number} [maxHpLost] 城の最大 HP が減った量（印 `deepWound` の行動の `castleDamage` で 1 以上のときだけ）
+ * @property {number} [maxHpBack] 城の減った最大 HP を戻した量（`heal`・`mend`・`guardRepair`・`endure`・`enemyDefeat` で 1 以上のときだけ）
  * @property {number} [minions] `block`・`castleDamage`・`guarded`・`barrier` のうち子の分（`minionAttack` がある攻防だけ。0 のこともある。子が先）
  * @property {number} [raisedByMinions] `block` のうち、亡者との相打ちで死んで亡者になる盾の兵の人数（入力の `raise` があるときだけ。倒した・城が落ちた攻防では 0）
  * @property {number} [raised] `block` のうち、敵自身の攻撃で死んで亡者になる盾の兵の人数（入力の `raise` があるときだけ。亡者との相打ちの分（`raisedByMinions`）を含まない。倒した・城が落ちた攻防では 0）
@@ -107,6 +114,7 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * @typedef {Object} BattleCalc
  * @property {BattleEvent[]} events 出来事の並び（起きた順）
  * @property {number} castleHp 攻防の後の城の HP
+ * @property {number} castleLostMaxHp 攻防の後の城の減った最大 HP（敵を倒した攻防は 0。城が落ちた攻防は落ちた時点の値）
  * @property {number} enemyHp 攻防の後の敵の HP（敵の攻撃で城が落ちた攻防は入力のまま。先制の攻防では先に当たった後の値。穴掘りの直接攻撃で城が落ちた攻防は、剣が当たる前に負けるので先制でも入力のまま）
  * @property {boolean} enemyDefeated このフェーズで敵の HP が 0 になったか（負けでは false）
  * @property {'lose'|null} outcome 決着（城が落ちたら 'lose'、そうでなければ null。敵を倒しただけなら null）
@@ -148,8 +156,12 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * 英雄の返し（入力の `riposte`）: 量は `min(riposteAmountOf(riposte, 盾が受けた量), 敵の残りの HP)`。先制でない道は 受け止め → 城の被害（落ちたら負けで返さない。倒れないで残れば返る）→ 札が燃える → 返し → 倒していなければ剣（`strikeEnemy`）。先制の道は 剣 → 倒していなければ 受け止め → 城の被害 → 札が燃える → 返し。先制でない道で返しが倒したら剣は当たりに行かない（矢・空振り・敵の防御との相殺も起きず、穴掘り・軍勢に当たる量と `strikingAttack` は 0、兵器の HP はそのまま）。先制の道で返しが倒したら `strikingAttack` は先に当たった剣の量のまま。どちらも倒した攻防として、生まれた子は 0、兵器は撃たず、全回復・亡者もない（修理・直しは行う）。
  * 分裂の子の数は、その攻防で本体に通った量の合計（返した分・抜ける分・ほかの剣）から求める。先制でない道は剣の後に合計から1回、先制の道は剣の後に生まれた後、返した後に「合計から求めた数 − 生まれた数」を足すので、総数は道で変わらない。
  * 英雄の守り（入力の `heroGuard`）があるときは、当たる順の受け止めを呼ばず（盾・剣・修理の兵は減らない）、石の盾も砕けず、城の被害も起きない。攻撃の合計（敵の攻撃 + 襲う子）が 1 以上なら `guarded` を入れる。
- * 兵器が撃つ攻防では城の HP を減らさず、威力を防いだ量として `siege: true` の `guarded` を入れる（`siege.fired` は真）。防いだ量の合計（頭打ちにしない）から `guardRepairOf` で修理の量（城の最大 HP までに収める）を求め、1 以上なら城の HP に足して `guardRepair` を入れる。
+ * 兵器が撃つ攻防では城の HP を減らさず、威力を防いだ量として `siege: true` の `guarded` を入れる（`siege.fired` は真）。防いだ量の合計（頭打ちにしない）から `guardRepairOf` で修理の量（本来の最大 − 今の HP まで＝HP に直せる分 + 最大に戻せる分に収める）を求め、回復と同じ `pushRepair` で城に入れて `guardRepair` を入れる。
  * 守りがないときの道・式・出来事は今のまま。
+ * 城の最大 HP（入力の `castleLostMaxHp`）: 印 `deepWound` の行動は、城の被害のうち敵自身の分を減った分に足す（子の分・盾や結界などで止めた分・穴掘りの直接攻撃・兵器の一撃は足さない）。
+ * 回復・親方の直し・守りの修理は、この順に `pushRepair`（式は `repairCastle`）を通し、今の最大まで HP を直した余りで減った分を戻す。
+ * 倒れないで残れば、残った HP が入る所まで減った分を小さくする（`lostWithin`）。敵を倒したら、剣の側と返しの直後（回復の前）に減った分を 0 にする。
+ * 減った分が 0 で印のない攻防の式・出来事は、減った最大 HP がないときと同じ。
  * デスの道（デスの行動で守りがない）: 穴掘りの直接攻撃（あれば）→ 敵の行動 → 敵の防御 → 即死（`death`。剣・盾・修理を 0 とする）→ 襲う子 → （受け止めなし）→ 結界 → 城の被害（0 なら負け。倒れないで残れば続ける）→ 札が燃える → 城の弓兵の矢 → 敵の防御での相殺 → 敵への攻撃（矢だけ）→ （修理なし）→ 親方の直し → 兵器（組み合わせない）。先制があれば 即死 の後に `firstStrike` → 矢 → … → 倒せなければ 襲う子 → 結界 → 城の被害。結果の子の数に即死した人数を足す（倒した・城が落ちた攻防では足さない。上限は付けない）。
  * 守りの道（デスの行動で英雄の守りがある）: デスは起きない（出来事 `death` なし）。上の守りの道のとおり、攻撃の合計を `guarded` で防ぎ、剣・盾・修理はふつうに働く。
  * 先制（入力の `firstStrike`）の順: 頭（穴掘りの直接攻撃（あれば）→ 魅了（小）→ 敵の行動 → 敵の防御 → 石化）→ `firstStrike` → 自軍の剣が敵へ当たる（矢 → 空振り → 相殺 → 穴掘り（あれば）→ 軍勢（あれば）→ 兵器 → 本体 → 生まれた子 → 撃破。`swordRemain = attack`）→ 倒したら敵の攻撃の側・札が燃えるは起きない。倒せなければ襲う子 → 受け止め（先制の前の剣の兵の値。先に当たった剣も受け止めに入る）→ 石の盾 → 城の被害（0なら負け。`lose` の前に自軍の側の出来事が並び、結果の `minions` は 0）→ 札が燃える。続く回復・兵器・守りの修理・全回復は同じ。先制でないときの道・式・出来事は今のまま。
@@ -201,6 +213,7 @@ export function computeBattle(input) {
   const siegeInput = input.siege ?? null;
   const partsBefore = battleParts ? { parent: battleParts.hp.parent, child: battleParts.hp.child } : null;
   let castleHp = input.castleHp;
+  let castleLost = input.castleLostMaxHp ?? 0;
   let enemyHp = input.enemyHp;
   let endure = input.endure ?? null;
   let endured = false;
@@ -259,10 +272,10 @@ export function computeBattle(input) {
       const raidDamage = Math.min(raidAmount - raidBarrier, castleHp);
       events.push({ type: 'burrowRaid', amount: raidDamage, count: burrowInput.raid });
       castleHp -= raidDamage;
-      ({ castleHp, endure, endured } = fallOnce(endure, endured, { events, castleHp, castleMaxHp }));
+      ({ castleHp, castleLost, endure, endured } = fallOnce(endure, endured, { events, castleHp, castleMaxHp, castleLost }));
       if (castleHp === 0) {
         return lostBattle({
-          events, raise: input.raise ?? null, blockEvent: null, castleHp, enemyHp, endured,
+          events, raise: input.raise ?? null, blockEvent: null, castleHp, castleLost, enemyHp, endured,
           enemyParts: partsBefore, siege: siegeInput === null ? null : { hp: siegeInput.hp, fired: false },
           strikingAttack: 0,
           legion: legionResultOf(legionInput, legionAttackers, 0, false),
@@ -312,10 +325,11 @@ export function computeBattle(input) {
     ({ absorb, blocked, share, blockEvent, guardedTotal, barrierTaken } = taken);
     const remainAttack = attack - absorb.taken.attack;
     castleHp -= taken.damage;
-    ({ castleHp, endure, endured } = fallOnce(endure, endured, { events, castleHp, castleMaxHp }));
+    castleLost += taken.maxHpLost;
+    ({ castleHp, castleLost, endure, endured } = fallOnce(endure, endured, { events, castleHp, castleMaxHp, castleLost }));
     if (castleHp === 0) {
       return lostBattle({
-        events, raise, blockEvent, castleHp, enemyHp, endured,
+        events, raise, blockEvent, castleHp, castleLost, enemyHp, endured,
         enemyParts: partsBefore, siege: siegeInput === null ? null : { hp: siegeInput.hp, fired: false },
         strikingAttack: enemyAction.evade ? 0 : remainAttack + archerPower,
         legion: legionResultOf(legionInput, legionAttackers, 0, false),
@@ -346,10 +360,11 @@ export function computeBattle(input) {
       const taken = strikeTaken(castleHp);
       ({ absorb, blocked, share, blockEvent, guardedTotal, barrierTaken } = taken);
       castleHp -= taken.damage;
-      ({ castleHp, endure, endured } = fallOnce(endure, endured, { events, castleHp, castleMaxHp }));
+      castleLost += taken.maxHpLost;
+      ({ castleHp, castleLost, endure, endured } = fallOnce(endure, endured, { events, castleHp, castleMaxHp, castleLost }));
       if (castleHp === 0) {
         return lostBattle({
-          events, raise, blockEvent, castleHp, enemyHp: strike.enemyHp, endured,
+          events, raise, blockEvent, castleHp, castleLost, enemyHp: strike.enemyHp, endured,
           enemyParts: strike.partsAfter, siege: siegeInput === null ? null : { hp: strike.siegeHp, fired: false },
           strikingAttack: strike.swordAttack,
           legion: legionResultOf(legionInput, legionAttackers, strike.legionHit, false),
@@ -366,6 +381,11 @@ export function computeBattle(input) {
   const remainHeal = heal - absorb.taken.heal;
   const { siegeHp, born, enemyDefeated, partsAfter } = strike;
   enemyHp = strike.enemyHp;
+  // 敵を倒したら減った最大 HP は戻る（この後の修理は本来の最大まで直せる）。
+  if (enemyDefeated && castleLost > 0) {
+    events.find((event) => event.type === 'enemyDefeat').maxHpBack = castleLost;
+    castleLost = 0;
+  }
 
   let raisedTotal = 0;
   if (raise) {
@@ -378,14 +398,20 @@ export function computeBattle(input) {
     raisedTotal = byMinions + byStrike;
   }
 
-  const healed = Math.min(remainHeal, castleMaxHp - castleHp);
-  castleHp += healed;
-  if (healed > 0) events.push({ type: 'heal', amount: healed });
+  /**
+   * 今の城を `amount` だけ直す（回復・親方の直し・守りの修理の3つがここを通る）。
+   * @param {'heal'|'mend'|'guardRepair'} type 出来事の種類
+   * @param {number} amount 直す量
+   * @returns {void}
+   */
+  const repair = (type, amount) => {
+    ({ castleHp, castleLost } = pushRepair(events, type, { hp: castleHp, maxHp: castleMaxHp, lostMaxHp: castleLost }, amount));
+  };
+
+  repair('heal', remainHeal);
 
   const mend = input.mend ?? null;
-  const mended = mend === null ? 0 : Math.min(mend.amount, castleMaxHp - castleHp);
-  castleHp += mended;
-  if (mended > 0) events.push({ type: 'mend', amount: mended });
+  if (mend !== null) repair('mend', mend.amount);
 
   const barrierLeft = barrier - barrierTaken;
   const siegeFire = siegeFireOf(siegeInput, siegeHp, enemyDefeated, castleHp);
@@ -399,16 +425,14 @@ export function computeBattle(input) {
     const fired = Math.min(siegeFire, siegeInput.power - siegeBarrier);
     castleHp -= fired;
     events.push({ type: 'siegeFire', amount: fired });
-    ({ castleHp, endure, endured } = fallOnce(endure, endured, { events, castleHp, castleMaxHp }));
+    ({ castleHp, castleLost, endure, endured } = fallOnce(endure, endured, { events, castleHp, castleMaxHp, castleLost }));
     if (castleHp === 0) {
       events.push({ type: 'lose', amount: 0 });
       outcome = 'lose';
     }
   }
   if (heroGuard !== null) {
-    const repaired = guardRepairOf(heroGuard, guardedTotal + burrowGuarded, castleMaxHp - castleHp);
-    castleHp += repaired;
-    if (repaired > 0) events.push({ type: 'guardRepair', amount: repaired });
+    repair('guardRepair', guardRepairOf(heroGuard, guardedTotal + burrowGuarded, castleMaxHp - castleHp));
   }
 
   if (outcome === null && !enemyDefeated) {
@@ -421,7 +445,7 @@ export function computeBattle(input) {
 
   const turncoats = dying && !enemyDefeated ? input.death.count : 0;
   return {
-    events, castleHp, enemyHp, enemyDefeated, outcome, endured, burned, columnFires: litColumns, ailmentGuarded, enemyParts: partsAfter, minions: born + raisedTotal + turncoats,
+    events, castleHp, castleLostMaxHp: castleLost, enemyHp, enemyDefeated, outcome, endured, burned, columnFires: litColumns, ailmentGuarded, enemyParts: partsAfter, minions: born + raisedTotal + turncoats,
     siege: siegeInput === null ? null : { hp: siegeHp, fired: siegeFire !== null },
     legion: legionResultOf(legionInput, legionAttackers, strike.legionHit, enemyDefeated),
     burrow: burrowInput === null ? null : { hit: strike.diggerHit },
@@ -444,8 +468,9 @@ function beguiledPeopleOf(taken) {
  * 出来事の順: `minionAttack`（子が 1 以上）→ `block`・`intercept`（受け止めの順）→ `guarded`（守りがあり攻撃の合計が 1 以上）→ `stoneCrack` → `barrier`（結界が受け止めたとき）→ `castleDamage`。
  * 結界（`barrier`。0 で結界なし）は、当たる順の受け止めの残りを城に当たる直前に量まで受け止める。子の分は子が先に盾を抜け、結界 → 城の順に割る（`barrier` の `minions` と `castleDamage` の `minions`）。結界が 0 のときは今と同じ値。
  * 首ごとの量を持つ行動で守りがないときは `attackEvent.bites` に首ごとの結果を付ける。
+ * 印 `enemyAction.deepWound` が真で、城の被害のうち敵自身の分（被害 − 子の分）が 1 以上なら、その量を `castleDamage` の `maxHpLost` と戻り値の `maxHpLost` にする（減った分に足すのは呼ぶ側）。
  * @param {{ events: BattleEvent[], enemyAction: BattleInput['enemyAction'], attackEvent: BattleEvent|null, pools: { attack: number, defense: number, heal: number }, total: number, minions: number, heroGuard: import('./heroes.js').HeroGuard|null, stone: BattleInput['stone']|null, barrier: number, castleHp: number }} args 出来事の並び（書き足す）・敵の行動・敵の行動の出来事・受け止める自軍のゲージ・攻撃の合計（敵の攻撃 + 子）・襲う子の数・英雄の守り・石の盾・結界の量・その時点の城の HP
- * @returns {{ absorb: any, blocked: number, damage: number, share: { blocked: number, damage: number }, blockEvent: BattleEvent|null, guardedTotal: number, barrierTaken: number }} 受け止めの結果・盾が受け止めた量・城の被害・子の分の内訳（城の被害の分）・`block` の出来事（なければ null）・守りが防いだ量・結界が受け止めた量
+ * @returns {{ absorb: any, blocked: number, damage: number, share: { blocked: number, damage: number }, blockEvent: BattleEvent|null, guardedTotal: number, barrierTaken: number, maxHpLost: number }} 受け止めの結果・盾が受け止めた量・城の被害・子の分の内訳（城の被害の分）・`block` の出来事（なければ null）・守りが防いだ量・結界が受け止めた量・城の最大 HP が減る量（なければ 0）
  */
 function takeEnemyStrike({ events, enemyAction, attackEvent, pools, total, minions, heroGuard, stone, barrier, castleHp }) {
   if (minions > 0) events.push({ type: 'minionAttack', amount: minions });
@@ -477,8 +502,9 @@ function takeEnemyStrike({ events, enemyAction, attackEvent, pools, total, minio
   const cracked = stone === null || heroGuard !== null ? 0 : Math.min(total, stone.points);
   if (cracked > 0) events.push({ type: 'stoneCrack', gauge: stone.gauge, amount: cracked });
   if (barrierTaken > 0) events.push({ type: 'barrier', amount: barrierTaken, ...(minions > 0 ? { minions: barrierMinions } : {}) });
-  if (damage > 0) events.push({ type: 'castleDamage', amount: damage, ...(minions > 0 ? { minions: share.damage } : {}) });
-  return { absorb, blocked, damage, share, blockEvent, guardedTotal, barrierTaken };
+  const maxHpLost = enemyAction.deepWound === true ? damage - share.damage : 0;
+  if (damage > 0) events.push({ type: 'castleDamage', amount: damage, ...(minions > 0 ? { minions: share.damage } : {}), ...(maxHpLost > 0 ? { maxHpLost } : {}) });
+  return { absorb, blocked, damage, share, blockEvent, guardedTotal, barrierTaken, maxHpLost };
 }
 
 /**
@@ -566,39 +592,55 @@ function riposteBack({ events, riposte, blocked, enemyHp, battleParts, parts }) 
 /**
  * 城が落ちたときの結果を作る内部の関数。亡者の入力があれば `block` の亡者の数を 0 にし、出来事 `lose` を足す。
  * 亡者の数えの 0 埋め・`lose` の出来事・結果の値だけを持ち、敵の HP・親子・兵器の HP・`strikingAttack` は渡された「その時点の値」をそのまま結果にする。
- * @param {{ events: BattleEvent[], ailmentGuarded: string[], raise: BattleInput['raise']|null, blockEvent: BattleEvent|null, castleHp: number, endured: boolean, enemyHp: number, enemyParts: import('./enemyParts.js').EnemyParts|{ parent: number, child: number }|null, siege: import('./enemySiege.js').SiegeBattleResult|null, legion: import('./enemyLegion.js').LegionBattleResult|null, burrow: import('./enemyBurrow.js').BurrowBattleResult|null, strikingAttack: number }} args 出来事の並び（書き足す）・亡者の入力・`block` の出来事（なければ null）・城の HP・倒れずに残ったか（その時点まで）・敵の HP・親と子の HP・兵器の結果・攻防の後の軍勢・穴掘りの結果（入力がなければ null）・敵に当たりに行けた剣の量・防いだ妨害の並び
+ * @param {{ events: BattleEvent[], ailmentGuarded: string[], raise: BattleInput['raise']|null, blockEvent: BattleEvent|null, castleHp: number, castleLost: number, endured: boolean, enemyHp: number, enemyParts: import('./enemyParts.js').EnemyParts|{ parent: number, child: number }|null, siege: import('./enemySiege.js').SiegeBattleResult|null, legion: import('./enemyLegion.js').LegionBattleResult|null, burrow: import('./enemyBurrow.js').BurrowBattleResult|null, strikingAttack: number }} args 出来事の並び（書き足す）・亡者の入力・`block` の出来事（なければ null）・城の HP・城の減った最大 HP・倒れずに残ったか（その時点まで）・敵の HP・親と子の HP・兵器の結果・攻防の後の軍勢・穴掘りの結果（入力がなければ null）・敵に当たりに行けた剣の量・防いだ妨害の並び
  * @returns {BattleCalc} 城が落ちた攻防の結果
  */
-function lostBattle({ events, ailmentGuarded, raise, blockEvent, castleHp, endured, enemyHp, enemyParts, siege, legion, burrow, strikingAttack }) {
+function lostBattle({ events, ailmentGuarded, raise, blockEvent, castleHp, castleLost, endured, enemyHp, enemyParts, siege, legion, burrow, strikingAttack }) {
   if (raise && blockEvent) {
     blockEvent.raisedByMinions = 0;
     blockEvent.raised = 0;
   }
   events.push({ type: 'lose', amount: 0 });
-  return { events, castleHp, enemyHp, enemyDefeated: false, outcome: 'lose', endured, burned: [], columnFires: [], ailmentGuarded, enemyParts, minions: 0, siege, legion, burrow, strikingAttack };
+  return { events, castleHp, castleLostMaxHp: castleLost, enemyHp, enemyDefeated: false, outcome: 'lose', endured, burned: [], columnFires: [], ailmentGuarded, enemyParts, minions: 0, siege, legion, burrow, strikingAttack };
+}
+
+/**
+ * 城を直し、出来事を `events` へ足して、直した後の城の HP と減った最大 HP を返す内部の関数（式は `repairCastle`）。
+ * 出来事の量は HP に効いた量で、最大に戻した量が 1 以上なら項目 `maxHpBack` を付ける。どちらも 0 なら足さない。
+ * @param {BattleEvent[]} events 出来事の並び（書き足す）
+ * @param {'heal'|'mend'|'guardRepair'} type 出来事の種類
+ * @param {import('./castleHp.js').Castle} castle その時点の城（書き換えない）
+ * @param {number} amount 直す量
+ * @returns {{ castleHp: number, castleLost: number }} 直した後の城の HP と減った最大 HP
+ */
+function pushRepair(events, type, castle, amount) {
+  const { hp, lostMaxHp, healed, restored } = repairCastle(castle, amount);
+  if (healed > 0 || restored > 0) events.push({ type, amount: healed, ...(restored > 0 ? { maxHpBack: restored } : {}) });
+  return { castleHp: hp, castleLost: lostMaxHp };
 }
 
 /**
  * 城が一度だけ倒れないの判定と残る HP を決める内部の関数（倒れないの判定と残る HP はここだけで決める）。
- * 城の HP が 0 で `endure` が null でなければ、残る HP `min(castleMaxHp, max(1, floor(castleMaxHp × percent / 100)))` を求め、出来事 `endure`（量は残る HP）を `events` へ足して、残った城の HP・使い切った入力（null）・残ったことを返す。そうでなければ受け取った値のまま返す（出来事は足さない）。
- * @param {{ events: BattleEvent[], castleHp: number, castleMaxHp: number, endure: { percent: number }|null }} args 出来事の並び（書き足す）・被害の後の城の HP・城の最大 HP・倒れないの入力（なければ null）
- * @returns {{ castleHp: number, endure: { percent: number }|null, endured: boolean }} 城の HP・残りの入力（残ったら null）・この呼び出しで残ったか
+ * 城の HP が 0 で `endure` が null でなければ、残る HP `min(castleMaxHp, max(1, floor(castleMaxHp × percent / 100)))` を求め、出来事 `endure`（量は残る HP）を `events` へ足して、残った城の HP・減った最大 HP・使い切った入力（null）・残ったことを返す。残ったときは、残る HP が入る所まで減った分を小さくし（`lostWithin`）、小さくなった量が 1 以上なら `endure` に `maxHpBack` を付ける。そうでなければ受け取った値のまま返す（出来事は足さない）。
+ * @param {{ events: BattleEvent[], castleHp: number, castleMaxHp: number, castleLost: number, endure: { percent: number }|null }} args 出来事の並び（書き足す）・被害の後の城の HP・城の本来の最大 HP・城の減った最大 HP・倒れないの入力（なければ null）
+ * @returns {{ castleHp: number, castleLost: number, endure: { percent: number }|null, endured: boolean }} 城の HP・減った最大 HP・残りの入力（残ったら null）・この呼び出しで残ったか
  */
-function endureFall({ events, castleHp, castleMaxHp, endure }) {
-  if (castleHp !== 0 || endure === null) return { castleHp, endure, endured: false };
+function endureFall({ events, castleHp, castleMaxHp, castleLost, endure }) {
+  if (castleHp !== 0 || endure === null) return { castleHp, castleLost, endure, endured: false };
   const hp = Math.min(castleMaxHp, Math.max(1, Math.floor((castleMaxHp * endure.percent) / 100)));
-  events.push({ type: 'endure', amount: hp });
-  return { castleHp: hp, endure: null, endured: true };
+  const lost = lostWithin(castleMaxHp, hp, castleLost);
+  events.push({ type: 'endure', amount: hp, ...(lost < castleLost ? { maxHpBack: castleLost - lost } : {}) });
+  return { castleHp: hp, castleLost: lost, endure: null, endured: true };
 }
 
 /**
  * `endureFall` を通し、この攻防でこれまでに残ったかの印（`endured`）に今回の結果を重ねて返す内部の関数（`computeBattle` の4か所の呼び出しを揃えるため。判定は `endureFall` のまま）。
  * @param {{ percent: number }|null} endure 倒れないの入力（残った後・なければ null）
  * @param {boolean} endured これまでに残ったか
- * @param {{ events: BattleEvent[], castleHp: number, castleMaxHp: number }} args 出来事の並び（書き足す）・被害の後の城の HP・城の最大 HP
- * @returns {{ castleHp: number, endure: { percent: number }|null, endured: boolean }} 城の HP・残りの入力・これまでに残ったか
+ * @param {{ events: BattleEvent[], castleHp: number, castleMaxHp: number, castleLost: number }} args 出来事の並び（書き足す）・被害の後の城の HP・城の本来の最大 HP・城の減った最大 HP
+ * @returns {{ castleHp: number, castleLost: number, endure: { percent: number }|null, endured: boolean }} 城の HP・減った最大 HP・残りの入力・これまでに残ったか
  */
-function fallOnce(endure, endured, { events, castleHp, castleMaxHp }) {
-  const fall = endureFall({ events, castleHp, castleMaxHp, endure });
-  return { castleHp: fall.castleHp, endure: fall.endure, endured: endured || fall.endured };
+function fallOnce(endure, endured, { events, castleHp, castleMaxHp, castleLost }) {
+  const fall = endureFall({ events, castleHp, castleMaxHp, castleLost, endure });
+  return { castleHp: fall.castleHp, castleLost: fall.castleLost, endure: fall.endure, endured: endured || fall.endured };
 }
