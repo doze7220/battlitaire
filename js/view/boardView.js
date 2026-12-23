@@ -1,6 +1,6 @@
 /**
  * 責務: 盤面全体の描画の取りまとめ（背景・状態異常防御の盤面の印・戦闘の段（段取りの間の兵・怒りマーク・城の弓兵を渡す）・軍勢の数の数字（駆けつける動きの見た目を戦闘の段へ渡す）・人数の表示（石像の人数を含む）・敵の予告（右上の枠）・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡し、金貨の「+N」の印も渡す）・行動のゲージの帯とラベル・山札・捨て札・列（火の列は列の部品へ渡す）・控え・英雄の説明の窓・放つボタン・総攻撃のバーの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
- * 札が燃える段は、渡された見た目の値で列・捨て札の枚数・明滅の赤と炎・飛ぶ札を差し替える。印の列の染め・印・「混乱！」・「防いだ！」も描く。状態は読むだけで変えず、ルールの判定は行わない。
+ * 札が燃える段（置いた札が燃える間を含む）は、渡された見た目の値で列・捨て札の枚数・明滅の赤と炎・飛ぶ札を差し替える。印の列の染め・印・「混乱！」・「防いだ！」も描く。状態は読むだけで変えず、ルールの判定は行わない。
  */
 
 import { drawCardFace, drawCardTint } from './cardView.js';
@@ -132,7 +132,7 @@ function arrivedMark(mark, pending) {
  * @param {BoardUi} ui 表示用の値
  * @param {import('../anim/boardAnimator.js').BoardAnimView} anim 動きの見た目の値（列の詰め直し中の各カードの上端 y `columnYs` を含む。読むだけ）
  * @param {import('../anim/releaseShow.js').ReleaseLook} release 放つ演出の見た目の値（段取りの間の兵・ゲージの表示値・玉に変わる前の札・玉と式。読むだけ）
- * @param {import('../anim/burnTrack.js').BurnBoardLook|null} [burn] 札が燃える段の盤面の見た目（なければ null でルール層の盤面をそのまま描く）
+ * @param {import('../anim/burnTrack.js').BurnBoardLook|null} [burn] 札が燃える段（置いた札が燃える間を含む）の盤面の見た目（なければ null でルール層の盤面をそのまま描く。`columns` にない番号の列はルール層の列を描く）
  * @param {import('../anim/enemyIdle.js').EnemyIdleLook|null} [idle] 段取りの間の敵の待機の伸び縮みの見た目（戦闘の段へ渡す。なければ null）
  * @param {import('../anim/enemyEntrance.js').EnemyEntranceLook|null} [entrance] 段取りの間の敵の入りの見た目（見えるか・横のずれ。戦闘の段へ渡す。予告へは見えるかだけを渡し、横のずれは使わない。なければ null）
  * @param {import('../anim/markCallShow.js').MarkCallLook|null} [markCall] 「混乱！」の見た目の値（なければ null で描かない）
@@ -205,10 +205,10 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
     const marked = mark !== null && mark.column === c;
     if (marked) drawColumnMarkTint(ctx, layout.columns[c], mark.kind);
     const runFrom = ui.selectedRun !== null && ui.selectedRun.column === c ? ui.selectedRun.from : null;
-    const cards = burn === null ? game.columns[c] : burn.columns[c];
+    const cards = burn?.columns[c] ?? game.columns[c];
     const fire = columnFire !== null && columnFire.columns.includes(c) ? { column: c, gameTime: columnFire.gameTime } : null;
     drawColumn(ctx, layout.columns[c], cards, ui.placeableColumns.includes(c), runFrom, anim.hiddenCardIds,
-      burn === null ? (anim.columnYs.get(c) ?? null) : null, columnFaceOf, fire);
+      anim.columnYs.get(c) ?? null, columnFaceOf, fire);
     drawReleaseButton(ctx, layout.releaseButtons[c], ui.releasable[c]);
     if (marked) drawColumnMarkIcon(ctx, layout.columns[c], layout.releaseButtons[c], mark.kind);
   }

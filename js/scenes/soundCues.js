@@ -114,6 +114,14 @@ export function playMarkReleaseSe() {
 }
 
 /**
+ * 置いた札が火で燃えて捨て札へ飛ぶときの音を鳴らす（攻防の燃える札と同じ音）。
+ * @returns {void}
+ */
+export function playBurnSe() {
+  Sound.playSe(BATTLE_CUE_SE.burn);
+}
+
+/**
  * 「準備終了」のロゴが出たときの音を鳴らす。
  * @returns {void}
  */

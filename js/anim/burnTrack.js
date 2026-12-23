@@ -26,7 +26,7 @@ import { createCardTween, sampleCardTween } from './cardTween.js';
 /**
  * 時計から求めた、燃える段の盤面の見た目。
  * @typedef {Object} BurnBoardLook
- * @property {Array<Array<*>>} columns 飛び立った札を除いた列ごとのカードの並び
+ * @property {Array<Array<*>>} columns 飛び立った札を除いた列ごとのカードの並び（渡した並びにない番号は、ここにもない）
  * @property {Array<{card: *, x: number, y: number, w: number, h: number}>} flying 飛んでいる札
  * @property {Array<{rect: Rect, alpha: number}>} tints 明滅中の、赤を重ねる矩形と濃さ（なければ空）
  * @property {Array<{x: number, y: number, size: number}>} fires 明滅中の炎の中心と大きさ（なければ空）
@@ -152,7 +152,7 @@ export function createBurnTracks(burns, start, boardLayout, together = false) {
 /**
  * 時計の値から、燃える段の盤面の見た目を求める。
  * @param {BurnTrack[]} tracks 記録の並び
- * @param {Array<Array<*>>} beforeColumns 攻防の前の列の写し（書き換えない）
+ * @param {Array<Array<*>>} beforeColumns 燃える前の列の写し（書き換えない。攻防は全部の列。置いた札が燃えるときは火の列の番号の所だけを持つ）
  * @param {number} clock 演出の時計の値（ms）
  * @returns {BurnBoardLook} 盤面の見た目
  */

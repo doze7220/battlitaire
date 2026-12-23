@@ -1,5 +1,5 @@
 /**
- * 責務: 操作前後の盤面の写しと段取りの操作の結果から、動き（カードの移動・山札のめくれ・長い列の詰め直し）を組み立てる。放った札は releaseShow.js が見せる（控えに戻る英雄の札と、攻防の後に控えへ戻るジョーカーの移動はここで組み立てる）。
+ * 責務: 操作前後の盤面の写しと段取りの操作の結果から、動き（カードの移動・山札のめくれ・長い列の詰め直し・火の列に置いた札が燃える動き）を組み立てる。放った札は releaseShow.js が見せる（控えに戻る英雄の札と、攻防の後に控えへ戻るジョーカーの移動はここで組み立てる）。
  * ルール層は import せず、描画も状態の変更も行わない。
  */
 
@@ -7,6 +7,7 @@ import { ANIM_TIMING } from './animConfig.js';
 import { buildColumnSettle } from './columnSettle.js';
 import { createCardTween } from './cardTween.js';
 import { createDeckFlip } from './deckFlip.js';
+import { createPlacedBurn } from './placedBurn.js';
 
 /**
  * 操作の前後に読む盤面の写し。
@@ -22,6 +23,7 @@ import { createDeckFlip } from './deckFlip.js';
  * @property {import('./cardTween.js').CardTween[]} tweens カードの移動
  * @property {import('./deckFlip.js').DeckFlip[]} flips 山札のめくれ
  * @property {import('./columnSettle.js').ColumnSettle[]} settles 列の詰め直し（列にもとからあったカードの移動）
+ * @property {import('./placedBurn.js').PlacedBurn|null} burn 火の列に置いた札が燃える動き（燃えない操作は null）
  */
 
 /**
@@ -45,6 +47,8 @@ export function snapshotBoard(game) {
  * 列にもとからあったカードが新しい位置へ動く詰め直し（`settles`）を足す。
  * 束を移すときは移す元の列も同じ時刻から。攻防の演出中の燃える札では詰め直しは起きない。
  * 放つ結果で控えに戻った札（`result.returned`）があれば、放つ前の列の位置から操作後の控えの枠へ、`heroReturnDelayMs` の遅れの後に動く移動を足す（移動の間は控えのその札を隠す）。
+ * 置いた札が燃えた結果（`result.burned`。置く・控えから置く・束を移す）は、操作の後の置き先の列が空なので、行き先を置いた札の枚数で引き、置き先の列の詰め直しは作らない。
+ * 札が着く時刻（`cardMoveMs`）から燃える動き（`burn`）を作り、補充した山札（`refills`）のめくれだけは札の飛び立ち（`flyAt`）の後の `deckFlipDelayMs` に始める。
  * 総攻撃の結果（'releaseAll'）は、`releases` の列ごとに同じ移動を足し、補充のめくれは全部の `refills` の山札につき1回にする。
  * @param {import('../rules/planningResults.js').PlanningResult} result 操作の結果
  * @param {BoardSnapshot} before 操作前の写し
@@ -54,18 +58,21 @@ export function snapshotBoard(game) {
  */
 export function buildPlanningMotion(result, before, after, layout) {
   /** @type {Motion} */
-  const motion = { tweens: [], flips: [], settles: [] };
+  const motion = { tweens: [], flips: [], settles: [], burn: null };
   const move = ANIM_TIMING.cardMoveMs;
   /** めくる山札の番号（重複なし）。 */
   const flipDecks = new Set();
+  /** 置いた札が火で燃えた操作か。 */
+  const burned = result.burned === true;
   /**
-   * 列の最上段（操作後の長さ L の一番上）の矩形を返す。
+   * 列に置いた札の行き先（置いた後の一番上の n 枚）の矩形を返す。燃えたときは、列に置いた札だけがあるものとして引く。
    * @param {number} c 列の番号
-   * @returns {import('./cardTween.js').Rect} 矩形
+   * @param {number} n 置いた札の枚数
+   * @returns {import('./cardTween.js').Rect[]} 下から順の矩形（長さ n）
    */
-  const columnTop = (c) => {
-    const L = after.columnLengths[c];
-    return layout.columnCardRects(c, L)[L - 1];
+  const landingRects = (c, n) => {
+    const L = burned ? n : after.columnLengths[c];
+    return layout.columnCardRects(c, L).slice(L - n);
   };
   /**
    * 1枚の移動を motion に足す。
@@ -104,13 +111,24 @@ export function buildPlanningMotion(result, before, after, layout) {
     const from = layout.columnCardRects(c, before.columnLengths[c])[back.cardIndex];
     addTween(release.cards[back.cardIndex], from, layout.hand.slotsFor(after.handSize)[back.slotIndex], 'hand', ANIM_TIMING.heroReturnDelayMs);
   };
+  /**
+   * 置いた札が燃えたときは燃える動きを、そうでなければ置き先の列の詰め直しを motion に足す。
+   * @param {number} c 置き先の列の番号
+   * @param {Array<*>} cards 置いた札（下から順）
+   * @returns {void}
+   */
+  const addLanded = (c, cards) => {
+    if (burned) motion.burn = createPlacedBurn(cards, c, move, layout);
+    else addSettle(c);
+  };
+
   /** 操作で起きた山札の補充（総攻撃は列ごとの結果にある）。 */
   let refills = result.refills ?? [];
 
   switch (result.type) {
     case 'place':
-      addTween(result.card, layout.decks[result.deckIndex], columnTop(result.columnIndex), 'column');
-      addSettle(result.columnIndex);
+      addTween(result.card, layout.decks[result.deckIndex], landingRects(result.columnIndex, 1)[0], 'column');
+      addLanded(result.columnIndex, [result.card]);
       flipDecks.add(result.deckIndex);
       break;
     case 'discard':
@@ -122,18 +140,14 @@ export function buildPlanningMotion(result, before, after, layout) {
       flipDecks.add(result.deckIndex);
       break;
     case 'placeFromHand':
-      addTween(result.card, layout.hand.slotsFor(before.handSize)[result.slotIndex], columnTop(result.columnIndex), 'column');
-      addSettle(result.columnIndex);
+      addTween(result.card, layout.hand.slotsFor(before.handSize)[result.slotIndex], landingRects(result.columnIndex, 1)[0], 'column');
+      addLanded(result.columnIndex, [result.card]);
       break;
     case 'move': {
-      const n = result.cards.length;
       const fromRects = layout.columnCardRects(result.fromColumn, before.columnLengths[result.fromColumn]);
-      const L = after.columnLengths[result.toColumn];
-      const toRects = layout.columnCardRects(result.toColumn, L);
-      for (let k = 0; k < n; k++) {
-        addTween(result.cards[k], fromRects[result.fromIndex + k], toRects[L - n + k], 'column');
-      }
-      addSettle(result.toColumn);
+      const toRects = landingRects(result.toColumn, result.cards.length);
+      result.cards.forEach((card, k) => addTween(card, fromRects[result.fromIndex + k], toRects[k], 'column'));
+      addLanded(result.toColumn, result.cards);
       addSettle(result.fromColumn);
       break;
     }
@@ -151,10 +165,13 @@ export function buildPlanningMotion(result, before, after, layout) {
   }
 
   for (const refill of refills) flipDecks.add(refill.deckIndex);
+  /** 補充した山札の番号（札が燃えたときは、めくれを飛び立ちの後にする）。 */
+  const refilled = new Set(refills.map((refill) => refill.deckIndex));
   for (const d of flipDecks) {
     if ((after.deckVisibleCounts[d] ?? 0) >= 1) {
       // 抜けたカードが半分ほど離れた頃にめくれ始める。待つ間は裏のまま（sampleDeckFlip）。補充のめくれも同じ
-      motion.flips.push(createDeckFlip({ deckIndex: d, delay: ANIM_TIMING.deckFlipDelayMs, duration: ANIM_TIMING.deckFlipMs }));
+      const wait = motion.burn !== null && refilled.has(d) ? motion.burn.flyAt : 0;
+      motion.flips.push(createDeckFlip({ deckIndex: d, delay: wait + ANIM_TIMING.deckFlipDelayMs, duration: ANIM_TIMING.deckFlipMs }));
     }
   }
   return motion;
@@ -177,5 +194,5 @@ export function buildJokerReturnMotion(returned, handSize, layout) {
     duration: ANIM_TIMING.cardMoveMs,
     dest: 'hand',
   });
-  return { tweens: [tween], flips: [], settles: [] };
+  return { tweens: [tween], flips: [], settles: [], burn: null };
 }
