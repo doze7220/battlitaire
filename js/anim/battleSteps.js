@@ -1,7 +1,7 @@
 /**
  * 攻防の前の値の写しと、攻防の出来事の並びから演出の段の並びを組み立てる。
  * 敵の攻撃の段は敵ごとの見せ方の表から作り、札が燃える段は敵の攻撃と同時に始める。大きな一撃の印・ための段・子の段（minionShow.js）・兵器の段（siegeShow.js）・軍勢に当たる段（legionHit）・飛ぶ段（flightShow.js）・石像の段（視線で石になる・石の盾が砕ける。stoneShow.js）・全回復の段（regrow）・受け止めの段の首ごとの行・魅了（小）の段（beguile）・デスで兵が全員即死して寝返る段（death。魅了（小）の段の後・ための段の前に置く）も付ける。先制の攻防（出来事 `firstStrike`）は出来事の並びの順に組む。敵の妨害を防いだ段（`ailmentGuard`）と盗むを防いだ印（`theftGuarded`）も、結果を写して作る。敵の守りを抜ける兵の当たり（`by: 'pierce'` の `enemyDamage`）は段 `pierceHit`、英雄の返し（`by: 'riposte'`）は段 `riposteHit` にする。
- * 穴掘りの段（`diggerHit`・`burrowRaid`）は出来事の量の写しで作り、`burrowRaid` を並びの先頭に置く（出来事から段を作る部分は burrowShow.js）。守りで防いだ攻防の段（`guarded`・`guardRepair`）・城の結界の段・親方の直しの段は出来事の量の写しで作る。城の弓兵の矢（`archerShot`）は自軍の突撃の量に足すだけで、段にはしない。待つ魅了の弾は写し（`charmIdle`）に持つだけで、散る段は時間割が作る。軍勢は写し（`legion`）に持つだけで、軍勢の体と表示値は時間割が作る。デス詠唱の中断の線は写し（`chant`）に持つだけで、「中断まで」の減りと「中断！」の記録は時間割が作る。復讐の剣の予告の値は写し（`revenge`）に持つだけで、溜まった量が増える記録は時間割が作る。ルールの判定や計算はせず、描画も状態の変更も行わない。
+ * 穴掘りの段（`diggerHit`・`burrowRaid`）は出来事の量の写しで作り、`burrowRaid` を並びの先頭に置く（出来事から段を作る部分は burrowShow.js）。守りで防いだ攻防の段（`guarded`・`guardRepair`）・城の結界の段・親方の直しの段は出来事の量の写しで作る。城の弓兵の矢（`archerShot`）は自軍の突撃の量に足すだけで、段にはしない。待つ魅了の弾は写し（`charmIdle`）に持つだけで、散る段は時間割が作る。軍勢は写し（`legion`）に持つだけで、軍勢の体と表示値は時間割が作る。デス詠唱の中断の線は写し（`chant`）に持つだけで、「中断まで」の減りと「中断！」の記録は時間割が作る。復讐の剣の予告の値は写し（`revenge`）に持つだけで、溜まった量が増える記録は時間割が作る。城の最大 HP が減る・戻る印（`maxHpLost`・`maxHpBack`）は出来事の写しを段に付けるだけで、赤い部分の表示値は時間割が作る。ルールの判定や計算はせず、描画も状態の変更も行わない。
  */
 
 import { insertDashSteps } from './dashSteps.js';
@@ -15,6 +15,7 @@ import { burrowRaidStepsOf } from './burrowShow.js';
  * 攻防の前の値の写し。
  * @typedef {Object} BattleSnapshot
  * @property {number} castleHp 攻防の前の城の HP
+ * @property {number} castleLostMaxHp 攻防の前の城の減った最大 HP（`game.castle.lostMaxHp` の写し）
  * @property {number} enemyHp 攻防の前の敵の HP
  * @property {{parent: number, child: number}|null} enemyParts 攻防の前の敵の親と子の HP の写し（`game.enemy.parts`。親子でない敵は null）
  * @property {number} enemyMaxHp 敵の最大 HP（絵の体の大きさ（縮み）を求める）
@@ -51,7 +52,7 @@ import { burrowRaidStepsOf } from './burrowShow.js';
  * @typedef {Object} BattleStep
  * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'strikeIntercept'|'swordMiss'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'pierceHit'|'riposteHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'soar'|'flyAway'|'flyBack'|'legionHit'|'siegeHit'|'siegeFire'|'petrify'|'stoneCrack'|'regrow'|'guardRepair'|'beguile'|'endure'|'diggerHit'|'burrowRaid'|'death'|'ailmentGuard'} type 段の種類
  * @property {'parent'|'child'} [part] `enemyHit`・`pierceHit`・`riposteHit` のみ: 当たる先（出来事 `enemyDamage` に `parts` があるときだけ付く）
- * @property {number} amount 量（`form`・`charge`・`soar`・`flyAway`・`flyBack`・`ailmentGuard` は 0、`burn` は燃える枚数（火が残るだけなら 0）、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数、`strikeIntercept` は受け止めた量、`swordMiss` は空振りした剣の量、`petrify` は 0、`death` は即死した人数（出来事 `death` の `amount`＝寝返る人数の写し）、`stoneCrack` は砕けたポイント（出来事の量の写し）、`regrow` は全回復の量（出来事 `enemyRegen` の量の写し）、`guardRepair` は守りの修理の量（出来事 `guardRepair` の量の写し。親方の直し（出来事 `mend`）の量の写しも）、`endure` は倒れずに残る城の HP（出来事 `endure` の量の写し）、`diggerHit` は剣が穴掘りに当たる量（出来事 `diggerHit` の量の写し）、`burrowRaid` は守りで防いだ（`guarded`）ときは防いだ量・そうでなければ城の被害（結界で全部受け止めれば 0）。どちらも出来事の量の写し）
+ * @property {number} amount 量（`form`・`charge`・`soar`・`flyAway`・`flyBack`・`ailmentGuard` は 0、`burn` は燃える枚数（火が残るだけなら 0）、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数、`strikeIntercept` は受け止めた量、`swordMiss` は空振りした剣の量、`petrify` は 0、`death` は即死した人数（出来事 `death` の `amount`＝寝返る人数の写し）、`stoneCrack` は砕けたポイント（出来事の量の写し）、`regrow` は全回復の量（出来事 `enemyRegen` の量の写し）、`guardRepair` は守りの修理の量（出来事 `guardRepair` の量の写し。親方の直し（出来事 `mend`）の量の写しも）、`endure` は倒れずに残る城の HP（出来事 `endure` の量の写し）、`diggerHit` は剣が穴掘りに当たる量（出来事 `diggerHit` の量の写し）、`burrowRaid` は守りで防いだ（`guarded`）ときは防いだ量・そうでなければ城の被害（結界で全部受け止めれば 0）。どちらも出来事の量の写し）。`heal`・`guardRepair` は、減った最大 HP だけを戻す（`maxHpBack` がある）とき 0
  * @property {string} [gauge] `strikeIntercept` のみ: 打たれる自軍の兵の種類（'attack'・'heal'。出来事 `intercept` の `gauge` の写し）。`stoneCrack` のみ: 砕ける石像のゲージ（出来事 `stoneCrack` の `gauge` の写し）
  * @property {{attack: number, defense: number, heal: number}} [amounts] `petrify` のみ: 石になる自軍のポイント（出来事 `petrify` の `amounts` の写し。0 もそのまま）。`death` のみ: 即死する自軍の兵のポイント（出来事 `death` の `amounts` の写し）
  * @property {{attack: number, defense: number, heal: number}} [dead] `death` のみ: 即死する自軍の兵のゲージごとの人数（出来事 `death` の `dead` の写し。演出の名簿との照合に使う）
@@ -77,6 +78,8 @@ import { burrowRaidStepsOf } from './burrowShow.js';
  * @property {boolean} [theftGuarded] `castleHit`・`strikeCastle` のみ（`stolen` と同じ段）: 盗むを防いだ攻防（`BattleResult.ailmentGuarded` に `theft`）なら true（そうでなければ付けない）。金貨が飛び始めるはずの時刻に「防いだ！」を出す
  * @property {string} [ailment] `ailmentGuard` のみ: 防いだ妨害の種類（出来事 `ailmentGuard` の `ailment` の写し。'petrify'・'beguile'・'burn'）
  * @property {number} [raised] `block`・`strikeBlock` のみ: この段で倒れた盾の兵のうち亡者に変わる人数（出来事 `block` の `raised`（子の相打ちの段は `raisedByMinions`）の写し。出来事が持つときだけ付く）
+ * @property {number} [maxHpLost] `castleHit`・`strikeCastle` のみ（出来事 `castleDamage` から作る段）: この段で城の最大 HP が減る量（出来事 `castleDamage` の `maxHpLost` の写し。出来事が持つときだけ付く）
+ * @property {number} [maxHpBack] `heal`・`guardRepair`（親方の直しも）・`endure`・`enemyHit`・`pierceHit`・`riposteHit` のみ: この段で城の減った最大 HP を戻す量（出来事の `maxHpBack` の写し。出来事が持つときだけ付く。本体に当たる段の分は、敵を倒した出来事 `enemyDefeat` の値で、直前の当たりの段に付ける）
  */
 
 /** 「自軍の突撃」を、その直前に差し込む出来事の種類（敵の守りを抜ける兵の当たり＝`by: 'pierce'` の `enemyDamage` も含み、段 `pierceHit` は突撃の段の後になる。剣の行進を全回復・守りの修理・親方の直しの前に置くため `enemyRegen`・`guardRepair`・`mend` を含む。穴掘りへの当たり `diggerHit` も含む。英雄の返し＝`by: 'riposte'` の `enemyDamage` は剣の当たりではないので、`buildBattleSteps` の判定の式で除く）。兵器が撃つ `guarded`・`barrier`（`siege` が真）は種類では判らないので、`buildBattleSteps` の判定の式で足す。 */
@@ -102,6 +105,9 @@ const EVENT_TO_STEP = {
   mend: 'guardRepair',
   endure: 'endure',
 };
+
+/** 本体に当たる段の種類（敵を倒した出来事 `enemyDefeat` の `maxHpBack` を付ける先）。 */
+const BODY_HIT_STEPS = new Set(['enemyHit', 'pierceHit', 'riposteHit']);
 
 /** 首ごとの行の噛む先で、城を表す値（ルール層 `enemyHeads.js` の `BITE_CASTLE` と同じ文字。anim はルール層を import しないので文字で持つ）。 */
 const BITE_TARGET_CASTLE = 'castle';
@@ -131,6 +137,18 @@ function raisedMarkOf(event) {
 }
 
 /**
+ * 出来事が城の最大 HP の印（`maxHpLost`・`maxHpBack`）を持つときだけ、段に付ける項目を返す（そのまま写す。量を求め直さない）。
+ * @param {{maxHpLost?: number, maxHpBack?: number}} event 出来事
+ * @returns {{maxHpLost?: number, maxHpBack?: number}} 出来事が持つ印だけ。どちらもなければ空
+ */
+function maxHpMarkOf(event) {
+  return {
+    ...(event.maxHpLost !== undefined ? { maxHpLost: event.maxHpLost } : {}),
+    ...(event.maxHpBack !== undefined ? { maxHpBack: event.maxHpBack } : {}),
+  };
+}
+
+/**
  * 攻防の結果の `stolenActions`（次のターンの行動回数から引かれる数）が 1 以上のときだけ、城への当たりの段に付ける項目を返す（そのまま写す。数え直さない）。
  * @param {number|undefined} stolenActions 攻防の結果の `stolenActions`（省かれた古い結果は undefined）
  * @returns {{stolen: number}|{}} 1 以上なら `{ stolen }`、なければ空
@@ -156,6 +174,7 @@ function ailmentGuardStepOf(event) {
 export function snapshotBattle(game) {
   return {
     castleHp: game.castle.hp,
+    castleLostMaxHp: game.castle.lostMaxHp,
     castleGuard: game.castleGuard(),
     riposte: game.castleRiposte(),
     enemyHp: game.enemy.hp,
@@ -190,7 +209,7 @@ export function snapshotBattle(game) {
 
 /**
  * 攻防の出来事の並びから、演出の段の並びを組み立てる。
- * `lose` に来たらそこで読むのをやめる。量が 0 の段は作らない（例外: 出来事 `columnFire` があるときの段 `burn` は、燃える札がなくても量 0 で置く。`death` は下の説明）。兵器の出来事（`siegeHit`・`siegeFire`。`siegeBreak` は `siegeHit` の `breaks` に写す）は `siegeStepsOf` で段にする。出来事 `legionHit`（剣が軍勢に当たった量）は段 `legionHit`（量の写し）にする。攻撃の見せ方が駆け寄りを持つときは、最後に駆け寄り・戻りの段を差し込む。
+ * `lose` に来たらそこで読むのをやめる。量が 0 の段は作らない（例外: 出来事 `columnFire` があるときの段 `burn` は、燃える札がなくても量 0 で置く。`death` は下の説明。出来事 `heal`・`mend`・`guardRepair` は、量が 0 でも `maxHpBack` があれば段を作る）。兵器の出来事（`siegeHit`・`siegeFire`。`siegeBreak` は `siegeHit` の `breaks` に写す）は `siegeStepsOf` で段にする。出来事 `legionHit`（剣が軍勢に当たった量）は段 `legionHit`（量の写し）にする。攻撃の見せ方が駆け寄りを持つときは、最後に駆け寄り・戻りの段を差し込む。
  * ための動きを見せる振りかぶりの攻防の先頭に `charge` の段を足す。敵の攻撃の段がなければ、札が燃える段は城の被害の後に置く。
  * 子の段（`minionAttackSteps`）は敵自身の打撃の段より先に置く。
  * 出来事 `enemyDamage`（本体に通った量）は、印 `by` が `pierce`（敵の守りを抜ける兵）なら段 `pierceHit`、`riposte`（英雄の返し）なら段 `riposteHit`、ほかは段 `enemyHit` にする（量の写し。`parts` があれば当たる先ごとの段）。返しの当たりは自軍の突撃の段を差し込む合図にしない。
@@ -207,6 +226,7 @@ export function snapshotBattle(game) {
  * 出来事 `archerShot`（城の弓兵の矢）からは段を作らない。自軍の突撃の量 `marchAmount` に矢の量を足し（剣の兵がいなくても弓兵が行進する）、相殺（`enemyBlock`）・兵器（`siegeHit`）・本体（`enemyHit`・`pierceHit`）の段は剣の兵と矢を合わせた出来事の量の写しのままにする。
  * 攻防の結果の `stolenActions` が 1 以上なら、出来事 `castleDamage` から作る段（盾・守り・結界の段は除く）に `stolen`（その写し）を付ける。
  * 出来事 `endure`（城が一度だけ倒れないで残った）は段 `endure`（量は残る HP の写し。城の HP を数え直さない）にする。城の被害の段の後に並ぶ（駆け寄りの戻り `dashBack` が入るときはその後）。
+ * 城の最大 HP の印は段に写す。`castleDamage` の `maxHpLost` はその出来事から作る段に、`heal`・`mend`・`guardRepair`・`endure` の `maxHpBack` はその段に、`enemyDefeat` の `maxHpBack` は直前に置いた本体に当たる段（`enemyHit`・`pierceHit`・`riposteHit`）の最後の1つに付ける。
  * 出来事 `cardBurn` と `columnFire`（列に火が残る）は、どちらかがあれば1つの段 `burn` にまとめる（`columnFire` があれば段に `fires`＝火が付く列の写しを付ける。置き場所は段 `burn` の決まりのまま。火の列は出来事から読むだけで、数え直さない）。
  * 出来事 `ailmentGuard`（防いだ妨害）は段 `ailmentGuard` にし、起きるはずだった段の位置に置く（魅了（小）は段の並びの一番先頭、石化は出来事の位置、札が燃えるは段 `burn` と同じ置き方で、敵の攻撃があれば `parallel`）。
  * `result.ailmentGuarded` に `theft` があれば、`stolen` を付けるのと同じ段に `theftGuarded: true` を付ける。
@@ -345,10 +365,11 @@ export function buildBattleSteps(result, before) {
         const raisedMark = raisedMarkOf(event);
         const biteMark = biteRowsOf(enemyAttack, event.type === 'block' ? 'defense' : BITE_TARGET_CASTLE);
         const stolenMark = event.type === 'castleDamage' ? { ...stolenMarkOf(result.stolenActions), ...theftGuardMark } : {};
+        const maxHpMark = maxHpMarkOf(event);
         steps.push(
           show.unit !== null
-            ? { type, amount: own, kind: show.unit, ...heavyMark, ...raisedMark, ...biteMark, ...stolenMark }
-            : { type, amount: own, ...heavyMark, ...raisedMark, ...biteMark, ...stolenMark },
+            ? { type, amount: own, kind: show.unit, ...heavyMark, ...raisedMark, ...biteMark, ...stolenMark, ...maxHpMark }
+            : { type, amount: own, ...heavyMark, ...raisedMark, ...biteMark, ...stolenMark, ...maxHpMark },
         );
       }
       continue;
@@ -407,14 +428,21 @@ export function buildBattleSteps(result, before) {
       }
       continue;
     }
+    if (event.type === 'enemyDefeat') {
+      if (event.maxHpBack !== undefined) {
+        const lastHit = steps.findLast((s) => BODY_HIT_STEPS.has(s.type));
+        Object.assign(lastHit, maxHpMarkOf(event));
+      }
+      continue;
+    }
     const siegeSteps = siegeStepsOf(event, events);
     if (siegeSteps !== null) {
       steps.push(...siegeSteps);
       continue;
     }
     const stepType = EVENT_TO_STEP[event.type];
-    if (stepType !== undefined && event.amount > 0) {
-      steps.push({ type: stepType, amount: event.amount });
+    if (stepType !== undefined && (event.amount > 0 || event.maxHpBack !== undefined)) {
+      steps.push({ type: stepType, amount: event.amount, ...maxHpMarkOf(event) });
     }
   }
   if (!marchDone && !stoppedByLose) {
