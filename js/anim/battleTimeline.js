@@ -1,10 +1,11 @@
 /**
- * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・城の結界の表示値の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
- * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`、穴掘りに当たる段・城への直接攻撃の段は `burrowShow.js` の `addDiggerHit`・`addBurrowRaid`。もぐる動きの時刻は `sinkBurrow` が決めるが、きっかけの時刻は返さない）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・デスの段（deathShow.js。兵が倒れて亡者として起き上がる。きっかけは段の始め）・首の段（headShow.js。全回復の段と、落ちる・生える首の時間割。落ちる首は段の下端 `boardLayout.battle.area` と首の絵の上端を読む）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。返しが本体に当たる段では、盾の兵から敵の体へ飛ぶ光の記録（riposteShow.js）を足す。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。穴掘りの体（burrowShow.js。穴掘りに当たる段 `diggerHit`・城への直接攻撃の段 `burrowRaid` と、段がすべて終わった後の生き残りのもぐる動き）も作る（量・守り・結界は段の写しだけを使う）。城が一度だけ倒れないで残る段（城の HP の表示が 0 で止まって戻る時刻と「不屈！」の出る時刻。式はここと `endureShow.js` の段の長さだけ）も置く。デス詠唱の「中断まで」の減りと「中断！」の記録（chantShow.js）は、敵の HP の変化がそろった後に作り、「中断！」が消える時刻を演出の終わりに含める。復讐の剣の溜まった量が増える記録（revengeShow.js）も、敵の HP の変化がそろった後に作る（増えるのは HP が減る時刻なので、演出の終わりは延びない）。敵の妨害を防いだときの「防いだ！」の出る時刻（段 `ailmentGuard` の始め、盗むは段の `theftGuarded` の城への当たりの時刻）も置く。列に残る火が付く時刻（段 `burn` の `fires` があるときの段の始め）も置く。
+ * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・HP の変化・城の結界の表示値の変化・城の減った最大 HP の表示値の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
+ * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`、穴掘りに当たる段・城への直接攻撃の段は `burrowShow.js` の `addDiggerHit`・`addBurrowRaid`。もぐる動きの時刻は `sinkBurrow` が決めるが、きっかけの時刻は返さない）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・デスの段（deathShow.js。兵が倒れて亡者として起き上がる。きっかけは段の始め）・首の段（headShow.js。全回復の段と、落ちる・生える首の時間割。落ちる首は段の下端 `boardLayout.battle.area` と首の絵の上端を読む）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。返しが本体に当たる段では、盾の兵から敵の体へ飛ぶ光の記録（riposteShow.js）を足す。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。穴掘りの体（burrowShow.js。穴掘りに当たる段 `diggerHit`・城への直接攻撃の段 `burrowRaid` と、段がすべて終わった後の生き残りのもぐる動き）も作る（量・守り・結界は段の写しだけを使う）。城が一度だけ倒れないで残る段（城の HP の表示が 0 で止まって戻る時刻と「不屈！」の出る時刻。式はここと `endureShow.js` の段の長さだけ）も置く。デス詠唱の「中断まで」の減りと「中断！」の記録（chantShow.js）は、敵の HP の変化がそろった後に作り、「中断！」が消える時刻を演出の終わりに含める。復讐の剣の溜まった量が増える記録（revengeShow.js）も、敵の HP の変化がそろった後に作る（増えるのは HP が減る時刻なので、演出の終わりは延びない）。敵の妨害を防いだときの「防いだ！」の出る時刻（段 `ailmentGuard` の始め、盗むは段の `theftGuarded` の城への当たりの時刻）も置く。列に残る火が付く時刻（段 `burn` の `fires` があるときの段の始め）も置く。城の減った最大 HP（ゲージの赤い部分）の表示値の変化は、段を1つ組み立てるたびに `maxHpShow.js` を呼んで作る（時刻の決め方はそちら。新しいきっかけは足さない）。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
 import { createHpChange } from './hpTrack.js';
+import { addMaxHpStep, createMaxHpTrack } from './maxHpShow.js';
 import { burnCueOffsets, burnStepDuration, createBurnTracks } from './burnTrack.js';
 import {
   chargePoints,
@@ -75,6 +76,7 @@ import { addBurrowRaid, addDiggerHit, burrowBodyEnd, createBurrowBody, sinkBurro
  * @property {import('./hpTrack.js').HpChange[]} castleHpChanges 城の HP の表示値の変化
  * @property {import('./hpTrack.js').HpChange[]} enemyHpChanges 敵の HP の表示値の変化
  * @property {import('./hpTrack.js').HpChange[]} barrierChanges 城の結界の表示値の変化（結界の段の当たりで減る。結界がなければ空）
+ * @property {import('./hpTrack.js').HpChange[]} castleLostMaxHpChanges 城の減った最大 HP（ゲージの赤い部分）の表示値の変化（作るのは `maxHpShow.js`。印のある段がなければ空）
  * @property {import('./burnTrack.js').BurnTrack[]} burns 燃える札の記録（なければ空）
  * @property {{start: number, columns: number[]}|null} columnFires 列に残る火が付く時刻と列の番号（段 `burn` に `fires` があるときだけ。`start` は段の始め＝札の明滅の始まり。なければ null）
  * @property {import('./enemyBody.js').EnemyBody} body 敵の体（群れ・シールド・倒れる絵）の記録
@@ -94,6 +96,7 @@ import { addBurrowRaid, addDiggerHit, burrowBodyEnd, createBurrowBody, sinkBurro
  * @property {{start: number}|null} ailmentGuard 敵の妨害を防いだときの「防いだ！」が出る時刻（段 `ailmentGuard` か段の `theftGuarded` があるときだけ。なければ null）。文字の時間と見た目の値は「不屈！」と同じ（`endureShow.js`）
  * @property {Object<string, {count: number, suit: (string|null)}>|null} idleOrbs 散る段で散る弾の元（攻防の前に待つ魅了の弾 `before.charmIdle` か、魅了（小）の待つ弾 `beguile.idle`。人数が 1 以上のゲージがなければ null）
  * @property {number} castleHpStart 城の HP の表示値の初期値
+ * @property {number} castleLostMaxHpStart 城の減った最大 HP の表示値の初期値（`before.castleLostMaxHp`）
  * @property {number} barrierStart 城の結界の表示値の初期値（`before.barrier?.amount ?? 0`）
  * @property {number} enemyHpStart 敵の HP の表示値の初期値
  * @property {number} endTime 演出の終わりの時刻（ms。エフェクトが消える時刻を含む）。段がなければ 0
@@ -109,6 +112,7 @@ import { addBurrowRaid, addDiggerHit, burrowBodyEnd, createBurrowBody, sinkBurro
  * @property {number} enemyShown 敵の HP の今の表示値
  * @property {import('./hpTrack.js').HpChange[]} barrierChanges 城の結界の表示値の変化
  * @property {number} barrierShown 城の結界の今の表示値
+ * @property {import('./maxHpShow.js').MaxHpTrack} maxHp 城の減った最大 HP の表示値の記録
  * @property {import('./burnTrack.js').BurnTrack[]} burns 燃える札の記録
  * @property {{start: number, columns: number[]}|null} columnFires 列に残る火が付く時刻と列の番号（段 `burn` の builder が入れる。なければ null）
  * @property {import('./enemyBody.js').EnemyBody|null} body 敵の体（名簿の用意の後に作る）
@@ -799,6 +803,7 @@ const STEP_BUILDERS = {
 
 /**
  * 段の並びから時間割を組み立てる。段取りの間に待っていた自軍の兵と、敵の体（群れ・シールド）を、時刻 0 から置く。
+ * 段を組み立てた直後に、その段で足した HP の表示値の変化から城の減った最大 HP の表示値の変化を足す（`addMaxHpStep`。返る長さをその段の長さにする。印のない段の長さは変わらない）。
  * 段ごとに、その段で終わり方が決まった兵とヒットマークから当たりの記録（`impacts`）も作る（時刻は名簿・打撃の値を写す）。
  * 攻防の前に城の弓兵がいれば（`before.archer`）、待っていた兵を置いた後に名簿へ弓兵の兵を1体足す（`spawnArcher`。家は `troopLayout.archerHome`。英雄なので最後に使われる＝矢は剣の兵の後。人数の表示の元には数えない）。
  * 攻防の前に敵の守りを抜ける兵がいれば（`before.pierce`）、待っていた兵のうちその英雄に印を付ける（`markPierceTroops`。抜ける兵の当たりは段 `pierceHit`）。
@@ -834,6 +839,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     enemyShown: before.enemyHp,
     barrierChanges: [],
     barrierShown: before.barrier?.amount ?? 0,
+    maxHp: createMaxHpTrack(before.castleLostMaxHp),
     burns: [],
     columnFires: null,
     body: null,
@@ -895,7 +901,11 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     state.cueTimes = [];
     const watch = watchStep(state.roster, state.hitMarks);
     const raiseWatch = watchRaise(state.roster, step);
-    const duration = builder(state, step, t);
+    const castleFrom = state.castleChanges.length;
+    const enemyFrom = state.enemyChanges.length;
+    const built = builder(state, step, t);
+    const hpChanges = { castle: state.castleChanges.slice(castleFrom), enemy: state.enemyChanges.slice(enemyFrom) };
+    const duration = addMaxHpStep(state.maxHp, step, hpChanges, t, built);
     if (step.stolen !== undefined) {
       if (state.theft !== null) throw new Error('buildBattleTimeline: 金貨が飛ぶ段（stolen）が2つあります');
       state.theft = buildTheftTrack(step.stolen, state.cueTimes[0]);
@@ -944,6 +954,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     castleHpChanges: state.castleChanges,
     enemyHpChanges: state.enemyChanges,
     barrierChanges: state.barrierChanges,
+    castleLostMaxHpChanges: state.maxHp.changes,
     burns: state.burns,
     columnFires: state.columnFires,
     body: state.body,
@@ -963,6 +974,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     revenge: buildRevengeTrack(before.revenge ?? null, state.enemyChanges),
     idleOrbs,
     castleHpStart: before.castleHp,
+    castleLostMaxHpStart: state.maxHp.start,
     barrierStart: before.barrier?.amount ?? 0,
     enemyHpStart: before.enemyHp,
     endTime,

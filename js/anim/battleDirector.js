@@ -1,6 +1,6 @@
 /**
  * 攻防の演出全体の管理。時計を進め（ヒットストップ）、終わったか・次へ進んでよいか・HP が 0 になったか・直前の進みの間に起きたきっかけを答え、
- * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・城が倒れずに残るときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・デス詠唱の「中断まで」の残りと「中断！」の文字・予告の札に出す復讐の剣の溜まった量・城から敵へ飛ぶ金貨・返しで盾の兵から敵へ飛ぶ光・予告の札に出す予告・城の守り・城の結界・穴と穴掘りの見た目と予告の札に出す穴掘りの値）を作る。盤面に見せる火の列も答える。描画せず、ゲームの状態に触れない。
+ * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・城が倒れずに残るときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・デス詠唱の「中断まで」の残りと「中断！」の文字・予告の札に出す復讐の剣の溜まった量・城から敵へ飛ぶ金貨・返しで盾の兵から敵へ飛ぶ光・予告の札に出す予告・城の守り・城の結界・城の減った最大 HP・穴と穴掘りの見た目と予告の札に出す穴掘りの値）を作る。盤面に見せる火の列も答える。描画せず、ゲームの状態に触れない。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -58,6 +58,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {import('./siegeShow.js').SiegeBodyLook|null} siege 攻城兵器の見た目（兵器の HP の表示値・体の見た目・飛ぶ石。兵器がある攻防だけ。ない攻防は null。読むだけ。毎回同じ入れ物）
  * @property {number} castleHp 表示する城の HP
  * @property {number} enemyHp 表示する敵の HP
+ * @property {number} castleLostMaxHp 表示する城の減った最大 HP（時間割の `castleLostMaxHpChanges` を演出の時計で引いた値。演出が終わったら攻防の結果の値）
  * @property {{idle: Object<string, {count: number, suit: (string|null)}>|null, scatter: {idle: Object<string, {count: number, suit: (string|null)}>, orbs: import('./charmScatter.js').CharmScatterOrb[]}|null}|null} charm 魅了の待つ弾の見た目（散る段がなければ null。`idle` は散る段の開始の前だけ非 null（攻防の前の待つ弾の写し。なければ null。位置は view が求める）。`scatter` は散る段の開始から非 null（`idle` は位置を求める元の写し、`orbs` は弾ごとの進み具合と透明度））
  * @property {import('../rules/combatants.js').EnemyAction} intent 予告の札に出す予告（魅了（小）で吸い込む弾が着いた後は、足した後の量 `after` に置き換えた予告。それ以外は `result.enemyAction` そのまま）
  * @property {import('./beguileShow.js').BeguileLook|null} beguile 魅了（小）の弾と「魅了！」の見た目（魅了（小）の段がなければ null。位置は view が求める）
@@ -318,6 +319,7 @@ export class BattleDirector {
       shieldCount: shieldCountAt(tl.body, this.clock),
       castleHp: finished ? this.result.castleHp : sampleHp(tl.castleHpStart, tl.castleHpChanges, this.clock),
       enemyHp: finished ? this.result.enemyHp : sampleHp(tl.enemyHpStart, tl.enemyHpChanges, this.clock),
+      castleLostMaxHp: finished ? this.result.castleLostMaxHp : sampleHp(tl.castleLostMaxHpStart, tl.castleLostMaxHpChanges, this.clock),
       charm: this.charmLook(),
       intent: this.intentLook(),
       beguile: this.beguileLook(),
