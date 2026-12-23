@@ -17,7 +17,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {number} amount 行動の量（攻撃なら攻撃の値、振りかぶり・防御だけなら 0。防御の量・ステージの加算は含まない＝加算の前）。行動の決まりが設定の幅から抽選した値
  * @property {number} [guard] 防御だけの行動、およびゴブリンキングの攻撃の行動（攻撃と防御を同時に出す）が持つ、加算の前の防御の量（任意。予告にするとき `createIntent` が `kind` を問わず防御に変えて取り除くので、予告には残らない）
  * @property {'claw'|'breath'|'inhale'|'charge'|'heavy'|'bigGuard'|'protect'|'rush'|'rage'|'bigRush'|'fortify'|'crouch'|'tackle'|'takeoff'|'swoop'|'landed'|'glint'|'gaze'|'bite'|'brace'|'volley'|'regrow'|'sing'|'charm'|'rally'|'onslaught'|'hunker'|'dig'|'chant'|'stun'|'death'} [variant] 行動の中の種類（任意。攻撃の爪・ブレス・大攻撃、振りかぶりの吸い込む・溜める、防御だけの大防御、親子の敵の守る（防御だけ）・突進・怒りを溜める（振りかぶり）・大突進（攻撃）、ゴーレムの防御を取る（防御だけ）・身をかがめる（振りかぶり）・体当たり（攻撃）、グリフォンの飛び立つ（振りかぶり）・強襲（攻撃）・隙（攻撃）、バジリスクの目が光る（攻撃）・石化の視線（振りかぶり）、ヒュドラの噛みつき（攻撃）・構え（振りかぶり）・一斉攻撃（攻撃）・全回復の準備（防御だけ）、セイレーンの歌い出す（振りかぶり）・魅了（攻撃）、ゴブリンキングの守りを固める・穴を掘る（どちらも防御だけ）、エルダーリッチのデス詠唱の準備（防御だけ）・スタン（振りかぶり）・デス（攻撃）。表示の違いだけで、城へのダメージ・行動の扱いは種類で変わらない）
- * @property {import('./config.js').BurnSpec} [burn] 行動に付く列の札を燃やす効果（任意）。枚数の幅 `{ min, max }` か全部 `{ all: true }`
+ * @property {import('./config.js').BurnSpec} [burn] 行動に付く列の札を燃やす効果（任意）。枚数の幅 `{ min, max }` か全部 `{ all: true }`。任意の `fire: true` は火を残すブレスの印
  * @property {boolean} [spendStock] 真の行動（体当たり）の予告は、持ち越した溜めの全部を攻撃に移す（任意。持つのはこの行動だけ。移し方は `enemyStock.js` の `intentWithStock`、威力は `enemyIntent.js` の `stockedIntent`）
  * @property {readonly string[]} [strikeOrder] 当たる順（任意）。持つ行動の攻撃は、この並び（`attack`・`defense`・`heal` の重ならない並び）の順に自軍のゲージが受け止めてから城に当たる。持たない行動は設定の既定 `RULES.strikeOrder`。引き方は `enemyStrike.js` の `strikeOrderOf`
  * @property {true} [evade] 真の行動（空振り）のターンの攻防では自軍の剣が敵に当たらない（任意。判定は `enemyStrike.js` の `isEvading`）
@@ -84,6 +84,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {import('./enemyLegion.js').LegionState|null} legion 軍勢（皇帝の前に溜まる軍勢の兵。敵の種類 `imperialSoldiers`（帝国兵）とは別。設定に `legion` がない敵はいつも null。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.legion ?? null` で受ける）
  * @property {import('./enemyBurrow.js').BurrowState|null} burrow 穴掘りの状態（`{ waiting, raid }`。設定に `behavior.burrow` がない敵はいつも null。中断データの読み戻しは `suspendData.js` が入れる。画面・仕組みは `game.enemy.burrow ?? null` で受ける）
  * @property {number} stolenActions 次のターンの始まりに行動回数から引く数（0 以上の整数。ターンの始まりに使うと 0 に戻る。盗まない敵はいつも 0。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.stolenActions ?? 0` で受ける）
+ * @property {number[]} columnFires 火のある列の番号の並び（小さい順・重なりなし。火がなければ `[]`。決まりは `columnFire.js`）
  * @property {object} behaviorState 行動の決まりの状態（steady・either では {}、cycle では { countdown, windupTurns, amount, percent }、inhale では { lastVariant }、buildup では { turnsToHeavy, chargeTurns }、confuse では { untilConfuse }、hoard では { untilFortify, fortifiesLeft, tackleNext }、soar では { untilTakeoff, follow }、glare では { untilGlint, follow }、multihead では { untilBrace, follow, regenLeft }、lure では { untilSing, follow }、chant では { step, rest, amount, percent, broken }）
  */
 
@@ -101,7 +102,7 @@ export function createCastle(config) {
  * @param {string} typeId 敵の種類の識別子
  * @param {import('./config.js').EnemySpec} spec 敵の種類の設定
  * @param {import('./stageBonus.js').StageBonus} bonus ステージの加算量（最大 HP に効く。最大 HP は敵の1体のポイントの倍数に切り捨てる）
- * @returns {Enemy} HP が加算後の最大で、予告が null、決まりの状態が初期値、`parts` が親と子の最大 HP（親子でない敵は null）、`minions` と `defenseStock` が 0 の敵（`siege` は兵器を持つ敵だけ `{ engine: null, untilNext: null }`、持たない敵は null。`stone`・`charm` はどの敵も null、`legion` は軍勢を持つ敵だけ `{ count: 0, rally: null, arrived: 0 }`、持たない敵は null。`burrow` は穴掘りを持つ敵だけ `{ waiting: 0, raid: 0 }`、持たない敵は null。`stolenActions` はどの敵も 0）
+ * @returns {Enemy} HP が加算後の最大で、予告が null、決まりの状態が初期値、`parts` が親と子の最大 HP（親子でない敵は null）、`minions` と `defenseStock` が 0 の敵（`siege` は兵器を持つ敵だけ `{ engine: null, untilNext: null }`、持たない敵は null。`stone`・`charm` はどの敵も null、`legion` は軍勢を持つ敵だけ `{ count: 0, rally: null, arrived: 0 }`、持たない敵は null。`burrow` は穴掘りを持つ敵だけ `{ waiting: 0, raid: 0 }`、持たない敵は null。`stolenActions` はどの敵も 0、`columnFires` はどの敵も `[]`）
  */
 export function createEnemy(typeId, spec, bonus) {
   const maxHp = grownMaxHp(spec.maxHp, bonus, unitPointsOf(spec));
@@ -121,5 +122,6 @@ export function createEnemy(typeId, spec, bonus) {
     legion: createLegionState(spec),
     burrow: createBurrowState(spec),
     stolenActions: 0,
+    columnFires: [],
   };
 }

@@ -246,8 +246,8 @@ import { buildJoker } from './buildJoker.js';
 
 /**
  * 燃やす札の指定。枚数の幅 `{ min, max }`（`min` は燃やす札の最小の枚数、`max` は最大の枚数。min 以上の整数）か、
- * 全部 `{ all: true }`（全部の列の札）のどちらか片方。形の確かめは `cardBurn.js` の `isBurnShape`。
- * @typedef {{ min: number, max: number } | { all: true }} BurnSpec
+ * 全部 `{ all: true }`（全部の列の札）のどちらか片方。任意の `fire: true` は火を残すブレスの印（火の決まりは `columnFire.js`）。形の確かめは `cardBurn.js` の `isBurnShape`。
+ * @typedef {({ min: number, max: number } | { all: true }) & { fire?: true }} BurnSpec
  */
 
 /**
@@ -260,7 +260,7 @@ import { buildJoker } from './buildJoker.js';
  * `inhale` の敵のブレスの攻撃の設定。
  * @typedef {Object} BreathSpec
  * @property {Readonly<AmountRangeSpec>} range ブレスの攻撃力の幅。
- * @property {Readonly<BurnSpec>} burn ブレスで燃やす札の指定（枚数の幅か全部）。
+ * @property {Readonly<BurnSpec>} burn ブレスで燃やす札の指定（枚数の幅か全部。火を残すなら `fire: true` を足す）。
  */
 
 /**

@@ -20,7 +20,7 @@ function isPlainObject(value) {
  * 乱数は、ブレス・爪は量の抽選、それ以外は吸い込むの抽選→外れなら爪の量。数え下ろしは持たない。隙は吸い込むターン。
  * 直前の予告が吸い込むなら必ずブレス、ブレスなら必ず爪、それ以外（敵が出た最初のフェーズを含む）は毎フェーズ確率で吸い込むを予告し、外れれば爪。
  * 直前に予告した行動を決まりの状態に持つ（予告の時点で進める）。
- * 設定の確かめ（`specError`）: `breath.burn` が枚数の幅か全部かのどちらか片方の形（`isBurnShape`。書き忘れ・両方書きもここで見つかる）。
+ * 設定の確かめ（`specError`）: `breath.burn` が枚数の幅か全部かのどちらか片方の形で、火を残す印 `fire` は無いか `true`（`isBurnShape`。書き忘れ・両方書きもここで見つかる）。
  * @type {import('../enemyBehaviors.js').BehaviorImpl}
  */
 export const inhaleBehavior = Object.freeze({
@@ -43,5 +43,5 @@ export const inhaleBehavior = Object.freeze({
   isOpening: (action) => action.variant === 'inhale',
   specError: (behavior) => (isBurnShape(behavior.breath.burn)
     ? null
-    : 'breath.burn は枚数の幅（breath_burn_min・breath_burn_max。0 以上の整数で最小 ≤ 最大）か全部（breath_burn_all）のどちらか片方を書きます'),
+    : 'breath.burn は枚数の幅（breath_burn_min・breath_burn_max。0 以上の整数で最小 ≤ 最大）か全部（breath_burn_all）のどちらか片方を書きます（火を残す breath_burn_fire は、その指定に足して true を書きます）'),
 });

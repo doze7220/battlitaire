@@ -12,14 +12,16 @@
 
 /**
  * 値が行動に付く `burn` の形かを返す（`BurnSpec`）。形は、枚数の幅 `{ min, max }`（0 ≤ min ≤ max の整数）か、
- * 全部 `{ all: true }`（`min`・`max` なし）のどちらか片方。設定の確かめ（`behaviors/inhale.js` の `specError`）と
+ * 全部 `{ all: true }`（`min`・`max` なし）のどちらか片方。どちらにも、火を残すブレスの印 `fire` を足せる（無いか `true`。`fire` だけで枚数の指定がない形は通らない）。
+ * 設定の確かめ（`behaviors/inhale.js` の `specError`）と
  * 中断データの確かめ（`suspendData.js`）は、この関数だけを使う。
  * @param {unknown} value 調べる値
- * @returns {boolean} どちらかの形なら true
+ * @returns {boolean} どちらかの形で、`fire` が無いか `true` なら true
  */
 export function isBurnShape(value) {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  const { all, min, max } = /** @type {Record<string, any>} */ (value);
+  const { all, min, max, fire } = /** @type {Record<string, any>} */ (value);
+  if (fire !== undefined && fire !== true) return false;
   if (all !== undefined) return all === true && min === undefined && max === undefined;
   return Number.isInteger(min) && Number.isInteger(max) && min >= 0 && max >= min;
 }
