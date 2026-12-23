@@ -18,7 +18,7 @@
 *   `js/rules/`: ルール層（状態・操作・計算・設定）。import は中だけ（`config.js` は `js/master/` も）。`js/rules/behaviors/` は行動の決まりの種類ごとの実装。
 *   `js/master/`: マスターデータの表（遊びの釣り合いの値）。何も import しない。import してよいのは `js/rules/config.js`（と `tools/`）だけ。
 *   `js/scenes/`: シーンとその補助（入力・段階の管理・保存・音のきっかけ）。import: `oz`・`js/rules/`・`js/view/`・`js/anim/`・`js/audio/`。
-*   `js/looks/`: 敵・城・自軍の兵の見え方と予告の札・盤面の印の値（表示の設定）。import は中だけ。import してよいのは `js/view/`・`js/anim/`（と `tools/`）。
+*   `js/looks/`: 敵・城・自軍の兵の見え方と予告の札・盤面の印・列の火の値（表示の設定）。import は中だけ。import してよいのは `js/view/`・`js/anim/`（と `tools/`）。
 *   `js/view/`: 描き方・画面の配置・当たり判定。import は中と `js/looks/` だけ（例外: 2章の「スプライト」）。`js/rules/`・`js/anim/` は JSDoc の型の参照だけ。
 *   `js/anim/`: 時間で進む見た目の動き。import は中と `js/looks/` だけ（例外: `js/view/campSlots.js`・`bodyPoints.js`・`figureScale.js`）。ほかは JSDoc の型の参照だけ。
 *   `js/audio/`: 音の設定の値（何も import しない）。`js/ui/`: バーチャルパッド（使わない）。import: `oz`。
@@ -51,6 +51,7 @@
 *   英雄: 効き目と常駐の判定・量（枠ごとの合わせ方、敵の守りを抜ける兵の判定、盾が受けた量から返す量も）は `heroes.js`、放った兵の行き先を控えで変える量と玉ごとの分けは `releaseConvert.js`、放った後の行き先と控えに戻る抽選は `heroAfter.js`、束の兵の付け替えと上乗せは `release.js` の `reshapeRelease`、出撃と休み・選べるか・替えてよいかは `heroRoster.js`。放つ束だけの精鋭の確率は `upgradeBoosts.js` の `eliteStatusOf`。
 *   もらえる英雄の候補と抽選: `heroGift.js`。英雄のレベルの上限: `buildHeroes.js`。
 *   敵の妨害を防ぐかの判定と残りの回数: `ailmentGuard.js`。
+*   列に残る火（どの列に残るか・置いたら消えるか・いつ消えるか・形）: `columnFire.js`。状態は敵の `columnFires`。
 *   敵の仕組みごとの数えと量（数え直さない）: 魅了 `enemyCharm.js`・魅了（小）`enemyBeguile.js`・首と全回復 `enemyHeads.js`・軍勢 `enemyLegion.js`・行動回数の盗み `enemyTheft.js`・穴掘り `enemyBurrow.js`・デス詠唱 `enemyChant.js`・デス `enemyDeath.js`。
 *   ACT の区切りとクリアの決着: `actPlace.js`。
 *   クリアの報酬（出すか・選べる英雄・受け取り済みか）: `clearReward.js`。保存と記録の順は `js/scenes/clearRewardFlow.js`。
