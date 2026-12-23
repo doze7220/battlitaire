@@ -173,7 +173,8 @@ export function playHeroGiftSe() {
  * ゴーレム（golem）も default を持たず、ふつうの攻撃では鳴らさない。体当たり（tackle）だけ巨人の攻撃の音を鳴らす。
  * グリフォン（griffon）も default を持たず、ふつう・隙の攻撃と飛び立つは鳴らさない。強襲（swoop）だけ、最初の打撃で巨人の攻撃の音を鳴らす。
  * エルダーリッチ（elderLich）は毎ターンのふつうの攻撃（default）で巨人の攻撃の音を鳴らす。
- * ハリボテのボス（dragon・blackKnight・demonLord）は毎ターンふつうの攻撃だけなので default を持ち、黒騎士は巨人の攻撃の音、ドラゴン・魔王はドラゴンの爪の音を鳴らす。
+ * ドラゴン（dragon）は爪（default）でドラゴンの爪の音、ドラゴンブレス（breath）でブレスの音を鳴らす。
+ * ハリボテのボス（blackKnight・demonLord）は毎ターンふつうの攻撃だけなので default を持ち、黒騎士は巨人の攻撃の音、魔王はドラゴンの爪の音を鳴らす。
  * ゴブリンキング（goblinKing）は剣のゴブリンが攻めてくる攻撃（`march`）なので表に持たない（鳴らさない）。
  * 皇帝（emperor）は総攻撃（onslaught）だけ巨人の攻撃の音を鳴らし、ふだんの剣の軍勢の兵の攻撃（default。敵の種類 `imperialSoldiers` とは別）は鳴らさない。
  * @type {Readonly<Record<string, Readonly<Record<string, string>>>>}
@@ -187,7 +188,7 @@ export const ENEMY_ATTACK_SE = Object.freeze({
   griffon: Object.freeze({ swoop: 'giantAttack' }),
   elderLich: Object.freeze({ default: 'giantAttack' }),
   emperor: Object.freeze({ onslaught: 'giantAttack' }),
-  dragon: Object.freeze({ default: 'dragonClaw' }),
+  dragon: Object.freeze({ default: 'dragonClaw', breath: 'dragonBreath' }),
   blackKnight: Object.freeze({ default: 'giantAttack' }),
   demonLord: Object.freeze({ default: 'dragonClaw' }),
 });

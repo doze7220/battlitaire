@@ -1,10 +1,10 @@
 /**
- * 責務: ドラゴン（dragon）1種の見え方の値（絵・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
+ * 責務: ドラゴン（dragon）1種の見え方の値（絵・口の位置・攻防の見せ方・速さ・予告の札の並び）を凍結して持つ。
  * 何も import しない。
  */
 
 /**
- * ドラゴンの見え方（ハリボテのボス。絵の敵で、毎ターンふつうの打撃だけ。振りかぶらない）。
+ * ドラゴンの見え方（絵の敵。爪は打撃、ドラゴンブレス `breath` は口から炎を出す）。
  * @type {import('../enemyLooks.js').EnemyLook}
  */
 export const dragonLook = Object.freeze({
@@ -16,7 +16,7 @@ export const dragonLook = Object.freeze({
     bottomDy: 67,
     shield: Object.freeze({ cx: 0.53, cy: 0.49, w: 0.6, h: 0.3 }),
     hit: 0.85,
-    mouth: null,
+    mouth: Object.freeze({ x: 0.97, y: 0.3 }),
     shieldMax: null,
     shieldCount: null,
     minScale: 1,
@@ -26,9 +26,9 @@ export const dragonLook = Object.freeze({
   siege: null,
   show: Object.freeze({
     body: 'figure',
-    attacks: Object.freeze({ default: 'strike' }),
-    heavy: Object.freeze([]),
-    charge: Object.freeze([]),
+    attacks: Object.freeze({ default: 'strike', breath: 'flames' }),
+    heavy: Object.freeze(['breath']),
+    charge: Object.freeze(['inhale']),
     dents: false,
     hordeCharge: false,
     pace: Object.freeze({ moveScale: 1, stopScale: 1 }),
@@ -40,6 +40,7 @@ export const dragonLook = Object.freeze({
       Object.freeze(['attack', 'defense']),
     ]),
     sub: Object.freeze([
+      Object.freeze(['omen']),
       Object.freeze(['mark']),
       Object.freeze(['siege']),
     ]),

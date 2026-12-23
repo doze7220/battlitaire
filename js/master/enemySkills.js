@@ -247,9 +247,16 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'emperor_rally_chance', enemy_id: 'emperor', value_name: 'rally_chance', value: 0.4, memo: '皇帝: 軍勢が線以上のとき、総攻撃の構えを予告する確率（0〜1）' }),
   Object.freeze({ flag: 1, id: 'emperor_rally_percent_min', enemy_id: 'emperor', value_name: 'rally_percent_min', value: 50, memo: '皇帝: 総攻撃で攻めてくる人数の、軍勢に対する百分率（人数は切り上げ）の幅の最小' }),
   Object.freeze({ flag: 1, id: 'emperor_rally_percent_max', enemy_id: 'emperor', value_name: 'rally_percent_max', value: 100, memo: '皇帝: 総攻撃で攻めてくる人数の、軍勢に対する百分率（人数は切り上げ）の幅の最大' }),
-  // ドラゴン（ハリボテ）
-  Object.freeze({ flag: 1, id: 'dragon_attack_min', enemy_id: 'dragon', value_name: 'attack_min', value: 7, memo: 'ドラゴン（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
-  Object.freeze({ flag: 1, id: 'dragon_attack_max', enemy_id: 'dragon', value_name: 'attack_max', value: 9, memo: 'ドラゴン（ハリボテ）: 毎ターンの攻撃の量の幅の最大' }),
+  // ドラゴン
+  Object.freeze({ flag: 1, id: 'dragon_defense_chance', enemy_id: 'dragon', value_name: 'defense_chance', value: 0.75, memo: 'ドラゴン: 爪・ブレスのターンに防御を張る確率（0〜1）' }),
+  Object.freeze({ flag: 1, id: 'dragon_defense_min', enemy_id: 'dragon', value_name: 'defense_min', value: 4, memo: 'ドラゴン: 防御の量（ポイント。ステージの加算の前）の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'dragon_defense_max', enemy_id: 'dragon', value_name: 'defense_max', value: 7, memo: 'ドラゴン: 防御の量（ポイント。ステージの加算の前）の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'dragon_claw_min', enemy_id: 'dragon', value_name: 'claw_min', value: 6, memo: 'ドラゴン: 爪の攻撃の量の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'dragon_claw_max', enemy_id: 'dragon', value_name: 'claw_max', value: 8, memo: 'ドラゴン: 爪の攻撃の量の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'dragon_breath_min', enemy_id: 'dragon', value_name: 'breath_min', value: 14, memo: 'ドラゴン: ドラゴンブレスの攻撃の量の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'dragon_breath_max', enemy_id: 'dragon', value_name: 'breath_max', value: 16, memo: 'ドラゴン: ドラゴンブレスの攻撃の量の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'dragon_breath_burn_all', enemy_id: 'dragon', value_name: 'breath_burn_all', value: true, memo: 'ドラゴン: ドラゴンブレスで列の札を全部燃やす' }),
+  Object.freeze({ flag: 1, id: 'dragon_inhale_chance', enemy_id: 'dragon', value_name: 'inhale_chance', value: 0.3, memo: 'ドラゴン: 吸い込むを予告する確率（0〜1。直前が吸い込む・ブレスでないとき）' }),
   // 黒騎士（ハリボテ）
   Object.freeze({ flag: 1, id: 'black_knight_attack_min', enemy_id: 'blackKnight', value_name: 'attack_min', value: 8, memo: '黒騎士（ハリボテ）: 毎ターンの攻撃の量の幅の最小' }),
   Object.freeze({ flag: 1, id: 'black_knight_attack_max', enemy_id: 'blackKnight', value_name: 'attack_max', value: 10, memo: '黒騎士（ハリボテ）: 毎ターンの攻撃の量の幅の最大' }),

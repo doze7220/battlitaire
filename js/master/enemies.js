@@ -40,7 +40,7 @@ export const ENEMIES = Object.freeze([
   Object.freeze({ flag: 1, id: 'goblinKing', name: 'ゴブリンキング', star: null, boss: true, max_hp: 80, unit_points: null, behavior: 'reign', motion: null, memo: 'ACT1 のボス（取り巻きを連れた王。毎ターン攻撃と防御）' }),
   Object.freeze({ flag: 1, id: 'elderLich', name: 'エルダーリッチ', star: null, boss: true, max_hp: 90, unit_points: null, behavior: 'chant', motion: null, memo: 'ACT2 のボス。ネクロマンサーの上位で、毎ターン攻撃と防御。敵の攻撃で死んだ盾の兵が亡者になる。ときどきデス詠唱（準備のターンに中断の線を通せばスタン、通さなければデス）' }),
   Object.freeze({ flag: 1, id: 'emperor', name: '皇帝', star: null, boss: true, max_hp: 100, unit_points: null, behavior: 'muster', motion: null, memo: 'ACT3 のボス。軍勢を盾にし、溜まると総攻撃' }),
-  Object.freeze({ flag: 1, id: 'dragon', name: 'ドラゴン（ハリボテ）', star: null, boss: true, max_hp: 120, unit_points: null, behavior: 'assault', motion: null, memo: 'ACT4 のボス（ハリボテ。仮の行動）' }),
+  Object.freeze({ flag: 1, id: 'dragon', name: 'ドラゴン', star: null, boss: true, max_hp: 120, unit_points: null, behavior: 'inhale', motion: null, memo: 'ACT4 のボス。サラマンダーの上位で、爪の攻撃と、吸い込んでからのドラゴンブレス（列の札を全部燃やす）' }),
   Object.freeze({ flag: 1, id: 'blackKnight', name: '黒騎士（ハリボテ）', star: null, boss: true, max_hp: 140, unit_points: null, behavior: 'assault', motion: null, memo: 'ACT5 のボス（ハリボテ。仮の行動）' }),
   Object.freeze({ flag: 1, id: 'demonLord', name: '魔王（ハリボテ）', star: null, boss: true, max_hp: 160, unit_points: null, behavior: 'assault', motion: null, memo: 'ACT6 のボス（ハリボテ。仮の行動）' }),
 ]);
