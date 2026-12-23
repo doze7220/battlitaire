@@ -1,15 +1,15 @@
 /**
- * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろし・石像の消える数・次のターンの行動回数から引かれる数・首ごとの噛む先（`bites`）・穴掘りの値・デス詠唱の中断までの残り（`chantLeft`）から、1段目（メイン予告）の札の列と、サブ行動予告エリアに並べる物の列を組み立てる。
+ * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろし・石像の消える数・次のターンの行動回数から引かれる数・首ごとの噛む先（`bites`）・穴掘りの値・デス詠唱の中断までの残り（`chantLeft`）・復讐の剣の演出の量（`revengeStock`）から、1段目（メイン予告）の札の列と、サブ行動予告エリアに並べる物の列を組み立てる。
  * 描かず文字の幅も測らない。状態は変えず、ルール層・anim は import しない。
  */
 /**
  * 足すときに書き足す所（予告の札の部分）:
  * - 部分の名前を足すときは、`js/view/intentCards.js` の `PART_BUILDERS` に1行と、`js/looks/enemyLooks.js` の `IntentPartName` に1つ。
- * - `omen` に出す文字の中の種類を足すときは、`js/view/battleText.js` の `OMEN_LABELS` に1行（敵の種類ごとに違う文字は `ENEMY_VARIANT_TEXTS` の `omen`）。`regen` のサブ行動予告エリアの文字は `battleText.js` の `regenCountText`、群れの文字は `regenLabelText`。
+ * - `omen` に出す文字の中の種類を足すときは、`js/view/battleText.js` の `OMEN_LABELS` に1行（敵の種類ごとに違う文字は `ENEMY_VARIANT_TEXTS` の `omen`）。`regen` のサブ行動予告エリアの文字は `battleText.js` の `regenCountText`、群れの文字は `regenLabelText`。復讐の剣（`revenge`）の文字は `battleText.js` の `revengeNameText`・`revengeAmountText`・`revengeTurnsText`。
  * - `bites` の噛む先の絵を足すときは、`js/view/suitStyle.js` の `BITE_TARGET_SPRITES` に1行。
  */
 
-import { intentRallyText, intentAmountText, intentBadgeLabel, intentOmenLabel, regenLabelText, regenCountText, vanishCountText, theftNoteText, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText, burrowCountText, burrowNoteText, chantDeathLabelText, chantBreakText } from './battleText.js';
+import { intentRallyText, intentAmountText, intentBadgeLabel, intentOmenLabel, regenLabelText, regenCountText, vanishCountText, theftNoteText, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText, burrowCountText, burrowNoteText, chantDeathLabelText, chantBreakText, revengeNameText, revengeAmountText, revengeTurnsText } from './battleText.js';
 import { intentParts } from './intentParts.js';
 import { SIDES } from './spriteView.js';
 import { gaugeSprite, biteTargetSprite } from './suitStyle.js';
@@ -21,8 +21,8 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * 札の中身の1つ。絵か文字。
  * 絵の draw は 'intent'（予告の絵。id は INTENT_IDS の値の文字）・'sprite'（スプライト。id は SPRITE_IDS の値の文字）・'mark'（列の印の絵。id は印の種類）。
  * id が null なら「？」を出す。side は絵の陣営（`SIDES` の値）。ユニットの絵（子・兵器・城）は敵の側なら左右反転して描かれる（子・兵器は `SIDES.enemy`、ほかは `SIDES.own`）。ユニットの絵でない物では使わない。
- * 文字の style は 'amount'（量の数字）・'name'（印の名前）・'label'（量の代わりの文字）・'gain'（溜めの「+量」）。
- * @typedef {{ type: 'icon', draw: 'intent'|'sprite'|'mark', id: string|null, side: string } | { type: 'text', text: string, style: 'amount'|'name'|'label'|'gain' }} IntentPiece
+ * 文字の style は 'amount'（量の数字）・'name'（印の名前）・'label'（量の代わりの文字）・'gain'（溜めの「+量」）・'now'（「このターン」。文字の色は intentLooks.js の text.nowColor）。
+ * @typedef {{ type: 'icon', draw: 'intent'|'sprite'|'mark', id: string|null, side: string } | { type: 'text', text: string, style: 'amount'|'name'|'label'|'gain'|'now' }} IntentPiece
  */
 
 /**
@@ -68,6 +68,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {number|null} countdown 攻撃までの残りターン数（null なら数え下ろしなし。部分 upcoming の札に付く数え下ろしに使う）
  * @property {{ count: number, now: boolean }|null} burrow 穴掘りの値（`burrowIntentOf` などで選ばれた値。null なら部分 burrow は出ない）
  * @property {number|null} chantLeft 「中断まで」の残り（攻防の演出の間の値。null なら予告の `breakLine` をそのまま出す。引き算しない）
+ * @property {number|null} revengeStock 復讐の剣の溜まった量（攻防の演出の間の値。null なら予告の `revenge.stock` をそのまま出す。足し引きしない）
  */
 
 /**
@@ -84,7 +85,7 @@ function icon(draw, id, side = SIDES.own) {
 /**
  * 文字の物を作る。
  * @param {string} str 出す文字
- * @param {'amount'|'name'|'label'|'gain'} style 文字の見た目
+ * @param {'amount'|'name'|'label'|'gain'|'now'} style 文字の見た目
  * @returns {IntentPiece} 文字
  */
 function text(str, style) {
@@ -227,6 +228,20 @@ const PART_BUILDERS = Object.freeze({
       join: false,
     };
   },
+  /**
+   * 復讐の剣。1枚の札に [「復讐の剣」と溜まった量] と [「あとNターン」か「このターン」] の群れを並べる。
+   * 量は渡された revengeStock（null なら予告の revenge.stock）、残りのターンは予告の revenge.turnsLeft を読むだけ。
+   * このターン（turnsLeft が 0）は、revengeStock が null なら量を出さず（1段目の攻撃の札が量を出す）「このターン」を出し、数があれば量だけを出す。
+   */
+  revenge: ({ action, parts, revengeStock }) => {
+    if (!parts.revenge) return null;
+    const { stock, turnsLeft } = action.revenge;
+    const coming = turnsLeft > 0;
+    const group = [text(revengeNameText(), 'name')];
+    if (revengeStock !== null || coming) group.push(text(revengeAmountText(revengeStock !== null ? revengeStock : stock), 'amount'));
+    if (revengeStock !== null && !coming) return { group, note: null, join: false };
+    return { group, moreGroups: [[text(revengeTurnsText(turnsLeft), coming ? 'name' : 'now')]], note: null, join: false };
+  },
 });
 
 /**
@@ -264,7 +279,7 @@ function buildCard(names, source) {
 /**
  * 予告と敵の札の定義から、1段目（メイン予告）に右から並べる札と、サブ行動予告エリアに右から並べる物を組み立てる。引数は書き換えず、毎回新しい配列を返す。描かず、文字の幅も測らない。
  * 定義（EnemyLook.intent.main・sub）の読み方:
- * - 部分を出すかどうかは intentParts の判定（attack・bites・defense・regen・rally・minions・mark・strikeOrder・omen・vanish・upcoming・chant）と、兵器の値があって体が見えるか（siege。isSiegeBodyShown）と、引かれる数が 1 以上か（theft）と、穴掘りの値があって敵の見え方に burrow があるか（burrow。サブ行動予告エリアで札のすぐ左に「次のターン城へ」／「このターン城へ」）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
+ * - 部分を出すかどうかは intentParts の判定（attack・bites・defense・regen・rally・minions・mark・strikeOrder・omen・vanish・upcoming・chant・revenge）と、兵器の値があって体が見えるか（siege。isSiegeBodyShown）と、引かれる数が 1 以上か（theft）と、穴掘りの値があって敵の見え方に burrow があるか（burrow。サブ行動予告エリアで札のすぐ左に「次のターン城へ」／「このターン城へ」）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
  * - 同じ札で、前に出た部分に続く minions は「+」（intentMinionJoinText）でつなぐ（前の部分の群れに「+」・子の絵・子の数を続ける。子を持つ敵の札の並び）。
  *   札の先頭に出る minions は子の絵・子の数だけ。ほかの部分は新しい群れ（側）になる。
  * - どの札がメイン予告かは、定義の main・sub のどちらに書いたかだけで決まる。
@@ -274,6 +289,7 @@ function buildCard(names, source) {
  * - omen は、行動の中の種類が OMEN_LABELS か、その敵の ENEMY_VARIANT_TEXTS の omen（どちらも battleText.js）にあるときだけ、前の部分の次の群れとして文字（「目が光る」）を出す。
  * - bites は、予告の bites がある行動で首ごとの [噛む先の絵, 量] の群れを並べる（噛む先は引数 bites の `game.biteTargets()` の値。なければ「？」の絵）。regen は、予告の regenIn がある行動で「全回復の準備」の文字とサブ行動予告エリアの「全回復まで あとN」を出す。rally は、予告の rally がある行動で軍勢の兵の絵（見え方の `horde.skin`。なければ「？」）と人数の群れを出す。
  * - chant は、予告の chant が真の行動（デス詠唱の準備のターン）で、行動の絵・「デス」・デスの量の群れと、サブ行動予告エリアの「中断まで N」（N は引数 chantLeft。null なら予告の breakLine）を出す。
+ * - revenge は、予告の revenge がある行動で「復讐の剣」と溜まった量・残りのターン（「あとNターン」／「このターン」）の札を出す（量は引数 revengeStock。null なら予告の値。部分の組み合わせは PART_BUILDERS の revenge）。
  * - vanish は、石像の消える数（vanish）が 1 以上の種類ごとに、スートの絵と「−N」の群れを並べた札を作る（全部 0 なら札を作らない）。
  * 敵の種類の識別子や子を持つ敵かでは分岐せず、敵ごとの違いは敵の見え方から、行動の種類ごとの違いは INTENT_LOOKS.actions から引く。
  * ENEMY_LOOKS にない敵の種類と、未知の部分の名前は Error。
@@ -286,16 +302,17 @@ function buildCard(names, source) {
  * @param {number} [theft=0] 攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（`game.theftForecast()` の値。0 なら出さない）
  * @param {{ count: number, now: boolean }|null} [burrow=null] 穴掘りの値（数と、このターン城を攻撃するか。なければ null。部分 burrow は null なら出ず、敵の見え方に burrow がなくても出ない）
  * @param {number|null} [chantLeft=null] 「中断まで」の残り（攻防の演出の間の値。null なら予告の breakLine を出す）
+ * @param {number|null} [revengeStock=null] 復讐の剣の溜まった量（攻防の演出の間の値。null なら予告の revenge.stock を出す）
  * @returns {IntentRows} 1段目に右から並べる札と、サブ行動予告エリアに右から並べる物
  */
-export function intentCardsOf(typeId, action, countdown, siege, vanish = null, bites = null, theft = 0, burrow = null, chantLeft = null) {
+export function intentCardsOf(typeId, action, countdown, siege, vanish = null, bites = null, theft = 0, burrow = null, chantLeft = null, revengeStock = null) {
   if (!Object.prototype.hasOwnProperty.call(ENEMY_LOOKS, typeId)) {
     throw new Error(`intentCards: 見え方のない敵の種類 ${typeId}`);
   }
   const look = ENEMY_LOOKS[typeId];
   const iconKey = typeof action.variant === 'string' ? action.variant : action.kind;
   const actionLook = Object.prototype.hasOwnProperty.call(INTENT_LOOKS.actions, iconKey) ? INTENT_LOOKS.actions[iconKey] : null;
-  const source = { typeId, action, parts: intentParts(action), look, actionLook, siege, vanish, bites, theft, countdown, burrow, chantLeft };
+  const source = { typeId, action, parts: intentParts(action), look, actionLook, siege, vanish, bites, theft, countdown, burrow, chantLeft, revengeStock };
   /** @type {IntentCard[]} */
   const main = [];
   /** @type {IntentSubItem[]} */

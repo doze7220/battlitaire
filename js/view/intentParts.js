@@ -1,5 +1,5 @@
 /**
- * 責務: 敵の予告の「攻撃の側」「防御の側」「子の側」「溜め（gain）の側」「列の印の札」「当たる順」「空振り」「総攻撃の構えで攻めてくる人数（rally）」「来る攻撃の量（upcoming）」「デス詠唱の準備（chant）」を出すかどうかの判定（予告の札と始まりの文字が共用する）。
+ * 責務: 敵の予告の「攻撃の側」「防御の側」「子の側」「溜め（gain）の側」「列の印の札」「当たる順」「空振り」「総攻撃の構えで攻めてくる人数（rally）」「来る攻撃の量（upcoming）」「デス詠唱の準備（chant）」「復讐の剣（revenge）」を出すかどうかの判定（予告の札と始まりの文字が共用する）。
  * 純粋な判定だけで、何も import しない。
  */
 
@@ -15,8 +15,9 @@
  * 総攻撃の構えの人数（rally）は予告の rally が整数のとき（ほかの側の判定とは独立。攻めてくる人数は予告の値を読むだけ）。
  * 来る攻撃の量（upcoming）は予告の upcoming がプレーンなオブジェクトのとき（ほかの側の判定とは独立。量は予告の値を読むだけ）。
  * デス詠唱の準備（chant）は予告の chant が true のとき（ほかの側の判定とは独立。予告の印を読むだけ）。
- * @param {{ kind: string, amount: number, variant?: string, dig?: true, chant?: true, defense: number, minions?: number, mark?: object, stock?: { gain: number, spent: number }, strikeOrder?: readonly string[], evade?: true, bites?: ReadonlyArray<object>, regenIn?: number, rally?: number, upcoming?: object }} action 敵の予告
- * @returns {{ attack: boolean, defense: boolean, minions: boolean, mark: boolean, gain: boolean, strikeOrder: boolean, evade: boolean, bites: boolean, regen: boolean, rally: boolean, upcoming: boolean, chant: boolean }} 各側を出すか
+ * 復讐の剣（revenge）は予告の revenge がプレーンなオブジェクトのとき（ほかの側の判定とは独立。溜まった量と残りのターンは予告の値を読むだけ）。
+ * @param {{ kind: string, amount: number, variant?: string, dig?: true, chant?: true, defense: number, minions?: number, mark?: object, stock?: { gain: number, spent: number }, strikeOrder?: readonly string[], evade?: true, bites?: ReadonlyArray<object>, regenIn?: number, rally?: number, upcoming?: object, revenge?: { stock: number, turnsLeft: number } }} action 敵の予告
+ * @returns {{ attack: boolean, defense: boolean, minions: boolean, mark: boolean, gain: boolean, strikeOrder: boolean, evade: boolean, bites: boolean, regen: boolean, rally: boolean, upcoming: boolean, chant: boolean, revenge: boolean }} 各側を出すか
  */
 export function intentParts(action) {
   const minions = typeof action.minions === 'number' && action.minions > 0;
@@ -29,8 +30,9 @@ export function intentParts(action) {
   const rally = Number.isInteger(action.rally);
   const upcoming = typeof action.upcoming === 'object' && action.upcoming !== null;
   const chant = action.chant === true;
-  if (action.kind === 'guard') return { attack: action.dig === true, defense: true, minions, mark, gain, strikeOrder, evade, bites, regen, rally, upcoming, chant };
+  const revenge = typeof action.revenge === 'object' && action.revenge !== null;
+  if (action.kind === 'guard') return { attack: action.dig === true, defense: true, minions, mark, gain, strikeOrder, evade, bites, regen, rally, upcoming, chant, revenge };
   const defense = action.defense > 0;
   const noAttackSide = action.kind === 'attack' && action.amount <= 0 && typeof action.variant !== 'string';
-  return { attack: !bites && !(noAttackSide && defense), defense, minions, mark, gain, strikeOrder, evade, bites, regen, rally, upcoming, chant };
+  return { attack: !bites && !(noAttackSide && defense), defense, minions, mark, gain, strikeOrder, evade, bites, regen, rally, upcoming, chant, revenge };
 }

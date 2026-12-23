@@ -12,13 +12,14 @@ import { HUD_BOX_LOOKS } from '../looks/hudBoxLooks.js';
 import { INTENT_LOOKS } from '../looks/intentLooks.js';
 
 /**
- * 枠の中の文字の色（style → 色）。amount・name は人数の表示と同じ色、label・gain は予告だけの色。
- * @param {'amount'|'name'|'label'|'gain'} style 文字の見た目
+ * 枠の中の文字の色（style → 色）。amount・name は人数の表示と同じ色、label・gain・now は予告だけの色。
+ * @param {'amount'|'name'|'label'|'gain'|'now'} style 文字の見た目
  * @returns {string} 文字の色
  */
 function pieceTextColor(style) {
   if (style === 'label') return INTENT_LOOKS.text.labelColor;
   if (style === 'gain') return INTENT_LOOKS.text.gainColor;
+  if (style === 'now') return INTENT_LOOKS.text.nowColor;
   return HUD_BOX_LOOKS.color;
 }
 
@@ -184,11 +185,12 @@ function drawIntentRows(ctx, panel, rows) {
  * @param {number} [theft=0] 攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（`game.theftForecast()` の値。0 なら札に出さない）
  * @param {{ count: number, now: boolean }|null} [burrow=null] 穴掘りの値（数と、このターン城を攻撃するか。なければ null。null なら穴掘りの札は描かない）
  * @param {number|null} [chantLeft=null] 「中断まで」の残り（攻防の演出の間の値。null なら予告の breakLine を出す）
+ * @param {number|null} [revengeStock=null] 復讐の剣の溜まった量（攻防の演出の間の値。null なら予告の revenge.stock を出す）
  * @returns {void}
  */
-export function drawEnemyIntent(ctx, panel, enemy, countdown, entrance, siege = null, vanish = null, bites = null, theft = 0, burrow = null, chantLeft = null) {
+export function drawEnemyIntent(ctx, panel, enemy, countdown, entrance, siege = null, vanish = null, bites = null, theft = 0, burrow = null, chantLeft = null, revengeStock = null) {
   const action = enemy.intent;
   if (action === null || enemy.hp <= 0) return;
   if (entrance !== null && !entrance.visible) return;
-  drawIntentRows(ctx, panel, intentCardsOf(enemy.typeId, action, countdown, siege, vanish, bites, theft, burrow, chantLeft));
+  drawIntentRows(ctx, panel, intentCardsOf(enemy.typeId, action, countdown, siege, vanish, bites, theft, burrow, chantLeft, revengeStock));
 }
