@@ -14,9 +14,9 @@
  * @property {number} hpMs HP の表示が変わる時間の下限（ms。兵が当たる・城に入る間が長ければそちらに合わせる）。試遊で決め直す。
  * @property {number} stepGapMs 段と段の間（ms）。試遊で決め直す。
  * @property {number} endDelayMs 演出が終わってから次のフェーズへ進むまでの間（ms。決着していないとき）。試遊で決め直す。
- * @property {number} burnFlashMs 燃える札1枚が明滅する時間（ms）。試遊で決め直す。
- * @property {number} burnFlyMs 燃える札が捨て札へ飛ぶ時間（ms）。試遊で決め直す。
- * @property {number} burnBlinks 燃える札1枚の明滅の回数（回）。試遊で決め直す。
+ * @property {number} burnFlashMs 燃える札1枚が明滅する時間（ms）。全部の札が同時に燃えるときは、全部の札でこの1回分。試遊で決め直す。
+ * @property {number} burnFlyMs 燃える札が捨て札へ飛ぶ時間（ms）。全部の札が同時に燃えるときは、全部の札が一緒に飛び、この1回分。試遊で決め直す。
+ * @property {number} burnBlinks 燃える札1枚の明滅の回数（回）。全部の札が同時に燃えるときは、全部の札が一緒にこの回数だけ明滅する。試遊で決め直す。
  * @property {'hop'|'sway'} moveStyle 兵の移動の見せ方（'hop'＝弾む／'sway'＝揺れる）。未知の値は使う側で Error。
  * @property {number} hopHeight 弾む移動の持ち上がりの高さ（px）。試遊で決め直す。
  * @property {number} hopPeriodMs 弾む移動の1回の長さ（ms。脚の長さから回数を決める）。試遊で決め直す。
@@ -77,7 +77,7 @@
  * @property {number} hitStaggerMaxMs 敵に当たる間隔の広がり全体の上限（ms）。試遊で決め直す。
  * @property {number} hitMarkMs ヒットマークが出てから消えるまでの時間（ms）。試遊で決め直す。
  * @property {number} hitMarkSize ヒットマークの大きさ（px。絵の長い方の辺）。試遊で決め直す。
- * @property {number} burnFireRatio 燃える札の上に出す炎の大きさの、札の幅に対する割合。試遊で決め直す。
+ * @property {number} burnFireRatio 燃える札の上に出す炎の大きさの、札の幅に対する割合。全部の札が同時に燃えるときも、札ごとの炎をこの大きさで出す。試遊で決め直す。
  * @property {number} hitStopMs 普通の当たり1回のヒットストップ（ms）。試遊で決め直す。
  * @property {number} hitStopCapMs 普通の段の中で止まる時間の合計の上限（ms）。試遊で決め直す。
  * @property {number} heavyStopMs 大きな一撃の当たり1回のヒットストップ（ms）。試遊で決め直す。

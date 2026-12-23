@@ -59,6 +59,7 @@ import { burrowRaidStepsOf } from './burrowShow.js';
  * @property {boolean} [heavy] 敵の攻撃の段（`enemyMarch`・`block`・`castleHit`・`strikeBlock`・`strikeCastle`・`strikeIntercept`）と兵器の撃つ段（`siegeFire`）と視線の段（`petrify`。白い光を出す）のみ: 大きな一撃なら true（そうでなければ付けない）
  * @property {boolean} [breaks] `siegeHit` のみ: この当たりで兵器が壊れるなら true（出来事に `siegeBreak` があるときだけ付く）
  * @property {Array<{columnIndex: number, cardIndex: number, card: *}>} [burns] `burn` のみ: 燃える札の並び（燃える順）
+ * @property {boolean} [together] `burn` のみ: 全部の札が同時に燃えるなら true（予告の `burn.all` が true。そうでなければ付けない）
  * @property {number} [enemyGuards] `form` のみ: 現れる敵の守りの数（守りを出す敵だけ）
  * @property {number} [pairs] `enemyMarch` のみ: 防御の兵と相打ちで消し合うポイントの量（`block` の量から子の分を引いたもの。1体1ポイントなら組の数。なければ 0）。`minionMarch` のみ: 盾の兵と相打ちになる子の数（`block.minions`）。`march` のみ: 敵の守りと相打ちで消し合うポイントの量（`enemyBlock` の量。なければ 0）
  * @property {number} [count] `burrowRaid` のみ: 城を直接攻撃する穴掘りの数（出来事 `burrowRaid` の `count` の写し）
@@ -264,7 +265,7 @@ export function buildBattleSteps(result, before) {
   const burnGuard = events.find((e) => e.type === 'ailmentGuard' && e.ailment === 'burn');
   /** @type {BattleStep|null} 札が燃える位置に置く段（燃える札の段か、防いだ段。どちらもなければ null） */
   const burnStep = burnEvent
-    ? { type: 'burn', amount: burnEvent.amount, burns: [...burnEvent.burns] }
+    ? { type: 'burn', amount: burnEvent.amount, burns: [...burnEvent.burns], ...(action.burn?.all === true ? { together: true } : {}) }
     : burnGuard
       ? ailmentGuardStepOf(burnGuard)
       : null;

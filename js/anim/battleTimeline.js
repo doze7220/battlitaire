@@ -5,7 +5,7 @@
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
 import { createHpChange } from './hpTrack.js';
-import { burnCardOffsets, burnStepDuration, createBurnTracks } from './burnTrack.js';
+import { burnCueOffsets, burnStepDuration, createBurnTracks } from './burnTrack.js';
 import {
   chargePoints,
   chargeTo,
@@ -514,7 +514,7 @@ function addStrikeCastle(state, step, t) {
 }
 
 /**
- * 札が燃える段。1枚ごとの記録を作り、きっかけは1枚ごとの飛び立ちの時刻（式は `burnTrack.js` の `burnCardOffsets` だけにある）。
+ * 札が燃える段。1枚ごとの記録を作り、きっかけは飛び立ちの時刻（1枚ずつなら1枚ごと、全部同時の `together` なら1つ。式は `burnTrack.js` だけにある）。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）
@@ -522,9 +522,10 @@ function addStrikeCastle(state, step, t) {
  */
 function addBurn(state, step, t) {
   const burns = step.burns ?? [];
-  state.burns.push(...createBurnTracks(burns, t, state.boardLayout));
-  for (let k = 0; k < step.amount; k++) state.cueTimes.push(t + burnCardOffsets(k).fly);
-  return burnStepDuration(burns.length);
+  const together = step.together === true;
+  state.burns.push(...createBurnTracks(burns, t, state.boardLayout, together));
+  for (const offset of burnCueOffsets(step.amount, together)) state.cueTimes.push(t + offset);
+  return burnStepDuration(burns.length, together);
 }
 
 /**
