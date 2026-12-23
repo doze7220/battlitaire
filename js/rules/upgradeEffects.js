@@ -12,6 +12,7 @@
  */
 
 import { rollAmount } from './amountRoll.js';
+import { fitCastle } from './castleHp.js';
 import { scaledReleaseBonus, bundleBonus } from './release.js';
 import { growHand, shrinkHand } from './hand.js';
 import { growColumns, shrinkColumns } from './columns.js';
@@ -61,7 +62,7 @@ import { heroSpecOf } from './heroes.js';
 /**
  * ゲームのうち、効き方の表が触る部分。
  * @typedef {Object} UpgradeTarget
- * @property {{ hp: number, maxHp: number }} castle 城。
+ * @property {{ hp: number, maxHp: number, lostMaxHp: number }} castle 城（`maxHp` は本来の最大、`lostMaxHp` は減った最大 HP）。
  * @property {Object} config ルールの設定（`steadyActions` の `preview` は `baseActions` を読む）。
  * @property {Object} upgrades 取った強化の状態。
  * @property {Array} hand 控え（枠の並び）。
@@ -176,7 +177,9 @@ export const UPGRADE_EFFECTS = Object.freeze({
     },
     untake: (game, spec, taken) => {
       game.castle.maxHp -= taken.amount;
-      if (game.castle.hp > game.castle.maxHp) game.castle.hp = game.castle.maxHp;
+      const fitted = fitCastle(game.castle);
+      game.castle.hp = fitted.hp;
+      game.castle.lostMaxHp = fitted.lostMaxHp;
     },
     castleMaxHpBonus: (spec, taken) => taken.amount,
     preview: (game, spec, taken, value) => ({

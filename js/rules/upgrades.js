@@ -4,6 +4,7 @@
  */
 
 import { effectOf } from './upgradeEffects.js';
+import { repairCastle } from './castleHp.js';
 
 /**
  * 取った強化の状態。取った種類だけが入る。★の付いた強化（ACT バフ）の回数は 1 まで（`isUpgradeSpent`）。
@@ -27,7 +28,7 @@ import { effectOf } from './upgradeEffects.js';
 /**
  * 城の修理の取る前と後。
  * @typedef {Object} RepairPreview
- * @property {number} amount 回復する量。
+ * @property {number} amount 修理の量（HP を直す分と、減った最大 HP を戻す分の合計）。
  * @property {number} before 修理の前の HP。
  * @property {number} after 修理の後の HP。
  */
@@ -222,11 +223,12 @@ export function turnGainsOf(config, state) {
 }
 
 /**
- * 城を修理で戻す量（最大 HP の百分率を切り捨て、最大 HP で頭打ち。満タンなら 0）。
+ * 城を修理する量（本来の最大 HP の百分率を切り捨て、「本来の最大 − 今の HP」で頭打ち。HP が本来の最大なら 0）。
+ * この頭打ちは、HP に直せる分（今の最大 − 今の HP）と、減った最大 HP に戻せる分を足した量。分け方は `castleHp.js` の `repairCastle` が決める。
  * 戻す割合の百分率は設定の `castleRepairPercent`。修理の量は結果の記録に入らない（結果の記録は修理の合計を持たず、点の項目にもない）。
  * @param {{ hp: number, maxHp: number }} castle 城
  * @param {number} percent 戻す割合の百分率
- * @returns {number} 戻す量
+ * @returns {number} 修理の量
  */
 export function castleRepairAmount(castle, percent) {
   return Math.min(Math.floor((castle.maxHp * percent) / 100), castle.maxHp - castle.hp);
@@ -245,14 +247,14 @@ export function upgradePreview(game, id, value) {
 }
 
 /**
- * 城の修理の量と前後の HP（状態は変えない）。
- * @param {{ hp: number, maxHp: number }} castle 城
+ * 城の修理の量と前後の HP（状態は変えない）。後の HP は `castleHp.js` の `repairCastle` で直した値（今の最大まで）。
+ * @param {import('./combatants.js').Castle} castle 城
  * @param {number} percent 戻す割合の百分率
  * @returns {RepairPreview} 修理の量と前後の HP
  */
 export function castleRepairPreview(castle, percent) {
   const amount = castleRepairAmount(castle, percent);
-  return { amount, before: castle.hp, after: castle.hp + amount };
+  return { amount, before: castle.hp, after: repairCastle(castle, amount).hp };
 }
 
 /**

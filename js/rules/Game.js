@@ -1,6 +1,6 @@
 /**
  * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制と返し・控えのロック・攻防の後に控えへ戻るのを待つジョーカーと戻った回数・敵の妨害を防いだ回数・クリアの報酬）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え・クリアの報酬）の提供。
- * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札の行き先（控えに戻る抽選）と控えのロックの判定は `heroAfter.js`、攻防の後に控えへ戻るジョーカーの決まりは `jokerReturn.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js`、列に残る火の決まりは `columnFire.js` に任せる。
+ * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札の行き先（控えに戻る抽選）と控えのロックの判定は `heroAfter.js`、攻防の後に控えへ戻るジョーカーの決まりは `jokerReturn.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js`、列に残る火の決まりは `columnFire.js` に、城を直す式は `castleHp.js` に任せる。
  * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js`、控えの英雄による放った兵の行き先の変更は `releaseConvert.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js`、クリアの報酬の決まりは `clearReward.js` に任せる。`suspendData.js` は import しない。
  */
 
@@ -31,6 +31,7 @@ import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.j
 import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf, castleBarrierOf, castleEndureOf, victoryHealOf, jokerCountsOf, heroSlotCountOf, holdActionsOf, jokerReturnLimitOf, releaseAllLimitOf, ailmentGuardLimitOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
 import { createCastle, createEnemy } from './combatants.js';
+import { repairCastle } from './castleHp.js';
 import { behaviorCountdown } from './enemyBehaviors.js';
 import { planEnemyTurn, enemyIntentOf } from './enemyTurn.js';
 import { resolveEnemyBattle } from './enemyBattle.js';
@@ -74,6 +75,7 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * @property {import('./combatants.js').EnemyIntent} enemyAction この攻防での敵の行動（予告の写し。`variant`・`burn` を含む）
  * @property {import('./battle.js').BattleEvent[]} events 出来事の並び（起きた順）
  * @property {number} castleHp 攻防の後の城の HP
+ * @property {number} castleLostMaxHp 攻防の後の城の減った最大 HP
  * @property {number} enemyHp 攻防の後の敵の HP
  * @property {'lose'|'clear'|null} outcome 決着（城が落ちたら 'lose'、最後の ACT のボスを倒したら 'clear'、そうでなければ null。敵を倒しただけなら null）
  * @property {{ enemyName: string, score: import('./score.js').DefeatScore }|null} defeat 敵を倒したときの倒した敵の名前とその点（項目ごとの点・合計・足した後のスコア。そうでなければ null）
@@ -109,7 +111,7 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * @typedef {Object} UpgradeChoiceResult
  * @property {'upgrade'} type 操作の種類
  * @property {import('./upgradeOffer.js').UpgradeChoice|null} picked 選んだ強化（城を修理を選んだときは null）
- * @property {number} repaired 修理で回復した量（強化を選んだときは 0）
+ * @property {number} repaired 修理の量（HP を直した分と、減った最大 HP を戻した分の合計。強化を選んだときは 0）
  * @property {NextPhaseResult|null} nextPhase 次のステージへ進んだ結果（候補の行き先が 'stage' のときだけ。'planning' なら null）
  */
 
@@ -233,7 +235,7 @@ export class Game {
   }
 
   /**
-   * 指定した種類の敵（今のステージの加算後の HP 満タン・決まりの状態は初期値・予告は null）に入れ替え、戦闘のターンを 1 に戻し、戦闘の記録を新しくし、ジョーカーが控えに戻った回数と敵の妨害を防いだ回数を 0 に戻す（乱数は呼ばない。予告は呼ぶ側が `planIntent` で決める）。呼ぶのは `enterStage` とデバッグの `switchEnemy`。
+   * 指定した種類の敵（今のステージの加算後の HP 満タン・決まりの状態は初期値・予告は null）に入れ替え、戦闘のターンを 1 に戻し、戦闘の記録を新しくし、ジョーカーが控えに戻った回数と敵の妨害を防いだ回数と城の減った最大 HP を 0 に戻す（減った最大 HP はその戦闘の間だけのもの。乱数は呼ばない。予告は呼ぶ側が `planIntent` で決める）。呼ぶのは `enterStage` とデバッグの `switchEnemy`。
    * @param {string} typeId 敵の種類の識別子
    */
   spawnEnemy(typeId) {
@@ -242,6 +244,7 @@ export class Game {
     this.battleRecord = createBattleRecord();
     this.jokerReturnsUsed = 0;
     this.ailmentGuardsUsed = 0;
+    this.castle.lostMaxHp = 0;
   }
 
   /**
@@ -705,8 +708,8 @@ export class Game {
   }
 
   /**
-   * 城を修理で回復する量（今の城の最大 HP と HP から。乱数は呼ばず、状態も変えない）。
-   * @returns {number} 回復する量（満タンなら 0）
+   * 城を修理する量（今の城の本来の最大 HP と HP から。乱数は呼ばず、状態も変えない）。
+   * @returns {number} 修理の量（HP が本来の最大なら 0）
    */
   castleRepairAmount() {
     return castleRepairAmount(this.castle, this.config.castleRepairPercent);
@@ -1351,7 +1354,7 @@ export class Game {
   }
 
   /**
-   * 攻防を計算し、城・敵の HP と段階を更新する。条件を満たさなければ何もしない。
+   * 攻防を計算し、城の HP と減った最大 HP・敵の HP と段階を更新する。条件を満たさなければ何もしない。
    * 決着（`battleOutcomeOf` で決める。城が落ちたら負け、最後の ACT のボスを倒したらクリア）しなければ段階は 'result'、決着したら 'over' になる（敵を倒しただけなら 'result'。クリアでは3択を始められない）。
    * 攻防を計算した直後に英雄の守り `heroGuard`・先制 `heroFirstStrike`・返し `heroRiposte` を `null` に戻す（守り・先制・返しはその回の攻防だけ）。
    * `calc.endured` が真なら `endureUsed` を真にする（残った攻防は、同じ攻防の後の被害でまた 0 にならなければ `calc.outcome` が null で、負けでは決着しない。決着は前の行のとおり `battleOutcomeOf` が決める）。
@@ -1372,6 +1375,7 @@ export class Game {
     this.heroFirstStrike = null; // 先制はその回の攻防だけ
     this.heroRiposte = null; // 返しはその回の攻防だけ
     this.castle.hp = calc.castleHp;
+    this.castle.lostMaxHp = calc.castleLostMaxHp;
     if (calc.endured) this.endureUsed = true;
     Object.assign(this.enemy, enemy);
     this.stats = tallyBattle(this.stats, calc.events, calc.strikingAttack);
@@ -1407,6 +1411,7 @@ export class Game {
       enemyAction: { ...enemyAction },
       events: calc.events,
       castleHp: calc.castleHp,
+      castleLostMaxHp: calc.castleLostMaxHp,
       enemyHp: calc.enemyHp,
       outcome,
       defeat,
@@ -1485,7 +1490,11 @@ export class Game {
       return null;
     }
     if (picked) takeUpgrade(this, picked.id, picked.value);
-    else this.castle.hp += repaired;
+    else {
+      const fixed = repairCastle(this.castle, repaired);
+      this.castle.hp = fixed.hp;
+      this.castle.lostMaxHp = fixed.lostMaxHp;
+    }
     this.upgradeOffer = null;
     let nextPhase = null;
     if (next === 'stage') {
