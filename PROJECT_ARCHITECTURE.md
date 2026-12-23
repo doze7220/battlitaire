@@ -51,14 +51,9 @@
 *   英雄: 効き目と常駐の判定・量（枠ごとの合わせ方、敵の守りを抜ける兵の判定、盾が受けた量から返す量も）は `heroes.js`、放った兵の行き先を控えで変える量と玉ごとの分けは `releaseConvert.js`、放った後の行き先と控えに戻る抽選は `heroAfter.js`、束の兵の付け替えと上乗せは `release.js` の `reshapeRelease`、出撃と休み・選べるか・替えてよいかは `heroRoster.js`。放つ束だけの精鋭の確率は `upgradeBoosts.js` の `eliteStatusOf`。
 *   もらえる英雄の候補と抽選: `heroGift.js`。英雄のレベルの上限: `buildHeroes.js`。
 *   敵の妨害を防ぐかの判定と残りの回数: `ailmentGuard.js`。
-*   魅了の量と予告: `enemyCharm.js`。魅了（小）の量と人数の抽選: `enemyBeguile.js`。
+*   敵の仕組みごとの数えと量（数え直さない）: 魅了 `enemyCharm.js`・魅了（小）`enemyBeguile.js`・首と全回復 `enemyHeads.js`・軍勢 `enemyLegion.js`・行動回数の盗み `enemyTheft.js`・穴掘り `enemyBurrow.js`・デス詠唱 `enemyChant.js`・デス `enemyDeath.js`。
 *   ACT の区切りとクリアの決着: `actPlace.js`。
 *   クリアの報酬（出すか・選べる英雄・受け取り済みか）: `clearReward.js`。保存と記録の順は `js/scenes/clearRewardFlow.js`。
-*   首ごとの噛む先と受け止めの割り振り・一斉攻撃と全回復の量: `enemyHeads.js`。
-*   軍勢の数え（駆けつける数・上限と線・攻めてくる人数・攻防の後の人数）: `enemyLegion.js`。城に通った攻撃で減る行動回数: `enemyTheft.js`。
-*   穴掘りの数え（待機の数の抽選・剣が当たった数・生き残り・城への直接攻撃の量）: `enemyBurrow.js`。
-*   デス詠唱の数え（中断の線・本体に通ったダメージ・中断したか）: `enemyChant.js`。
-*   デスの数え（デスの行動か・即死する兵の人数）: `enemyDeath.js`。
 *   演出のきっかけの時刻: `js/anim/battleTimeline.js`（例外: `siegeShow.js` の `addSiegeHit`・`legionShow.js` の `addLegionHit`・`burrowShow.js` の `addDiggerHit`・`addBurrowRaid`・`headShow.js` の `addRegrow`）。
 
 ## 3. ソースの引き方
