@@ -26,6 +26,8 @@ import {
   setEnemySiegeHpToOne,
   addEnemyLegion,
   clearEnemyLegion,
+  addEnemyRevenge,
+  clearEnemyRevenge,
   setBattleTurn,
   upgradeChoices,
   addUpgrade,
@@ -429,6 +431,21 @@ export class BoardDebug {
    */
   clearEnemyLegion() {
     clearEnemyLegion(this.game);
+  }
+
+  /**
+   * 敵の復讐の剣の溜まった量を count 足す（予告の量も合う）。復讐の剣を持たない敵・段取り中でないときは何もしない。見た目は描くときにルール層を読んで合う。
+   * @param {number} count 足す量（1 以上の整数）
+   */
+  addEnemyRevenge(count) {
+    addEnemyRevenge(this.game, count);
+  }
+
+  /**
+   * 敵の復讐の剣の溜まった量を 0 にする（予告の量も合う）。復讐の剣を持たない敵・溜まりがないときは何もしない。
+   */
+  clearEnemyRevenge() {
+    clearEnemyRevenge(this.game);
   }
 
   /**

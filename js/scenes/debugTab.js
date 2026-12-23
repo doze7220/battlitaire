@@ -8,7 +8,7 @@ import { addRuleCategory } from './debugRuleSliders.js';
 import { recordedHeroRows, recordedHeroRaises, setRecordedHeroUnlocked, setRecordedHeroLevel, unlockAllRecordedHeroes } from './heroStore.js';
 import { createDebugLayout, DEBUG_FPS_POSITION } from '../view/debugLayout.js';
 import { heroLevelText } from '../view/heroText.js';
-import { DEBUG_TEXT, debugCategoryText, debugHeroRowText, debugHeroRestText, jokerDeckText, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText, legionAddText } from '../view/debugText.js';
+import { DEBUG_TEXT, debugCategoryText, debugHeroRowText, debugHeroRestText, jokerDeckText, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText, legionAddText, revengeAddText } from '../view/debugText.js';
 import { upgradeNameText } from '../view/upgradeText.js';
 import { troopBakesEnabled, setTroopBakesEnabled } from '../view/troopBakes.js';
 
@@ -55,7 +55,7 @@ const ACT_STEPS = Object.freeze([-1, 1]);
 const MINION_STEP = 5;
 
 /**
- * 「溜め +5」ボタン1回で足す溜めの量。DEBUG タブのボタンで、ルールの値ではない。試遊で決め直す値。
+ * 「溜め +5」「復讐の溜まり +5」ボタン1回で足す量。DEBUG タブのボタンで、ルールの値ではない。試遊で決め直す値。
  * @type {number}
  */
 const STOCK_STEP = 5;
@@ -176,7 +176,7 @@ function addProgressItems(area, debug, layout, close) {
 }
 
 /**
- * 「敵」カテゴリの部品（敵の選択肢の列・次の行動・戦闘のターン・敵の HP・子と親・子・亡者・溜め・兵器のボタン）を足す。
+ * 「敵」カテゴリの部品（敵の選択肢の列・次の行動・戦闘のターン・敵の HP・子と親・子・亡者・溜め・兵器・軍勢・復讐の溜まりのボタン）を足す。
  * 敵の選択肢の列は、敵の数に応じた段ごとに足す。
  * @param {object} area このカテゴリのスクロールする領域のオブジェクト
  * @param {object} debug 盤面のデバッグの口（BoardDebug）
@@ -284,6 +284,17 @@ function addEnemyItems(area, debug, layout) {
     ...layout.enemyLegionButtons.clear,
     label: DEBUG_TEXT.legionClear,
     onPress: () => debug.clearEnemyLegion(),
+  });
+
+  area.addButton({
+    ...layout.enemyRevengeButtons.add,
+    label: revengeAddText(STOCK_STEP),
+    onPress: () => debug.addEnemyRevenge(STOCK_STEP),
+  });
+  area.addButton({
+    ...layout.enemyRevengeButtons.clear,
+    label: DEBUG_TEXT.revengeClear,
+    onPress: () => debug.clearEnemyRevenge(),
   });
 }
 

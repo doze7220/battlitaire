@@ -1,6 +1,6 @@
 /**
  * 責務: DEBUG タブの文字を凍結した定数で持ち、カテゴリの名前・ステージの表示・ACT とステージを移るボタン・始まりの場面を出すボタン・次の行動の選択肢・HP・FPS・
- * 強化のボタン・ジョーカーのボタン・英雄の段の行・英雄の休みのボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・軍勢のボタン・クリアの報酬を出すボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
+ * 強化のボタン・ジョーカーのボタン・英雄の段の行・英雄の休みのボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・軍勢のボタン・復讐の溜まりのボタン・クリアの報酬を出すボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
  */
 
 /**
@@ -11,7 +11,7 @@
  *   stage: string, lineupIntro: string, actPrev: string, actNext: string, toBoss: string, enemy: string, intent: string, noChoice: string, battleTurn: string,
  *   castleHp: string, enemyHp: string, hpToOne: string, hpToFull: string,
  *   childToZero: string, parentToZero: string, minionClear: string, stockClear: string,
- *   legionClear: string, siegeSpawn: string, siegeFire: string, siegeHpOne: string,
+ *   legionClear: string, revengeClear: string, siegeSpawn: string, siegeFire: string, siegeHpOne: string,
  *   upgrades: string, upgradeOffer: string, actBuffOffer: string, upgradeClear: string, joker: string,
  *   heroes: string, heroUnlockAll: string, clearRewardOffer: string, heroLock: string, heroUnlock: string, heroLevelDown: string, heroLevelUp: string,
  *   fpsVisible: string, fps: string, bakedDrawing: string,
@@ -42,6 +42,7 @@ export const DEBUG_TEXT = Object.freeze({
   minionClear: '子・亡者を 0 にする',
   stockClear: '溜めを 0 にする',
   legionClear: '軍勢を 0 にする',
+  revengeClear: '復讐の溜まりを 0 にする',
   siegeSpawn: '兵器を出す',
   siegeFire: 'このターン発動にする',
   siegeHpOne: '兵器の HP を 1 にする',
@@ -466,6 +467,15 @@ export function stockAddText(n) {
  */
 export function legionAddText(n) {
   return `軍勢 +${n}`;
+}
+
+/**
+ * 「復讐の溜まり +n」ボタンの文字にする。
+ * @param {number} n 1回で足す復讐の剣の溜まった量
+ * @returns {string} 例「復讐の溜まり +5」
+ */
+export function revengeAddText(n) {
+  return `復讐の溜まり +${n}`;
 }
 
 /**

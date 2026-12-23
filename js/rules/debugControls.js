@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・軍勢を足す（上限で止まる）／0 にする（軍勢を持つ敵）・持ち越した溜めの操作・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す・クリアの報酬を出す・ジョーカーを山札の一番上へ・英雄の休みの有無）と問い合わせ。
+ * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・軍勢を足す（上限で止まる）／0 にする（軍勢を持つ敵）・持ち越した溜めの操作・復讐の剣の溜まった量を足す／0 にする（復讐の剣を持つ敵）・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す・クリアの報酬を出す・ジョーカーを山札の一番上へ・英雄の休みの有無）と問い合わせ。
  * 段取り中だけ効き、行動の回数は使わない（ルール層）。
  */
 
@@ -12,6 +12,7 @@ import { carriesDefense } from './enemyStock.js';
 import { hasSiege, spawnSiegeEngine } from './enemySiege.js';
 import { advanceBurrow } from './enemyBurrow.js';
 import { hasLegion, withLegionCount, intentWithLegion } from './enemyLegion.js';
+import { hasRevenge, intentWithRevengeStock } from './enemyRevenge.js';
 import { stageNumberAt } from './actPlace.js';
 import { clearEliteOf } from './elites.js';
 import { moveJokerToDeckTop } from './jokerDeck.js';
@@ -240,7 +241,7 @@ const chosenIntentMemory = new WeakMap();
 
 /**
  * 今の予告に当たる識別子。DEBUG で指定した予告のオブジェクトのままなら、指定した識別子（覚え）を返す。
- * そうでなければ予告の形から読み戻す（`chosenIntentOf`。今の決まりの状態も渡す。`cycle` は振りかぶりの長さを状態から読む）。
+ * そうでなければ予告の形から読み戻す（`chosenIntentOf`。今の決まりの状態も渡す。`cycle` は振りかぶりの長さ、`avenge` は復讐の剣までの残りのターンを状態から読む）。
  * @param {import('./Game.js').Game} game ゲーム
  * @returns {string|null} 識別子。予告がなければ null
  */
@@ -499,6 +500,50 @@ export function clearEnemyStock(game) {
   if (!carriesDefense(spec)) return false;
   if (!(game.enemy.defenseStock > 0)) return false;
   setEnemyStock(game, spec, 0);
+  return true;
+}
+
+/**
+ * 復讐の剣の溜まった量を書き換える共通の処理（段取り中で、復讐の剣を持つ敵のときだけ呼ぶ）。
+ * 決まりの状態の `stock` と今の予告（`intentWithRevengeStock`。復讐の剣のターンは攻撃の量も同じ量になる）を必ず両方直す。残りのターンは変えない。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @param {number} stock 新しい溜まった量（0 以上の整数）
+ * @returns {void}
+ */
+function setEnemyRevenge(game, stock) {
+  const { enemy } = game;
+  enemy.behaviorState = { ...enemy.behaviorState, stock };
+  if (enemy.intent) enemy.intent = intentWithRevengeStock(enemy.intent, stock);
+}
+
+/**
+ * 復讐の剣の溜まった量を count だけ足す。今の予告の量も合わせる。
+ * 段取り中で、count が 1 以上の整数で、敵が復讐の剣を持ち（`hasRevenge(spec)`）、敵の HP が 0 より大きいときだけ。
+ * 行動の回数・乱数・HP は触らない。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @param {number} count 足す量（1 以上の整数）
+ * @returns {boolean} 足したら true（条件外・復讐の剣を持たない敵なら false）
+ */
+export function addEnemyRevenge(game, count) {
+  if (!isPlanning(game)) return false;
+  if (!Number.isInteger(count) || count < 1) return false;
+  if (!hasRevenge(enemySpecOf(game.config, game.enemy.typeId))) return false;
+  if (!(game.enemy.hp > 0)) return false;
+  setEnemyRevenge(game, game.enemy.behaviorState.stock + count);
+  return true;
+}
+
+/**
+ * 復讐の剣の溜まった量を 0 にする。今の予告の量も合わせる。
+ * 段取り中で、敵が復讐の剣を持ち、溜まった量が 1 以上のときだけ。行動の回数・乱数・HP は触らない。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @returns {boolean} 0 にしたら true（条件外・復讐の剣を持たない敵・もう 0 なら false）
+ */
+export function clearEnemyRevenge(game) {
+  if (!isPlanning(game)) return false;
+  if (!hasRevenge(enemySpecOf(game.config, game.enemy.typeId))) return false;
+  if (!(game.enemy.behaviorState.stock > 0)) return false;
+  setEnemyRevenge(game, 0);
   return true;
 }
 
