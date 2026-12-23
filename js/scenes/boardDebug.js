@@ -28,6 +28,8 @@ import {
   clearEnemyLegion,
   addEnemyRevenge,
   clearEnemyRevenge,
+  reduceEnemyMeteor,
+  clearEnemyMeteor,
   setBattleTurn,
   upgradeChoices,
   addUpgrade,
@@ -446,6 +448,21 @@ export class BoardDebug {
    */
   clearEnemyRevenge() {
     clearEnemyRevenge(this.game);
+  }
+
+  /**
+   * チャージ中の敵のメテオの量を count 減らす（予告の量も合う）。メテオを持たない敵・チャージ以外のターン・段取り中でないときは何もしない。見た目は描くときにルール層を読んで合う。
+   * @param {number} count 減らす量（1 以上の整数）
+   */
+  reduceEnemyMeteor(count) {
+    reduceEnemyMeteor(this.game, count);
+  }
+
+  /**
+   * チャージ中の敵のメテオの量を 0 にする（予告の量も合う）。メテオを持たない敵・チャージ以外のターン・もう 0 のときは何もしない。
+   */
+  clearEnemyMeteor() {
+    clearEnemyMeteor(this.game);
   }
 
   /**

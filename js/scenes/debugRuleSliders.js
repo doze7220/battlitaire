@@ -43,6 +43,8 @@ export const RULE_SLIDERS = Object.freeze({
   chantRestTurns: Object.freeze({ min: 0, max: 6, step: 1 }),
   deathPercent: Object.freeze({ min: 50, max: 400, step: 10 }),
   revengeLastTurn: Object.freeze({ min: 1, max: 12, step: 1 }),
+  meteorTurns: Object.freeze({ min: 1, max: 6, step: 1 }),
+  meteorPower: Object.freeze({ min: 5, max: 100, step: 5 }),
 });
 
 /**

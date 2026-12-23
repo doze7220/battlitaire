@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・軍勢を足す（上限で止まる）／0 にする（軍勢を持つ敵）・持ち越した溜めの操作・復讐の剣の溜まった量を足す／0 にする（復讐の剣を持つ敵）・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す・クリアの報酬を出す・ジョーカーを山札の一番上へ・英雄の休みの有無）と問い合わせ。
+ * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・軍勢を足す（上限で止まる）／0 にする（軍勢を持つ敵）・持ち越した溜めの操作・復讐の剣の溜まった量を足す／0 にする（復讐の剣を持つ敵）・チャージ中のメテオの量を減らす／0 にする（メテオを持つ敵）・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す・クリアの報酬を出す・ジョーカーを山札の一番上へ・英雄の休みの有無）と問い合わせ。
  * 段取り中だけ効き、行動の回数は使わない（ルール層）。
  */
 
@@ -13,6 +13,7 @@ import { hasSiege, spawnSiegeEngine } from './enemySiege.js';
 import { advanceBurrow } from './enemyBurrow.js';
 import { hasLegion, withLegionCount, intentWithLegion } from './enemyLegion.js';
 import { hasRevenge, intentWithRevengeStock } from './enemyRevenge.js';
+import { hasMeteor, intentWithMeteorPower } from './enemyMeteor.js';
 import { currentMaxHpOf } from './castleHp.js';
 import { stageNumberAt } from './actPlace.js';
 import { clearEliteOf } from './elites.js';
@@ -548,6 +549,49 @@ export function clearEnemyRevenge(game) {
   if (!(game.enemy.behaviorState.stock > 0)) return false;
   setEnemyRevenge(game, 0);
   return true;
+}
+
+/**
+ * チャージ中のメテオの量を書き換える共通の処理（段取り中で、メテオを持つ敵で、敵の HP が 0 より大きく、今の予告がチャージで、
+ * 量が 1 以上のときだけ。0 より下にはならない）。決まりの状態の `power` と今の予告（`intentWithMeteorPower`）を必ず両方直す。
+ * 残りのターンは変えない。行動の回数・乱数・HP は触らない。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @param {(power: number) => number} nextOf 今の量から新しい量を求める関数
+ * @returns {boolean} 書き換えたら true
+ */
+function setEnemyMeteor(game, nextOf) {
+  if (!isPlanning(game)) return false;
+  const { enemy } = game;
+  if (!hasMeteor(enemySpecOf(game.config, enemy.typeId))) return false;
+  if (!(enemy.hp > 0)) return false;
+  if (enemy.intent?.variant !== 'gather' || !(enemy.behaviorState.power > 0)) return false;
+  const power = Math.max(0, nextOf(enemy.behaviorState.power));
+  enemy.behaviorState = { ...enemy.behaviorState, power };
+  enemy.intent = intentWithMeteorPower(enemy.intent, power);
+  return true;
+}
+
+/**
+ * チャージ中のメテオの量を count だけ減らす（0 より下にはならない）。今の予告の量も合わせる。
+ * 段取り中で、count が 1 以上の整数で、敵がメテオを持ち、敵の HP が 0 より大きく、今の予告がチャージで、量が 1 以上のときだけ。
+ * 0 になると、攻防の後の次の行動はスタンになる。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @param {number} count 減らす量（1 以上の整数）
+ * @returns {boolean} 減らしたら true（条件外・メテオを持たない敵・チャージ以外のターンなら false）
+ */
+export function reduceEnemyMeteor(game, count) {
+  if (!Number.isInteger(count) || count < 1) return false;
+  return setEnemyMeteor(game, (power) => power - count);
+}
+
+/**
+ * チャージ中のメテオの量を 0 にする。今の予告の量も合わせる。
+ * 段取り中で、敵がメテオを持ち、敵の HP が 0 より大きく、今の予告がチャージで、量が 1 以上のときだけ。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @returns {boolean} 0 にしたら true（条件外・メテオを持たない敵・チャージ以外のターン・もう 0 なら false）
+ */
+export function clearEnemyMeteor(game) {
+  return setEnemyMeteor(game, () => 0);
 }
 
 /**

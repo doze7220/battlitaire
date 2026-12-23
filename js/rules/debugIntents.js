@@ -45,10 +45,14 @@ import {
   deathAction,
   slashAction,
   revengeAction,
+  meteorCalmAction,
+  gatherAction,
+  meteorAction,
 } from './enemyActions.js';
 import { rollAmount } from './amountRoll.js';
 import { rollBeguileCount } from './enemyBeguile.js';
 import { rollRevengeTurnsLeft } from './enemyRevenge.js';
+import { gatherPowerOf, maxGatherPowerOf } from './enemyMeteor.js';
 
 /**
  * 決まりの種類ごとの、指定できる行動の表。
@@ -445,6 +449,36 @@ const INTENT_TABLE = Object.freeze({
     },
     chosen: (behavior, intent, state) => (state?.turnsLeft === 0 ? 'revenge' : 'slash'),
   }),
+  // メテオ（魔王）。`behaviors/starfall.js` の状態の形 `{ step, turnsLeft, power }` と乱数を呼ぶ順を書き写している（`starfall.js` と2か所をそろえること）。
+  // 「ふだん」`calm`: ふだんの長さを引き直して1ターン目（乱数は長さ → 攻撃の量）。
+  // 「チャージ」`gather`: チャージの長さを引き直して1ターン目で、量は長さ × `perTurn`（乱数は長さの1回）。
+  // 「メテオ」`meteor`: 今がチャージで量が 1 以上ならその量、そうでなければ最大の量（`maxGatherPowerOf`）で落とす（乱数は呼ばない）。
+  // 「スタン」`stun`: 乱数なし。
+  // `chosen` は予告の `variant`（`gather`・`meteor`・`stun`）。`variant` を持たないふだんの予告は `calm`
+  starfall: Object.freeze({
+    ids: () => ['calm', 'gather', 'meteor', 'stun'],
+    plan: (behavior, id, random, unit, state) => {
+      if (id === 'calm') {
+        const turnsLeft = rollAmount(behavior.meteor.calmTurns, random);
+        return {
+          action: meteorCalmAction(behavior, random, unit, turnsLeft),
+          state: { step: 'calm', turnsLeft, power: 0 },
+        };
+      }
+      if (id === 'gather') {
+        const turnsLeft = rollAmount(behavior.meteor.gatherTurns, random);
+        const power = gatherPowerOf(behavior.meteor, turnsLeft);
+        return { action: gatherAction(power, turnsLeft), state: { step: 'gather', turnsLeft, power } };
+      }
+      if (id === 'meteor') {
+        const power = state?.step === 'gather' && state.power >= 1 ? state.power : maxGatherPowerOf(behavior.meteor);
+        return { action: meteorAction(power), state: { step: 'meteor', turnsLeft: 0, power } };
+      }
+      if (id === 'stun') return { action: stunAction(), state: { step: 'stun', turnsLeft: 0, power: 0 } };
+      throw new Error(`unknown intent id: ${id}`);
+    },
+    chosen: (behavior, intent) => intent.variant ?? 'calm',
+  }),
 });
 
 /**
@@ -477,7 +511,7 @@ export function intentChoiceIds(behavior, situation = null) {
  * @param {string} id 指定する行動の識別子
  * @param {() => number} random 0以上1未満を返す乱数の関数
  * @param {number} [unit] 1体のポイント（量の抽選の刻み。既定 1。1 では今と同じ値）
- * @param {object|null} [state] 今の決まりの状態（`confuse` の「攻撃と防御」・`hoard` の「防御を取る」「攻撃」・`soar`・`glare`・`lure` の「ふつう」「ふつう＋魅了（小）」・`multihead` の「噛みつき」「全回復の準備」・`chant` の「ふつう」（間を空ける残りのターンを残す）・`avenge`（溜まった量と残りのターン）だけが読む。ほかは無視する。既定 null）
+ * @param {object|null} [state] 今の決まりの状態（`confuse` の「攻撃と防御」・`hoard` の「防御を取る」「攻撃」・`soar`・`glare`・`lure` の「ふつう」「ふつう＋魅了（小）」・`multihead` の「噛みつき」「全回復の準備」・`chant` の「ふつう」（間を空ける残りのターンを残す）・`avenge`（溜まった量と残りのターン）・`starfall` の「メテオ」（チャージ中の量）だけが読む。ほかは無視する。既定 null）
  * @param {number|null} [heads] 今の首の数（`multihead` の「一斉攻撃」だけが読む。首を持たない敵・ほかの行動は無視する。既定 null）
  * @param {import('./enemyLegion.js').LegionView|null} [legion] 今の軍勢の値（`muster` の「総攻撃の構え」「総攻撃」だけが読む。軍勢を持たない敵・ほかの行動は無視する。既定 null）
  * @returns {{ action: import('./combatants.js').EnemyAction, state: object }} 行動と、決まりの状態

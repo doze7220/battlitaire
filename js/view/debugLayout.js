@@ -110,7 +110,8 @@ const ENEMY_COLS = 2;
  *     enemyStockButtons: Readonly<{ add: object, clear: object }>,
  *     enemySiegeButtons: Readonly<{ spawn: object, fire: object, hpOne: object }>,
  *     enemyLegionButtons: Readonly<{ add: object, clear: object }>,
- *     enemyRevengeButtons: Readonly<{ add: object, clear: object }>
+ *     enemyRevengeButtons: Readonly<{ add: object, clear: object }>,
+ *     enemyMeteorButtons: Readonly<{ reduce: object, clear: object }>
  *   }>,
  *   own: Readonly<{
  *     troopNote: object,
@@ -199,6 +200,8 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroCount
   const enemyLegionButtonsY = enemySiegeButtons2Y + BUTTON_H + GAP;
   /** 復讐の溜まり +5・復讐の溜まりを 0 にするボタンの y（軍勢のボタンの下）。 */
   const enemyRevengeButtonsY = enemyLegionButtonsY + BUTTON_H + GAP;
+  /** 「メテオの量 −10」「メテオの量を 0 にする」のボタンの y（復讐の溜まりのボタンの下）。 */
+  const enemyMeteorButtonsY = enemyRevengeButtonsY + BUTTON_H + GAP;
   const enemy = Object.freeze({
     enemyLabel: rect(0, LABEL_H),
     enemyRows: Object.freeze(enemyRows),
@@ -234,6 +237,10 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroCount
     enemyRevengeButtons: Object.freeze({
       add: rect(enemyRevengeButtonsY, BUTTON_H, 0, HALF_W),
       clear: rect(enemyRevengeButtonsY, BUTTON_H, HALF_W + BUTTON_GAP, HALF_W),
+    }),
+    enemyMeteorButtons: Object.freeze({
+      reduce: rect(enemyMeteorButtonsY, BUTTON_H, 0, HALF_W),
+      clear: rect(enemyMeteorButtonsY, BUTTON_H, HALF_W + BUTTON_GAP, HALF_W),
     }),
   });
 
