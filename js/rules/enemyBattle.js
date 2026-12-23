@@ -105,7 +105,7 @@ const AFTER_BATTLE = Object.freeze([
  * 城が一度だけ倒れない `game.castleEndure()`（使った後・効き目なしは `null`）も、城の結界と同じ並びで入力 `endure` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない。使ったかを `game` に入れるのは呼ぶ側 `Game.resolveBattle`）。
  * 城の弓兵 `game.castleArcher()`（`null` は弓兵なし）も、ゲージ・城と同じ並びで入力 `archer` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。攻防の頭（敵が攻撃する前）の列で決める（この攻防の敵の行動でエルフが燃えても、その攻防の矢は飛ぶ）。
  * 首ごとの噛む先は、攻防の頭（敵が噛む前）の陣地のゲージで全部の首を同時に `biteTargetsOf` で決める（予告の札の `Game.biteTargets()` と同じ呼び方）。首を持たない敵は `bites: null`・`regen: false` で、結果は今と同じ。入力 `enemyMaxHp` は全回復の量に使う。
- * 敵の妨害を防げる回数 `game.usableAilmentGuards()` は入力 `ailmentGuards` に渡す（石化・魅了（小）・札が燃えるは `computeBattle` が防ぐ）。盗むは仕組みごとの表を通した後に、計算で使った分を引いた残りで防ぎ、`stolenActions` を 0 にする（敵を倒した攻防・決着した攻防は盗みが 0 なので回数を使わない）。使った回数を `game` に入れるのは呼ぶ側 `Game.resolveBattle`。
+ * 敵の妨害を防ぐ判定の元の値 `game.ailmentGuard()`（残りの回数とボスかの組）は入力 `ailmentGuard` に渡す（石化・魅了（小）・札が燃えるは `computeBattle` が防ぐ）。盗むは仕組みごとの表を通した後に、計算で使った分を引いた残りで防ぎ、`stolenActions` を 0 にする（敵を倒した攻防・決着した攻防は盗みが 0 なので回数を使わない）。使った回数を `game` に入れるのは呼ぶ側 `Game.resolveBattle`。
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
  * @returns {EnemyBattleOutcome} 計算の結果と、攻防の後に `game.enemy` へ入れる値（城の HP と札の燃やしの反映は呼ぶ側）
  */
@@ -140,7 +140,7 @@ export function resolveEnemyBattle(game) {
     barrier: game.castleBarrier(),
     endure: game.castleEndure(),
     mend: game.castleMend(),
-    ailmentGuards: game.usableAilmentGuards(),
+    ailmentGuard: game.ailmentGuard(),
   };
   for (const row of BATTLE_INPUTS) input[row.key] = row.input(game, spec, intent);
   const piercing = game.pierceTroops();
@@ -149,7 +149,7 @@ export function resolveEnemyBattle(game) {
   const enemy = { hp: calc.enemyHp };
   for (const row of AFTER_BATTLE) enemy[row.key] = row.after(game, spec, intent, calc);
   const ailmentGuarded = calc.ailmentGuarded.slice();
-  if (guardsAilment(input.ailmentGuards - ailmentGuarded.length, enemy.stolenActions)) {
+  if (guardsAilment(input.ailmentGuard, 'theft', enemy.stolenActions, ailmentGuarded.length)) {
     enemy.stolenActions = 0;
     ailmentGuarded.push('theft');
   }

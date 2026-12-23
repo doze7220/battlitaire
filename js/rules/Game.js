@@ -22,7 +22,7 @@ import { convertRelease } from './releaseConvert.js';
 import { sendReleasedCards, isLockedSlot, lockedSlotsOf } from './heroAfter.js';
 import { returnsLeftOf, canWait, settleWaiting } from './jokerReturn.js';
 import { releaseAllTargetsOf } from './releaseAll.js';
-import { ailmentGuardsLeftOf, usableAilmentGuardsOf, guardsAilment } from './ailmentGuard.js';
+import { ailmentGuardsLeftOf, ailmentGuardOf, guardsAilment } from './ailmentGuard.js';
 import { createHand, isEmptySlot, hasCardInSlot } from './hand.js';
 import { computeRelease, reshapeRelease, columnCardTotals, looseCardTotal } from './release.js';
 import { isJoker, heroSlotOf, LEAD_HERO_SLOT, SECOND_HERO_SLOT } from './card.js';
@@ -995,7 +995,7 @@ export class Game {
    * 印の列の束を、行動を使わずにひとりでに放つ（行動を使い切った後・攻防の前。印は済みになり、1ターンに1回）。
    * 列が空なら何も放たない（空振り。印は済みになる）。放つ計算・精鋭の抽選・補充は自分で放つ `release` と同じ道。
    * 自分で印の列を放っても印は済みにならず、行動を使い切ったあとのこの操作が（束が空なら）空振りで印を済みにする。
-   * 列が空でなく防げるとき（`ailmentGuard.js` の `guardsAilment`。大きさは列の枚数）は、放たずに `ailmentGuardsUsed` へ 1 を足し、`guarded` を真にして返す（束は列に残り、印は済みになる。放たないので乱数は呼ばない）。
+   * 列が空でなく防げるとき（`ailmentGuard.js` の `guardsAilment`。大きさは列の枚数。ボスの技は防げる種類が限られる）は、放たずに `ailmentGuardsUsed` へ 1 を足し、`guarded` を真にして返す（束は列に残り、印は済みになる。放たないので乱数は呼ばない）。
    * @returns {import('./planningResults.js').MarkReleaseResult|null} 結果。ひとりでに放てなければ `null`
    */
   releaseMarked() {
@@ -1003,7 +1003,7 @@ export class Game {
     const { kind, column } = this.columnMark();
     this.enemy.intent = settleMark(this.enemy.intent);
     const size = this.columns[column].length;
-    const guarded = guardsAilment(this.usableAilmentGuards(), size);
+    const guarded = guardsAilment(this.ailmentGuard(), 'confuse', size);
     if (guarded) this.ailmentGuardsUsed += 1;
     const release = !guarded && size > 0 ? this.releaseColumn(column, false) : null;
     return { type: 'markRelease', kind, columnIndex: column, release, guarded };
@@ -1014,7 +1014,7 @@ export class Game {
    * 列は `charmMarkOf`（`activeMark` の決まりで今の列から選び直した列）で決める。列が空なら空振り（`enemy.charm` は `null`）。印がない・敵が入れ替わって前の予告がない・魅了しない印では何もせず `enemy.charm` を `null` にする。
    * 放つ計算・精鋭の抽選・捨て札・山札の補充は自分で放つのと同じ道（`releaseColumn(c, false, true)`）で、ゲージ・精鋭・記録には足さない。
    * `releaseMarked` と同じく、札を動かし乱数（精鋭の抽選・山札の補充）を呼ぶ放つ操作なので、敵の仕組みの表（`enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` は `game` を読むだけで返った値を入れる形）には書けず、`Game` の操作として書く。数え方・予告・見せる値は `enemyCharm.js`。
-   * 列が空でなく防げるとき（`ailmentGuard.js` の `guardsAilment`。大きさは列の枚数）は、放たずに `ailmentGuardsUsed` へ 1 を足し、`enemy.charm` を `null` にして `guarded` を真で返す（束は列に残る。放たないので乱数は呼ばない。予告は空振りと同じになる）。`advancePhase` の中なので、回数は中断データの保存より前に入る。
+   * 列が空でなく防げるとき（`ailmentGuard.js` の `guardsAilment`。大きさは列の枚数。ボスの技は防げる種類が限られる）は、放たずに `ailmentGuardsUsed` へ 1 を足し、`enemy.charm` を `null` にして `guarded` を真で返す（束は列に残る。放たないので乱数は呼ばない。予告は空振りと同じになる）。`advancePhase` の中なので、回数は中断データの保存より前に入る。
    * @returns {import('./planningResults.js').CharmResult|null} 結果。魅了する印がなければ `null`
    */
   charmMarked() {
@@ -1024,7 +1024,7 @@ export class Game {
       return null;
     }
     const size = this.columns[mark.column].length;
-    const guarded = guardsAilment(this.usableAilmentGuards(), size);
+    const guarded = guardsAilment(this.ailmentGuard(), 'charm', size);
     if (guarded) this.ailmentGuardsUsed += 1;
     const release = !guarded && size > 0 ? this.releaseColumn(mark.column, false, true) : null;
     this.enemy.charm = release?.charmed ?? null;
@@ -1215,7 +1215,7 @@ export class Game {
   }
 
   /**
-   * この戦闘で敵の妨害を防げる残りの回数。状態は変えない（求めるのは `ailmentGuard.js` の `ailmentGuardsLeftOf`）。ボス戦でも残りを返す（盤面の印が読む。妨害の判定は `usableAilmentGuards`）。
+   * この戦闘で敵の妨害を防げる残りの回数。状態は変えない（求めるのは `ailmentGuard.js` の `ailmentGuardsLeftOf`）。ボス戦でも残りを返す（盤面の印が読む。妨害の判定は `ailmentGuard` の値を使う）。
    * @returns {number} 残りの回数（0 以上）
    */
   ailmentGuardsLeft() {
@@ -1223,12 +1223,12 @@ export class Game {
   }
 
   /**
-   * 今の敵の妨害に使える回数。状態は変えない（求めるのは `ailmentGuard.js` の `usableAilmentGuardsOf`。ボスは 0）。妨害を防ぐ判定はこの値を使う。
-   * @returns {number} 使える回数（0 以上）
+   * 今の敵の妨害を防ぐ判定の元の値。状態は変えない（作るのは `ailmentGuard.js` の `ailmentGuardOf`）。妨害を防ぐ判定はこの値を `guardsAilment` に渡す（ボスの技のどれを防ぐかは `guardsAilment` が決める）。
+   * @returns {import('./ailmentGuard.js').AilmentGuard} この戦闘の残りの回数と、敵がボスかの組
    */
-  usableAilmentGuards() {
+  ailmentGuard() {
     const boss = isBossSpec(enemySpecOf(this.config, this.enemy.typeId));
-    return usableAilmentGuardsOf(ailmentGuardLimitOf(this.config, this.upgrades), this.ailmentGuardsUsed, boss);
+    return ailmentGuardOf(ailmentGuardLimitOf(this.config, this.upgrades), this.ailmentGuardsUsed, boss);
   }
 
   /**

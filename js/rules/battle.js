@@ -44,7 +44,7 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * @property {import('./enemyBurrow.js').BurrowBattleInput|null} [burrow] 穴掘りの入力（省く・null は穴掘りなし。あれば攻防の一番頭で `raid` が 1 以上なら城を直接攻撃し（量は `raid × power`。守り → 結界 → 城の被害 → 倒れない → 0 なら負け。自軍の盾・剣・修理は受け止めない）、剣は敵の防御の後・軍勢の前で `waiting` まで穴掘りに当たる（`diggerHit`））
  * @property {import('./heroes.js').HeroMend|null} [mend] 城を直す量（省く・null は直さない。あれば回復の直後に量まで城を直す（城の最大 HP まで）。兵ではないので受け止め・魅了（小）・石化に入らない。敵の攻撃・穴掘りの直接攻撃で城が落ちた攻防では直らない（兵器の一撃で落ちる攻防では、直した後に撃たれる））
  * @property {{ percent: number }|null} [endure] 城が一度だけ倒れない（省く・null は効き目なし、または使った後。あれば城の HP が 0 になる被害の直後（穴掘りの直接攻撃・敵の攻撃の側（先制の道を含む）・兵器の一撃の4か所のどれでも）に1回だけ、最大 HP の `percent`%（切り捨て。最低 1。最大 HP まで）で残り、出来事 `endure` を入れる。残った攻防は早く返らず、今までどおりの順で続く。入力を作るのは `upgradeBoosts.js` の `castleEndureOf`）
- * @property {number} [ailmentGuards] この攻防で敵の妨害を防げる回数（省くと 0。`Game.usableAilmentGuards()` の値）。防ぐ順は起きる順（石化・魅了（小）は攻防の頭、札が燃えるは城の被害の後）で、防ぐたびに 1 減り、出来事 `ailmentGuard` を本来の出来事の位置に入れる。石化を防ぐと石化の行動でないもの、魅了（小）を防ぐと入力 `beguile` が null のものとして計算し、札が燃えるを防ぐと札は燃えない（デス・魅了（小）の組み合わせの確かめは防ぐ前の値で行う）
+ * @property {import('./ailmentGuard.js').AilmentGuard} [ailmentGuard] 敵の妨害を防ぐ判定の元の値（省くと `{ left: 0, boss: false }`。`Game.ailmentGuard()` の値）。どの種類を防ぐかは `guardsAilment` が決める（ボスの技は防げる種類が限られる）。防ぐ順は起きる順（石化・魅了（小）は攻防の頭、札が燃えるは城の被害の後）で、防ぐたびに残りが 1 減り、出来事 `ailmentGuard` を本来の出来事の位置に入れる。石化を防ぐと石化の行動でないもの、魅了（小）を防ぐと入力 `beguile` が null のものとして計算し、札が燃えるを防ぐと札は燃えない（デス・魅了（小）の組み合わせの確かめは防ぐ前の値で行う）
  * @property {number} [petrifyCount] 石化で石になる兵の人数（省くと 0。`enemyStone.js` の `petrifyCountOf` の値。0 の石化は防がず、回数を使わない）
  * @property {import('./heroes.js').HeroRiposte|null} [riposte] 英雄の返し（省く・null は返さない。盾の兵が受けた量（`absorb.taken.defense`。子の分を含み、守りがあるときは 0。結界・石の盾・城の被害・剣や修理の受け止めは入らない）から `riposteAmountOf` で求めた量を、敵の残りの HP まで、城の被害と札が燃えるの後に敵の本体へ返す。0 なら何も起きない。敵の守り・穴掘り・軍勢・兵器を通らない）
  * @property {{ total: number, beguiled: number }|null} [pierce] 敵の守りを抜ける兵（省く・null は抜ける兵なし）。`total` は抜ける兵の強さの合計（`heroes.js` の `heroPierceOf`。入力 `attack` に含まれる）、`beguiled` はそのうち入力 `beguile` が奪う分（`enemyBeguile.js` の `beguiledPierceOf`。引くかは `computeBattle` が決める＝魅了（小）を防いだときは引かない）
@@ -135,7 +135,7 @@ import { legionFrontOf, legionHitOf, legionAttackersOf, legionResultOf } from '.
  * 魅了（小）（入力の `beguile`）は攻防の頭に陣地の兵を奪う。奪われたゲージのポイントを自軍の剣・盾・修理から引き、`added` を敵の攻撃・防御に足す（足した後の量で以降の計算に乗る。加算・激昂の倍率はかけない）。`enemyAction.kind` が攻撃でなければ Error。
  * 軍勢（入力の `legion`）は敵の防御の次（穴掘りがいればその後）に剣を受ける（`legionHit`。前にいる人数は `legionFrontOf`、先制でない攻防は総攻撃で出た兵を除く）。総攻撃で攻めてくる人数 `legionAttackers` は `legionAttackersOf` の2か所の呼び出しだけから取り（頭は先に当たった量 0、先制の道は `strike.legionHit`）、攻防の後の軍勢は `legionResultOf` を呼ぶだけで、ここで人数を引き算しない・出来事の量から読み直さない。
  * 穴掘り（入力の `burrow`）は、一番頭（魅了（小）・敵の行動の出来事より前）で `raid` が 1 以上なら城を直接攻撃する（量は `burrowRaidAmountOf`）。守りがあれば `guarded`（防いだ量は守りの修理の元に足す）、なければ結界 → 城の被害（`burrowRaid`）→ 倒れない（`fallOnce`）の順で、城の HP が 0 のままならその場で負けを返す（敵の行動の出来事は入らない）。使った分の結界を引いた残りが、以後のふつうの攻撃・兵器の一撃の結界になる。剣は敵の防御の後・軍勢の前で `diggerHitOf` の量だけ穴掘りに当たる（先制の攻防でも同じ位置）。入力が null なら何もしない。
- * 敵の妨害を防ぐ（入力の `ailmentGuards`）: 石化（石になる兵 `petrifyCount`）・魅了（小）（奪われる兵の人数の合計）・札が燃える（燃える枚数）のそれぞれを `guardsAilment` に渡し、防ぐなら起こさずに出来事 `ailmentGuard` を本来の位置に入れ、種類を `ailmentGuarded` に足す（下の順の説明の `beguile`・`petrify`・`cardBurn` の位置）。燃やす札の抽選は呼ぶ側で先に済んでいて、防いでも乱数は変わらない。
+ * 敵の妨害を防ぐ（入力の `ailmentGuard`）: 石化（石になる兵 `petrifyCount`）・魅了（小）（奪われる兵の人数の合計）・札が燃える（燃える枚数）のそれぞれを、種類と先に使った回数と一緒に `guardsAilment` に渡し、防ぐなら起こさずに出来事 `ailmentGuard` を本来の位置に入れ、種類を `ailmentGuarded` に足す（下の順の説明の `beguile`・`petrify`・`cardBurn` の位置）。燃やす札の抽選は呼ぶ側で先に済んでいて、防いでも乱数は変わらない。
  * 敵の守りを抜ける兵（入力の `pierce`）: 抜ける量は `min(total − (魅了（小）で奪われるときの beguiled), 受け止めの後の剣の兵の残り)`（剣が受け止める行動では並びの一番後ろとして残る。先制の道は受け止めの前の剣の量。石化・デスでは剣が 0 なので 0。空振りでは当てず `swordMiss` に含める）。抜ける分は敵の防御・穴掘り・軍勢・兵器に当たらず、本体へ先に当て、次にほかの剣の残りを当てる（式は `strikeEnemy`）。分裂の子の数は本体に通った量の合計から1回だけ求め、`strikingAttack` は抜ける分も含む。
  * 順序: 穴掘りの直接攻撃（あれば。守り → 結界 → 城の被害 → 倒れない → 0 なら負け）→ 魅了（小）（あれば）→ 敵の行動（攻撃か振りかぶりか防御だけ）→ 敵の防御（量があれば）→ 石化（石化の行動のとき）→ 襲う子（あれば。ふつうの攻撃に上乗せし、盾の兵・城には子が先）→ 当たる順の受け止め → 石の盾が砕ける（石像があるとき）→ 結界の受け止め（あれば）→ 城の被害（0なら負け。城が一度だけ倒れないで残れば続ける）→ 札が燃える → 返し（あれば。先制でない道はここ。先制の道は敵の攻撃の側の札が燃えるの後） → 城の弓兵の矢（あれば） → （空振りなら空振り。でなければ）敵の防御での相殺 → 穴掘り（あれば）→ 軍勢（あれば）→ 兵器への攻撃（あれば。壊れたら壊れた出来事）→ 敵への攻撃（敵の守りを抜ける分 → 防御・穴掘り・軍勢・兵器に当たった残り）
  * （0になったら撃破の出来事を入れて続ける。倒さず子を持つ敵なら生まれた子の出来事が続く）→ 回復 → 親方の直し（あれば）→ 兵器が撃つ（撃つときだけ。結界の残りが先に受け止める。城の HP が 0 になれば負け）→ 守りの修理（守りがあるとき）→ 全回復。
@@ -171,11 +171,12 @@ export function computeBattle(input) {
   if (enemyAction.kind !== 'attack' && enemyAction.kind !== 'windup' && enemyAction.kind !== 'guard') {
     throw new Error(`未知の敵の行動の種類: ${enemyAction.kind}`);
   }
-  let guards = input.ailmentGuards ?? 0;
-  const petrifyGuarded = petrifyAction && guardsAilment(guards, input.petrifyCount ?? 0);
-  if (petrifyGuarded) guards -= 1;
-  const beguileGuarded = beguileAction !== null && guardsAilment(guards, beguiledPeopleOf(beguileAction));
-  if (beguileGuarded) guards -= 1;
+  const ailmentGuard = input.ailmentGuard ?? { left: 0, boss: false };
+  let guardsSpent = 0;
+  const petrifyGuarded = petrifyAction && guardsAilment(ailmentGuard, 'petrify', input.petrifyCount ?? 0, guardsSpent);
+  if (petrifyGuarded) guardsSpent += 1;
+  const beguileGuarded = beguileAction !== null && guardsAilment(ailmentGuard, 'beguile', beguiledPeopleOf(beguileAction), guardsSpent);
+  if (beguileGuarded) guardsSpent += 1;
   const petrifying = petrifyAction && !petrifyGuarded;
   const beguile = beguileGuarded ? null : beguileAction;
   const attack = petrifying || dying ? 0 : input.attack - (beguile?.troops.attack?.points ?? 0);
@@ -220,8 +221,8 @@ export function computeBattle(input) {
    * @returns {import('./cardBurn.js').BurnedCard[]} 燃えた札の並び（防いだら空）
    */
   const burnCards = () => {
-    if (guardsAilment(guards, burns.length)) {
-      guards -= 1;
+    if (guardsAilment(ailmentGuard, 'burn', burns.length, guardsSpent)) {
+      guardsSpent += 1;
       pushGuarded('burn');
       return [];
     }
