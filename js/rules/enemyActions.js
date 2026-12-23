@@ -1,7 +1,7 @@
 /**
  * 責務: 敵の行動（EnemyAction。攻撃・振りかぶり・防御だけと、その中の種類・印の求め・溜めを移す印）を作る小さな関数。
  * 行動の決まり・DEBUG の次の行動の指定から使う。渡された乱数だけを使う純粋な関数（ルール層）。
- * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`bitePercent`・`regenIn`・`charms`・`beguile`・`rally`・`fromLegion`・`dig`（穴を掘る印。`true` だけ。`variant: 'dig'` と組）・`chant`（デス詠唱の準備のターンの印。`true` だけ。`variant: 'chant'` と組）・`death`（デスの行動の印。`true` だけ。`variant: 'death'` と組）・`flatAmount`（量に加算と激昂をかけない印。`true` だけ）・`deepWound`（城に通った分だけ城の最大 HP も減らす印。`true` だけ）・`revenge`（復讐の剣の予告の値。`{ stock, turnsLeft }`）・`upcoming`・`windupPercent`（`cycle` と `chant` が使う））を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
+ * 行動の形（`kind`・`variant`・`guard`・`spendStock`・`burn`・`mark`・`strikeOrder`・`evade`・`petrify`・`bites`・`bitePercent`・`regenIn`・`charms`・`beguile`・`rally`・`fromLegion`・`dig`（穴を掘る印。`true` だけ。`variant: 'dig'` と組）・`chant`（デス詠唱の準備のターンの印。`true` だけ。`variant: 'chant'` と組）・`death`（デスの行動の印。`true` だけ。`variant: 'death'` と組）・`flatAmount`（量に加算と激昂をかけない印。`true` だけ）・`deepWound`（城に通った分だけ城の最大 HP も減らす印。`true` だけ）・`revenge`（復讐の剣の予告の値。`{ stock, turnsLeft }`）・`meteor`（メテオの予告の値。`{ power, turnsLeft }`。チャージは `variant: 'gather'`、メテオは `variant: 'meteor'` と `flatAmount`）・`upcoming`・`windupPercent`（`cycle` と `chant` が使う））を作るのはここだけ。新しい行動の形が要るときはここに関数を1つ足す。
  */
 
 import { CONFUSE_MARK, SONG_MARK } from './columnMarks.js';
@@ -100,6 +100,39 @@ export function slashAction(behavior, random, unit, stock, turnsLeft) {
  */
 export function revengeAction(stock) {
   return { kind: 'attack', amount: stock, variant: 'revenge', flatAmount: true, deepWound: true, revenge: { stock, turnsLeft: 0 } };
+}
+
+/**
+ * メテオを持つ敵のふだんの攻撃の行動を作る。量の抽選は `steadyAttackAction` と同じで `random()` を1回呼ぶ。
+ * 予告に見せるメテオの値 `meteor`（量はまだないので `null`）を足す。`variant` は持たない。
+ * @param {{ attackRange: { min: number, max: number } }} behavior 行動の決まりの設定
+ * @param {() => number} random 0以上1未満を返す乱数の関数
+ * @param {number} unit 1体のポイント（量はこの倍数）
+ * @param {number} turnsLeft このターンを含む、チャージまでの残りターン（1 以上の整数）
+ * @returns {import('./combatants.js').EnemyAction} 新しい行動
+ */
+export function meteorCalmAction(behavior, random, unit, turnsLeft) {
+  return { ...steadyAttackAction(behavior, random, unit), meteor: { power: null, turnsLeft } };
+}
+
+/**
+ * 「チャージ」（攻撃も防御もしない振りかぶりの一種。メテオの量を見せる）の行動を作る（乱数は呼ばない）。
+ * @param {number} power いまのメテオの量（0 以上の整数）
+ * @param {number} turnsLeft このターンを含む、メテオまでの残りターン（1 以上の整数）
+ * @returns {import('./combatants.js').EnemyAction} `{ kind: 'windup', amount: 0, variant: 'gather', meteor: { power, turnsLeft } }` の新しい行動
+ */
+export function gatherAction(power, turnsLeft) {
+  return { kind: 'windup', amount: 0, variant: 'gather', meteor: { power, turnsLeft } };
+}
+
+/**
+ * 「メテオ」（削られずに残った量の攻撃）の行動を作る（乱数は呼ばない）。
+ * 印 `flatAmount` があるので、予告の量にステージの加算も激昂の倍率もかからない。
+ * @param {number} power 残った量（1 以上の整数）
+ * @returns {import('./combatants.js').EnemyAction} `{ kind: 'attack', amount: power, variant: 'meteor', flatAmount: true, meteor: { power, turnsLeft: 0 } }` の新しい行動
+ */
+export function meteorAction(power) {
+  return { kind: 'attack', amount: power, variant: 'meteor', flatAmount: true, meteor: { power, turnsLeft: 0 } };
 }
 
 /**
@@ -449,7 +482,7 @@ export function chantAction(upcoming, deathPercent) {
 }
 
 /**
- * 「スタン」（攻撃も防御もしない隙のターン。エルダーリッチ）の行動を作る（乱数は呼ばない）。
+ * 「スタン」（攻撃も防御もしない隙のターン。エルダーリッチの詠唱の中断と、メテオの不発）の行動を作る（乱数は呼ばない）。
  * 隙の判定（防御 0・防御の乱数なし）は行動の決まりの `isOpening` が `variant === 'stun'` で行う。
  * @returns {import('./combatants.js').EnemyAction} `{ kind: 'windup', amount: 0, variant: 'stun' }` の新しい行動
  */

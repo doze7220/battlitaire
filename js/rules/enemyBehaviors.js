@@ -30,6 +30,7 @@ import { musterBehavior } from './behaviors/muster.js';
 import { reignBehavior } from './behaviors/reign.js';
 import { chantBehavior } from './behaviors/chant.js';
 import { avengeBehavior } from './behaviors/avenge.js';
+import { starfallBehavior } from './behaviors/starfall.js';
 import { enemySituationOf } from './enemyParts.js';
 
 /**
@@ -69,6 +70,7 @@ const BEHAVIORS = Object.freeze({
   reign: reignBehavior,
   chant: chantBehavior,
   avenge: avengeBehavior,
+  starfall: starfallBehavior,
 });
 
 /**

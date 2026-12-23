@@ -111,6 +111,9 @@ const SKILL_VALUES = Object.freeze([
   ['revenge_chance_rise', ['behavior', 'revenge', 'chanceRise'], 'number', false],
   ['revenge_wait_turns', ['behavior', 'revenge', 'waitTurns'], 'number', false],
   ['revenge_last_turn', ['behavior', 'revenge', 'lastTurn'], 'number', false],
+  ['meteor_calm_turns', ['behavior', 'meteor', 'calmTurns'], 'range', false],
+  ['meteor_gather_turns', ['behavior', 'meteor', 'gatherTurns'], 'range', false],
+  ['meteor_per_turn', ['behavior', 'meteor', 'perTurn'], 'number', false],
   ['siege_hp', ['siege', 'hp'], 'number', false],
   ['siege_power', ['siege', 'power'], 'number', false],
   ['siege_first_turn', ['siege', 'firstTurn'], 'range', false],
@@ -155,6 +158,7 @@ const BEHAVIOR_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
   // chant: デスで寝返った兵は子の数に入るので、亡者（raise）を要る。
   chant: [['behavior.attackRange', 'behavior.chant', 'raise'], []],
   avenge: [['behavior.attackRange', 'behavior.revenge'], []],
+  starfall: [['behavior.attackRange', 'behavior.meteor', 'defense'], []],
 }).map(([type, [needs, optional]]) => [type, Object.freeze({ needs: Object.freeze(needs), optional: Object.freeze(optional) })])));
 
 /**

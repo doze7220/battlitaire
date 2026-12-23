@@ -108,6 +108,13 @@
  *   - 中断データ: 予告の `revenge` などの形の確かめは `enemyRevenge.js` の `isIntentRevengeShape`。持つ敵を足すだけでは型の番号の `ZZ` は上げない。
  *   - 見え方は `intent.sub` の先頭に部分 `revenge`（例は `js/looks/enemies/blackKnight.js`）。溜まった量が増える演出は `js/anim/revengeShow.js` が全敵共通で受け持つので、敵ごとの行は要らない。
  *   - DEBUG の予告の識別子は `slash`・`revenge`（`js/rules/debugIntents.js` の `INTENT_TABLE` の `avenge` の行）。
+ * - メテオ（数ターンごとにチャージに入り、終わるとメテオを落とす。チャージの間に本体に通したダメージの分だけ弱くなり、0 なら不発で次のターンはスタン）を持つ敵を足すとき（上の各行に加えて。例は `demonLord` の行（スキルデータの表）。持つかは設定の `behavior.meteor`（`js/rules/enemyMeteor.js` の `hasMeteor`）があるかで決まる）:
+ *   - スキルデータの表に `meteor_calm_turns_min`／`_max`・`meteor_gather_turns_min`／`_max`・`meteor_per_turn` の行（意味は `EnemyMeteorSpec` を参照）と、ふだんの攻撃・防御の行を書く。持てる行動の決まりは `starfall`（`js/rules/behaviors/starfall.js`。今は `behavior.meteor` を持てる決まりはこれだけ）。
+ *   - 量と残りのターンは決まりの状態が持ち、攻防の後の更新は決まりの `afterBattle` なので、`js/rules/enemyTurn.js`・`js/rules/enemyBattle.js`・`js/rules/Game.js`・`js/rules/battle.js` は書き足さない。
+ *   - メテオは行動の印 `flatAmount: true`（`js/rules/enemyActions.js` の `meteorAction`）を持つふつうの攻撃で、盾などの受け止めは全敵共通。
+ *   - 中断データ: 予告の `meteor` などの形の確かめは `enemyMeteor.js` の `isIntentMeteorShape`。持つ敵を足すだけでは型の番号の `ZZ` は上げない。
+ *   - 見え方は `intent.sub` の先頭に部分 `meteor`、メテオの攻撃を大きな一撃にするなら `show.heavy` に `meteor`（例は `js/looks/enemies/demonLord.js`）。チャージの量が減る演出と「不発！」は `js/anim/meteorPowerShow.js`、岩の見せ方は `js/anim/meteorFallShow.js`・`js/view/meteorView.js` が全敵共通で受け持つので、敵ごとの行は要らない。音は `js/scenes/soundCues.js` の `ENEMY_ATTACK_SE`（任意）。
+ *   - DEBUG の予告の識別子は `calm`・`gather`・`meteor`・`stun`（`js/rules/debugIntents.js` の `INTENT_TABLE` の `starfall` の行）。
  * - 敵の攻撃が当たる順（城より前に受け止める自軍のゲージの並び）・空振りを持つ行動を足すとき（例は `griffon` の行（スキルデータの表）。行動の決まりが新しいときは上のルール層の行に従う）:
  *   - 当たる順は行動の形の `strikeOrder`（行動を作る関数が設定から写す。`js/rules/enemyActions.js` の `swoopAction` の要領）。持たない行動は `RULES.strikeOrder` の並びで当たる。空振り（このターンは自軍の剣が当たらない）は行動の形の `evade: true`（`takeoffAction` の要領）。
  *   - 攻防の計算（`js/rules/battle.js`）・入力（`js/rules/enemyBattle.js`）・中断データ（`js/rules/suspendData.js`）は書き足さない（使う行動を足すだけでは型の番号の `ZZ` は上げない）。並び [盾] 以外で子・亡者を持つ敵に使うときの見直しは、上のルール層の「攻防への新しい入力」の行の括弧書きを参照。
@@ -313,15 +320,23 @@ import { buildJoker } from './buildJoker.js';
  */
 
 /**
+ * メテオの設定（魔王のように、チャージに入ってからメテオを落とす敵が持つ。計算は `enemyMeteor.js`・行動の決まり `behaviors/starfall.js`）。
+ * @typedef {Object} EnemyMeteorSpec
+ * @property {Readonly<AmountRangeSpec>} calmTurns ふだんのターン数の幅（1 以上の整数で最小 ≤ 最大）。ふだんに入るたびに整数を同じ確率で1つ選ぶ。
+ * @property {Readonly<AmountRangeSpec>} gatherTurns チャージのターン数の幅（1 以上の整数で最小 ≤ 最大）。チャージに入るたびに整数を同じ確率で1つ選ぶ。
+ * @property {number} perTurn チャージ1ターンあたりのメテオの量（1 以上の整数。始めの量は長さ × この値。ステージの加算も激昂の倍率もかけない）。
+ */
+
+/**
  * 敵の行動の決まりの設定。値は敵のスキルデータの表（`js/master/enemySkills.js`）の行に書き、値の名前との対応は `js/rules/buildEnemies.js` の `SKILL_VALUES`・`BEHAVIOR_NEEDS` が持つ。
  * @typedef {Object} EnemyBehaviorSpec
- * @property {'steady'|'assault'|'cycle'|'inhale'|'buildup'|'either'|'brood'|'reign'|'confuse'|'hoard'|'soar'|'glare'|'lure'|'multihead'|'muster'|'chant'|'avenge'} type 行動の決まりの種類（'steady'＝毎ターン攻撃、'assault'＝毎ターン攻撃だけ（防御しない）、'cycle'＝振りかぶってから攻撃（振りかぶりの長さは振りかぶるたびに選ぶ）、'inhale'＝吸い込んでからブレス、'buildup'＝溜めて大攻撃、'either'＝攻撃か防御のどちらか、'brood'＝親と子の局面ごとの行動、'reign'＝取り巻きを連れた王（毎ターン攻撃と防御、ときどき攻撃 0 で守りを固める）、'confuse'＝混乱の周期（ふつうのターンは攻撃と防御、混乱のターンは強い攻撃か厚い守りに列の印を付ける）、'hoard'＝防御を溜めて体当たり（防御を取る・攻撃・身をかがめる・体当たりの並び）、'soar'＝飛び立ってから強襲（ふつう・飛び立つ・強襲・隙の並び）、'glare'＝目が光ってから石化の視線（ふつう・目が光る・石化の視線の並び）、'lure'＝歌い出してから魅了（ふつう・歌い出す・魅了の並び）、'multihead'＝噛みつき・構え・一斉攻撃・全回復の準備の並び、'muster'＝軍勢を盾にし、溜まると総攻撃の構え → 総攻撃（ふつうのターンは剣の兵の攻撃）、'chant'＝ふだんは毎ターン攻撃と防御・ときどきデス詠唱の準備 → スタンかデス、'avenge'＝毎ターン斬り、決まったターンに溜まった量の復讐の剣（防御しない））。
+ * @property {'steady'|'assault'|'cycle'|'inhale'|'buildup'|'either'|'brood'|'reign'|'confuse'|'hoard'|'soar'|'glare'|'lure'|'multihead'|'muster'|'chant'|'avenge'|'starfall'} type 行動の決まりの種類（'steady'＝毎ターン攻撃、'assault'＝毎ターン攻撃だけ（防御しない）、'cycle'＝振りかぶってから攻撃（振りかぶりの長さは振りかぶるたびに選ぶ）、'inhale'＝吸い込んでからブレス、'buildup'＝溜めて大攻撃、'either'＝攻撃か防御のどちらか、'brood'＝親と子の局面ごとの行動、'reign'＝取り巻きを連れた王（毎ターン攻撃と防御、ときどき攻撃 0 で守りを固める）、'confuse'＝混乱の周期（ふつうのターンは攻撃と防御、混乱のターンは強い攻撃か厚い守りに列の印を付ける）、'hoard'＝防御を溜めて体当たり（防御を取る・攻撃・身をかがめる・体当たりの並び）、'soar'＝飛び立ってから強襲（ふつう・飛び立つ・強襲・隙の並び）、'glare'＝目が光ってから石化の視線（ふつう・目が光る・石化の視線の並び）、'lure'＝歌い出してから魅了（ふつう・歌い出す・魅了の並び）、'multihead'＝噛みつき・構え・一斉攻撃・全回復の準備の並び、'muster'＝軍勢を盾にし、溜まると総攻撃の構え → 総攻撃（ふつうのターンは剣の兵の攻撃）、'chant'＝ふだんは毎ターン攻撃と防御・ときどきデス詠唱の準備 → スタンかデス、'avenge'＝毎ターン斬り、決まったターンに溜まった量の復讐の剣（防御しない）、'starfall'＝ふだんは攻撃と防御 → チャージ → メテオ（不発ならスタン））。
  * @property {Readonly<ClawSpec>} [claw] 爪の攻撃（'inhale' のみ）。
  * @property {Readonly<BreathSpec>} [breath] ブレスの攻撃と燃やす札（'inhale' のみ）。
  * @property {number} [inhaleChance] 直前の予告が吸い込む・ブレスでないとき、フェーズごとに吸い込むを予告する確率（0〜1。'inhale' のみ）。
  * @property {Readonly<AmountRangeSpec>} [windupTurns] 振りかぶりの長さ（ターン数）の幅。振りかぶりの始まりに整数を同じ確率で1つ選ぶ。1 以上の整数で最小 ≤ 最大（'cycle' のみ）。
  * @property {Readonly<Record<number, number>>} [windupPercents] 振りかぶりの長さ → 攻撃の量の割合（攻撃の加算を足した量に対する百分率。1 以上の整数。1体のポイントの倍数に切り上げてから激昂の倍率をかける）。`windupTurns` の最小〜最大のどの長さにも要る（'cycle' のみ）。
- * @property {Readonly<AmountRangeSpec>} [attackRange] 振りかぶりの始まりに抽選する、長さの割合をかける前の攻撃の量の幅（'cycle'）、または毎ターンの・ふつうの攻撃の量の幅（'steady'・'assault'・'buildup'・'either'・'reign'）、子の攻撃の量の幅（'brood'）、ふつうのターンの攻撃の量の幅（'confuse'）、攻撃と体当たりの攻撃の分の量の幅（'hoard'）、ふつう・隙のターンの攻撃の量の幅（'soar'）、ふつう・目が光るのターンの攻撃の量の幅（'glare'）、ふつう・魅了のターンの攻撃の量の幅（'lure'。魅了のターンは空振りしたときの量）、ふつうのターンの攻撃の量の幅（'muster'）、ふだんのターンの攻撃の量の幅とデスの量の元（'chant'）、斬るの攻撃の量の幅（'avenge'）。
+ * @property {Readonly<AmountRangeSpec>} [attackRange] 振りかぶりの始まりに抽選する、長さの割合をかける前の攻撃の量の幅（'cycle'）、または毎ターンの・ふつうの攻撃の量の幅（'steady'・'assault'・'buildup'・'either'・'reign'）、子の攻撃の量の幅（'brood'）、ふつうのターンの攻撃の量の幅（'confuse'）、攻撃と体当たりの攻撃の分の量の幅（'hoard'）、ふつう・隙のターンの攻撃の量の幅（'soar'）、ふつう・目が光るのターンの攻撃の量の幅（'glare'）、ふつう・魅了のターンの攻撃の量の幅（'lure'。魅了のターンは空振りしたときの量）、ふつうのターンの攻撃の量の幅（'muster'）、ふだんのターンの攻撃の量の幅とデスの量の元（'chant'）、斬るの攻撃の量の幅（'avenge'）、ふだんのターンの攻撃の量の幅（'starfall'）。
  * @property {Readonly<AmountRangeSpec>} [heavyRange] 大攻撃の量の幅（'buildup'）、混乱のターンの強い攻撃の量の幅（'confuse'）。
  * @property {number} [chargeChance] 溜めていないターンに溜めるを予告する確率（0〜1。'buildup' のみ）。
  * @property {number} [chargeTurns] 溜めのターン数（1以上の整数。溜めてから大攻撃までのターン数。'buildup' のみ）。
@@ -353,6 +368,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {Readonly<EnemyBurrowSpec>} [burrow] ときどき穴を掘る確率・穴掘りの数の幅・1体のダメージ（'reign' のみ。なければ穴は掘らない）。
  * @property {Readonly<EnemyChantSpec>} [chant] デス詠唱の確率・休みのターン数・中断の線の百分率・デスの倍率（'chant' のみ。必須）。
  * @property {Readonly<EnemyRevengeSpec>} [revenge] 復讐の剣が来るターンの確率・上がり幅・来ないターン・必ず来るターン（'avenge' のみ。必須）。
+ * @property {Readonly<EnemyMeteorSpec>} [meteor] ふだん・チャージの長さの幅と、チャージ1ターンあたりの量（'starfall' のみ。必須）。
  * @property {Readonly<AmountRangeSpec>} [biteRange] 噛みつきの量の幅（加算の前。'multihead' のみ）。
  * @property {number} [volleyPercent] 一斉攻撃の首1本の量の、ふつうの攻撃（噛みつきの幅から抽選し、加算・激昂をかけた量）に対する百分率（0〜100 の整数。量は首ごとに切り上げ。'multihead' のみ）。
  * @property {Readonly<AmountRangeSpec>} [prepGuardRange] 全回復の準備の防御の量の幅（加算の前。'multihead' のみ）。

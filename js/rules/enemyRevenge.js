@@ -89,17 +89,19 @@ export function intentWithRevengeStock(intent, stock) {
 
 /**
  * 予告の復讐の剣の形を確かめる（中断データ用）。
- * 復讐の剣を持たない敵の予告には `revenge`・`flatAmount`・`deepWound` がないこと。
+ * 復讐の剣を持たない敵の予告には `revenge`・`deepWound` がないこと。`flatAmount` もないこと。ただし `meteor` を持つ予告の `flatAmount` は `enemyMeteor.js` の `isIntentMeteorShape` が確かめるので、ここでは見ない。
  * 持つ敵の予告は `revenge` があり、`stock`・`turnsLeft` が 0 以上の整数であること。
  * 復讐の剣のターン（`turnsLeft === 0`）だけ `flatAmount: true`・`deepWound: true`・`variant: 'revenge'` があり、`amount`・`baseAmount` が `stock` と同じこと。
  * 予告の `stock` と決まりの状態の `stock` は突き合わせない（攻防の後は、予告が攻防の前の量、状態が攻防の後の量になる）。
  * @param {{ behavior?: { revenge?: unknown } }} spec 敵の設定
- * @param {{ revenge?: any, flatAmount?: unknown, deepWound?: unknown, variant?: unknown, amount?: unknown, baseAmount?: unknown }|null|undefined} intent 確かめる予告
+ * @param {{ revenge?: any, meteor?: unknown, flatAmount?: unknown, deepWound?: unknown, variant?: unknown, amount?: unknown, baseAmount?: unknown }|null|undefined} intent 確かめる予告
  * @returns {boolean} 形が正しければ真
  */
 export function isIntentRevengeShape(spec, intent) {
   if (!intent) return true;
-  if (!hasRevenge(spec)) return intent.revenge === undefined && intent.flatAmount === undefined && intent.deepWound === undefined;
+  if (!hasRevenge(spec)) {
+    return intent.revenge === undefined && (intent.flatAmount === undefined || intent.meteor !== undefined) && intent.deepWound === undefined;
+  }
   const revenge = intent.revenge;
   if (!isPlainObject(revenge) || !isNonNegativeInteger(revenge.stock) || !isNonNegativeInteger(revenge.turnsLeft)) return false;
   if (revenge.turnsLeft !== 0) {
