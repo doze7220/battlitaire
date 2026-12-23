@@ -5,7 +5,7 @@
 /**
  * 足すときに書き足す所（予告の札の部分）:
  * - 部分の名前を足すときは、`js/view/intentCards.js` の `PART_BUILDERS` に1行と、`js/looks/enemyLooks.js` の `IntentPartName` に1つ。
- * - `omen` に出す文字の中の種類を足すときは、`js/view/battleText.js` の `OMEN_LABELS` に1行。`regen` のサブ行動予告エリアの文字は `battleText.js` の `regenCountText`、群れの文字は `regenLabelText`。
+ * - `omen` に出す文字の中の種類を足すときは、`js/view/battleText.js` の `OMEN_LABELS` に1行（敵の種類ごとに違う文字は `ENEMY_VARIANT_TEXTS` の `omen`）。`regen` のサブ行動予告エリアの文字は `battleText.js` の `regenCountText`、群れの文字は `regenLabelText`。
  * - `bites` の噛む先の絵を足すときは、`js/view/suitStyle.js` の `BITE_TARGET_SPRITES` に1行。
  */
 
@@ -56,6 +56,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
 /**
  * 部分の組み立ての材料。
  * @typedef {Object} IntentBuildContext
+ * @property {string} typeId 敵の種類の識別子（部分 omen の敵ごとの文字を引く）
  * @property {import('../rules/combatants.js').EnemyIntent} action 予告
  * @property {ReturnType<typeof intentParts>} parts 出す側の判定
  * @property {import('../looks/enemyLooks.js').EnemyLook} look 敵の見え方
@@ -159,9 +160,9 @@ const PART_BUILDERS = Object.freeze({
     const kind = action.mark.kind;
     return { group: [icon('mark', kind), text(markLabelText(kind), 'name')], note: null, join: false };
   },
-  /** 攻撃の札に添える中の種類の文字（「目が光る」。`battleText.js` の `OMEN_LABELS` の表で引く）。表にない中の種類では出ない。前に出た部分の次の群れになる。 */
-  omen: ({ action }) => {
-    const label = intentOmenLabel(action);
+  /** 攻撃の札に添える中の種類の文字（「目が光る」。`battleText.js` の `OMEN_LABELS` の表と、敵の種類ごとの `ENEMY_VARIANT_TEXTS` で引く）。表にない中の種類では出ない。前に出た部分の次の群れになる。 */
+  omen: ({ action, typeId }) => {
+    const label = intentOmenLabel(action, typeId);
     if (label === null) return null;
     return { group: [text(label, 'label')], note: null, join: false };
   },
@@ -270,7 +271,7 @@ function buildCard(names, source) {
  * 戻り値の並び（右から）:
  * - main: look.intent.main の札を定義の順に。
  * - sub: 先頭に main の札に付く文字（部分の note。regen の「全回復まで あとN」）を定義の順に、続けて数え下ろし（countdown が null でなく main が空でないとき。ただし予告に来る攻撃の量（upcoming）が出て、定義の main か sub に部分 upcoming があるときは入れない。upcoming の部分の note が数え下ろしを持ち、画面では札のすぐ左に1つだけ出る）、その後に look.intent.sub の札を定義の順に、出た札ごとに札、その札に付く文字（siege の「発動まで あとN」。画面では札のすぐ左）の順に入れる。
- * - omen は、行動の中の種類が OMEN_LABELS（battleText.js）にあるときだけ、前の部分の次の群れとして文字（「目が光る」）を出す。
+ * - omen は、行動の中の種類が OMEN_LABELS か、その敵の ENEMY_VARIANT_TEXTS の omen（どちらも battleText.js）にあるときだけ、前の部分の次の群れとして文字（「目が光る」）を出す。
  * - bites は、予告の bites がある行動で首ごとの [噛む先の絵, 量] の群れを並べる（噛む先は引数 bites の `game.biteTargets()` の値。なければ「？」の絵）。regen は、予告の regenIn がある行動で「全回復の準備」の文字とサブ行動予告エリアの「全回復まで あとN」を出す。rally は、予告の rally がある行動で軍勢の兵の絵（見え方の `horde.skin`。なければ「？」）と人数の群れを出す。
  * - chant は、予告の chant が真の行動（デス詠唱の準備のターン）で、行動の絵・「デス」・デスの量の群れと、サブ行動予告エリアの「中断まで N」（N は引数 chantLeft。null なら予告の breakLine）を出す。
  * - vanish は、石像の消える数（vanish）が 1 以上の種類ごとに、スートの絵と「−N」の群れを並べた札を作る（全部 0 なら札を作らない）。
@@ -294,7 +295,7 @@ export function intentCardsOf(typeId, action, countdown, siege, vanish = null, b
   const look = ENEMY_LOOKS[typeId];
   const iconKey = typeof action.variant === 'string' ? action.variant : action.kind;
   const actionLook = Object.prototype.hasOwnProperty.call(INTENT_LOOKS.actions, iconKey) ? INTENT_LOOKS.actions[iconKey] : null;
-  const source = { action, parts: intentParts(action), look, actionLook, siege, vanish, bites, theft, countdown, burrow, chantLeft };
+  const source = { typeId, action, parts: intentParts(action), look, actionLook, siege, vanish, bites, theft, countdown, burrow, chantLeft };
   /** @type {IntentCard[]} */
   const main = [];
   /** @type {IntentSubItem[]} */

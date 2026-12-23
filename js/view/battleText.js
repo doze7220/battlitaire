@@ -35,7 +35,7 @@ const ACTION_LABELS = Object.freeze({
 });
 
 /**
- * 行動の中の種類（variant）→ 表示名の対応表。
+ * 行動の中の種類（variant）→ 表示名の対応表（全部の敵に共通。敵ごとに変える分は `ENEMY_VARIANT_TEXTS`）。
  * @type {Readonly<Record<string, string>>}
  */
 const VARIANT_LABELS = Object.freeze({
@@ -124,6 +124,22 @@ const OMEN_LABELS = Object.freeze({
   sing: '次は魅了',
   charm: '魅了',
   death: 'デス',
+});
+
+/** ドラゴンの技の名前の文字（ブレスの表示名と、吸い込む・ブレスの予告の札の文字と、吸い込むの添え書きが共用する） */
+const DRAGON_BREATH_LABEL = 'ドラゴンブレス';
+
+/**
+ * 敵の種類の識別子 → 行動の中の種類（variant）→ その敵だけの文字の対応表（項目はどれも任意）。
+ * `label` は表示名（`VARIANT_LABELS` の代わり）、`note` は始まりの文字の添え書き（`VARIANT_NOTES` の代わり）、`omen` は予告の札の部分 `omen` の文字（`OMEN_LABELS` の代わり）。
+ * 表にない敵・中の種類・項目は共通の表の文字になる。引くのは `variantTextOf` だけ。
+ * @type {Readonly<Record<string, Readonly<Record<string, Readonly<{ label?: string, note?: string, omen?: string }>>>>>}
+ */
+const ENEMY_VARIANT_TEXTS = Object.freeze({
+  dragon: Object.freeze({
+    inhale: Object.freeze({ note: `（次は${DRAGON_BREATH_LABEL}）`, omen: DRAGON_BREATH_LABEL }),
+    breath: Object.freeze({ label: DRAGON_BREATH_LABEL, omen: DRAGON_BREATH_LABEL }),
+  }),
 });
 
 /**
@@ -361,6 +377,7 @@ export function defeatHintText() {
  * 溜めの側（gain）が出るときは、「{名前} +{gain}」を攻撃の側と防御の側の間に入れる（「防御を取る +5 ／ 防御 9」）。
  * 当たる順（parts.strikeOrder）があるときは攻撃の側の文字の後ろに「（修理 → 剣 → 城）」、空振り（parts.evade）のときは「（攻撃が当たらない）」を続ける（予告の項目を読むだけで、並びや空振りを決め直さない）。
  * 中の種類（variant）が VARIANT_NOTES にあれば、その添え書き（「攻撃 6（次は石化の視線）」「石化の視線（陣地の兵が石になる）」）を攻撃の側の最後に続ける。
+ * 表示名と添え書きは、敵の種類ごとの文字（ENEMY_VARIANT_TEXTS）があればそれを使う（「吸い込む（次はドラゴンブレス）」「ドラゴンブレス 20 ／ 防御 6」）。
  * 中の種類（variant）が VARIANT_PREFIXES にあれば、その頭の文字と空白を本体の頭に付ける（「魅了 攻撃 8 ／ 防御 4」「魅了 防御 4」。表にない種類は付けない）。
  * 列の印があるときは、全体の頭に「混乱 ＋ 」のように印の名前と「 ＋ 」を付ける（「混乱 ＋ 大攻撃 9」「混乱 ＋ 防御 9」）。
  * 総攻撃の構えの人数があるとき（parts.rally）は、攻撃の側の文字の後ろに ` 攻めてくる軍勢 N`（RALLY_LABEL と予告の rally。「総攻撃の構え（次は総攻撃） 攻めてくる軍勢 12」）を続ける（予告の rally を写すだけで足し引きしない）。
@@ -372,7 +389,7 @@ export function defeatHintText() {
  * 石像の消える数があるとき（vanish に 1 以上の種類がある）は、最後に ` ／ 石像: 剣 −5・盾 −3` を続ける（0 の種類は出さない。名前は STRIKE_GAUGE_LABELS、vanish の並びの順）。
  * 攻撃が全部城に通ったときに次のターンの行動回数から引かれる数（theft）が 1 以上のときは、攻撃の側の文字の最後に「（AP −2）」を続ける（「攻撃 12（AP −2）」。渡された数を文字にするだけで、数えない）。
  * @param {import('../rules/combatants.js').EnemyIntent} action 敵の予告
- * @param {string|null} [typeId=null] 敵の種類の識別子（子の名前を MINION_LABELS で引く。null・表にない種類は「？」）
+ * @param {string|null} [typeId=null] 敵の種類の識別子（子の名前を MINION_LABELS で引く。null・表にない種類は「？」。敵ごとの表示名と添え書きを ENEMY_VARIANT_TEXTS で引く）
  * @param {{ power: number, turnsLeft: number }|null} [siege=null] 攻城兵器の値（なければ null で何も足さない）
  * @param {Readonly<Record<string, number>>|null} [vanish=null] 石像がある間の、ゲージごとの残りの消える数（なければ null、または全部 0 で何も足さない）
  * @param {number} [theft=0] 引かれる数（`game.theftForecast()` の値。0 なら何も足さない）
@@ -385,7 +402,7 @@ export function enemyActionText(action, typeId = null, siege = null, vanish = nu
   const minionText = parts.minions ? `+${minionLabelOf(typeId)} ${intentMinionText(action)}` : null;
   const rallyText = parts.rally ? ` ${rallyLabelText()} ${intentRallyText(action)}` : '';
   const theftText = theft >= 1 ? theftNoteText(theft) : '';
-  const attackText = `${attackSideText(action)}${parts.strikeOrder ? strikeOrderText(action.strikeOrder) : ''}${parts.evade ? EVADE_TEXT : ''}${variantNoteOf(action)}${rallyText}${theftText}`;
+  const attackText = `${attackSideText(action, typeId)}${parts.strikeOrder ? strikeOrderText(action.strikeOrder) : ''}${parts.evade ? EVADE_TEXT : ''}${variantNoteOf(action, typeId)}${rallyText}${theftText}`;
   if (parts.attack || parts.bites) texts.push(minionText === null ? attackText : `${attackText} ${minionText}`);
   else if (minionText !== null) texts.push(minionText);
   if (parts.gain) texts.push(`${stockGainNameOf(action)} ${intentStockGainText(action)}`);
@@ -501,12 +518,30 @@ function variantPrefixOf(action) {
 }
 
 /**
+ * 中の種類の文字を引く。敵ごとの表（ENEMY_VARIANT_TEXTS）にその敵・中の種類・項目があればその文字、なければ共通の表の文字。
+ * @param {string|null} typeId 敵の種類の識別子（null は共通の表だけを引く）
+ * @param {string|undefined} variant 行動の中の種類
+ * @param {'label'|'note'|'omen'} key 敵ごとの表の項目名
+ * @param {Readonly<Record<string, string>>} common 同じ項目の共通の表（VARIANT_LABELS・VARIANT_NOTES・OMEN_LABELS）
+ * @returns {string|null} 文字。中の種類がない、またはどちらの表にもなければ null
+ */
+function variantTextOf(typeId, variant, key, common) {
+  if (typeof variant !== 'string') return null;
+  if (typeId !== null && Object.prototype.hasOwnProperty.call(ENEMY_VARIANT_TEXTS, typeId)) {
+    const texts = ENEMY_VARIANT_TEXTS[typeId];
+    if (Object.prototype.hasOwnProperty.call(texts, variant) && Object.prototype.hasOwnProperty.call(texts[variant], key)) return texts[variant][key];
+  }
+  return Object.prototype.hasOwnProperty.call(common, variant) ? common[variant] : null;
+}
+
+/**
  * 中の種類の添え書きを引く。
  * @param {import('../rules/combatants.js').EnemyAction} action 敵の予告
- * @returns {string} VARIANT_NOTES にある中の種類ならその添え書き。なければ空文字
+ * @param {string|null} [typeId=null] 敵の種類の識別子（敵ごとの添え書きを引く）
+ * @returns {string} 敵ごとの表か VARIANT_NOTES にある中の種類ならその添え書き。なければ空文字
  */
-function variantNoteOf(action) {
-  return typeof action.variant === 'string' && Object.prototype.hasOwnProperty.call(VARIANT_NOTES, action.variant) ? VARIANT_NOTES[action.variant] : '';
+function variantNoteOf(action, typeId = null) {
+  return variantTextOf(typeId, action.variant, 'note', VARIANT_NOTES) ?? '';
 }
 
 /**
@@ -622,15 +657,12 @@ export function intentMinionJoinText() {
  * 敵の予告の攻撃の側を「攻撃 10」のような文字にする。
  * 量を出さないかどうかは予告の札と同じ `intentAmountText` で決める（null なら表示名だけ。振りかぶりと、印 dig が true の行動（穴を掘る。「穴を掘る」だけで「0」は付けない））。
  * @param {import('../rules/combatants.js').EnemyAction} action 敵の行動
- * @returns {string} 表示名と量の文字（variant が表にあればその表示名）。種類が未知なら表示名は「？」
+ * @param {string|null} [typeId=null] 敵の種類の識別子（敵ごとの表示名を引く）
+ * @returns {string} 表示名と量の文字（variant が敵ごとの表か共通の表にあればその表示名）。種類が未知なら表示名は「？」
  */
-function attackSideText(action) {
-  const hasVariant = typeof action.variant === 'string' && Object.prototype.hasOwnProperty.call(VARIANT_LABELS, action.variant);
-  const name = hasVariant
-    ? VARIANT_LABELS[action.variant]
-    : Object.prototype.hasOwnProperty.call(ACTION_LABELS, action.kind)
-      ? ACTION_LABELS[action.kind]
-      : UNKNOWN_ACTION_LABEL;
+function attackSideText(action, typeId = null) {
+  const kindName = Object.prototype.hasOwnProperty.call(ACTION_LABELS, action.kind) ? ACTION_LABELS[action.kind] : UNKNOWN_ACTION_LABEL;
+  const name = variantTextOf(typeId, action.variant, 'label', VARIANT_LABELS) ?? kindName;
   if (intentAmountText(action) === null) return name;
   if (Array.isArray(action.bites) && action.bites.length > 0) return `${name} ${action.bites.map((head) => head.amount).join(BITES_SEPARATOR)}`;
   return `${name} ${action.amount}`;
@@ -695,12 +727,11 @@ export function intentBadgeLabel(action) {
 /**
  * 敵の行動に、予告の札で攻撃の札の次の群れに出す文字（部分 `omen`）があれば返す。
  * @param {import('../rules/combatants.js').EnemyAction} action 敵の行動
- * @returns {string|null} 表（OMEN_LABELS）にある中の種類ならその文字（「目が光る」）。なければ null
+ * @param {string|null} [typeId=null] 敵の種類の識別子（敵ごとの文字を ENEMY_VARIANT_TEXTS で引く）
+ * @returns {string|null} 敵ごとの表か OMEN_LABELS にある中の種類ならその文字（「目が光る」）。なければ null
  */
-export function intentOmenLabel(action) {
-  return typeof action.variant === 'string' && Object.prototype.hasOwnProperty.call(OMEN_LABELS, action.variant)
-    ? OMEN_LABELS[action.variant]
-    : null;
+export function intentOmenLabel(action, typeId = null) {
+  return variantTextOf(typeId, action.variant, 'omen', OMEN_LABELS);
 }
 
 /**
