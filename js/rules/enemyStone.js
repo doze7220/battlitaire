@@ -1,10 +1,11 @@
 /**
- * 責務: 敵が陣地の兵を石像にする仕組みの純粋な計算（石になるゲージ・攻防の入力と攻防の後の石像・放った兵が消える計算・ターンの頭に解ける計算・画面に渡す値・形の確かめ）。
- * 呼ぶのは `enemyBattle.js`・`enemyCamp.js` の表の行・`suspendData.js`・`Game.stoneTroops()` だけ。import は `js/rules/` の中だけ（ルール層。乱数は呼ばない）。石像の兵の数え（石になる・砕けた後・消える・解ける）はここだけ（砕ける量は `battle.js`）。
+ * 責務: 敵が陣地の兵を石像にする仕組みの純粋な計算（石になるゲージ・攻防の入力と後の石像・放った兵が消える呼び出し・解ける計算・画面に渡す値・形の確かめ）。石になる・砕けた後・解ける数えと石像の `vanish` の持ち方はここだけ（砕ける量は `battle.js`）。
+ * 放った兵が消える順と割り振り・持ち場の並びの式は `releaseVanish.js` に任せる。呼ぶのは `enemyBattle.js`・`enemyCamp.js` の表の行・`suspendData.js`・`Game.stoneTroops()` だけ。import は `js/rules/` の中だけ（ルール層。乱数は呼ばない）。
  */
 
 import { splitCampTroops } from './enemyRaise.js';
 import { heroPowersByGauge } from './heroes.js';
+import { campGaugesOf, vanishFromRelease } from './releaseVanish.js';
 
 /**
  * 石像の形。ゲージは石になるゲージ（`stoneGaugesOf`）のキーをすべて持つ。
@@ -29,21 +30,17 @@ import { heroPowersByGauge } from './heroes.js';
  */
 
 /**
- * 放った兵が消えた量。
- * @typedef {Object} VanishedTroops
- * @property {Array<{ people: number, elites: number }>} segments `calc.segments` と同じ並び（`people` は消えた人数で精鋭を含み、`elites` はそのうちの精鋭）。
- * @property {Array<{ people: number, elites: number }>} allSuits 4スートそろいの `parts` と同じ並び（そろわなければ空）。
- * @property {Object<string, number>} gauges ゲージごとの消えた人数（精鋭・英雄を含む）。
- * @property {boolean[]} heroes 放った英雄（`kept.heroes`）と同じ並びの、消えたかの真偽。
+ * 放った兵が消えた量（`releaseVanish.js` の型の別名）。
+ * @typedef {import('./releaseVanish.js').VanishedTroops} VanishedTroops
  */
 
 /**
- * 石になるゲージを返す（ターンの頭に戻るゲージ＝陣地の兵。今は剣・盾・修理。金貨は入らない）。
+ * 石になるゲージを返す（陣地の兵が立つ持ち場。並びの式は `releaseVanish.js` の `campGaugesOf`）。
  * @param {{ gauges: readonly string[], keptGauges: readonly string[] }} config ルールの設定
  * @returns {string[]} `config.gauges` のうち `config.keptGauges` にないもの（`config.gauges` の順）
  */
 export function stoneGaugesOf(config) {
-  return config.gauges.filter((gauge) => !config.keptGauges.includes(gauge));
+  return campGaugesOf(config);
 }
 
 /**
@@ -206,11 +203,7 @@ export function stoneAfterBattle(spec, stone, game, intent, calc) {
 
 /**
  * 放った兵が石像の数だけ消える計算。精鋭の抽選の後に呼ぶ（抽選の乱数は変えない）。
- * 消える量: ゲージ g ごとに、放った人数 R（区切り `seg.amount` の合計と、4スートそろいの `allSuits.amount`）、
- * 精鋭 E（`kept.draw.counts[g]`）、消える数 L = min(vanish[g], R)。消えるふつうの兵は min(L, R − E)、消える精鋭は残り。
- * 割り振り: 区切りの並び（列の下から）→ 4スートそろいの `parts` の並びの順に、ふつうの兵を先に全部、足りなければ精鋭を同じ順に。
- * 放った英雄（`kept.heroes`）は1人として数え（放った人数 R に足す。`gains` には入っていない）、消える順は「ふつうの兵 → 精鋭 → 英雄」。
- * 英雄は `kept.heroes` の前から消え、消えた英雄は戻り値の `heroes` から外し、`vanished.heroes` に真偽で出す。`vanished.gauges` の人数は英雄を含む。
+ * 消える順と割り振りは `releaseVanish.js` の `vanishFromRelease`（消せる数は `stone.vanish`）。ここは石像の有無の確かめと `vanish` の書き戻しだけ。
  * なにもしないとき（石像がない・石のままでない・消える数が全部 0 ・放った兵がない）は、受けた値をそのまま返し `vanished` は `null`。
  * 例: 残りの消える数 5・放った剣 3 人（精鋭 1）→ 3 人とも消え（ふつう 2・精鋭 1）、残りの消える数は 2。
  * @param {StoneState|null} stone 石像（`game.enemy.stone ?? null`）
@@ -221,68 +214,16 @@ export function stoneAfterBattle(spec, stone, game, intent, calc) {
  *   `gains` は消えた人数（英雄を除く）を引いた値、`draw` は消えた精鋭の分を引いた写し（`addElites` に渡す）、`heroes` は消えなかった英雄、`stone` は `vanish` を減らした写し
  */
 export function keepRelease(stone, calc, kept, config) {
-  const keptHeroes = kept.heroes ?? [];
-  const same = { gains: kept.gains, draw: kept.draw, heroes: keptHeroes, stone, vanished: null };
+  const same = { gains: kept.gains, draw: kept.draw, heroes: kept.heroes ?? [], stone, vanished: null };
   if (!stone || stone.thawIn < 1) return same;
-  const segOut = calc.segments.map(() => ({ people: 0, elites: 0 }));
-  const partOut = (calc.allSuits ? calc.allSuits.parts : []).map(() => ({ people: 0, elites: 0 }));
-  const gains = { ...kept.gains };
-  const counts = { ...kept.draw.counts };
-  const extra = { ...kept.draw.extra };
-  const vanish = { ...stone.vanish };
-  const gaugesOut = {};
-  const heroGone = keptHeroes.map(() => false);
-  let total = 0;
-  for (const gauge of stoneGaugesOf(config)) {
-    /** @type {Array<{ amount: number, elites: number, out: { people: number, elites: number } }>} */
-    const items = [];
-    calc.segments.forEach((seg, i) => {
-      if (seg.gauge === gauge) items.push({ amount: seg.amount, elites: kept.draw.segments[i] ?? 0, out: segOut[i] });
-    });
-    if (calc.allSuits) {
-      calc.allSuits.parts.forEach((part, j) => {
-        if (part.gauge === gauge) items.push({ amount: calc.allSuits.amount, elites: kept.draw.allSuits[j] ?? 0, out: partOut[j] });
-      });
-    }
-    const heroIdx = [];
-    keptHeroes.forEach((hero, k) => {
-      if (hero.gauge === gauge) heroIdx.push(k);
-    });
-    const released = items.reduce((sum, item) => sum + item.amount, 0) + heroIdx.length;
-    const elites = items.reduce((sum, item) => sum + item.elites, 0);
-    const lost = Math.min(stone.vanish[gauge] ?? 0, released);
-    gaugesOut[gauge] = lost;
-    if (lost <= 0) continue;
-    total += lost;
-    const normalLost = Math.min(lost, released - elites - heroIdx.length);
-    const eliteLost = Math.min(lost - normalLost, elites);
-    const heroLost = lost - normalLost - eliteLost;
-    let normalLeft = normalLost;
-    let eliteLeft = eliteLost;
-    for (let h = 0; h < heroLost; h++) heroGone[heroIdx[h]] = true;
-    for (const item of items) {
-      const n = Math.min(normalLeft, item.amount - item.elites);
-      normalLeft -= n;
-      item.out.people += n;
-    }
-    for (const item of items) {
-      const n = Math.min(eliteLeft, item.elites);
-      eliteLeft -= n;
-      item.out.people += n;
-      item.out.elites += n;
-    }
-    gains[gauge] = (gains[gauge] ?? 0) - normalLost - eliteLost;
-    counts[gauge] = (counts[gauge] ?? 0) - eliteLost;
-    extra[gauge] = (extra[gauge] ?? 0) - eliteLost * ((kept.draw.points[gauge] ?? 1) - 1);
-    vanish[gauge] = (stone.vanish[gauge] ?? 0) - lost;
-  }
-  if (total === 0) return same;
+  const out = vanishFromRelease(calc, kept, stone.vanish, stoneGaugesOf(config));
+  if (!out.vanished) return same;
   return {
-    gains,
-    draw: { ...kept.draw, counts, extra },
-    heroes: keptHeroes.filter((hero, k) => !heroGone[k]),
-    stone: { troops: cloneStone(stone).troops, vanish, thawIn: stone.thawIn },
-    vanished: { segments: segOut, allSuits: partOut, gauges: gaugesOut, heroes: heroGone },
+    gains: out.gains,
+    draw: out.draw,
+    heroes: out.heroes,
+    stone: { troops: cloneStone(stone).troops, vanish: out.left, thawIn: stone.thawIn },
+    vanished: out.vanished,
   };
 }
 
