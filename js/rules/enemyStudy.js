@@ -6,6 +6,7 @@
  * ファイルをまたぐ決まり: 数えるかは敵の設定 `study` を持つかだけで決め、敵の種類の識別子では分けない。
  * 種類の識別子と並びは、せりふと同じ `COUNT_KINDS`（`enemyLines.js`）。種類はスートの識別子なので、持ち場は設定の `suitGauge` で引く。
  * `config.js` は実行時に import しない（`buildEnemies.js` を通して循環する）。
+ * 足す手順: `COUNT_KINDS` に種類を足すときは `studyUpsOf` の `conditions` にも条件を足し、城を直す出来事の種類を足すときは `potion` の並びにも足す。
  */
 import { COUNT_KINDS } from './enemyLines.js';
 import { bodyDamageOf } from './bodyDamage.js';

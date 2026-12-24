@@ -24,13 +24,15 @@ import { heroPowersByGauge } from './heroes.js';
 import { guardsAilment } from './ailmentGuard.js';
 import { planColumnFires, columnFiresAfterBattle } from './columnFire.js';
 import { enemyLineRowsOf, linesAfterBattle } from './enemyLines.js';
+import { studyUpsOf, studyAfterBattle } from './enemyStudy.js';
 
 /**
  * 1回の攻防の計算の結果と、攻防の後に `game.enemy` へ入れる値。
  * @typedef {Object} EnemyBattleOutcome
  * @property {import('./battle.js').BattleCalc} calc `computeBattle` の結果
  * @property {string[]} ailmentGuarded この攻防で防いだ妨害の種類の並び（`calc.ailmentGuarded` に、盗むを防いだときは `theft` を足したもの。`ailmentGuard.js` の `AILMENTS` の値。長さが使った回数）
- * @property {{ hp: number, parts: *, minions: number, columnFires: number[], defenseStock: number, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, legion: import('./enemyLegion.js').LegionState|null, stolenActions: number, burrow: import('./enemyBurrow.js').BurrowState|null, behaviorState: object, lines: import('./enemyLines.js').EnemyLineState|null }} enemy 攻防の後の敵の状態（`game.enemy` に入れる値）
+ * @property {{ hp: number, parts: *, minions: number, columnFires: number[], defenseStock: number, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, legion: import('./enemyLegion.js').LegionState|null, stolenActions: number, burrow: import('./enemyBurrow.js').BurrowState|null, behaviorState: object, study: import('./enemyStudy.js').EnemyStudyState|null, lines: import('./enemyLines.js').EnemyLineState|null }} enemy 攻防の後の敵の状態（`game.enemy` に入れる値）
+ * @property {string[]} countUps この攻防で数が増える行動の積み上げの種類の並び（`enemyStudy.js` の `studyUpsOf` の値。`COUNT_KINDS` の順。増えなければ空）
  */
 
 /**
@@ -60,10 +62,10 @@ const BATTLE_INPUTS = Object.freeze([
 ]);
 
 /**
- * 攻防の後の敵の状態のうち、仕組みごとの分の表。各行 `{ key, after }` の `key` は `game.enemy` の項目名、`after` は `(game, spec, intent, calc) => 値`。
+ * 攻防の後の敵の状態のうち、仕組みごとの分の表。各行 `{ key, after }` の `key` は `game.enemy` の項目名、`after` は `(game, spec, intent, calc, countUps) => 値`（`countUps` はこの攻防で数が増える行動の積み上げの種類の並びで、`resolveEnemyBattle` が `studyUpsOf` で1回だけ求める）。
  * 書いた順に通し、どの行も攻防の前の `game.enemy` を読む（`game` は書き換えない）。攻防の後の HP（`hp`）は表の行ではなく必ず入れる。
- * 行: 1. `parts`（親子の HP）／2. `minions`（敵の攻撃で死んだ盾の兵が次の子の数）／3. `defenseStock`（残った防御の溜め。`stockAfterBattle`）／4. `siege`（攻城兵器の状態。`siegeAfterBattle`。乱数を呼びうるのはこの行だけ）／5. `stone`（石像。`stoneAfterBattle`。`game.enemy.stone ?? null` で受ける）／6. `charm`（魅了で敵についた兵。攻防の後は必ず `null` に戻す。予告の `charmed: true` は攻防の後も残るので、攻防の後の段階は「`charmed === true` で `charm === null`」になる）／7. `legion`（攻防の後の軍勢。`legionAfterBattle`。`game.enemy.legion ?? null` で受け、軍勢を持たない敵は `null`。構えの予告の `rally` から軍勢に当たった量を引いて次の総攻撃の人数にする）／8. `stolenActions`（次のターンの始まりに行動回数から引く数。`theftAfterBattle`。前の値には足さず、攻防ごとに入れ直す。盗まない敵・敵を倒した攻防・決着した攻防は 0）／9. `burrow`（攻防の後の穴掘り。`burrowAfterBattle`。`game.enemy.burrow ?? null` で受け、穴掘りを持たない敵は `null`。敵を倒した攻防は `{ waiting: 0, raid: 0 }`、ほかは `raid` が待機の数から剣が当たった数 `calc.burrow.hit` を引いた生き残り）／10. `behaviorState`（行動の決まりの状態。`behaviorStateAfterBattle`。攻防の結果を次の行動に使う決まりだけ状態を変え、ほかは攻防の前の状態そのもの。乱数なし）／11. `columnFires`（列に残る火。`columnFiresAfterBattle`。前の値には足さず、攻防ごとに入れ直すので、前のターンの火はここで消える。敵を倒した攻防・決着した攻防は `[]`）／12. `lines`（攻防の後のせりふのきっかけを数える。`linesAfterBattle`。`game.enemy.lines ?? null` で受け、せりふの行がない敵は `null`。`countUps`（この攻防で増えた積み上げの種類）は増やす仕組みがまだないので空の並びで、後の作業はここに種類の並びを渡す。乱数なし）。
- * @type {ReadonlyArray<Readonly<{ key: string, after: (game: import('./Game.js').Game, spec: object, intent: import('./combatants.js').EnemyIntent, calc: import('./battle.js').BattleCalc) => unknown }>>}
+ * 行: 1. `parts`（親子の HP）／2. `minions`（敵の攻撃で死んだ盾の兵が次の子の数）／3. `defenseStock`（残った防御の溜め。`stockAfterBattle`）／4. `siege`（攻城兵器の状態。`siegeAfterBattle`。乱数を呼びうるのはこの行だけ）／5. `stone`（石像。`stoneAfterBattle`。`game.enemy.stone ?? null` で受ける）／6. `charm`（魅了で敵についた兵。攻防の後は必ず `null` に戻す。予告の `charmed: true` は攻防の後も残るので、攻防の後の段階は「`charmed === true` で `charm === null`」になる）／7. `legion`（攻防の後の軍勢。`legionAfterBattle`。`game.enemy.legion ?? null` で受け、軍勢を持たない敵は `null`。構えの予告の `rally` から軍勢に当たった量を引いて次の総攻撃の人数にする）／8. `stolenActions`（次のターンの始まりに行動回数から引く数。`theftAfterBattle`。前の値には足さず、攻防ごとに入れ直す。盗まない敵・敵を倒した攻防・決着した攻防は 0）／9. `burrow`（攻防の後の穴掘り。`burrowAfterBattle`。`game.enemy.burrow ?? null` で受け、穴掘りを持たない敵は `null`。敵を倒した攻防は `{ waiting: 0, raid: 0 }`、ほかは `raid` が待機の数から剣が当たった数 `calc.burrow.hit` を引いた生き残り）／10. `behaviorState`（行動の決まりの状態。`behaviorStateAfterBattle`。攻防の結果を次の行動に使う決まりだけ状態を変え、ほかは攻防の前の状態そのもの。乱数なし）／11. `columnFires`（列に残る火。`columnFiresAfterBattle`。前の値には足さず、攻防ごとに入れ直すので、前のターンの火はここで消える。敵を倒した攻防・決着した攻防は `[]`）／12. `study`（行動の積み上げの数。`studyAfterBattle`。`game.enemy.study ?? null` で受け、数えない敵は `null`。`countUps` の種類を 1 ずつ足す。乱数なし）／13. `lines`（攻防の後のせりふのきっかけを数える。`linesAfterBattle`。`game.enemy.lines ?? null` で受け、せりふの行がない敵は `null`。積み上げが増えたきっかけには `countUps` をそのまま渡す。乱数なし）。
+ * @type {ReadonlyArray<Readonly<{ key: string, after: (game: import('./Game.js').Game, spec: object, intent: import('./combatants.js').EnemyIntent, calc: import('./battle.js').BattleCalc, countUps: string[]) => unknown }>>}
  */
 const AFTER_BATTLE = Object.freeze([
   Object.freeze({ key: 'parts', after: (game, spec, intent, calc) => calc.enemyParts }),
@@ -96,11 +98,15 @@ const AFTER_BATTLE = Object.freeze([
   }),
   Object.freeze({ key: 'columnFires', after: (game, spec, intent, calc) => columnFiresAfterBattle(calc) }),
   Object.freeze({
+    key: 'study',
+    after: (game, spec, intent, calc, countUps) => studyAfterBattle(game.enemy.study ?? null, countUps),
+  }),
+  Object.freeze({
     key: 'lines',
-    after: (game, spec, intent, calc) =>
+    after: (game, spec, intent, calc, countUps) =>
       linesAfterBattle(enemyLineRowsOf(game.config, game.enemy.typeId), game.enemy.lines ?? null, {
         defeated: calc.enemyDefeated,
-        countUps: [],
+        countUps,
       }),
   }),
 ]);
@@ -162,12 +168,14 @@ export function resolveEnemyBattle(game) {
   const piercing = game.pierceTroops();
   input.pierce = piercing === null ? null : { total: piercing.total, beguiled: beguiledPierceOf(input.beguile, piercing.heroIds, game) };
   const calc = computeBattle(input);
+  // 行動の積み上げで数が増える種類は、ここで1回だけ決める（数の行とせりふの行が同じ並びを読む）
+  const countUps = studyUpsOf(game.config, spec, game.enemy.study ?? null, game.releasedGauges, intent, calc, game.castle.maxHp);
   const enemy = { hp: calc.enemyHp };
-  for (const row of AFTER_BATTLE) enemy[row.key] = row.after(game, spec, intent, calc);
+  for (const row of AFTER_BATTLE) enemy[row.key] = row.after(game, spec, intent, calc, countUps);
   const ailmentGuarded = calc.ailmentGuarded.slice();
   if (guardsAilment(input.ailmentGuard, 'theft', enemy.stolenActions, ailmentGuarded.length)) {
     enemy.stolenActions = 0;
     ailmentGuarded.push('theft');
   }
-  return { calc, enemy, ailmentGuarded };
+  return { calc, enemy, ailmentGuarded, countUps };
 }

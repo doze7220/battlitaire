@@ -1,7 +1,7 @@
 /**
  * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制と返し・控えのロック・攻防の後に控えへ戻るのを待つジョーカーと戻った回数・敵の妨害を防いだ回数・クリアの報酬）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え・クリアの報酬）の提供。
  * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札の行き先（控えに戻る抽選）と控えのロックの判定は `heroAfter.js`、攻防の後に控えへ戻るジョーカーの決まりは `jokerReturn.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js`、敵のせりふの何回目か・どれを言うかは `enemyLines.js`、列に残る火の決まりは `columnFire.js` に、城を直す式は `castleHp.js` に任せる。
- * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js`、控えの英雄による放った兵の行き先の変更は `releaseConvert.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js`、クリアの報酬の決まりは `clearReward.js` に任せる。`suspendData.js` は import しない。
+ * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js`、控えの英雄による放った兵の行き先の変更は `releaseConvert.js` に任せ、返った値を状態に入れる。このターンに自分で放って兵が出た持ち場の並びと行動の積み上げの数えは `enemyStudy.js` に任せる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js`、クリアの報酬の決まりは `clearReward.js` に任せる。`suspendData.js` は import しない。
  */
 
 import { RULES } from './config.js';
@@ -48,6 +48,7 @@ import { legionViewOf } from './enemyLegion.js';
 import { stoneView } from './enemyStone.js';
 import { headsView, biteTargetsOf } from './enemyHeads.js';
 import { adjustRelease, turnStartTroops } from './enemyCamp.js';
+import { releasedGaugesAfter } from './enemyStudy.js';
 import { charmMarkOf, charmedTroopsOf, splitCharm } from './enemyCharm.js';
 import { rageStatusOf } from './enemyRage.js';
 import { stageBonusOf } from './stageBonus.js';
@@ -83,6 +84,7 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * @property {number} stolenActions 次のターンの始まりに行動回数から引く数（`resolveEnemyBattle` が返した値。演出が読む。盗まない敵・敵を倒した攻防・決着した攻防・盗むのを防いだ攻防は 0）
  * @property {string[]} ailmentGuarded この攻防で防いだ妨害の種類の並び（`resolveEnemyBattle` が返した値の写し。`ailmentGuard.js` の `AILMENTS` の値。防いでいなければ空）
  * @property {{ trigger: 'defeated'|'count_up', target: string|null, text: string }|null} line この攻防の後に敵が言うせりふ（`enemyLines.js` が決めた値の写し。演出が読む。なければ null）
+ * @property {string[]} countUps この攻防で数が増えた行動の積み上げの種類の並び（`resolveEnemyBattle` が返した値の写し。`COUNT_KINDS` の順。演出が読む。増えなければ空）
  */
 
 /**
@@ -174,6 +176,8 @@ export class Game {
     this.heroFirstStrike = null;
     /** @type {import('./heroes.js').HeroRiposte|null} このターンの攻防の英雄の返し（放った束の効き目で入り（2回放っても重ならず上書き）、攻防の後とターンの頭に `null` に戻る。保存の時点ではいつも `null` なので中断データに入れない） */
     this.heroRiposte = null;
+    /** @type {string[]} このターンに自分で放って兵が出た持ち場（ゲージの識別子の並び。足すのは `releaseColumn`（`release`・`releaseAll` の道だけ）で、決まりは `enemyStudy.js` の `releasedGaugesAfter`。攻防の計算の直後とターンの頭に空に戻る。保存の時点ではいつも空なので中断データに入れない） */
+    this.releasedGauges = [];
     /** @type {number[]} 控えでロックされている札の id の並び（武道家の札が放った瞬間に控えへ戻ったとき `heroAfter.js` の `sendReleasedCards` が返す値を足す。ロックされた札は選べない。攻防の後の段階を抜けるとき（`advancePhase`・`beginUpgradeChoice`）に空に戻る。ターンの始まりと3択の段階の保存の時点ではいつも空。クリアの報酬の段階の保存では残っていることがあるが、受け取った後は盤面で遊ばないので、中断データに入れない） */
     this.handLocks = [];
     /** @type {Object<string, number>} ゲージ（`config.gauges` の順） */
@@ -1005,7 +1009,7 @@ export class Game {
    */
   release(c) {
     if (!this.canRelease(c)) return null;
-    return this.releaseColumn(c, true);
+    return this.releaseColumn(c, true, false, true);
   }
 
   /**
@@ -1018,7 +1022,7 @@ export class Game {
     const targets = this.releaseAllTargets();
     if (targets.length === 0) return null;
     this.releaseAllUsed += 1;
-    const releases = targets.map((c, k) => this.releaseColumn(c, k === 0));
+    const releases = targets.map((c, k) => this.releaseColumn(c, k === 0, false, true));
     return { type: 'releaseAll', releases, actionsLeft: this.actionsLeft };
   }
 
@@ -1279,9 +1283,10 @@ export class Game {
    * @param {number} c 列の番号
    * @param {boolean} spendAction 行動を 1 使うか
    * @param {boolean} [toEnemy] 魅了か（放った兵が敵につく。既定は偽）
+   * @param {boolean} [byPlayer] 自分で放ったか（真を渡すのは `release` と `releaseAll` だけ。総攻撃の2列目からは `spendAction` が偽なので、`spendAction` では見分けない。真のとき、陣地に出た兵の持ち場を `releasedGauges` に足す。既定は偽）
    * @returns {import('./planningResults.js').ReleaseResult} 結果（`actionsLeft` は操作後の値。`toEnemy` が真のときだけ `charmed` を持つ。`returned` は控えに戻った札（なければ null））
    */
-  releaseColumn(c, spendAction, toEnemy = false) {
+  releaseColumn(c, spendAction, toEnemy = false, byPlayer = false) {
     // 兵の行き先は放つ瞬間の控えで決まる（魅了では変わらない）
     const converts = toEnemy ? [] : heroConvertsOf(this.heroes, this.jokerPlacesBySlot(), this.config);
     const cards = this.columns[c].splice(0);
@@ -1323,6 +1328,7 @@ export class Game {
       }
       this.elites = addElites(addElites(this.elites, draw), camp.elites);
       this.heroTroops = this.heroTroops.concat(camp.troops);
+      if (byPlayer) this.releasedGauges = releasedGaugesAfter(this.releasedGauges, campGains, camp.gains);
     }
     Object.assign(this.enemy, kept.enemy);
     const left = returnsLeftOf(jokerReturnLimitOf(this.config, this.upgrades), this.jokerReturnsUsed);
@@ -1380,8 +1386,9 @@ export class Game {
     if (!this.canResolveBattle()) return null;
     const enemyAction = this.enemy.intent;
     const spec = enemySpecOf(this.config, this.enemy.typeId);
-    const { calc, enemy, ailmentGuarded } = resolveEnemyBattle(this);
+    const { calc, enemy, ailmentGuarded, countUps } = resolveEnemyBattle(this);
     this.ailmentGuardsUsed += ailmentGuarded.length;
+    this.releasedGauges = []; // 自分で放った持ち場はその回の攻防だけ（計算が読んだ後に空にする）
     this.heroGuard = null; // 英雄の守りはその回の攻防だけ
     this.heroFirstStrike = null; // 先制はその回の攻防だけ
     this.heroRiposte = null; // 返しはその回の攻防だけ
@@ -1429,6 +1436,7 @@ export class Game {
       stolenActions: enemy.stolenActions,
       ailmentGuarded: ailmentGuarded.slice(),
       line: saidLineOf(this.enemy.lines ?? null),
+      countUps: countUps.slice(),
     };
   }
 
@@ -1551,6 +1559,7 @@ export class Game {
     this.heroGuard = null; // 攻防を経ずに進んだときの守りの持ち越しを防ぐ
     this.heroFirstStrike = null; // 攻防を経ずに進んだときの先制の持ち越しを防ぐ
     this.heroRiposte = null; // 攻防を経ずに進んだときの返しの持ち越しを防ぐ
+    this.releasedGauges = []; // 攻防を経ずに進んだときの放った持ち場の持ち越しを防ぐ
     this.handLocks = []; // 控えのロックは次のターンの始まりで外れる（heroAfter.js）
     this.releaseAllUsed = 0; // 総攻撃の回数は1ターンごと
     const autoTroops = this.autoTroopGains();
