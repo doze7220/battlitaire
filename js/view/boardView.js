@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面全体の描画の取りまとめ（背景・状態異常防御の盤面の印・戦闘の段（段取りの間の兵・怒りマーク・城の弓兵・行動の積み上げの光の弾の値を渡す）・軍勢の数の数字（駆けつける動きの見た目を戦闘の段へ渡す）・敵のせりふの吹き出し・人数の表示（石像の人数を含む）・敵の予告（右上の枠）・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡し、金貨の「+N」の印も渡す）・行動のゲージの帯とラベル・山札・捨て札・攻防の後まで待つ札・列（火の列は列の部品へ渡す）・控え・英雄の説明の窓・放つボタン・総攻撃のバーの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
+ * 責務: 盤面全体の描画の取りまとめ（背景・状態異常防御の盤面の印・戦闘の段（段取りの間の兵・怒りマーク・城の弓兵・行動の積み上げの光の弾の値を渡す）・軍勢の数の数字（駆けつける動きの見た目を戦闘の段へ渡す）・敵のせりふの吹き出し・人数の表示（石像の人数を含む）・敵の予告（右上の枠）・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡し、残り火の見た目を戦闘の段と人数の表示へ渡し、金貨の「+N」の印も渡す）・行動のゲージの帯とラベル・山札・捨て札・攻防の後まで待つ札・列（火の列は列の部品へ渡す）・控え・英雄の説明の窓・放つボタン・総攻撃のバーの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
  * 札が燃える段（置いた札が燃える間を含む）は、渡された見た目の値で列・捨て札の枚数・明滅の赤と炎・飛ぶ札を差し替える。印の列の染め・印・「混乱！」・「防いだ！」も描く。状態は読むだけで変えず、ルールの判定は行わない。
  */
 
@@ -151,9 +151,10 @@ function arrivedMark(mark, pending) {
  * @param {import('../anim/enemyLineShow.js').EnemyLineLook|null} [enemyLine] 敵のせりふの吹き出しの見た目（`EnemyLineShow.look()`。省く・null は描かない）
  * @param {import('./studyOrbView.js').StudyDraw|null} [study] 行動の積み上げの光の弾の値（戦闘の段へ渡す。省く・null は描かない）
  * @param {{ rest: import('./waitingCardView.js').WaitingCardLook[], moving: import('./waitingCardView.js').WaitingCardLook[], pendingIds: number[] }|null} [waiting] 攻防の後まで待つ札の見た目（`WaitingCards.look()`。省く・null は待つ札なし）
+ * @param {{ look: import('../anim/emberShow.js').EmberLook, gameTime: number }|null} [embers] 残り火の見た目と、炎のゆらぎに使うゲーム内の累積時間（ms）。戦闘の段へはそのまま、人数の表示へは `look` を渡す（省く・null は火なし）
  * @returns {void}
  */
-export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idle = null, entrance = null, markCall = null, siegeArrival = null, rageMark = null, charm = null, peekLift = null, totalGlow = null, legionArrival = null, burrowArrival = null, guardCall = null, guardMark = null, columnFire = null, enemyLine = null, study = null, waiting = null) {
+export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idle = null, entrance = null, markCall = null, siegeArrival = null, rageMark = null, charm = null, peekLift = null, totalGlow = null, legionArrival = null, burrowArrival = null, guardCall = null, guardMark = null, columnFire = null, enemyLine = null, study = null, waiting = null, embers = null) {
   ctx.save();
   ctx.fillStyle = BACKGROUND_COLOR;
   ctx.fillRect(0, 0, layout.screen.width, layout.screen.height);
@@ -166,7 +167,7 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
     rageMark: rageMark === null ? null : { kind: rageMark.kind, body: rageMark.body, scale: idle === null ? 1 : idle.markScale },
     charm: charm === null ? null : { idle: charm.idle, idleReady: charmLook === null ? null : charmLook.idleReady },
     castleGuard: arrivedMark(game.castleGuard(), release.castleOrbPending), castleRiposte: arrivedMark(game.castleRiposte(), release.castleOrbPending), castleArcher: game.castleArcher(), castleBarrier: game.castleBarrier(), legionArrival,
-    burrow: waitingBurrowLook(layout.battle, game.enemy.typeId, game.enemy.burrow?.waiting ?? 0, burrowArrival), study });
+    burrow: waitingBurrowLook(layout.battle, game.enemy.typeId, game.enemy.burrow?.waiting ?? 0, burrowArrival), study, embers });
   const legion = game.legionView();
   // 軍勢の数の数字は、敵の入り・倒した後（HP 0）は描かず、入りの間は絵と同じだけ横にずらす（シールドの数の数字と同じ扱い）
   if (legion !== null && (entrance === null || entrance.visible)) {
@@ -212,7 +213,7 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
   if (waiting !== null) drawWaitingCards(ctx, waiting.rest, looseFaceOf);
 
   drawEnemyLine(ctx, layout.battle.enemyLine, enemyLine);
-  if (!game.isChoosingUpgrade() && !game.isChoosingReward()) drawTroopCounter(ctx, layout.battle.troopCounter, troopCounts(game, release), troopExtras(game, release), release.stoneCounts);
+  if (!game.isChoosingUpgrade() && !game.isChoosingReward()) drawTroopCounter(ctx, layout.battle.troopCounter, troopCounts(game, release), troopExtras(game, release), release.stoneCounts, embers?.look ?? null);
   if (charmLook === null || !charmLook.intentHidden) drawEnemyIntent(ctx, layout.battle.intentPanel, game.enemy, game.attackCountdown(), entrance, siege, game.stoneTroops()?.vanish ?? null, game.biteTargets(), game.theftForecast(), burrowIntentOf(game.enemy.burrow ?? null));
   drawTopGauges(ctx, layout.battle.topGauges, topGaugeValues(game, release, siege));
   for (let d = 0; d < layout.decks.length; d++) {

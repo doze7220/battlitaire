@@ -1,11 +1,11 @@
 /**
  * 段取りの間に陣地で待つ自軍の兵（名簿と、全員の見た目の入れ物）を持ち、弾けた玉から兵を足し、時計から見た目を書き込み、種類ごとの数を答える。
- * 種類の兵の数をその場でそろえ（精鋭は消える）、自動兵士（印つき）を家に現し、自動兵士の数・行き先が変わった兵の番号・待っている精鋭を答える。陣地の石像を置き・解かし・絵を消し、石像の数を答える（石像の値は読むだけ）。
+ * 種類の兵の数をその場でそろえ（精鋭は消える）、自動兵士（印つき）を家に現し、残り火で燃える兵（数に入れない）を足し、自動兵士の数・行き先が変わった兵の番号・待っている精鋭を答える。陣地の石像を置き・解かし・絵を消し、石像の数を答える（石像の値は読むだけ）。
  * 描画も状態の変更（ルール層）もしない。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
-import { clearEliteTroops, createTroopRoster, landTroops, markEliteTroops, OWN_KINDS, removeTroops, spawnTroops } from './troopRoster.js';
+import { burnAppearTroops, burnLandingTroops, clearEliteTroops, createTroopRoster, landTroops, markEliteTroops, OWN_KINDS, removeTroops, spawnTroops } from './troopRoster.js';
 import { placeStoneTroops, STONE_KINDS } from './stoneShow.js';
 import { setTroopEnd } from './troopMotion.js';
 import { TroopSwarm } from './troopSwarm.js';
@@ -96,6 +96,43 @@ export class CampTroops {
     this.settledAt = Math.max(this.settledAt, clock + ms);
     this.sample(clock);
     return clock + ms;
+  }
+
+  /**
+   * 放った兵のうち残り火で燃える兵を、弾けた玉の位置から炎の家へ跳ばせて足す（`burnLandingTroops`。`counts`・`eliteUnits`・`autoCounts` には数えない）。
+   * `land` と同じく、呼び出し側は続けて今の時計で `sample` を呼ぶこと。
+   * @param {string} kind 兵の種類（'attack' | 'defense' | 'heal'）
+   * @param {readonly number[]} slots 炎の番号（燃える人数分。前から）
+   * @param {number} x 飛び出す位置の x
+   * @param {number} y 飛び出す位置の y
+   * @param {number} t 兵が飛び出し始める時刻（ms）
+   * @param {number} [elites] 後ろの何体を精鋭にするか（省くと 0）
+   * @param {number} [points] 精鋭1体のポイント（省くと 1）
+   * @param {string|null} [hero] 英雄の識別子（省くと null）
+   * @returns {number[]} 兵ごとの消える時刻（ms。slots と同じ順）
+   */
+  burn(kind, slots, x, y, t, elites = 0, points = 1, hero = null) {
+    const ends = burnLandingTroops(this.roster, kind, slots, x, y, t, BATTLE_ANIM.landMs, BATTLE_ANIM.emberBurnMs, elites, points, hero);
+    this.swarm = new TroopSwarm(this.roster.units);
+    this.settledAt = Math.max(this.settledAt, ...ends);
+    this.dirty = true;
+    return ends;
+  }
+
+  /**
+   * 残り火で燃える自動兵士を、炎の家にその場で現して足し（`burnAppearTroops`。数には入れない）、今の時計で見た目を書き込む。
+   * @param {string} kind 兵の種類（'attack' | 'defense' | 'heal'）
+   * @param {readonly number[]} slots 炎の番号（燃える人数分。1 つ以上）
+   * @param {number} clock 現れ始める時刻（ms。今の時計の値）
+   * @returns {{endAt: number, x: number, y: number}} 消える時刻と、「−N」の印を出す位置
+   */
+  burnAppear(kind, slots, clock) {
+    const out = burnAppearTroops(this.roster, kind, slots, clock, BATTLE_ANIM.autoTroopAppearMs, BATTLE_ANIM.emberBurnMs);
+    this.swarm = new TroopSwarm(this.roster.units);
+    this.dirty = true;
+    this.settledAt = Math.max(this.settledAt, out.endAt);
+    this.sample(clock);
+    return out;
   }
 
   /**

@@ -53,7 +53,7 @@ export function placeStoneTroops(roster, stoneView, t) {
  * 石像が解けるターン（状態が `'thawed'`）は、自動兵士の量 `gains[g]` に、解ける石像のポイント `stoneView.troops[g].points` を足したものを `counts[g]`、
  * 精鋭の上振れ `stoneView.troops[g].extra` を `extras[g]` にする。解ける分の数・上振れは `stoneView` の値を読むだけで、精鋭の並びから求め直さない。
  * 石像がない・状態が `'thawed'` でないときは、`counts` は自動兵士の量そのもの（写し）、`extras` は null。
- * @param {Object<string, number>} gains 自動兵士の量（ゲージ → 人数。`game.autoTroopGains()`）
+ * @param {Object<string, number>} gains 燃えた後に立つ自動兵士の数（ゲージ → 人数。`game.autoTroopStart().standing`）
  * @param {import('../rules/enemyStone.js').StoneView|null} stoneView 石像の値（`game.stoneTroops()`）
  * @returns {{ counts: Object<string, number>, extras: Object<string, number>|null }} ゲージごとの量と、ゲージごとの上振れ（なければ null）
  */

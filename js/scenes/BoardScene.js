@@ -205,7 +205,7 @@ export class BoardScene extends Scene {
    * 山札の持ち上がる動き（DeckPeek）を、持ち上げて見せる山札（`peekDecksFor`）で進める。
    * 札の合計が変わった合図の時計（TotalFlash）も進める。
    * 攻防の後まで待つ札（WaitingCards）は、頭（3択・報酬の画面を積んで戻る前）で `sync`、放つ演出の時計の直後に `departuresInLastUpdate()` を `join`、続けて `update` の順に呼ぶ（`sync`・`join` には `game.waitingJokers` の id の並びを渡す）。
-   * 最後に、札の移動・山札のめくれ・玉に変わる前の札・玉・兵・待つ札が全部止まっているかを段階の管理（BoardFlow.update）に渡して進め、'battle'（BATTLE! が終わった）と返されたら攻防に入り（startBattle）、'turn'（TURN の表示を出した）と返されたら解ける石像と自動兵士を陣地に現し（ReleaseShow.startTurn。量はルール層の autoTroopGains・stoneTroops・heroIncome の金貨のゲージの量）、'mark'（ひとりでに放つ）と返されたら releaseMarked を呼び、'charm'（魅了の札が止まって待っている）と返されたら魅了の演出を始めて放つ音を鳴らし、'guard'（歌の魅了を防いだ「防いだ！」が待っている）と返されたら文字を出し始め、'lineup'（ステージの始まり）と返されたら始まりの場面のシーンを積む。魅了の演出が動いている間は札・玉・兵の動きが止まっていないものとして段階の管理へ渡す。
+   * 最後に、札の移動・山札のめくれ・玉に変わる前の札・玉・兵・待つ札が全部止まっているかを段階の管理（BoardFlow.update）に渡して進め、'battle'（BATTLE! が終わった）と返されたら攻防に入り（startBattle）、'turn'（TURN の表示を出した）と返されたら解ける石像と自動兵士を陣地に現し（ReleaseShow.startTurn。量はルール層の autoTroopStart の standing・stoneTroops・heroIncome の金貨のゲージの量。残り火で燃えた自動兵士は autoTroopStart の burned と emberCounts を渡す）、'mark'（ひとりでに放つ）と返されたら releaseMarked を呼び、'charm'（魅了の札が止まって待っている）と返されたら魅了の演出を始めて放つ音を鳴らし、'guard'（歌の魅了を防いだ「防いだ！」が待っている）と返されたら文字を出し始め、'lineup'（ステージの始まり）と返されたら始まりの場面のシーンを積む。魅了の演出が動いている間は札・玉・兵の動きが止まっていないものとして段階の管理へ渡す。
    * 敵の待機の動き（EnemyIdle）には、群れの体の数を bodyCount(hordeHpOf(敵), game.enemyUnitPoints())（bodyHp.js・bodyPoints.js）で求めて渡す。
    * 頭で `this.battleShow` を外し（update は最前面のときだけ呼ばれるので、攻防の演出のシーンが外れた後になる）、ゲームが3択の段階（再開・DEBUG の「3択を出す」）なら3択の画面を積んで戻る。
    * ゲームがクリアの報酬の段階（再開・DEBUG）なら `openClearReward` を呼んで戻る。
@@ -249,7 +249,8 @@ export class BoardScene extends Scene {
     if (flowEvent === 'battle') this.startBattle();
     else if (flowEvent === 'lineup') Engine.pushScene(this.createLineupIntro());
     else if (flowEvent === 'turn') {
-      this.releaseShow.startTurn(this.game.autoTroopGains(), this.game.stoneTroops(), this.game.heroIncome()[this.game.config.muscleConversion.gauge] ?? 0);
+      const { standing, burned } = this.game.autoTroopStart();
+      this.releaseShow.startTurn(standing, this.game.stoneTroops(), this.game.heroIncome()[this.game.config.muscleConversion.gauge] ?? 0, { burned, counts: this.game.emberCounts() });
       this.siegeArrival.start(this.game.siegeEngine());
       this.legionArrival.start(this.game.legionView());
       this.burrowArrival.start(this.game.enemy.burrow?.waiting ?? 0);
@@ -484,7 +485,8 @@ export class BoardScene extends Scene {
   /**
    * ルール層の問い合わせと anim の見た目の値から盤面を描く（状態は変えない）。
    * 燃える盤面の見た目は、攻防の演出のシーンを積んでいればその `boardLook()`（燃える段の盤面の見た目）、なければ（答えが null のときも）盤面の動きの `burn`（置いた札が燃える見た目）を `drawBoard` に渡す。
-   * 人数の表示には、フェーズの始まりを出すまで（自動兵士・解ける石像がまだ現れていない間）だけ、引く量（`turnStartHeld(autoTroopGains, stoneTroops)` の `counts`・`extras`）を放つ演出の見た目へ渡す（石像がなければ自動兵士の量そのもの・上振れは引かない）。
+   * 人数の表示には、フェーズの始まりを出すまで（自動兵士・解ける石像がまだ現れていない間）だけ、引く量（`turnStartHeld(autoTroopStart().standing, stoneTroops)` の `counts`・`extras`）を放つ演出の見た目へ渡す（石像がなければ燃えた後に立つ自動兵士の数そのもの・上振れは引かない）。
+   * 残り火の見た目は `releaseShow.emberLook(game.emberCounts(), …)`（フェーズの始まりが未表示の間だけ、燃える自動兵士の分の炎を足す）を `time.gameTime` と一緒に drawBoard の末尾へ渡す（火を持たない敵は null）。
    * 盤面の最後に、段階の管理の敵の入りの見た目と「混乱！」の見た目を渡し、その上に合図（準備終了・BATTLE!・フェーズの始まり）を描く。
    * 攻城兵器の現れる見た目（`siegeArrival.look`）も drawBoard へ渡す。軍勢の駆けつける見た目（`legionArrival.look(game.legionView(), フェーズの始まりが未表示か)`）は drawBoard の引数へ渡す。穴掘りの湧いて出る見た目（`burrowArrival.look(待機の数, フェーズの始まりが未表示か)`）は drawBoard の引数へ渡し、合図の値には穴掘りの予告の値（`burrowIntentOf(game.enemy.burrow ?? null)`）も渡す。
    * 魅了の見た目（`charmShow.look()`）と待つ弾の値（`game.charmedTroops()` の `idle`。なければ null）も drawBoard の末尾へ渡す（魅了のない敵・ターンでは look も idle も null で今と同じ描画）。
@@ -510,7 +512,9 @@ export class BoardScene extends Scene {
     const burn = this.battleShow?.boardLook() ?? animView.burn;
     // 演出の間の [] はルール層の値で置き換えない（?? で null のときだけ受ける）
     const columnFire = { columns: this.battleShow?.columnFires() ?? [...game.enemy.columnFires, ...animView.heldFires], gameTime: time.gameTime };
-    const held = this.flow.isTurnStartPending(game) ? turnStartHeld(game.autoTroopGains(), game.stoneTroops()) : null;
+    const held = this.flow.isTurnStartPending(game) ? turnStartHeld(game.autoTroopStart().standing, game.stoneTroops()) : null;
+    const emberLook = this.releaseShow.emberLook(game.emberCounts(), this.flow.isTurnStartPending(game) ? game.autoTroopStart().burned : null);
+    const embers = emberLook === null ? null : { look: emberLook, gameTime: time.gameTime };
     const guardMarked = game.ailmentGuardsLeft() > 0
       || (this.battleShow !== null && this.battleShow.guardMarkHeld())
       || this.guardShow.isPending();
@@ -519,7 +523,7 @@ export class BoardScene extends Scene {
     const waitingLook = this.waitingCards.look(time.gameTime);
     // 演出のシーンは外れたフレームも this.battleShow に残るので、有無ではなく描いているかで決める
     const waiting = this.battleShow?.drawsWaitingCards() ? { ...waitingLook, rest: [] } : waitingLook;
-    drawBoard(ctx, this.boardLayout(), game, boardUiFor(game, this.selection), animView, this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy, game.config), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null }, this.deckPeek.look(), this.totalFlash.look(), this.legionArrival.look(game.legionView(), this.flow.isTurnStartPending(game)), this.burrowArrival.look(game.enemy.burrow?.waiting ?? 0, this.flow.isTurnStartPending(game)), this.guardShow.look(), guardMarked ? this.guardMarkBake : null, columnFire, this.lineShow.look(), study, waiting);
+    drawBoard(ctx, this.boardLayout(), game, boardUiFor(game, this.selection), animView, this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy, game.config), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null }, this.deckPeek.look(), this.totalFlash.look(), this.legionArrival.look(game.legionView(), this.flow.isTurnStartPending(game)), this.burrowArrival.look(game.enemy.burrow?.waiting ?? 0, this.flow.isTurnStartPending(game)), this.guardShow.look(), guardMarked ? this.guardMarkBake : null, columnFire, this.lineShow.look(), study, waiting, embers);
     drawBanner(ctx, this.bannerLayout, this.flow.bannerLook(), {
       turn: game.battleTurn,
       enemyTypeId: game.enemy.typeId,

@@ -1,5 +1,5 @@
 /**
- * 兵1体ずつの名簿を作り（自動兵士・行き先が変わった兵・精鋭・英雄・敵の守りを抜ける兵の印を付けることと抜ける兵の並び替え、城の弓兵の兵を足すことを含む）、段ごとに兵へ脚と終わり方を割り当てる
+ * 兵1体ずつの名簿を作り（自動兵士・行き先が変わった兵・精鋭・英雄・敵の守りを抜ける兵の印を付けることと抜ける兵の並び替え、城の弓兵の兵と、残り火で燃える兵を足すことを含む）、段ごとに兵へ脚と終わり方を割り当てる
  * （出す・置く・行進・当たる（敵の HP を減らす当たりの記録・空振りして当たって残る剣を含む）・相打ち・前からポイントを使って落とす・城へ入る・右へ帰す・家へ跳ばす（後ろの精鋭を含む）・入れ替えて家へ跳ばす（総攻撃で軍勢の兵が剣の兵になる）・段取りの間の名簿から消す・精鋭の印を消す・石像の分の家の下駄を持つ・自軍の家の位置を引く）。
  * 前から遅らせる式と、兵ごとのずれ（troopJitter.js）の足し方はここだけに置く。乱数は使わない。
  */
@@ -545,6 +545,76 @@ function jumpTroops(name, roster, kind, count, bodies, fromX, fromY, t, moveMs, 
   }
   sortRanked(list, kind);
   return end;
+}
+
+/**
+ * 放った兵のうち残り火で燃える兵を、玉の位置 (fromX, fromY) から炎の家（番号 `slots`。`troopHome`）へ跳ばせ、着いて burnMs 後にその場で消える兵として足す。
+ * 前からの並び（`ranked`）には入れない（段取りの間の数・攻防へ渡す数に混ぜない）。遅れとずれは `landTroops` と同じ。
+ * @param {TroopRoster} roster 名簿（`units` にだけ足す）
+ * @param {string} kind 種類（`OWN_KINDS` の1つ）
+ * @param {readonly number[]} slots 炎の番号（燃える人数分。前から）
+ * @param {number} fromX 飛び出す位置の x
+ * @param {number} fromY 飛び出す位置の足元の y
+ * @param {number} t 跳び始める時刻（ms）
+ * @param {number} moveMs 家へ跳ぶ時間（ms）
+ * @param {number} burnMs 着いてから消えるまでの時間（ms）
+ * @param {number} [elites] slots のうち後ろの何体を精鋭にするか（省くと 0）
+ * @param {number} [elitePoints] 精鋭1体のポイント（省くと 1）
+ * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ、最後の1体（精鋭）が英雄の印・強さの数字を持つ）
+ * @returns {number[]} 兵ごとの消える時刻（ms。slots と同じ順）
+ */
+export function burnLandingTroops(roster, kind, slots, fromX, fromY, t, moveMs, burnMs, elites = 0, elitePoints = 1, hero = null) {
+  const { landStaggerMs, landStaggerMaxMs, landJitterMs, speedSpread } = BATTLE_ANIM;
+  const n = slots.length;
+  const delays = launchDelays(slots.map((index) => ({ kind, index })), landStaggerMs, landStaggerMaxMs, landJitterMs);
+  return slots.map((slot, i) => {
+    const home = troopHome(roster, kind, slot);
+    const start = t + delays[i];
+    const unit = createTroopUnit(kind, slot, home.x, home.y, start, 0);
+    unit.size = roster.layout.kindSizes[kind] ?? 0;
+    unit.x = fromX;
+    unit.y = fromY;
+    if (i >= n - elites) {
+      unit.elite = true;
+      unit.points = elitePoints;
+      if (hero !== null && i === n - 1) {
+        unit.hero = hero;
+        unit.heroPower = elitePoints;
+      }
+    }
+    addTroopLeg(unit, start, home.x, home.y, legMs(kind, slot, moveMs, speedSpread));
+    setTroopEnd(unit, 'vanish', unit.freeAt + burnMs, roster.layout.fallOutY);
+    roster.units.push(unit);
+    return unit.end.time;
+  });
+}
+
+/**
+ * 残り火で燃える自動兵士を、炎の家（番号 `slots`）にその場で濃くなって現し、現れきって burnMs 後にその場で消える兵として足す。
+ * 前からの並び（`ranked`）には入れない。
+ * @param {TroopRoster} roster 名簿（`units` にだけ足す）
+ * @param {string} kind 種類（`OWN_KINDS` の1つ）
+ * @param {readonly number[]} slots 炎の番号（燃える人数分。1 つ以上）
+ * @param {number} t 現れ始める時刻（ms）
+ * @param {number} appearMs 濃くなる時間（ms）
+ * @param {number} burnMs 現れきってから消えるまでの時間（ms）
+ * @returns {{endAt: number, x: number, y: number}} 消える時刻と、燃える兵の体の中ほどの平均の位置（「−N」の印を出す所）
+ */
+export function burnAppearTroops(roster, kind, slots, t, appearMs, burnMs) {
+  const endAt = t + appearMs + burnMs;
+  let x = 0;
+  let y = 0;
+  for (const slot of slots) {
+    const home = troopHome(roster, kind, slot);
+    const unit = createTroopUnit(kind, slot, home.x, home.y, t, appearMs);
+    unit.size = roster.layout.kindSizes[kind] ?? 0;
+    unit.auto = true;
+    setTroopEnd(unit, 'vanish', endAt, roster.layout.fallOutY);
+    roster.units.push(unit);
+    x += home.x;
+    y += home.y - (unit.size > 0 ? unit.size : roster.layout.size) / 2;
+  }
+  return { endAt, x: x / slots.length, y: y / slots.length };
 }
 
 /**
