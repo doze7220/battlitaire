@@ -1,9 +1,9 @@
 /**
- * メニューの「敵情報」タブの文字（敵の種類ごとの行動の説明の表・全敵共通の激昂の説明・見出しと強さの行の語）を凍結した定数で持ち、強さの行と説明の行の文字を作る。
+ * メニューの「敵情報」タブの文字（敵の種類ごとの行動の説明の表・全敵共通の激昂の説明・見出しと強さの行の語・受け継いだ強さの前置き）を凍結した定数で持ち、強さの行と説明の行の文字を作る。
  * 計算はせず、値を並べるだけ。ルール層は実行時に import しない。
  */
 
-import { rageLabelText } from './battleText.js';
+import { rageLabelText, learnedPowerText } from './battleText.js';
 
 /**
  * 敵情報の語（見出し・ボスの印・★・HP・攻撃・防御）。
@@ -21,8 +21,14 @@ export const ENEMY_INFO_LABELS = Object.freeze({
 /** 強さの行の数（名前と★・HP・ステージの加算・激昂。`enemyStatusLines` はいつもこの数の要素を返す） */
 export const ENEMY_STATUS_ROWS = 4;
 
-/** 強さの行の中で、語どうしをつなぐ文字（全角の空白） */
+/** 強さの行と受け継いだ強さの行の中で、語どうしをつなぐ文字（全角の空白） */
 const STATUS_GAP = '　';
+
+/** 説明の行の1行の長さの上限（字数。受け継いだ強さの行をこの長さに収まる分ずつ分ける） */
+const GUIDE_LINE_CHARS = 15;
+
+/** 受け継いだ強さの行の前に出す1行目の文字 */
+const LEARNED_LEAD = '魔王の時に見た戦いぶりで';
 
 /**
  * 敵の種類の識別子 → 行動の説明の行の配列（1要素＝1行。印 `{}`・`|` を使わない平文）。
@@ -299,18 +305,38 @@ export function enemyStatusLines(status) {
 }
 
 /**
- * 敵の種類の説明の行を返す（見出し・その敵の説明・空の行・激昂の説明の順）。表にない種類はその敵の説明を持たず、見出しと激昂の説明だけ。
- * 識別子で分岐せず、表を引くだけ。
+ * 受け継いだ強さの説明の行を作る。前置きの1行の後に、強さの文字（`learnedPowerText`）を全角の空白でつなぎ、`GUIDE_LINE_CHARS` 字に収まる分ずつ1行にする。
+ * @param {readonly import('../rules/enemyLearned.js').LearnedRow[]} learned 強くなった量の行
+ * @param {string} typeId 敵の種類の識別子（敵ごとの表示名を引く）
+ * @returns {string[]} 説明の行。`learned` が空なら空
+ */
+function learnedGuideLines(learned, typeId) {
+  if (learned.length === 0) return [];
+  const lines = [];
+  for (const row of learned) {
+    const text = learnedPowerText(row, typeId);
+    const joined = lines.length === 0 ? null : `${lines[lines.length - 1]}${STATUS_GAP}${text}`;
+    if (joined !== null && joined.length <= GUIDE_LINE_CHARS) lines[lines.length - 1] = joined;
+    else lines.push(text);
+  }
+  return [LEARNED_LEAD, ...lines];
+}
+
+/**
+ * 敵の種類の説明の行を返す（見出し・その敵の説明・受け継いだ強さの行・空の行・激昂の説明の順）。表にない種類はその敵の説明を持たない。
+ * 識別子で分岐せず、表を引くだけ。量は計算しない。
  * @param {string} typeId 敵の種類の識別子
+ * @param {readonly import('../rules/enemyLearned.js').LearnedRow[]} [learned] 変身で受け継いだ強さの行（`enemyStatusOf` の `learned`。空なら何も足さない）
  * @returns {string[]} 説明の行
  */
-export function enemyGuideLines(typeId) {
+export function enemyGuideLines(typeId, learned = []) {
   const own = Object.prototype.hasOwnProperty.call(ENEMY_GUIDES, typeId) ? ENEMY_GUIDES[typeId] : [];
-  return [ENEMY_INFO_LABELS.heading, ...own, '', ...RAGE_GUIDE];
+  return [ENEMY_INFO_LABELS.heading, ...own, ...learnedGuideLines(learned, typeId), '', ...RAGE_GUIDE];
 }
 
 /**
  * 説明の行の最大の数（全種の `enemyGuideLines` の長さの最大。タブを作るときに足す行の数）。
+ * 受け継いだ強さの行（最大 3 行）は数に入れないので、受け継ぐ敵の説明は、その行を足してもこの数に収まる長さにする。
  * @returns {number} 説明の行の最大の数
  */
 export function enemyGuideLineCapacity() {

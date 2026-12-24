@@ -53,7 +53,7 @@ function buildEnemyInfoTab(game, battleLayout, tab) {
       y: guideTop + guide.pitch * i,
       width: guide.width,
       height: guide.height,
-      label: () => enemyGuideLines(game.enemy.typeId)[i] ?? '',
+      label: () => enemyGuideLines(game.enemy.typeId, enemyStatusOf(game).learned)[i] ?? '',
       read: () => '',
     });
   }
