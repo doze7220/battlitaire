@@ -77,14 +77,14 @@ function drawMinions(ctx, battleLayout, typeId, minions, front) {
 /**
  * 体の倍率（縮む軸＝絵の原点 `fig.origin`。`figureScale.js` が決める軸）と、ための傾き・待機の伸び縮み（縮めた体の枠の下端の中央＝縮んだ足元が軸）の変換を ctx に重ねる。
  * 倍率を外側、姿勢を内側に重ねるので、姿勢の軸は縮める前の足元（体の枠の下端の中央）を倍率で動かした点になる（倍率 1 なら今までの足元）。傾き 0・伸び 1・1・倍率 1 なら何もしない。
- * 呼ぶ側が ctx.save()／restore() で囲む。
+ * 呼ぶ側が ctx.save()／restore() で囲む。変身の演出（`transformView.js`）も、絵と影に同じ姿勢をかけるために呼ぶ。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./enemyFigures.js').EnemyFigure} fig 絵の配置（体の枠 `rect` と原点 `origin`）
  * @param {{ tilt: number, scaleX: number, scaleY: number }} pose 姿勢（傾き・横と縦の伸び縮み）
  * @param {number} scale 体の大きさの倍率（横も縦もかける。1 なら体の大きさは変えない）
  * @returns {void}
  */
-function applyFootPose(ctx, fig, pose, scale) {
+export function applyFootPose(ctx, fig, pose, scale) {
   if (pose.tilt === 0 && pose.scaleX === 1 && pose.scaleY === 1 && scale === 1) return;
   if (scale !== 1) {
     const axis = scaleAxisOf(fig);

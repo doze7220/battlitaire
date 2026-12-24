@@ -675,7 +675,7 @@ function unitRange(id, e) {
 }
 
 /**
- * ユニットの絵の範囲（エディタの座標。原点が基準点。y は下向き）の写しを返す。呼ぶ所は `enemyFigures.js` が首の絵の上端の位置を求めるとき。呼ぶ側が書き換えても表には響かない。
+ * ユニットの絵の範囲（エディタの座標。原点が基準点。y は下向き）の写しを返す。呼ぶ所は `enemyFigures.js` が首の絵の上端の位置を求めるときと、`transformView.js` が影を焼き付ける範囲を求めるとき。呼ぶ側が書き換えても表には響かない。
  * @param {string} id SPRITE_IDS の値（ユニットの絵）
  * @returns {{minX: number, minY: number, maxX: number, maxY: number}} 範囲
  * @throws {Error} 未知の識別子、ユニットの絵でない、または bounds が4つの有限の数を持たないとき

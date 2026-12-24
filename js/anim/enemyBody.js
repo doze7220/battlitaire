@@ -350,7 +350,7 @@ export function hitEnemyBody(body, roster, count, t, part = null) {
 /**
  * 英雄の返しを敵の体に当てる（兵は進まない）。シールド・守りの兵・軍勢の兵は通らず、本体の残り（群れは兵、絵は数だけ）を量の分だけ減らす。
  * 剣の当たりと同じく、親子の体は `body.partHp` を減らし、へこむ敵は `body.dents` に時刻を足し、名簿の `strikes` に当たり（`RiposteStrike`）を足す。
- * 倒れる処理は呼ぶ側が `defeatEnemyBody` を呼ぶ。
+ * ここでは倒さない。倒すか、立ったまま残してシールドと守りの兵だけを片づけるかは、`battleTimeline.js` の `settleDefeat` が決める。
  * @param {EnemyBody} body 敵の体
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿
  * @param {number} count 返す量
