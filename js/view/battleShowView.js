@@ -100,7 +100,7 @@ function drawDefeat(ctx, battleLayout, defeat, tally) {
  * 城が倒れずに残ったときの「不屈！」の文字は、演出の見た目の値（`look.endure`。出ていないときは null）を、揺れの外・段の暗さの上（`drawStageOverlay` の後・人数の表示の前）に描く。
  * 敵の妨害を防いだときの「防いだ！」の文字は、演出の見た目の値（`look.ailmentGuardCall`。出ていないときは null）を「不屈！」の直後に同じように描く。
  * 変身で受け継いで強くなった量の文字は、変身の演出の間（`transform` あり）だけ、量の行（`result.transform.learned`）と演出の見た目の値（`transform.look.call`。出ていないときは null）を「不発！」の直後に `drawLearnedCall` へ渡す（量は計算しない）。
- * 敵のせりふの吹き出し（`look.line`。出ていないときは null）は、「不発！」の直後（揺れ・段の暗さの外で、人数の表示・予告・最上部のゲージ・敵を倒したときの暗幕より奥）に描く。
+ * 敵のせりふの吹き出し（`look.line`。出ていないときは null）は、強くなった量の文字の直後（出ていなければ「不発！」の直後。揺れ・段の暗さの外で、人数の表示・予告・最上部のゲージ・敵を倒したときの暗幕より奥）に描く。
  * 穴と穴掘りの見た目（`look.burrow.stage`。攻防の間に剣が当たって倒れる・城を直接攻撃する・もぐる穴掘りと穴。体がなければ null）は戦闘の段へ、予告の札に出す穴掘りの値（`look.burrow.intent`。掘ったターンはまだ倒れていない数、掘った次のターンは直接攻撃が終わるまでの数。なければ null）は予告へ、そのまま渡す（数え直さない）。
  * デス詠唱の「中断まで」の残りと「中断！」の文字は、演出の見た目の値（`look.chant`。デス詠唱のない攻防は null）をそのまま予告と `drawChantCall` へ渡す（予告の残りは null なら予告の中断の線のまま。判定し直さない）。
  * 復讐の剣の溜まった量（`look.revengeStock`）は、そのまま予告へ渡す（null なら予告の値のまま。数え直さない）。
@@ -118,7 +118,7 @@ function drawDefeat(ctx, battleLayout, defeat, tally) {
  * @param {import('./studyOrbView.js').StudyDraw|null} [study] 行動の積み上げの光の弾の値（数・飛んでいる弾・濃さは演出の見た目の値。数えない敵は null で描かない）
  * @param {import('./waitingCardView.js').WaitingCardLook[]} [waitingCards] 中央に並ぶ待つ札（放った順。`WaitingCards.look()` の `rest`。省略は空）
  * @param {{ layout: import('./layout.js').ActionGaugeLayout, status: { chance: { actions: number, percent: number, capped: boolean }|null, battleActions: number }|null }|null} [gaugeLabel] 行動のゲージのラベルの配置と強化の表示の値（null は描かない）
- * @param {{ bakes: import('./transformView.js').TransformBakes, look: import('../anim/transformShow.js').TransformLook }|null} [transform] 変身の演出の影の焼き付けと見た目の値（そのまま戦闘の段へ渡す。変身の演出の外は null）
+ * @param {{ bakes: import('./transformView.js').TransformBakes, look: import('../anim/transformShow.js').TransformLook }|null} [transform] 変身の演出の影の焼き付けと見た目の値（そのまま戦闘の段へ渡す。`drawLearnedCall` へは `bakes` の元と次の形態の識別子と `look.call` を渡す。変身の演出の外は null）
  * @param {{ look: import('../anim/emberShow.js').EmberLook, gameTime: number }|null} [embers] 残り火の見た目と、炎のゆらぎに使うゲーム内の累積時間（ms）。戦闘の段へはそのまま、人数の表示へは `look` を渡す（省く・null は火なし）
  * @returns {void}
  */

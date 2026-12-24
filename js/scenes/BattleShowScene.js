@@ -1,5 +1,5 @@
 /**
- * 責務: 攻防の演出のシーン。結果を anim に渡して時間を進め、敵のせりふを消すタップ・変身の演出を飛ばすタップ・敵を倒した後のタップだけを受けること（演出の途中のタップは、せりふが出ていれば消し、なければ変身の演出を終わりまで飛ばして変身の音を止め、ほかは何もしない）。敵が次の形態へ変身する攻防は、兵の動きとせりふの後に変身の時計を進めて変身の音を鳴らし（soundCues.js）、次のフェーズへ進むときに次の形態の曲を始めること（bgmCues.js）。
+ * 責務: 攻防の演出のシーン。結果を anim に渡して時間を進め、敵のせりふを消すタップ・変身の演出を飛ばすタップ・敵を倒した後のタップだけを受けること（演出の途中のタップは、せりふが出ていれば消し、なければ変身の演出を終わりまで飛ばして鳴っている音を止め、ほかは何もしない）。敵が次の形態へ変身する攻防は、兵の動きとせりふの後に変身の時計を進めて（回っている光の弾があれば吸い込みから）吸い込みの音と変身の音を鳴らし（soundCues.js）、次のフェーズへ進むときに次の形態の曲を始めること（bgmCues.js）。
  * 終わったら（敵が生きていれば）次のフェーズへ進めて（ターンの始まりを中断データに保存して）戻る／敵を倒したときは内訳が出そろった後のタップで3択を始めて（3択の段階を保存して）3択の画面か、クリアの報酬の段階なら報酬の画面を開く口を呼ぶか、決着（クリア）していれば結果の画面を積む／決着（負け・クリア）が出たとき中断データを消してベストを記録し（bestStore.js。報酬の段階では決着の時点で記録と保存が済んでいるのでしない）、負けはすぐ結果の画面を積み、見た目の値を view に渡して描き、背面の盤面のシーンへ札が燃える段の盤面の見た目・火の列・「防いだ！」がまだ出ていないか・中央の札を描いているかを答えること。
  * 敵の左上の怒りマークは攻防の前の状態から init で1回だけ選んで渡し（rageMarkPick.js）、攻防のきっかけ・決着と敵の撃破の表示で効果音を鳴らし（soundCues.js）、HP が 0 になった瞬間に BGM を止めること（bgmCues.js）。設定の演出の速さで時間を進めること。攻防の後まで待つ札の中央に並ぶ分（渡された WaitingCards）を次のフェーズ・3択へ進むまで描かせ、敵を倒した・決着のときは消すこと。
  */
@@ -7,7 +7,7 @@ import { Engine, Scene } from 'oz';
 import { saveSuspend, clearSuspend } from './suspendStore.js';
 import { recordBestScores } from './bestStore.js';
 import { recordedHeroRaises } from './heroStore.js';
-import { playBattleCueSe, playOutcomeSe, playTransformSe, stopTransformSe } from './soundCues.js';
+import { playBattleCueSe, playOutcomeSe, playAbsorbSe, playTransformSe, stopTransformSe } from './soundCues.js';
 import { stopBgmOnKnockout, playBattleBgm } from './bgmCues.js';
 import { battleSpeedRate } from './settingsStore.js';
 import { buildBattleSteps } from '../anim/battleSteps.js';
@@ -253,24 +253,28 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 変身する攻防の進み方。兵の動きが終わってせりふが消えた（`director.isFinished()`）最初の回に、変身の音を鳴らして変身の時計を始める（自動の道の間 `endDelayMs` は待たない）。
-   * 以後は倍率を掛けない dt で時計を進め（演出の速さによらず、音の長さに合わせる）、終わったら（飛ばした後も同じ）次のフェーズへ進めて戻る。
+   * 変身する攻防の進み方。兵の動きが終わってせりふが消えた（`director.isFinished()`）最初の回に、変身の時計を始める（自動の道の間 `endDelayMs` は待たない）。
+   * そのとき回っている光の弾（`director.view().study` の `counts`）が1つでもあれば、吸い込みから始めて吸い込みの音を鳴らし、なければ変身から始めて変身の音を鳴らす。
+   * 以後は倍率を掛けない dt で時計を進め（演出の速さによらず、音の長さに合わせる）、吸い込みが終わった回（`transformShow.update` が true）に変身の音を鳴らし、終わったら（飛ばした後も同じ）次のフェーズへ進めて戻る。
    * @param {number} dt 1ティックの長さ（ミリ秒）
    * @returns {void}
    */
   updateTransform(dt) {
     if (!this.transformShow.isStarted()) {
       if (!this.director.isFinished()) return;
-      playTransformSe();
-      this.transformShow.start();
+      const study = this.director.view().study;
+      const absorbs = study !== null && Object.values(study.counts).some((count) => count > 0);
+      this.transformShow.start(absorbs);
+      if (absorbs) playAbsorbSe();
+      else playTransformSe();
       return;
     }
-    this.transformShow.update(dt);
+    if (this.transformShow.update(dt)) playTransformSe();
     if (this.transformShow.isOver() && this.game.canStartNextPhase()) this.goToNextPhase();
   }
 
   /**
-   * 押したとき（'down'）だけ反応する。敵のせりふが出ていれば、消すだけで戻る（そのタップで先へは進まない）。せりふがなく変身の演出の途中なら、終わりまで飛ばして変身の音を止めて戻る（次の `update` で次のフェーズへ進む）。どちらでもなければ、終わっていて敵を倒したときは内訳が出そろった後だけ、3択を始められれば3択の画面へ（goToUpgradeChoice）、クリアの報酬の段階なら報酬の画面へ（openReward）、どちらでもなく決着していれば結果の画面へ（pushResult）、終わっていなければ・内訳が出そろう前は何もしない（早送り・スキップはない）。決着のタップでタイトルへ行く道はない。
+   * 押したとき（'down'）だけ反応する。敵のせりふが出ていれば、消すだけで戻る（そのタップで先へは進まない）。せりふがなく変身の演出の途中なら（光の弾の吸い込みの間も）、終わりまで飛ばして鳴っている音（吸い込み・変身）を止めて戻る（次の `update` で次のフェーズへ進む。吸い込みの間に飛ばしたときは、変身の音は後から鳴らない）。どちらでもなければ、終わっていて敵を倒したときは内訳が出そろった後だけ、3択を始められれば3択の画面へ（goToUpgradeChoice）、クリアの報酬の段階なら報酬の画面へ（openReward）、どちらでもなく決着していれば結果の画面へ（pushResult）、終わっていなければ・内訳が出そろう前は何もしない（早送り・スキップはない）。決着のタップでタイトルへ行く道はない。
    * @param {{ type: string, x: number, y: number }} pointer ポインタ入力
    * @returns {void}
    */
@@ -299,7 +303,7 @@ export class BattleShowScene extends Scene {
    * 中央に並ぶ待つ札は、描いている間（`drawsWaitingCards`）だけ `waitingCards.look(time.gameTime).rest` を渡す（`moving` は盤面が描く）。
    * 行動の積み上げの光の弾は、`studyViewOf` の値の数を演出の見た目の値（`look.study`）で置き換え、飛んでいる弾・濃さ・`time.gameTime` を足して渡す（数えない敵は null）。
    * 残り火は `look.embers` を `time.gameTime` と一緒に drawBattleShow の末尾へ渡す（火を持たない敵は null）。
-   * 変身が始まったら、影の焼き付けと `transformShow.look()` を渡し、光の弾の濃さに `orbAlpha` を掛け、怒りマークを渡さない。
+   * 変身が始まったら、影の焼き付けと `transformShow.look()` を渡し、怒りマークを渡さない。光の弾は吸い込みの間（`look.absorb` がある）だけ `absorb` を付けて渡し（回転を動き出した時刻で止めるため、`gameTime` から `absorb.elapsed` を引く）、ほかは渡さない（null。吸い込まれた弾は描かない）。
    * @param {CanvasRenderingContext2D} ctx 描画先
    * @param {string} layer レイヤー名
    * @param {{ gameTime: number }} time エンジンが渡す時間（gameTime は光の弾の回る角度と待つ札の揺れに使う）
@@ -311,7 +315,10 @@ export class BattleShowScene extends Scene {
     const studyView = studyViewOf(enemySpecOf(this.game.config, this.game.enemy.typeId), this.game.enemy.study ?? null);
     let study = studyView === null || look.study === null ? null : { ...studyView, ...look.study, gameTime: time.gameTime };
     const transform = this.transformShow === null || !this.transformShow.isStarted() ? null : { bakes: this.transformBakes, look: this.transformShow.look() };
-    if (transform !== null && study !== null) study = { ...study, alpha: (study.alpha ?? 1) * transform.look.orbAlpha };
+    if (transform !== null && study !== null) {
+      const { absorb } = transform.look;
+      study = absorb === null ? null : { ...study, gameTime: time.gameTime - absorb.elapsed, absorb };
+    }
     const waitingCards = this.drawsWaitingCards() ? this.waitingCards.look(time.gameTime).rest : [];
     const gaugeLabel = { layout: this.layout.actionGauge, status: this.game.actionUpgradeStatus() };
     const embers = look.embers === null ? null : { look: look.embers, gameTime: time.gameTime };

@@ -1,6 +1,6 @@
 /**
  * 責務: 段取り・連鎖・ひとりでに放つ・準備終了・BATTLE!・スタート・敵の攻撃の始まり・攻防・決着・敵を倒したとき・英雄をもらうときの効果音を決め Sound.playSe で鳴らすこと、効果音の音量を Sound に渡すこと。
- * 変身の音を鳴らす・止めることと、音量の確かめの音も受け持つ。Sound.playSe・Sound.stopSe・Sound.seVolume を触るのはここだけ。
+ * 光の弾の吸い込みと変身の音を鳴らす・止めることと、音量の確かめの音も受け持つ。Sound.playSe・Sound.stopSe・Sound.seVolume を触るのはここだけ。
  * シーンから呼ばれる音の補助モジュール（Scene を継承しない）。ルールの判定はしない。連鎖・攻防のきっかけの音は draw では鳴らさない（鳴らす時は BoardScene.js・BattleShowScene.js の update のコメントを参照）。
  */
 import { Sound } from 'oz';
@@ -66,6 +66,9 @@ export const START_SE = 'start';
 
 /** 英雄をもらう画面が出るときの音の名前（ゲームスタートの音）。試遊で決め直す。 @type {string} */
 export const HERO_GIFT_SE = START_SE;
+
+/** 変身の前に、光の弾が体へ吸い込まれるときの音の名前（魅了（小）で弾を吸い込む音と同じ）。試遊で決め直す。 @type {string} */
+export const ABSORB_SE = 'release';
 
 /** 敵が次の形態に変身するときの音の名前。 @type {string} */
 export const TRANSFORM_SE = 'transform';
@@ -179,6 +182,14 @@ export function playHeroGiftSe() {
 }
 
 /**
+ * 光の弾が体へ吸い込まれるときの音を鳴らす（変身の音が始まる前に鳴り終わる長さの音にする）。
+ * @returns {void}
+ */
+export function playAbsorbSe() {
+  Sound.playSe(ABSORB_SE);
+}
+
+/**
  * 敵が次の形態に変身するときの音を鳴らす。
  * @returns {void}
  */
@@ -187,8 +198,8 @@ export function playTransformSe() {
 }
 
 /**
- * 変身の音を途中で止める（変身の演出を飛ばすとき）。エンジンに1つの音だけを止める方法はないので、鳴っている効果音が全部止まる（BGM は止まらない）。
- * 変身の演出の間にほかの効果音を鳴らさないことが前提。
+ * 変身の音を途中で止める（変身の演出を飛ばすとき）。エンジンに1つの音だけを止める方法はないので、鳴っている効果音が全部止まる（BGM は止まらない。吸い込みの間に飛ばしたときは吸い込みの音が止まる）。
+ * 変身の演出（光の弾の吸い込みを含む）の間は、吸い込みと変身の音のほかの効果音を鳴らさないことが前提。
  * @returns {void}
  */
 export function stopTransformSe() {

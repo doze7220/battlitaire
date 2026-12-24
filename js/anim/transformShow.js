@@ -1,5 +1,5 @@
 /**
- * 責務: 敵が次の形態へ変身する演出の時計（光の弾の吸い込みは負の時刻）を持ち、始まったか・終わったかと、時計から求めた見た目の値（元と次の形態の絵と影・光・震え・弾の濃さと吸い込み・文字）を返す。
+ * 責務: 敵が次の形態へ変身する演出の時計（光の弾の吸い込みは負の時刻）を持ち、始まったか・終わったかと、時計から求めた見た目の値（元と次の形態の絵と影・光・震え・弾の吸い込み・文字）を返す。
  * どの敵かは知らない。描かない。ゲームの状態に触れない。
  */
 
@@ -16,7 +16,6 @@ import { clamp01, lerp } from './easing.js';
  * @property {boolean} toFigure 次の形態の絵を描くか（半透明にはしない）
  * @property {number} light 光の強さ（0〜1）
  * @property {number} dx 震えの横のずれ（論理座標の px。絵と影に同じ値をかける）
- * @property {number} orbAlpha 行動の積み上げの光の弾にかける濃さ（1 から 0 へ薄れる）
  */
 
 /**
@@ -74,7 +73,6 @@ export function sampleTransform(clock) {
     light: swellAt(t, lightStart, 1),
     // 幅が 0 のときは掛け算をしない（-0 を返さない）
     dx: width === 0 ? 0 : width * Math.sin((t / shakePeriodMs) * Math.PI * 2),
-    orbAlpha: 1 - clamp01(t / shadowFromMs),
   };
 }
 
