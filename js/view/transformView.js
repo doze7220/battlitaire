@@ -1,5 +1,5 @@
 /**
- * 責務: 敵が次の形態へ変身する演出の描画（光 → 元の形態の絵 → 弾を吸い込んだ体の光 → 次の形態の絵 → 2体の影）と、影の焼き付けを作る・手放すこと。
+ * 責務: 敵が次の形態へ変身する演出の描画（光 → 元の形態の絵 → 弾を吸い込んだ体の光 → 次の形態の絵 → 2体の影）と影の焼き付けを作る・手放すこと、吸い込みの中心（見えている体の中央）を求めること。
  * 時間は持たず、渡された見た目の値と姿勢で描くだけ。状態は変えず、ルール層・anim は実行時に import しない（型の参照だけ）。
  */
 
@@ -78,16 +78,31 @@ export function openTransformBakes(battleLayout, fromTypeId, toTypeId) {
 }
 
 /**
- * 元の形態の体の中央に、円のグラデーションの光を描く。
+ * 画面に見えている体（敵の絵の範囲）の中央を返す（純粋な関数）。弾が吸い込まれる先と、弾が着いた時の体の光の中心は、ここだけで求める。
+ * 絵が体の枠の一部にしか描かれない敵があるので、体の枠 `rect` の中央とは違う。震えと姿勢はかけない。
+ * @param {import('./enemyFigures.js').EnemyFigure} fig 絵の配置
+ * @returns {{ x: number, y: number }} 画面の位置
+ */
+export function visibleBodyCenter(fig) {
+  const b = unitBoundsOf(fig.sprite);
+  const k = unitScaleOf(fig.sprite);
+  return {
+    x: sidePointX(fig.origin.x, fig.side, ((b.minX + b.maxX) / 2) * k),
+    y: fig.origin.y + ((b.minY + b.maxY) / 2) * k,
+  };
+}
+
+/**
+ * 円のグラデーションの光を描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {import('./enemyFigures.js').EnemyFigure} fig 元の形態の絵の配置
+ * @param {{ x: number, y: number }} center 光の中心（変身の光は元の形態の体の枠の中央、吸い込みの後の光は `visibleBodyCenter`）
+ * @param {import('./enemyFigures.js').EnemyFigure} fig 元の形態の絵の配置（半径を体の枠の高さから求める）
  * @param {number} strength 光の強さ（0〜1。0 以下なら描かない）
  * @returns {void}
  */
-function drawLight(ctx, fig, strength) {
+function drawLight(ctx, center, fig, strength) {
   if (!(strength > 0)) return;
-  const x = fig.rect.x + fig.rect.w / 2;
-  const y = fig.rect.y + fig.rect.h / 2;
+  const { x, y } = center;
   const radius = fig.rect.h * LIGHT_RADIUS_RATE;
   const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
   for (const [at, color] of LIGHT_STOPS) gradient.addColorStop(at, color);
@@ -153,9 +168,9 @@ export function drawTransform(ctx, battleLayout, bakes, look, pose = null) {
   ctx.beginPath();
   ctx.rect(area.x, area.y, area.w, area.h);
   ctx.clip();
-  drawLight(ctx, from, look.light);
+  drawLight(ctx, { x: from.rect.x + from.rect.w / 2, y: from.rect.y + from.rect.h / 2 }, from, look.light);
   if (look.fromFigure) drawForm(ctx, from, look.dx, own);
-  drawLight(ctx, from, look.flash);
+  drawLight(ctx, visibleBodyCenter(from), from, look.flash);
   if (look.toFigure) drawForm(ctx, to, look.dx, own);
   drawShadow(ctx, from, bakes.from, look.fromShadow, look.dx, own);
   drawShadow(ctx, to, bakes.to, look.toShadow, look.dx, own);

@@ -4,6 +4,7 @@
  */
 
 import { drawReleaseOrbs } from './orbView.js';
+import { visibleBodyCenter } from './transformView.js';
 import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 
 /**
@@ -93,7 +94,7 @@ function flightOrbs(rect, study, shift, front) {
 
 /**
  * 体の手前か奥の一方の弾を描く。回っている弾は `n < min(数, 上限)` の分で、奥のときは飛んでいる弾の沈む分も描く
- * （飛んでいる弾の手前の分は `drawStudyFlights`）。`study.absorb` があるときは、回っている弾を席の位置から体の枠の中央（変身の光の中心）へ
+ * （飛んでいる弾の手前の分は `drawStudyFlights`）。`study.absorb` があるときは、回っている弾を席の位置から見えている体の中央（`visibleBodyCenter`。吸い込みの後の体の光の中心）へ
  * `progress` で直線に動かし、大きさと濃さを掛ける（手前と奥の分け方は席のまま）。`study` が null・絵を持たない敵・`shift` が null なら何も描かない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置
@@ -105,10 +106,12 @@ function flightOrbs(rect, study, shift, front) {
  */
 export function drawStudyOrbs(ctx, battleLayout, typeId, study, shift, front) {
   if (study === null || shift === null || !Object.prototype.hasOwnProperty.call(battleLayout.enemyFigures, typeId)) return;
-  const { rect } = battleLayout.enemyFigures[typeId];
+  const fig = battleLayout.enemyFigures[typeId];
+  const { rect } = fig;
   const size = BATTLE_STAGE_LOOKS.studyOrbs.size;
   const alpha = study.alpha ?? 1;
   const absorb = study.absorb ?? null;
+  const sink = absorb === null ? null : visibleBodyCenter(fig);
   const orbs = [];
   for (const kind of study.kinds) {
     for (let n = 0; n < Math.min(study.counts[kind], study.max); n++) {
@@ -122,8 +125,8 @@ export function drawStudyOrbs(ctx, battleLayout, typeId, study, shift, front) {
       }
       orbs.push({
         suit: kind,
-        x: x + (rect.x + rect.w / 2 - x) * absorb.progress,
-        y: y + (rect.y + rect.h / 2 - y) * absorb.progress,
+        x: x + (sink.x - x) * absorb.progress,
+        y: y + (sink.y - y) * absorb.progress,
         size: size * absorb.scale,
         alpha: alpha * absorb.alpha,
       });
