@@ -7,7 +7,7 @@
  * 足すときに書き足す所（中断データの項目）:
  * - 状態が増えたときは、`js/rules/suspendData.js` の `FIELDS` に1行（`check` は形だけを見て、設定の数値と比べない。例外は `stageNumber` で、ACT の表（`hasStage`）と比べる）。
  * - 形が変わるので、型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` を上げる。
- * - 既にある項目の中身が増えたときは、`FIELDS.enemy.check` に形の確かめを1つ足す（例 `isStoneShape`・`isIntentHeadsShape`・`isCharmShape`・`isIntentBeguileShape`。確かめはその仕組みのモジュールに書いて import する）。
+ * - 既にある項目の中身が増えたときは、`FIELDS.enemy.check` に形の確かめを1つ足す（例 `isStoneShape`・`isEmbersShape`・`isIntentHeadsShape`・`isCharmShape`・`isIntentBeguileShape`。確かめはその仕組みのモジュールに書いて import する）。
  */
 
 import { RULES } from './config.js';
@@ -43,9 +43,10 @@ import { isLegionShape } from './enemyLegion.js';
 import { isBurrowShape } from './enemyBurrow.js';
 import { enemyLineRowsOf, savedLineCounts, restoredLineState, isLineCountsShape } from './enemyLines.js';
 import { isStudyShape } from './enemyStudy.js';
+import { isEmbersShape, isEmbersAutoConsistent } from './enemyEmbers.js';
 import { isGameStats } from './gameStats.js';
 import { isBattleRecord } from './battleRecord.js';
-import { isUpgradeState } from './upgrades.js';
+import { isUpgradeState, turnGainsOf } from './upgrades.js';
 import { isEliteState } from './elites.js';
 import { isUpgradeOffer, defeatOfferKind, offerChoicesFresh } from './upgradeOffer.js';
 import { heroGiftFitsAct } from './heroGift.js';
@@ -80,7 +81,7 @@ import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf
  * @property {number} battleActionBonus この戦闘の間、毎ターン足す行動の数（3択の段階では 0。クリアの報酬の段階は攻防のターンの値）
  * @property {Object<string, number>} gauges ゲージの識別子 → 値
  * @property {{ hp: number, maxHp: number, lostMaxHp: number }} castle 城（`maxHp` は本来の最大、`lostMaxHp` はその戦闘の間だけ減っている最大 HP。3択の段階・クリアの報酬の段階では敵を倒した後なので 0）
- * @property {{ typeId: string, hp: number, maxHp: number, parts: import('./enemyParts.js').EnemyParts|null, minions: number, defenseStock: number, charm: import('./enemyCharm.js').CharmTroops|null, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, legion: import('./enemyLegion.js').LegionState|null, burrow: import('./enemyBurrow.js').BurrowState|null, columnFires: number[], intent: import('./combatants.js').EnemyIntent, behaviorState: object, lineCounts: Record<string, number>|null, study: import('./enemyStudy.js').EnemyStudyState|null }} enemy 敵（予告 `intent` の `beguile` は魅了（小）が起きるターンの奪う人数（1 以上の整数）で、起きないターンはキーなし。名前は設定から引くので持たない。`parts` は親子の敵だけ値を持ち、合計が `hp`。`minions` は待っている子（スライムの子スライム・亡者）の数で、子を持たない敵は 0。`defenseStock` は持ち越した防御（溜め）で、持ち越さない敵は 0。`charm` は魅了のターンに敵についた兵の人数（ゲージごと。魅了のターンの段取りの段階だけ値を持ち、攻防の後・魅了のない敵・ターンは null。スートは保存せず `splitCharm` が設定から添える）。`siege` は攻城兵器の状態（兵器の HP・最大 HP・威力の元・撃つまでのターン・このターンに出たか、次の兵器までのターン）で、兵器を持たない敵は null。`stone` は石像（種類ごとの兵・消える数・解けるまでのターン）で、石化しない敵と石像がない間は null。`legion` は軍勢（今の人数・次の総攻撃の人数 `rally`・このターンに駆けつけた人数 `arrived`）で、軍勢を持たない敵は null。`burrow` は穴掘りの状態（待機の数 `waiting`・次のターンに城を直接攻撃する数 `raid`。同時に 1 以上にならない）で、穴掘りを持たない敵は null。`columnFires` は火のある列の番号の並び（小さい順・重なりなし。火がなければ `[]`。決まりは `columnFire.js`）。予告の `rally` は構えの攻めてくる人数、`fromLegion` は総攻撃の印、`dig` は穴を掘る行動の印、`death` はデスの行動の印（`variant: 'death'` と組）、`chant` はデス詠唱の準備のターンの印、`breakLine` はそのターンの中断の線。`revenge` は復讐の剣を持つ敵の予告の `{ stock, turnsLeft }`（持たない敵はキーなし）で、`flatAmount` は量に加算も激昂もかけない印（復讐の剣とメテオのターンだけ）、`deepWound` は城に通った分だけ城の最大 HP も減る印（復讐の剣のターンだけ）。`meteor` はメテオを持つ敵のふだん・チャージ・メテオの予告の `{ power, turnsLeft }`（ふだんの `power` は null。持たない敵とスタンはキーなし）。`behaviorState` にはデス詠唱の状態 `{ step, rest, amount, percent, broken }`、復讐の剣の状態 `{ turnsLeft, stock }`、メテオの状態 `{ step, turnsLeft, power }` も入る。`lineCounts` はせりふのきっかけが起きた回数（`enemyLines.js` の `savedLineCounts` の値）で、せりふの行がない敵は null。`study` は行動の積み上げの種類ごとの数（`enemyStudy.js`）で、数えない敵は null）
+ * @property {{ typeId: string, hp: number, maxHp: number, parts: import('./enemyParts.js').EnemyParts|null, minions: number, defenseStock: number, charm: import('./enemyCharm.js').CharmTroops|null, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, legion: import('./enemyLegion.js').LegionState|null, burrow: import('./enemyBurrow.js').BurrowState|null, embers: import('./enemyEmbers.js').EmbersState|null, columnFires: number[], intent: import('./combatants.js').EnemyIntent, behaviorState: object, lineCounts: Record<string, number>|null, study: import('./enemyStudy.js').EnemyStudyState|null }} enemy 敵（予告 `intent` の `beguile` は魅了（小）が起きるターンの奪う人数（1 以上の整数）で、起きないターンはキーなし。名前は設定から引くので持たない。`parts` は親子の敵だけ値を持ち、合計が `hp`。`minions` は待っている子（スライムの子スライム・亡者）の数で、子を持たない敵は 0。`defenseStock` は持ち越した防御（溜め）で、持ち越さない敵は 0。`charm` は魅了のターンに敵についた兵の人数（ゲージごと。魅了のターンの段取りの段階だけ値を持ち、攻防の後・魅了のない敵・ターンは null。スートは保存せず `splitCharm` が設定から添える）。`siege` は攻城兵器の状態（兵器の HP・最大 HP・威力の元・撃つまでのターン・このターンに出たか、次の兵器までのターン）で、兵器を持たない敵は null。`stone` は石像（種類ごとの兵・消える数・解けるまでのターン）で、石化しない敵と石像がない間は null。`legion` は軍勢（今の人数・次の総攻撃の人数 `rally`・このターンに駆けつけた人数 `arrived`）で、軍勢を持たない敵は null。`burrow` は穴掘りの状態（待機の数 `waiting`・次のターンに城を直接攻撃する数 `raid`。同時に 1 以上にならない）で、穴掘りを持たない敵は null。`embers` は持ち場の残り火（持ち場ごとの火の数 `counts` と、今のターンの始まりに燃えた自動兵士の数 `autoBurned`。決まりは `enemyEmbers.js`）で、残り火を持たない敵は null。`columnFires` は火のある列の番号の並び（小さい順・重なりなし。火がなければ `[]`。決まりは `columnFire.js`）。予告の `rally` は構えの攻めてくる人数、`fromLegion` は総攻撃の印、`dig` は穴を掘る行動の印、`death` はデスの行動の印（`variant: 'death'` と組）、`chant` はデス詠唱の準備のターンの印、`breakLine` はそのターンの中断の線。`revenge` は復讐の剣を持つ敵の予告の `{ stock, turnsLeft }`（持たない敵はキーなし）で、`flatAmount` は量に加算も激昂もかけない印（復讐の剣とメテオのターンだけ）、`deepWound` は城に通った分だけ城の最大 HP も減る印（復讐の剣のターンだけ）。`meteor` はメテオを持つ敵のふだん・チャージ・メテオの予告の `{ power, turnsLeft }`（ふだんの `power` は null。持たない敵とスタンはキーなし）。`behaviorState` にはデス詠唱の状態 `{ step, rest, amount, percent, broken }`、復讐の剣の状態 `{ turnsLeft, stock }`、メテオの状態 `{ step, turnsLeft, power }` も入る。`lineCounts` はせりふのきっかけが起きた回数（`enemyLines.js` の `savedLineCounts` の値）で、せりふの行がない敵は null。`study` は行動の積み上げの種類ごとの数（`enemyStudy.js`）で、数えない敵は null）
  * @property {import('./gameStats.js').GameStats} stats 結果の記録（倒した数・総ターン数・スコア・項目ごとの合計と回数・倒した敵の並び・最大の一撃・一番長いコンボ）
  * @property {import('./battleRecord.js').BattleRecord} battleRecord 今の敵との戦闘の記録（使ったターン数・城が被害を受けたか・一番長い区切りの枚数。3択の段階・クリアの報酬の段階では倒した敵の記録）
  * @property {import('./upgrades.js').UpgradeState} upgrades 取った強化
@@ -374,6 +375,7 @@ const FIELDS = Object.freeze({
         stone: game.enemy.stone ?? null,
         legion: game.enemy.legion ?? null,
         burrow: game.enemy.burrow ?? null,
+        embers: game.enemy.embers ?? null,
         columnFires: game.enemy.columnFires,
         intent: game.enemy.intent,
         behaviorState: game.enemy.behaviorState,
@@ -390,6 +392,7 @@ const FIELDS = Object.freeze({
       isEnemyPartsShape(enemySpecOf(config, value.typeId), value.parts, value.hp) &&
       isLegionShape(enemySpecOf(config, value.typeId), value.legion) &&
       isBurrowShape(enemySpecOf(config, value.typeId), value.burrow) &&
+      isEmbersShape(enemySpecOf(config, value.typeId), value.embers, config) &&
       isLineCountsShape(enemyLineRowsOf(config, value.typeId), value.lineCounts) &&
       isStudyShape(enemySpecOf(config, value.typeId), value.study) &&
       isColumnFiresShape(value.columnFires) &&
@@ -421,6 +424,7 @@ const FIELDS = Object.freeze({
         stone: v.stone,
         legion: v.legion,
         burrow: v.burrow,
+        embers: v.embers,
         columnFires: v.columnFires,
         intent: v.intent,
         behaviorState: v.behaviorState,
@@ -628,7 +632,7 @@ export function toSuspendData(game) {
 
 /**
  * 保存されていた値を確かめ、今の設定と合えば中断データとして返す（どんな値でも例外を投げない）。
- * 型の番号（今の `SAVE_VERSION` と違えば読み捨てる。番号の更新の前から開いたままのタブが、後から古い中断データを保存したときの備え）・各項目の形・`actionsLeft <= actionsMax`・ステージの番号が ACT の表の中か・段階の整合・控えの長さ（強化から決まる枠の数）・列の長さと予告の印の列（強化から決まる列の数）・敵の火の列が範囲の中で札がないか・全部の札の組が今の設定と合うか・ジョーカーの状態がジョーカーの場所と合うか・陣地の英雄が精鋭の状態に収まり、ターンの始めでは空かを見る。枠ごとの英雄の形（`isHeroSlots`）・英雄の選びの状態の形（`isHeroRoster`）と、枠ごとの英雄・段階との整合（選んでいる英雄が休み・出た回数の表にない、同じ英雄が2つの枠にいない、使えない枠（取った強化から `heroSlotCountOf`）に英雄がいない、`open` は段取りの段階でステージに入ったターン（`isStageEntryTurn`）のときだけ真、枠ごとの `benched` は `open` が真で休みにあるときだけ）も見る。敵の数値などは設定と比べない。
+ * 型の番号（今の `SAVE_VERSION` と違えば読み捨てる。番号の更新の前から開いたままのタブが、後から古い中断データを保存したときの備え）・各項目の形・`actionsLeft <= actionsMax`・ステージの番号が ACT の表の中か・段階の整合・控えの長さ（強化から決まる枠の数）・列の長さと予告の印の列（強化から決まる列の数）・敵の火の列が範囲の中で札がないか・残り火で燃えた自動兵士の数が、取った強化の自動兵士の数（`turnGainsOf`）以下か（`isEmbersAutoConsistent`）・全部の札の組が今の設定と合うか・ジョーカーの状態がジョーカーの場所と合うか・陣地の英雄が精鋭の状態に収まり、ターンの始めでは空かを見る。枠ごとの英雄の形（`isHeroSlots`）・英雄の選びの状態の形（`isHeroRoster`）と、枠ごとの英雄・段階との整合（選んでいる英雄が休み・出た回数の表にない、同じ英雄が2つの枠にいない、使えない枠（取った強化から `heroSlotCountOf`）に英雄がいない、`open` は段取りの段階でステージに入ったターン（`isStageEntryTurn`）のときだけ真、枠ごとの `benched` は `open` が真で休みにあるときだけ）も見る。敵の数値などは設定と比べない（残り火の上限も比べない）。
  * @param {unknown} raw 保存されていた値（`null`・配列・数・文字列・入れ子の欠けを含む）
  * @param {Readonly<import('./config.js').Rules>} [config] ルールの設定（既定は `RULES`）
  * @returns {SuspendData|null} 合えば `raw` の写し（参照を共有しない）。合わなければ `null`
@@ -645,6 +649,7 @@ export function readSuspendData(raw, config = RULES) {
     if (!isStageConsistent(data, config)) return null;
     if (!isHandConsistent(data, config)) return null;
     if (!isColumnsConsistent(data, config)) return null;
+    if (!isEmbersAutoConsistent(data.enemy.embers, turnGainsOf(config, data.upgrades))) return null;
     if (!hasAllCards(data, config)) return null;
     if (!isJokerConsistent(data, config)) return null;
     if (!isHeroConsistent(data)) return null;
