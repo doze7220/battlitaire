@@ -1,5 +1,5 @@
 /**
- * 責務: 敵のターンの始まりの組み立て（行動の決まりの抽選の前にターンの始まりの仕組みの準備（軍勢が駆けつける。`TURN_PREPARES`）を通し、行動の決まりで次の行動を決め、予告を作って仕組みごとの付け足し（溜め・子の数・列の印・魅了・中断の線）を順に通し、ターンの始まりの仕組みの数え（攻城兵器・穴掘り）を進める）。
+ * 責務: 敵のターンの始まりの組み立て（行動の決まりの抽選の前にターンの始まりの仕組みの準備（軍勢が駆けつける。`TURN_PREPARES`）を通し、行動の決まりで次の行動を決め、予告を作って仕組みごとの付け足し（溜め・子の数・列の印・魅了・中断の線）を順に通し、ターンの始まりの仕組みの数え（攻城兵器・穴掘り・せりふ）を進める）。
  * ゲームの状態は読むだけで書き換えず、敵の状態に入れる値を返す。渡された乱数（`game.random`）だけを使う（ルール層）。
  */
 
@@ -15,6 +15,7 @@ import { advanceSiege } from './enemySiege.js';
 import { arriveLegion, legionViewOf } from './enemyLegion.js';
 import { advanceBurrow } from './enemyBurrow.js';
 import { chantedIntent } from './enemyChant.js';
+import { enemyLineRowsOf, linesAtTurnStart } from './enemyLines.js';
 
 /**
  * ターンの始まりに決めた、`game.enemy` に入れる値。
@@ -24,6 +25,7 @@ import { chantedIntent } from './enemyChant.js';
  * @property {import('./enemySiege.js').SiegeState|null} siege 攻城兵器の状態（兵器を持たない敵は null）
  * @property {import('./enemyLegion.js').LegionState|null} legion 駆けつけた後の軍勢の状態（軍勢を持たない敵は null）
  * @property {import('./enemyBurrow.js').BurrowState|null} burrow 穴掘りの状態（穴掘りを持たない敵は null。穴を掘るターンは待機の数が入る）
+ * @property {import('./enemyLines.js').EnemyLineState|null} lines ターンの始まりのきっかけを数えた後のせりふの状態（せりふの行がない敵は null）
  */
 
 /**
@@ -68,7 +70,7 @@ const INTENT_ADDITIONS = Object.freeze([
  * ターンの始まりの仕組みの数えの表。各行 `{ key, advance }` の `key` は `game.enemy` の項目名、`advance` は `(game, spec, start) => 値`。
  * 予告と決まりの状態を作った後に、書いた順に通す。
  * 各行の `advance` の第3引数 `start` は組み立て中の値（`start.intent` が新しい予告。行 `burrow` が読む。`start` に入れた前の行の結果も読めるが、書き換えない）。
- * 行: 1. `siege`（攻城兵器の数えを進め、出る番なら出す。`advanceSiege`。戦闘の 1 ターン目と兵器が出るターンだけ乱数 1 回）／2. `burrow`（穴掘りの数えを進め、穴を掘るターンなら待機の数を引く。`advanceBurrow`。穴掘りを持たない敵は null を返し乱数なし。持つ敵は予告が穴を掘る行動のときだけ乱数 1 回）。
+ * 行: 1. `siege`（攻城兵器の数えを進め、出る番なら出す。`advanceSiege`。戦闘の 1 ターン目と兵器が出るターンだけ乱数 1 回）／2. `burrow`（穴掘りの数えを進め、穴を掘るターンなら待機の数を引く。`advanceBurrow`。穴掘りを持たない敵は null を返し乱数なし。持つ敵は予告が穴を掘る行動のときだけ乱数 1 回）／3. `lines`（ターンの始まりのせりふのきっかけを数える。`linesAtTurnStart`。前の予告の `variant` は、新しい予告を入れる前の `game.enemy.intent` から読む。せりふの行がない敵は null。乱数なし）。
  * @type {ReadonlyArray<Readonly<{ key: string, advance: (game: import('./Game.js').Game, spec: object, start: object) => unknown }>>}
  */
 const TURN_ADVANCES = Object.freeze([
@@ -79,6 +81,15 @@ const TURN_ADVANCES = Object.freeze([
   Object.freeze({
     key: 'burrow',
     advance: (game, spec, start) => advanceBurrow(spec, game.enemy.burrow ?? null, start.intent, game.battleTurn, game.config.rage, game.random),
+  }),
+  Object.freeze({
+    key: 'lines',
+    advance: (game, spec, start) =>
+      linesAtTurnStart(enemyLineRowsOf(game.config, game.enemy.typeId), game.enemy.lines ?? null, {
+        battleStart: game.battleTurn === 1,
+        variant: start.intent.variant,
+        lastVariant: game.enemy.intent?.variant,
+      }),
   }),
 ]);
 
@@ -104,7 +115,7 @@ export function enemyIntentOf(game, action) {
  * 予告を決めるときの局面で行動が決まり、攻防で局面が変わると次のターンの予告から新しい局面の行動になる。
  * 行動の決まりへは今の首の数（`game.enemyHeads()?.count`。首を持たない敵は null。`multihead` だけが読む）も渡す。
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
- * @returns {EnemyTurnStart} `game.enemy` に入れる `intent`・`behaviorState`・`siege`・`legion`・`burrow`
+ * @returns {EnemyTurnStart} `game.enemy` に入れる `intent`・`behaviorState`・`siege`・`legion`・`burrow`・`lines`
  */
 export function planEnemyTurn(game) {
   const spec = enemySpecOf(game.config, game.enemy.typeId);

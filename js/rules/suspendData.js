@@ -40,6 +40,7 @@ import { isIntentRevengeShape } from './enemyRevenge.js';
 import { isIntentMeteorShape } from './enemyMeteor.js';
 import { isLegionShape } from './enemyLegion.js';
 import { isBurrowShape } from './enemyBurrow.js';
+import { enemyLineRowsOf, savedLineCounts, restoredLineState, isLineCountsShape } from './enemyLines.js';
 import { isGameStats } from './gameStats.js';
 import { isBattleRecord } from './battleRecord.js';
 import { isUpgradeState } from './upgrades.js';
@@ -51,7 +52,7 @@ import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf
 
 /**
  * 中断データ（ターンの始まり、3択の段階、またはクリアの報酬の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
- * 保存しないもの: `config`・画面の状態・`enemy.stolenActions`（保存の時点ではいつも 0。減った回数は `actionsMax`・`actionsLeft` に入っている）・`heroRestOn`（DEBUG の英雄の休みの有無。再開すると「あり」に戻る）・`waitingJoker`（ターンの始まりと3択の段階の保存の時点ではいつも `null`。ターンの始まりより前の `advancePhase`、3択の段階より前の `beginUpgradeChoice` で控えか捨て札へ移っている。クリアの報酬の段階だけは待っていることがあり、その札は `discard` の後ろに足して保存する）。
+ * 保存しないもの: `config`・画面の状態・`enemy.stolenActions`（保存の時点ではいつも 0。減った回数は `actionsMax`・`actionsLeft` に入っている）・`heroRestOn`（DEBUG の英雄の休みの有無。再開すると「あり」に戻る）・敵のせりふの状態の言うせりふ `enemy.lines.said`（保存するのは回数 `enemy.lineCounts` だけ。再開した最初のターンは何も言わない）・`waitingJoker`（ターンの始まりと3択の段階の保存の時点ではいつも `null`。ターンの始まりより前の `advancePhase`、3択の段階より前の `beginUpgradeChoice` で控えか捨て札へ移っている。クリアの報酬の段階だけは待っていることがあり、その札は `discard` の後ろに足して保存する）。
  * クリアの報酬の段階は攻防の計算の直後に保存するので、控えのロック `handLocks` などが残っていることがあるが、保存しない（受け取った後は盤面で遊ばない）。
  * 再開した3択は入りから始める。激昂の倍率は持たない（予告の `amount`・`baseAmount` は保存した値のまま）。
  * 並びそのものは持たず、`seed`・ステージの番号・今の敵から続く。
@@ -78,7 +79,7 @@ import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf
  * @property {number} battleActionBonus この戦闘の間、毎ターン足す行動の数（3択の段階では 0。クリアの報酬の段階は攻防のターンの値）
  * @property {Object<string, number>} gauges ゲージの識別子 → 値
  * @property {{ hp: number, maxHp: number, lostMaxHp: number }} castle 城（`maxHp` は本来の最大、`lostMaxHp` はその戦闘の間だけ減っている最大 HP。3択の段階・クリアの報酬の段階では敵を倒した後なので 0）
- * @property {{ typeId: string, hp: number, maxHp: number, parts: import('./enemyParts.js').EnemyParts|null, minions: number, defenseStock: number, charm: import('./enemyCharm.js').CharmTroops|null, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, legion: import('./enemyLegion.js').LegionState|null, burrow: import('./enemyBurrow.js').BurrowState|null, columnFires: number[], intent: import('./combatants.js').EnemyIntent, behaviorState: object }} enemy 敵（予告 `intent` の `beguile` は魅了（小）が起きるターンの奪う人数（1 以上の整数）で、起きないターンはキーなし。名前は設定から引くので持たない。`parts` は親子の敵だけ値を持ち、合計が `hp`。`minions` は待っている子（スライムの子スライム・亡者）の数で、子を持たない敵は 0。`defenseStock` は持ち越した防御（溜め）で、持ち越さない敵は 0。`charm` は魅了のターンに敵についた兵の人数（ゲージごと。魅了のターンの段取りの段階だけ値を持ち、攻防の後・魅了のない敵・ターンは null。スートは保存せず `splitCharm` が設定から添える）。`siege` は攻城兵器の状態（兵器の HP・最大 HP・威力の元・撃つまでのターン・このターンに出たか、次の兵器までのターン）で、兵器を持たない敵は null。`stone` は石像（種類ごとの兵・消える数・解けるまでのターン）で、石化しない敵と石像がない間は null。`legion` は軍勢（今の人数・次の総攻撃の人数 `rally`・このターンに駆けつけた人数 `arrived`）で、軍勢を持たない敵は null。`burrow` は穴掘りの状態（待機の数 `waiting`・次のターンに城を直接攻撃する数 `raid`。同時に 1 以上にならない）で、穴掘りを持たない敵は null。`columnFires` は火のある列の番号の並び（小さい順・重なりなし。火がなければ `[]`。決まりは `columnFire.js`）。予告の `rally` は構えの攻めてくる人数、`fromLegion` は総攻撃の印、`dig` は穴を掘る行動の印、`death` はデスの行動の印（`variant: 'death'` と組）、`chant` はデス詠唱の準備のターンの印、`breakLine` はそのターンの中断の線。`revenge` は復讐の剣を持つ敵の予告の `{ stock, turnsLeft }`（持たない敵はキーなし）で、`flatAmount` は量に加算も激昂もかけない印（復讐の剣とメテオのターンだけ）、`deepWound` は城に通った分だけ城の最大 HP も減る印（復讐の剣のターンだけ）。`meteor` はメテオを持つ敵のふだん・チャージ・メテオの予告の `{ power, turnsLeft }`（ふだんの `power` は null。持たない敵とスタンはキーなし）。`behaviorState` にはデス詠唱の状態 `{ step, rest, amount, percent, broken }`、復讐の剣の状態 `{ turnsLeft, stock }`、メテオの状態 `{ step, turnsLeft, power }` も入る）
+ * @property {{ typeId: string, hp: number, maxHp: number, parts: import('./enemyParts.js').EnemyParts|null, minions: number, defenseStock: number, charm: import('./enemyCharm.js').CharmTroops|null, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, legion: import('./enemyLegion.js').LegionState|null, burrow: import('./enemyBurrow.js').BurrowState|null, columnFires: number[], intent: import('./combatants.js').EnemyIntent, behaviorState: object, lineCounts: Record<string, number>|null }} enemy 敵（予告 `intent` の `beguile` は魅了（小）が起きるターンの奪う人数（1 以上の整数）で、起きないターンはキーなし。名前は設定から引くので持たない。`parts` は親子の敵だけ値を持ち、合計が `hp`。`minions` は待っている子（スライムの子スライム・亡者）の数で、子を持たない敵は 0。`defenseStock` は持ち越した防御（溜め）で、持ち越さない敵は 0。`charm` は魅了のターンに敵についた兵の人数（ゲージごと。魅了のターンの段取りの段階だけ値を持ち、攻防の後・魅了のない敵・ターンは null。スートは保存せず `splitCharm` が設定から添える）。`siege` は攻城兵器の状態（兵器の HP・最大 HP・威力の元・撃つまでのターン・このターンに出たか、次の兵器までのターン）で、兵器を持たない敵は null。`stone` は石像（種類ごとの兵・消える数・解けるまでのターン）で、石化しない敵と石像がない間は null。`legion` は軍勢（今の人数・次の総攻撃の人数 `rally`・このターンに駆けつけた人数 `arrived`）で、軍勢を持たない敵は null。`burrow` は穴掘りの状態（待機の数 `waiting`・次のターンに城を直接攻撃する数 `raid`。同時に 1 以上にならない）で、穴掘りを持たない敵は null。`columnFires` は火のある列の番号の並び（小さい順・重なりなし。火がなければ `[]`。決まりは `columnFire.js`）。予告の `rally` は構えの攻めてくる人数、`fromLegion` は総攻撃の印、`dig` は穴を掘る行動の印、`death` はデスの行動の印（`variant: 'death'` と組）、`chant` はデス詠唱の準備のターンの印、`breakLine` はそのターンの中断の線。`revenge` は復讐の剣を持つ敵の予告の `{ stock, turnsLeft }`（持たない敵はキーなし）で、`flatAmount` は量に加算も激昂もかけない印（復讐の剣とメテオのターンだけ）、`deepWound` は城に通った分だけ城の最大 HP も減る印（復讐の剣のターンだけ）。`meteor` はメテオを持つ敵のふだん・チャージ・メテオの予告の `{ power, turnsLeft }`（ふだんの `power` は null。持たない敵とスタンはキーなし）。`behaviorState` にはデス詠唱の状態 `{ step, rest, amount, percent, broken }`、復讐の剣の状態 `{ turnsLeft, stock }`、メテオの状態 `{ step, turnsLeft, power }` も入る。`lineCounts` はせりふのきっかけが起きた回数（`enemyLines.js` の `savedLineCounts` の値）で、せりふの行がない敵は null）
  * @property {import('./gameStats.js').GameStats} stats 結果の記録（倒した数・総ターン数・スコア・項目ごとの合計と回数・倒した敵の並び・最大の一撃・一番長いコンボ）
  * @property {import('./battleRecord.js').BattleRecord} battleRecord 今の敵との戦闘の記録（使ったターン数・城が被害を受けたか・一番長い区切りの枚数。3択の段階・クリアの報酬の段階では倒した敵の記録）
  * @property {import('./upgrades.js').UpgradeState} upgrades 取った強化
@@ -375,6 +376,7 @@ const FIELDS = Object.freeze({
         columnFires: game.enemy.columnFires,
         intent: game.enemy.intent,
         behaviorState: game.enemy.behaviorState,
+        lineCounts: savedLineCounts(game.enemy.lines ?? null),
       }),
     check: (value, config) =>
       isPlain(value) &&
@@ -386,6 +388,7 @@ const FIELDS = Object.freeze({
       isEnemyPartsShape(enemySpecOf(config, value.typeId), value.parts, value.hp) &&
       isLegionShape(enemySpecOf(config, value.typeId), value.legion) &&
       isBurrowShape(enemySpecOf(config, value.typeId), value.burrow) &&
+      isLineCountsShape(enemyLineRowsOf(config, value.typeId), value.lineCounts) &&
       isColumnFiresShape(value.columnFires) &&
       isIntentShape(value.intent) &&
       isEnemyMinionsShape(enemySpecOf(config, value.typeId), value.minions, value.intent) &&
@@ -418,6 +421,7 @@ const FIELDS = Object.freeze({
         columnFires: v.columnFires,
         intent: v.intent,
         behaviorState: v.behaviorState,
+        lines: restoredLineState(v.lineCounts),
       };
     },
   }),

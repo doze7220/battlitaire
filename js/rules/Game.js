@@ -1,6 +1,6 @@
 /**
  * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制と返し・控えのロック・攻防の後に控えへ戻るのを待つジョーカーと戻った回数・敵の妨害を防いだ回数・クリアの報酬）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え・クリアの報酬）の提供。
- * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札の行き先（控えに戻る抽選）と控えのロックの判定は `heroAfter.js`、攻防の後に控えへ戻るジョーカーの決まりは `jokerReturn.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js`、列に残る火の決まりは `columnFire.js` に、城を直す式は `castleHp.js` に任せる。
+ * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札の行き先（控えに戻る抽選）と控えのロックの判定は `heroAfter.js`、攻防の後に控えへ戻るジョーカーの決まりは `jokerReturn.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js`、敵のせりふの何回目か・どれを言うかは `enemyLines.js`、列に残る火の決まりは `columnFire.js` に、城を直す式は `castleHp.js` に任せる。
  * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js`、控えの英雄による放った兵の行き先の変更は `releaseConvert.js` に任せ、返った値を状態に入れる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js`、クリアの報酬の決まりは `clearReward.js` に任せる。`suspendData.js` は import しない。
  */
 
@@ -31,6 +31,7 @@ import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.j
 import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf, castleBarrierOf, castleEndureOf, victoryHealOf, jokerCountsOf, heroSlotCountOf, holdActionsOf, jokerReturnLimitOf, releaseAllLimitOf, ailmentGuardLimitOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
 import { createCastle, createEnemy } from './combatants.js';
+import { enemyLineRowsOf, saidLineOf } from './enemyLines.js';
 import { repairCastle } from './castleHp.js';
 import { behaviorCountdown } from './enemyBehaviors.js';
 import { planEnemyTurn, enemyIntentOf } from './enemyTurn.js';
@@ -81,6 +82,7 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * @property {{ enemyName: string, score: import('./score.js').DefeatScore }|null} defeat 敵を倒したときの倒した敵の名前とその点（項目ごとの点・合計・足した後のスコア。そうでなければ null）
  * @property {number} stolenActions 次のターンの始まりに行動回数から引く数（`resolveEnemyBattle` が返した値。演出が読む。盗まない敵・敵を倒した攻防・決着した攻防・盗むのを防いだ攻防は 0）
  * @property {string[]} ailmentGuarded この攻防で防いだ妨害の種類の並び（`resolveEnemyBattle` が返した値の写し。`ailmentGuard.js` の `AILMENTS` の値。防いでいなければ空）
+ * @property {{ trigger: 'defeated'|'count_up', target: string|null, text: string }|null} line この攻防の後に敵が言うせりふ（`enemyLines.js` が決めた値の写し。演出が読む。なければ null）
  */
 
 /**
@@ -239,7 +241,7 @@ export class Game {
    * @param {string} typeId 敵の種類の識別子
    */
   spawnEnemy(typeId) {
-    this.enemy = createEnemy(typeId, enemySpecOf(this.config, typeId), this.stageBonus());
+    this.enemy = createEnemy(typeId, enemySpecOf(this.config, typeId), this.stageBonus(), enemyLineRowsOf(this.config, typeId));
     this.battleTurn = 1;
     this.battleRecord = createBattleRecord();
     this.jokerReturnsUsed = 0;
@@ -258,10 +260,19 @@ export class Game {
   /**
    * いまの敵の次の行動を、行動の決まりで決めて予告と決まりの状態に入れる（乱数は軍勢を持つ敵なら先に駆けつける数で1回（総攻撃のターンは駆けつけず乱数なし）、そのあと決まりの抽選、行動が防御の量を持たず、敵が防御の設定を持ち、隙でないときだけ防御の抽選（張るか・量の2回）。決まりの種類ごとの使い方は `enemyBehaviors.js`、防御は `enemyDefense.js` に従う）。
    * その後、攻城兵器を持つ敵だけ兵器の数えを進め、出る番なら兵器を出す（戦闘の 1 ターン目と兵器が出るターンだけ乱数 1 回）。
-   * 決める組み立ては `enemyTurn.js` の `planEnemyTurn` を呼んで任せ、返った `intent`・`behaviorState`・`siege`・`legion` を敵の状態に入れる。軍勢を持つ敵は、行動の決まりの抽選より先に軍勢が駆けつけ、その駆けつける数で乱数を1回使う（`enemyTurn.js` の `TURN_PREPARES`）。
+   * 決める組み立ては `enemyTurn.js` の `planEnemyTurn` を呼んで任せ、返った `intent`・`behaviorState`・`siege`・`legion`・`burrow`・`lines` を敵の状態に入れる。ターンの始まりに言うせりふもここで決まる（`turnLine`）。軍勢を持つ敵は、行動の決まりの抽選より先に軍勢が駆けつけ、その駆けつける数で乱数を1回使う（`enemyTurn.js` の `TURN_PREPARES`）。
    */
   planIntent() {
     Object.assign(this.enemy, planEnemyTurn(this));
+  }
+
+  /**
+   * このターンの始まりに敵が言うせりふの文（状態は変えない。盤面はこれだけを読む）。再開した最初のターンは null（言うせりふは保存しない）。
+   * @returns {string|null} 段取りの段階で、言うせりふがあればその文。なければ null
+   */
+  turnLine() {
+    if (this.stage !== 'planning') return null;
+    return saidLineOf(this.enemy.lines ?? null)?.text ?? null;
   }
 
   /**
@@ -1417,6 +1428,7 @@ export class Game {
       defeat,
       stolenActions: enemy.stolenActions,
       ailmentGuarded: ailmentGuarded.slice(),
+      line: saidLineOf(this.enemy.lines ?? null),
     };
   }
 
