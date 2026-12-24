@@ -1,5 +1,5 @@
 /**
- * 責務: 攻防の演出のシーン。結果を anim に渡して時間を進め、敵を倒した後のタップだけを受けること（演出の途中のタップでは何もしない）。
+ * 責務: 攻防の演出のシーン。結果を anim に渡して時間を進め、敵のせりふを消すタップと敵を倒した後のタップだけを受けること（演出の途中のタップは、せりふが出ていれば消し、ほかは何もしない）。
  * 終わったら（敵が生きていれば）次のフェーズへ進めて（ターンの始まりを中断データに保存して）戻る／敵を倒したときは内訳が出そろった後のタップで3択を始めて（3択の段階を保存して）3択の画面か、クリアの報酬の段階なら報酬の画面を開く口を呼ぶか、決着（クリア）していれば結果の画面を積む／決着（負け・クリア）が出たとき中断データを消してベストを記録し（bestStore.js。報酬の段階では決着の時点で記録と保存が済んでいるのでしない）、負けはすぐ結果の画面を積み、見た目の値を view に渡して描き、背面の盤面のシーンへ札が燃える段の盤面の見た目・火の列と「防いだ！」がまだ出ていないかを答えること。
  * 敵の左上の怒りマークは攻防の前の状態から init で1回だけ選んで渡し（rageMarkPick.js）、攻防のきっかけ・決着と敵の撃破の表示で効果音を鳴らし（soundCues.js）、HP が 0 になった瞬間に BGM を止めること（bgmCues.js）。設定の演出の速さで時間を進めること。
  */
@@ -96,7 +96,7 @@ export class BattleShowScene extends Scene {
     const troopLayout = this.layout.battle.troopsFor(this.before.enemyTypeId);
     const steps = buildBattleSteps(this.result, this.before);
     this.director = new BattleDirector({
-      timeline: buildBattleTimeline(steps, this.before, troopLayout, this.layout, this.waiting, this.waitingAuto, this.waitingElites, this.waitingConverted),
+      timeline: buildBattleTimeline(steps, this.before, troopLayout, this.layout, this.waiting, this.waitingAuto, this.waitingElites, this.waitingConverted, this.result.line),
       result: this.result,
       before: this.before,
     });
@@ -175,12 +175,12 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 演出の時計に dt に倍率（speedRate）を掛けた時間を足し（ヒットストップ・音のきっかけ・BGM を止める時刻を含む演出の全体が同じ割合で速くなる。攻防の結果は変わらない）、演出が終わった後だけ敵を倒したときの内訳の動きを同じ時間で進め、その間に起きた攻防のきっかけの効果音を鳴らし、HP が 0 になったら BGM を止め、演出が終わったとき（決着・敵を倒したとき、1回だけ）に決着の音（敵を倒したときは敵を倒した音）を鳴らし、決着（負け・クリア）が出ていて報酬の段階でなければ中断データを消してベストを記録し（bestStore.js。デバッグでは記録しない。報酬の段階では `settleClear` が決着の時点で記録と保存を済ませている）、敵を倒していない決着（負け）はすぐ結果の画面を積む（敵を倒した決着は onPointer が内訳の後に進める）。決着も敵の撃破もしていなければ間の後に次のフェーズへ進めて戻る。
+   * 演出の時計に dt に倍率（speedRate）を掛けた時間を足し（ヒットストップ・音のきっかけ・BGM を止める時刻を含む演出の全体が同じ割合で速くなる。攻防の結果は変わらない。敵のせりふの出ている時間だけは倍率を掛けない dt で進める）、演出が終わった後だけ敵を倒したときの内訳の動きを同じ時間で進め、その間に起きた攻防のきっかけの効果音を鳴らし、HP が 0 になったら BGM を止め、演出が終わったとき（決着・敵を倒したとき、1回だけ）に決着の音（敵を倒したときは敵を倒した音）を鳴らし、決着（負け・クリア）が出ていて報酬の段階でなければ中断データを消してベストを記録し（bestStore.js。デバッグでは記録しない。報酬の段階では `settleClear` が決着の時点で記録と保存を済ませている）、敵を倒していない決着（負け）はすぐ結果の画面を積む（敵を倒した決着は onPointer が内訳の後に進める）。決着も敵の撃破もしていなければ間の後に次のフェーズへ進めて戻る。
    * @param {number} dt 1ティックの長さ（ミリ秒）
    * @returns {void}
    */
   update(dt) {
-    this.director.update(dt * this.speedRate);
+    this.director.update(dt * this.speedRate, dt);
     for (const type of this.director.cuesInLastUpdate()) {
       playBattleCueSe(type, this.before.enemyTypeId, this.result.enemyAction.variant);
     }
@@ -201,12 +201,13 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 押したとき（'down'）だけ反応する。終わっていて敵を倒したときは内訳が出そろった後だけ、3択を始められれば3択の画面へ（goToUpgradeChoice）、クリアの報酬の段階なら報酬の画面へ（openReward）、どちらでもなく決着していれば結果の画面へ（pushResult）、終わっていなければ・内訳が出そろう前は何もしない（早送り・スキップはない）。決着のタップでタイトルへ行く道はない。
+   * 押したとき（'down'）だけ反応する。敵のせりふが出ていれば、消すだけで戻る（そのタップで先へは進まない）。せりふがなければ、終わっていて敵を倒したときは内訳が出そろった後だけ、3択を始められれば3択の画面へ（goToUpgradeChoice）、クリアの報酬の段階なら報酬の画面へ（openReward）、どちらでもなく決着していれば結果の画面へ（pushResult）、終わっていなければ・内訳が出そろう前は何もしない（早送り・スキップはない）。決着のタップでタイトルへ行く道はない。
    * @param {{ type: string, x: number, y: number }} pointer ポインタ入力
    * @returns {void}
    */
   onPointer(pointer) {
     if (pointer.type !== 'down') return;
+    if (this.director.closeLine()) return;
     if (!this.director.isFinished()) return;
     if (this.result.defeat === null || !this.tally.isComplete()) return;
     if (this.game.canBeginUpgradeChoice()) {

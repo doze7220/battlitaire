@@ -1,6 +1,6 @@
 /**
  * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・メテオの岩の記録（meteorFallShow.js。段 `meteorFall` の脚と消える時刻。消えるまでを演出の終わりに含める）・HP の変化・城の結界の表示値の変化・城の減った最大 HP の表示値の変化・燃える札・音のきっかけの時刻を組み立てて時間割にする。
- * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`、穴掘りに当たる段・城への直接攻撃の段は `burrowShow.js` の `addDiggerHit`・`addBurrowRaid`。もぐる動きの時刻は `sinkBurrow` が決めるが、きっかけの時刻は返さない。例外を足したら、この並びに足す）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・デスの段（deathShow.js。兵が倒れて亡者として起き上がる。きっかけは段の始め）・首の段（headShow.js。全回復の段と、落ちる・生える首の時間割。落ちる首は段の下端 `boardLayout.battle.area` と首の絵の上端を読む）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。返しが本体に当たる段では、盾の兵から敵の体へ飛ぶ光の記録（riposteShow.js）を足す。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。穴掘りの体（burrowShow.js。穴掘りに当たる段 `diggerHit`・城への直接攻撃の段 `burrowRaid` と、段がすべて終わった後の生き残りのもぐる動き）も作る（量・守り・結界は段の写しだけを使う）。城が一度だけ倒れないで残る段（城の HP の表示が 0 で止まって戻る時刻と「不屈！」の出る時刻。式はここと `endureShow.js` の段の長さだけ）も置く。デス詠唱の「中断まで」の減りと「中断！」の記録（chantShow.js）は、敵の HP の変化がそろった後に作り、「中断！」が消える時刻を演出の終わりに含める。復讐の剣の溜まった量が増える記録（revengeShow.js）も、敵の HP の変化がそろった後に作る（増えるのは HP が減る時刻なので、演出の終わりは延びない）。メテオの量の減りと「不発！」の記録（meteorPowerShow.js）も、敵の HP の変化がそろった後に作り、「不発！」が消える時刻を演出の終わりに含める。敵の妨害を防いだときの「防いだ！」の出る時刻（段 `ailmentGuard` の始め、盗むは段の `theftGuarded` の城への当たりの時刻）も置く。列に残る火が付く時刻（段 `burn` の `fires` があるときの段の始め）も置く。城の減った最大 HP（ゲージの赤い部分）の表示値の変化は、段を1つ組み立てるたびに `maxHpShow.js` を呼んで作る（時刻の決め方はそちら。新しいきっかけは足さない）。
+ * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`、穴掘りに当たる段・城への直接攻撃の段は `burrowShow.js` の `addDiggerHit`・`addBurrowRaid`。もぐる動きの時刻は `sinkBurrow` が決めるが、きっかけの時刻は返さない。例外を足したら、この並びに足す）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・デスの段（deathShow.js。兵が倒れて亡者として起き上がる。きっかけは段の始め）・首の段（headShow.js。全回復の段と、落ちる・生える首の時間割。落ちる首は段の下端 `boardLayout.battle.area` と首の絵の上端を読む）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。返しが本体に当たる段では、盾の兵から敵の体へ飛ぶ光の記録（riposteShow.js）を足す。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。穴掘りの体（burrowShow.js。穴掘りに当たる段 `diggerHit`・城への直接攻撃の段 `burrowRaid` と、段がすべて終わった後の生き残りのもぐる動き）も作る（量・守り・結界は段の写しだけを使う）。城が一度だけ倒れないで残る段（城の HP の表示が 0 で止まって戻る時刻と「不屈！」の出る時刻。式はここと `endureShow.js` の段の長さだけ）も置く。デス詠唱の「中断まで」の減りと「中断！」の記録（chantShow.js）は、敵の HP の変化がそろった後に作り、「中断！」が消える時刻を演出の終わりに含める。復讐の剣の溜まった量が増える記録（revengeShow.js）も、敵の HP の変化がそろった後に作る（増えるのは HP が減る時刻なので、演出の終わりは延びない）。メテオの量の減りと「不発！」の記録（meteorPowerShow.js）も、敵の HP の変化がそろった後に作り、「不発！」が消える時刻を演出の終わりに含める。敵の妨害を防いだときの「防いだ！」の出る時刻（段 `ailmentGuard` の始め、盗むは段の `theftGuarded` の城への当たりの時刻）も置く。列に残る火が付く時刻（段 `burn` の `fires` があるときの段の始め）も置く。敵のせりふが出る時刻（攻防の結果の `line` があるときだけ。式はここの `lineTrackOf` だけ。演出の終わりの時刻より後にはしない）も置く。城の減った最大 HP（ゲージの赤い部分）の表示値の変化は、段を1つ組み立てるたびに `maxHpShow.js` を呼んで作る（時刻の決め方はそちら。新しいきっかけは足さない）。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -104,6 +104,14 @@ import { addBurrowRaid, addDiggerHit, burrowBodyEnd, createBurrowBody, sinkBurro
  * @property {number} barrierStart 城の結界の表示値の初期値（`before.barrier?.amount ?? 0`）
  * @property {number} enemyHpStart 敵の HP の表示値の初期値
  * @property {number} endTime 演出の終わりの時刻（ms。エフェクトが消える時刻を含む）。段がなければ 0
+ * @property {LineTrack|null} line この攻防の後に敵が言うせりふの文と出る時刻（`BattleResult.line` がなければ null。出ている時間は `endTime` に含めず、`battleDirector.js` が待つ）
+ */
+
+/**
+ * 敵のせりふが出る時刻の記録。
+ * @typedef {Object} LineTrack
+ * @property {number} at 出る時刻（ms）
+ * @property {string} text 言う文
  */
 
 /**
@@ -136,6 +144,8 @@ import { addBurrowRaid, addDiggerHit, burrowBodyEnd, createBurrowBody, sinkBurro
  * @property {import('./endureShow.js').EndureTrack|null} endure 城が残る演出の記録（段 `endure` の builder が入れる。なければ null）
  * @property {{start: number}|null} ailmentGuard 「防いだ！」が出る時刻（`markAilmentGuard` が入れる。なければ null）
  * @property {import('./meteorFallShow.js').MeteorTrack|null} meteor メテオの岩の記録（段 `meteorFall` の builder が入れる。なければ null）
+ * @property {number|null} defeatedAt 敵全体の HP の表示が 0 になって倒れ始める時刻（ms。`settleDefeat` が最初の1回だけ入れる。倒れなければ null）
+ * @property {number|null} countUpAt 積み上げの数が増える時刻（ms。せりふのきっかけ `count_up` の時刻。数を増やす段の builder が入れる。なければ null）
  */
 
 /**
@@ -354,12 +364,14 @@ function addCastleHit(state, step, t) {
 /**
  * 本体に当たる段の後の倒れる処理。敵の体が倒れる時点（`isEnemyFigureDown`）なら、時刻 time に敵の体の倒れる処理（`defeatEnemyBody`。残ったシールドと守りの兵も落ちる）を記録し、
  * 残っている攻城兵器も崩れ始め（撃たない）、残っている軍勢の兵も落ちる（`routLegion`）。本体に当たる段はすべてこの関数を呼ぶ。
+ * 敵全体の HP の表示が 0 のときは、最初の1回だけ time を `state.defeatedAt` に入れる（せりふのきっかけ `defeated` の時刻）。
  * @param {BuildState} state 組み立て中の状態
  * @param {number} time 当たりで HP の表示が減り終わる時刻（ms）
  * @returns {void}
  */
 function settleDefeat(state, time) {
   if (!isEnemyFigureDown(state.body, state.enemyShown)) return;
+  if (state.enemyShown <= 0 && state.defeatedAt === null) state.defeatedAt = time;
   defeatEnemyBody(state.body, state.roster, time, state.enemyShown <= 0);
   breakSiegeAt(state.siege, time);
   routLegion(state.legion, state.roster, time);
@@ -821,6 +833,19 @@ const STEP_BUILDERS = {
 };
 
 /**
+ * 敵のせりふが出る時刻を決める（きっかけごとの時刻の式はここだけ）。
+ * `defeated` は敵が倒れ始める時刻、`count_up` は積み上げの数が増える時刻。どちらも記録がなければ段の終わり。
+ * @param {{trigger: 'defeated'|'count_up', text: string}|null} line 攻防の結果のせりふ（`BattleResult.line`）
+ * @param {{defeatedAt: number|null, countUpAt: number|null, stepEnd: number}} times 組み立てで分かった時刻（ms）
+ * @returns {LineTrack|null} 出る時刻と文。せりふがなければ null
+ */
+export function lineTrackOf(line, times) {
+  if (line === null) return null;
+  const at = line.trigger === 'defeated' ? times.defeatedAt : times.countUpAt;
+  return { at: at ?? times.stepEnd, text: line.text };
+}
+
+/**
  * 段の並びから時間割を組み立てる。段取りの間に待っていた自軍の兵と、敵の体（群れ・シールド）を、時刻 0 から置く。
  * 段を組み立てた直後に、その段で足した HP の表示値の変化から城の減った最大 HP の表示値の変化を足す（`addMaxHpStep`。返る長さをその段の長さにする。印のない段の長さは変わらない）。
  * 段ごとに、その段で終わり方が決まった兵とヒットマークから当たりの記録（`impacts`）も作る（時刻は名簿・打撃の値を写す）。
@@ -836,6 +861,7 @@ const STEP_BUILDERS = {
  * 散る弾の元は時間割の `idleOrbs`（`before.charmIdle` か、魅了（小）の段の待つ弾 `beguile.idle`。両方が人数を持てば Error）。魅了（小）の段（`beguile`）があれば、その記録を時間割の `beguile` に入れる。
  * 攻防の前に城の結界があれば（`before.barrier`）、結界の表示値の初期値 `barrierStart` とし、結界の段の当たりで減る変化を `barrierChanges` に入れる（なければ 0 と空）。
  * 待っていた子の確かめ（`checkWaitingMinions`）には、攻防の前の先制（`before.firstStrike`）も渡す。
+ * せりふ（`line`）があれば、出る時刻（`lineTrackOf`）を時間割の `line` に入れ、`endTime` がその時刻より前にならないようにする（なければ `line` は null で、`endTime` もほかの時刻も変わらない）。
  * @param {import('./battleSteps.js').BattleStep[]} steps 段の並び
  * @param {import('./battleSteps.js').BattleSnapshot} before 攻防の前の値
  * @param {import('../view/layout.js').TroopLayout} troopLayout 兵の配置
@@ -846,9 +872,10 @@ const STEP_BUILDERS = {
  *   任意の `hero`（英雄の識別子）がある兵は、`markEliteTroops` で英雄の印・強さの数字も付く。
  *   種類ごとに `before.elites` の数・上振れ（Σ(points − 1)）と合わなければ Error。省くと空の並び3つ）
  * @param {{attack: number[], defense: number[], heal: number[]}} [waitingConverted] 待っていた兵のうち行き先が変わった兵の番号（`markConvertedTroops` で印を付ける。見た目だけの印。省くと空の並び3つ）
+ * @param {{trigger: 'defeated'|'count_up', text: string}|null} [line] この攻防の後に敵が言うせりふ（`BattleResult.line`。省くと null＝言わない）
  * @returns {BattleTimeline} 時間割
  */
-export function buildBattleTimeline(steps, before, troopLayout, boardLayout, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] }, waitingConverted = { attack: [], defense: [], heal: [] }) {
+export function buildBattleTimeline(steps, before, troopLayout, boardLayout, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] }, waitingConverted = { attack: [], defense: [], heal: [] }, line = null) {
   /** @type {BuildState} */
   const state = {
     roster: createTroopRoster(troopLayout),
@@ -878,6 +905,8 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     endure: null,
     ailmentGuard: null,
     meteor: null,
+    defeatedAt: null,
+    countUpAt: null,
   };
   const stone = before.stone ?? null;
   if (stone !== null && stone.state === 'stone') placeStoneTroops(state.roster, stone, 0);
@@ -967,6 +996,8 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
   endTime = Math.max(endTime, chantTrackEnd(chant));
   const meteorPower = buildMeteorPowerTrack(before.meteor ?? null, state.enemyChanges);
   endTime = Math.max(endTime, chantTrackEnd(meteorPower));
+  const lineTrack = lineTrackOf(line, { defeatedAt: state.defeatedAt, countUpAt: state.countUpAt, stepEnd });
+  if (lineTrack !== null) endTime = Math.max(endTime, lineTrack.at);
   const idleOrbs = idleOrbsOf(before.charmIdle, state.beguile);
   const charmScatter = idleOrbs !== null ? { start: endTime, duration: BATTLE_ANIM.charmScatterMs } : null;
   if (charmScatter !== null) endTime = charmScatter.start + charmScatter.duration;
@@ -1004,5 +1035,6 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     barrierStart: before.barrier?.amount ?? 0,
     enemyHpStart: before.enemyHp,
     endTime,
+    line: lineTrack,
   };
 }

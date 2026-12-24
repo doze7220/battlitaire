@@ -1,6 +1,6 @@
 /**
  * 攻防の演出全体の管理。時計を進め（ヒットストップ）、終わったか・次へ進んでよいか・HP が 0 になったか・直前の進みの間に起きたきっかけを答え、
- * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・城が倒れずに残るときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・デス詠唱の「中断まで」の残りと「中断！」の文字・予告の札に出すメテオの量と「不発！」の文字・メテオの岩・予告の札に出す復讐の剣の溜まった量・城から敵へ飛ぶ金貨・返しで盾の兵から敵へ飛ぶ光・予告の札に出す予告・城の守り・城の結界・城の減った最大 HP・穴と穴掘りの見た目と予告の札に出す穴掘りの値）を作る。盤面に見せる火の列も答える。描画せず、ゲームの状態に触れない。
+ * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・城が倒れずに残るときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・デス詠唱の「中断まで」の残りと「中断！」の文字・予告の札に出すメテオの量と「不発！」の文字・メテオの岩・予告の札に出す復讐の剣の溜まった量・城から敵へ飛ぶ金貨・返しで盾の兵から敵へ飛ぶ光・予告の札に出す予告・城の守り・城の結界・城の減った最大 HP・穴と穴掘りの見た目と予告の札に出す穴掘りの値・敵のせりふの吹き出し）を作る。敵のせりふ（時間割の `line`）は出る時刻に始め、待つか出ている間は演出を終わりにしない。盤面に見せる火の列も答える。描画せず、ゲームの状態に触れない。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -31,6 +31,7 @@ import { chantCallLook, chantLeftAt } from './chantShow.js';
 import { sampleMeteor } from './meteorFallShow.js';
 import { revengeStockAt } from './revengeShow.js';
 import { createBurrowSample, sampleBurrow } from './burrowShow.js';
+import { EnemyLineShow } from './enemyLineShow.js';
 
 /**
  * 敵の群れの体を名簿へ置くときの兵の種類（`enemyBody.js` の置き方と同じ。ための姿勢を重ねる相手）。
@@ -77,6 +78,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {{heroId: string|null, amount: number}|null} castleBarrier 城の結界（攻防の前の写し `before.barrier` があれば、英雄の識別子と時間割の `barrierChanges` を演出の時計で引いた量。演出が終わったら・結界がなければ・古い写しなら null）
  * @property {{stage: import('../view/burrowView.js').BurrowStageLook, intent: ({count: number, now: boolean}|null)}|null} burrow 穴と穴掘りの見た目と予告の札に出す穴掘りの値（時間割の `burrow` を `sampleBurrow` で演出の時計から引いたもの。`stage` は戦闘の段へ、`intent` は予告の札へそのまま渡す。穴掘りの体がない攻防は null。読むだけ。毎回同じ入れ物）
  * @property {import('./riposteShow.js').RiposteLightLook[]|null} riposteLights 返しで盾の兵から敵の体へ飛ぶ光の見た目（時間割の `riposte` を演出の時計で引いた、見える光の並び。記録がなければ null。出る位置は view が求める）
+ * @property {import('./enemyLineShow.js').EnemyLineLook|null} line 敵のせりふの吹き出しの見た目（出ていないとき・せりふがないときは null。位置は view が求める）
  * @property {boolean} finished 演出が終わったか
  */
 
@@ -147,6 +149,11 @@ export class BattleDirector {
     this.burrowSample = timeline.burrow.present ? createBurrowSample() : null;
     /** @type {BattleLook['burrow']} 描画へ渡す穴掘りの見た目の入れ物（`stage` は見本の `look` と同じ入れ物。`intent` は毎回書き直す。体がなければ null） */
     this.burrowLook = this.burrowSample === null ? null : { stage: this.burrowSample.look, intent: null };
+    /** @type {EnemyLineShow} 敵のせりふの時計（演出の時計とは別に、実の時間で進める） */
+    this.lineShow = new EnemyLineShow();
+    if (timeline.line !== null) this.lineShow.hold(timeline.line.text);
+    /** @type {number|null} せりふが時間で消えた時の演出の時計（ms。次のフェーズへ進むまでの間の起点。消えていない・タップで消した・せりふがないときは null） */
+    this.lineEndedAt = null;
     this.sampleLooks();
   }
 
@@ -178,16 +185,43 @@ export class BattleDirector {
 
   /**
    * 時計を進める（終わった後も進める）。
-   * @param {number} ms 進める時間（ms）
+   * @param {number} ms 進める時間（ms。演出の速さの倍率を掛けた値）
+   * @param {number} [realMs] 倍率を掛けない時間（ms。敵のせりふの時計だけが使う。省くと ms）
    * @returns {void}
    */
-  update(ms) {
+  update(ms, realMs = ms) {
     // 最初の update だけ時刻 0 のきっかけを含める（prevClock < 時刻 で拾えるように -Infinity にする）
     this.prevClock = this.firstUpdate ? -Infinity : this.clock;
     this.firstUpdate = false;
     this.wall += ms;
     this.clock = showTimeAt(this.stops, this.wall);
+    this.updateLine(realMs);
     this.sampleLooks();
+  }
+
+  /**
+   * 敵のせりふを進める。出ていれば時計を進め（時間で消えたら、その時の演出の時計を `lineEndedAt` に入れる）、
+   * 待っていれば演出の時計が出る時刻に達したときに出し始める。
+   * @param {number} realMs 倍率を掛けない時間（ms）
+   * @returns {void}
+   */
+  updateLine(realMs) {
+    if (this.lineShow.isBusy()) {
+      this.lineShow.update(realMs);
+      if (!this.lineShow.isBusy()) this.lineEndedAt = this.clock;
+    } else if (this.lineShow.isPending() && this.clock >= this.timeline.line.at) {
+      this.lineShow.start();
+    }
+  }
+
+  /**
+   * 出ている敵のせりふを消す（待っているだけなら何もしない）。消した後は次のフェーズへの間を足さない（`lineEndedAt` は入れない）。
+   * @returns {boolean} 出ているせりふを消したら true
+   */
+  closeLine() {
+    if (!this.lineShow.isBusy()) return false;
+    this.lineShow.close();
+    return true;
   }
 
   /**
@@ -207,19 +241,22 @@ export class BattleDirector {
   }
 
   /**
-   * 演出が終わったか。
+   * 演出が終わったか（演出の時計が時間割の終わりに達し、敵のせりふが待っても出てもいない）。
+   * 暗幕・内訳・決着の音・次のフェーズ・燃える札と火の見た目の終わりは、すべてこの答えを読む。
    * @returns {boolean}
    */
   isFinished() {
-    return this.clock >= this.timeline.endTime;
+    return this.clock >= this.timeline.endTime && !this.lineShow.isPending() && !this.lineShow.isBusy();
   }
 
   /**
-   * 次のフェーズへ進んでよいか（終わってから間を置く）。
+   * 次のフェーズへ進んでよいか（終わってから間を置く）。間は演出の時計で測り、起点は時間割の終わりと、
+   * 敵のせりふが時間で消えた時の遅い方。
    * @returns {boolean}
    */
   isReadyToLeave() {
-    return this.isFinished() && this.clock >= this.timeline.endTime + BATTLE_ANIM.endDelayMs;
+    const from = Math.max(this.timeline.endTime, this.lineEndedAt ?? this.timeline.endTime);
+    return this.isFinished() && this.clock >= from + BATTLE_ANIM.endDelayMs;
   }
 
   /**
@@ -340,6 +377,7 @@ export class BattleDirector {
       castleRiposte: finished ? null : this.before.riposte ?? null,
       castleBarrier: finished || !this.before.barrier ? null : { heroId: this.before.barrier.heroId, amount: sampleHp(tl.barrierStart, tl.barrierChanges, this.clock) },
       burrow: this.burrowLook,
+      line: this.lineShow.look(),
       finished,
     };
   }
