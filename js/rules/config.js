@@ -143,6 +143,11 @@
  *   - 予告の札は見え方の `intent.main` に部分 `theft`。
  *   - 減る量の計算（`js/rules/enemyTheft.js`）・攻防（`js/rules/enemyBattle.js` の `AFTER_BATTLE` の行 `stolenActions`）・ターンの始まり（`js/rules/Game.js` の `advancePhase`）・演出・中断データ・DEBUG は設定から決まるので書き足さない。
  *   - 足すだけでは型の番号の `ZZ` は上げない（道中に出すなら上の「★の種類」の段に従う）。
+ * - 持ち場に火を残す敵を足すとき（上の各行に加えて。例は `darkDragon` の行（スキルデータの表）。持つかは設定の `embers` があるかで決まる）:
+ *   - スキルデータの表に `embers_count`・`embers_max` の2行（意味は `EnemyEmbersSpec` を参照）を書く。片方だけ書くと起動で Error になる。2行とも書き忘れると、火を残さない敵になる（起動で Error にならない）。
+ *   - 火が付くのはブレス（中の種類 `breath`）の攻防の後なので、`breath` の行動（値 `behavior.breath`）が要る。石化（`petrify`）とは一緒に持てない（どちらも起動で Error になる）。
+ *   - 火の計算（`js/rules/enemyEmbers.js`）・攻防（`js/rules/enemyBattle.js`）・陣地の兵の呼び合わせ（`js/rules/enemyCamp.js`）・`js/rules/Game.js`・演出・中断データ・DEBUG は設定から決まるので書き足さない。
+ *   - 足すだけでは型の番号の `ZZ` は上げない（道中に出すなら上の「★の種類」の段に従う）。
  * - 首ごとに噛む先を持つ（首の数が HP から決まり、敵の HP を戻す）敵を足すとき（上の各行に加えて。例は `hydra` の行（スキルデータの表）。持つかは設定の `heads` があるかで決まる）:
  *   - スキルデータの表に `heads_aim` の行（首ごとの狙いの並び。1首1行。`EnemyHeadsSpec`）を書く。首ごとの量の行動は行動の形の `bites`（`js/rules/enemyActions.js` の `volleyAction` の要領）、全回復の準備は `regenIn`（`regrowAction` の要領）。
  *   - 次は書き足さない（首を持つかは設定の `heads` で決まる）: 首の計算・噛む先・受け止めた量の首ごとへの割り振り・全回復（`js/rules/enemyHeads.js`。ゲージごとの受け止めの量は `js/rules/enemyStrike.js` の `absorbStrike`）、攻防（`js/rules/battle.js`・`js/rules/enemyBattle.js`）、`js/rules/Game.js`（`enemyHeads`・`biteTargets`）、中断データ（今の形にあるので、使う敵を足すだけでは型の番号の `ZZ` を上げない）、演出（`js/anim/headShow.js`・首ごとの数字の段の写し `js/anim/battleSteps.js`）。
@@ -439,6 +444,13 @@ import { buildJoker } from './buildJoker.js';
  */
 
 /**
+ * 残り火の設定（闇のブレスの後、持ち場の1か所に火を残す敵が持つ。計算は `enemyEmbers.js`）。
+ * @typedef {Object} EnemyEmbersSpec
+ * @property {number} count 1回に付く火の数（1 以上の整数。`max` 以下）。
+ * @property {number} max 持ち場1か所の火の数の上限（1 以上の整数）。
+ */
+
+/**
  * 行動の積み上げの設定（プレイヤーの行動を種類ごとに数える敵が持つ。計算は `enemyStudy.js`）。
  * @typedef {Object} EnemyStudySpec
  * @property {number} max 種類ごとの数の上限（1 以上の整数）。
@@ -471,6 +483,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {Readonly<EnemyHeadsSpec>} [heads] 首の設定（任意。書かなければ首を持たない）。
  * @property {Readonly<EnemyLegionSpec>} [legion] 軍勢の設定（任意。書かなければ軍勢を持たない。皇帝の盾になる兵）。
  * @property {Readonly<EnemyStudySpec>} [study] 行動の積み上げの設定（任意。書かなければ数えない）。
+ * @property {Readonly<EnemyEmbersSpec>} [embers] 残り火の設定（任意。書かなければ火を残さない）。
  * @property {string} [nextForm] 次の形態の敵の識別子（任意。書かなければ変身しない。HP が 0 になると、倒した扱いにせず同じ盤面のままこの敵になる。決まりは `enemyForm.js`）。
  */
 

@@ -287,4 +287,6 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'dark_dragon_breath_min', enemy_id: 'darkDragon', value_name: 'breath_min', value: 18, memo: 'ダークドラゴン: 闇のブレスの攻撃の量の幅の最小' }),
   Object.freeze({ flag: 1, id: 'dark_dragon_breath_max', enemy_id: 'darkDragon', value_name: 'breath_max', value: 20, memo: 'ダークドラゴン: 闇のブレスの攻撃の量の幅の最大' }),
   Object.freeze({ flag: 1, id: 'dark_dragon_inhale_chance', enemy_id: 'darkDragon', value_name: 'inhale_chance', value: 0.4, memo: 'ダークドラゴン: 吸い込むを予告する確率（0〜1。直前が咆哮・吸い込む・ブレスでないとき）' }),
+  Object.freeze({ flag: 1, id: 'dark_dragon_embers_count', enemy_id: 'darkDragon', value_name: 'embers_count', value: 8, memo: 'ダークドラゴン: 闇のブレスの攻防の後に、持ち場の1か所に付く火の数' }),
+  Object.freeze({ flag: 1, id: 'dark_dragon_embers_max', enemy_id: 'darkDragon', value_name: 'embers_max', value: 20, memo: 'ダークドラゴン: 持ち場1か所の火の数の上限' }),
 ]);

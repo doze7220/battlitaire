@@ -6,6 +6,7 @@
 import { createEnemy } from './combatants.js';
 import { enemySpecOf } from './enemyTypes.js';
 import { enemyLineRowsOf } from './enemyLines.js';
+import { campGaugesOf } from './releaseVanish.js';
 
 /**
  * 変身の攻防の後の敵か（敵の HP が 0 で、設定に次の形態 `nextForm` があり、負けでない）。状態は変えない。
@@ -32,7 +33,7 @@ export function nextFormOf(config, enemy, outcome = null) {
  * @returns {void}
  */
 export function takeNextForm(game, typeId) {
-  game.enemy = createEnemy(typeId, enemySpecOf(game.config, typeId), game.stageBonus(), enemyLineRowsOf(game.config, typeId));
+  game.enemy = createEnemy(typeId, enemySpecOf(game.config, typeId), game.stageBonus(), enemyLineRowsOf(game.config, typeId), campGaugesOf(game.config));
   game.battleTurn = 1;
 }
 

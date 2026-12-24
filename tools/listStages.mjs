@@ -24,6 +24,7 @@ import { enemyTypeIdOfStage, stageBagSlotOf } from '../js/rules/stageOrder.js';
 import { enemyTypeIdsOfStar, motionKeyOf, poolTypeIdsOf } from '../js/rules/enemyTypes.js';
 import { stageBonusOf } from '../js/rules/stageBonus.js';
 import { createEnemy } from '../js/rules/combatants.js';
+import { campGaugesOf } from '../js/rules/releaseVanish.js';
 import { createIntent } from '../js/rules/enemyIntent.js';
 import { intentChoiceIds, planChosenIntent } from '../js/rules/debugIntents.js';
 import { createBehaviorState } from '../js/rules/enemyBehaviors.js';
@@ -218,7 +219,7 @@ function enumerateResults(run) {
 function actionRangesOf(typeId, stageNumber) {
   const spec = RULES.enemies[typeId];
   const bonus = stageBonusOf(RULES.stageSpecs, stageNumber);
-  const maxHp = createEnemy(typeId, spec, bonus).maxHp;
+  const maxHp = createEnemy(typeId, spec, bonus, null, campGaugesOf(RULES)).maxHp;
   const unit = unitPointsOf(spec);
   const heads = headCountOf(spec, maxHp, maxHp);
   const legion = spec.legion
@@ -254,7 +255,7 @@ function actionRangesOf(typeId, stageNumber) {
 function legionNoteOf(typeId, stageNumbers) {
   const spec = RULES.enemies[typeId];
   if (!spec.legion) return '';
-  const maxHps = stageNumbers.map((n) => (n === null ? null : createEnemy(typeId, spec, stageBonusOf(RULES.stageSpecs, n)).maxHp));
+  const maxHps = stageNumbers.map((n) => (n === null ? null : createEnemy(typeId, spec, stageBonusOf(RULES.stageSpecs, n), null, campGaugesOf(RULES)).maxHp));
   const caps = joinIfSame(maxHps.map((hp) => (hp === null ? null : `${legionCapOf(spec, hp)}`)));
   const lines = joinIfSame(maxHps.map((hp) => (hp === null ? null : `${legionLineOf(spec, hp)}`)));
   const { min, max } = spec.legion.arriveRange;
@@ -279,7 +280,7 @@ function actEnemyTableText(actIndex) {
       const appears = n === bossStage ? typeId === bossId : possibleStars(actIndex, s).includes(spec.star) && typeId !== bossId;
       stageNumbers.push(appears ? n : null);
     }
-    const hps = stageNumbers.map((n) => (n === null ? '—' : `${createEnemy(typeId, spec, stageBonusOf(RULES.stageSpecs, n)).maxHp}`));
+    const hps = stageNumbers.map((n) => (n === null ? '—' : `${createEnemy(typeId, spec, stageBonusOf(RULES.stageSpecs, n), null, campGaugesOf(RULES)).maxHp}`));
     const perStage = stageNumbers.map((n) => (n === null ? null : actionRangesOf(typeId, n)));
     const ids = [];
     for (const list of perStage) {

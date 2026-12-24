@@ -31,6 +31,7 @@ import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.j
 import { releaseBoostOf, actionChanceOf, turnUpgradeActions, eliteStatusOf, upgradeTotalsOf, castleBarrierOf, castleEndureOf, victoryHealOf, jokerCountsOf, heroSlotCountOf, holdActionsOf, jokerReturnLimitOf, releaseAllLimitOf, ailmentGuardLimitOf } from './upgradeBoosts.js';
 import { createEliteState, drawElites, addElites } from './elites.js';
 import { createCastle, createEnemy } from './combatants.js';
+import { campGaugesOf } from './releaseVanish.js';
 import { enemyLineRowsOf, saidLineOf } from './enemyLines.js';
 import { repairCastle } from './castleHp.js';
 import { behaviorCountdown } from './enemyBehaviors.js';
@@ -245,7 +246,7 @@ export class Game {
    * @param {string} typeId 敵の種類の識別子
    */
   spawnEnemy(typeId) {
-    this.enemy = createEnemy(typeId, enemySpecOf(this.config, typeId), this.stageBonus(), enemyLineRowsOf(this.config, typeId));
+    this.enemy = createEnemy(typeId, enemySpecOf(this.config, typeId), this.stageBonus(), enemyLineRowsOf(this.config, typeId), campGaugesOf(this.config));
     this.battleTurn = 1;
     this.battleRecord = createBattleRecord();
     this.jokerReturnsUsed = 0;
