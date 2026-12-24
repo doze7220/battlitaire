@@ -1,7 +1,7 @@
 /**
  * 責務: 盤面（戦闘の段・最上部のゲージ・行動のゲージの帯・ソリティアの段）とタイトル画面・遊び方の画面の画面配置を一手に持ち、座標から「何に当たるか」を求める。
  * 敵・城・兵の見え方と予告の札の値は js/looks/ から読み、敵ごとの配置の組み立ては enemyFigures.js・hordePlaces.js・minionPlaces.js・siegePlaces.js・burrowPlaces.js に任せる。
- * ルール層は import せず、数の情報は引数で受け取る。状態は変えない。背景の倍率は actBackdrop.js から得る。campSlots.js は R2 列の式を味方の兵と共有するため import する。英雄の説明の窓の配置の組み立ては heroTipLayout.js に任せる。
+ * ルール層は import せず、数の情報は引数で受け取る。状態は変えない。背景の倍率は actBackdrop.js から得る。campSlots.js は R2 列の式を味方の兵と共有するため import する。英雄の説明の窓と敵のせりふの吹き出しの配置の組み立ては heroTipLayout.js・enemyLineLayout.js に任せる。
  */
 
 import { SIDES, sidePointX } from './spriteView.js';
@@ -15,6 +15,7 @@ import { createFigureBands, createMinionPlaces, isMinionInFront } from './minion
 import { handSlotRects } from './handLayout.js';
 import { createDefeatLayout } from './defeatLayout.js';
 import { createHeroTipLayout } from './heroTipLayout.js';
+import { createEnemyLineLayout } from './enemyLineLayout.js';
 import { scaledTopLeft, scaledX } from './figureScale.js';
 import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 import { INTENT_LOOKS } from '../looks/intentLooks.js';
@@ -172,6 +173,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {Object<string, import('./minionPlaces.js').MinionPlace>} minionPlaces 子を持つ敵の種類の識別子 → 子の大きさと待つ場所の帯・絵の手前の範囲・生まれ出る位置（凍結。焼き付けの大きさに troopView.js が読む）
  * @property {function(string, number): Array<{ x: number, footY: number, size: number, front: boolean }>} minionSlots 子を持つ敵（識別子）の子 count 匹の並び（番号の順。x は中心、footY は足元の y、size は子の大きさ、front は絵の手前に描くか。上下の帯の家（偶数番が上・奇数番が下）で、番号だけで決まり数によらない。count が 0 以下なら空。表にない識別子は Error）
  * @property {function(string): TroopLayout} troopsFor その敵（識別子）との攻防で使う兵の配置（群れの配置も子の陣地も持たない敵・標準の敵は `troops` そのもの。子を持つ敵は子の陣地 `campBands.minion` と大きさを足した写し）
+ * @property {import('./enemyLineLayout.js').EnemyLineLayout} enemyLine 敵のせりふの吹き出しの配置（中心 x は絵の敵の置き場所 `BATTLE_STAGE_LOOKS.enemy.cx`。敵の絵の動きによらない）
  * @property {number} rageMarkSize 怒りマークの大きさ（絵の範囲（60 四方）の一辺の画面の px。`BATTLE_STAGE_LOOKS.rageMark.size`）
  * @property {function(string, ('figure'|'horde'), number): ({ x: number, y: number }|null)} rageMarkCenter 怒りマークの中心（敵の種類の識別子・付ける体・体の倍率から。`'figure'` は縮んだ体の枠の前の上の角（右向きの絵の右上。敵の側で画面の左上）から内側へ、`'horde'` は群れの体が入る範囲の左上（体の数によらない）に `BATTLE_STAGE_LOOKS.rageMark.inset` を足した点。その体の行がなければ null。毎回新しいオブジェクト）
  */
@@ -228,6 +230,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {function(number, number, number[]=, number=): (Hit|null)} hitTest 座標（と列ごとのカードの枚数・控えの枠の数）から当たったものを返す（山札は表の札の矩形と重なりの場所を合わせた矩形で当たる。列・放つボタンはその配置の列の数の分。総攻撃のバーがある配置ではバーも）
  * @property {function(number, boolean=): Layout} forColumns 列の数と総攻撃のバーの有無（既定 false）から、列の部分（`columns`・`releaseButtons`・`releaseAllButton`・`columnCardRects`・`hitTest`）だけを作り直した配置を返す（純粋。列の数とバーの有無がどちらも同じならこの配置そのもの。ほかの項目は同じ物を共有し、覚えない。返した配置も `forColumns` を持つ）
  * @property {function(number, number): boolean} turnHitTest 座標が最上部の「TURN」の区画の押せる範囲（`topGauges.turnHit`。右端・下端は含まない）に入るか（`hitTest` には混ぜない）
+ * @property {function((string|null), number, number): boolean} enemyLineHitTest 座標が、渡した文の敵のせりふの吹き出しの板（`battle.enemyLine.boxFor`。しっぽは含まない。右端・下端は含まない）に入るか（文が null なら偽。`hitTest` には混ぜない）
  */
 
 /** 最上段（戦闘）の高さ。300〜480 の範囲で変えてよい。画面は上から戦闘・行動のゲージの帯・ソリティア（残り）で、戦闘の段の高さはこの定数だけで決まる。試遊で決め直す。 */
@@ -508,7 +511,7 @@ function createTopGaugeLayout(width, coinBlockCount, siegeTop) {
  * 絵の敵の絵の原点（置き場所）の x は `enemy.cx`（体の枠の中央はそこから見え方の `centerDx` だけ前後にずれる。`createEnemyFigures`）、群れの敵の群れは種類ごとの範囲（標準は `enemy.hordeAreaX`。大きさの違う敵は見え方の `horde.place`。帯で並ぶ敵は親の絵の上下の帯）。
  * 怒りマークの大きさ（`rageMark.size`）と中心（rageMarkCenter。群れの敵は群れの体が入る範囲の左上を作るときに1回だけ求める）も持つ。
  * この関数が読む見え方は城・兵の共通の値（`BATTLE_STAGE_LOOKS`。js/looks/battleStageLooks.js）と予告の札の共通の値（`INTENT_LOOKS`。js/looks/intentLooks.js）だけ。敵ごとの見え方（`ENEMY_LOOKS`）は `createEnemyFigures` ほかが読んで組み立て、この関数は
- * `createEnemyFigures`・`createDefeatLayout`（敵を倒したときの案内の配置）・`createSiegePlaces`・`createBurrowPlaces`・`createMinionPlaces`・`createFigureBands`・`createHordePlaces` を呼ぶだけ。
+ * `createEnemyFigures`・`createEnemyLineLayout`（敵のせりふの吹き出しの配置）・`createDefeatLayout`（敵を倒したときの案内の配置）・`createSiegePlaces`・`createBurrowPlaces`・`createMinionPlaces`・`createFigureBands`・`createHordePlaces` を呼ぶだけ。
  * 結果の画面の配置は resultLayout.js が持つ。
  * @param {number} width 画面の幅
  * @param {number} coinBlockCount 金貨のゲージのブロックの数
@@ -849,6 +852,7 @@ function createBattleLayout(width, coinBlockCount) {
     castleArcher,
     topGauges: createTopGaugeLayout(width, coinBlockCount, intentBottom + SIEGE_GAUGE_GAP_Y),
     enemyFigures,
+    enemyLine: createEnemyLineLayout(enemyLook.cx),
     intentPanel,
     intentBottom,
     troops,
@@ -1038,7 +1042,18 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
     return inRect(battle.topGauges.turnHit, x, y);
   }
 
-  /** 列の数に関わらず共有する項目（`screen`・`sections`・`card`・`decks`・`deckStack`・`discard`・`hand`・`actionGauge`・`battle`・`heroTip`・`turnHitTest`） */
+  /**
+   * 座標が敵のせりふの吹き出しの板に入るかを返す（盤面の操作の `hitTest` とは別）。
+   * @param {string|null} text 出ている文（出ていなければ null）
+   * @param {number} x x 座標
+   * @param {number} y y 座標
+   * @returns {boolean} 入れば true（文が null なら false）
+   */
+  function enemyLineHitTest(text, x, y) {
+    return text !== null && inRect(battle.enemyLine.boxFor(text), x, y);
+  }
+
+  /** 列の数に関わらず共有する項目（`screen`・`sections`・`card`・`decks`・`deckStack`・`discard`・`hand`・`actionGauge`・`battle`・`heroTip`・`turnHitTest`・`enemyLineHitTest`） */
   const shared = {
     screen,
     sections,
@@ -1051,6 +1066,7 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
     battle,
     heroTip: createHeroTipLayout(W, stackTop),
     turnHitTest,
+    enemyLineHitTest,
   };
 
   /**

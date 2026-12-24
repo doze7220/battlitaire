@@ -1,5 +1,5 @@
 /**
- * 責務: 戦闘の段の、敵ごとでない見え方の値（識別子で引く背景の表・地面・城・自軍の兵と兵の動く範囲・敵の置き場の基準・子の帯・シールドマーク・怒りマーク・首ごとの数字・英雄の強さの数字・魅了の待つ弾の置き場所と光の縁と散る欠片・魅了（小）の「魅了！」の文字・デス詠唱の「中断！」とメテオの「不発！」の文字・城が倒れずに残ったときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・盗まれた金貨の見え方・返しの光の見え方・返す印の位置と見え方・メテオの岩の見え方）を凍結して持つ。
+ * 責務: 戦闘の段の、敵ごとでない見え方の値（識別子で引く背景の表・地面・城・自軍の兵と兵の動く範囲・敵の置き場の基準・子の帯・シールドマーク・怒りマーク・首ごとの数字・英雄の強さの数字・魅了の待つ弾の置き場所と光の縁と散る欠片・魅了（小）の「魅了！」の文字・デス詠唱の「中断！」とメテオの「不発！」の文字・城が倒れずに残ったときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・盗まれた金貨の見え方・返しの光の見え方・返す印の位置と見え方・メテオの岩の見え方・敵のせりふの吹き出し）を凍結して持つ。
  * 何も import しない値の表だけで、組み立てる関数は持たない（組み立ては js/view/ が行う）。
  */
 
@@ -31,6 +31,7 @@
  * @property {{ coinSize: number, arcH: number, spreadY: number }} theft 行動回数を奪われるときの金貨（城の当たりの範囲の中心から敵の体の中心へ飛ぶ）。`coinSize` は金貨の絵の長い方の辺（px）、`arcH` は弧の頂点の持ち上がり（px）、`spreadY` は着く位置を金貨の番号ごとに縦にずらす幅（px。試遊で決め直す初期値）
  * @property {{ radius: number, glowRadius: number, glowAlpha: number, arcH: number, tailCount: number, tailStep: number, color: string, glowColor: string }} riposte 英雄の返しの光（盾の兵の当たる位置から敵の体へ弧を描いて飛ぶ。初期値。試遊で決め直す）。`radius` は芯の半径（px）、`glowRadius` は外の光の半径（px）、`glowAlpha` は外の光の濃さ（0〜1）、`arcH` は弧の頂点の持ち上がり（px）、`tailCount` は尾の丸の数、`tailStep` は尾の丸の間（進み具合の差）、`color` は芯の色、`glowColor` は外の光と尾の色
  * @property {{ radius: number, glowRadius: number, coreColor: string, midColor: string, rimColor: string, midStop: number, glowColor: string, glowEdgeColor: string, tailLength: number, tailColor: string, tailEndColor: string, startDx: number, startDy: number, burstScale: number }} meteor メテオの岩（空から落ちて的に当たる光の岩。初期値。試遊で決め直す）。`radius` は岩の半径（px。兵の大きさ `troops.size` の2倍以上）、`glowRadius` は外の光の半径（px）、`coreColor`・`midColor`・`rimColor` は岩の中心・中ほど・縁の色、`midStop` は中ほどの色を置く位置（中心が 0、縁が 1）、`glowColor`・`glowEdgeColor` は外の光の中心と端の色、`tailLength` は尾の長さ（px）、`tailColor`・`tailEndColor` は尾の根元と先の色、`startDx`・`startDy` は落ち始めの位置の最初の的からのずれ（px）、`burstScale` は消え終わりの大きさの倍率
+ * @property {{ topY: number, maxW: number, minW: number, padX: number, padY: number, lineH: number, textSize: number, radius: number, tailW: number, tailH: number, fill: string, strokeColor: string, strokeWidth: number, textColor: string }} enemyLine 敵のせりふの吹き出し（敵の下に出し、しっぽは上向き。初期値。試遊で決め直す）。`topY` は板の上端の y、`maxW`・`minW` は板の最大・最小の幅、`padX`・`padY` は左右・上下の余白、`lineH` は1行の高さ、`textSize` は文字の大きさ（px。太字の sans-serif。板の幅の式は1字をこの幅として数える）、`radius` は角の丸み、`tailW`・`tailH` はしっぽの幅と高さ、`fill`・`strokeColor`・`textColor` は板・縁・文字の色、`strokeWidth` は縁の太さ（px）。中心 x は持たない（`enemy.cx` を `js/view/layout.js` が `createEnemyLineLayout` に渡す）。大きさの式は `js/view/enemyLineLayout.js` の `boxFor`
  */
 
 /**
@@ -150,5 +151,21 @@ export const BATTLE_STAGE_LOOKS = Object.freeze({
     startDx: 240,
     startDy: -360,
     burstScale: 1.8,
+  }),
+  enemyLine: Object.freeze({
+    topY: 276,
+    maxW: 304,
+    minW: 120,
+    padX: 12,
+    padY: 6,
+    lineH: 26,
+    textSize: 20,
+    radius: 12,
+    tailW: 20,
+    tailH: 10,
+    fill: '#fdfaf2',
+    strokeColor: '#2a2438',
+    strokeWidth: 3,
+    textColor: '#1c1826',
   }),
 });
