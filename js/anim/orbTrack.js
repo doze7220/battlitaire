@@ -1,6 +1,6 @@
 /**
  * 1回の放つの、札1枚ごと・区切りごとの玉の記録（玉に変わる・上る・合体・式・飛ぶ・弾ける、束に効く英雄の光の時刻と位置）を組み立て、
- * 時計から見た目（玉に変わる前の札・玉・式）を求める。時刻の式はここだけに置く。描画も状態の変更もしない。
+ * 時計から見た目（玉に変わる前の札・玉・式）を求める。時刻の式（待つ札が中央へ動き始める時刻を含む）はここだけに置く。描画も状態の変更もしない。
  */
 import { ANIM_TIMING } from './animConfig.js';
 import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
@@ -10,8 +10,10 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @typedef {Object} OrbCard
  * @property {*} card 札（描画側が表の札として描く）。
  * @property {{x:number,y:number,w:number,h:number}} rect 放つ前の列での札の矩形。
- * @property {number} convertAt 玉に変わる時刻（時計の値）。
- * @property {number} segment 属する玉の番号（`ReleaseOrbs.segments` の添字。放った札の順の区切りと英雄の並びの番号）。
+ * @property {number} convertAt 玉に変わる時刻（時計の値）。この時刻から列の位置には描かない（玉にならない札は `departAt` と同じ値）。
+ * @property {number|null} segment 属する玉の番号（`ReleaseOrbs.segments` の添字。放った札の順の区切りと英雄の並びの番号）。玉にならない札（待つ札だけ）は null。
+ * @property {number|null} departAt 待つ札が画面の中央へ動き始める時刻（玉になる札は `convertAt`）。待たない札は null。
+ * @property {import('../rules/heroes.js').JokerHero|null} hero 待つ札の、放った時の英雄の値（待たない札は null）。
  */
 
 /**
@@ -54,7 +56,7 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
 /**
  * 1回の放つの玉の記録。
  * @typedef {Object} ReleaseOrbs
- * @property {OrbCard[]} cards 放った札。列の下から順。
+ * @property {OrbCard[]} cards 玉になる札と待つ札。列の下から順。
  * @property {OrbSegment[]} segments 玉。放った札の順の区切り・英雄・効き目（`ReleaseResult.sequence` の順）。
  * @property {number} smallSize 小さい玉の直径。
  * @property {number} bigSize 大きい玉の直径。
@@ -64,8 +66,8 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @property {number} arcRise 飛ぶ弧の持ち上がり。
  * @property {number} labelDir 式を出す向き（1 = 玉の右、-1 = 左、0 = 玉の中央に重ねる）。
  * @property {number|null} labelMaxW 式の最大の幅（null は限らない）。
- * @property {number} holdUntil 最後の札が玉に変わる時刻。
- * @property {number} endTime 全部の玉（区切り・英雄・効き目の玉と光）の弾け終わる時刻の一番遅いもの。
+ * @property {number} holdUntil 最後に玉になる札が玉に変わる時刻（玉になる札がなければ放った時刻）。
+ * @property {number} endTime 全部の玉（区切り・英雄・効き目の玉と光）の弾け終わる時刻と、待つ札の `departAt` の一番遅いもの。
  * @property {number[]} chainTimes 札が玉に変わる時刻（昇順。添字+1 が何枚目か）。
  */
 
@@ -77,6 +79,7 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @property {number} y 左上 y。
  * @property {number} w 幅。
  * @property {number} h 高さ。
+ * @property {import('../rules/heroes.js').JokerHero|null} hero 待つ札の、放った時の英雄の値（待たない札は null。あれば描く側は札の今の値より優先する）。
  */
 
 /**
@@ -146,6 +149,35 @@ export function flyPoint(from, to, rise, u) {
 }
 
 /**
+ * 待つ札に `departAt` と `hero` を記録し、玉にならない待つ札は `cards` の束の順の位置へ足す（`createReleaseOrbs` の内部の口。時刻の決め方はそちらのコメント）。
+ * @param {OrbCard[]} cards 玉になる札の記録（書き換える）。
+ * @param {{cards: Array<*>, waiting?: Array<{cardIndex: number, hero: import('../rules/heroes.js').JokerHero|null}>}} release 放った結果。
+ * @param {{cardRects:Array<{x:number,y:number,w:number,h:number}>}} geometry 放つ演出の配置。
+ * @param {number} t0 放った時計の値。
+ * @returns {number} 待つ札の `departAt` の一番遅いもの（待つ札がなければ `t0`）。
+ */
+function addWaitingCards(cards, release, geometry, t0) {
+  const convertTimes = new Map(cards.map((oc) => [oc.card, oc.convertAt]));
+  let latest = t0;
+  for (const { cardIndex, hero } of release.waiting ?? []) {
+    const card = release.cards[cardIndex];
+    let entry = cards.find((oc) => oc.card === card);
+    if (entry === undefined) {
+      let below = cardIndex - 1;
+      while (below >= 0 && !convertTimes.has(release.cards[below])) below -= 1;
+      const at = below >= 0 ? convertTimes.get(release.cards[below]) : t0 + ANIM_TIMING.orbStartDelayMs;
+      entry = { card, rect: geometry.cardRects[cardIndex], convertAt: at, segment: null, departAt: null, hero: null };
+      const above = cards.findIndex((oc) => release.cards.indexOf(oc.card) > cardIndex);
+      cards.splice(above < 0 ? cards.length : above, 0, entry);
+    }
+    entry.departAt = entry.convertAt;
+    entry.hero = hero;
+    latest = Math.max(latest, entry.departAt);
+  }
+  return latest;
+}
+
+/**
  * 1回の放つの玉の記録を組み立てる。玉は `release.sequence`（放った札の順の区切りと英雄）の順に作る。
  * 区切りの玉は `release.segments[part.index]`、英雄の玉は `release.heroes[part.index]`、効き目の玉は `release.effects[part.index]` を読むだけ（英雄の強さ・人数を数え直さない）。
  * 英雄の玉は、ジョーカーの札1枚が玉に変わり（`cards: [release.cards[hero.cardIndex]]`）、`suit: null`・`sum: 0`・`bonus: 0`・`amount: 1`・`hero: {id, power}` になる。
@@ -157,7 +189,10 @@ export function flyPoint(from, to, rise, u) {
  * `converted.amount > converted.points` の区切りだけ、式の `amount` を `converted.amount`、`base` を `seg.reshaped?.base ?? seg.amount` にする（量・割合は結果を読むだけで求め直さない）。
  * 札の矩形は札の並びの番号（`release.cards.indexOf(card)`）で引く（ジョーカーが区切りの間にあっても位置がずれない）。玉に変わる時刻の順は今の `k`。
  * 玉の合体する位置・飛ぶ先は `geometry` の `mergePoints[s]`・`targets[s]`（`s` は `sequence` の番号）。
- * @param {{cards: Array<*>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}, converted?: {gauge: string, points: number, amount: number}}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null, mint?: number}>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>}} release 放った結果（`ReleaseResult` の `cards`・`segments`・`heroes`・`effects`・`sequence`）
+ * 待つ札（`release.waiting`）には、中央へ動き始める時刻 `departAt` と放った時の `hero` を記録する。玉になる札は玉に変わる時刻。
+ * 玉にならない待つ札（同じ枠の2枚目・兵も効き目も出ない英雄）は `segment: null` で `cards` の束の順の位置に入れ、束を下へたどって最初に見つかった玉になる札の `convertAt` を `departAt` にする（下になければ `t0 + orbStartDelayMs`）。
+ * 玉にならない札は、玉・式・`chainTimes`・`holdUntil` の計算に入れない。
+ * @param {{cards: Array<*>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}, converted?: {gauge: string, points: number, amount: number}}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null, mint?: number}>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>, waiting?: Array<{cardIndex: number, hero: import('../rules/heroes.js').JokerHero|null}>}} release 放った結果（`ReleaseResult` の `cards`・`segments`・`heroes`・`effects`・`sequence`・`waiting`。`waiting` は束の下から順）
  * @param {{cardRects:Array<{x:number,y:number,w:number,h:number}>, mergePoints:Array<{x:number,y:number}>, targets:Array<{x:number,y:number}>, smallSize:number, bigSize:number, burstSize:number, smallBurstSize:number, arcRise:number, labelDir:number, labelMaxW:(number|null)}} geometry 放つ演出の配置。
  * @param {number} t0 放った時計の値。
  * @returns {ReleaseOrbs} 玉の記録。
@@ -192,7 +227,7 @@ export function createReleaseOrbs(release, geometry, t0) {
   parts.forEach((p, s) => {
     p.cards.forEach((card) => {
       const convertAt = t0 + ANIM_TIMING.orbStartDelayMs + k * stagger;
-      cards.push({ card, rect: geometry.cardRects[release.cards.indexOf(card)], convertAt, segment: s });
+      cards.push({ card, rect: geometry.cardRects[release.cards.indexOf(card)], convertAt, segment: s, departAt: null, hero: null });
       chainTimes.push(convertAt);
       lastConvert = convertAt;
       k += 1;
@@ -270,7 +305,9 @@ export function createReleaseOrbs(release, geometry, t0) {
       });
     }
   });
-  const holdUntil = cards.length > 0 ? cards[cards.length - 1].convertAt : t0;
+  // `cards` に玉にならない札を入れる前の値で決める（操作を止める時間は、玉になる札だけで決まる）
+  const holdUntil = lastConvert;
+  const departEnd = addWaitingCards(cards, release, geometry, t0);
   /** @type {OrbBoost[]} */
   const boosts = [];
   parts.forEach((p, s) => {
@@ -283,7 +320,7 @@ export function createReleaseOrbs(release, geometry, t0) {
       boosts.push({ hero: source.hero.id, from: source.point, to: dest.point, startAt, arriveAt, burstEnd: arriveAt + ANIM_TIMING.orbBoostBurstMs });
     }
   });
-  const endTime = [...segs, ...boosts].reduce((latest, orb) => Math.max(latest, orb.burstEnd), t0);
+  const endTime = [...segs, ...boosts].reduce((latest, orb) => Math.max(latest, orb.burstEnd), departEnd);
   return {
     cards,
     segments: segs,
@@ -310,10 +347,10 @@ export function createReleaseOrbs(release, geometry, t0) {
  */
 export function sampleReleaseOrbs(orbs, clock, out) {
   for (const oc of orbs.cards) {
-    const seg = orbs.segments[oc.segment];
+    const seg = oc.segment === null ? null : orbs.segments[oc.segment];
     if (clock < oc.convertAt) {
-      out.cards.push({ card: oc.card, x: oc.rect.x, y: oc.rect.y, w: oc.rect.w, h: oc.rect.h });
-    } else if (clock < seg.gatherAt) {
+      out.cards.push({ card: oc.card, x: oc.rect.x, y: oc.rect.y, w: oc.rect.w, h: oc.rect.h, hero: oc.hero });
+    } else if (seg !== null && clock < seg.gatherAt) {
       const e = easeOutCubic(progress(clock, oc.convertAt, ANIM_TIMING.orbRiseMs));
       const cx = oc.rect.x + oc.rect.w / 2;
       const cy = oc.rect.y + oc.rect.h / 2;

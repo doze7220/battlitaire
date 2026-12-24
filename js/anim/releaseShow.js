@@ -1,5 +1,5 @@
 /**
- * 放つ演出全体の管理（時計を進め、放つたびの玉の記録（4スートそろいの文字と玉を含む）と段取りの間の兵を持ち、連鎖のきっかけ・札を止めているか・動いているか・ゲージの表示値（精鋭の上振れを含む）・待っている兵の数（自動兵士の印・行き先が変わった兵の番号・精鋭を含む）・描画用の見た目の値を答え、段取りの間の兵の数をその場で合わせ、自動兵士と解ける石像を陣地に現し、消える兵の「−N」の印と、ターンの頭の商人の金貨の「+N」の印を出す）。
+ * 放つ演出全体の管理（時計を進め、放つたびの玉の記録（4スートそろいの文字と玉を含む）と段取りの間の兵を持ち、待つ札が中央へ動き始めた時点を知らせ、連鎖のきっかけ・札を止めているか・動いているか・ゲージの表示値（精鋭の上振れを含む）・待っている兵の数（自動兵士の印・行き先が変わった兵の番号・精鋭を含む）・描画用の見た目の値を答え、段取りの間の兵の数をその場で合わせ、自動兵士と解ける石像を陣地に現し、消える兵の「−N」の印と、ターンの頭の商人の金貨の「+N」の印を出す）。
  * 消える数・解ける兵はルール層の結果（`vanished`）・状態（`stoneTroops()`）を読むだけで数え直さない。描画せず、ゲームの状態に触れない。
  */
 
@@ -28,6 +28,14 @@ import { BATTLE_ANIM } from './battleAnimConfig.js';
  */
 
 /**
+ * 中央へ動き始めた待つ札1枚（`departuresInLastUpdate` の値。`WaitingCards.join` へそのまま渡せる）。
+ * @typedef {Object} WaitingDeparture
+ * @property {import('../rules/card.js').Card} card 札
+ * @property {{x: number, y: number, w: number, h: number}} rect 放つ前の列での札の矩形
+ * @property {import('../rules/heroes.js').JokerHero|null} hero 放った時の英雄の値
+ */
+
+/**
  * 放つ演出全体の管理。
  */
 export class ReleaseShow {
@@ -42,6 +50,10 @@ export class ReleaseShow {
     this.prevClock = 0;
     /** @type {import('./orbTrack.js').ReleaseOrbs[]} 動いている放つの記録 */
     this.releases = [];
+    /** @type {(WaitingDeparture & {departAt: number})[]} 中央へ動き始めるのを待っている札（`releases` の記録が先に外れても失わないよう、別に持つ） */
+    this.departing = [];
+    /** @type {WaitingDeparture[]} 直前の `update` で動き始めた待つ札 */
+    this.departed = [];
     /** @type {import('./allSuitsTrack.js').AllSuitsTrack[]} 動いている4スートそろいの記録 */
     this.allSuits = [];
     /** @type {import('./gaugeCount.js').GaugeCount[]} 区切りごとの数え上げ */
@@ -98,6 +110,9 @@ export class ReleaseShow {
   add(result, geometry) {
     const orbs = createReleaseOrbs(result, geometry, this.clock);
     this.releases.push(orbs);
+    for (const { card, rect, hero, departAt } of orbs.cards) {
+      if (departAt !== null) this.departing.push({ card, rect, hero, departAt });
+    }
     let end = Math.max(this.endTime, orbs.endTime);
     const elites = result.elites ?? null;
     const vanished = result.vanished ?? null;
@@ -200,7 +215,7 @@ export class ReleaseShow {
   }
 
   /**
-   * 時計を進める。
+   * 時計を進める。`departAt` に着いた待つ札は、1枚につき1回だけ `departuresInLastUpdate` の答えに入る。
    * @param {number} ms 進める時間（ms。エンジンの `dt`）
    * @returns {void}
    */
@@ -208,6 +223,8 @@ export class ReleaseShow {
     this.chainCues = this.chainCues.filter((c) => c.time > this.clock);
     this.prevClock = this.clock;
     this.clock += ms;
+    this.departed = this.departing.filter((d) => d.departAt <= this.clock).map(({ card, rect, hero }) => ({ card, rect, hero }));
+    this.departing = this.departing.filter((d) => d.departAt > this.clock);
     this.camp.sample(this.clock);
     this.castleOrbs = this.castleOrbs.filter((o) => o.at > this.clock);
     this.releases = this.releases.filter((r) => r.endTime > this.clock);
@@ -229,7 +246,16 @@ export class ReleaseShow {
   }
 
   /**
-   * 玉に変わっていない札が残っているか。
+   * 直前の `update` で中央へ動き始めた待つ札を返す。同じ `update` から、`view` の `cards` にその札は出ない。
+   * シーンは `update` のたびに読んで `WaitingCards.join` へ渡す（次の `update` で入れ替わる）。
+   * @returns {WaitingDeparture[]}
+   */
+  departuresInLastUpdate() {
+    return this.departed;
+  }
+
+  /**
+   * 玉に変わっていない札が残っているか（玉にならない待つ札は数えない）。
    * @returns {boolean}
    */
   isHoldingCards() {

@@ -145,6 +145,7 @@
 *   2章「ジョーカー」の行: `jokerReturn.js` の説明「攻防の後に控えへ戻る札（残りの回数・どれが待つか・どこへ戻るか）」を、「攻防の後まで待つ札の行き先（どの順で・どこへ・残りの回数）」に直す。
 *   2章「英雄」の行: `heroAfter.js` の説明「放った後の行き先と控えに戻る抽選」を、「放った後の行き先の表・待たせる札・控えに戻る抽選」に直す。
 *   フォルダの追加・import の向きの変更はなし。
+*   待つ札の見せ方の新しいファイル（動き `js/anim/waitingCards.js`、配置 `js/view/waitingCardLayout.js`、描画 `js/view/waitingCardView.js`、見え方の値 `js/looks/waitingCardLooks.js`）を2章に載せる必要があるかを、タスク9で資料の記載方針に照らして確かめる。
 
 ## 3. タスクリスト
 *   [x] タスク1: 待つ札を並びに広げ、行き先を攻防の後に決める（ルール層と、それを読む所）
@@ -214,7 +215,7 @@
         *   `placesFor(1)`〜`placesFor(3)` が REQ の表の値になること、3枚目の下端に揺れと光を足しても y 466 に届かないこと、行動のゲージの左端のブロック（4〜6個のとき）に掛からないことを Node で確かめ、4章に書く。
         *   検証コマンド3つを通す。
         *   JSDoc コメントの記載漏れがないことを確認する。4章のタスク4を記載する。開発資料に影響があれば『開発資料の更新予定』へ追記する。
-*   [ ] タスク5: 中央の札の動きと、動き始めの時刻を作る
+*   [x] タスク5: 中央の札の動きと、動き始めの時刻を作る
     *   **監査** : あり（新しい仕組み。`CharmShow` も使う `orbTrack.js` を変える）
     *   **対象ファイル** :
         *   `./js/anim/waitingCards.js` :（新規）
@@ -339,7 +340,21 @@
 
 ### タスク5: 中央の札の動きと、動き始めの時刻を作る
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `orbTrack.js`: `OrbCard` に `departAt`・`hero` を足し、内部の関数 `addWaitingCards` で待つ札の時刻を記録した。玉にならない待つ札は `segment: null`（`convertAt` は `departAt` と同じ値）で、`cards` の束の順の位置へ差し込む（もとからある札の並びは変えない）。`holdUntil` は玉になる札の最後の `convertAt`（玉になる札がなければ放った時刻）で、値は今までと同じ。`endTime` には `departAt` を含める。`OrbCardLook` に `hero`（待たない札は null）を足した。
+    *   `releaseShow.js`: 別の並び `departing` と、`departuresInLastUpdate()`（`{ card, rect, hero }` の並び）を足した。
+    *   `orbView.js`: `drawReleaseCards` は、札が `hero` を持てば `faceOf` の値より優先する。
+    *   `waitingCards.js`（新規）: `WaitingCards`（`join`・`sync`・`leave`・`clear`・`update`・`isBusy`・`look`）。`leave` に渡す `moves` は `{ card, rect }` の並び（行き先の矩形はシーンが求める）。`ids` は待つ札の id（数値）の配列、`pendingIds` も id の配列。
+        *   向かう・寄る動きは `easeOutCubic`、去る動きは `easeInOutQuad`。向かう途中で位置が変わったら、残りの時間（`waitingCardShiftMs` より短ければ `waitingCardShiftMs`）で新しい位置へ向かう。
+        *   揺れは全部の札が同じ位相で、割合は光の濃さ `glow` と同じ値。
+        *   `join` は、同じ id の札が去る途中で残っていれば、新しい札で置き換える（去る途中の 300ms の間に同じ札をまた放った場合）。
+    *   まだ盤面につないでいない。
+*   **Node で確かめたこと**（リポジトリの外のスクリプト `t5/v.mjs`。放つ結果は手で組み、配置は実物の `releaseGeometry`・`createWaitingCardLayout`。全部通った）
+    *   総攻撃で右の列が先に動き始める形: 左の列の5枚目が英雄・右の列の一番下が英雄では、中央の並び（`ids` の番号）が `1` → `01`。3枚では `0` → `02` → `012`（後から着く右端の前ではなく、間へ差し込まれる）。`rest`・`moving` の中も、それぞれ `ids` の順。
+    *   玉にならない札の `departAt`（放った時刻からの ms）: 1つ下が玉になる札は 160（下の札の `convertAt`）、1つ下も玉にならない札は 160（2つ下の札の値）、下に玉になる札がない・玉にならない札だけの束は 120（`orbStartDelayMs`）。玉にならない札だけの束の `holdUntil` は 0、`endTime` は 120。どの形も `chainTimes` の数は玉になる札の数。
+    *   玉にならない英雄だけの束（1枚・2枚）を、`dt` 1・16.666・50・120・500ms で `start` → `update` → `join` と進めた。`departuresInLastUpdate()` は1枚につきちょうど1回で、どの回も札は `view` の `cards` と `WaitingCards` の片方だけにあった。
+    *   待つ札がない束（魅了）: 変える前の `orbTrack.js` と、`holdUntil`・`endTime`・`chainTimes`・7ms ごとの見た目が同じ（増えた `hero: null` を除く）。`CharmShow` の見え方は変わらない。
+    *   `WaitingCards`: 1・2・3枚の `join`、向かう途中の `join`（`moving` のまま行き先が変わる）、変化のない `sync`（何もしない）、札を減らす `sync`、`leave`（全部が `moving`、`pendingIds` が入り、着くと空になる）、`leave` 中の `sync`・`join`、`clear` を進めた。4ms ごとの変化の最大は x 10.5px・y 20.2px（動き出しの速さ）・倍率 0.008・光 0.04 で、跳びはない。`rest` と `moving` に同じ札が入ることはない。
+    *   検証コマンド: 4ファイルの構文チェック・`node tools/check.mjs`・`node tools/checkIds.mjs` は合格。
 
 ### タスク6: 盤面につなぐ
 *   **作業内容** :
@@ -402,3 +417,8 @@
 * `js/anim/charmShow.js`・`js/anim/deckPeek.js`・`js/anim/columnSettle.js`・`js/anim/battleDirector.js`・`js/anim/easing.js`: `orbTrack.js` のほかの使い手、山札の持ち上がり、演出の終わりの時刻、動きの前例を確かめるため。
 * `js/view/` の `actionGaugeView.js`・`enemyLineLayout.js`・`enemyLineView.js`・`heroTipLayout.js`・`handLayout.js`・`bannerLayout.js`・`troopCountView.js`・`endureView.js`・`chantView.js`: 描く順と重なり、配置の作り方の前例を確かめるため。
 * `js/rules/upgradeOffer.js`・`js/master/upgrades.js`・`tools/checkIds.mjs`: 3択の抽選と強化の表の並びの決まり、検査の中身を確かめるため。
+
+**タスク5の注意点**
+* 玉にならない英雄の札だけの束は、`holdUntil` を延ばさないので、放ってから列の札が中央へ動き始めるまでの 120ms は操作を止めない。その間に同じ列へ札を置くと、残って描かれている英雄の札が上に重なって見える（120ms だけ）。
+* タスク6では、`departuresInLastUpdate()` は `update` のたびに入れ替わるので、`releaseShow.update` の直後に毎回読む。`startBattle` で `releaseShow` は作り直されるが、`isBusy()` が真の間は `departAt` を過ぎていないため、`boardIdle` を待つ限り取りこぼさない。
+* 目視の確認を勧める所（タスク6の後）: 列から中央への動きの速さ、向かう途中で別の札が加わった時の寄り方、総攻撃で後から左の札が差し込まれる見え方。
