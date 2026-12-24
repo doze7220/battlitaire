@@ -46,6 +46,8 @@ export const RULE_SLIDERS = Object.freeze({
   meteorTurns: Object.freeze({ min: 1, max: 6, step: 1 }),
   meteorPower: Object.freeze({ min: 5, max: 100, step: 5 }),
   studyMax: Object.freeze({ min: 1, max: 10, step: 1 }),
+  emberCount: Object.freeze({ min: 1, max: 20, step: 1 }),
+  emberMax: Object.freeze({ min: 1, max: 40, step: 1 }),
 });
 
 /**

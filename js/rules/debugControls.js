@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・軍勢を足す（上限で止まる）／0 にする（軍勢を持つ敵）・持ち越した溜めの操作・復讐の剣の溜まった量を足す／0 にする（復讐の剣を持つ敵）・チャージ中のメテオの量を減らす／0 にする（メテオを持つ敵）・行動の数を足す（上限で止まる）／0 にする（行動の積み上げを持つ敵）・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す・クリアの報酬を出す・ジョーカーを山札の一番上へ・英雄の休みの有無）と問い合わせ。
+ * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・軍勢を足す（上限で止まる）／0 にする（軍勢を持つ敵）・持ち越した溜めの操作・復讐の剣の溜まった量を足す／0 にする（復讐の剣を持つ敵）・チャージ中のメテオの量を減らす／0 にする（メテオを持つ敵）・行動の数を足す（上限で止まる）／0 にする（行動の積み上げを持つ敵）・持ち場の火を足す（上限で止まる）／全部消す（残り火を持つ敵）・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す・クリアの報酬を出す・ジョーカーを山札の一番上へ・英雄の休みの有無）と問い合わせ。
  * 段取り中だけ効き、行動の回数は使わない（ルール層）。
  */
 
@@ -15,6 +15,7 @@ import { hasLegion, withLegionCount, intentWithLegion } from './enemyLegion.js';
 import { hasRevenge, intentWithRevengeStock } from './enemyRevenge.js';
 import { hasMeteor, intentWithMeteorPower } from './enemyMeteor.js';
 import { studyWithOneMore, clearedStudy } from './enemyStudy.js';
+import { embersWithMore, clearedEmbers } from './enemyEmbers.js';
 import { currentMaxHpOf } from './castleHp.js';
 import { stageNumberAt } from './actPlace.js';
 import { clearEliteOf } from './elites.js';
@@ -627,6 +628,41 @@ export function clearEnemyStudy(game) {
   const state = enemy.study ?? null;
   if (state === null || Object.values(state).every((count) => count === 0)) return false;
   enemy.study = clearedStudy(state);
+  return true;
+}
+
+/**
+ * 持ち場に残る火を1回分（設定の `embers.count`。上限 `embers.max` まで）足す。立っている兵は燃えない。
+ * 段取り中で、敵の HP が 0 より大きく、敵が残り火を持ち、知っている持ち場で、火が上限未満のときだけ。
+ * 行動の回数・乱数・HP・予告・ゲージは触らない。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @param {string} gauge 足す持ち場（ゲージの識別子）
+ * @returns {boolean} 足したら true（条件外・火を持たない敵・上限なら false）
+ */
+export function addEnemyEmbers(game, gauge) {
+  if (!isPlanning(game)) return false;
+  const { enemy } = game;
+  if (!(enemy.hp > 0)) return false;
+  const state = enemy.embers ?? null;
+  const next = embersWithMore(enemySpecOf(game.config, enemy.typeId), state, gauge);
+  if (next === state) return false;
+  enemy.embers = next;
+  return true;
+}
+
+/**
+ * 持ち場に残る火を全部消す（燃えた自動兵士の記録は残す）。
+ * 段取り中で、敵の HP が 0 より大きく、敵が残り火を持ち、火が 1 つでもあるときだけ。行動の回数・乱数・HP・予告・ゲージは触らない。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @returns {boolean} 消したら true（条件外・火を持たない敵・もう全部 0 なら false）
+ */
+export function clearEnemyEmbers(game) {
+  if (!isPlanning(game)) return false;
+  const { enemy } = game;
+  if (!(enemy.hp > 0)) return false;
+  const state = enemy.embers ?? null;
+  if (state === null || Object.values(state.counts).every((count) => count === 0)) return false;
+  enemy.embers = clearedEmbers(state);
   return true;
 }
 

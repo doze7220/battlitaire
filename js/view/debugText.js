@@ -1,6 +1,6 @@
 /**
  * 責務: DEBUG タブの文字を凍結した定数で持ち、カテゴリの名前・ステージの表示・ACT とステージを移るボタン・始まりの場面を出すボタン・次の行動の選択肢・HP・FPS・
- * 強化のボタン・ジョーカーのボタン・英雄の段の行・英雄の休みのボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・軍勢のボタン・復讐の溜まりのボタン・メテオの量のボタン・行動の数のボタン・クリアの報酬を出すボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
+ * 強化のボタン・ジョーカーのボタン・英雄の段の行・英雄の休みのボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・軍勢のボタン・復讐の溜まりのボタン・メテオの量のボタン・行動の数のボタン・持ち場の火のボタン・クリアの報酬を出すボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
  */
 
 /**
@@ -11,7 +11,7 @@
  *   stage: string, lineupIntro: string, actPrev: string, actNext: string, toBoss: string, enemy: string, intent: string, noChoice: string, battleTurn: string,
  *   castleHp: string, enemyHp: string, hpToOne: string, hpToFull: string,
  *   childToZero: string, parentToZero: string, minionClear: string, stockClear: string,
- *   legionClear: string, revengeClear: string, meteorClear: string, studyClear: string, siegeSpawn: string, siegeFire: string, siegeHpOne: string,
+ *   legionClear: string, revengeClear: string, meteorClear: string, studyClear: string, emberClear: string, siegeSpawn: string, siegeFire: string, siegeHpOne: string,
  *   upgrades: string, upgradeOffer: string, actBuffOffer: string, upgradeClear: string, joker: string,
  *   heroes: string, heroUnlockAll: string, clearRewardOffer: string, heroLock: string, heroUnlock: string, heroLevelDown: string, heroLevelUp: string,
  *   fpsVisible: string, fps: string, bakedDrawing: string,
@@ -45,6 +45,7 @@ export const DEBUG_TEXT = Object.freeze({
   revengeClear: '復讐の溜まりを 0 にする',
   meteorClear: 'メテオの量を 0 にする',
   studyClear: '行動の数を全部 0 にする',
+  emberClear: '火を全部消す',
   siegeSpawn: '兵器を出す',
   siegeFire: 'このターン発動にする',
   siegeHpOne: '兵器の HP を 1 にする',
@@ -272,6 +273,8 @@ export const RULE_ITEM_TEXT = Object.freeze({
   meteorGatherTurnsMax: 'チャージの長さ 最大',
   meteorPerTurn: 'チャージ1ターンあたりの量',
   studyMax: '行動の数の上限（種類ごと）',
+  emberCount: '1回に付く火の数',
+  emberMax: '1か所の火の上限',
 });
 
 /**
@@ -517,6 +520,25 @@ export const STUDY_ADD_TEXT = Object.freeze({
  */
 export function studyAddText(kind) {
   return STUDY_ADD_TEXT[kind] ?? kind;
+}
+
+/**
+ * 火を足すボタンの文字を、持ち場（ゲージ）の識別子から引く表（凍結）。
+ * @type {Readonly<Record<string, string>>}
+ */
+export const EMBER_ADD_TEXT = Object.freeze({
+  attack: '剣の火を足す',
+  defense: '盾の火を足す',
+  heal: '修理の火を足す',
+});
+
+/**
+ * 火を足すボタンの文字にする。
+ * @param {string} gauge 持ち場（ゲージ）の識別子
+ * @returns {string} 表にあればその文字、なければ識別子そのもの
+ */
+export function emberAddText(gauge) {
+  return EMBER_ADD_TEXT[gauge] ?? gauge;
 }
 
 /**

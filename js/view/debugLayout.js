@@ -112,7 +112,8 @@ const ENEMY_COLS = 2;
  *     enemyLegionButtons: Readonly<{ add: object, clear: object }>,
  *     enemyRevengeButtons: Readonly<{ add: object, clear: object }>,
  *     enemyMeteorButtons: Readonly<{ reduce: object, clear: object }>,
- *     enemyStudyButtons: Readonly<{ add: ReadonlyArray<object>, clear: object }>
+ *     enemyStudyButtons: Readonly<{ add: ReadonlyArray<object>, clear: object }>,
+ *     enemyEmberButtons: Readonly<{ add: ReadonlyArray<object>, clear: object }>
  *   }>,
  *   own: Readonly<{
  *     troopNote: object,
@@ -207,6 +208,10 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroCount
   const enemyStudyButtonsY = enemyMeteorButtonsY + BUTTON_H + GAP;
   /** 行動の数を全部 0 にするボタンの段の y。 */
   const enemyStudyClearY = enemyStudyButtonsY + BUTTON_H + GAP;
+  /** 持ち場の火を足すボタン（剣・盾・修理。3等分の幅）の段の y（行動の数を 0 にするボタンの下）。 */
+  const enemyEmberButtonsY = enemyStudyClearY + BUTTON_H + GAP;
+  /** 火を全部消すボタンの段の y。 */
+  const enemyEmberClearY = enemyEmberButtonsY + BUTTON_H + GAP;
   const enemy = Object.freeze({
     enemyLabel: rect(0, LABEL_H),
     enemyRows: Object.freeze(enemyRows),
@@ -252,6 +257,12 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroCount
         [0, 1, 2].map((i) => rect(enemyStudyButtonsY, BUTTON_H, i * (THIRD_W + BUTTON_GAP), THIRD_W)),
       ),
       clear: rect(enemyStudyClearY, BUTTON_H, 0, HALF_W),
+    }),
+    enemyEmberButtons: Object.freeze({
+      add: Object.freeze(
+        [0, 1, 2].map((i) => rect(enemyEmberButtonsY, BUTTON_H, i * (THIRD_W + BUTTON_GAP), THIRD_W)),
+      ),
+      clear: rect(enemyEmberClearY, BUTTON_H, 0, HALF_W),
     }),
   });
 

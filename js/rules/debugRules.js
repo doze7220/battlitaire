@@ -79,6 +79,8 @@ const VALIDATORS = Object.freeze({
   meteorTurns: (v) => Number.isInteger(v) && v >= 1,
   meteorPower: (v) => Number.isInteger(v) && v >= 1,
   studyMax: isStudyMax,
+  emberCount: (v) => Number.isInteger(v) && v >= 1,
+  emberMax: (v) => Number.isInteger(v) && v >= 1,
   defense: (v) => Number.isInteger(v) && v >= 0,
   amount: (v) => Number.isInteger(v) && v >= 0,
   burn: (v) => Number.isInteger(v) && v >= 0,

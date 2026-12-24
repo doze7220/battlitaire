@@ -32,6 +32,8 @@ import {
   clearEnemyMeteor,
   addEnemyStudy,
   clearEnemyStudy,
+  addEnemyEmbers,
+  clearEnemyEmbers,
   setBattleTurn,
   upgradeChoices,
   addUpgrade,
@@ -489,6 +491,21 @@ export class BoardDebug {
    */
   clearEnemyStudy() {
     clearEnemyStudy(this.game);
+  }
+
+  /**
+   * 持ち場に残る火を1回分足す（上限で止まる。立っている兵は燃えない）。火を持たない敵・段取り中でないときは何もしない。見た目は描くときにルール層を読んで合う。
+   * @param {string} gauge 持ち場（ゲージの識別子）
+   */
+  addEnemyEmbers(gauge) {
+    addEnemyEmbers(this.game, gauge);
+  }
+
+  /**
+   * 持ち場に残る火を全部消す。火を持たない敵・もう全部 0 のときは何もしない。
+   */
+  clearEnemyEmbers() {
+    clearEnemyEmbers(this.game);
   }
 
   /**
