@@ -96,7 +96,7 @@ export class BattleShowScene extends Scene {
     const troopLayout = this.layout.battle.troopsFor(this.before.enemyTypeId);
     const steps = buildBattleSteps(this.result, this.before);
     this.director = new BattleDirector({
-      timeline: buildBattleTimeline(steps, this.before, troopLayout, this.layout, this.waiting, this.waitingAuto, this.waitingElites, this.waitingConverted, this.result.line),
+      timeline: buildBattleTimeline(steps, this.before, troopLayout, this.layout, this.waiting, this.waitingAuto, this.waitingElites, this.waitingConverted, this.result.line, this.result.countUps),
       result: this.result,
       before: this.before,
     });

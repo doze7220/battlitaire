@@ -1373,7 +1373,7 @@ export class Game {
   /**
    * 攻防を計算し、城の HP と減った最大 HP・敵の HP と段階を更新する。条件を満たさなければ何もしない。
    * 決着（`battleOutcomeOf` で決める。城が落ちたら負け、最後の ACT のボスを倒したらクリア）しなければ段階は 'result'、決着したら 'over' になる（敵を倒しただけなら 'result'。クリアでは3択を始められない）。
-   * 攻防を計算した直後に英雄の守り `heroGuard`・先制 `heroFirstStrike`・返し `heroRiposte` を `null` に戻す（守り・先制・返しはその回の攻防だけ）。
+   * 攻防を計算した直後に英雄の守り `heroGuard`・先制 `heroFirstStrike`・返し `heroRiposte` を `null` に戻し、自分で放った持ち場 `releasedGauges` を空に戻す（守り・先制・返し・放った持ち場はその回の攻防だけ）。
    * `calc.endured` が真なら `endureUsed` を真にする（残った攻防は、同じ攻防の後の被害でまた 0 にならなければ `calc.outcome` が null で、負けでは決着しない。決着は前の行のとおり `battleOutcomeOf` が決める）。
    * この攻防で防いだ敵の妨害の数（`resolveEnemyBattle` の `ailmentGuarded` の長さ）を `ailmentGuardsUsed` に足す。
    * 敵は入れ替えない（入れ替わりは次のフェーズの頭）。行動の `burn` があれば列の札を燃やして捨て札へ移す（ここでは空の山札を補充しない。補充は次のターンの頭の `advancePhase`）。
