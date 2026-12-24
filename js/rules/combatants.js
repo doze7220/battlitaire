@@ -10,6 +10,7 @@ import { createSiegeState } from './enemySiege.js';
 import { createLineState } from './enemyLines.js';
 import { createStudyState } from './enemyStudy.js';
 import { createEmbersState } from './enemyEmbers.js';
+import { learnedPowersOf } from './enemyLearned.js';
 import { grownMaxHp } from './stageBonus.js';
 import { unitPointsOf } from './unitPoints.js';
 
@@ -98,6 +99,7 @@ import { unitPointsOf } from './unitPoints.js';
  * @property {import('./enemyLines.js').EnemyLineState|null} lines せりふの数えと、直前のきっかけで言うせりふ（せりふの行がない敵はいつも null。中断データの読み戻しは `suspendData.js` が入れる。読む所は `game.enemy.lines ?? null` で受ける）
  * @property {import('./enemyStudy.js').EnemyStudyState|null} study 行動の積み上げの数（設定に `study` がない敵はいつも null。中断データの読み戻しは `suspendData.js` が入れる。読む所は `game.enemy.study ?? null` で受ける。決まりは `enemyStudy.js`）
  * @property {import('./enemyEmbers.js').EmbersState|null} embers 持ち場の残り火（設定に `embers` がない敵はいつも null。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.embers ?? null` で受ける。決まりは `enemyEmbers.js`）
+ * @property {import('./enemyLearned.js').EnemyLearnedState|null} learned 変身の時に受け継いだ強さ（設定に `learned` がない敵はいつも null。その戦闘の間は変わらない。中断データの読み戻しは `createEnemy` を通らないので、読む所は `game.enemy.learned ?? null` で受ける。換算は `enemyLearned.js`）
  * @property {object} behaviorState 行動の決まりの状態（steady・either では {}、cycle では { countdown, windupTurns, amount, percent }、inhale・awaken では { lastVariant }、buildup では { turnsToHeavy, chargeTurns }、confuse では { untilConfuse }、hoard では { untilFortify, fortifiesLeft, tackleNext }、soar では { untilTakeoff, follow }、glare では { untilGlint, follow }、multihead では { untilBrace, follow, regenLeft }、lure では { untilSing, follow }、chant では { step, rest, amount, percent, broken }、avenge では { turnsLeft, stock }、starfall では { step, turnsLeft, power }）
  */
 
@@ -117,9 +119,10 @@ export function createCastle(config) {
  * @param {import('./stageBonus.js').StageBonus} bonus ステージの加算量（最大 HP に効く。最大 HP は敵の1体のポイントの倍数に切り捨てる）
  * @param {ReadonlyArray<Readonly<import('./enemyLines.js').EnemyLineRow>>|null} [lineRows] その敵のせりふの行の並び（`enemyLineRowsOf` の値。せりふの行がない敵は null）
  * @param {readonly string[]} [campGauges] 陣地の兵が立つ持ち場の並び（`releaseVanish.js` の `campGaugesOf`）。残り火を持つ敵では必須（空は Error）
- * @returns {Enemy} HP が加算後の最大で、予告が null、決まりの状態が初期値、`parts` が親と子の最大 HP（親子でない敵は null）、`minions` と `defenseStock` が 0 の敵（`siege` は兵器を持つ敵だけ `{ engine: null, untilNext: null }`、持たない敵は null。`stone`・`charm` はどの敵も null、`legion` は軍勢を持つ敵だけ `{ count: 0, rally: null, arrived: 0 }`、持たない敵は null。`burrow` は穴掘りを持つ敵だけ `{ waiting: 0, raid: 0 }`、持たない敵は null。`stolenActions` はどの敵も 0、`columnFires` はどの敵も `[]`、`lines` は行の並びがある敵だけ何も数えていない状態、ない敵は null。`study` は設定に `study` がある敵だけ全部の数が 0、ない敵は null。`embers` は設定に `embers` がある敵だけ持ち場の火が全部 0、ない敵は null）
+ * @param {import('./enemyStudy.js').EnemyStudyState|null} [study] 受け継ぐ元の弾の数（変身で替わる前の敵の数。渡すのは `enemyForm.js` の `takeNextForm` だけで、ふつうに出る敵では省く）
+ * @returns {Enemy} HP が加算後の最大で、予告が null、決まりの状態が初期値、`parts` が親と子の最大 HP（親子でない敵は null）、`minions` と `defenseStock` が 0 の敵（`siege` は兵器を持つ敵だけ `{ engine: null, untilNext: null }`、持たない敵は null。`stone`・`charm` はどの敵も null、`legion` は軍勢を持つ敵だけ `{ count: 0, rally: null, arrived: 0 }`、持たない敵は null。`burrow` は穴掘りを持つ敵だけ `{ waiting: 0, raid: 0 }`、持たない敵は null。`stolenActions` はどの敵も 0、`columnFires` はどの敵も `[]`、`lines` は行の並びがある敵だけ何も数えていない状態、ない敵は null。`study` は設定に `study` がある敵だけ全部の数が 0、ない敵は null。`embers` は設定に `embers` がある敵だけ持ち場の火が全部 0、ない敵は null。`learned` は設定に `learned` がある敵だけ `study` から換算した量（`study` が null なら全部 0）、ない敵は null）
  */
-export function createEnemy(typeId, spec, bonus, lineRows = null, campGauges = []) {
+export function createEnemy(typeId, spec, bonus, lineRows = null, campGauges = [], study = null) {
   const maxHp = grownMaxHp(spec.maxHp, bonus, unitPointsOf(spec));
   return {
     typeId,
@@ -141,5 +144,6 @@ export function createEnemy(typeId, spec, bonus, lineRows = null, campGauges = [
     lines: createLineState(lineRows),
     study: createStudyState(spec),
     embers: createEmbersState(spec, campGauges),
+    learned: learnedPowersOf(spec, study),
   };
 }

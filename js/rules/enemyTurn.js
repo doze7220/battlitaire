@@ -17,6 +17,7 @@ import { advanceBurrow } from './enemyBurrow.js';
 import { chantedIntent } from './enemyChant.js';
 import { enemyLineRowsOf, linesAtTurnStart } from './enemyLines.js';
 import { isStageEntryTurn } from './enemyForm.js';
+import { bonusWithLearned } from './enemyLearned.js';
 
 /**
  * ターンの始まりに決めた、`game.enemy` に入れる値。
@@ -96,6 +97,7 @@ const TURN_ADVANCES = Object.freeze([
 
 /**
  * 行動から、今の敵の予告（ステージの加算・防御の量・激昂の倍率をかけたもの）を作り、仕組みごとの付け足し（表 `INTENT_ADDITIONS`）を順に通す。
+ * 受け継いだ強さ `game.enemy.learned` は、その行動に足す分をステージの加算に加えて `createIntent` に渡す（`bonusWithLearned`。足すのはここだけ。抽選の後の量に足すので乱数の順と回数は変わらない）。
  * 乱数を呼ぶのは `createIntent` の防御の抽選だけ（行動が防御の量を持たず、敵が防御の設定を持ち、隙でないときだけ2回）。付け足しは乱数を呼ばない。
  * 防御を持ち越す敵は溜めを足した威力全体に激昂の倍率がかかる（`stockedIntent`）。印の求めを持つ行動は、その時点の列から印の列を選ぶ。
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
@@ -104,7 +106,8 @@ const TURN_ADVANCES = Object.freeze([
  */
 export function enemyIntentOf(game, action) {
   const spec = enemySpecOf(game.config, game.enemy.typeId);
-  const intent = createIntent(spec, action, game.stageBonus(), game.battleTurn, game.config.rage, game.random);
+  const bonus = bonusWithLearned(game.stageBonus(), game.enemy.learned ?? null, action);
+  const intent = createIntent(spec, action, bonus, game.battleTurn, game.config.rage, game.random);
   return INTENT_ADDITIONS.reduce((current, row) => row.add(current, game, spec), intent);
 }
 

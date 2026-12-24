@@ -42,6 +42,7 @@ import { applyBurns } from './cardBurn.js';
 import { enemySpecOf, isBossSpec } from './enemyTypes.js';
 import { actPlaceOf, battleOutcomeOf } from './actPlace.js';
 import { nextFormOf, takeNextForm } from './enemyForm.js';
+import { learnedPowersOf, learnedRowsOf } from './enemyLearned.js';
 import { hasRewardPick, pickReward, rewardRows } from './clearReward.js';
 import { actLineupOf } from './actLineup.js';
 import { enemyTypeIdOfStage } from './stageOrder.js';
@@ -84,7 +85,7 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * @property {number} enemyHp 攻防の後の敵の HP
  * @property {'lose'|'clear'|null} outcome 決着（城が落ちたら 'lose'、最後の ACT のボスを倒したら 'clear'、そうでなければ null。敵を倒しただけなら null。次の形態へ変身する攻防でも null）
  * @property {{ enemyName: string, score: import('./score.js').DefeatScore }|null} defeat 敵を倒したときの倒した敵の名前とその点（項目ごとの点・合計・足した後のスコア。そうでなければ null。次の形態へ変身する攻防でも null）
- * @property {{ typeId: string, name: string }|null} transform この攻防で敵の HP が 0 になり、次のフェーズで次の形態へ変身するときの、次の形態の識別子と名前（しなければ null。画面・演出はこれだけを読む）
+ * @property {{ typeId: string, name: string, learned: import('./enemyLearned.js').LearnedRow[] }|null} transform この攻防で敵の HP が 0 になり、次のフェーズで次の形態へ変身するときの、次の形態の識別子・名前・受け継いで強くなる量（`learned` は量が 1 以上の行だけ。受け継ぐ設定がないか全部 0 なら空。しなければ `transform` は null。画面・演出はこれだけを読む）
  * @property {number} stolenActions 次のターンの始まりに行動回数から引く数（`resolveEnemyBattle` が返した値。演出が読む。盗まない敵・敵を倒した攻防・決着した攻防・盗むのを防いだ攻防は 0）
  * @property {string[]} ailmentGuarded この攻防で防いだ妨害の種類の並び（`resolveEnemyBattle` が返した値の写し。`ailmentGuard.js` の `AILMENTS` の値。防いでいなければ空）
  * @property {{ trigger: 'defeated'|'count_up', target: string|null, text: string }|null} line この攻防の後に敵が言うせりふ（`enemyLines.js` が決めた値の写し。演出が読む。なければ null）
@@ -1449,7 +1450,11 @@ export class Game {
       enemyHp: calc.enemyHp,
       outcome,
       defeat,
-      transform: nextForm === null ? null : { typeId: nextForm, name: enemySpecOf(this.config, nextForm).name },
+      transform: nextForm === null ? null : {
+        typeId: nextForm,
+        name: enemySpecOf(this.config, nextForm).name,
+        learned: learnedRowsOf(learnedPowersOf(enemySpecOf(this.config, nextForm), this.enemy.study ?? null)),
+      },
       stolenActions: enemy.stolenActions,
       ailmentGuarded: ailmentGuarded.slice(),
       line: saidLineOf(this.enemy.lines ?? null),

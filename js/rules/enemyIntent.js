@@ -30,7 +30,7 @@ import { unitPointsOf, floorToUnit } from './unitPoints.js';
  * 総攻撃（`fromLegion`）・量をそのまま出す行動（`flatAmount`）・首ごとの量（`bites`）の道は `upcoming`・`windupPercent` と組み合わせない。
  * @param {{ unitPoints?: number, behavior: { type: string }, defense?: { chance: number, range: { min: number, max: number } } }} spec 敵の種類の設定
  * @param {import('./combatants.js').EnemyAction} action 行動の決まりが決めた行動（量は加算の前）
- * @param {import('./stageBonus.js').StageBonus} bonus ステージの加算量
+ * @param {import('./stageBonus.js').StageBonus} bonus 予告に足す加算量（ステージの加算。受け継ぐ強さを持つ敵は、`enemyTurn.js` の `enemyIntentOf` がその行動に足す分を加えた値を渡す）
  * @param {number} battleTurn 戦闘のターン数（1 から）
  * @param {{ fromTurn: number, stepPercent: number }} rage 激昂の設定
  * @param {() => number} random 0以上1未満を返す乱数の関数

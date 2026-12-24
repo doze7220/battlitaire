@@ -25,6 +25,7 @@ export function nextFormOf(config, enemy, outcome = null) {
 /**
  * 敵を次の形態に替え、戦闘のターンを 1 に戻す（同じ盤面のまま戦いが続く。呼ぶのは `Game` の `advancePhase` だけで、`enterStage`・`spawnEnemy` は呼ばない）。
  * 戻すもの: 戦闘のターン（`battleTurn`。TURN の数字・激昂の数え）と、敵（今のステージの加算の後の HP 満タン・決まりの状態とせりふの状態などは次の形態の初めの値・予告は null）。
+ * 受け継ぐもの: 次の形態が受け継ぐ強さの設定 `learned` を持つときは、替える前の敵の弾の数 `study` を `createEnemy` に渡して強さ `learned` を決める（換算は `enemyLearned.js`）。
  * 続けるもの（ここで触れない）: 戦闘の記録、ジョーカーが控えに戻った回数、敵の妨害を防いだ回数、城の HP と減った最大 HP、この戦闘の間の行動、城が一度だけ倒れない、英雄の選びの状態と休み、
  * 札とジョーカーの状態・英雄・強化・ステージの番号・通しのターン・結果の記録。
  * ゲージ・精鋭・陣地の英雄・行動回数などターンごとの値と待っている札は、ふつうの次のターンと同じく `advancePhase` が扱う。
@@ -33,7 +34,7 @@ export function nextFormOf(config, enemy, outcome = null) {
  * @returns {void}
  */
 export function takeNextForm(game, typeId) {
-  game.enemy = createEnemy(typeId, enemySpecOf(game.config, typeId), game.stageBonus(), enemyLineRowsOf(game.config, typeId), campGaugesOf(game.config));
+  game.enemy = createEnemy(typeId, enemySpecOf(game.config, typeId), game.stageBonus(), enemyLineRowsOf(game.config, typeId), campGaugesOf(game.config), game.enemy.study ?? null);
   game.battleTurn = 1;
 }
 
