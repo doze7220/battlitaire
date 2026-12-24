@@ -43,7 +43,8 @@
  *   - `show` は必須（`body`・`attacks`（`js/anim/enemyShows.js` の `ATTACK_SHOWS` の名前）・`heavy`・`charge`・`hordeCharge`・`dents`・`pace`・`dash`（駆け寄る見せ方（`js/anim/enemyShows.js` の `ATTACK_SHOWS` で `dashes` が真の見せ方。今は `dash`・`swoop`）を使う敵だけ値、ほかは `null`）・`flight`（飛ぶ見せ方を使う敵だけ値、ほかは `null`））。
  *   - 絵の敵は `figure`（項目は `js/looks/enemyLooks.js` の `FigureLook`。体の枠の `width`・`height` と、体の下端の基準の線からのずれ `bottomDy`（書き忘れると表示が崩れる）と、`shieldMax`・`shieldCount` も書く。溜める敵でなければ `shieldMax`・`shieldCount` は `null`）、群れの敵は `horde`（`skin` と `place`。標準の大きさと範囲なら `place: null`。`place.bands` が真なら親の絵の上下の帯に並べ `area: null`）。
  * - 音:
- *   - `js/scenes/soundCues.js` の `ENEMY_ATTACK_SE` に1行（任意。戦闘の曲は敵によらない `js/audio/soundConfig.js` の `BATTLE_BGM` なので敵ごとには足さない）。
+ *   - `js/scenes/soundCues.js` の `ENEMY_ATTACK_SE` に1行（任意）。
+ *   - 戦闘の曲を敵ごとに変えるときは、`js/audio/soundConfig.js` の `BGM_FILES` に曲の1行と `ENEMY_BATTLE_BGM` にその敵の1行（`normal`・`enraged`）（任意。表にない敵は `BATTLE_BGM`）。
  *   - `js/audio/soundConfig.js` の `ENEMY_HIT_RATE` に1行（任意。当たりの音の高さ。表になければ 1）。
  * - 敵情報（プレイ中のメニューの「敵情報」タブ）:
  *   - `js/view/enemyInfoText.js` の `ENEMY_GUIDES` に1行（必須。キーは敵の基本データの表（`js/master/enemies.js`）の `id` と一致させる。行動の説明の行で、設定の数値は書かない）。強さの行・絵は設定と見え方から決まるので書き足さない。

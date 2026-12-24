@@ -4,18 +4,20 @@
  * BGM を流す・止めるのはシーンの update・入力・init（タイトル）で行い、draw では行わない。
  */
 import { Sound } from 'oz';
-import { BATTLE_BGM, BGM_TIMING } from '../audio/soundConfig.js';
+import { BATTLE_BGM, ENEMY_BATTLE_BGM, BGM_TIMING } from '../audio/soundConfig.js';
 
 /** タイトルの曲の名前（`BGM_FILES` の名前）。 @type {string} */
 export const TITLE_BGM = 'title';
 
 /**
- * 敵が激昂しているかから、戦闘の曲の名前を引く（純粋関数）。
+ * 敵の種類と激昂しているかから、戦闘の曲の名前を引く（純粋関数）。敵ごとの表（`ENEMY_BATTLE_BGM`）にあればその曲、なければ `BATTLE_BGM`。
+ * @param {string} typeId 敵の種類の識別子（`game.enemy.typeId`）
  * @param {boolean} enraged 激昂しているか（`game.enemyRage().enraged`）
  * @returns {string} 曲の名前（`BGM_FILES` の名前）
  */
-export function battleBgmName(enraged) {
-  return BATTLE_BGM[enraged ? 'enraged' : 'normal'];
+export function battleBgmName(typeId, enraged) {
+  const table = Object.prototype.hasOwnProperty.call(ENEMY_BATTLE_BGM, typeId) ? ENEMY_BATTLE_BGM[typeId] : BATTLE_BGM;
+  return table[enraged ? 'enraged' : 'normal'];
 }
 
 /**
@@ -35,22 +37,24 @@ export function stopTitleBgm() {
 }
 
 /**
- * 激昂の状態に合う戦闘の曲を流す（ステージの始まり・再開・敵の入れ替え）。同じ曲が流れていれば何もしない（エンジンの決まり）。
- * ステージの間はループで流れ続け（フェーズ・演出で途切れない）、次の敵のステージの始まりでふだんの曲に戻る。
+ * 敵と激昂の状態に合う戦闘の曲を流す（ステージの始まり・再開・敵の入れ替え）。同じ曲が流れていれば何もしない（エンジンの決まり）。
+ * ステージの間はループで流れ続け（フェーズ・演出で途切れない）、次の敵のステージの始まりでその敵のふだんの曲になる。
+ * @param {string} typeId 敵の種類の識別子（`game.enemy.typeId`）
  * @param {boolean} enraged 激昂しているか（`game.enemyRage().enraged`）
  * @returns {void}
  */
-export function playBattleBgm(enraged) {
-  Sound.playBgm(battleBgmName(enraged), { fadeMs: BGM_TIMING.stageFadeInMs });
+export function playBattleBgm(typeId, enraged) {
+  Sound.playBgm(battleBgmName(typeId, enraged), { fadeMs: BGM_TIMING.stageFadeInMs });
 }
 
 /**
- * 激昂の状態に合う戦闘の曲へ合わせる（ターンの始まり・DEBUG）。同じ曲が流れていれば何もせず、別の曲ならクロスフェードする。
+ * 敵と激昂の状態に合う戦闘の曲へ合わせる（ターンの始まり・DEBUG）。同じ曲が流れていれば何もせず、別の曲ならクロスフェードする。
+ * @param {string} typeId 敵の種類の識別子（`game.enemy.typeId`）
  * @param {boolean} enraged 激昂しているか（`game.enemyRage().enraged`）
  * @returns {void}
  */
-export function matchBattleBgm(enraged) {
-  Sound.playBgm(battleBgmName(enraged), { fadeMs: BGM_TIMING.rageFadeMs });
+export function matchBattleBgm(typeId, enraged) {
+  Sound.playBgm(battleBgmName(typeId, enraged), { fadeMs: BGM_TIMING.rageFadeMs });
 }
 
 /**

@@ -1,5 +1,5 @@
 /**
- * 責務: 効果音と BGM の名前とパスの一覧・SE と BGM の音量の初期値・BGM のフェードと待ち時間・激昂していないとき・しているときの戦闘の曲の表・連鎖の音程の調整値を1か所に凍結して持つ。
+ * 責務: 効果音と BGM の名前とパスの一覧・SE と BGM の音量の初期値・BGM のフェードと待ち時間・激昂していないとき・しているときの戦闘の曲の表（共通と敵ごと）・連鎖の音程の調整値を1か所に凍結して持つ。
  * 値だけを持ち、oz も js/ のほかのファイルも import しない。音を鳴らさない。
  * 敵の種類の識別子ごとの当たりの音の高さ（ENEMY_HIT_RATE）も持つ。
  */
@@ -10,6 +10,7 @@
  * - ready: 「準備終了」のロゴが出たときの音
  * - battleStart: 「BATTLE!」のロゴが出たときの音
  * - win: 敵を倒したときの音
+ * - transform: 敵が次の形態に変身するときの音
  * 今は ready・battleStart はどちらも仮に行動終了の音のファイル（turnEnd.wav）を指す。後で別の音に差し替える。
  * @type {Readonly<Record<string, string>>}
  */
@@ -31,6 +32,7 @@ export const SOUND_FILES = Object.freeze({
   giantAttack: './assets/sounds/giantAttack.mp3',
   dragonClaw: './assets/sounds/dragonClaw.mp3',
   dragonBreath: './assets/sounds/dragonBreath.mp3',
+  transform: './assets/sounds/transform.chip.json',
 });
 
 /**
@@ -42,6 +44,7 @@ export const BGM_FILES = Object.freeze({
   title: './assets/bgm/title.mp3',
   stage: './assets/bgm/stage.mp3',
   rage: './assets/bgm/dragon.mp3',
+  darkDragon: './assets/bgm/darkDragon.chip.json',
 });
 
 /**
@@ -59,12 +62,21 @@ export const SE_VOLUME = 0.7;
 export const BGM_VOLUME = 0.5;
 
 /**
- * 戦闘の曲の名前（`BGM_FILES` の名前）。敵の種類によらず同じ。
+ * 敵ごとの表（`ENEMY_BATTLE_BGM`）にない敵の、戦闘の曲の名前（`BGM_FILES` の名前）。
  * - normal: 敵が激昂していないとき
  * - enraged: 敵が激昂しているとき
  * @type {Readonly<{normal: string, enraged: string}>}
  */
 export const BATTLE_BGM = Object.freeze({ normal: 'stage', enraged: 'rage' });
+
+/**
+ * 敵の種類の識別子 → その敵の戦闘の曲の名前（項目は `BATTLE_BGM` と同じで、どちらも書く）。表にない敵は `BATTLE_BGM`。
+ * 識別子はルール層の値（`game.enemy.typeId`）を文字として書いたもので、`js/rules/` は import しない。
+ * @type {Readonly<Record<string, Readonly<{normal: string, enraged: string}>>>}
+ */
+export const ENEMY_BATTLE_BGM = Object.freeze({
+  darkDragon: Object.freeze({ normal: 'darkDragon', enraged: 'darkDragon' }),
+});
 
 /**
  * 敵の種類の識別子 → 攻防の当たりの音の再生速度 rate（1 で元の高さ、小さいほど低く長い）。表にない敵は 1。試遊で決め直す。
