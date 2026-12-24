@@ -289,4 +289,7 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'dark_dragon_inhale_chance', enemy_id: 'darkDragon', value_name: 'inhale_chance', value: 0.4, memo: 'ダークドラゴン: 吸い込むを予告する確率（0〜1。直前が咆哮・吸い込む・ブレスでないとき）' }),
   Object.freeze({ flag: 1, id: 'dark_dragon_embers_count', enemy_id: 'darkDragon', value_name: 'embers_count', value: 8, memo: 'ダークドラゴン: 闇のブレスの攻防の後に、持ち場の1か所に付く火の数' }),
   Object.freeze({ flag: 1, id: 'dark_dragon_embers_max', enemy_id: 'darkDragon', value_name: 'embers_max', value: 20, memo: 'ダークドラゴン: 持ち場1か所の火の数の上限' }),
+  Object.freeze({ flag: 1, id: 'dark_dragon_learned_shield', enemy_id: 'darkDragon', value_name: 'learned_shield', value: 1, memo: 'ダークドラゴン: 変身の時に受け継ぐ、盾の弾1つにつきの防御の量（0 以上の整数）' }),
+  Object.freeze({ flag: 1, id: 'dark_dragon_learned_sword', enemy_id: 'darkDragon', value_name: 'learned_sword', value: 1, memo: 'ダークドラゴン: 変身の時に受け継ぐ、剣の弾1つにつきの爪の攻撃の量（0 以上の整数）' }),
+  Object.freeze({ flag: 1, id: 'dark_dragon_learned_potion', enemy_id: 'darkDragon', value_name: 'learned_potion', value: 2, memo: 'ダークドラゴン: 変身の時に受け継ぐ、修理の弾1つにつきの闇のブレスの攻撃の量（0 以上の整数）' }),
 ]);
