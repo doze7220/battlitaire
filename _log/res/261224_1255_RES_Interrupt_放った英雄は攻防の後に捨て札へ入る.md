@@ -256,7 +256,7 @@
         *   行動のゲージのラベルを、暗幕が出ていない間は中央の札より前に、出ている間は今どおり最後に描く。
         *   段取り → 攻防の演出 → 次のターン、の各フレームで、札を描くシーンがちょうど1つであることを、呼ばれる順をたどって確かめ、4章に書く。検証コマンド3つを通す。
         *   JSDoc コメントの記載漏れがないことを確認する。4章のタスク7を記載する。開発資料に影響があれば『開発資料の更新予定』へ追記する。
-*   [ ] タスク8: 残りのコメントと `memo` を今の形に直す
+*   [x] タスク8: 残りのコメントと `memo` を今の形に直す
     *   **監査** : なし（コメントと `memo` の文だけ。値と画面の文は変えない）
     *   **対象ファイル** :
         *   `./js/rules/config.js` :（更新。172・213・215・563・581 行付近のコメント。172 は「控えに戻ったら `settleWaitingJoker` で 1 足し」を、改名した `settleWaitingJokers` で「ジョーカーがすぐ戻る」を使ったときだけ 1 足す形にする）
@@ -264,6 +264,7 @@
         *   `./js/view/deckView.js` :（更新。`drawDiscard` の `count`「ルール層の値。放った時点で増える」を、待っている英雄と、捨て札へ去る途中の札を数えない値、の形にする。コメントだけ）
         *   `./js/master/heroes.js` :（更新。武道家の行の `memo`）
         *   `./js/master/heroSkills.js` :（更新。`hand_return_chance` の5行の `memo`）
+        *   `./js/anim/orbTrack.js`・`./js/anim/releaseShow.js`・`./js/view/orbView.js` :（更新。タスク5の監査の指摘。コメントと JSDoc だけ）
     *   **作業内容** :
         *   「放った瞬間に控えへ戻る」「ロック」を、「攻防の後に、控えに空きがあれば確率で控えに戻る」の形に直す。
         *   `js/` を `放った瞬間|放った時点|ロック|待っている札|すぐ戻る|控えに戻る|settleWaitingJoker\b` で grep し、前の形を前提にした文と、改名前の関数名が残っていないことを確かめる（今の形に合う文・画面の文・混乱の列のロックはそのまま残す）。残っていれば、そのファイルを対象ファイルに足して直し、4章に書く。
@@ -385,7 +386,12 @@
 
 ### タスク8: 残りのコメントと `memo` を今の形に直す
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `config.js`: `jokerReturnsUsed` を足す時点を「ジョーカーがすぐ戻る」を使ったときの `settleWaitingJokers` に直した。行き先を足すときに見直す所を今の関数（`sendReleasedCards`・`settleWaiting`・`releaseColumn`・`settleWaitingJokers`・`BoardScene.onNextPhase`）にした。中断データの説明の控えのロックを、待つ札の保存の扱いに置き換えた。`after` と `handReturnChances` の説明を攻防の後の形にした。
+    *   `boardFlow.js`・`deckView.js`: コメントを作業内容の形に直した。
+    *   `heroes.js`・`heroSkills.js`: 武道家の `memo`（1行と5行）を攻防の後の形にした。値は変えていない。
+    *   `orbTrack.js`・`releaseShow.js`・`orbView.js`: `OrbCardLook`・`ReleaseOrbsLook.cards`・`ReleaseLook.cards`・`drawReleaseCards` の説明に、中央へ動き始める前の玉にならない待つ札も入ることを足した。`ReleaseShow.add` の `@param result` に `waiting` を足し、待つ札を `departing` に足すことを1行書いた。
+    *   指定の語の grep で残るのは、今の形に合う文・画面の文・強化の名前と、「ブロック」などの別の語だけ。改名前の `settleWaitingJoker` と控えのロックの記述は残っていない。
+    *   検証: 変えた8ファイルの構文チェック、`node tools/check.mjs`、`node tools/checkIds.mjs` はいずれも合格。
 
 ### タスク9: 開発資料（`PROJECT_ARCHITECTURE.md`）へ反映する（固定タスク）
 *   **作業内容** :
@@ -452,3 +458,6 @@
 * 玉にならない英雄の札だけの束は、`holdUntil` を延ばさないので、放ってから列の札が中央へ動き始めるまでの 120ms は操作を止めない。その間に同じ列へ札を置くと、残って描かれている英雄の札が上に重なって見える（120ms だけ）。
 * タスク6では、`departuresInLastUpdate()` は `update` のたびに入れ替わるので、`releaseShow.update` の直後に毎回読む。`startBattle` で `releaseShow` は作り直されるが、`isBusy()` が真の間は `departAt` を過ぎていないため、`boardIdle` を待つ限り取りこぼさない。
 * 目視の確認を勧める所（タスク6の後）: 列から中央への動きの速さ、向かう途中で別の札が加わった時の寄り方、総攻撃で後から左の札が差し込まれる見え方。
+
+**タスク8の注意点**
+* `orbTrack.js`・`orbView.js` の先頭の責務定義の「玉に変わる前の札」は、指定の4か所の外なので変えていない（玉にならない待つ札も含めて読む）。

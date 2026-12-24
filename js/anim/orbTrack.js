@@ -72,7 +72,7 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  */
 
 /**
- * 玉に変わる前の札の見た目。
+ * 列の位置に描く札（玉に変わる前の札と、中央へ動き始める前の玉にならない待つ札）の見た目。
  * @typedef {Object} OrbCardLook
  * @property {*} card 札。
  * @property {number} x 左上 x。
@@ -114,7 +114,7 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
 /**
  * ある時計での放つ演出の見た目。
  * @typedef {Object} ReleaseOrbsLook
- * @property {OrbCardLook[]} cards 玉に変わる前の札。
+ * @property {OrbCardLook[]} cards 列の位置に描く札（玉に変わる前の札と、中央へ動き始める前の玉にならない待つ札）。
  * @property {OrbLook[]} orbs 玉（小さい玉・大きい玉・弾ける玉）。
  * @property {FormulaLook[]} formulas 出している式。
  */

@@ -29,7 +29,7 @@ export const HEROES = Object.freeze([
   Object.freeze({ flag: 1, id: 'warder', name: '結界師', star: 2, type: 'column', effect: 'barrier', after: 'discard', memo: '結界師: 列に置いている間、攻防で城に結界が張られ、敵の攻撃を城の手前で受け止める' }),
   Object.freeze({ flag: 1, id: 'foreman', name: '親方', star: 3, type: 'column', effect: 'mend', after: 'discard', memo: '親方: 列に置いている間、攻防の修理の段で城が直り、放つと修理の兵として出る（強さはレベルで決まり、出るたびに伸びない。札は修理の札1枚として数える）' }),
   Object.freeze({ flag: 1, id: 'prophet', name: '予言者', star: 2, type: 'hand', effect: 'peek', after: 'discard', memo: '予言者: 控えに置いている間、段取りの間に山札の2枚目以降が見える（放っても何も出ない）' }),
-  Object.freeze({ flag: 1, id: 'martialArtist', name: '武道家', star: 2, type: 'release', effect: 'troop', after: 'hand', memo: '武道家: 放つと剣の兵として出て（強さはいつも 6）、放った瞬間に控えに空いた枠があれば一定の確率で控えに戻る' }),
+  Object.freeze({ flag: 1, id: 'martialArtist', name: '武道家', star: 2, type: 'release', effect: 'troop', after: 'hand', memo: '武道家: 放つと剣の兵として出て（強さはいつも 6）、攻防の後に、控えに空きがあれば確率で控えに戻る' }),
   Object.freeze({ flag: 1, id: 'general', name: '将軍', star: 2, type: 'mix', effect: 'rally', after: 'discard', memo: '将軍: 混ぜて放った束の剣が精鋭になる確率を上げる（今の確率に足してから倍率をかける）' }),
   Object.freeze({ flag: 1, id: 'enchanter', name: '強化術師', star: 3, type: 'mix', effect: 'enhance', after: 'discard', memo: '強化術師: 混ぜて放った束の数字の札1枚ごとに、出る兵を増やす' }),
   Object.freeze({ flag: 1, id: 'assassin', name: '暗殺者', star: 2, type: 'release', effect: 'pierce', after: 'discard', memo: '暗殺者: 放つと剣の兵として出て（強さはレベルで決まり、出るたびに伸びない）、敵の守りを抜けて本体に当たる' }),

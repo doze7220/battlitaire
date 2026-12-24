@@ -130,7 +130,7 @@ function drawEliteCorner(ctx, rect, elite) {
  * 捨て札（枠・「捨て札」・枚数）を描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{ x: number, y: number, w: number, h: number }} rect 捨て札の領域
- * @param {number} count 捨て札の枚数（ルール層の値。放った時点で増える）
+ * @param {number} count 捨て札の枚数（ルール層の値。待っている英雄の札と、捨て札へ去る途中の札は数えない）
  * @param {number} [pending] まだ着いていない飛行中のカードの枚数（出す枚数は count から引く。既定 0）
  * @returns {void}
  */

@@ -49,7 +49,7 @@ function formulaTextOf(formula) {
 }
 
 /**
- * 玉に変わる前の札を元の矩形のまま表で描く。
+ * 列の位置に描く札（玉に変わる前の札と、中央へ動き始める前の玉にならない待つ札）を元の矩形のまま表で描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{card: *, x: number, y: number, w: number, h: number, hero?: import('../rules/heroes.js').JokerHero|null}[]} cards 描く札（OrbCardLook の配列。`hero` があれば `faceOf` の値の `hero` より優先する）
  * @param {(card: import('../rules/card.js').Card) => import('./cardView.js').CardFaceValues} [faceOf] 札 → 札の表に出す値（既定は NO_FACE を返す）

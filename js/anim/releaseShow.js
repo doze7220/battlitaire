@@ -14,7 +14,7 @@ import { BATTLE_ANIM } from './battleAnimConfig.js';
 /**
  * 描画用の見た目の値。
  * @typedef {Object} ReleaseLook
- * @property {import('./orbTrack.js').OrbCardLook[]} cards 玉に変わる前の札
+ * @property {import('./orbTrack.js').OrbCardLook[]} cards 列の位置に描く札（玉に変わる前の札と、中央へ動き始める前の玉にならない待つ札）
  * @property {import('./orbTrack.js').OrbLook[]} orbs 玉
  * @property {import('./orbTrack.js').FormulaLook[]} formulas 式
  * @property {import('./allSuitsTrack.js').AllSuitsLabelLook[]} labels 4スートそろいの文字
@@ -95,6 +95,7 @@ export class ReleaseShow {
 
   /**
    * 放った結果1件を、玉の動きと兵として記録に足す（`start` の内部の口。連鎖のきっかけは足さず、時刻を返す）。
+   * 待つ札（`result.waiting`）は、中央へ動き始める時刻を付けて `departing` に足す。
    * `add` が結果の `elites` を玉ごとに `addArrival(…, elites, points)` へ渡す（区切りの玉 `i` は `elites.segments[i]`、4スートそろいの玉 `j` は `elites.allSuits[j]`、ポイントはゲージごと）。
    * 石像で消えた兵は結果の `vanished`（`segments[i]`・`allSuits[j]` の `people`・`elites`）を読むだけで、数え直さない。
    * 玉に着かせる兵は放った量 `amount` から消えた人数 `people` を引き、精鋭は `elites` から消えた精鋭 `elites` を引く。玉・式・4スートそろいの文字は放った量のまま（行き先が変わって兵が増える区切りの式は `createReleaseOrbs` が作る）。
@@ -103,7 +104,7 @@ export class ReleaseShow {
    * 玉は結果の `sequence`（放った札の順の区切り・英雄・効き目）の順で、`seg.part.type` で分ける。区切りは `seg.part.index` の番号で `elites`・`vanished` を読み、
    * 英雄は `result.heroes[seg.part.index]` を読んで、消えていれば `lost = { people: 1, elites: 1 }`、着く兵は精鋭1体・ポイントは英雄の強さ・英雄の印を付ける。英雄の強さ・消えたかは結果の `heroes` を読むだけで、数え直さない。
    * 兵を出さない効き目の玉（`seg.part.type === 'effect'`）は兵を着かせない。英雄本人の金貨を持つ玉（`seg.mint` が null でない）は、着く時刻から `addArrival` で `seg.gauge` の表示値を `seg.mint` だけ数え上げる（量は結果を読むだけで数え直さない）。城へ飛ぶ玉（`seg.gauge === null` で `seg.toBundle` でない）の英雄の識別子と着く時刻は `castleOrbs` に持つ（`view` の `castleOrbPending` になる）。束に効く玉（`seg.toBundle`）は飛ばないので動かさない（先に放った城へ飛ぶ玉の時刻もそのまま）。
-   * @param {{cards: Array<*>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number, vanished: boolean}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null, mint?: number}>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}, converted?: {gauge: string, points: number, amount: number}}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string, converted?: {gauge: string, points: number, amount: number}}>}|null), elites?: *, vanished?: ({segments: Array<{people: number, elites: number}>, allSuits: Array<{people: number, elites: number}>}|null)}} result 放った結果（`ReleaseResult`）
+   * @param {{cards: Array<*>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number, vanished: boolean}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null, mint?: number}>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}, converted?: {gauge: string, points: number, amount: number}}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string, converted?: {gauge: string, points: number, amount: number}}>}|null), elites?: *, vanished?: ({segments: Array<{people: number, elites: number}>, allSuits: Array<{people: number, elites: number}>}|null), waiting?: Array<{cardIndex: number, hero: import('../rules/heroes.js').JokerHero|null}>}} result 放った結果（`ReleaseResult`）
    * @param {import('../view/releaseLayout.js').ReleaseGeometry} geometry 放つ演出の配置
    * @returns {number[]} 札が玉に変わる時刻（昇順。`ReleaseOrbs.chainTimes`）
    */
