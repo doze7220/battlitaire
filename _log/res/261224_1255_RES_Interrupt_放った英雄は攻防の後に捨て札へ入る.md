@@ -232,7 +232,7 @@
         *   Node で、玉にならない英雄だけの束（1枚・2枚）を `ReleaseShow` の `start` → `update` で細かく進め、`departuresInLastUpdate()` がその札を1枚につきちょうど1回返すこと、列の札が `view` の `cards` から消える `update` と同じ回に、`join` で `WaitingCards` へ入ること（どちらにも無い回・両方にある回がない）を確かめ、4章に書く。
         *   Node で、1枚・2枚・3枚の `join`、途中の `join`、`sync`、`leave`、`clear` を進め、位置・倍率・光が跳ばないこと、`pendingIds` が着いた時に空になること、`rest` と `moving` の中身が要件4のとおり（向かう・去る途中は `moving`、寄る途中と揺れは `rest`。同じ札が両方に入らない）であることを確かめ、4章に書く。検証コマンド3つを通す。
         *   JSDoc コメントの記載漏れがないことを確認する。4章のタスク5を記載する。開発資料に影響があれば『開発資料の更新予定』へ追記する。
-*   [ ] タスク6: 盤面につなぐ
+*   [x] タスク6: 盤面につなぐ
     *   **監査** : あり（描く順の変更、ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/scenes/BoardScene.js` :（更新）
@@ -358,7 +358,15 @@
 
 ### タスク6: 盤面につなぐ
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `BoardScene.js`: `init` で `WaitingCards` と `createWaitingCardLayout(this.layout)` を作る。`update` の先頭（3択・報酬の画面を積んで戻る前）で `sync`、`releaseShow.update` の直後に `departuresInLastUpdate()` を `join`、続けて `update`。`boardIdle` に `!waitingCards.isBusy()` を足した。`onNextPhase` は `stolenActions` を入れた直後（歌の魅了を防いだ・魅了がないときの早い戻りより前）に、`next.settledJokers` を行き先の矩形（捨て札か控えの枠）にして `leave` へ渡す。`draw` は `look(time.gameTime)` を `drawBoard` の最後の引数へ渡す。`onPointer` の条件は変えていない。
+    *   `boardView.js`: `drawBoard` に引数 `waiting` を足し、描く順を要件4のとおりに入れ替えた（行動のゲージ → 持ち上がっていない山札・捨て札 → `rest` → 吹き出し → 人数 → 予告 → 最上部のゲージ → 持ち上がっている山札 → 列）。`moving` は燃えて飛ぶ札の後・玉と式の前。`pendingIds` は控えの `hiddenIds` と `discardCount` に渡し、山札の一番上がその札なら裏で描く（`drawDeck` の `flip` に裏向き・横幅1を渡す。持ち上げた札も出さない）。`deckView.js` は変えていない。
+*   **`leave` と `sync([])` の順（タスク5の監査の指摘）**
+    1.  `waitingJokers` を空にするのは `Game.settleWaitingJokers` だけで、呼ぶのは `advancePhase` の先頭と `beginUpgradeChoice`。
+    2.  ふつうの道: `BattleShowScene.update` → `goToNextPhase` → `game.startNextPhase()`（ここで空になる）→ `saveSuspend` → `onNextPhase(next)`（`BoardScene.onNextPhase` → `leave`）→ `Engine.popScene()`。全部が1回の同期の呼び出しの中で、この順に並ぶ。
+    3.  `update` は最前面のシーンだけに呼ばれ（`oz/ENGINE_API.md` 7章）、演出のシーンが載っている間は `BoardScene.update`（`sync`）は呼ばれない。シーンを外したフレームは残りのティックが回らない（同8章）。最初の `sync([])` は `leave` の後になり、去る途中の札は `sync` の対象外なので、札は動いて着く。
+    4.  敵を倒した道: `goToUpgradeChoice` は `beginUpgradeChoice`（空になる）→ `popScene` → `pushScene(3択)` を同じ入力の中で続けて呼ぶ。`leave` は呼ばれず、3択を選んで盤面へ戻った最初の `sync([])` で札が動かずに消える。タスク7の `clear()`（敵を倒した時点で消す）が先になるので、完成後は問題にならない。
+    *   この順の決まりは `onNextPhase` のドキュメントコメントにも書いた。
+*   **検証**: 変えた2ファイルの構文チェック、`node tools/check.mjs`、`node tools/checkIds.mjs` はいずれも合格。画面は動かしていない（目視は未確認）。
 
 ### タスク7: 攻防の演出につなぐ
 *   **作業内容** :
@@ -417,6 +425,11 @@
 * `js/anim/charmShow.js`・`js/anim/deckPeek.js`・`js/anim/columnSettle.js`・`js/anim/battleDirector.js`・`js/anim/easing.js`: `orbTrack.js` のほかの使い手、山札の持ち上がり、演出の終わりの時刻、動きの前例を確かめるため。
 * `js/view/` の `actionGaugeView.js`・`enemyLineLayout.js`・`enemyLineView.js`・`heroTipLayout.js`・`handLayout.js`・`bannerLayout.js`・`troopCountView.js`・`endureView.js`・`chantView.js`: 描く順と重なり、配置の作り方の前例を確かめるため。
 * `js/rules/upgradeOffer.js`・`js/master/upgrades.js`・`tools/checkIds.mjs`: 3択の抽選と強化の表の並びの決まり、検査の中身を確かめるため。
+
+**タスク6の注意点**
+* `goToNextPhase` の順（次のフェーズへ進める → `onNextPhase` → `popScene`）を変える、または `advancePhase` を呼ぶ道を足すときは、`waitingCards.leave` が盤面の次の `update` より先になることを保つ。
+* 捨て札へ飛ぶ途中の札が、山札の一番上ではなく予言者の持ち上げた札（2枚目以降）に入った場合は隠していない（着くまでの 300ms だけ2か所に見える）。同じ 300ms に、その山札を選ぶと英雄の説明の窓も出る。
+* 目視の確認を勧める所: 持ち上がっていない山札の重なりは、吹き出し・人数・予告より奥に描く順に変わった。予言者の常駐で山札を選んだ瞬間と閉じた瞬間に、その山札の描く層が切り替わるので、ちらつきがないか。
 
 **タスク5の注意点**
 * 玉にならない英雄の札だけの束は、`holdUntil` を延ばさないので、放ってから列の札が中央へ動き始めるまでの 120ms は操作を止めない。その間に同じ列へ札を置くと、残って描かれている英雄の札が上に重なって見える（120ms だけ）。

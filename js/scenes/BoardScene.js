@@ -1,7 +1,7 @@
 /**
  * 責務: 盤面のシーン。入力を受けてルール層の操作を呼び、選択の状態を持ち（扱いは boardSelection.js）、山札の2枚目以降が持ち上がる動き（DeckPeek）を進め、札の合計が変わった合図（TotalFlash）を進めて光りを盤面へ渡し、view を呼んで盤面と合図を描くこと。
  * 操作の結果を anim に渡して時間を進め、行動を使い切った後に印の列の束をひとりでに放たせ、段階の管理（boardFlow.js）を進めて、TURN の表示で（石像が解けるターンは解ける見せ方に続けて）自動兵士を陣地に現し・商人など常駐の英雄が足した金貨の「+N」の印を出し（攻城兵器が出たターンは兵器の現れる動きも、軍勢が駆けつけたターンは駆けつける動きも、穴掘りが待機するターンは湧いて出る動きも始め。中断からの再開でも TURN の表示で始めるので見せ直す）、BATTLE! が終わったら攻防に入り待っていた兵の数（自動兵士の印の数・行き先が変わった兵の番号・待っている精鋭を含む）を演出のシーンへ渡し、新しいゲームの始まりを中断データに保存し、中断データがあればそのターンの始まり（報酬を選んでいる途中ならその段階）へ戻して始めること。攻防の解決の直後にクリアの報酬を始め、報酬の段階なら報酬の英雄画面を積み、受け取った後の行き先（結果の画面か盤面）へ進むこと（保存と記録の順は clearRewardFlow.js）。
- * 魅了の演出（CharmShow）を持ち、攻防の演出のシーンの onNextPhase で札を止め、TURN の表示の後に始め、その間は盤面の操作を受けず、見た目と待つ弾の値を盤面へ渡すこと。混乱・歌の魅了を防いだ「防いだ！」の時計（AilmentGuardShow）も持ち、歌の分は TURN の表示の後に始め、待ち・文字の間は盤面の操作を受けないこと。敵のせりふの時計（EnemyLineShow）を持ち、TURN の表示の後に出し、盤面の操作は止めず、吹き出しのタップと攻防に入る時に消すこと。敵の左上の怒りマークを出すかと種類を選んで盤面へ渡し（rageMarkPick.js）、3択の段階なら3択の画面を、ステージの始まりなら始まりの場面を積み、操作・連鎖のきっかけで効果音を鳴らし（soundCues.js）、積んだ演出のシーンから札が燃える段の盤面を読んで描き、火の列に置いた札が燃える見た目（盤面の動き）を盤面へ渡してその音を鳴らし、火の列を（攻防の演出のシーンの答えか、ルール層の値から）読んで描き、TURN の区画でメニューの窓を積み、兵と盤面の印の焼き付けを init で作り destroy で手放し、状態異常防御がまだ使えると見せる間は印の焼き付けを盤面へ渡すこと。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
+ * 魅了の演出（CharmShow）を持ち、攻防の演出のシーンの onNextPhase で札を止め、TURN の表示の後に始め、その間は盤面の操作を受けず、見た目と待つ弾の値を盤面へ渡すこと。混乱・歌の魅了を防いだ「防いだ！」の時計（AilmentGuardShow）も持ち、歌の分は TURN の表示の後に始め、待ち・文字の間は盤面の操作を受けないこと。敵のせりふの時計（EnemyLineShow）を持ち、TURN の表示の後に出し、盤面の操作は止めず、吹き出しのタップと攻防に入る時に消すこと。敵の左上の怒りマークを出すかと種類を選んで盤面へ渡し（rageMarkPick.js）、3択の段階なら3択の画面を、ステージの始まりなら始まりの場面を積み、操作・連鎖のきっかけで効果音を鳴らし（soundCues.js）、積んだ演出のシーンから札が燃える段の盤面を読んで描き、火の列に置いた札が燃える見た目（盤面の動き）を盤面へ渡してその音を鳴らし、火の列を（攻防の演出のシーンの答えか、ルール層の値から）読んで描き、TURN の区画でメニューの窓を積み、兵と盤面の印の焼き付けを init で作り destroy で手放し、状態異常防御がまだ使えると見せる間は印の焼き付けを盤面へ渡すこと。攻防の後まで待つ札の動き（WaitingCards）を進め、次のフェーズで行き先へ去らせ、見た目を盤面へ渡すこと。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
  */
 import { Engine, Scene } from 'oz';
 import { drawDebugModeLayer } from './debugModeLayer.js';
@@ -31,6 +31,8 @@ import { LegionArrival } from '../anim/legionArrival.js';
 import { BurrowArrival } from '../anim/burrowArrival.js';
 import { burrowIntentOf } from '../view/burrowView.js';
 import { releaseGeometry } from '../view/releaseLayout.js';
+import { createWaitingCardLayout } from '../view/waitingCardLayout.js';
+import { WaitingCards } from '../anim/waitingCards.js';
 import { charmGeometry } from '../view/charmLayout.js';
 import { snapshotBoard, buildPlanningMotion } from '../anim/planningMotion.js';
 import { applyTap, boardUiFor, peekDecksFor } from './boardSelection.js';
@@ -97,6 +99,10 @@ export class BoardScene extends Scene {
     this.battleShow = null;
     /** @type {ReleaseShow|null} 放つ演出（玉・段取りの間の兵。init で作る） */
     this.releaseShow = null;
+    /** @type {WaitingCards|null} 攻防の後まで待つ札の動き（攻防をまたいで持ち続ける。init で作る） */
+    this.waitingCards = null;
+    /** @type {import('../view/waitingCardLayout.js').WaitingCardLayout|null} 中央の札の配置（init で作る） */
+    this.waitingCardLayout = null;
     /** @type {CharmShow|null} 魅了の放つ演出（ターンの始めに魅了で放たれた札・玉。init で作る） */
     this.charmShow = null;
     /** @type {AilmentGuardShow|null} 攻防の外で妨害を防いだ「防いだ！」の文字の時計（init で作る） */
@@ -156,6 +162,8 @@ export class BoardScene extends Scene {
     this.animator = new BoardAnimator();
     this.battleShow = null;
     this.releaseShow = new ReleaseShow(this.layout.battle.troops, this.game.stoneTroops());
+    this.waitingCards = new WaitingCards();
+    this.waitingCardLayout = createWaitingCardLayout(this.layout);
     this.charmShow = new CharmShow();
     this.guardShow = new AilmentGuardShow();
     this.lineShow = new EnemyLineShow();
@@ -196,7 +204,8 @@ export class BoardScene extends Scene {
    * 敵のせりふの時計（EnemyLineShow）も進め（段階の管理へ渡す「止まっているか」には含めない）、持っている文が `game.turnLine()` と違えば消す（DEBUG で敵が替わったとき）。'turn' で `game.turnLine()` があれば待たせ、'line'（せりふが待っている）と返されたら出し始める。待っていても、魅了の演出と「防いだ！」が動いている間は段階の管理へ待ちを渡さない。
    * 山札の持ち上がる動き（DeckPeek）を、持ち上げて見せる山札（`peekDecksFor`）で進める。
    * 札の合計が変わった合図の時計（TotalFlash）も進める。
-   * 最後に、札の移動・山札のめくれ・玉に変わる前の札・玉・兵が全部止まっているかを段階の管理（BoardFlow.update）に渡して進め、'battle'（BATTLE! が終わった）と返されたら攻防に入り（startBattle）、'turn'（TURN の表示を出した）と返されたら解ける石像と自動兵士を陣地に現し（ReleaseShow.startTurn。量はルール層の autoTroopGains・stoneTroops・heroIncome の金貨のゲージの量）、'mark'（ひとりでに放つ）と返されたら releaseMarked を呼び、'charm'（魅了の札が止まって待っている）と返されたら魅了の演出を始めて放つ音を鳴らし、'guard'（歌の魅了を防いだ「防いだ！」が待っている）と返されたら文字を出し始め、'lineup'（ステージの始まり）と返されたら始まりの場面のシーンを積む。魅了の演出が動いている間は札・玉・兵の動きが止まっていないものとして段階の管理へ渡す。
+   * 攻防の後まで待つ札（WaitingCards）は、頭（3択・報酬の画面を積んで戻る前）で `sync`、放つ演出の時計の直後に `departuresInLastUpdate()` を `join`、続けて `update` の順に呼ぶ（`sync`・`join` には `game.waitingJokers` の id の並びを渡す）。
+   * 最後に、札の移動・山札のめくれ・玉に変わる前の札・玉・兵・待つ札が全部止まっているかを段階の管理（BoardFlow.update）に渡して進め、'battle'（BATTLE! が終わった）と返されたら攻防に入り（startBattle）、'turn'（TURN の表示を出した）と返されたら解ける石像と自動兵士を陣地に現し（ReleaseShow.startTurn。量はルール層の autoTroopGains・stoneTroops・heroIncome の金貨のゲージの量）、'mark'（ひとりでに放つ）と返されたら releaseMarked を呼び、'charm'（魅了の札が止まって待っている）と返されたら魅了の演出を始めて放つ音を鳴らし、'guard'（歌の魅了を防いだ「防いだ！」が待っている）と返されたら文字を出し始め、'lineup'（ステージの始まり）と返されたら始まりの場面のシーンを積む。魅了の演出が動いている間は札・玉・兵の動きが止まっていないものとして段階の管理へ渡す。
    * 敵の待機の動き（EnemyIdle）には、群れの体の数を bodyCount(hordeHpOf(敵), game.enemyUnitPoints())（bodyHp.js・bodyPoints.js）で求めて渡す。
    * 頭で `this.battleShow` を外し（update は最前面のときだけ呼ばれるので、攻防の演出のシーンが外れた後になる）、ゲームが3択の段階（再開・DEBUG の「3択を出す」）なら3択の画面を積んで戻る。
    * ゲームがクリアの報酬の段階（再開・DEBUG）なら `openClearReward` を呼んで戻る。
@@ -205,6 +214,8 @@ export class BoardScene extends Scene {
    */
   update(dt) {
     this.battleShow = null; // update は最前面のときだけ呼ばれる＝演出のシーンが外れた後
+    const waitingIds = this.game.waitingJokers.map((card) => card.id);
+    this.waitingCards.sync(waitingIds, this.waitingCardLayout.placesFor);
     if (this.game.isChoosingUpgrade()) {
       Engine.pushScene(this.createUpgradeChoice());
       return;
@@ -218,6 +229,9 @@ export class BoardScene extends Scene {
     this.deckPeek.update(dt, peekDecksFor(this.game, this.selection));
     this.totalFlash.update(dt);
     this.releaseShow.update(dt);
+    // 動き始めた待つ札は次の releaseShow.update で入れ替わるので、直後に毎回読む
+    this.waitingCards.join(this.releaseShow.departuresInLastUpdate(), waitingIds, this.waitingCardLayout.placesFor);
+    this.waitingCards.update(dt);
     this.charmShow.update(dt);
     this.markCall.update(dt);
     this.guardShow.update(dt);
@@ -229,7 +243,7 @@ export class BoardScene extends Scene {
     this.enemyIdle.update(dt, this.game.enemy.typeId, bodyCount(hordeHpOf(this.game.enemy), this.game.enemyUnitPoints()));
     for (const ordinal of this.releaseShow.chainCuesInLastUpdate()) playChainSe(ordinal);
     for (const ordinal of this.charmShow.chainCuesInLastUpdate()) playChainSe(ordinal);
-    const boardIdle = !this.animator.isBusy() && !this.releaseShow.isBusy() && !this.markCall.isBusy() && !this.charmShow.isRunning() && !this.guardShow.isBusy();
+    const boardIdle = !this.animator.isBusy() && !this.releaseShow.isBusy() && !this.waitingCards.isBusy() && !this.markCall.isBusy() && !this.charmShow.isRunning() && !this.guardShow.isBusy();
     const linePending = this.lineShow.isPending() && !this.charmShow.isRunning() && !this.guardShow.isBusy();
     const flowEvent = this.flow.update(dt, this.game, boardIdle, this.charmShow.isPending(), this.guardShow.isPending(), linePending);
     if (flowEvent === 'battle') this.startBattle();
@@ -250,13 +264,20 @@ export class BoardScene extends Scene {
   }
 
   /**
-   * 次のフェーズへ進めた後（攻防の演出のシーンが呼ぶ。`BattleShowScene` の `onNextPhase`）、まず（魅了のない早い戻りより前に）`next.stolenActions`（次のターンの始まりに引かれた行動回数）を `stolenActions` に入れる。続けて、魅了で放った束があれば、その札を元の場所に止めて待つ（`CharmShow.hold`。TURN の表示が終わってから `'charm'` で動き出す）。歌の魅了を防いだ（`next.charm.guarded`）ときは札を止めず、「防いだ！」を待たせる（`AilmentGuardShow.hold`。TURN の表示が終わってから `'guard'` で出る）。
+   * 次のフェーズへ進めた後（攻防の演出のシーンが呼ぶ。`BattleShowScene` の `onNextPhase`）、まず（魅了のない早い戻りより前に）`next.stolenActions`（次のターンの始まりに引かれた行動回数）を `stolenActions` に入れる。次に（これも早い戻りより前に）待っていた札（`next.settledJokers`）を中央から行き先（`slotIndex` が `null` は捨て札、ほかは控えの枠）の矩形へ動かす（`WaitingCards.leave`）。
+   * この時点でルール層の `waitingJokers` は空なので、`leave` は盤面の次の `update` の `sync([])` より先でなければならない（後だと札が動かずに消える）。呼ぶ側は、次のフェーズへ進めてから演出のシーンを外すまでの同じ呼び出しの中でここを呼ぶ。
+   * 続けて、魅了で放った束があれば、その札を元の場所に止めて待つ（`CharmShow.hold`。TURN の表示が終わってから `'charm'` で動き出す）。歌の魅了を防いだ（`next.charm.guarded`）ときは札を止めず、「防いだ！」を待たせる（`AilmentGuardShow.hold`。TURN の表示が終わってから `'guard'` で出る）。
    * 飛ぶ先は `charmGeometry`（`game.charmedTroops()` は `charmMarked` が入れた値で、魅了が起きたときは null でない）。魅了がない・空振り（`release` が null）なら何もしない。
    * @param {import('../rules/Game.js').NextPhaseResult} next 次のフェーズへ進めた結果
    * @returns {void}
    */
   onNextPhase(next) {
     this.stolenActions = next.stolenActions;
+    const handSlots = this.layout.hand.slotsFor(this.game.hand.length);
+    this.waitingCards.leave(next.settledJokers.map(({ card, slotIndex }) => ({
+      card,
+      rect: slotIndex === null ? this.layout.discard : handSlots[slotIndex],
+    })));
     if (next.charm?.guarded) {
       this.guardShow.hold();
       return;
@@ -470,9 +491,10 @@ export class BoardScene extends Scene {
    * 山札の持ち上がりの割合（`deckPeek.look()`）と、札の合計の光りの強さ（`totalFlash.look()`）も drawBoard の末尾へ渡す。
    * 「防いだ！」の見た目（`guardShow.look()`）も drawBoard の末尾へ渡す。
    * 敵のせりふの見た目（`lineShow.look()`）は drawBoard の引数へ渡す。
+   * 攻防の後まで待つ札の見た目（`waitingCards.look(time.gameTime)`）は drawBoard の最後の引数へ渡す。
    * 盤面の印の焼き付けは、残りの回数がある（`game.ailmentGuardsLeft()`）・攻防の演出で「防いだ！」がまだ出ていない（攻防の演出のシーンの `guardMarkHeld()`）・歌の魅了を防いだ文字を待っている（`guardShow.isPending()`）のどれかのときだけ drawBoard の末尾へ渡し、ほかは null を渡す（使ったかの状態は画面に持たない）。
    * 火の列は、攻防の演出のシーンを積んでいればその `columnFires()` の答え、なければ（答えが null のときも）ルール層の `game.enemy.columnFires` に盤面の動きの `heldFires`（置いた札が飛び立つまで火を見せ続ける列）を足したものを、炎のゆらぎに使う `time.gameTime` と一緒に drawBoard の引数へ渡す。
-   * 行動の積み上げの光の弾の値（`studyViewOf` の値と `time.gameTime`。数えない敵は null）は drawBoard の最後の引数へ渡す。
+   * 行動の積み上げの光の弾の値（`studyViewOf` の値と `time.gameTime`。数えない敵は null）は drawBoard の引数へ渡す。
    * 頭で「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
    * @param {CanvasRenderingContext2D} ctx 描画先
    * @param {string} layer レイヤー名
@@ -493,7 +515,7 @@ export class BoardScene extends Scene {
       || this.guardShow.isPending();
     const studyView = studyViewOf(enemySpecOf(game.config, game.enemy.typeId), game.enemy.study ?? null);
     const study = studyView === null ? null : { ...studyView, gameTime: time.gameTime };
-    drawBoard(ctx, this.boardLayout(), game, boardUiFor(game, this.selection), animView, this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy, game.config), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null }, this.deckPeek.look(), this.totalFlash.look(), this.legionArrival.look(game.legionView(), this.flow.isTurnStartPending(game)), this.burrowArrival.look(game.enemy.burrow?.waiting ?? 0, this.flow.isTurnStartPending(game)), this.guardShow.look(), guardMarked ? this.guardMarkBake : null, columnFire, this.lineShow.look(), study);
+    drawBoard(ctx, this.boardLayout(), game, boardUiFor(game, this.selection), animView, this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy, game.config), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null }, this.deckPeek.look(), this.totalFlash.look(), this.legionArrival.look(game.legionView(), this.flow.isTurnStartPending(game)), this.burrowArrival.look(game.enemy.burrow?.waiting ?? 0, this.flow.isTurnStartPending(game)), this.guardShow.look(), guardMarked ? this.guardMarkBake : null, columnFire, this.lineShow.look(), study, this.waitingCards.look(time.gameTime));
     drawBanner(ctx, this.bannerLayout, this.flow.bannerLook(), {
       turn: game.battleTurn,
       enemyTypeId: game.enemy.typeId,
