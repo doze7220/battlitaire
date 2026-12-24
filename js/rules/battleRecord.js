@@ -38,10 +38,10 @@ export function longestSegmentOf(segments) {
 
 /**
  * 記録に数える区切りを選ぶ（記録に数える区切りを決めるのはここだけ。引数は書き換えない）。
- * 石像のせいで兵が全員消えた区切り（消えた人数（精鋭を含む）が放った人数 `amount` 以上）を除く。1人でも残れば数える。
- * `vanished` が `null`（石像がない・消える数が 0）なら `segments` をそのまま返す。4スートそろいは区切りに入らない。
+ * 石像・残り火のせいで兵が全員消えた区切り（消えた人数（精鋭を含む）が放った人数 `amount` 以上）を除く。1人でも残れば数える。
+ * `vanished` が `null`（石像も残り火もない・消える数が 0）なら `segments` をそのまま返す。4スートそろいは区切りに入らない。
  * @param {ReadonlyArray<{count: number, amount: number}>} segments 放った区切りの並び
- * @param {import('./enemyStone.js').VanishedTroops|null} vanished 石像で消えた兵（なければ `null`）
+ * @param {import('./enemyStone.js').VanishedTroops|null} vanished 石像・残り火で消えた兵（なければ `null`）
  * @returns {ReadonlyArray<{count: number, amount: number}>} 記録に数える区切りの並び
  */
 export function countedSegmentsOf(segments, vanished) {

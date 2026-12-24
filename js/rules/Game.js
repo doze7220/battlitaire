@@ -1,7 +1,7 @@
 /**
  * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制と返し・攻防の後まで待つジョーカーと控えに戻った回数・敵の妨害を防いだ回数・クリアの報酬）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え・クリアの報酬）の提供。
  * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札のうち待たせる札・控えに戻る抽選は `heroAfter.js`、待つ札の攻防の後の行き先は `jokerReturn.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js`、敵のせりふの何回目か・どれを言うかは `enemyLines.js`、列に残る火の決まりは `columnFire.js` に、城を直す式は `castleHp.js` に任せる。
- * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js`、控えの英雄による放った兵の行き先の変更は `releaseConvert.js` に任せ、返った値を状態に入れる。このターンに自分で放って兵が出た持ち場の並びと行動の積み上げの数えは `enemyStudy.js` に任せる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js`、次の形態への変身は `enemyForm.js`、クリアの報酬の決まりは `clearReward.js` に任せる。`suspendData.js` は import しない。
+ * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、残り火の画面に渡す値は `enemyEmbers.js`、魅了の数え方と予告・見せる値は `enemyCharm.js`、控えの英雄による放った兵の行き先の変更は `releaseConvert.js` に任せ、返った値を状態に入れる。このターンに自分で放って兵が出た持ち場の並びと行動の積み上げの数えは `enemyStudy.js` に任せる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js`、次の形態への変身は `enemyForm.js`、クリアの報酬の決まりは `clearReward.js` に任せる。`suspendData.js` は import しない。
  */
 
 import { RULES } from './config.js';
@@ -50,6 +50,7 @@ import { legionViewOf } from './enemyLegion.js';
 import { stoneView } from './enemyStone.js';
 import { headsView, biteTargetsOf } from './enemyHeads.js';
 import { adjustRelease, turnStartTroops } from './enemyCamp.js';
+import { emberCountsOf, autoTroopStartOf, embersLeftOf } from './enemyEmbers.js';
 import { releasedGaugesAfter } from './enemyStudy.js';
 import { charmMarkOf, charmedTroopsOf, splitCharm } from './enemyCharm.js';
 import { rageStatusOf } from './enemyRage.js';
@@ -88,6 +89,7 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * @property {string[]} ailmentGuarded この攻防で防いだ妨害の種類の並び（`resolveEnemyBattle` が返した値の写し。`ailmentGuard.js` の `AILMENTS` の値。防いでいなければ空）
  * @property {{ trigger: 'defeated'|'count_up', target: string|null, text: string }|null} line この攻防の後に敵が言うせりふ（`enemyLines.js` が決めた値の写し。演出が読む。なければ null）
  * @property {string[]} countUps この攻防で数が増えた行動の積み上げの種類の並び（`resolveEnemyBattle` が返した値の写し。`COUNT_KINDS` の順。演出が読む。増えなければ空）
+ * @property {import('./enemyEmbers.js').EmberLight|null} embers この攻防の最後に残り火が付いた（または防いだ）結果（`resolveEnemyBattle` の `emberLight` の写し。演出はこれだけを読む。何も起きなければ null）
  */
 
 /**
@@ -103,7 +105,7 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * @property {number} actionsLeft 残りの行動回数（フェーズの頭では actionsMax と同じ）
  * @property {import('./combatants.js').EnemyIntent} enemyAction 敵の次の行動の予告
  * @property {boolean} enemyChanged このフェーズの頭で敵が入れ替わったか（次のステージの敵・次の形態への変身）
- * @property {Object<string, number>} autoTroops このフェーズの頭にゲージへ足した自動兵士の量（`{ ゲージ: 量 }`。強化がなければ `{}`）
+ * @property {Object<string, number>} autoTroops このフェーズの頭にゲージへ足した自動兵士の量（`{ ゲージ: 量 }`。強化がなければ `{}`）。残り火で燃える前の量。燃えた後に立つ数は `autoTroopStart()` の `standing`
  * @property {Object<string, number>} heroIncome このフェーズの頭にゲージへ足した常駐の英雄の量（`{ ゲージ: 量 }`。商人が控えにいなければ `{}`）
  * @property {number} battleActions このフェーズの行動回数に足した「この戦闘の間」の足し分（強化がなければ 0）
  * @property {number} chanceActions このフェーズの行動回数に足したアクションポイントの発動分（発動しなければ 0）
@@ -124,7 +126,7 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
 
 /**
  * ゲーム全体の状態と操作。列は `[0]` が一番下、山札は `cards[0]` が一番上。
- * 親と子の局面・子の数・溜め・亡者・兵器・石像の呼び合わせは書かず、返った値を状態に入れるだけにする（敵の仕組みの表は `enemyTurn.js` の `INTENT_ADDITIONS`・`TURN_ADVANCES`、`enemyBattle.js` の `BATTLE_INPUTS`・`AFTER_BATTLE`、`enemyCamp.js` の `RELEASE_ADJUSTS`・`TURN_START_TROOPS`。計算は `enemySplit.js`・`enemyStone.js`・`enemyCharm.js` など）。
+ * 親と子の局面・子の数・溜め・亡者・兵器・石像の呼び合わせは書かず、返った値を状態に入れるだけにする（敵の仕組みの表は `enemyTurn.js` の `INTENT_ADDITIONS`・`TURN_ADVANCES`、`enemyBattle.js` の `BATTLE_INPUTS`・`AFTER_BATTLE`、`enemyCamp.js` の `RELEASE_ADJUSTS`・`TURN_START_TROOPS`。計算は `enemySplit.js`・`enemyStone.js`・`enemyCharm.js`・`enemyEmbers.js` など）。
  * 魅了だけは、列の札を捨て札へ動かし精鋭の抽選・山札の補充で乱数を呼ぶ「放つ操作」なので、`releaseMarked` と同じく `Game` の操作（`charmMarked`・`releaseColumn` の `toEnemy`）として書く。数え方・予告の付け足し・見せる値・形の確かめは `enemyCharm.js` に任せ、`Game` は呼んで返った値を状態に入れるだけにする。
  */
 export class Game {
@@ -732,6 +734,22 @@ export class Game {
   }
 
   /**
+   * 持ち場ごとの、今の残り火の数。状態は変えない（求めるのは `enemyEmbers.js` の `emberCountsOf`）。
+   * @returns {Object<string, number>|null} 火の数の写し。火を持たない敵は `null`
+   */
+  emberCounts() {
+    return emberCountsOf(this.enemy.embers ?? null);
+  }
+
+  /**
+   * このターンの始まりの自動兵士の内訳（残り火で燃えた後に立つ数と、燃えた数）。状態は変えない（求めるのは `enemyEmbers.js` の `autoTroopStartOf`）。
+   * @returns {{ standing: Object<string, number>, burned: Object<string, number>|null }} `standing` は立つ数（`autoTroopGains()` と同じ形）、`burned` は燃えた数（火を持たない敵は `null`）
+   */
+  autoTroopStart() {
+    return autoTroopStartOf(this.autoTroopGains(), this.enemy.embers ?? null);
+  }
+
+  /**
    * 強化の取った回数と効いた量を返す（写し）。
    * @param {string} id 強化の識別子
    * @returns {{ count: number, amount: number }} 取っていなければ両方 0
@@ -996,7 +1014,7 @@ export class Game {
   /**
    * 列のカードをすべて放ち、ゲージに加算して捨て札に移す（ジョーカーは捨て札へ移さず `waitingJokers` に置き、攻防の後に行き先を決める。`heroAfter.js` の `sendReleasedCards`）。条件を満たさなければ何もしない。
    * 放つ量が決まった後・山札の補充の前に精鋭を抽選し（確率 0 のゲージは乱数を呼ばない）、ゲージには人数に精鋭の上振れを足し、`elites` の状態にも足す。
-   * 精鋭の抽選の後は、補正（`enemyCamp.js` の `adjustRelease`。石像がある間に放った兵が消える。石像がなければ何も変わらない）→ 控えの英雄による兵の行き先の変更（`releaseConvert.js` の `convertRelease`）→ ゲージ → `elites`（`addElites`）→ 捨て札（ジョーカーは待たせる）・行動 → 山札の補充の順。
+   * 精鋭の抽選の後は、補正（`enemyCamp.js` の `adjustRelease`。石像がある間の放った兵と、残り火のある持ち場の放った兵が消える。どちらもなければ何も変わらない）→ 控えの英雄による兵の行き先の変更（`releaseConvert.js` の `convertRelease`）→ ゲージ → `elites`（`addElites`）→ 捨て札（ジョーカーは待たせる）・行動 → 山札の補充の順。
  * 自分で放つ操作（`release`）は魅了の道（`toEnemy`）を通らない。
    * @param {number} c 列の番号
    * @returns {import('./planningResults.js').ReleaseResult|null} 結果。放てなければ `null`
@@ -1271,8 +1289,8 @@ export class Game {
   /**
    * 列のカードをすべて放つ本体（条件は呼ぶ側が確かめる）。`spendAction` が偽なら行動を使わない（ほかは自分で放つのと同じ）。
    * `toEnemy` が真（魅了）なら、`recordRelease`・`addRelease`（戦闘の記録・最長の束）を呼ばず、ゲージ・`elites` に足さない。放つ計算・精鋭の抽選（乱数）・補正・捨て札・山札の補充（乱数）は同じ道で、敵についた兵（`charmedTroopsOf`）を結果の `charmed` に入れる。偽なら結果に `charmed` のキーは付かない（今と同じ）。
-   * 順は、英雄の数え（`releaseSlotHeroes`。枠ごとに放つたびに数え、同じ枠の札が何枚あっても1回分（`heroCardIndexOf`）で、ここで強さを数え直さない。効き目の付け替え（重なったときの上下の比べも）・守り・先制・返し・束だけを強くする2つ（`rally`・`enhance`。その束の計算だけに使い、状態に入れない）も。本人の金貨（`mintGains`）も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 放つ計算（`computeRelease`。`enhance` の札ごとの足し分は `releaseBoostOf` に渡す）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま。増えた後の量に上乗せがかかる）→ 精鋭の抽選（`rally` は `eliteStatusOf` に渡して、その束だけ確率を上げる。同じ値と区切りを `releaseEffectsOf` に渡して、効き目の玉に束に効いた所を付ける）→ 補正（石像で英雄も消える）→ 兵の行き先の変え方（`releaseConvert.js` の `convertRelease`。変え方は列から札を取り出す前の控えの英雄で決まり（`heroConvertsOf`）、魅了では空。精鋭の抽選と補正は元のゲージの兵として済んでいる）→ 記録（石像で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 本人の金貨（`releaseSlotHeroes` の `mintGains` をゲージへ足すだけ。石像の補正・結果の `gains`・精鋭・陣地の英雄に入らず、魅了では出ない）→ 放った札の行き先（`heroAfter.js` の `sendReleasedCards`。魅了でなければジョーカーは全部 `waitingJokers` の後ろへ足し（補充の前なので、その放つでの補充には入らない。行き先は攻防の後に `settleWaitingJokers` で決める）、ほかは捨て札へ。乱数は呼ばない）・行動 → 山札の作り直しとジョーカーが山札へ戻る抽選（`refillDecks`）。放つ計算には枠ごとのつなぐスート（`linkSuits()`。`heroLinkSuitsOf`）を渡す（区切りを組み立てるのは `release.js` の `runsOf`。`computeRelease` などが使う）。
-   * 精鋭の抽選の後に `adjustRelease` を呼び、石像がある間は放った兵が消える（消えた分はゲージ・`elites` に足さない）。結果の `gains`・`segments`・`allSuits`・`elites` は消える前の放った量のまま、消えた量は `vanished` に出す（石像がなければ `vanished` は `null` で、結果は今と同じ）。
+   * 順は、英雄の数え（`releaseSlotHeroes`。枠ごとに放つたびに数え、同じ枠の札が何枚あっても1回分（`heroCardIndexOf`）で、ここで強さを数え直さない。効き目の付け替え（重なったときの上下の比べも）・守り・先制・返し・束だけを強くする2つ（`rally`・`enhance`。その束の計算だけに使い、状態に入れない）も。本人の金貨（`mintGains`）も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 放つ計算（`computeRelease`。`enhance` の札ごとの足し分は `releaseBoostOf` に渡す）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま。増えた後の量に上乗せがかかる）→ 精鋭の抽選（`rally` は `eliteStatusOf` に渡して、その束だけ確率を上げる。同じ値と区切りを `releaseEffectsOf` に渡して、効き目の玉に束に効いた所を付ける）→ 補正（石像・残り火で英雄も消える）→ 兵の行き先の変え方（`releaseConvert.js` の `convertRelease`。変え方は列から札を取り出す前の控えの英雄で決まり（`heroConvertsOf`）、魅了では空。精鋭の抽選と補正は元のゲージの兵として済んでいる）→ 記録（石像・残り火で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 本人の金貨（`releaseSlotHeroes` の `mintGains` をゲージへ足すだけ。石像・残り火の補正・結果の `gains`・精鋭・陣地の英雄に入らず、魅了では出ない）→ 放った札の行き先（`heroAfter.js` の `sendReleasedCards`。魅了でなければジョーカーは全部 `waitingJokers` の後ろへ足し（補充の前なので、その放つでの補充には入らない。行き先は攻防の後に `settleWaitingJokers` で決める）、ほかは捨て札へ。乱数は呼ばない）・行動 → 山札の作り直しとジョーカーが山札へ戻る抽選（`refillDecks`）。放つ計算には枠ごとのつなぐスート（`linkSuits()`。`heroLinkSuitsOf`）を渡す（区切りを組み立てるのは `release.js` の `runsOf`。`computeRelease` などが使う）。
+   * 精鋭の抽選の後に `adjustRelease` を呼び、石像がある間は放った兵が消え、残り火のある持ち場では火の数まで兵が燃える（消えた分はゲージ・`elites` に足さない）。結果の `gains`・`segments`・`allSuits`・`elites` は消える前の放った量のまま、消えた量は `vanished` に出し（消えなければ `null`）、兵が燃えたときは燃えた後の火の数を `embersLeft` に出す（ほかは `null`）。
    * 行き先が変わった分は、ゲージ・`elites` には `convertRelease` の値を足し、結果では `segments`・`allSuits` の `converted` にだけ出る（`gains`・`elites`・`vanished` は変える前のまま）。
    * @param {number} c 列の番号
    * @param {boolean} spendAction 行動を 1 使うか
@@ -1302,14 +1320,14 @@ export class Game {
     // 精鋭の抽選は、放つ量が決まった後・山札の補充の前（確率 0 のゲージは乱数を呼ばない）
     const eliteStatus = eliteStatusOf(this.config, this.upgrades, appeared.rally);
     const elites = drawElites(calc, eliteStatus, this.random);
-    // 抽選の後に、敵の仕組みで補正する（石像がある間に放った兵が消える。乱数は呼ばない）
+    // 抽選の後に、敵の仕組みで補正する（石像・残り火で放った兵が消える。乱数は呼ばない）
     const kept = adjustRelease(this, calc, elites, appeared.troops);
     // 陣地へ足す英雄の値（求めるのは `heroes.js` の `campHeroesOf`。ここは入れるだけ）
     const camp = campHeroesOf(appeared.troops, kept.heroes, kept.vanished?.heroes ?? null);
     // 控えの英雄が兵の行き先を変える（`converts` が空なら受けた値のまま）
     const { segments, allSuits, gains: campGains, draw } = convertRelease(calc, kept, converts);
     if (!toEnemy) {
-      // 記録は補正の後（数える区切りを選ぶのは battleRecord.js。石像で兵が全員消えた区切りは数えない）
+      // 記録は補正の後（数える区切りを選ぶのは battleRecord.js。石像・残り火で兵が全員消えた区切りは数えない）
       const counted = countedSegmentsOf(segments, kept.vanished);
       this.battleRecord = recordRelease(this.battleRecord, counted);
       this.stats = addRelease(this.stats, counted);
@@ -1340,6 +1358,7 @@ export class Game {
       allSuits,
       elites,
       vanished: kept.vanished,
+      embersLeft: embersLeftOf(this.enemy.embers ?? null, kept.vanished),
       heroes: camp.results,
       effects: releaseEffectsOf(appeared.effects, appeared.rally, appeared.enhance, segments, eliteStatus),
       sequence: releaseSequenceOf(cards, segments, appeared.troops, appeared.effects),
@@ -1371,7 +1390,7 @@ export class Game {
    * `calc.endured` が真なら `endureUsed` を真にする（残った攻防は、同じ攻防の後の被害でまた 0 にならなければ `calc.outcome` が null で、負けでは決着しない。決着は前の行のとおり `battleOutcomeOf` が決める）。
    * この攻防で防いだ敵の妨害の数（`resolveEnemyBattle` の `ailmentGuarded` の長さ）を `ailmentGuardsUsed` に足す。
    * 敵は入れ替えない（入れ替わりは次のフェーズの頭）。行動の `burn` があれば列の札を燃やして捨て札へ移す（ここでは空の山札を補充しない。補充は次のターンの頭の `advancePhase`）。
-   * 攻防の計算と攻防の後の敵の状態（亡者の兵・持ち越す防御の溜め・攻城兵器・石像・親子の HP など）は `enemyBattle.js` の `resolveEnemyBattle` に任せ、返った値を城・敵の状態に入れる。
+   * 攻防の計算と攻防の後の敵の状態（亡者の兵・持ち越す防御の溜め・攻城兵器・石像・親子の HP・残り火が付くなど）は `enemyBattle.js` の `resolveEnemyBattle` に任せ、返った値を城・敵の状態に入れる。
    * 最大の一撃の記録（`tallyBattle`）に渡す剣の量は、敵に当たりに行けた剣の量 `calc.strikingAttack`（受け止めで倒れた剣・空振りの剣を除く。ふつうの敵では放った剣の量と同じ。城の弓兵（`castleArcher`）の矢を含める）。先制の攻防では、当たりが受け止めの前なので受け止めで倒れる剣も含む（空振りの剣は除く）。
    * 敵を倒したときは、戦闘の記録からその敵の点を求めて結果の記録に足し（3択の段階の保存より前。乱数は呼ばない）、結果の `defeat.score` に載せる。負けた敵の分は入らない（城が落ちた攻防では足さない）。
    * 敵の HP が 0 でも次の形態へ変身するとき（`enemyForm.js` の `nextFormOf`）は、倒した扱いにしない（点・倒した数・倒した敵の並び・`defeat`・決着はなく、段階は 'result'。総ターン数・最大の一撃・戦闘の記録はふつうに足し、結果の `transform` に次の形態を入れる）。
@@ -1381,7 +1400,7 @@ export class Game {
     if (!this.canResolveBattle()) return null;
     const enemyAction = this.enemy.intent;
     const spec = enemySpecOf(this.config, this.enemy.typeId);
-    const { calc, enemy, ailmentGuarded, countUps } = resolveEnemyBattle(this);
+    const { calc, enemy, ailmentGuarded, countUps, emberLight } = resolveEnemyBattle(this);
     this.ailmentGuardsUsed += ailmentGuarded.length;
     this.releasedGauges = []; // 自分で放った持ち場はその回の攻防だけ（計算が読んだ後に空にする）
     this.heroGuard = null; // 英雄の守りはその回の攻防だけ
@@ -1435,6 +1454,7 @@ export class Game {
       ailmentGuarded: ailmentGuarded.slice(),
       line: saidLineOf(this.enemy.lines ?? null),
       countUps: countUps.slice(),
+      embers: emberLight ? { ...emberLight } : null,
     };
   }
 
@@ -1541,7 +1561,7 @@ export class Game {
    * 順は 待っているジョーカーの行き先を決める（`settleWaitingJokers`。控えに戻った札は、次の常駐の英雄の金貨で控えにあると数える） → 空の山札の補充（`refillDecks`。敵の種類は問わない。攻防で札が燃えると、空の山札のスートの札が捨て札に入ったまま残るので、ここで戻す。補充するものがなければ乱数を呼ばない） → 戻し → 常駐の英雄の金貨（`heroIncome`。ターンの頭の控えにジョーカーがあるかで決め、`computePhaseStart` の `gains` として換算の前に足す） → 金貨の換算 → 自動兵士 → 敵の入れ替え → `turnStartTroops` → `charmMarked`（前の予告の魅了する印の列を放って兵を敵につける。敵が入れ替わったターンは前の予告が null なので何もしない）→ `planIntent`（予告の量は敵についた兵から決まる）→ 強化の行動。
    * 保存は呼ぶ側が `advancePhase` の後に行うので、空の山札の補充と魅了は保存の前に済み、再開でもう一度は起きない。
    * `turnBaseActions`（このターンの基本の行動回数）は `config.baseActions` + 常時の行動の足し分で、計算して入れるのはここだけ（再開のときは中断データが保存した値に戻す）。
-   * ゲージの戻し・精鋭を空にする・自動兵士を足す・敵の入れ替えの後、予告を決める前に、`enemyCamp.js` の `turnStartTroops` を呼び、敵の仕組みが陣地へ戻す兵（解けた石像）をゲージと精鋭に足す（石像がなければ何も足さず、今と同じ）。
+   * ゲージの戻し・精鋭を空にする・自動兵士を足す・敵の入れ替えの後、予告を決める前に、`enemyCamp.js` の `turnStartTroops` を呼び、敵の仕組みが陣地へ戻す兵（解けた石像）をゲージと精鋭に足し、残り火で燃える自動兵士をゲージから引く（負の数で返る。敵が入れ替わったターンは新しい敵に火がないので燃えない。石像も残り火もなければ何も変わらない）。
    * @returns {NextPhaseResult} 結果
    */
   advancePhase() {

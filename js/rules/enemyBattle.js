@@ -1,6 +1,6 @@
 /**
  * 責務: 1回の攻防の計算の組み立て（攻防の前の札の燃やしの抽選、計算の入力（ゲージ・城・敵と、仕組みごとの入力の表）、`computeBattle` の呼び出し、攻防の後の敵の状態（仕組みごとの表））。
- * 敵の妨害を防ぐ回数を計算へ渡し、盗む分は攻防の後に防ぐ（判定は `ailmentGuard.js`）。ゲームの状態は読むだけで書き換えず、計算の結果と敵の状態に入れる値を返す。渡された乱数（`game.random`）だけを使う（ルール層）。
+ * 敵の妨害を防ぐ回数を計算へ渡し、盗む分と残り火が付くのは攻防の後に防ぐ（判定は `ailmentGuard.js`）。ゲームの状態は読むだけで書き換えず、計算の結果と敵の状態に入れる値を返す。渡された乱数（`game.random`）だけを使う（ルール層）。
  */
 
 import { enemySpecOf } from './enemyTypes.js';
@@ -22,6 +22,7 @@ import { burrowBattleInput, burrowAfterBattle } from './enemyBurrow.js';
 import { behaviorStateAfterBattle } from './enemyBehaviors.js';
 import { heroPowersByGauge } from './heroes.js';
 import { guardsAilment } from './ailmentGuard.js';
+import { embersAfterBattle, lightEmbers } from './enemyEmbers.js';
 import { planColumnFires, columnFiresAfterBattle } from './columnFire.js';
 import { enemyLineRowsOf, linesAfterBattle } from './enemyLines.js';
 import { studyUpsOf, studyAfterBattle } from './enemyStudy.js';
@@ -30,9 +31,10 @@ import { studyUpsOf, studyAfterBattle } from './enemyStudy.js';
  * 1回の攻防の計算の結果と、攻防の後に `game.enemy` へ入れる値。
  * @typedef {Object} EnemyBattleOutcome
  * @property {import('./battle.js').BattleCalc} calc `computeBattle` の結果
- * @property {string[]} ailmentGuarded この攻防で防いだ妨害の種類の並び（`calc.ailmentGuarded` に、盗むを防いだときは `theft` を足したもの。`ailmentGuard.js` の `AILMENTS` の値。長さが使った回数）
- * @property {{ hp: number, parts: *, minions: number, columnFires: number[], defenseStock: number, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, legion: import('./enemyLegion.js').LegionState|null, stolenActions: number, burrow: import('./enemyBurrow.js').BurrowState|null, behaviorState: object, study: import('./enemyStudy.js').EnemyStudyState|null, lines: import('./enemyLines.js').EnemyLineState|null }} enemy 攻防の後の敵の状態（`game.enemy` に入れる値）
+ * @property {string[]} ailmentGuarded この攻防で防いだ妨害の種類の並び（`calc.ailmentGuarded` に、盗むを防いだときは `theft`、残り火が付くのを防いだときは `burn` を足したもの。`ailmentGuard.js` の `AILMENTS` の値。長さが使った回数）
+ * @property {{ hp: number, parts: *, minions: number, columnFires: number[], defenseStock: number, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, legion: import('./enemyLegion.js').LegionState|null, stolenActions: number, burrow: import('./enemyBurrow.js').BurrowState|null, behaviorState: object, study: import('./enemyStudy.js').EnemyStudyState|null, lines: import('./enemyLines.js').EnemyLineState|null, embers: import('./enemyEmbers.js').EmbersState|null }} enemy 攻防の後の敵の状態（`game.enemy` に入れる値）
  * @property {string[]} countUps この攻防で数が増える行動の積み上げの種類の並び（`enemyStudy.js` の `studyUpsOf` の値。`COUNT_KINDS` の順。増えなければ空）
+ * @property {import('./enemyEmbers.js').EmberLight|null} emberLight この攻防の最後に残り火が付いた（または防いだ）結果（`lightEmbers` の値。何も起きなければ null）
  */
 
 /**
@@ -64,7 +66,7 @@ const BATTLE_INPUTS = Object.freeze([
 /**
  * 攻防の後の敵の状態のうち、仕組みごとの分の表。各行 `{ key, after }` の `key` は `game.enemy` の項目名、`after` は `(game, spec, intent, calc, countUps) => 値`（`countUps` はこの攻防で数が増える行動の積み上げの種類の並びで、`resolveEnemyBattle` が `studyUpsOf` で1回だけ求める）。
  * 書いた順に通し、どの行も攻防の前の `game.enemy` を読む（`game` は書き換えない）。攻防の後の HP（`hp`）は表の行ではなく必ず入れる。
- * 行: 1. `parts`（親子の HP）／2. `minions`（敵の攻撃で死んだ盾の兵が次の子の数）／3. `defenseStock`（残った防御の溜め。`stockAfterBattle`）／4. `siege`（攻城兵器の状態。`siegeAfterBattle`。乱数を呼びうるのはこの行だけ）／5. `stone`（石像。`stoneAfterBattle`。`game.enemy.stone ?? null` で受ける）／6. `charm`（魅了で敵についた兵。攻防の後は必ず `null` に戻す。予告の `charmed: true` は攻防の後も残るので、攻防の後の段階は「`charmed === true` で `charm === null`」になる）／7. `legion`（攻防の後の軍勢。`legionAfterBattle`。`game.enemy.legion ?? null` で受け、軍勢を持たない敵は `null`。構えの予告の `rally` から軍勢に当たった量を引いて次の総攻撃の人数にする）／8. `stolenActions`（次のターンの始まりに行動回数から引く数。`theftAfterBattle`。前の値には足さず、攻防ごとに入れ直す。盗まない敵・敵を倒した攻防・決着した攻防は 0）／9. `burrow`（攻防の後の穴掘り。`burrowAfterBattle`。`game.enemy.burrow ?? null` で受け、穴掘りを持たない敵は `null`。敵を倒した攻防は `{ waiting: 0, raid: 0 }`、ほかは `raid` が待機の数から剣が当たった数 `calc.burrow.hit` を引いた生き残り）／10. `behaviorState`（行動の決まりの状態。`behaviorStateAfterBattle`。攻防の結果を次の行動に使う決まりだけ状態を変え、ほかは攻防の前の状態そのもの。乱数なし）／11. `columnFires`（列に残る火。`columnFiresAfterBattle`。前の値には足さず、攻防ごとに入れ直すので、前のターンの火はここで消える。敵を倒した攻防・決着した攻防は `[]`）／12. `study`（行動の積み上げの数。`studyAfterBattle`。`game.enemy.study ?? null` で受け、数えない敵は `null`。`countUps` の種類を 1 ずつ足す。乱数なし）／13. `lines`（攻防の後のせりふのきっかけを数える。`linesAfterBattle`。`game.enemy.lines ?? null` で受け、せりふの行がない敵は `null`。積み上げが増えたきっかけには `countUps` をそのまま渡す。乱数なし）。
+ * 行: 1. `parts`（親子の HP）／2. `minions`（敵の攻撃で死んだ盾の兵が次の子の数）／3. `defenseStock`（残った防御の溜め。`stockAfterBattle`）／4. `siege`（攻城兵器の状態。`siegeAfterBattle`。乱数を呼びうるのはこの行だけ）／5. `stone`（石像。`stoneAfterBattle`。`game.enemy.stone ?? null` で受ける）／6. `charm`（魅了で敵についた兵。攻防の後は必ず `null` に戻す。予告の `charmed: true` は攻防の後も残るので、攻防の後の段階は「`charmed === true` で `charm === null`」になる）／7. `legion`（攻防の後の軍勢。`legionAfterBattle`。`game.enemy.legion ?? null` で受け、軍勢を持たない敵は `null`。構えの予告の `rally` から軍勢に当たった量を引いて次の総攻撃の人数にする）／8. `stolenActions`（次のターンの始まりに行動回数から引く数。`theftAfterBattle`。前の値には足さず、攻防ごとに入れ直す。盗まない敵・敵を倒した攻防・決着した攻防は 0）／9. `burrow`（攻防の後の穴掘り。`burrowAfterBattle`。`game.enemy.burrow ?? null` で受け、穴掘りを持たない敵は `null`。敵を倒した攻防は `{ waiting: 0, raid: 0 }`、ほかは `raid` が待機の数から剣が当たった数 `calc.burrow.hit` を引いた生き残り）／10. `behaviorState`（行動の決まりの状態。`behaviorStateAfterBattle`。攻防の結果を次の行動に使う決まりだけ状態を変え、ほかは攻防の前の状態そのもの。乱数なし）／11. `columnFires`（列に残る火。`columnFiresAfterBattle`。前の値には足さず、攻防ごとに入れ直すので、前のターンの火はここで消える。敵を倒した攻防・決着した攻防は `[]`）／12. `study`（行動の積み上げの数。`studyAfterBattle`。`game.enemy.study ?? null` で受け、数えない敵は `null`。`countUps` の種類を 1 ずつ足す。乱数なし）／13. `lines`（攻防の後のせりふのきっかけを数える。`linesAfterBattle`。`game.enemy.lines ?? null` で受け、せりふの行がない敵は `null`。積み上げが増えたきっかけには `countUps` をそのまま渡す。乱数なし）／14. `embers`（攻防の後の残り火。`embersAfterBattle`。`game.enemy.embers ?? null` で受け、火を持たない敵は `null`。燃えた自動兵士の記録を 0 に戻し、敵を倒した攻防は火も 0。乱数なし。火が付くのは表を通した後の `lightEmbers`）。
  * @type {ReadonlyArray<Readonly<{ key: string, after: (game: import('./Game.js').Game, spec: object, intent: import('./combatants.js').EnemyIntent, calc: import('./battle.js').BattleCalc, countUps: string[]) => unknown }>>}
  */
 const AFTER_BATTLE = Object.freeze([
@@ -109,11 +111,12 @@ const AFTER_BATTLE = Object.freeze([
         countUps,
       }),
   }),
+  Object.freeze({ key: 'embers', after: (game, spec, intent, calc) => embersAfterBattle(game.enemy.embers ?? null, calc) }),
 ]);
 
 /**
  * 1回の攻防を計算する（条件 `canResolveBattle` は呼ぶ側が確かめる）。`game` は書き換えない。
- * 乱数は 燃やす枚数 → 燃やす列 → （計算の後）兵器の次の抽選 の順に呼ぶ（当たる順・空振りは予告から引くだけで乱数を呼ばない）。
+ * 乱数は 燃やす枚数 → 燃やす列 → （計算の後）兵器の次の抽選 → 残り火が付く持ち場 の順に呼ぶ（当たる順・空振りは予告から引くだけで乱数を呼ばない。持ち場の抽選を呼ぶのは、火を持つ敵の、火が付きうる攻防だけ）。
  * 入力の `enemyAction` は予告の行動の属性（`kind`・`amount`・`defense`、当たる順 `strikeOrder`＝行動が持たなければ設定の既定、空振り `evade`、石化 `petrify`、デス `death`、首ごとの噛む先 `bites`、全回復 `regen`、城の最大 HP も減る印 `deepWound`＝`isDeepWound`）。敵の状態・設定・予告の項目・陣地のゲージから作る入力は `BATTLE_INPUTS` の表。
  * 魅了（小）の奪う兵は攻防の頭（敵が攻撃する前）の陣地のゲージで決める（表の行 `beguile`）。
  * 城の減った最大 HP `game.castle.lostMaxHp` は、城の HP・本来の最大と同じ並びで入力 `castleLostMaxHp` に渡す。
@@ -126,6 +129,7 @@ const AFTER_BATTLE = Object.freeze([
  * 城の弓兵 `game.castleArcher()`（`null` は弓兵なし）も、ゲージ・城と同じ並びで入力 `archer` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。攻防の頭（敵が攻撃する前）の列で決める（この攻防の敵の行動でエルフが燃えても、その攻防の矢は飛ぶ）。
  * 首ごとの噛む先は、攻防の頭（敵が噛む前）の陣地のゲージで全部の首を同時に `biteTargetsOf` で決める（予告の札の `Game.biteTargets()` と同じ呼び方）。首を持たない敵は `bites: null`・`regen: false` で、結果は今と同じ。入力 `enemyMaxHp` は全回復の量に使う。
  * 敵の妨害を防ぐ判定の元の値 `game.ailmentGuard()`（残りの回数とボスかの組）は入力 `ailmentGuard` に渡す（石化・魅了（小）・札が燃えるは `computeBattle` が防ぐ）。盗むは仕組みごとの表を通した後に、計算で使った分を引いた残りで防ぎ、`stolenActions` を 0 にする（敵を倒した攻防・決着した攻防は盗みが 0 なので回数を使わない）。使った回数を `game` に入れるのは呼ぶ側 `Game.resolveBattle`。
+ * 残り火は、盗むの処理の後に `lightEmbers` で付け、`enemy.embers` を付いた後の状態に入れ替える。防ぐ回数は先に使った分を引いた残りで判定し、防いだら `ailmentGuarded` に `burn` を足す。
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
  * @returns {EnemyBattleOutcome} 計算の結果と、攻防の後に `game.enemy` へ入れる値（城の HP と札の燃やしの反映は呼ぶ側）
  */
@@ -177,5 +181,8 @@ export function resolveEnemyBattle(game) {
     enemy.stolenActions = 0;
     ailmentGuarded.push('theft');
   }
-  return { calc, enemy, ailmentGuarded, countUps };
+  const ember = lightEmbers(spec, enemy.embers, intent, calc, input.ailmentGuard, ailmentGuarded.length, game.random);
+  enemy.embers = ember.state;
+  if (ember.light?.guarded) ailmentGuarded.push('burn');
+  return { calc, enemy, ailmentGuarded, countUps, emberLight: ember.light };
 }
