@@ -10,6 +10,7 @@ import {
   clawAction,
   breathAction,
   inhaleAction,
+  roarAction,
   chargeAction,
   heavyAction,
   guardAction,
@@ -120,6 +121,20 @@ const INTENT_TABLE = Object.freeze({
     plan: (behavior, id, random, unit) => {
       let action;
       if (id === 'claw') action = clawAction(behavior, random, unit);
+      else if (id === 'inhale') action = inhaleAction();
+      else if (id === 'breath') action = breathAction(behavior, random, unit);
+      else throw new Error(`unknown intent id: ${id}`);
+      return { action, state: { lastVariant: action.variant } };
+    },
+    chosen: (behavior, intent) => intent.variant ?? null,
+  }),
+  // 咆哮から始まる（ダークドラゴン）。「咆哮」のほかは `inhale` の行と同じ形の行動を作る
+  awaken: Object.freeze({
+    ids: () => ['roar', 'claw', 'inhale', 'breath'],
+    plan: (behavior, id, random, unit) => {
+      let action;
+      if (id === 'roar') action = roarAction();
+      else if (id === 'claw') action = clawAction(behavior, random, unit);
       else if (id === 'inhale') action = inhaleAction();
       else if (id === 'breath') action = breathAction(behavior, random, unit);
       else throw new Error(`unknown intent id: ${id}`);

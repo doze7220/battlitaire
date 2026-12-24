@@ -363,6 +363,7 @@ export const INTENT_CHOICE_TEXT = Object.freeze({
   attack1: '攻撃（1ターン）',
   attack2: '攻撃（2ターン）',
   attack3: '攻撃（3ターン）',
+  roar: '咆哮',
   claw: '爪',
   inhale: '吸い込む',
   breath: 'ブレス',

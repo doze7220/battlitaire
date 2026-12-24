@@ -135,6 +135,14 @@ const BEHAVIOR_ITEMS = Object.freeze({
       (c) => c.enemies[typeId].behavior.inhaleChance,
       (c, v) => { c.enemies[typeId].behavior.inhaleChance = v; }),
   ],
+  // 咆哮から始まる。ブレスは札を燃やさないので、燃やす札の項目はない
+  awaken: (typeId, behavior, unit) => [
+    ...rangeItems(`${typeId}.claw`, typeId, 'claw', 'amount', (c) => c.enemies[typeId].behavior.claw.range, unit),
+    ...rangeItems(`${typeId}.breath`, typeId, 'breath', 'amount', (c) => c.enemies[typeId].behavior.breath.range, unit),
+    item(`${typeId}.inhaleChance`, typeId, 'chance', 'inhaleChance', 'nextIntent', null, null,
+      (c) => c.enemies[typeId].behavior.inhaleChance,
+      (c, v) => { c.enemies[typeId].behavior.inhaleChance = v; }),
+  ],
   buildup: (typeId, behavior, unit) => [
     ...rangeItems(`${typeId}.attack`, typeId, 'attack', 'amount', (c) => c.enemies[typeId].behavior.attackRange, unit),
     ...rangeItems(`${typeId}.heavy`, typeId, 'heavy', 'amount', (c) => c.enemies[typeId].behavior.heavyRange, unit),

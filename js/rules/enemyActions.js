@@ -44,7 +44,8 @@ export function clawAction(behavior, random, unit = 1) {
 /**
  * ブレスの攻撃の行動を作る。量の抽選で `random()` を1回呼ぶ。
  * 燃やす札の指定 `burn`（枚数の幅か全部と、任意の火を残す印 `fire`。形は `cardBurn.js`）は設定の写し（後から設定が変わっても予告は変わらない）。
- * @param {{ breath: { range: { min: number, max: number }, burn: import('./config.js').BurnSpec } }} behavior 行動の決まりの設定
+ * 設定に `burn` がないブレス（`awaken`）の行動は `burn` を持たない（空の `burn` は付けない。`inhale` の敵は `specError` が `burn` を保証する）。
+ * @param {{ breath: { range: { min: number, max: number }, burn?: import('./config.js').BurnSpec } }} behavior 行動の決まりの設定
  * @param {() => number} random 0以上1未満を返す乱数の関数
  * @param {number} [unit] 1体のポイント（量はこの倍数。既定 1。1 では今と同じ値）
  * @returns {import('./combatants.js').EnemyAction} 新しい行動
@@ -54,7 +55,7 @@ export function breathAction(behavior, random, unit = 1) {
     kind: 'attack',
     amount: rollAmount(behavior.breath.range, random, unit),
     variant: 'breath',
-    burn: { ...behavior.breath.burn },
+    ...(behavior.breath.burn === undefined ? {} : { burn: { ...behavior.breath.burn } }),
   };
 }
 
@@ -64,6 +65,14 @@ export function breathAction(behavior, random, unit = 1) {
  */
 export function inhaleAction() {
   return { kind: 'windup', amount: 0, variant: 'inhale' };
+}
+
+/**
+ * 「咆哮」（攻撃も防御もしない振りかぶりの一種。ダークドラゴン）の行動を作る（乱数は呼ばない）。
+ * @returns {import('./combatants.js').EnemyAction} 新しい行動
+ */
+export function roarAction() {
+  return { kind: 'windup', amount: 0, variant: 'roar' };
 }
 
 /**

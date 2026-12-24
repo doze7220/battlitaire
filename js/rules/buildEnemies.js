@@ -56,7 +56,7 @@ const SKILL_VALUES = Object.freeze([
   ['attack', ['behavior', 'attackRange'], 'range', false],
   ['claw', ['behavior', 'claw', 'range'], 'range', false],
   ['breath', ['behavior', 'breath', 'range'], 'range', false],
-  // `breath_burn`（枚数の幅）と `breath_burn_all`（全部）はどちらか片方を書く（確かめは `behaviors/inhale.js` の `specError`）。
+  // `inhale` では `breath_burn`（枚数の幅）と `breath_burn_all`（全部）のどちらか片方を書く（確かめは `behaviors/inhale.js` の `specError`）。`awaken` ではどちらも書かない（確かめは `behaviors/awaken.js` の `specError`）。
   // 順は `breath_burn` → `breath_burn_all` を守る（逆だと幅が `all` を上書きして、両方書いた誤りを見つけられない）。
   // `breath_burn_fire`（火を残す印）は枚数の指定に足す値で、`breath_burn` より後に置く（先だと幅が `fire` を上書きする）。
   ['breath_burn', ['behavior', 'breath', 'burn'], 'range', true],
@@ -147,6 +147,7 @@ const BEHAVIOR_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
   assault: [['behavior.attackRange'], []],
   cycle: [['behavior.windupTurns', 'behavior.windupPercents', 'behavior.attackRange'], []],
   inhale: [['behavior.claw', 'behavior.breath', 'behavior.inhaleChance'], []],
+  awaken: [['behavior.claw', 'behavior.breath', 'behavior.inhaleChance'], []],
   buildup: [['behavior.attackRange', 'behavior.heavyRange', 'behavior.chargeChance', 'behavior.chargeTurns'], []],
   either: [['behavior.attackChance', 'behavior.attackRange', 'behavior.guardRange', 'behavior.bigGuardChance', 'behavior.bigGuardRange'], []],
   brood: [['brood', 'behavior.attackRange', 'behavior.protectChance', 'behavior.protectRange', 'behavior.rushRange', 'behavior.rageChance', 'behavior.bigRushRange'], []],
