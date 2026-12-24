@@ -275,6 +275,9 @@ export const RULE_ITEM_TEXT = Object.freeze({
   studyMax: '行動の数の上限（種類ごと）',
   emberCount: '1回に付く火の数',
   emberMax: '1か所の火の上限',
+  learnedShield: '盾の弾1つの防御',
+  learnedSword: '剣の弾1つの爪',
+  learnedPotion: '修理の弾1つのブレス',
 });
 
 /**

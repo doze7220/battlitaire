@@ -48,6 +48,7 @@ export const RULE_SLIDERS = Object.freeze({
   studyMax: Object.freeze({ min: 1, max: 10, step: 1 }),
   emberCount: Object.freeze({ min: 1, max: 20, step: 1 }),
   emberMax: Object.freeze({ min: 1, max: 40, step: 1 }),
+  learnedPer: Object.freeze({ min: 0, max: 5, step: 1 }),
 });
 
 /**
