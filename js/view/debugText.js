@@ -1,6 +1,6 @@
 /**
  * 責務: DEBUG タブの文字を凍結した定数で持ち、カテゴリの名前・ステージの表示・ACT とステージを移るボタン・始まりの場面を出すボタン・次の行動の選択肢・HP・FPS・
- * 強化のボタン・ジョーカーのボタン・英雄の段の行・英雄の休みのボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・軍勢のボタン・復讐の溜まりのボタン・メテオの量のボタン・クリアの報酬を出すボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
+ * 強化のボタン・ジョーカーのボタン・英雄の段の行・英雄の休みのボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・軍勢のボタン・復讐の溜まりのボタン・メテオの量のボタン・行動の数のボタン・クリアの報酬を出すボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
  */
 
 /**
@@ -11,7 +11,7 @@
  *   stage: string, lineupIntro: string, actPrev: string, actNext: string, toBoss: string, enemy: string, intent: string, noChoice: string, battleTurn: string,
  *   castleHp: string, enemyHp: string, hpToOne: string, hpToFull: string,
  *   childToZero: string, parentToZero: string, minionClear: string, stockClear: string,
- *   legionClear: string, revengeClear: string, meteorClear: string, siegeSpawn: string, siegeFire: string, siegeHpOne: string,
+ *   legionClear: string, revengeClear: string, meteorClear: string, studyClear: string, siegeSpawn: string, siegeFire: string, siegeHpOne: string,
  *   upgrades: string, upgradeOffer: string, actBuffOffer: string, upgradeClear: string, joker: string,
  *   heroes: string, heroUnlockAll: string, clearRewardOffer: string, heroLock: string, heroUnlock: string, heroLevelDown: string, heroLevelUp: string,
  *   fpsVisible: string, fps: string, bakedDrawing: string,
@@ -44,6 +44,7 @@ export const DEBUG_TEXT = Object.freeze({
   legionClear: '軍勢を 0 にする',
   revengeClear: '復讐の溜まりを 0 にする',
   meteorClear: 'メテオの量を 0 にする',
+  studyClear: '行動の数を全部 0 にする',
   siegeSpawn: '兵器を出す',
   siegeFire: 'このターン発動にする',
   siegeHpOne: '兵器の HP を 1 にする',
@@ -270,6 +271,7 @@ export const RULE_ITEM_TEXT = Object.freeze({
   meteorGatherTurnsMin: 'チャージの長さ 最小',
   meteorGatherTurnsMax: 'チャージの長さ 最大',
   meteorPerTurn: 'チャージ1ターンあたりの量',
+  studyMax: '行動の数の上限（種類ごと）',
 });
 
 /**
@@ -495,6 +497,25 @@ export function revengeAddText(n) {
  */
 export function meteorReduceText(n) {
   return `メテオの量 −${n}`;
+}
+
+/**
+ * 行動の数を足すボタンの文字を、行動の積み上げの種類の識別子から引く表（凍結）。
+ * @type {Readonly<Record<string, string>>}
+ */
+export const STUDY_ADD_TEXT = Object.freeze({
+  shield: '盾の数 +1',
+  sword: '剣の数 +1',
+  potion: '修理の数 +1',
+});
+
+/**
+ * 行動の数を足すボタンの文字にする。
+ * @param {string} kind 行動の積み上げの種類の識別子
+ * @returns {string} 表にあればその文字、なければ識別子そのもの
+ */
+export function studyAddText(kind) {
+  return STUDY_ADD_TEXT[kind] ?? kind;
 }
 
 /**

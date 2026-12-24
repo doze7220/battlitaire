@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・軍勢を足す（上限で止まる）／0 にする（軍勢を持つ敵）・持ち越した溜めの操作・復讐の剣の溜まった量を足す／0 にする（復讐の剣を持つ敵）・チャージ中のメテオの量を減らす／0 にする（メテオを持つ敵）・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す・クリアの報酬を出す・ジョーカーを山札の一番上へ・英雄の休みの有無）と問い合わせ。
+ * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・軍勢を足す（上限で止まる）／0 にする（軍勢を持つ敵）・持ち越した溜めの操作・復讐の剣の溜まった量を足す／0 にする（復讐の剣を持つ敵）・チャージ中のメテオの量を減らす／0 にする（メテオを持つ敵）・行動の数を足す（上限で止まる）／0 にする（行動の積み上げを持つ敵）・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す・クリアの報酬を出す・ジョーカーを山札の一番上へ・英雄の休みの有無）と問い合わせ。
  * 段取り中だけ効き、行動の回数は使わない（ルール層）。
  */
 
@@ -14,6 +14,7 @@ import { advanceBurrow } from './enemyBurrow.js';
 import { hasLegion, withLegionCount, intentWithLegion } from './enemyLegion.js';
 import { hasRevenge, intentWithRevengeStock } from './enemyRevenge.js';
 import { hasMeteor, intentWithMeteorPower } from './enemyMeteor.js';
+import { studyWithOneMore, clearedStudy } from './enemyStudy.js';
 import { currentMaxHpOf } from './castleHp.js';
 import { stageNumberAt } from './actPlace.js';
 import { clearEliteOf } from './elites.js';
@@ -592,6 +593,41 @@ export function reduceEnemyMeteor(game, count) {
  */
 export function clearEnemyMeteor(game) {
   return setEnemyMeteor(game, () => 0);
+}
+
+/**
+ * 敵が数えた行動の数を、1つの種類だけ 1 足す（上限で止まる）。
+ * 段取り中で、敵の HP が 0 より大きく、敵が行動を数え（`game.enemy.study` が null でない）、知っている種類で、数が上限未満のときだけ。
+ * 行動の回数・乱数・HP・予告・せりふの回数は触らない。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @param {string} kind 種類（`COUNT_KINDS`）
+ * @returns {boolean} 足したら true（条件外・数えない敵・上限なら false）
+ */
+export function addEnemyStudy(game, kind) {
+  if (!isPlanning(game)) return false;
+  const { enemy } = game;
+  if (!(enemy.hp > 0)) return false;
+  const state = enemy.study ?? null;
+  const next = studyWithOneMore(enemySpecOf(game.config, enemy.typeId), state, kind);
+  if (next === state) return false;
+  enemy.study = next;
+  return true;
+}
+
+/**
+ * 敵が数えた行動の数を全部 0 にする。
+ * 段取り中で、敵の HP が 0 より大きく、敵が行動を数え、数が 1 つでもあるときだけ。行動の回数・乱数・HP・予告・せりふの回数は触らない。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @returns {boolean} 0 にしたら true（条件外・数えない敵・もう全部 0 なら false）
+ */
+export function clearEnemyStudy(game) {
+  if (!isPlanning(game)) return false;
+  const { enemy } = game;
+  if (!(enemy.hp > 0)) return false;
+  const state = enemy.study ?? null;
+  if (state === null || Object.values(state).every((count) => count === 0)) return false;
+  enemy.study = clearedStudy(state);
+  return true;
 }
 
 /**

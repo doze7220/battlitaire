@@ -30,6 +30,8 @@ import {
   clearEnemyRevenge,
   reduceEnemyMeteor,
   clearEnemyMeteor,
+  addEnemyStudy,
+  clearEnemyStudy,
   setBattleTurn,
   upgradeChoices,
   addUpgrade,
@@ -50,6 +52,7 @@ import {
 } from '../rules/debugRules.js';
 import { stageLineupRow } from '../rules/debugLineup.js';
 import { upgradeSpecOf } from '../rules/upgrades.js';
+import { COUNT_KINDS } from '../rules/enemyLines.js';
 
 /**
  * メニューのタブが使う盤面の部品（DEBUG タブの口と敵情報タブ）。メニューを開いている間は盤面の `update` が止まって攻防に入らないので、
@@ -463,6 +466,29 @@ export class BoardDebug {
    */
   clearEnemyMeteor() {
     clearEnemyMeteor(this.game);
+  }
+
+  /**
+   * 行動の積み上げの種類の並び（行動の数のボタンの並び）。
+   * @returns {ReadonlyArray<string>} 種類の識別子の並び（`COUNT_KINDS`）
+   */
+  studyKinds() {
+    return COUNT_KINDS;
+  }
+
+  /**
+   * 敵が数えた行動の数を、1つの種類だけ 1 足す（上限で止まる）。行動を数えない敵・段取り中でないときは何もしない。せりふは出ない。見た目は描くときにルール層を読んで合う。
+   * @param {string} kind 種類の識別子
+   */
+  addEnemyStudy(kind) {
+    addEnemyStudy(this.game, kind);
+  }
+
+  /**
+   * 敵が数えた行動の数を全部 0 にする。行動を数えない敵・もう全部 0 のときは何もしない。
+   */
+  clearEnemyStudy() {
+    clearEnemyStudy(this.game);
   }
 
   /**

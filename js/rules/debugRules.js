@@ -13,6 +13,7 @@ import { enemySpecOf } from './enemyTypes.js';
 import { castleMaxHpBonus } from './upgrades.js';
 import { grownMaxHp } from './stageBonus.js';
 import { unitPointsOf } from './unitPoints.js';
+import { isStudyMax } from './enemyStudy.js';
 
 /**
  * プレーンなオブジェクトと配列だけを再帰で深く写す（凍結は引き継がない）。
@@ -77,6 +78,7 @@ const VALIDATORS = Object.freeze({
   revengeLastTurn: (v) => Number.isInteger(v) && v >= 1,
   meteorTurns: (v) => Number.isInteger(v) && v >= 1,
   meteorPower: (v) => Number.isInteger(v) && v >= 1,
+  studyMax: isStudyMax,
   defense: (v) => Number.isInteger(v) && v >= 0,
   amount: (v) => Number.isInteger(v) && v >= 0,
   burn: (v) => Number.isInteger(v) && v >= 0,

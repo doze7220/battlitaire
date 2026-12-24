@@ -8,7 +8,7 @@ import { addRuleCategory } from './debugRuleSliders.js';
 import { recordedHeroRows, recordedHeroRaises, setRecordedHeroUnlocked, setRecordedHeroLevel, unlockAllRecordedHeroes } from './heroStore.js';
 import { createDebugLayout, DEBUG_FPS_POSITION } from '../view/debugLayout.js';
 import { heroLevelText } from '../view/heroText.js';
-import { DEBUG_TEXT, debugCategoryText, debugHeroRowText, debugHeroRestText, jokerDeckText, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText, legionAddText, revengeAddText, meteorReduceText } from '../view/debugText.js';
+import { DEBUG_TEXT, debugCategoryText, debugHeroRowText, debugHeroRestText, jokerDeckText, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText, legionAddText, revengeAddText, meteorReduceText, studyAddText } from '../view/debugText.js';
 import { upgradeNameText } from '../view/upgradeText.js';
 import { troopBakesEnabled, setTroopBakesEnabled } from '../view/troopBakes.js';
 
@@ -182,7 +182,7 @@ function addProgressItems(area, debug, layout, close) {
 }
 
 /**
- * 「敵」カテゴリの部品（敵の選択肢の列・次の行動・戦闘のターン・敵の HP・子と親・子・亡者・溜め・兵器・軍勢・復讐の溜まり・メテオの量のボタン）を足す。
+ * 「敵」カテゴリの部品（敵の選択肢の列・次の行動・戦闘のターン・敵の HP・子と親・子・亡者・溜め・兵器・軍勢・復讐の溜まり・メテオの量・行動の数のボタン）を足す。
  * 敵の選択肢の列は、敵の数に応じた段ごとに足す。
  * @param {object} area このカテゴリのスクロールする領域のオブジェクト
  * @param {object} debug 盤面のデバッグの口（BoardDebug）
@@ -312,6 +312,19 @@ function addEnemyItems(area, debug, layout) {
     ...layout.enemyMeteorButtons.clear,
     label: DEBUG_TEXT.meteorClear,
     onPress: () => debug.clearEnemyMeteor(),
+  });
+
+  debug.studyKinds().forEach((kind, i) => {
+    area.addButton({
+      ...layout.enemyStudyButtons.add[i],
+      label: studyAddText(kind),
+      onPress: () => debug.addEnemyStudy(kind),
+    });
+  });
+  area.addButton({
+    ...layout.enemyStudyButtons.clear,
+    label: DEBUG_TEXT.studyClear,
+    onPress: () => debug.clearEnemyStudy(),
   });
 }
 
