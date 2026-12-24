@@ -27,7 +27,7 @@ import { isWoundedBody, splitPoints } from '../view/bodyPoints.js';
  * @property {number} shieldStart 攻防の前のシールドの数（＝防御の量。シールドを張らない体は 0。上限を越える分も数える）
  * @property {number} shieldsLeft シールドの残りの数（時間割の組み立て中に、剣が当たるたびに減る）
  * @property {number[]} shieldDrops 剣のポイントがシールドに当たった時刻（ms。当たった順）
- * @property {number|null} shieldClearedAt 絵が倒れて、残ったシールドを全部片づけた時刻（ms。まだなら null。この時刻から数は 0。`defeatEnemyBody` が入れる）
+ * @property {number|null} shieldClearedAt 絵が倒れて（立ったまま残る攻防では倒れるはずの時点で）、残ったシールドを全部片づけた時刻（ms。まだなら null。この時刻から数は 0。`dropEnemyGuards` が入れる）
  * @property {import('../view/layout.js').Rect|null} shieldArea シールドの並べ先の矩形（`createEnemyBody` が入れる。群れ・シールドを張らない体は null。`addEnemyShields` が並べ直しに読む）
  * @property {Array<{time: number, count: number}>} shieldAdds 魅了（小）で足したシールドの記録（足した時刻と数。足していなければ空。`shieldCountAt` が数字の増えを答える）
  */
@@ -264,7 +264,7 @@ export function hitEnemyShield(body, roster, count, t) {
       body.shieldsLeft -= 1;
     }
   }
-  // 絵が倒れて片づけた後（`defeatEnemyBody`）は、落とす印が残っていない
+  // 片づけた後（`dropEnemyGuards`）は、落とす印が残っていない
   if (body.shieldClearedAt === null) popTroops(roster, 'shield', popTimes);
   return hits.map((hit) => hit.time);
 }
@@ -396,9 +396,8 @@ export function isEnemyFigureDown(body, shownHp) {
 }
 
 /**
- * 敵の体が倒れる処理。絵が跳ねて落ちる終わり方を記録し（群れの体は当たりの段で全部落ちている）、まだ終わっていないシールドを同じ時刻に全部落として
- * 数を 0 にする（`shieldClearedAt`）。敵全体が倒れた（`enemyDead`）なら、残っている守りの兵（`enemyGuard`）も落とす。
- * 守りを抜けて本体に当たる兵は、シールドと守りの兵を残したまま倒すので、本体を倒す段はすべてこの関数を呼ぶ。同じ体へ何度呼んでもよい。
+ * 敵の体が倒れる処理。絵が跳ねて落ちる終わり方を記録し（群れの体は当たりの段で全部落ちている）、シールドと守りの兵を片づける（`dropEnemyGuards`）。
+ * 守りを抜けて本体に当たる兵は、シールドと守りの兵を残したまま倒すので、本体を倒す段はすべてこの関数を呼ぶ（絵を立ったまま残す攻防だけは `dropEnemyGuards`）。同じ体へ何度呼んでもよい。
  * @param {EnemyBody} body 敵の体
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿
  * @param {number} time 倒れる（HP が 0 になる）時刻（ms）
@@ -409,6 +408,19 @@ export function defeatEnemyBody(body, roster, time, enemyDead) {
   if (body.fall !== null && body.fall.end === null) {
     setTroopEnd(body.fall, 'fall', time, body.fallOutY);
   }
+  dropEnemyGuards(body, roster, time, enemyDead);
+}
+
+/**
+ * 敵の守りだけを片づける処理（絵には触れない）。まだ終わっていないシールドを時刻 time に全部落として数を 0 にする（`shieldClearedAt`）。
+ * 敵全体が倒れた（`enemyDead`）なら、残っている守りの兵（`enemyGuard`）も落とす。同じ体へ何度呼んでもよい。
+ * @param {EnemyBody} body 敵の体
+ * @param {import('./troopRoster.js').TroopRoster} roster 名簿
+ * @param {number} time 片づける時刻（ms）
+ * @param {boolean} enemyDead 敵全体の HP が 0 になったか
+ * @returns {void}
+ */
+export function dropEnemyGuards(body, roster, time, enemyDead) {
   if (body.shieldClearedAt === null) {
     body.shieldClearedAt = time;
     dropRest(roster, 'shield', time);

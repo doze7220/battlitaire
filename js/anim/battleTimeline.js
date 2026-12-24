@@ -47,6 +47,7 @@ import {
   createEnemyBody,
   defeatEnemyBody,
   dropBornMinions,
+  dropEnemyGuards,
   enemyBodyEnd,
   hitEnemyBody,
   hitEnemyBodyByRiposte,
@@ -146,7 +147,8 @@ import { addBurrowRaid, addDiggerHit, burrowBodyEnd, createBurrowBody, sinkBurro
  * @property {import('./endureShow.js').EndureTrack|null} endure 城が残る演出の記録（段 `endure` の builder が入れる。なければ null）
  * @property {{start: number}|null} ailmentGuard 「防いだ！」が出る時刻（`markAilmentGuard` が入れる。なければ null）
  * @property {import('./meteorFallShow.js').MeteorTrack|null} meteor メテオの岩の記録（段 `meteorFall` の builder が入れる。なければ null）
- * @property {number|null} defeatedAt 敵全体の HP の表示が 0 になって倒れ始める時刻（ms。`settleDefeat` が最初の1回だけ入れる。倒れなければ null）
+ * @property {number|null} defeatedAt 敵全体の HP の表示が 0 になって倒れ始める時刻（ms。`settleDefeat` が最初の1回だけ入れる。倒れなければ null。立ったまま残る攻防でも入れる）
+ * @property {boolean} standing 敵の絵を倒さず立ったまま残すか（`buildBattleTimeline` の引数。読むのは `settleDefeat` だけ）
  */
 
 /**
@@ -366,6 +368,7 @@ function addCastleHit(state, step, t) {
  * 本体に当たる段の後の倒れる処理。敵の体が倒れる時点（`isEnemyFigureDown`）なら、時刻 time に敵の体の倒れる処理（`defeatEnemyBody`。残ったシールドと守りの兵も落ちる）を記録し、
  * 残っている攻城兵器も崩れ始め（撃たない）、残っている軍勢の兵も落ちる（`routLegion`）。本体に当たる段はすべてこの関数を呼ぶ。
  * 敵全体の HP の表示が 0 のときは、最初の1回だけ time を `state.defeatedAt` に入れる（せりふのきっかけ `defeated` の時刻）。
+ * 立ったまま残る攻防（`state.standing`）では絵を倒さず、シールドと守りの兵だけを片づける（`dropEnemyGuards`）。兵器・軍勢の落ち方と `defeatedAt` は同じ。
  * @param {BuildState} state 組み立て中の状態
  * @param {number} time 当たりで HP の表示が減り終わる時刻（ms）
  * @returns {void}
@@ -373,7 +376,8 @@ function addCastleHit(state, step, t) {
 function settleDefeat(state, time) {
   if (!isEnemyFigureDown(state.body, state.enemyShown)) return;
   if (state.enemyShown <= 0 && state.defeatedAt === null) state.defeatedAt = time;
-  defeatEnemyBody(state.body, state.roster, time, state.enemyShown <= 0);
+  const dropBody = state.standing ? dropEnemyGuards : defeatEnemyBody;
+  dropBody(state.body, state.roster, time, state.enemyShown <= 0);
   breakSiegeAt(state.siege, time);
   routLegion(state.legion, state.roster, time);
 }
@@ -876,9 +880,10 @@ export function lineTrackOf(line, times) {
  * @param {{attack: number[], defense: number[], heal: number[]}} [waitingConverted] 待っていた兵のうち行き先が変わった兵の番号（`markConvertedTroops` で印を付ける。見た目だけの印。省くと空の並び3つ）
  * @param {{trigger: 'defeated'|'count_up', target: string|null, text: string}|null} [line] この攻防の後に敵が言うせりふ（`BattleResult.line`。省くと null＝言わない）
  * @param {ReadonlyArray<string>} [countUps] この攻防で数が増える行動の積み上げの種類の並び（`BattleResult.countUps`。省くと空）
+ * @param {boolean} [standing] 敵の HP が 0 になっても絵を倒さず立ったまま残すか（次の形態へ変身する攻防。`BattleResult.transform !== null`。省くと false＝倒れる）
  * @returns {BattleTimeline} 時間割
  */
-export function buildBattleTimeline(steps, before, troopLayout, boardLayout, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] }, waitingConverted = { attack: [], defense: [], heal: [] }, line = null, countUps = []) {
+export function buildBattleTimeline(steps, before, troopLayout, boardLayout, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] }, waitingConverted = { attack: [], defense: [], heal: [] }, line = null, countUps = [], standing = false) {
   /** @type {BuildState} */
   const state = {
     roster: createTroopRoster(troopLayout),
@@ -909,6 +914,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     ailmentGuard: null,
     meteor: null,
     defeatedAt: null,
+    standing,
   };
   const stone = before.stone ?? null;
   if (stone !== null && stone.state === 'stone') placeStoneTroops(state.roster, stone, 0);
