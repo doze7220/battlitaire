@@ -61,5 +61,6 @@ export const broodBehavior = Object.freeze({
   },
   countdown: () => null,
   isOpening: (action) => action.kind !== 'guard',
+  variants: () => Object.freeze(['protect', 'rush', 'rage', 'bigRush']),
   readsSituation: true,
 });

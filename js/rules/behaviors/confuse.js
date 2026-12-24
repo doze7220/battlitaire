@@ -42,4 +42,5 @@ export const confuseBehavior = Object.freeze({
   },
   countdown: () => null,
   isOpening: (action) => action.variant === 'heavy',
+  variants: () => Object.freeze(['heavy', 'bigGuard']),
 });

@@ -105,6 +105,7 @@ export const starfallBehavior = Object.freeze({
   },
   countdown: () => null,
   isOpening: (action) => action.variant === 'gather' || action.variant === 'meteor' || action.variant === 'stun',
+  variants: () => Object.freeze(['gather', 'meteor', 'stun']),
   afterBattle: (behavior, state, intent, calc) =>
     state.step === 'gather' ? { ...state, power: meteorPowerAfter(state.power, calc.events) } : state,
   specError: (behavior) => meteorSpecError(behavior.meteor),

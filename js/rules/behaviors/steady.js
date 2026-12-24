@@ -28,4 +28,5 @@ export const steadyBehavior = Object.freeze({
   }),
   countdown: () => null,
   isOpening: () => false,
+  variants: () => Object.freeze([]),
 });

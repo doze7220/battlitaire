@@ -41,6 +41,7 @@ export const inhaleBehavior = Object.freeze({
   },
   countdown: () => null,
   isOpening: (action) => action.variant === 'inhale',
+  variants: () => Object.freeze(['claw', 'inhale', 'breath']),
   specError: (behavior) => (isBurnShape(behavior.breath.burn)
     ? null
     : 'breath.burn は枚数の幅（breath_burn_min・breath_burn_max。0 以上の整数で最小 ≤ 最大）か全部（breath_burn_all）のどちらか片方を書きます（火を残す breath_burn_fire は、その指定に足して true を書きます）'),

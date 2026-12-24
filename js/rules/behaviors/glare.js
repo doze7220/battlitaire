@@ -46,4 +46,5 @@ export const glareBehavior = Object.freeze({
   },
   countdown: () => null,
   isOpening: (action) => action.variant === 'glint' || action.variant === 'gaze',
+  variants: () => Object.freeze(['glint', 'gaze']),
 });

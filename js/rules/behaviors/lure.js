@@ -53,4 +53,5 @@ export const lureBehavior = Object.freeze({
   },
   countdown: () => null,
   isOpening: (action) => action.variant === 'sing',
+  variants: () => Object.freeze(['sing', 'charm']),
 });

@@ -28,4 +28,5 @@ export const assaultBehavior = Object.freeze({
   }),
   countdown: () => null,
   isOpening: () => true,
+  variants: () => Object.freeze([]),
 });

@@ -41,4 +41,5 @@ export const musterBehavior = Object.freeze({
   },
   countdown: () => null,
   isOpening: () => true,
+  variants: () => Object.freeze(['rally', 'onslaught']),
 });

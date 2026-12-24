@@ -49,4 +49,5 @@ export const soarBehavior = Object.freeze({
   },
   countdown: () => null,
   isOpening: (action) => action.variant === 'takeoff' || action.variant === 'swoop' || action.variant === 'landed',
+  variants: () => Object.freeze(['takeoff', 'swoop', 'landed']),
 });

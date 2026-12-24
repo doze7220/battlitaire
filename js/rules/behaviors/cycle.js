@@ -69,6 +69,7 @@ export const cycleBehavior = Object.freeze({
   },
   countdown: (behavior, state) => state.countdown,
   isOpening: (action) => action.kind === 'attack',
+  variants: () => Object.freeze([]),
   specError: (behavior) => {
     const turns = behavior.windupTurns;
     if (!isPlainObject(turns) || !isPositiveInteger(turns.min) || !isPositiveInteger(turns.max) || turns.min > turns.max) {

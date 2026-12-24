@@ -53,6 +53,7 @@ export const reignBehavior = Object.freeze({
   },
   countdown: () => null,
   isOpening: () => false,
+  variants: (behavior) => Object.freeze(behavior.burrow ? ['hunker', 'dig'] : ['hunker']),
   specError: (behavior) => {
     if (!isIntegerRange(behavior.attackRange) || behavior.attackRange.min < 1) {
       return '攻撃の幅 behavior.attackRange は 1 以上の整数で最小 ≤ 最大にしてください';

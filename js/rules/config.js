@@ -1,5 +1,5 @@
 /**
- * 責務: ルールの調整値 `RULES` を組み立てて凍結して持つ設定ファイル（ルール層）。遊びの釣り合いの値（札と盤面・放つ計算・城・精鋭・激昂・点の数のような1つずつの数、敵・排出テーブル・ACT・ステージ・強化・3択の表・英雄・もらえる英雄・ジョーカー）は、どれもマスターの表（`js/master/`）から読む（1つずつの数は定数の表から `masterRows.js` で、残りは `js/rules/build*.js` の組み立てで）。マスターを import するのはこのファイルだけ。
+ * 責務: ルールの調整値 `RULES` を組み立てて凍結して持つ設定ファイル（ルール層）。遊びの釣り合いの値（札と盤面・放つ計算・城・精鋭・激昂・点の数のような1つずつの数、敵・敵のせりふ・排出テーブル・ACT・ステージ・強化・3択の表・英雄・もらえる英雄・ジョーカー）は、どれもマスターの表（`js/master/`）から読む（1つずつの数は定数の表から `masterRows.js` で、残りは `js/rules/build*.js` の組み立てで）。マスターを import するのはこのファイルだけ。
  * ここに残すのは、ゲームの形を決める識別子の並びと対応（スート・ゲージ・スートとゲージの対応・当たる順の既定・残すゲージ・金貨のゲージ）と、★ごとの並び方の決まりの名前（`starOrders` の `order`）だけ。
  */
 /**
@@ -22,6 +22,7 @@
  * - 魅了（小）（攻防の頭に陣地の兵を奪う仕組み）を持つ敵を足すとき（上の各行に加えて）:
  *   - 設定は行動の決まりの `beguile`（確率・人数・奪うゲージの順 `order`。今は `lure` だけが読む）で、スキルデータの表の `beguile_chance`・`beguile_count_min`／`beguile_count_max`・`beguile_order`（1ゲージ1行）の行に書く。攻防・中断データ・演出は書き足さない（型の番号の `ZZ` は上げない）。
  *   - `lure` 以外の行動の決まりに付けるときは、その決まりの `planNext` で `rollBeguile`・`beguiledAction` を呼び、`js/rules/debugIntents.js` の `INTENT_TABLE`・`js/rules/debugRuleItems.js` の `BEHAVIOR_ITEMS`（`beguileItems`）にも足す（設定だけ足しても何も起きない）。
+ * - 敵に戦闘中のせりふを言わせるとき（任意。敵の種類を足さなくても足せる）: 敵のせりふの表 `js/master/enemyLines.js` に1行（列の意味と手順は表の先頭。組み立てと起動の確かめは `js/rules/buildEnemyLines.js`、きっかけと言う決まりは `js/rules/enemyLines.js`）。
  * - ★の種類:
  *   - 道中の敵を足すときは、敵の基本データの表の `star` にその★を書き、出す ACT の排出テーブルの中身（`js/master/enemyPoolMembers.js`。1行＝テーブルの中の敵1体）に1行ずつ足す（顔ぶれはテーブルごとに違ってよい）。足すと顔ぶれが変わり、前の中断データの先の並びと食い違うので、型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `ZZ` を上げる。中断データの形が変わらなくても（このコメントで「`ZZ` は上げない」と書いた仕組みの敵でも）、道中に出すなら上げる。足した後に `node tools/listStages.mjs --check` で並びの決まりを確かめる。
  *   - 最初に出る敵を変えるときは、定数の表（`js/master/constants.js`）の `star_order_first_star_{★}` の行の `value` を変える（敵の基本データの表の `id`。ゲームで最初のその★のステージの ACT の顔ぶれにいなければ、その ACT の顔ぶれから選ばれる。Error にならない。敵の設定のどこにもない識別子だけは、ステージを引いたときに Error）。
@@ -226,8 +227,10 @@ import { HEROES } from '../master/heroes.js';
 import { HERO_SKILLS } from '../master/heroSkills.js';
 import { HERO_GIFTS } from '../master/heroGifts.js';
 import { JOKER_RETURNS } from '../master/jokerReturns.js';
+import { ENEMY_LINES } from '../master/enemyLines.js';
 import { rowById, rowByRef } from './masterRows.js';
 import { buildEnemies } from './buildEnemies.js';
+import { buildEnemyLines } from './buildEnemyLines.js';
 import { buildEnemyPools, buildPoolStars } from './buildEnemyPools.js';
 import { buildStages } from './buildStages.js';
 import { buildActBuffStars } from './buildActBuffStars.js';
@@ -596,6 +599,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {number} castleMaxHp 城の最大 HP（ゲーム開始時の HP でもある）。
  * @property {readonly string[]} strikeOrder 敵の攻撃が城より前に当たる自軍のゲージの並びの既定（行動が `strikeOrder` を持たないとき。今は盾だけ＝盾 → 城）。
  * @property {Readonly<Object<string, Readonly<EnemySpec>>>} enemies 敵の種類の識別子から、敵の種類の設定への対応（敵の基本データの表（`js/master/enemies.js`）の行の順が DEBUG タブの並びになる。★の候補の並びは `enemyPools` の並びで決まり、この順ではない。ゲーム全体の並びの設定は持たない。足す手順は先頭の「足すときに書き足す所（敵の種類）」を参照）。
+ * @property {Readonly<Object<string, ReadonlyArray<Readonly<import('./enemyLines.js').EnemyLineRow>>>>} enemyLines 敵の種類の識別子から、その敵のせりふの行の並び（表の順）への対応（せりふの行がない敵はキーがない。敵のせりふの表から `buildEnemyLines` で組み立てる。引くのは `enemyLines.js` の `enemyLineRowsOf`）。
  * @property {readonly Readonly<ActSpec>[]} acts ACT の表（ACT の表（`js/master/acts.js`）の行の順が ACT1, ACT2, …。行の数が ACT の数で、最後の行が最後の ACT。ACT の数・番号で分岐する if は書かない。区切りを求めるのは `actPlace.js` だけ）。
  * @property {readonly string[]} actPools ACT の行の番号（`acts` と同じ順）から、その ACT が使う敵の排出テーブルの `id`（ステージの表の通常の行の `pool_id`）への対応。★の候補は `enemyPools[actPools[ACT の番号]]` から引く。
  * @property {readonly string[]} actBackdrops ACT の行の番号（`acts` と同じ順）から、戦闘の段の背景の識別子（ACT の表の `backdrop_id`。`js/looks/battleStageLooks.js` の `backdrops` のキー）への対応。
@@ -700,10 +704,17 @@ const OFFER_TABLES = buildUpgradeOffers(UPGRADE_OFFERS, UPGRADE_OFFER_SLOTS);
 const STAGE_TABLES = buildStages(ACTS, STAGES, ENEMIES, POOL_STARS, Object.keys(OFFER_TABLES));
 
 /**
+ * 敵のスキルデータの表などから組み立てた敵の種類の設定（`RULES.enemies`。せりふの表の確かめもこれを読むので、`RULES` の前に出している）。
+ * @type {ReturnType<typeof buildEnemies>}
+ */
+const ENEMY_SPECS = buildEnemies(ENEMIES, ENEMY_SKILLS);
+
+/**
  * ゲームのルールの調整値（凍結済み）。
  * 1つずつの値（札と盤面・放つ計算・城・城の修理の割合・金貨のゲージ・精鋭・激昂・★ごとの最初の1体・英雄の記録の初め・英雄の休み（`heroRestStages`）・点の内訳の数）はマスターの定数の表から `id` で読む（各キーの `numberConstant`・`booleanConstant`・`textConstant` の呼び出しが、どの行かを示す）。
  * 移さない値: `suits`・`gauges`・`suitGauge`・`strikeOrder`・`keptGauges`・`muscleConversion.gauge`・`starOrders` の `order` は、ゲームの形を決める識別子の並びと対応・選び方の決まりの名前で、遊びの釣り合いの数ではない（変えるにはコードの直しが要る）のでここに書く。
  * `enemies` は敵の基本データの表（`js/master/enemies.js`）とスキルデータの表（`js/master/enemySkills.js`）から `buildEnemies` で組み立てる。
+ * `enemyLines` は敵のせりふの表（`js/master/enemyLines.js`）から `buildEnemyLines` で組み立てる（`enemies` の行動の決まりで相手を確かめる）。
  * `acts`・`actPools`・`actBackdrops`・`stageSpecs` は ACT の表（`js/master/acts.js`）とステージの表（`js/master/stages.js`）から `buildStages` で組み立てる（`acts` の `stars` は排出テーブルの★の抽選の表（`js/master/enemyPoolDraws.js`）の `buildPoolStars` の答えから）。`enemyPools` は排出テーブルの中身の表（`js/master/enemyPoolMembers.js`）から組み立てる。
  * `actBuffStars` は ACT の表と ACT バフの★の割合の表（`js/master/actBuffStars.js`）から `buildActBuffStars` で組み立てる。
  * `heroGifts` は ACT の表ともらえる英雄の表（`js/master/heroGifts.js`）から `buildHeroGifts` で組み立てる。
@@ -737,7 +748,8 @@ export const RULES = Object.freeze({
   allSuitsBonus: numberConstant('all_suits_bonus'),
   castleMaxHp: numberConstant('castle_max_hp'),
   strikeOrder: Object.freeze(['defense']),
-  enemies: buildEnemies(ENEMIES, ENEMY_SKILLS),
+  enemies: ENEMY_SPECS,
+  enemyLines: buildEnemyLines(ENEMY_LINES, ENEMIES, ENEMY_SPECS),
   acts: STAGE_TABLES.acts,
   actPools: STAGE_TABLES.actPools,
   actBackdrops: STAGE_TABLES.actBackdrops,

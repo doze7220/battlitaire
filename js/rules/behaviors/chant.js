@@ -122,6 +122,7 @@ export const chantBehavior = Object.freeze({
   },
   countdown: () => null,
   isOpening: (action) => action.variant === 'stun',
+  variants: () => Object.freeze(['chant', 'stun', 'death']),
   afterBattle: (behavior, state, intent, calc) =>
     state.step === 'chant' ? { ...state, broken: isChantBroken(intent, calc) } : state,
   specError: (behavior) => {

@@ -66,6 +66,7 @@ export const avengeBehavior = Object.freeze({
   },
   countdown: () => null,
   isOpening: () => true,
+  variants: () => Object.freeze(['revenge']),
   afterBattle: (behavior, state, intent, calc) => ({ ...state, stock: revengeStockAfter(state, calc.events) }),
   specError: (behavior) => {
     const revenge = behavior.revenge;

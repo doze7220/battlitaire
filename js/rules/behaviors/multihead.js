@@ -64,4 +64,5 @@ export const multiheadBehavior = Object.freeze({
   },
   countdown: () => null,
   isOpening: (action) => action.variant === 'brace',
+  variants: () => Object.freeze(['bite', 'brace', 'volley', 'regrow']),
 });

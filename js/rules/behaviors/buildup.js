@@ -57,4 +57,5 @@ export const buildupBehavior = Object.freeze({
   countdown: (behavior, state) =>
     state.chargeTurns >= 2 && state.turnsToHeavy !== null && state.turnsToHeavy >= 1 ? state.turnsToHeavy : null,
   isOpening: () => true,
+  variants: () => Object.freeze(['charge', 'heavy']),
 });

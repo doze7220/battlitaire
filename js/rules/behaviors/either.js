@@ -35,4 +35,5 @@ export const eitherBehavior = Object.freeze({
   },
   countdown: () => null,
   isOpening: (action) => action.kind === 'attack',
+  variants: () => Object.freeze(['bigGuard']),
 });

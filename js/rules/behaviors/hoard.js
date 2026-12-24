@@ -64,4 +64,5 @@ export const hoardBehavior = Object.freeze({
   },
   countdown: () => null,
   isOpening: (action) => action.spendStock === true,
+  variants: () => Object.freeze(['fortify', 'crouch', 'tackle']),
 });
