@@ -147,7 +147,7 @@ export function peekDecksFor(game, selection) {
 /**
  * 選択とルール層の問い合わせから、盤面の描画用の値を作る（状態は変えない）。
  * 英雄の説明の窓の値（`heroTip`）は `heroTipFor` で作る。
- * 持ち上げて見せる札（`peekCards`）は `peekDecksFor` の山札だけ、ロックされた控えの枠（`lockedHandSlots`）はルール層の答えをそのまま渡す。
+ * 持ち上げて見せる札（`peekCards`）は `peekDecksFor` の山札だけ渡す。
  * @param {import('../rules/Game.js').Game} game ゲーム
  * @param {BoardSelection} selection 今の選択
  * @returns {import('../view/boardView.js').BoardUi} 描画用の値
@@ -178,7 +178,6 @@ export function boardUiFor(game, selection) {
     releaseAllReady: game.canReleaseAll(),
     heroTip: heroTipFor(game, selection),
     peekCards: game.decks.map((_, d) => (peekDecks.includes(d) ? game.peekCards(d) : [])),
-    lockedHandSlots: game.lockedHandSlots(),
   };
 }
 

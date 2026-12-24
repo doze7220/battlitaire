@@ -172,7 +172,7 @@
         *   変えたファイルの責務定義とコメントを今の形に直す。`heroes.js` は 229 行付近の行き先の説明、`heroReturnChanceOf`、`heroCardIndexOf`（「控えに戻る札はこの1枚だけ」は成り立たなくなる）。`upgradeEffects.js` は「ジョーカーを足すの行より前に置く」の理由がなくなるので消す（表の並びは変えない）。
         *   `node --input-type=module --check`・`node tools/check.mjs`・`node tools/checkIds.mjs` を通す。
         *   JSDoc コメントの記載漏れがないことを確認する。4章のタスク1を記載する。開発資料に影響があれば『開発資料の更新予定』へ追記する（資料本体は直さない）。
-*   [ ] タスク2: 控えのロックを消す
+*   [x] タスク2: 控えのロックを消す
     *   **監査** : あり（状態と操作の判定の変更、ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/rules/Game.js` :（更新）
@@ -293,7 +293,12 @@
 
 ### タスク2: 控えのロックを消す
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `Game.js`: `handLocks`・`lockedHandSlots()` と、`beginUpgradeChoice`・`advancePhase` の空に戻す行を削除。`canSelectHandSlot` はロックの判定だけを外した。
+    *   `heroAfter.js`: `isLockedSlot`・`lockedSlotsOf` と、使わなくなった `hasCardInSlot` の import を削除。
+    *   `boardSelection.js`・`boardView.js`: `BoardUi.lockedHandSlots` と控えへの受け渡しを削除。
+    *   `handView.js`: `lockedSlots`・`LOCK_TINT_*`・暗く描く処理・`drawCardTint` の import を削除（`cardView.js` の `drawCardTint` は残る）。
+    *   `jokerDeck.js`・`suspendData.js`: ロックの説明のコメントの行を削除。ほかの上記ファイルの責務定義・コメントからもロックの記述を消した。
+    *   検証: 変えた `.js` の構文チェック、`node tools/check.mjs`、`node tools/checkIds.mjs` はいずれも合格。指定の grep で残るのは `config.js` の 215 行（`Game.handLocks`。タスク8で直す）だけ。
 
 ### タスク3: ルール層を Node で確かめる
 *   **作業内容** :
@@ -332,6 +337,9 @@
 * ロックを前提にしたコメントのうち、`jokerDeck.js` の `removeJokerCards`、`Game.beginUpgradeChoice`・`advancePhase`、`heroAfter.js` のロックの判定は、タスク2で消す前提でそのまま残した。`config.js` の `settleWaitingJoker` の記述はタスク8で直す。
 * `settleWaiting` は控えに戻る抽選の英雄を、行き先を決める時点の `heroes[heroSlotOf(card)]` で引く。抽選の乱数は、空き枠がある札の分だけ放った順に呼ばれる。この順や条件を変えると、同じ種の展開が変わる。
 * `Game.waitingJokers` は `jokerDeck.js` の `removeJokerCards` が同じ配列を書き換える（`discard` と同じ扱い）。
+
+**タスク2の実装で分かったこと・注意点**
+* `config.js` に控えのロックの記述が残っている（215 行の `Game.handLocks` の中断データの説明と、`after` の `'hand'` の「放った瞬間に…ロックされる」の説明）。後者は指定の grep の語に当たらないので、タスク8では「ロック」でも grep する。
 
 **計画の時点で決めたこと（違っていれば直す）**
 * 捨て札へ飛ぶ途中の札が、補充で山札の一番上に戻ったときは、着くまでその山札を裏で見せる。

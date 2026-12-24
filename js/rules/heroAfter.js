@@ -1,10 +1,9 @@
 /**
- * 放った後の行き先の表（`HERO_AFTERS`）・放った札のうちどれを待たせるか・控えに戻る抽選と、控えのロックの判定を持つ。
+ * 放った後の行き先の表（`HERO_AFTERS`）・放った札のうちどれを待たせるか・控えに戻る抽選を持つ。
  * 乱数は渡された関数だけを使う（ルール層。捨て札の並びは書き換える）。戻る確率は `heroes.js` の `heroReturnChanceOf`、待つ札の行き先は `jokerReturn.js` が決める。
  * 英雄の識別子で分岐しない（行き先の行を引く）。
  */
 import { heroSpecOf, heroReturnChanceOf } from './heroes.js';
-import { hasCardInSlot } from './hand.js';
 import { isJoker } from './card.js';
 
 /**
@@ -59,25 +58,4 @@ export function sendReleasedCards(cards, discard, toEnemy) {
     else discard.push(card);
   });
   return waiting;
-}
-
-/**
- * 控えの枠の札がロックされた札か（ロックの判定はここだけ。`Game.canSelectHandSlot` が呼ぶ）。ロックは札の id で持つので、枠の数が変わってもずれない。
- * @param {import('./hand.js').Hand} hand 控え
- * @param {ReadonlyArray<number>} locks ロックされた札の id の並び（`Game.handLocks`。なければ空）
- * @param {number} s 枠の番号
- * @returns {boolean} その枠の札がロックされた札なら true
- */
-export function isLockedSlot(hand, locks, s) {
-  return hasCardInSlot(hand, s) && locks.includes(hand[s].id);
-}
-
-/**
- * ロックされた枠の番号の並び（画面が暗く描く。`Game.lockedHandSlots` が呼ぶ）。
- * @param {import('./hand.js').Hand} hand 控え
- * @param {ReadonlyArray<number>} locks ロックされた札の id の並び（`Game.handLocks`。なければ空）
- * @returns {number[]} ロックされた枠の番号（小さい順）
- */
-export function lockedSlotsOf(hand, locks) {
-  return hand.map((_, s) => s).filter((s) => isLockedSlot(hand, locks, s));
 }

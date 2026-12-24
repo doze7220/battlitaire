@@ -85,7 +85,6 @@ export function addJokerCards(decks, state, cards, random) {
  * ジョーカーの札を今ある場所から取り除く（DEBUG の「すべて外す」。効き方 `extraJoker` の外す。`fitSlotJokers`（2つ目の枠の札の出し入れ））。
  * 山札・捨て札は札を外し、列は外してその列の残りのジョーカーの数字を `rerankColumn` で求め直し、控えは枠を `null` にする。
  * 待っている札（`waitingJokers`）は、取り除く並びにある札を除く。
- * 控えのロック（`handLocks`）に取り除いた札の id があっても、`isLockedSlot` は枠の札の id で比べるので何も起きない（ロックは次の段階で外れる）。
  * @param {{ decks: import('./piles.js').Deck[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[], waitingJokers?: import('./card.js').Card[] }} piles 各置き場（書き換わる）。
  * @param {import('./joker.js').JokerState} state 今のジョーカーの状態（書き換えない）。
  * @param {number[]} ids 取り除くジョーカーの札の id。
