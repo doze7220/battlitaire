@@ -1,7 +1,7 @@
 /**
  * 責務: 攻防の演出のシーン。結果を anim に渡して時間を進め、敵のせりふを消すタップと敵を倒した後のタップだけを受けること（演出の途中のタップは、せりふが出ていれば消し、ほかは何もしない）。
- * 終わったら（敵が生きていれば）次のフェーズへ進めて（ターンの始まりを中断データに保存して）戻る／敵を倒したときは内訳が出そろった後のタップで3択を始めて（3択の段階を保存して）3択の画面か、クリアの報酬の段階なら報酬の画面を開く口を呼ぶか、決着（クリア）していれば結果の画面を積む／決着（負け・クリア）が出たとき中断データを消してベストを記録し（bestStore.js。報酬の段階では決着の時点で記録と保存が済んでいるのでしない）、負けはすぐ結果の画面を積み、見た目の値を view に渡して描き、背面の盤面のシーンへ札が燃える段の盤面の見た目・火の列と「防いだ！」がまだ出ていないかを答えること。
- * 敵の左上の怒りマークは攻防の前の状態から init で1回だけ選んで渡し（rageMarkPick.js）、攻防のきっかけ・決着と敵の撃破の表示で効果音を鳴らし（soundCues.js）、HP が 0 になった瞬間に BGM を止めること（bgmCues.js）。設定の演出の速さで時間を進めること。
+ * 終わったら（敵が生きていれば）次のフェーズへ進めて（ターンの始まりを中断データに保存して）戻る／敵を倒したときは内訳が出そろった後のタップで3択を始めて（3択の段階を保存して）3択の画面か、クリアの報酬の段階なら報酬の画面を開く口を呼ぶか、決着（クリア）していれば結果の画面を積む／決着（負け・クリア）が出たとき中断データを消してベストを記録し（bestStore.js。報酬の段階では決着の時点で記録と保存が済んでいるのでしない）、負けはすぐ結果の画面を積み、見た目の値を view に渡して描き、背面の盤面のシーンへ札が燃える段の盤面の見た目・火の列・「防いだ！」がまだ出ていないか・中央の札を描いているかを答えること。
+ * 敵の左上の怒りマークは攻防の前の状態から init で1回だけ選んで渡し（rageMarkPick.js）、攻防のきっかけ・決着と敵の撃破の表示で効果音を鳴らし（soundCues.js）、HP が 0 になった瞬間に BGM を止めること（bgmCues.js）。設定の演出の速さで時間を進めること。攻防の後まで待つ札の中央に並ぶ分（渡された WaitingCards）を次のフェーズ・3択へ進むまで描かせ、敵を倒した・決着のときは消すこと。
  */
 import { Engine, Scene } from 'oz';
 import { saveSuspend, clearSuspend } from './suspendStore.js';
@@ -19,7 +19,6 @@ import { enemySpecOf } from '../rules/enemyTypes.js';
 import { studyViewOf } from '../rules/enemyStudy.js';
 import { drawBattleShow } from '../view/battleShowView.js';
 import { defeatScoreLines } from '../view/scoreText.js';
-import { drawActionGaugeLabel } from '../view/actionGaugeView.js';
 
 /**
  * @typedef {Object} BattleShowOptions BattleShowScene に渡すオプション
@@ -35,7 +34,8 @@ import { drawActionGaugeLabel } from '../view/actionGaugeView.js';
  * @property {{attack: number, defense: number, heal: number}} [waitingAuto] 待っていた兵のうち自動兵士の印のある数（時間割へ引き継ぐ。見た目だけ。省略は 0・0・0）
  * @property {{attack: Array<{index: number, points: number, hero?: string|null}>, defense: Array<{index: number, points: number, hero?: string|null}>, heal: Array<{index: number, points: number, hero?: string|null}>}} [waitingElites] 待っていた精鋭（番号と1体のポイント。時間割へ引き継ぐ。英雄は `hero`（英雄の識別子）を持つ（`campTroops.js` の `eliteUnits()` の値をそのまま時間割へ引き継ぐ）。省略は空の並び3つ）
  * @property {{attack: number[], defense: number[], heal: number[]}} [waitingConverted] 待っていた兵のうち行き先が変わった兵の番号（時間割へ引き継ぐ。見た目だけ。省略は空の並び3つ）
- * @property {((next: import('../rules/Game.js').NextPhaseResult) => void)|null} [onNextPhase] 次のフェーズへ進めて保存した後・この演出のシーンを外す前に呼ぶ関数（盤面のシーンが `next.charm` の魅了の演出を準備するために使う。省略は null＝呼ばない）
+ * @property {((next: import('../rules/Game.js').NextPhaseResult) => void)|null} [onNextPhase] 次のフェーズへ進めて保存した後・この演出のシーンを外す前に呼ぶ関数（盤面のシーンが、待っていた札を行き先へ動かし（`next.settledJokers`）、`next.charm` の魅了の演出を準備するために使う。省略は null＝呼ばない）
+ * @property {import('../anim/waitingCards.js').WaitingCards} waitingCards 攻防の後まで待つ札の動き（盤面のシーンが持つもの。この演出の間は、中央に並ぶ札をこのシーンが描く）
  */
 
 /** 攻防の出来事を最上段の兵の動きで見せ、終わったら次のフェーズへ進む／3択・結果の画面（決着の負け・クリア）を積むシーン（盤面のシーンの上に積む） */
@@ -43,7 +43,7 @@ export class BattleShowScene extends Scene {
   /**
    * @param {BattleShowOptions} options オプション
    */
-  constructor({ layer, game, layout, before, result, createResult, createUpgradeChoice, openReward, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] }, waitingConverted = { attack: [], defense: [], heal: [] }, onNextPhase = null }) {
+  constructor({ layer, game, layout, before, result, createResult, createUpgradeChoice, openReward, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] }, waitingConverted = { attack: [], defense: [], heal: [] }, onNextPhase = null, waitingCards }) {
     super();
     /** @type {string} 描くレイヤー名 */
     this.layer = layer;
@@ -71,6 +71,10 @@ export class BattleShowScene extends Scene {
     this.waitingConverted = waitingConverted;
     /** @type {((next: import('../rules/Game.js').NextPhaseResult) => void)|null} 次のフェーズへ進めて保存した後に呼ぶ関数（呼ばないなら null） */
     this.onNextPhase = onNextPhase;
+    /** @type {import('../anim/waitingCards.js').WaitingCards} 攻防の後まで待つ札の動き（盤面のシーンが持つもの） */
+    this.waitingCards = waitingCards;
+    /** @type {boolean} 中央に並ぶ札をこのシーンが描いているか（次のフェーズ・3択へ進むために外す前に偽にする） */
+    this.waitingCardsShown = true;
     /** @type {BattleDirector|null} 演出全体の管理（init で作る） */
     this.director = null;
     /** @type {DefeatTally|null} 敵を倒したときの内訳が順に出る動き（敵を倒したときだけ init で作る） */
@@ -132,6 +136,15 @@ export class BattleShowScene extends Scene {
   }
 
   /**
+   * 背面の盤面のシーンが読む、中央に並ぶ待つ札（`WaitingCards.look()` の `rest`）をこのシーンが描いているかを答える（状態は変えない）。
+   * 真の間は盤面は `rest` を描かない（二重に描くと光が濃くなる）。このシーンを外すフレームも `draw` は来るので、盤面はシーンの有無ではなくこの答えで決める。
+   * @returns {boolean} このシーンが描いていれば true
+   */
+  drawsWaitingCards() {
+    return this.waitingCardsShown;
+  }
+
+  /**
    * HP が 0 になっていて、まだ止めていなければ BGM を止める（攻防ごとに1回。状態はこの印だけ変える）。
    * @returns {void}
    */
@@ -142,18 +155,19 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 敵が生きているときの自動の道。次のフェーズへ進め、新しいターンの始まりを中断データとして保存してから、`onNextPhase`（あれば、進めた結果を渡す。盤面が魅了の演出を準備する）を呼び、この演出のシーンを外して盤面へ戻る（デバッグでは保存されない）。
+   * 敵が生きているときの自動の道。次のフェーズへ進め、新しいターンの始まりを中断データとして保存してから、`onNextPhase`（あれば、進めた結果を渡す。盤面が、待っていた札を中央から行き先へ動かし、魅了の演出を準備する）を呼び、中央の札を描くのをやめてから（`drawsWaitingCards` が偽）この演出のシーンを外して盤面へ戻る（デバッグでは保存されない）。
    * @returns {void}
    */
   goToNextPhase() {
     const next = this.game.startNextPhase();
     saveSuspend(this.game);
     if (this.onNextPhase !== null && next !== null) this.onNextPhase(next);
+    this.waitingCardsShown = false;
     Engine.popScene();
   }
 
   /**
-   * 敵を倒した後のタップの道。3択を始め（候補を決める）、3択の段階を中断データとして保存してから、この演出のシーンを外して3択の画面を積む（同じ入力の中で続けて呼ぶ。BGM は止まったまま）。
+   * 敵を倒した後のタップの道。3択を始め（候補を決める）、3択の段階を中断データとして保存してから、中央の札を描くのをやめて（`drawsWaitingCards` が偽）この演出のシーンを外し、3択の画面を積む（同じ入力の中で続けて呼ぶ。BGM は止まったまま）。
    * ボスの後は通常の3択の代わりに ACT バフになる（どちらかはルール層の `beginUpgradeChoice` が決め、ここでは数え直さない）。
    * もらう英雄は3択を始める時点の英雄の記録で決まる（写し `recordedHeroRaises()` を渡すだけで、ここでは数え直さない）。
    * 3択を始められなければ何もしない。
@@ -162,6 +176,7 @@ export class BattleShowScene extends Scene {
   goToUpgradeChoice() {
     if (this.game.beginUpgradeChoice(recordedHeroRaises()) === null) return;
     saveSuspend(this.game);
+    this.waitingCardsShown = false;
     Engine.popScene();
     Engine.pushScene(this.createUpgradeChoice());
   }
@@ -177,7 +192,7 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 演出の時計に dt に倍率（speedRate）を掛けた時間を足し（ヒットストップ・音のきっかけ・BGM を止める時刻を含む演出の全体が同じ割合で速くなる。攻防の結果は変わらない。敵のせりふの出ている時間だけは倍率を掛けない dt で進める）、演出が終わった後だけ敵を倒したときの内訳の動きを同じ時間で進め、その間に起きた攻防のきっかけの効果音を鳴らし、HP が 0 になったら BGM を止め、演出が終わったとき（決着・敵を倒したとき、1回だけ）に決着の音（敵を倒したときは敵を倒した音）を鳴らし、決着（負け・クリア）が出ていて報酬の段階でなければ中断データを消してベストを記録し（bestStore.js。デバッグでは記録しない。報酬の段階では `settleClear` が決着の時点で記録と保存を済ませている）、敵を倒していない決着（負け）はすぐ結果の画面を積む（敵を倒した決着は onPointer が内訳の後に進める）。決着も敵の撃破もしていなければ間の後に次のフェーズへ進めて戻る。
+   * 演出の時計に dt に倍率（speedRate）を掛けた時間を足し（ヒットストップ・音のきっかけ・BGM を止める時刻を含む演出の全体が同じ割合で速くなる。攻防の結果は変わらない。敵のせりふの出ている時間だけは倍率を掛けない dt で進める）、演出が終わった後だけ敵を倒したときの内訳の動きを同じ時間で進め、その間に起きた攻防のきっかけの効果音を鳴らし、HP が 0 になったら BGM を止め、演出が終わったとき（決着・敵を倒したとき、1回だけ）に決着の音（敵を倒したときは敵を倒した音）を鳴らし、敵を倒したか決着していれば待つ札を消し（`WaitingCards.clear`。暗幕・案内が出るのと同じフレームで、結果・報酬・3択の画面を積む前）、決着（負け・クリア）が出ていて報酬の段階でなければ中断データを消してベストを記録し（bestStore.js。デバッグでは記録しない。報酬の段階では `settleClear` が決着の時点で記録と保存を済ませている）、敵を倒していない決着（負け）はすぐ結果の画面を積む（敵を倒した決着は onPointer が内訳の後に進める）。決着も敵の撃破もしていなければ間の後に次のフェーズへ進めて戻る。
    * @param {number} dt 1ティックの長さ（ミリ秒）
    * @returns {void}
    */
@@ -191,6 +206,7 @@ export class BattleShowScene extends Scene {
     if (this.director.isFinished() && !this.outcomeSePlayed) {
       this.outcomeSePlayed = true;
       playOutcomeSe(this.result.outcome, this.result.defeat);
+      if (this.result.outcome !== null || this.result.defeat !== null) this.waitingCards.clear();
       if (this.result.outcome !== null && !this.game.isChoosingReward()) {
         clearSuspend();
         this.bests = recordBestScores(this.game.seed, this.game.gameStats().score);
@@ -222,12 +238,13 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 演出中の最上段を描き、行動のゲージのラベル（揺らさない。戦闘の段より手前。右の強化の表示の値 `game.actionUpgradeStatus()` も渡す）を重ねる（状態は変えない。結果の画面は別のシーンとして上に積まれる）。init で選んだ怒りマーク（this.rageMark）を drawBattleShow の引数へ渡す。
-   * 行動のゲージのラベルは、戦闘の段がラベルの範囲を描き直すため、演出の間はこちらが見える。
+   * 演出中の最上段を描く（状態は変えない。結果の画面は別のシーンとして上に積まれる）。init で選んだ怒りマーク（this.rageMark）を drawBattleShow の引数へ渡す。
+   * 行動のゲージのラベル（右の強化の表示の値 `game.actionUpgradeStatus()` も渡す）も drawBattleShow へ渡す。戦闘の段がラベルの範囲を描き直すため、演出の間はこちらが見える。
+   * 中央に並ぶ待つ札は、描いている間（`drawsWaitingCards`）だけ `waitingCards.look(time.gameTime).rest` を渡す（`moving` は盤面が描く）。
    * 行動の積み上げの光の弾は、`studyViewOf` の値の数を演出の見た目の値（`look.study`）で置き換え、飛んでいる弾・濃さ・`time.gameTime` を足して渡す（数えない敵は null）。
    * @param {CanvasRenderingContext2D} ctx 描画先
    * @param {string} layer レイヤー名
-   * @param {{ gameTime: number }} time エンジンが渡す時間（gameTime は光の弾の回る角度に使う）
+   * @param {{ gameTime: number }} time エンジンが渡す時間（gameTime は光の弾の回る角度と待つ札の揺れに使う）
    * @returns {void}
    */
   draw(ctx, layer, time) {
@@ -235,7 +252,8 @@ export class BattleShowScene extends Scene {
     const look = this.director.view();
     const studyView = studyViewOf(enemySpecOf(this.game.config, this.game.enemy.typeId), this.game.enemy.study ?? null);
     const study = studyView === null || look.study === null ? null : { ...studyView, ...look.study, gameTime: time.gameTime };
-    drawBattleShow(ctx, this.layout.battle, this.game, this.result, look, this.tally === null ? null : this.tally.look(), this.rageMark, study);
-    drawActionGaugeLabel(ctx, this.layout.actionGauge, this.game.actionUpgradeStatus());
+    const waitingCards = this.drawsWaitingCards() ? this.waitingCards.look(time.gameTime).rest : [];
+    const gaugeLabel = { layout: this.layout.actionGauge, status: this.game.actionUpgradeStatus() };
+    drawBattleShow(ctx, this.layout.battle, this.game, this.result, look, this.tally === null ? null : this.tally.look(), this.rageMark, study, waitingCards, gaugeLabel);
   }
 }

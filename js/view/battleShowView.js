@@ -1,6 +1,6 @@
 /**
  * 責務: 攻防の演出中の最上段の描画の取りまとめ（揺らして段の中で切り抜く戦闘の段（倒れる絵・兵を渡す）・ヒットマーク・エフェクト、段の暗さと光、
- * 攻城兵器の石・メテオの岩・城から敵へ飛ぶ金貨・返しで敵へ飛ぶ光・飛んでいる行動の積み上げの弾の手前の分・溜めを持つ敵のシールドの残りの数の数字・軍勢の数の数字・人数の表示（石像の人数つき）・敵の予告（右上の枠。人数の表示の直後に、揺らさず段の暗さの上に描く）・最上部の HP・敵の名前・「激昂」・TURN・金貨のゲージ・城が倒れずに残ったときの「不屈！」・敵の妨害を防いだときの「防いだ！」・デス詠唱が止まったときの「中断！」・メテオが不発になったときの「不発！」・敵のせりふの吹き出し・敵を倒したときの案内（「倒した！」・内訳・合計・出そろった後のタップの案内））。
+ * 攻城兵器の石・メテオの岩・城から敵へ飛ぶ金貨・返しで敵へ飛ぶ光・飛んでいる行動の積み上げの弾の手前の分・溜めを持つ敵のシールドの残りの数の数字・軍勢の数の数字・人数の表示（石像の人数つき）・敵の予告（右上の枠。人数の表示の直後に、揺らさず段の暗さの上に描く）・最上部の HP・敵の名前・「激昂」・TURN・金貨のゲージ・城が倒れずに残ったときの「不屈！」・敵の妨害を防いだときの「防いだ！」・デス詠唱が止まったときの「中断！」・メテオが不発になったときの「不発！」・敵のせりふの吹き出し・敵を倒したときの案内（「倒した！」・内訳・合計・出そろった後のタップの案内）・行動のゲージのラベル・攻防の後まで待つ札の中央に並ぶ分）。
  * 敵の左上の怒りマークは渡された種類・体と演出の脈打ちの倍率を戦闘の段へ渡す。魅了の待つ弾と散る弾は演出の見た目の値（`look.charm`）、魅了（小）の弾と「魅了！」（`look.beguile`）をそのまま戦闘の段へ渡す。予告に出す予告（`look.intent`）は人数の表示の直後の予告へ渡し、デス詠唱の「中断まで」の残り（`look.chant.left`）も予告へ、「中断！」（`look.chant.call`）は「不屈！」の直後に描く。メテオの岩（`look.meteor`）は攻城兵器の石の直後に描き、メテオの量（`look.meteorPower`）は予告へ、「不発！」（`look.misfireCall`）は「中断！」の直後に描く。状態は変えず、ルール層・anim は実行時に import しない。
  */
 
@@ -19,6 +19,8 @@ import { drawTroopCounter } from './troopCountView.js';
 import { drawEnemyIntent } from './intentView.js';
 import { drawTopGauges } from './topGaugeView.js';
 import { drawShieldCount } from './shieldCountView.js';
+import { drawActionGaugeLabel } from './actionGaugeView.js';
+import { drawWaitingCards } from './waitingCardView.js';
 import { drawLegionCount } from './legionCountView.js';
 import { defeatText, defeatHintText } from './battleText.js';
 import { defeatScoreLines, defeatTotalText } from './scoreText.js';
@@ -103,17 +105,20 @@ function drawDefeat(ctx, battleLayout, defeat, tally) {
  * チャージのメテオの量（`look.meteorPower`）は、そのまま予告へ渡し（null なら予告の値のまま。数え直さない）、「不発！」の文字（`look.misfireCall`。出ていないときは null）は `drawMisfireCall` へ渡す。
  * 最上部のゲージは戦闘の段の中のほかの表示より手前に、敵を倒したときの案内の暗幕の下に描き、人数の表示とともに揺れ（`look.stage.shakeX`・`shakeY`）では揺らさない。
  * 最上部の HP ゲージと数字は演出の HP の表示値（`look.enemyHp`・`look.castleHp`）で縮み・減る（城の HP は修理で増える）。城の HP ゲージの赤い部分（減った最大 HP）も演出の表示値（`look.castleLostMaxHp`）で出し、`game.castle.lostMaxHp`（攻防の後の値）は読まない。
+ * 行動のゲージのラベル（`gaugeLabel`）と待つ札（`waitingCards`）は、段の暗さと光（`drawStageOverlay`）の直後に、ラベル → 札の順で描く（揺らさず、切り抜かず、暗くしない。呼びの文字・敵の吹き出し・人数の表示・予告・最上部のゲージより奥）。敵を倒したときの暗幕が出る間だけは、ラベルを暗幕の後（いちばん手前）に描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置
- * @param {import('../rules/Game.js').Game} game ルール層のゲーム（背景の識別子（`backdropId()`。背景を選ぶ）・フェーズ・城と敵の最大 HP・攻防をした敵の種類・金貨の値と力こぶの換算の設定を読む）
+ * @param {import('../rules/Game.js').Game} game ルール層のゲーム（背景の識別子（`backdropId()`。背景を選ぶ）・フェーズ・城と敵の最大 HP・攻防をした敵の種類・金貨の値と力こぶの換算の設定・待つ札の表に出す値（`cardTotal`・`jokerHero`）を読む）
  * @param {import('../rules/Game.js').BattleResult} result 攻防の結果（敵の行動・敵を倒したときの案内を読む）
  * @param {import('../anim/battleDirector.js').BattleLook} look 演出の見た目の値
  * @param {{ items: number[], total: number, hint: boolean }|null} tally 敵を倒したときの内訳の見た目の値（`DefeatTally.look()`。敵を倒していないときは null）
  * @param {import('./rageMarkView.js').RageMarkPick|null} [rageMark] 敵の左上に出す怒りマーク（攻防の前の状態で選んだ種類と付ける体。脈打ちの倍率は look.markScale を合わせて戦闘の段へ渡す。なければ null で描かない）
  * @param {import('./studyOrbView.js').StudyDraw|null} [study] 行動の積み上げの光の弾の値（数・飛んでいる弾・濃さは演出の見た目の値。数えない敵は null で描かない）
+ * @param {import('./waitingCardView.js').WaitingCardLook[]} [waitingCards] 中央に並ぶ待つ札（放った順。`WaitingCards.look()` の `rest`。省略は空）
+ * @param {{ layout: import('./layout.js').ActionGaugeLayout, status: { chance: { actions: number, percent: number, capped: boolean }|null, battleActions: number }|null }|null} [gaugeLabel] 行動のゲージのラベルの配置と強化の表示の値（null は描かない）
  * @returns {void}
  */
-export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rageMark = null, study = null) {
+export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rageMark = null, study = null, waitingCards = [], gaugeLabel = null) {
   const { area } = battleLayout;
   // 兵器の体が見える間だけ、兵器の絵・予告の札・最上部のゲージを出す（壊れて・撃って消えた後は出さない）
   const siege = look.siege !== null && look.siege.body.visible ? look.siege : null;
@@ -160,6 +165,10 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
   if (study !== null) drawStudyFlights(ctx, battleLayout, game.enemy.typeId, study, studyBodyShift(look.figure, null, look.enemyHp));
   ctx.restore();
   drawStageOverlay(ctx, area, look.stage);
+  const curtain = look.finished && result.defeat !== null;
+  if (gaugeLabel !== null && !curtain) drawActionGaugeLabel(ctx, gaugeLabel.layout, gaugeLabel.status);
+  // 盤面の山札・控えと同じ値（決まった数字は渡さない）
+  drawWaitingCards(ctx, waitingCards, (card) => ({ total: game.cardTotal(card), jokerRank: null, hero: game.jokerHero(card), glow: 0 }));
   drawEndureCall(ctx, battleLayout, look.endure);
   drawAilmentGuardCall(ctx, battleLayout, look.ailmentGuardCall);
   drawChantCall(ctx, battleLayout, game.enemy.typeId, look.chant?.call ?? null);
@@ -178,5 +187,8 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
     coins: game.gauges[conv.gauge] ?? 0,
     coinConversion: conv,
   });
-  if (look.finished && result.defeat !== null) drawDefeat(ctx, battleLayout, result.defeat, tally);
+  if (curtain) {
+    drawDefeat(ctx, battleLayout, result.defeat, tally);
+    if (gaugeLabel !== null) drawActionGaugeLabel(ctx, gaugeLabel.layout, gaugeLabel.status);
+  }
 }
