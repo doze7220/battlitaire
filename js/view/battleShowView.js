@@ -117,9 +117,10 @@ function drawDefeat(ctx, battleLayout, defeat, tally) {
  * @param {import('./waitingCardView.js').WaitingCardLook[]} [waitingCards] 中央に並ぶ待つ札（放った順。`WaitingCards.look()` の `rest`。省略は空）
  * @param {{ layout: import('./layout.js').ActionGaugeLayout, status: { chance: { actions: number, percent: number, capped: boolean }|null, battleActions: number }|null }|null} [gaugeLabel] 行動のゲージのラベルの配置と強化の表示の値（null は描かない）
  * @param {{ bakes: import('./transformView.js').TransformBakes, look: import('../anim/transformShow.js').TransformLook }|null} [transform] 変身の演出の影の焼き付けと見た目の値（そのまま戦闘の段へ渡す。変身の演出の外は null）
+ * @param {{ look: import('../anim/emberShow.js').EmberLook, gameTime: number }|null} [embers] 残り火の見た目と、炎のゆらぎに使うゲーム内の累積時間（ms）。戦闘の段へはそのまま、人数の表示へは `look` を渡す（省く・null は火なし）
  * @returns {void}
  */
-export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rageMark = null, study = null, waitingCards = [], gaugeLabel = null, transform = null) {
+export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rageMark = null, study = null, waitingCards = [], gaugeLabel = null, transform = null, embers = null) {
   const { area } = battleLayout;
   // 兵器の体が見える間だけ、兵器の絵・予告の札・最上部のゲージを出す（壊れて・撃って消えた後は出さない）
   const siege = look.siege !== null && look.siege.body.visible ? look.siege : null;
@@ -150,6 +151,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
     burrow: look.burrow?.stage ?? null,
     study,
     transform,
+    embers,
   });
   const figures = battleLayout.enemyFigures;
   if (Object.prototype.hasOwnProperty.call(figures, game.enemy.typeId)) {
@@ -176,7 +178,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
   drawChantCall(ctx, battleLayout, game.enemy.typeId, look.chant?.call ?? null);
   drawMisfireCall(ctx, battleLayout, game.enemy.typeId, look.misfireCall);
   drawEnemyLine(ctx, battleLayout.enemyLine, look.line);
-  drawTroopCounter(ctx, battleLayout.troopCounter, look.troopCounts, look.troopExtras, look.stoneCounts);
+  drawTroopCounter(ctx, battleLayout.troopCounter, look.troopCounts, look.troopExtras, look.stoneCounts, embers?.look ?? null);
   drawEnemyIntent(ctx, battleLayout.intentPanel, { typeId: game.enemy.typeId, hp: look.enemyHp, intent: look.intent }, game.attackCountdown(), null, siege, look.vanish, look.bites, look.theftForecast, look.burrow?.intent ?? null, look.chant?.left ?? null, look.revengeStock, look.meteorPower);
   const conv = game.config.muscleConversion;
   drawTopGauges(ctx, battleLayout.topGauges, {

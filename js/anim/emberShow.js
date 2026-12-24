@@ -87,3 +87,24 @@ export function emberLookOf(counts, burns, heldBurned, clock) {
   }
   return { counts: shown, flames };
 }
+
+/**
+ * 攻防の演出の間の残り火の記録（時間割の項目 `embers`。作るのは `battleTimeline.js`）。
+ * @typedef {Object} EmberBattleTrack
+ * @property {Readonly<Record<string, number>>} before 攻防の前の持ち場ごとの火の数
+ * @property {{at: number, gauge: string, amount: number}|null} light 火が付く時刻（演出の時計の ms）・持ち場・数（この攻防で付かなければ null）
+ */
+
+/**
+ * 攻防の演出の間の見た目を作る。攻防の前の火に、時計が付く時刻以上になった分だけを足す。引数は書き換えない。
+ * @param {EmberBattleTrack|null} track 時間割の項目 `embers`
+ * @param {number} clock 演出の時計の値（ms）
+ * @returns {EmberLook|null} 火を持たない敵（`track` が null）は null
+ */
+export function emberBattleLook(track, clock) {
+  if (track === null) return null;
+  const counts = { ...track.before };
+  const light = track.light;
+  if (light !== null && clock >= light.at) counts[light.gauge] += light.amount;
+  return emberLookOf(counts, [], null, 0);
+}

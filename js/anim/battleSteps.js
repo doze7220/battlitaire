@@ -30,6 +30,7 @@ import { burrowRaidStepsOf } from './burrowShow.js';
  * @property {Object<string, {count: number, extra: number}>} elites 攻防の前のゲージごとの精鋭の数と上振れ（`game.eliteBoost()` の写し）
  * @property {Array<Array<*>>} columns 攻防の前の列ごとのカードの並びの写し（[0] が一番下）
  * @property {number[]} columnFires 攻防の前の火のある列の番号の並びの写し（`game.enemy.columnFires`。火がなければ空）
+ * @property {Readonly<Record<string, number>>|null} embers 持ち場ごとの残り火の数（`game.emberCounts()` の写し。火を持たない敵は null）
  * @property {import('../rules/enemyStone.js').StoneView|null} [stone] 攻防の前の石像の値（`game.stoneTroops()`。石像がなければ null。省かれた古い写しは null）
  * @property {{hp: number, maxHp: number, power: number, turnsLeft: number, arrived: boolean}|null} siege 攻防の前の攻城兵器の値（`game.siegeEngine()`。兵器がなければ null）
  * @property {import('../rules/enemyHeads.js').HeadsView|null} [heads] 攻防の前の首の値（`game.enemyHeads()`。首を持たない敵は null。省かれた古い写しは null）
@@ -53,10 +54,10 @@ import { burrowRaidStepsOf } from './burrowShow.js';
 /**
  * 演出の1段。
  * @typedef {Object} BattleStep
- * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'strikeIntercept'|'swordMiss'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'pierceHit'|'riposteHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'soar'|'flyAway'|'flyBack'|'legionHit'|'siegeHit'|'siegeFire'|'petrify'|'stoneCrack'|'regrow'|'guardRepair'|'beguile'|'endure'|'diggerHit'|'burrowRaid'|'death'|'ailmentGuard'|'meteorFall'} type 段の種類
+ * @property {'form'|'enemyMarch'|'minionMarch'|'block'|'castleHit'|'strikeBlock'|'strikeCastle'|'strikeIntercept'|'swordMiss'|'march'|'enemyBlock'|'shieldBlock'|'enemyHit'|'pierceHit'|'riposteHit'|'minionSpawn'|'heal'|'burn'|'charge'|'dash'|'dashBack'|'soar'|'flyAway'|'flyBack'|'legionHit'|'siegeHit'|'siegeFire'|'petrify'|'stoneCrack'|'regrow'|'guardRepair'|'beguile'|'endure'|'diggerHit'|'burrowRaid'|'death'|'ailmentGuard'|'meteorFall'|'emberLight'} type 段の種類
  * @property {'parent'|'child'} [part] `enemyHit`・`pierceHit`・`riposteHit` のみ: 当たる先（出来事 `enemyDamage` に `parts` があるときだけ付く）
- * @property {number} amount 量（`form`・`charge`・`soar`・`flyAway`・`flyBack`・`ailmentGuard` は 0、`burn` は燃える枚数（火が残るだけなら 0）、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数、`strikeIntercept` は受け止めた量、`swordMiss` は空振りした剣の量、`petrify` は 0、`death` は即死した人数（出来事 `death` の `amount`＝寝返る人数の写し）、`stoneCrack` は砕けたポイント（出来事の量の写し）、`regrow` は全回復の量（出来事 `enemyRegen` の量の写し）、`guardRepair` は守りの修理の量（出来事 `guardRepair` の量の写し。親方の直し（出来事 `mend`）の量の写しも）、`endure` は倒れずに残る城の HP（出来事 `endure` の量の写し）、`diggerHit` は剣が穴掘りに当たる量（出来事 `diggerHit` の量の写し）、`burrowRaid` は守りで防いだ（`guarded`）ときは防いだ量・そうでなければ城の被害（結界で全部受け止めれば 0）。どちらも出来事の量の写し）。`heal`・`guardRepair` は、減った最大 HP だけを戻す（`maxHpBack` がある）とき 0
- * @property {string} [gauge] `strikeIntercept` のみ: 打たれる自軍の兵の種類（'attack'・'heal'。出来事 `intercept` の `gauge` の写し）。`stoneCrack` のみ: 砕ける石像のゲージ（出来事 `stoneCrack` の `gauge` の写し）
+ * @property {number} amount 量（`form`・`charge`・`soar`・`flyAway`・`flyBack`・`ailmentGuard` は 0、`burn` は燃える枚数（火が残るだけなら 0）、`emberLight` は持ち場に付く残り火の数（`BattleResult.embers` の `added` の写し。持ち場は `gauge`）、`minionMarch` は襲う子の数、`minionSpawn` は生まれた子の数、`strikeIntercept` は受け止めた量、`swordMiss` は空振りした剣の量、`petrify` は 0、`death` は即死した人数（出来事 `death` の `amount`＝寝返る人数の写し）、`stoneCrack` は砕けたポイント（出来事の量の写し）、`regrow` は全回復の量（出来事 `enemyRegen` の量の写し）、`guardRepair` は守りの修理の量（出来事 `guardRepair` の量の写し。親方の直し（出来事 `mend`）の量の写しも）、`endure` は倒れずに残る城の HP（出来事 `endure` の量の写し）、`diggerHit` は剣が穴掘りに当たる量（出来事 `diggerHit` の量の写し）、`burrowRaid` は守りで防いだ（`guarded`）ときは防いだ量・そうでなければ城の被害（結界で全部受け止めれば 0）。どちらも出来事の量の写し）。`heal`・`guardRepair` は、減った最大 HP だけを戻す（`maxHpBack` がある）とき 0
+ * @property {string} [gauge] `strikeIntercept` のみ: 打たれる自軍の兵の種類（'attack'・'heal'。出来事 `intercept` の `gauge` の写し）。`stoneCrack` のみ: 砕ける石像のゲージ（出来事 `stoneCrack` の `gauge` の写し）。`emberLight` のみ: 残り火が付く持ち場（`BattleResult.embers` の `gauge` の写し）
  * @property {{attack: number, defense: number, heal: number}} [amounts] `petrify` のみ: 石になる自軍のポイント（出来事 `petrify` の `amounts` の写し。0 もそのまま）。`death` のみ: 即死する自軍の兵のポイント（出来事 `death` の `amounts` の写し）
  * @property {{attack: number, defense: number, heal: number}} [dead] `death` のみ: 即死する自軍の兵のゲージごとの人数（出来事 `death` の `dead` の写し。演出の名簿との照合に使う）
  * @property {Object<string, import('../rules/enemyBeguile.js').BeguileTroop>} [troops] `beguile` のみ: 奪われる兵（出来事 `beguile` の `troops` の写し）
@@ -193,6 +194,7 @@ export function snapshotBattle(game) {
     elites: game.eliteBoost(),
     columns: game.columns.map((col) => col.slice()),
     columnFires: game.enemy.columnFires.slice(),
+    embers: game.emberCounts(),
     siege: game.siegeEngine(),
     stone: game.stoneTroops(),
     heads: game.enemyHeads(),
@@ -235,6 +237,7 @@ export function snapshotBattle(game) {
  * 出来事 `cardBurn` と `columnFire`（列に火が残る）は、どちらかがあれば1つの段 `burn` にまとめる（`columnFire` があれば段に `fires`＝火が付く列の写しを付ける。置き場所は段 `burn` の決まりのまま。火の列は出来事から読むだけで、数え直さない）。
  * 出来事 `ailmentGuard`（防いだ妨害）は段 `ailmentGuard` にし、起きるはずだった段の位置に置く（魅了（小）は段の並びの一番先頭、石化は出来事の位置、札が燃えるは段 `burn` と同じ置き方で、敵の攻撃があれば `parallel`）。
  * `result.ailmentGuarded` に `theft` があれば、`stolen` を付けるのと同じ段に `theftGuarded: true` を付ける。
+ * `result.embers`（残り火が付いた・防いだ）があるときだけ、段の並びの一番後ろに段を1つ足す。防いでいなければ段 `emberLight`（`gauge`・`amount` の写し）、防いだら段 `ailmentGuard`（`ailment` は `burn`）。
  * 演出の段はどれも出来事の1つの項目をそのまま写す。当たる順・空振りは出来事（`intercept`・`swordMiss`）と予告の項目（`evade`）を読むだけで、ここでは決め直さない（段の量は出来事の量の写し）。
  * 出来事の並びの頭の穴掘りの直接攻撃（`burrow: true` の `guarded`・`barrier`・`burrowRaid` と、続く `endure`・`lose`）は、最初に `burrowRaidStepsOf` で段（`burrowRaid`・`endure`）にして段の並びの一番先頭に置き、以後は読み残した並び（`rest`）だけを読む（ほかの段の組み立て・子の段へ穴掘りの出来事を渡さない）。`lose` まで読んだ（城が落ちた）ときは、その段だけを返して早く終える（敵の行動の出来事がなく、先制の確かめもしない）。
  * 出来事 `diggerHit`（剣が穴掘りに当たった量）は段 `diggerHit`（量の写し）にし、剣の行進を前に置く（相殺 `enemyBlock` の後・軍勢 `legionHit` の前に並ぶ）。
@@ -454,5 +457,12 @@ export function buildBattleSteps(result, before) {
     steps.push({ type: 'march', amount: marchAmount, pairs: enemyBlockPairs });
   }
   const fallen = show.falls ? insertMeteorFallSteps(steps) : steps;
-  return [...burrow.steps, ...insertFlightSteps(show.dashes ? insertDashSteps(fallen, stoppedByLose) : fallen, action, show, stoppedByLose)];
+  /** @type {BattleStep[]} 残り火が付く段（防いだら「防いだ！」の段）。何も起きなければ空 */
+  const emberSteps = [];
+  if (result.embers) {
+    emberSteps.push(result.embers.guarded
+      ? ailmentGuardStepOf({ ailment: 'burn' })
+      : { type: 'emberLight', gauge: result.embers.gauge, amount: result.embers.added });
+  }
+  return [...burrow.steps, ...insertFlightSteps(show.dashes ? insertDashSteps(fallen, stoppedByLose) : fallen, action, show, stoppedByLose), ...emberSteps];
 }

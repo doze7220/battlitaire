@@ -30,6 +30,7 @@ import { studyLook } from './studyOrbShow.js';
 import { endureCallLook } from './endureShow.js';
 import { chantCallLook, chantLeftAt } from './chantShow.js';
 import { sampleMeteor } from './meteorFallShow.js';
+import { emberBattleLook } from './emberShow.js';
 import { revengeStockAt } from './revengeShow.js';
 import { createBurrowSample, sampleBurrow } from './burrowShow.js';
 import { EnemyLineShow } from './enemyLineShow.js';
@@ -71,6 +72,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {number|null} meteorPower 予告の札に出すチャージのメテオの量（時間割の `meteorPower` を演出の時計で引いた値。記録がなければ（チャージのターンでなければ）null で、予告の値のまま出す）
  * @property {import('./chantShow.js').ChantCallLook|null} misfireCall 「不発！」の文字の倍率と濃さ（演出が終わったら・出ていないとき・記録がなければ null。位置は view が求める）
  * @property {import('./meteorFallShow.js').MeteorLook|null} meteor メテオの岩の見た目（時間割の `meteor` を演出の時計で引いた値。出ていないとき・記録がなければ null）
+ * @property {import('./emberShow.js').EmberLook|null} embers 持ち場の残り火の見た目（時間割の `embers` を演出の時計で引いた値。演出が終わった後は付いた後の見た目。火を持たない敵は null）
  * @property {number|null} revengeStock 予告の札に出す復讐の剣の溜まった量（時間割の `revenge` を演出の時計で引いた値。予告の値のまま出すとき（復讐の剣のターンで最初に HP が減る前・復讐の剣を持たない敵）は null）
  * @property {number} markScale 怒りマークの脈打ちの倍率（演出の時計から求める。ヒットストップの間は時計と一緒に止まる。1 で等倍）
  * @property {{count: number, ready: boolean}|null} legion 軍勢の数の見た目（`count` は時間割の `legion` を演出の時計で引いた表示値、`ready` は攻防の前の写し `before.legion.ready` のまま。軍勢を持たない敵は null。読むだけ）
@@ -292,6 +294,14 @@ export class BattleDirector {
   }
 
   /**
+   * 演出の間に盤面へ見せる残り火の見た目を答える（状態は変えない）。
+   * @returns {import('./emberShow.js').EmberLook|null} 演出が終わったら・火を持たない敵は null
+   */
+  embers() {
+    return this.isFinished() ? null : emberBattleLook(this.timeline.embers, this.clock);
+  }
+
+  /**
    * 魅了の待つ弾の見た目を作る（状態は変えない）。散る段がなければ null。散る段の開始の前は攻防の前に待つ弾の写し（魅了（小）の待つ弾は `beguile` の弾が描くので、なければ null）、
    * 開始からは散る弾の並び（元は時間割の `idleOrbs`）。
    * @returns {BattleLook['charm']}
@@ -372,6 +382,7 @@ export class BattleDirector {
       meteorPower: tl.meteorPower === null ? null : chantLeftAt(tl.meteorPower, this.clock),
       misfireCall: finished ? null : chantCallLook(tl.meteorPower, this.clock),
       meteor: sampleMeteor(tl.meteor, this.clock),
+      embers: emberBattleLook(tl.embers, this.clock),
       revengeStock: tl.revenge === null ? null : revengeStockAt(tl.revenge, this.clock),
       markScale: rageMarkScale(this.clock),
       legion: this.legionLook(),

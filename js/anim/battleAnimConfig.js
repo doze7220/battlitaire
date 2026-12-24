@@ -41,6 +41,7 @@
  * @property {number} autoTroopAppearMs 自動兵士が（ターンの始まりに）陣地の家へその場で濃くなって現れる時間（ms）。試遊で決め直す。
  * @property {number} stoneThawMs 石像が解けるとき、石像が消えて同じ家に生きた兵が濃くなって現れるまでの時間（ms）。試遊で決め直す。
  * @property {number} emberBurnMs 残り火で燃える兵が、持ち場の炎の所に着いて（自動兵士は現れきって）から、炎と一緒に消えるまでの時間（ms）。試遊で決め直す。
+ * @property {number} emberLightMs 攻防の最後に持ち場へ残り火が付く段の長さ（ms）。試遊で決め直す。
  * @property {number} vanishMarkMs 放った兵が消えるときの灰色の「−N」の印が、浮いて消えるまでの時間（ms）。試遊で決め直す。
  * @property {number} vanishMarkRise 「−N」の印が浮き上がる高さ（px）。試遊で決め直す。
  * @property {number} coinIncomeMarkMs ターンの頭の金貨の「+N」の印（商人など常駐の英雄が足した量）が、浮いて消えるまでの時間（ms）。試遊で決め直す。
@@ -188,6 +189,7 @@ export const BATTLE_ANIM = Object.freeze({
   autoTroopAppearMs: 300,
   stoneThawMs: 400,
   emberBurnMs: 200,
+  emberLightMs: 300,
   vanishMarkMs: 600,
   vanishMarkRise: 28,
   coinIncomeMarkMs: 900,

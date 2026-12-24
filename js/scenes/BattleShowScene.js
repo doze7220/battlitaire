@@ -15,6 +15,7 @@ import { buildBattleTimeline } from '../anim/battleTimeline.js';
 import { BattleDirector } from '../anim/battleDirector.js';
 import { DefeatTally } from '../anim/defeatTally.js';
 import { TransformShow } from '../anim/transformShow.js';
+import { emberLookOf } from '../anim/emberShow.js';
 import { rageMarkPickOf } from './rageMarkPick.js';
 import { enemySpecOf } from '../rules/enemyTypes.js';
 import { studyViewOf } from '../rules/enemyStudy.js';
@@ -144,6 +145,15 @@ export class BattleShowScene extends Scene {
    */
   columnFires() {
     return this.director === null ? this.before.columnFires : this.director.columnFires();
+  }
+
+  /**
+   * 背面の盤面のシーンが読む、演出の間に見せる残り火の見た目を答える（状態は変えない）。演出の管理を作る前は攻防の前の写しの火
+   * （攻防の計算の直後に、新しい火が先に見えないようにする）。
+   * @returns {import('../anim/emberShow.js').EmberLook|null} 火を持たない敵・演出が終わった後は null（盤面の炎を描く）
+   */
+  embers() {
+    return this.director === null ? emberLookOf(this.before.embers, [], null, 0) : this.director.embers();
   }
 
   /**
@@ -288,6 +298,7 @@ export class BattleShowScene extends Scene {
    * 行動のゲージのラベル（右の強化の表示の値 `game.actionUpgradeStatus()` も渡す）も drawBattleShow へ渡す。戦闘の段がラベルの範囲を描き直すため、演出の間はこちらが見える。
    * 中央に並ぶ待つ札は、描いている間（`drawsWaitingCards`）だけ `waitingCards.look(time.gameTime).rest` を渡す（`moving` は盤面が描く）。
    * 行動の積み上げの光の弾は、`studyViewOf` の値の数を演出の見た目の値（`look.study`）で置き換え、飛んでいる弾・濃さ・`time.gameTime` を足して渡す（数えない敵は null）。
+   * 残り火は `look.embers` を `time.gameTime` と一緒に drawBattleShow の末尾へ渡す（火を持たない敵は null）。
    * 変身が始まったら、影の焼き付けと `transformShow.look()` を渡し、光の弾の濃さに `orbAlpha` を掛け、怒りマークを渡さない。
    * @param {CanvasRenderingContext2D} ctx 描画先
    * @param {string} layer レイヤー名
@@ -303,6 +314,7 @@ export class BattleShowScene extends Scene {
     if (transform !== null && study !== null) study = { ...study, alpha: (study.alpha ?? 1) * transform.look.orbAlpha };
     const waitingCards = this.drawsWaitingCards() ? this.waitingCards.look(time.gameTime).rest : [];
     const gaugeLabel = { layout: this.layout.actionGauge, status: this.game.actionUpgradeStatus() };
-    drawBattleShow(ctx, this.layout.battle, this.game, this.result, look, this.tally === null ? null : this.tally.look(), transform === null ? this.rageMark : null, study, waitingCards, gaugeLabel, transform);
+    const embers = look.embers === null ? null : { look: look.embers, gameTime: time.gameTime };
+    drawBattleShow(ctx, this.layout.battle, this.game, this.result, look, this.tally === null ? null : this.tally.look(), transform === null ? this.rageMark : null, study, waitingCards, gaugeLabel, transform, embers);
   }
 }

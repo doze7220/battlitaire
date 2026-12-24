@@ -486,7 +486,7 @@ export class BoardScene extends Scene {
    * ルール層の問い合わせと anim の見た目の値から盤面を描く（状態は変えない）。
    * 燃える盤面の見た目は、攻防の演出のシーンを積んでいればその `boardLook()`（燃える段の盤面の見た目）、なければ（答えが null のときも）盤面の動きの `burn`（置いた札が燃える見た目）を `drawBoard` に渡す。
    * 人数の表示には、フェーズの始まりを出すまで（自動兵士・解ける石像がまだ現れていない間）だけ、引く量（`turnStartHeld(autoTroopStart().standing, stoneTroops)` の `counts`・`extras`）を放つ演出の見た目へ渡す（石像がなければ燃えた後に立つ自動兵士の数そのもの・上振れは引かない）。
-   * 残り火の見た目は `releaseShow.emberLook(game.emberCounts(), …)`（フェーズの始まりが未表示の間だけ、燃える自動兵士の分の炎を足す）を `time.gameTime` と一緒に drawBoard の末尾へ渡す（火を持たない敵は null）。
+   * 残り火の見た目は、攻防の演出のシーンを積んでいればその `embers()` の答え、なければ（答えが null のときも）`releaseShow.emberLook(game.emberCounts(), …)`（フェーズの始まりが未表示の間だけ、燃える自動兵士の分の炎を足す）を `time.gameTime` と一緒に drawBoard の末尾へ渡す（火を持たない敵は null）。
    * 盤面の最後に、段階の管理の敵の入りの見た目と「混乱！」の見た目を渡し、その上に合図（準備終了・BATTLE!・フェーズの始まり）を描く。
    * 攻城兵器の現れる見た目（`siegeArrival.look`）も drawBoard へ渡す。軍勢の駆けつける見た目（`legionArrival.look(game.legionView(), フェーズの始まりが未表示か)`）は drawBoard の引数へ渡す。穴掘りの湧いて出る見た目（`burrowArrival.look(待機の数, フェーズの始まりが未表示か)`）は drawBoard の引数へ渡し、合図の値には穴掘りの予告の値（`burrowIntentOf(game.enemy.burrow ?? null)`）も渡す。
    * 魅了の見た目（`charmShow.look()`）と待つ弾の値（`game.charmedTroops()` の `idle`。なければ null）も drawBoard の末尾へ渡す（魅了のない敵・ターンでは look も idle も null で今と同じ描画）。
@@ -513,7 +513,7 @@ export class BoardScene extends Scene {
     // 演出の間の [] はルール層の値で置き換えない（?? で null のときだけ受ける）
     const columnFire = { columns: this.battleShow?.columnFires() ?? [...game.enemy.columnFires, ...animView.heldFires], gameTime: time.gameTime };
     const held = this.flow.isTurnStartPending(game) ? turnStartHeld(game.autoTroopStart().standing, game.stoneTroops()) : null;
-    const emberLook = this.releaseShow.emberLook(game.emberCounts(), this.flow.isTurnStartPending(game) ? game.autoTroopStart().burned : null);
+    const emberLook = this.battleShow?.embers() ?? this.releaseShow.emberLook(game.emberCounts(), this.flow.isTurnStartPending(game) ? game.autoTroopStart().burned : null);
     const embers = emberLook === null ? null : { look: emberLook, gameTime: time.gameTime };
     const guardMarked = game.ailmentGuardsLeft() > 0
       || (this.battleShow !== null && this.battleShow.guardMarkHeld())
