@@ -7,6 +7,8 @@ import { Engine, Scene } from 'oz';
 import { drawDebugModeLayer } from './debugModeLayer.js';
 import { Game } from '../rules/Game.js';
 import { restoreGame } from '../rules/suspendData.js';
+import { enemySpecOf } from '../rules/enemyTypes.js';
+import { studyViewOf } from '../rules/enemyStudy.js';
 import { BattleShowScene } from './BattleShowScene.js';
 import { UpgradeChoiceScene } from './UpgradeChoiceScene.js';
 import { LineupIntroScene } from './LineupIntroScene.js';
@@ -473,10 +475,11 @@ export class BoardScene extends Scene {
    * 敵のせりふの見た目（`lineShow.look()`）は drawBoard の最後の引数へ渡す。
    * 盤面の印の焼き付けは、残りの回数がある（`game.ailmentGuardsLeft()`）・攻防の演出で「防いだ！」がまだ出ていない（攻防の演出のシーンの `guardMarkHeld()`）・歌の魅了を防いだ文字を待っている（`guardShow.isPending()`）のどれかのときだけ drawBoard の末尾へ渡し、ほかは null を渡す（使ったかの状態は画面に持たない）。
    * 火の列は、攻防の演出のシーンを積んでいればその `columnFires()` の答え、なければ（答えが null のときも）ルール層の `game.enemy.columnFires` に盤面の動きの `heldFires`（置いた札が飛び立つまで火を見せ続ける列）を足したものを、炎のゆらぎに使う `time.gameTime` と一緒に drawBoard の引数へ渡す。
+   * 行動の積み上げの光の弾の値（`studyViewOf` の値と `time.gameTime`。数えない敵は null）は drawBoard の最後の引数へ渡す。
    * 頭で「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
    * @param {CanvasRenderingContext2D} ctx 描画先
    * @param {string} layer レイヤー名
-   * @param {{ gameTime: number }} time エンジンが渡す時間（gameTime は炎のゆらぎに使う）
+   * @param {{ gameTime: number }} time エンジンが渡す時間（gameTime は炎のゆらぎと光の弾の回る角度に使う）
    * @returns {void}
    */
   draw(ctx, layer, time) {
@@ -491,7 +494,9 @@ export class BoardScene extends Scene {
     const guardMarked = game.ailmentGuardsLeft() > 0
       || (this.battleShow !== null && this.battleShow.guardMarkHeld())
       || this.guardShow.isPending();
-    drawBoard(ctx, this.boardLayout(), game, boardUiFor(game, this.selection), animView, this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy, game.config), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null }, this.deckPeek.look(), this.totalFlash.look(), this.legionArrival.look(game.legionView(), this.flow.isTurnStartPending(game)), this.burrowArrival.look(game.enemy.burrow?.waiting ?? 0, this.flow.isTurnStartPending(game)), this.guardShow.look(), guardMarked ? this.guardMarkBake : null, columnFire, this.lineShow.look());
+    const studyView = studyViewOf(enemySpecOf(game.config, game.enemy.typeId), game.enemy.study ?? null);
+    const study = studyView === null ? null : { ...studyView, gameTime: time.gameTime };
+    drawBoard(ctx, this.boardLayout(), game, boardUiFor(game, this.selection), animView, this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy, game.config), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null }, this.deckPeek.look(), this.totalFlash.look(), this.legionArrival.look(game.legionView(), this.flow.isTurnStartPending(game)), this.burrowArrival.look(game.enemy.burrow?.waiting ?? 0, this.flow.isTurnStartPending(game)), this.guardShow.look(), guardMarked ? this.guardMarkBake : null, columnFire, this.lineShow.look(), study);
     drawBanner(ctx, this.bannerLayout, this.flow.bannerLook(), {
       turn: game.battleTurn,
       enemyTypeId: game.enemy.typeId,

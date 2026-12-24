@@ -15,6 +15,8 @@ import { buildBattleTimeline } from '../anim/battleTimeline.js';
 import { BattleDirector } from '../anim/battleDirector.js';
 import { DefeatTally } from '../anim/defeatTally.js';
 import { rageMarkPickOf } from './rageMarkPick.js';
+import { enemySpecOf } from '../rules/enemyTypes.js';
+import { studyViewOf } from '../rules/enemyStudy.js';
 import { drawBattleShow } from '../view/battleShowView.js';
 import { defeatScoreLines } from '../view/scoreText.js';
 import { drawActionGaugeLabel } from '../view/actionGaugeView.js';
@@ -222,14 +224,18 @@ export class BattleShowScene extends Scene {
   /**
    * 演出中の最上段を描き、行動のゲージのラベル（揺らさない。戦闘の段より手前。右の強化の表示の値 `game.actionUpgradeStatus()` も渡す）を重ねる（状態は変えない。結果の画面は別のシーンとして上に積まれる）。init で選んだ怒りマーク（this.rageMark）を drawBattleShow の末尾へ渡す。
    * 行動のゲージのラベルは、戦闘の段がラベルの範囲を描き直すため、演出の間はこちらが見える。
+   * 行動の積み上げの光の弾は、`studyViewOf` の値の数を演出の見た目の値（`look.study`）で置き換え、飛んでいる弾・濃さ・`time.gameTime` を足して渡す（数えない敵は null）。
    * @param {CanvasRenderingContext2D} ctx 描画先
    * @param {string} layer レイヤー名
+   * @param {{ gameTime: number }} time エンジンが渡す時間（gameTime は光の弾の回る角度に使う）
    * @returns {void}
    */
-  draw(ctx, layer) {
+  draw(ctx, layer, time) {
     if (layer !== this.layer) return;
     const look = this.director.view();
-    drawBattleShow(ctx, this.layout.battle, this.game, this.result, look, this.tally === null ? null : this.tally.look(), this.rageMark);
+    const studyView = studyViewOf(enemySpecOf(this.game.config, this.game.enemy.typeId), this.game.enemy.study ?? null);
+    const study = studyView === null || look.study === null ? null : { ...studyView, ...look.study, gameTime: time.gameTime };
+    drawBattleShow(ctx, this.layout.battle, this.game, this.result, look, this.tally === null ? null : this.tally.look(), this.rageMark, study);
     drawActionGaugeLabel(ctx, this.layout.actionGauge, this.game.actionUpgradeStatus());
   }
 }
