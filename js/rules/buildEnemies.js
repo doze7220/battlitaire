@@ -12,7 +12,7 @@
  *
  * - 振りかぶりの長さ（`cycle`）を表の割合の行より長くできるようにするとき: `SKILL_VALUES` に `windup_percent_<N>` の1行（置き場 `['behavior', 'windupPercents', '<N>']`・`optional: true`）、`js/view/debugText.js` の `RULE_ITEM_TEXT` に `windupPercent<N>`・`INTENT_CHOICE_TEXT` に `windup<N>`・`attack<N>`、`js/scenes/debugRuleSliders.js` の `RULE_SLIDERS.windupTurns` の `max`。
  *
- * 確かめない線: 値の範囲・意味（ゲージの名前など）は確かめない（`masterRows.js` の「確かめない線」と同じ）。例外は、行動の決まりが持つ設定の確かめ（`enemyBehaviors.js` の `behaviorSpecError`）と、行動の積み上げの上限の確かめ（`enemyStudy.js` の `studySpecError`）で、組み立てた後に通して外れれば Error。
+ * 確かめない線: 値の範囲・意味（ゲージの名前など）は確かめない（`masterRows.js` の「確かめない線」と同じ）。例外は、行動の決まりが持つ設定の確かめ（`enemyBehaviors.js` の `behaviorSpecError`）と、行動の積み上げの上限の確かめ（`enemyStudy.js` の `studySpecError`）と、次の形態の確かめ（`enemyForm.js` の `nextFormProblem`）で、組み立てた後に通して外れれば Error。
  */
 
 import { activeRows, rowById } from './masterRows.js';

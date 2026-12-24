@@ -1,9 +1,10 @@
 /**
  * 責務: 盤面のシーンの区切りの段階（スタートの待ち → 始まりの場面（積むのは BoardScene）→ 敵の入り → フェーズの始まり → 魅了・「防いだ！」 → 敵のせりふ → 段取り → ひとりでに放つ → 準備終了 → BATTLE!）を管理する。
- * ルール層の問い合わせを読み、戦闘の曲（ふだん・激昂。デバッグで入れ替わった敵の曲を含む）・準備終了・BATTLE! の音を鳴らし、BannerShow を進める。中断データから戻した盤面（TURN 2 以降・3択の段階・クリアの報酬の段階）の始まり方も決める。3択とクリアの報酬の間は盤面を触らせず、メニューを開かせない。ルールの操作は呼ばない（Scene を継承しない）。
+ * ルール層の問い合わせを読み、戦闘の曲（ふだん・激昂。デバッグで入れ替わった敵の曲を含む）・準備終了・BATTLE! の音を鳴らし、BannerShow を進める。中断データから戻した盤面（途中のターン・3択の段階・クリアの報酬の段階）の始まり方も決める。3択とクリアの報酬の間は盤面を触らせず、メニューを開かせない。ルールの操作は呼ばない（Scene を継承しない）。
  */
 import { BannerShow } from '../anim/bannerShow.js';
 import { BGM_TIMING } from '../audio/soundConfig.js';
+import { isStageEntryTurn } from '../rules/enemyForm.js';
 import { playBattleBgm, matchBattleBgm } from './bgmCues.js';
 import { playReadySe, playBattleStartSe } from './soundCues.js';
 
@@ -41,7 +42,7 @@ export class BoardFlow {
      */
     this.introPhase = null;
     /**
-     * 再開した盤面（TURN 2 以降）で、スタートの待ちが終わったときにステージの曲を鳴らす約束が残っているか。`resumeFrom` が立て、鳴らしたら false に戻る。
+     * 再開した盤面（途中のターン。変身した直後の TURN 1 を含む）で、スタートの待ちが終わったときにステージの曲を鳴らす約束が残っているか。`resumeFrom` が立て、鳴らしたら false に戻る。
      * @type {boolean}
      */
     this.resumeBgmPending = false;
@@ -50,9 +51,9 @@ export class BoardFlow {
   /**
    * 中断データから戻した盤面の始まり方を決める（`init` で作った直後に1回呼ぶ）。
    * 3択の段階かクリアの報酬の段階なら、倒した敵のステージの始まりの場面を出さず（`introStageNumber`・`introPhase` を今のステージ・フェーズにし、スタートの待ちを 0 にする。曲の約束は立てない）、選んだ後のステージの始まりの場面をすぐ出せるようにする。
-   * そうでなく戦闘のターンが 1 ならふつうにステージへ入ったときと同じ流れにするので何もしない。
-   * 2 以上なら始まりの場面を出さず（`introStageNumber` を今のステージの番号にする。敵は初めから立つ）、スタートの待ちが終わったときに曲を鳴らす約束（`resumeBgmPending`）を立てる。
-   * @param {{stageNumber: number, phase: number, battleTurn: number, isChoosingUpgrade: function(): boolean, isChoosingReward: function(): boolean}} game ルール層の状態（読むだけ）
+   * そうでなくステージに入ったターン（`enemyForm.js` の `isStageEntryTurn`）ならふつうにステージへ入ったときと同じ流れにするので何もしない。
+   * それ以外の途中のターン（変身した直後の TURN 1 を含む）なら始まりの場面を出さず（`introStageNumber` を今のステージの番号にする。敵は初めから立つ）、スタートの待ちが終わったときに曲を鳴らす約束（`resumeBgmPending`）を立てる。
+   * @param {{stageNumber: number, phase: number, battleTurn: number, battleRecord: {turns: number}, isChoosingUpgrade: function(): boolean, isChoosingReward: function(): boolean}} game ルール層の状態（読むだけ）
    * @returns {void}
    */
   resumeFrom(game) {
@@ -63,7 +64,7 @@ export class BoardFlow {
       this.resumeBgmPending = false;
       return;
     }
-    if (game.battleTurn <= 1) return;
+    if (isStageEntryTurn(game)) return;
     this.introStageNumber = game.stageNumber;
     this.resumeBgmPending = true;
   }

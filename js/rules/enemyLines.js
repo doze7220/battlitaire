@@ -112,7 +112,7 @@ export function createLineState(rows) {
  * `action_start` は、新しい予告の `variant` が文字で、前の予告の `variant` と違うときに起きる（同じ `variant` が続くターンは数えない）。
  * @param {ReadonlyArray<Readonly<EnemyLineRow>>|null} rows その敵の行の並び
  * @param {Readonly<EnemyLineState>|null} state 今の状態
- * @param {{ battleStart: boolean, variant: string|undefined, lastVariant: string|undefined }} turn 戦闘の1ターン目か・新しい予告の `variant`・前の予告の `variant`
+ * @param {{ battleStart: boolean, variant: string|undefined, lastVariant: string|undefined }} turn ステージに入ったターンか（`enemyForm.js` の `isStageEntryTurn`。変身した後の TURN 1 は偽）・新しい予告の `variant`・前の予告の `variant`
  * @returns {EnemyLineState|null} 新しい状態。行か状態がなければ null
  */
 export function linesAtTurnStart(rows, state, { battleStart, variant, lastVariant }) {
