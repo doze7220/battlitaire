@@ -1,7 +1,7 @@
 /**
  * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制と返し・攻防の後まで待つジョーカーと控えに戻った回数・敵の妨害を防いだ回数・クリアの報酬）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え・クリアの報酬）の提供。
  * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札のうち待たせる札・控えに戻る抽選は `heroAfter.js`、待つ札の攻防の後の行き先は `jokerReturn.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js`、敵のせりふの何回目か・どれを言うかは `enemyLines.js`、列に残る火の決まりは `columnFire.js` に、城を直す式は `castleHp.js` に任せる。
- * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js`、控えの英雄による放った兵の行き先の変更は `releaseConvert.js` に任せ、返った値を状態に入れる。このターンに自分で放って兵が出た持ち場の並びと行動の積み上げの数えは `enemyStudy.js` に任せる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js`、クリアの報酬の決まりは `clearReward.js` に任せる。`suspendData.js` は import しない。
+ * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、魅了の数え方と予告・見せる値は `enemyCharm.js`、控えの英雄による放った兵の行き先の変更は `releaseConvert.js` に任せ、返った値を状態に入れる。このターンに自分で放って兵が出た持ち場の並びと行動の積み上げの数えは `enemyStudy.js` に任せる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js`、次の形態への変身は `enemyForm.js`、クリアの報酬の決まりは `clearReward.js` に任せる。`suspendData.js` は import しない。
  */
 
 import { RULES } from './config.js';
@@ -40,6 +40,7 @@ import { theftForecastOf, actionsAfterTheft } from './enemyTheft.js';
 import { applyBurns } from './cardBurn.js';
 import { enemySpecOf, isBossSpec } from './enemyTypes.js';
 import { actPlaceOf, battleOutcomeOf } from './actPlace.js';
+import { nextFormOf, takeNextForm } from './enemyForm.js';
 import { hasRewardPick, pickReward, rewardRows } from './clearReward.js';
 import { actLineupOf } from './actLineup.js';
 import { enemyTypeIdOfStage } from './stageOrder.js';
@@ -79,8 +80,9 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * @property {number} castleHp 攻防の後の城の HP
  * @property {number} castleLostMaxHp 攻防の後の城の減った最大 HP
  * @property {number} enemyHp 攻防の後の敵の HP
- * @property {'lose'|'clear'|null} outcome 決着（城が落ちたら 'lose'、最後の ACT のボスを倒したら 'clear'、そうでなければ null。敵を倒しただけなら null）
- * @property {{ enemyName: string, score: import('./score.js').DefeatScore }|null} defeat 敵を倒したときの倒した敵の名前とその点（項目ごとの点・合計・足した後のスコア。そうでなければ null）
+ * @property {'lose'|'clear'|null} outcome 決着（城が落ちたら 'lose'、最後の ACT のボスを倒したら 'clear'、そうでなければ null。敵を倒しただけなら null。次の形態へ変身する攻防でも null）
+ * @property {{ enemyName: string, score: import('./score.js').DefeatScore }|null} defeat 敵を倒したときの倒した敵の名前とその点（項目ごとの点・合計・足した後のスコア。そうでなければ null。次の形態へ変身する攻防でも null）
+ * @property {{ typeId: string, name: string }|null} transform この攻防で敵の HP が 0 になり、次のフェーズで次の形態へ変身するときの、次の形態の識別子と名前（しなければ null。画面・演出はこれだけを読む）
  * @property {number} stolenActions 次のターンの始まりに行動回数から引く数（`resolveEnemyBattle` が返した値。演出が読む。盗まない敵・敵を倒した攻防・決着した攻防・盗むのを防いだ攻防は 0）
  * @property {string[]} ailmentGuarded この攻防で防いだ妨害の種類の並び（`resolveEnemyBattle` が返した値の写し。`ailmentGuard.js` の `AILMENTS` の値。防いでいなければ空）
  * @property {{ trigger: 'defeated'|'count_up', target: string|null, text: string }|null} line この攻防の後に敵が言うせりふ（`enemyLines.js` が決めた値の写し。演出が読む。なければ null）
@@ -99,7 +101,7 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * @property {number} actionsMax このフェーズの行動回数
  * @property {number} actionsLeft 残りの行動回数（フェーズの頭では actionsMax と同じ）
  * @property {import('./combatants.js').EnemyIntent} enemyAction 敵の次の行動の予告
- * @property {boolean} enemyChanged このフェーズの頭で敵が入れ替わったか
+ * @property {boolean} enemyChanged このフェーズの頭で敵が入れ替わったか（次のステージの敵・次の形態への変身）
  * @property {Object<string, number>} autoTroops このフェーズの頭にゲージへ足した自動兵士の量（`{ ゲージ: 量 }`。強化がなければ `{}`）
  * @property {Object<string, number>} heroIncome このフェーズの頭にゲージへ足した常駐の英雄の量（`{ ゲージ: 量 }`。商人が控えにいなければ `{}`）
  * @property {number} battleActions このフェーズの行動回数に足した「この戦闘の間」の足し分（強化がなければ 0）
@@ -193,7 +195,7 @@ export class Game {
     this.endureUsed = false;
     /** @type {number} 今のフェーズの番号（1から。通しの番号。結果の画面の「総ターン数」（結果の記録の `phases`）と、フェーズの始まりを出したかの印（`boardFlow.js` の `introPhase`）はこちら） */
     this.phase = 1;
-    /** @type {number} いまの敵との戦闘で何ターン目か（1 から。敵が替わると 1 に戻る。画面の TURN の番号（最上部・始まりの演出）はこちら。次のフェーズへ進むとき、敵が替われば 1、そうでなければ +1 し、予告を決める前に更新する） */
+    /** @type {number} いまの敵との戦闘で何ターン目か（1 から。敵が替わると（変身を含む）1 に戻る。画面の TURN の番号（最上部・始まりの演出）はこちら。次のフェーズへ進むとき、敵が替われば 1、そうでなければ +1 し、予告を決める前に更新する。ステージに入ったターンの見分けは `enemyForm.js` の `isStageEntryTurn`） */
     this.battleTurn = 1;
     /** @type {'planning'|'result'|'choosing'|'over'|'rewarding'} 段階（段取り中・攻防の結果を見ている・3択を選んでいる・決着・クリアの報酬の英雄を選んでいる） */
     this.stage = 'planning';
@@ -205,7 +207,7 @@ export class Game {
     this.stageNumber = 1;
     /** @type {import('./combatants.js').Enemy} 敵 */
     this.enemy = undefined;
-    /** @type {import('./battleRecord.js').BattleRecord} 今の敵との戦闘の記録（`spawnEnemy` で新しくなり（敵が替わる・デバッグの敵の切り替え）、`release`（`recordRelease`）と `resolveBattle`（`recordBattle`）で足す） */
+    /** @type {import('./battleRecord.js').BattleRecord} 今の敵との戦闘の記録（`spawnEnemy` で新しくなり（敵が替わる・デバッグの敵の切り替え。変身では続く）、`release`（`recordRelease`）と `resolveBattle`（`recordBattle`）で足す） */
     this.battleRecord = createBattleRecord();
     /** @type {import('./card.js').Card[]} 攻防の後まで待っている札（放った順。山札・捨て札・列・控えのどれにも入れない。入れるのは `releaseColumn`、行き先を決めるのは `settleWaitingJokers`。攻防の後の段階を抜けるとき（`advancePhase`・`beginUpgradeChoice`）に空に戻るので、ターンの始まりと3択の段階の保存の時点ではいつも空。クリアの報酬の段階の保存だけは待っていることがあり、中断データは捨て札の後ろに足して保存する（`suspendData.js`）。この項目は中断データに入れない） */
     this.waitingJokers = [];
@@ -239,7 +241,7 @@ export class Game {
   }
 
   /**
-   * 指定した種類の敵（今のステージの加算後の HP 満タン・決まりの状態は初期値・予告は null）に入れ替え、戦闘のターンを 1 に戻し、戦闘の記録を新しくし、ジョーカーが控えに戻った回数と敵の妨害を防いだ回数と城の減った最大 HP を 0 に戻す（減った最大 HP はその戦闘の間だけのもの。乱数は呼ばない。予告は呼ぶ側が `planIntent` で決める）。呼ぶのは `enterStage` とデバッグの `switchEnemy`。
+   * 指定した種類の敵（今のステージの加算後の HP 満タン・決まりの状態は初期値・予告は null）に入れ替え、戦闘のターンを 1 に戻し、戦闘の記録を新しくし、ジョーカーが控えに戻った回数と敵の妨害を防いだ回数と城の減った最大 HP を 0 に戻す（減った最大 HP はその戦闘の間だけのもの。乱数は呼ばない。予告は呼ぶ側が `planIntent` で決める）。呼ぶのは `enterStage` とデバッグの `switchEnemy`。次の形態への変身では呼ばない（戦闘の記録などを続けるため。`enemyForm.js` の `takeNextForm` を使う）。
    * @param {string} typeId 敵の種類の識別子
    */
   spawnEnemy(typeId) {
@@ -612,11 +614,11 @@ export class Game {
   }
 
   /**
-   * 次のフェーズに進めるか（攻防の結果を見ている段階で、敵が生きている。敵を倒したときは3択を選ぶまで進めない）。
+   * 次のフェーズに進めるか（攻防の結果を見ている段階で、敵が生きているか、次の形態へ変身する。敵を倒したときは3択を選ぶまで進めない）。
    * @returns {boolean} 進めるなら `true`
    */
   canStartNextPhase() {
-    return this.stage === 'result' && this.enemy.hp > 0;
+    return this.stage === 'result' && (this.enemy.hp > 0 || nextFormOf(this.config, this.enemy) !== null);
   }
 
   /**
@@ -628,11 +630,11 @@ export class Game {
   }
 
   /**
-   * 3択を始められるか（攻防の結果を見ている段階で、敵を倒している）。
+   * 3択を始められるか（攻防の結果を見ている段階で、敵を倒している。次の形態へ変身するときは始められない）。
    * @returns {boolean} 始められるなら `true`
    */
   canBeginUpgradeChoice() {
-    return this.stage === 'result' && this.enemy.hp === 0;
+    return this.stage === 'result' && this.enemy.hp === 0 && nextFormOf(this.config, this.enemy) === null;
   }
 
   /**
@@ -1371,6 +1373,7 @@ export class Game {
    * 攻防の計算と攻防の後の敵の状態（亡者の兵・持ち越す防御の溜め・攻城兵器・石像・親子の HP など）は `enemyBattle.js` の `resolveEnemyBattle` に任せ、返った値を城・敵の状態に入れる。
    * 最大の一撃の記録（`tallyBattle`）に渡す剣の量は、敵に当たりに行けた剣の量 `calc.strikingAttack`（受け止めで倒れた剣・空振りの剣を除く。ふつうの敵では放った剣の量と同じ。城の弓兵（`castleArcher`）の矢を含める）。先制の攻防では、当たりが受け止めの前なので受け止めで倒れる剣も含む（空振りの剣は除く）。
    * 敵を倒したときは、戦闘の記録からその敵の点を求めて結果の記録に足し（3択の段階の保存より前。乱数は呼ばない）、結果の `defeat.score` に載せる。負けた敵の分は入らない（城が落ちた攻防では足さない）。
+   * 敵の HP が 0 でも次の形態へ変身するとき（`enemyForm.js` の `nextFormOf`）は、倒した扱いにしない（点・倒した数・倒した敵の並び・`defeat`・決着はなく、段階は 'result'。総ターン数・最大の一撃・戦闘の記録はふつうに足し、結果の `transform` に次の形態を入れる）。
    * @returns {BattleResult|null} 結果。攻防に入れなければ `null`
    */
   resolveBattle() {
@@ -1387,10 +1390,12 @@ export class Game {
     this.castle.lostMaxHp = calc.castleLostMaxHp;
     if (calc.endured) this.endureUsed = true;
     Object.assign(this.enemy, enemy);
-    this.stats = tallyBattle(this.stats, calc.events, calc.strikingAttack);
+    const nextForm = nextFormOf(this.config, this.enemy, calc.outcome);
+    const defeated = calc.enemyDefeated && nextForm === null; // 変身する攻防は倒した扱いにしない
+    this.stats = tallyBattle(this.stats, calc.events, calc.strikingAttack, nextForm === null);
     this.battleRecord = recordBattle(this.battleRecord, calc.events);
     let defeat = null;
-    if (calc.enemyDefeated) {
+    if (defeated) {
       const breakdown = scoreDefeat(this.config, {
         stageNumber: this.stageNumber,
         boss: isBossSpec(spec),
@@ -1408,7 +1413,7 @@ export class Game {
       this.jokerState,
       calc.burned.map((burn) => burn.card),
     );
-    const outcome = battleOutcomeOf(calc.outcome, calc.enemyDefeated, this.actPlace());
+    const outcome = battleOutcomeOf(calc.outcome, defeated, this.actPlace());
     if (outcome === null) {
       this.stage = 'result';
     } else {
@@ -1424,6 +1429,7 @@ export class Game {
       enemyHp: calc.enemyHp,
       outcome,
       defeat,
+      transform: nextForm === null ? null : { typeId: nextForm, name: enemySpecOf(this.config, nextForm).name },
       stolenActions: enemy.stolenActions,
       ailmentGuarded: ailmentGuarded.slice(),
       line: saidLineOf(this.enemy.lines ?? null),
@@ -1518,7 +1524,7 @@ export class Game {
 
   /**
    * 次のフェーズを始める（ゲージの戻し・ターンの頭の常駐の英雄の金貨・自動兵士・力こぶの換算・行動回数・倒した敵の入れ替わり・敵の予告）。条件を満たさなければ何もしない。
-   * 倒した敵（HP 0）は次のステージの敵（HP 最大）に入れ替わる。城の HP には触れない。山札・列・捨て札は、空の山札の補充・魅了の印の列を放つ・待っているジョーカーの行き先（どれも `advancePhase`）でだけ変わる。
+   * 倒した敵（HP 0）は次のステージの敵（HP 最大）に入れ替わる（次の形態を持つ敵は、同じステージのまま次の形態に替わる）。城の HP には触れない。山札・列・捨て札は、空の山札の補充・魅了の印の列を放つ・待っているジョーカーの行き先（どれも `advancePhase`）でだけ変わる。
    * @returns {NextPhaseResult|null} 結果。進めなければ `null`
    */
   startNextPhase() {
@@ -1530,6 +1536,7 @@ export class Game {
    * 次のフェーズを始める本体（条件は呼ぶ側が確かめる。`startNextPhase`・`chooseUpgrade` から呼ぶ）。ゲージの戻しの後に自動兵士の量を足し、予告を決めた後に強化の行動（この戦闘の間の足し分・発動の抽選。率 0 では乱数を呼ばない）を行動回数へ足す。
    * 行動の数は `start.actions` + 常時の行動の足し分（`steadyActions`。足すのはここの1か所） + 「この戦闘の間」の足し分 + アクションポイントの発動分（金貨の換算の分とは別に数える）から、盗まれた数 `enemy.stolenActions`（`actionsAfterTheft`。下限 0）を引いた数で、引いたら `enemy.stolenActions` を 0 に戻す（敵が入れ替わっても残らない）。発動の抽選は発動率が 0 より大きいときだけプレイ用の乱数を1回呼ぶ。発動は保存より前に決まるので、再開しても同じ行動の数になる。
    * 敵を倒した後のフェーズでは、3択で強化を選んだ後（`chooseUpgrade` の道だけ）に、次のステージへの入れ替えもここで（予告の前に）行い、英雄の休みを数える（`heroRoster.js` の `rosterAfterStage`。数えるのはここだけ。戦った英雄は今の枠ごとの英雄 `heroes`）。計算の前のゲージは `turnStartGauges` に写す。
+   * 次の形態へ変身するとき（`enemyForm.js` の `nextFormOf`）は、ステージの入れ替えの代わりに `takeNextForm` で敵を替えて戦闘のターンを 1 に戻す（英雄の休みは数えない。`enemyChanged` は真。ほかの順はふつうの次のターンと同じ）。
    * 順は 待っているジョーカーの行き先を決める（`settleWaitingJokers`。控えに戻った札は、次の常駐の英雄の金貨で控えにあると数える） → 空の山札の補充（`refillDecks`。敵の種類は問わない。攻防で札が燃えると、空の山札のスートの札が捨て札に入ったまま残るので、ここで戻す。補充するものがなければ乱数を呼ばない） → 戻し → 常駐の英雄の金貨（`heroIncome`。ターンの頭の控えにジョーカーがあるかで決め、`computePhaseStart` の `gains` として換算の前に足す） → 金貨の換算 → 自動兵士 → 敵の入れ替え → `turnStartTroops` → `charmMarked`（前の予告の魅了する印の列を放って兵を敵につける。敵が入れ替わったターンは前の予告が null なので何もしない）→ `planIntent`（予告の量は敵についた兵から決まる）→ 強化の行動。
    * 保存は呼ぶ側が `advancePhase` の後に行うので、空の山札の補充と魅了は保存の前に済み、再開でもう一度は起きない。
    * `turnBaseActions`（このターンの基本の行動回数）は `config.baseActions` + 常時の行動の足し分で、計算して入れるのはここだけ（再開のときは中断データが保存した値に戻す）。
@@ -1556,7 +1563,10 @@ export class Game {
       this.gauges[gauge] = (this.gauges[gauge] ?? 0) + autoTroops[gauge];
     }
     const enemyChanged = this.enemy.hp === 0;
-    if (enemyChanged) {
+    const nextForm = nextFormOf(this.config, this.enemy);
+    if (nextForm !== null) {
+      takeNextForm(this, nextForm);
+    } else if (enemyChanged) {
       this.enterStage(this.stageNumber + 1);
       this.heroRoster = rosterAfterStage(this.heroRoster, heroIdsOf(this.heroes), this.config);
     } else {

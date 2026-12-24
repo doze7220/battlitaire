@@ -18,6 +18,7 @@
 import { activeRows, rowById } from './masterRows.js';
 import { behaviorSpecError } from './enemyBehaviors.js';
 import { studySpecError } from './enemyStudy.js';
+import { nextFormProblem } from './enemyForm.js';
 import { deepFreeze } from './deepFreeze.js';
 
 /**
@@ -125,6 +126,7 @@ const SKILL_VALUES = Object.freeze([
   ['theft_damage_per', ['theft', 'damagePer'], 'number', false],
   ['theft_max', ['theft', 'max'], 'number', false],
   ['study_max', ['study', 'max'], 'number', false],
+  ['next_form', ['nextForm'], 'text', false],
 ].map(([name, path, kind, optional]) => Object.freeze({ name, path: Object.freeze(path), kind, optional })));
 
 /**
@@ -134,7 +136,7 @@ const SKILL_VALUES = Object.freeze([
 const SPEC_KEYS = Object.freeze([
   'name', 'star', 'boss', 'maxHp', 'unitPoints', 'motion', 'carryDefense', 'raise',
   'defense', 'brood', 'split', 'heads', 'legion', 'behavior', 'siege', 'petrify', 'theft',
-  'study',
+  'study', 'nextForm',
 ]);
 
 /**
@@ -296,7 +298,7 @@ function collectSkillValues(enemyId, behaviorType, rows) {
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} enemyTable 敵の基本データの表（`js/master/enemies.js` の `ENEMIES`）
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} skillTable 敵のスキルデータの表（`js/master/enemySkills.js` の `ENEMY_SKILLS`）
  * @returns {Readonly<Record<string, Readonly<Record<string, any>>>>} 凍結した `RULES.enemies` の形
- * @throws {Error} 表の形が決まりに合わないとき（`activeRows` の文）、敵の値が決まりに合わないとき（どの文にも敵の `id` を含める。スキルデータの値の誤りは、値の名前・まとまりの名前・行の `id` のどれかも含む）、行動の決まりの設定の確かめ（`behaviorSpecError`）・行動の積み上げの上限の確かめ（`studySpecError`）に外れたとき
+ * @throws {Error} 表の形が決まりに合わないとき（`activeRows` の文）、敵の値が決まりに合わないとき（どの文にも敵の `id` を含める。スキルデータの値の誤りは、値の名前・まとまりの名前・行の `id` のどれかも含む）、行動の決まりの設定の確かめ（`behaviorSpecError`）・行動の積み上げの上限の確かめ（`studySpecError`）に外れたとき、次の形態の確かめ（`nextFormProblem`。知らない敵・自分自身・輪）に外れたとき
  */
 export function buildEnemies(enemyTable, skillTable) {
   const enemyRows = activeRows(enemyTable, 'enemies');
@@ -379,6 +381,10 @@ export function buildEnemies(enemyTable, skillTable) {
       }
     }
     enemies[id] = spec;
+  }
+  const formProblem = nextFormProblem(enemies);
+  if (formProblem !== null) {
+    throw new Error(formProblem);
   }
   return deepFreeze(enemies);
 }

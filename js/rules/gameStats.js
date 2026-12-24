@@ -17,7 +17,7 @@ import { longestSegmentOf } from './battleRecord.js';
 /**
  * 1回のゲームの結果の記録。
  * @typedef {Object} GameStats
- * @property {number} enemiesDefeated 倒した敵の数
+ * @property {number} enemiesDefeated 倒した敵の数（次の形態へ変身する攻防は数えない。`defeated` の長さと同じ）
  * @property {number} phases 総ターン数（「行動終了」の攻防の回数）
  * @property {number} score スコア（倒した敵の点の合計）
  * @property {Object<string, ScoreItemTotal>} items 点の項目の識別子 → 合計点と取った回数（`config.scoreItems` の全項目）
@@ -54,16 +54,17 @@ export function createGameStats(config) {
  * @param {GameStats} stats 足す前の記録
  * @param {import('./battle.js').BattleEvent[]} events 1回の攻防の出来事の並び
  * @param {number} attack 敵に当たりに行けた剣の量（城の弓兵の矢を含む。`calc.strikingAttack`）
+ * @param {boolean} [countsDefeat] 出来事 `enemyDefeat` を倒した数に数えるか（次の形態へ変身する攻防は偽。`addDefeat` を呼ばないので、倒した敵の並びの長さと合わせる。既定は真）
  * @returns {GameStats} 足した後の新しい記録
  */
-export function tallyBattle(stats, events, attack) {
+export function tallyBattle(stats, events, attack, countsDefeat = true) {
   const next = { ...stats, phases: stats.phases + 1 };
   let blocked = 0;
   let lost = false;
   let fired = false;
   for (const event of events) {
     const countField = COUNT_FIELDS[event.type];
-    if (countField !== undefined) next[countField] += 1;
+    if (countField !== undefined && (countsDefeat || event.type !== 'enemyDefeat')) next[countField] += 1;
     if (event.type === 'enemyBlock') blocked += event.amount;
     if (event.type === 'lose') lost = true;
     if (event.type === 'siegeFire') fired = true;

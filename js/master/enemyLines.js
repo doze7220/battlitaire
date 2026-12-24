@@ -30,4 +30,5 @@ export const ENEMY_LINES = Object.freeze([
   Object.freeze({ flag: 1, id: 'demon_lord_count_up_sword_2', enemy_id: 'demonLord', trigger: 'count_up', target: 'sword', nth: 2, text: '打つがよい。打たれた分だけ、\n我が爪は研がれる', memo: '魔王: 剣の数が増えたとき（2回目）' }),
   Object.freeze({ flag: 1, id: 'demon_lord_count_up_potion_1', enemy_id: 'demonLord', trigger: 'count_up', target: 'potion', nth: 1, text: '直すがよい。\n燃やしがいがある', memo: '魔王: 修理の数が増えたとき（1回目）' }),
   Object.freeze({ flag: 1, id: 'demon_lord_count_up_potion_2', enemy_id: 'demonLord', trigger: 'count_up', target: 'potion', nth: 2, text: '立派な城だ。\nさぞ、よく燃えるだろう', memo: '魔王: 修理の数が増えたとき（2回目）' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_defeated_1', enemy_id: 'demonLord', trigger: 'defeated', target: null, nth: 1, text: '仮の姿では、止まらぬか。\n我が真の牙で止めてくれよう', memo: '魔王: HP が 0 になったとき（変身の前）' }),
 ]);

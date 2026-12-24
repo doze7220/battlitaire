@@ -16,6 +16,7 @@ import { arriveLegion, legionViewOf } from './enemyLegion.js';
 import { advanceBurrow } from './enemyBurrow.js';
 import { chantedIntent } from './enemyChant.js';
 import { enemyLineRowsOf, linesAtTurnStart } from './enemyLines.js';
+import { isStageEntryTurn } from './enemyForm.js';
 
 /**
  * ターンの始まりに決めた、`game.enemy` に入れる値。
@@ -86,7 +87,7 @@ const TURN_ADVANCES = Object.freeze([
     key: 'lines',
     advance: (game, spec, start) =>
       linesAtTurnStart(enemyLineRowsOf(game.config, game.enemy.typeId), game.enemy.lines ?? null, {
-        battleStart: game.battleTurn === 1,
+        battleStart: isStageEntryTurn(game),
         variant: start.intent.variant,
         lastVariant: game.enemy.intent?.variant,
       }),

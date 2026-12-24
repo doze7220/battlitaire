@@ -30,6 +30,10 @@
  * - ボスを足すとき:
  *   - 敵の基本データの表に `boss` が真・`star` が空の1行と、スキルデータの表のその敵の行（★の抽選・袋には入らない。排出テーブルの中身の表に入れると起動で Error）と、ステージの表（`js/master/stages.js`）のボスの行の `boss_enemy_id` にその識別子。
  *   - 絵・見え方・音はほかの敵と同じ行（スプライト・`ENEMY_LOOKS`・`ENEMY_ATTACK_SE`）。強敵の点は定数の表の `score_strong_boss`（`scoreItems.strong.boss`）。行動の決まりを差し替えるときは、基本データの表の `behavior` の列とスキルデータの表の行だけ（新しい行動の決まりなら上のルール層の行に従う）。
+ * - 次の形態を持つ敵を足すとき（倒すと同じ盤面のまま別の敵に変身する。上の各行に加えて。例は `demonLord` の行（スキルデータの表）。決まりは `js/rules/enemyForm.js`）:
+ *   - スキルデータの表に `next_form` の行（値は次の形態の敵の識別子。知らない敵・自分自身・輪は起動で Error）を書く。
+ *   - 次の形態の敵は、敵の基本データの表・スキルデータの表・見え方・敵情報などをほかの敵と同じ手順で足す。ステージの表・排出テーブルには書かない（強敵の点は定数の表のボスの値なので、ボスとして足す）。
+ *   - 城の最大 HP を減らす攻撃を持つ敵には持たせない（持たせるときは `js/rules/battle.js` を直す。`enemyForm.js` の `nextFormOf` を参照）。
  * - 絵:
  *   - 絵の敵・群れの敵とも、`js/view/spriteView.js` の `SPRITE_IDS` と `SPRITE_TABLE`（ユニットの絵の行は範囲を持たず `sprite` と `unit: true` だけ）と `assets/sprites/` のスプライトが要る（`js/view/spriteView.js` の先頭の「足すときに書き足す所（スプライト）」を参照）。
  * - 見え方:
@@ -466,6 +470,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {Readonly<EnemyHeadsSpec>} [heads] 首の設定（任意。書かなければ首を持たない）。
  * @property {Readonly<EnemyLegionSpec>} [legion] 軍勢の設定（任意。書かなければ軍勢を持たない。皇帝の盾になる兵）。
  * @property {Readonly<EnemyStudySpec>} [study] 行動の積み上げの設定（任意。書かなければ数えない）。
+ * @property {string} [nextForm] 次の形態の敵の識別子（任意。書かなければ変身しない。HP が 0 になると、倒した扱いにせず同じ盤面のままこの敵になる。決まりは `enemyForm.js`）。
  */
 
 /**
