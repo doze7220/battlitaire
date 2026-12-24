@@ -18,7 +18,7 @@
 *   `js/rules/`: ルール層（状態・操作・計算・設定）。import は中だけ（`config.js` は `js/master/` も）。`js/rules/behaviors/` は行動の決まりの種類ごとの実装。
 *   `js/master/`: マスターデータの表（遊びの釣り合いの値）。何も import しない。import してよいのは `js/rules/config.js`（と `tools/`）だけ。
 *   `js/scenes/`: シーンとその補助（入力・段階の管理・保存・音のきっかけ）。import: `oz`・`js/rules/`・`js/view/`・`js/anim/`・`js/audio/`。
-*   `js/looks/`: 敵・城・自軍の兵の見え方と予告の札・盤面の印・列の火の値（表示の設定）。import は中だけ。import してよいのは `js/view/`・`js/anim/`（と `tools/`）。
+*   `js/looks/`: 敵・城・自軍の兵の見え方と予告の札・盤面の印・列の火・待つ札の値（表示の設定）。import は中だけ。import してよいのは `js/view/`・`js/anim/`（と `tools/`）。
 *   `js/view/`: 描き方・画面の配置・当たり判定。import は中と `js/looks/` だけ（例外: 2章の「スプライト」）。`js/rules/`・`js/anim/` は JSDoc の型の参照だけ。
 *   `js/anim/`: 時間で進む見た目の動き。import は中と `js/looks/` だけ（例外: `js/view/campSlots.js`・`bodyPoints.js`・`figureScale.js`）。ほかは JSDoc の型の参照だけ。
 *   `js/audio/`: 音の設定の値（何も import しない）。`js/ui/`: バーチャルパッド（使わない）。import: `oz`。
@@ -45,8 +45,8 @@
 *   攻防の結果: `battle.js` の `computeBattle`。当たる順・空振り・受け止めの量は `enemyStrike.js`。
 *   束の補正の式と、札ごとの合計・内訳: `release.js`。敵の行動の形: `enemyActions.js`。
 *   敵の仕組みの呼び合わせ: `enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` の表（`Game.js` に書かない。例外は魅了の `charmMarked`）。
-*   ジョーカー: 見分けと英雄の枠は `card.js`、札の id は `piles.js` の `jokerCardOf`、置ける列・数字・束のつながりは `joker.js`、山札に入れる位置・残り・戻る抽選・取り除くは `jokerDeck.js`、区切りは `release.js`、攻防の後に控えへ戻る札（残りの回数・どれが待つか・どこへ戻るか）は `jokerReturn.js`。
-*   英雄: 効き目と常駐の判定・量は `heroes.js`、放った兵の行き先を控えで変える量は `releaseConvert.js`、放った後の行き先と控えに戻る抽選は `heroAfter.js`、束の兵の付け替えと上乗せは `release.js` の `reshapeRelease`、出撃と休み・選べるか・替えてよいかは `heroRoster.js`。放つ束だけの精鋭の確率は `upgradeBoosts.js` の `eliteStatusOf`。
+*   ジョーカー: 見分けと英雄の枠は `card.js`、札の id は `piles.js` の `jokerCardOf`、置ける列・数字・束のつながりは `joker.js`、山札に入れる位置・残り・戻る抽選・取り除くは `jokerDeck.js`、区切りは `release.js`、攻防の後まで待つ札の行き先（どの順で・どこへ・残りの回数）は `jokerReturn.js`。
+*   英雄: 効き目と常駐の判定・量は `heroes.js`、放った兵の行き先を控えで変える量は `releaseConvert.js`、放った後の行き先の表・待たせる札・控えに戻る抽選は `heroAfter.js`、束の兵の付け替えと上乗せは `release.js` の `reshapeRelease`、出撃と休み・選べるか・替えてよいかは `heroRoster.js`。放つ束だけの精鋭の確率は `upgradeBoosts.js` の `eliteStatusOf`。
 *   演出のきっかけの時刻: `js/anim/battleTimeline.js`（例外の段は同じファイルの先頭にある）。
 
 ## 3. ソースの引き方
