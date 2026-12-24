@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面のシーンの区切りの段階（スタートの待ち → 始まりの場面（積むのは BoardScene）→ 敵の入り → フェーズの始まり → 魅了・「防いだ！」 → 段取り → ひとりでに放つ → 準備終了 → BATTLE!）を管理する。
+ * 責務: 盤面のシーンの区切りの段階（スタートの待ち → 始まりの場面（積むのは BoardScene）→ 敵の入り → フェーズの始まり → 魅了・「防いだ！」 → 敵のせりふ → 段取り → ひとりでに放つ → 準備終了 → BATTLE!）を管理する。
  * ルール層の問い合わせを読み、戦闘の曲（ふだん・激昂。デバッグで入れ替わった敵の曲を含む）・準備終了・BATTLE! の音を鳴らし、BannerShow を進める。中断データから戻した盤面（TURN 2 以降・3択の段階・クリアの報酬の段階）の始まり方も決める。3択とクリアの報酬の間は盤面を触らせず、メニューを開かせない。ルールの操作は呼ばない（Scene を継承しない）。
  */
 import { BannerShow } from '../anim/bannerShow.js';
@@ -76,16 +76,18 @@ export class BoardFlow {
    * 4. フェーズの始まりをまだ出していない → スタートの待ちが残っていれば待ち（ふつうの流れでは 3 で 0 になっているので待たない。再開の盤面だけここで待つ）、続けて札などが動いている間（`boardIdle` が偽）も待ち（控えに戻るジョーカーが着いてから、TURN の表示・自動兵士・商人の「+N」を出し、その後に魅了の演出を始めるため）、どちらの待ちもなければ（再開の曲の約束があれば曲を鳴らし、なければ激昂の状態に合う曲へ合わせて）フェーズの始まりを出し、'turn' を返す（呼ぶ側が自動兵士を陣地に現す）。
    * 5. 魅了の演出が札を止めて待っている（`charmPending`。フェーズの始まりの合図が消えた後）→ 'charm' を返す（呼ぶ側が魅了の演出を始める。'mark'・準備終了より前）。
    *    歌の魅了を防いだ「防いだ！」が待っている（`guardPending`）ときも同じ所で 'guard' を返す（呼ぶ側が文字を出し始める。文字が出ている間は `boardIdle` が偽なので、'mark'・準備終了へ進まない）。
-   * 6. 段取りが止まっていて、ひとりでに放つ印が残っている → 'mark' を返す（呼ぶ側が印の列の束を放つ。準備終了の前。ルールの操作は呼ばない）。
-   * 7. 段取りが止まっていて攻防を計算できる → 準備終了を出し、音を鳴らす。
+   * 6. 敵のせりふが出る時を待っている（`linePending`）→ 'line' を返す（呼ぶ側がせりふを出し始める。'mark'・準備終了より前。せりふは `boardIdle` に入れないので、次の update からはせりふを待たずに先へ進む）。
+   * 7. 段取りが止まっていて、ひとりでに放つ印が残っている → 'mark' を返す（呼ぶ側が印の列の束を放つ。準備終了の前。ルールの操作は呼ばない）。
+   * 8. 段取りが止まっていて攻防を計算できる → 準備終了を出し、音を鳴らす。
    * @param {number} dt 経過時間（ミリ秒）。スタートの後の待ち時間と合図の時計は、この dt で数える
    * @param {{stageNumber: number, phase: number, enemyRage: function(): {enraged: boolean}, canResolveBattle: function(): boolean, canReleaseMarked: function(): boolean}} game ルール層の状態（読むだけ）
    * @param {boolean} boardIdle 札・玉・兵・魅了の演出の動きと「混乱！」「防いだ！」の文字が全部止まっているか
    * @param {boolean} charmPending 魅了の演出が札を止めて待っているか（`CharmShow.isPending()`。始めると偽に戻る）
    * @param {boolean} guardPending 「防いだ！」が出る時を待っているか（`AilmentGuardShow.isPending()`。始めると偽に戻る）
-   * @returns {'battle'|'turn'|'charm'|'guard'|'mark'|'lineup'|null} BATTLE! が終わって攻防に入る時なら 'battle'、始まりの場面を積む時なら 'lineup'、フェーズの始まり（TURN）を出した update なら 'turn'、魅了の演出を始める時なら 'charm'、「防いだ！」を出し始める時なら 'guard'、ひとりでに放つ時なら 'mark'、ほかは null
+   * @param {boolean} linePending 敵のせりふが出る時を待っていて、出してよいか（`EnemyLineShow.isPending()` で、魅了の演出と「防いだ！」が動いていないとき。始めると偽に戻る）
+   * @returns {'battle'|'turn'|'charm'|'guard'|'line'|'mark'|'lineup'|null} BATTLE! が終わって攻防に入る時なら 'battle'、始まりの場面を積む時なら 'lineup'、フェーズの始まり（TURN）を出した update なら 'turn'、魅了の演出を始める時なら 'charm'、「防いだ！」を出し始める時なら 'guard'、敵のせりふを出し始める時なら 'line'、ひとりでに放つ時なら 'mark'、ほかは null
    */
-  update(dt, game, boardIdle, charmPending, guardPending) {
+  update(dt, game, boardIdle, charmPending, guardPending, linePending) {
     this.banner.update(dt);
     this.stageWaitMs = Math.max(0, this.stageWaitMs - dt);
 
@@ -117,6 +119,7 @@ export class BoardFlow {
     }
     if (charmPending) return 'charm';
     if (guardPending) return 'guard';
+    if (linePending) return 'line';
     if (boardIdle && game.canReleaseMarked()) return 'mark';
     if (boardIdle && game.canResolveBattle()) {
       this.banner.showReady();
