@@ -22,7 +22,7 @@ import { jokerAfterLeaving, jokerPlacesOf } from './joker.js';
 import { LEAD_HERO_SLOT } from './card.js';
 import { jokerCardOf } from './piles.js';
 import { addJokerCards, removeJokerCards } from './jokerDeck.js';
-import { returnsLeftOf, dropWaiting } from './jokerReturn.js';
+import { returnsLeftOf } from './jokerReturn.js';
 import { ailmentGuardsLeftOf } from './ailmentGuard.js';
 import { heroSpecOf } from './heroes.js';
 
@@ -67,8 +67,8 @@ import { heroSpecOf } from './heroes.js';
  * @property {Object} upgrades 取った強化の状態。
  * @property {Array} hand 控え（枠の並び）。
  * @property {Array} discard 捨て札。
- * @property {Object|null} waitingJoker 攻防の後に控えへ戻るのを待っている札（`Game.waitingJoker`。`null` に戻すのは `Game.settleWaitingJoker`・`jokerDeck.js` の `removeJokerCards`・効き方 `jokerReturn` の `untake`）。
- * @property {number} jokerReturnsUsed この戦闘でジョーカーが控えに戻った回数（状態は `Game` が持つ）。
+ * @property {Array} waitingJokers 攻防の後まで待っている札（`Game.waitingJokers`。空にするのは `Game.settleWaitingJokers`、札を除くのは `jokerDeck.js` の `removeJokerCards`）。
+ * @property {number} jokerReturnsUsed この戦闘ですぐ戻るジョーカーで控えに戻った回数（状態は `Game` が持つ）。
  * @property {number} releaseAllUsed このターンに総攻撃した回数（状態は `Game` が持つ）。
  * @property {number} ailmentGuardsUsed この戦闘で敵の妨害を防いだ回数（状態は `Game` が持つ）。
  * @property {Array} columns 列（長さは `upgradeBoosts.js` の `columnCountOf` と等しい。足す・減らすのは効き方 `columnSlot`）。
@@ -498,16 +498,13 @@ export const UPGRADE_EFFECTS = Object.freeze({
   }),
   /**
    * ジョーカーがすぐ戻る（1戦闘に取った量の回数まで、放ったジョーカーが攻防の後に控えへ戻る。決まりは `jokerReturn.js`、回数の合計は `upgradeBoosts.js` の `jokerReturnLimitOf`）。
-   * 外すと、待っている札を捨て札へ移し（`dropWaiting`）、`game.waitingJoker` を `null`、使った回数 `game.jokerReturnsUsed` を 0 に戻す。前後は形だけ。
-   * 強化の表ではこの行を「ジョーカーを足す」の行より前に置く（「すべて外す」で待っている札を先に捨て札へ移してから、足した札を取り除くため）。
+   * 外すと、使った回数 `game.jokerReturnsUsed` を 0 に戻す（待っている札には触れない）。前後は形だけ。
    */
   jokerReturn: Object.freeze({
     ...EFFECT_DEFAULTS,
     roll: (spec) => spec.amount,
     fixedValue: (spec) => spec.amount,
     untake: (game) => {
-      dropWaiting(game.waitingJoker, game.discard);
-      game.waitingJoker = null;
       game.jokerReturnsUsed = 0;
     },
     jokerReturns: (spec, taken) => taken.amount,

@@ -32,7 +32,7 @@ import { BurrowArrival } from '../anim/burrowArrival.js';
 import { burrowIntentOf } from '../view/burrowView.js';
 import { releaseGeometry } from '../view/releaseLayout.js';
 import { charmGeometry } from '../view/charmLayout.js';
-import { snapshotBoard, buildPlanningMotion, buildJokerReturnMotion } from '../anim/planningMotion.js';
+import { snapshotBoard, buildPlanningMotion } from '../anim/planningMotion.js';
 import { applyTap, boardUiFor, peekDecksFor } from './boardSelection.js';
 import { DeckPeek } from '../anim/deckPeek.js';
 import { TotalFlash, snapshotTotals, changedTotalIds } from '../anim/totalFlash.js';
@@ -250,16 +250,13 @@ export class BoardScene extends Scene {
   }
 
   /**
-   * 次のフェーズへ進めた後（攻防の演出のシーンが呼ぶ。`BattleShowScene` の `onNextPhase`）、まず（魅了のない早い戻りより前に）`next.stolenActions`（次のターンの始まりに引かれた行動回数）を `stolenActions` に入れる。次に（これも早い戻りより前に）、`next.returnedJoker`（控えに戻ったジョーカー）があれば、捨て札から控えの枠への動きを始める（`buildJokerReturnMotion`。動きが終わるまで段階の管理が TURN の表示を待つ）。続けて、魅了で放った束があれば、その札を元の場所に止めて待つ（`CharmShow.hold`。TURN の表示が終わってから `'charm'` で動き出す）。歌の魅了を防いだ（`next.charm.guarded`）ときは札を止めず、「防いだ！」を待たせる（`AilmentGuardShow.hold`。TURN の表示が終わってから `'guard'` で出る）。
+   * 次のフェーズへ進めた後（攻防の演出のシーンが呼ぶ。`BattleShowScene` の `onNextPhase`）、まず（魅了のない早い戻りより前に）`next.stolenActions`（次のターンの始まりに引かれた行動回数）を `stolenActions` に入れる。続けて、魅了で放った束があれば、その札を元の場所に止めて待つ（`CharmShow.hold`。TURN の表示が終わってから `'charm'` で動き出す）。歌の魅了を防いだ（`next.charm.guarded`）ときは札を止めず、「防いだ！」を待たせる（`AilmentGuardShow.hold`。TURN の表示が終わってから `'guard'` で出る）。
    * 飛ぶ先は `charmGeometry`（`game.charmedTroops()` は `charmMarked` が入れた値で、魅了が起きたときは null でない）。魅了がない・空振り（`release` が null）なら何もしない。
    * @param {import('../rules/Game.js').NextPhaseResult} next 次のフェーズへ進めた結果
    * @returns {void}
    */
   onNextPhase(next) {
     this.stolenActions = next.stolenActions;
-    if (next.returnedJoker !== null) {
-      this.animator.start(buildJokerReturnMotion(next.returnedJoker, this.game.hand.length, this.boardLayout()));
-    }
     if (next.charm?.guarded) {
       this.guardShow.hold();
       return;

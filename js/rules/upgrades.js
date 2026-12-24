@@ -133,7 +133,7 @@ export function takeUpgrade(game, id, value) {
 
 /**
  * 取った強化をすべて外す（DEBUG 用）。種類ごとに効き方の `untake` を呼び、状態を空にする。
- * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number } }} game ゲーム（効き方の `untake` が読む・書く `decks`・`discard`・`jokerState`・`hand`・`columns`・`endureUsed`・`waitingJoker`・`jokerReturnsUsed`・`ailmentGuardsUsed` などは `upgradeEffects.js` の `UpgradeTarget`。強化の表の順に外す）
+ * @param {{ config: Object, upgrades: UpgradeState, castle: { hp: number, maxHp: number } }} game ゲーム（効き方の `untake` が読む・書く `decks`・`discard`・`jokerState`・`hand`・`columns`・`endureUsed`・`waitingJokers`・`jokerReturnsUsed`・`ailmentGuardsUsed` などは `upgradeEffects.js` の `UpgradeTarget`。強化の表の順に外す）
  */
 export function clearUpgrades(game) {
   for (const id of upgradeIds(game.config)) {

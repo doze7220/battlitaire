@@ -53,7 +53,7 @@ import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf
 
 /**
  * 中断データ（ターンの始まり、3択の段階、またはクリアの報酬の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
- * 保存しないもの: `config`・画面の状態・`enemy.stolenActions`（保存の時点ではいつも 0。減った回数は `actionsMax`・`actionsLeft` に入っている）・`heroRestOn`（DEBUG の英雄の休みの有無。再開すると「あり」に戻る）・敵のせりふの状態の言うせりふ `enemy.lines.said`（保存するのは回数 `enemy.lineCounts` だけ。再開した最初のターンは何も言わない）・`releasedGauges`（このターンに自分で放って兵が出た持ち場。保存の時点（ターンの始まり・3択の段階・クリアの報酬の段階・新しいゲームとステージの始め）ではいつも空）・`waitingJoker`（ターンの始まりと3択の段階の保存の時点ではいつも `null`。ターンの始まりより前の `advancePhase`、3択の段階より前の `beginUpgradeChoice` で控えか捨て札へ移っている。クリアの報酬の段階だけは待っていることがあり、その札は `discard` の後ろに足して保存する）。
+ * 保存しないもの: `config`・画面の状態・`enemy.stolenActions`（保存の時点ではいつも 0。減った回数は `actionsMax`・`actionsLeft` に入っている）・`heroRestOn`（DEBUG の英雄の休みの有無。再開すると「あり」に戻る）・敵のせりふの状態の言うせりふ `enemy.lines.said`（保存するのは回数 `enemy.lineCounts` だけ。再開した最初のターンは何も言わない）・`releasedGauges`（このターンに自分で放って兵が出た持ち場。保存の時点（ターンの始まり・3択の段階・クリアの報酬の段階・新しいゲームとステージの始め）ではいつも空）・`waitingJokers`（ターンの始まりと3択の段階の保存の時点ではいつも空。ターンの始まりより前の `advancePhase`、3択の段階より前の `beginUpgradeChoice` で控えか捨て札へ移っている。クリアの報酬の段階だけは待っていることがあり、その札は放った順に `discard` の後ろに足して保存する）。
  * クリアの報酬の段階は攻防の計算の直後に保存するので、控えのロック `handLocks` などが残っていることがあるが、保存しない（受け取った後は盤面で遊ばない）。
  * 再開した3択は入りから始める。激昂の倍率は持たない（予告の `amount`・`baseAmount` は保存した値のまま）。
  * 並びそのものは持たず、`seed`・ステージの番号・今の敵から続く。
@@ -71,7 +71,7 @@ import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf
  * @property {number} actionsLeft 残りの行動の回数
  * @property {number} turnBaseActions そのターンの基本の行動回数（行動のゲージのブロックの数。再開した盤面のゲージの形を保つため）
  * @property {boolean} endureUsed 城が一度だけ倒れないを使ったか
- * @property {number} jokerReturnsUsed この戦闘でジョーカーが控えに戻った回数（0 以上の整数）
+ * @property {number} jokerReturnsUsed この戦闘ですぐ戻るジョーカーで控えに戻った回数（0 以上の整数）
  * @property {number} ailmentGuardsUsed この戦闘で敵の妨害を防いだ回数（0 以上の整数）
  * @property {{ suit: string, cards: import('./card.js').Card[] }[]} decks 山札（並びの順）
  * @property {import('./card.js').Card[]} discard 捨て札（クリアの報酬の段階で待っている札があれば、後ろに含む）
@@ -303,9 +303,9 @@ const FIELDS = Object.freeze({
       game.decks = structuredClone(/** @type {any} */ (value));
     },
   }),
-  /** 待っている札（`Game.waitingJoker`。クリアの報酬の段階の保存でだけありうる）は、捨て札の後ろに足した写しを保存する（どの置き場にもないと全部の札の確かめ `hasAllCards` で読み捨てるため）。ゲームの状態は変えない。 */
+  /** 待っている札（`Game.waitingJokers`。クリアの報酬の段階の保存でだけありうる）は、放った順に捨て札の後ろに足した写しを保存する（どの置き場にもないと全部の札の確かめ `hasAllCards` で読み捨てるため）。ゲームの状態は変えない。 */
   discard: Object.freeze({
-    save: (game) => structuredClone(game.waitingJoker === null ? game.discard : [...game.discard, game.waitingJoker]),
+    save: (game) => structuredClone([...game.discard, ...game.waitingJokers]),
     check: (value) => isCardList(value),
     load: (game, value) => {
       game.discard = structuredClone(/** @type {any} */ (value));

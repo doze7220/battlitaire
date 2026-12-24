@@ -226,7 +226,7 @@ export function jokerPlacesOf(piles, slot) {
 
 /**
  * 置き場のジョーカーの札と、その場所の並びを返す（山札 → 捨て札 → 列 → 控え → 待っている札の順）。
- * @param {{ decks: { cards: import('./card.js').Card[] }[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[], waitingJoker?: import('./card.js').Card|null }} piles 各置き場（`waitingJoker` は攻防の後に控えへ戻るのを待っている札。省略可）。
+ * @param {{ decks: { cards: import('./card.js').Card[] }[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[], waitingJokers?: import('./card.js').Card[] }} piles 各置き場（`waitingJokers` は攻防の後まで待っている札。省略可）。
  * @returns {{ card: import('./card.js').Card, place: 'deck'|'discard'|'column'|'hand'|'waiting' }[]} 札と場所の並び。
  */
 function jokerLocationsOf(piles) {
@@ -235,7 +235,7 @@ function jokerLocationsOf(piles) {
     ...piles.discard.filter(isJoker).map((card) => ({ card, place: /** @type {const} */ ('discard') })),
     ...piles.columns.flatMap((column) => column.filter(isJoker).map((card) => ({ card, place: /** @type {const} */ ('column') }))),
     ...piles.hand.filter((card) => card !== null && isJoker(card)).map((card) => ({ card: /** @type {import('./card.js').Card} */ (card), place: /** @type {const} */ ('hand') })),
-    ...(piles.waitingJoker && isJoker(piles.waitingJoker) ? [{ card: piles.waitingJoker, place: /** @type {const} */ ('waiting') }] : []),
+    ...(piles.waitingJokers ?? []).filter(isJoker).map((card) => ({ card, place: /** @type {const} */ ('waiting') })),
   ];
 }
 

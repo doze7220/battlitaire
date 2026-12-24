@@ -39,7 +39,7 @@
  * @property {Array<import('./heroes.js').HeroRelease & { vanished: boolean }>} heroes 放った英雄（英雄の枠ごとに1体。同じ枠の札が何枚あっても1回分。放った札の順。強さ・ゲージ・札の位置・石像で消えたか。英雄が出なければ空）
  * @property {import('./heroes.js').BoostedEffectRelease[]} effects 兵を出さない英雄の効き目の玉（兵を出さない効き目の英雄の枠ごとに1つ。同じ枠の札が何枚あっても1回分。放った札の順。`toBundle` が真の玉は飛ばず束に効き、効いた区切りの番号 `boostedSegments` と上がった後の精鋭の確率 `elitePercent` を持つ（`releaseEffectsOf` の値）。ほかの玉は `gauge` へ飛ぶ（`null` は城）。本人の金貨を生む玉は、ゲージ `gauge` へ足した量 `mint`（数。`gains` に含まない）を持つ）。魅了・効き目がなければ空
  * @property {import('./heroes.js').ReleasePart[]} sequence 放った札の順の区切り（`segments`）・英雄（`heroes`）・効き目（`effects`）の玉の並び。放つ演出の玉の順
- * @property {{ cardIndex: number, slotIndex: number }|null} returned 控えに戻った英雄の札（放った札の並びの位置 `cardIndex` と、入った控えの枠の番号 `slotIndex`。戻らなければ null。戻った札は捨て札に入らず、控えでロックされる。魅了では null）。1回の放つで1枚まで（理由は `heroAfter.js` の `sendReleasedCards`）
+ * @property {{ cardIndex: number, hero: import('./heroes.js').JokerHero|null }[]} waiting 攻防の後まで待たせた英雄の札（束の下から順。放った札の並びの位置 `cardIndex` と、放った時の札の英雄の値 `hero`。待つ札は捨て札に入らない。魅了では空）
  * @property {number} actionsLeft 操作後の残り行動回数
  * @property {import('./piles.js').Refill[]} refills 操作後に起きた補充
  * @property {import('./enemyCharm.js').CharmTroops} [charmed] 魅了で放った結果だけが持つ、敵についた兵（ゲージごとの人数＋精鋭の上振れ。`charmedTroopsOf` の値）。この放つはゲージ・精鋭に足さず、最長の束・結果の記録にも入れない。ふつうの放つは持たない

@@ -226,7 +226,7 @@ export function riposteAmountOf(riposte, blocked) {
  * 型（発動の時点）の表（型の識別子 → `{ hook, resides }`）。`hook` はその型の英雄が効き目の表 `HERO_EFFECTS` で引く口の名前。
  * `resides` はその型の英雄が効く間ジョーカーがあるべき場所（`joker.js` の `jokerPlacesOf` が返す場所の名前 `'hand'`・`'column'`）で、`null` は放つ時点で効く型。
  * 型を足すときはここへ1行（`config.js` の先頭の「足すときに書き足す所（英雄の種類）」）と、使う効き目の行にその口。
- * 放った後の行き先 `after`（捨て札へ行くか、控えに戻るか）は型と別に英雄の種類の表に持ち、行き先の表と控えに戻る抽選は `heroAfter.js` の `HERO_AFTERS`・`sendReleasedCards`。
+ * 放った後の行き先 `after`（捨て札へ行くか、控えに戻るか）は型と別に英雄の種類の表に持ち、行き先の表と控えに戻る抽選は `heroAfter.js` の `HERO_AFTERS`・`drawsBackToHand`（放った札はどの行き先でも攻防の後まで待ち（魅了で敵についた束は待たずに捨て札へ入る）、行き先は `jokerReturn.js` の `settleWaiting` が決める）。
  * `release`: 放つと効く型。放った束のその枠の効き目を引く1枚（`heroCardIndexOf`）について効き目の `release` の口を引く（束のほかの札の兵は変えない）。
  * `mix`: 束に混ぜて放つと効く型。同じく `mix` の口を引く（その束から出る兵を変える）。
  * `hand`: 控えに常駐する型。控えにその枠のジョーカーが1枚でもある間、効き目の `reside` の口を引く（効き目の行が口 `release` を持てば、放ったときにその口を引く（`releaseHookOf`）。持たなければ放っても何も出ない）。
@@ -706,7 +706,7 @@ export function jokerHeroOf(hero, config) {
 }
 
 /**
- * 放ったジョーカーが控えに戻る確率を引く。控えに戻る確率を求めるのはここだけ（控えに戻る抽選は `heroAfter.js` の `sendReleasedCards`。山札へ戻る抽選は `jokerDeck.js`）。
+ * 放ったジョーカーが控えに戻る確率を引く。控えに戻る確率を求めるのはここだけ（控えに戻る抽選は `heroAfter.js` の `drawsBackToHand`。山札へ戻る抽選は `jokerDeck.js`）。
  * @param {HeroState} hero 選んでいる英雄の状態。
  * @param {HeroConfig} config 設定。
  * @returns {number} 確率（0〜1。英雄の種類が `handReturnChances` を持たなければ 0）。
@@ -717,8 +717,8 @@ export function heroReturnChanceOf(hero, config) {
 
 /**
  * 放った札の中で、その枠の英雄の効き目を引く札の位置を返す（その枠のジョーカーのうち束の一番下の1枚）。
- * 同じ枠の札が何枚あっても、英雄の効き目と控えに戻る札はこの1枚だけ（効果は1回分）。それを決めるのはここだけ
- * （`releaseHeroes`・`releaseSlotHeroes`・`heroAfter.js` の `sendReleasedCards` が呼ぶ）。英雄の識別子で分岐しない。
+ * 同じ枠の札が何枚あっても、英雄の効き目を引く札はこの1枚だけ（効果は1回分）。それを決めるのはここだけ
+ * （`releaseHeroes`・`releaseSlotHeroes` が呼ぶ）。英雄の識別子で分岐しない。
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
  * @param {number} slot 英雄の枠の番号（`card.js` の `heroSlotOf` の値）。
  * @returns {number} その枠のジョーカーの最初の位置（なければ -1）。

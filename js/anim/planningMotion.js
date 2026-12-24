@@ -1,5 +1,5 @@
 /**
- * 責務: 操作前後の盤面の写しと段取りの操作の結果から、動き（カードの移動・山札のめくれ・長い列の詰め直し・火の列に置いた札が燃える動き）を組み立てる。放った札は releaseShow.js が見せる（控えに戻る英雄の札と、攻防の後に控えへ戻るジョーカーの移動はここで組み立てる）。
+ * 責務: 操作前後の盤面の写しと段取りの操作の結果から、動き（カードの移動・山札のめくれ・長い列の詰め直し・火の列に置いた札が燃える動き）を組み立てる。放った札は releaseShow.js が見せる。
  * ルール層は import せず、描画も状態の変更も行わない。
  */
 
@@ -46,10 +46,9 @@ export function snapshotBoard(game) {
  * 置く・控えから置く・束を移すで長い列の詰めが変わるときは、動くカードが着いた後（`cardMoveMs` の後）から
  * 列にもとからあったカードが新しい位置へ動く詰め直し（`settles`）を足す。
  * 束を移すときは移す元の列も同じ時刻から。攻防の演出中の燃える札では詰め直しは起きない。
- * 放つ結果で控えに戻った札（`result.returned`）があれば、放つ前の列の位置から操作後の控えの枠へ、`heroReturnDelayMs` の遅れの後に動く移動を足す（移動の間は控えのその札を隠す）。
  * 置いた札が燃えた結果（`result.burned`。置く・控えから置く・束を移す）は、操作の後の置き先の列が空なので、行き先を置いた札の枚数で引き、置き先の列の詰め直しは作らない。
  * 札が着く時刻（`cardMoveMs`）から燃える動き（`burn`）を作り、補充した山札（`refills`）のめくれだけは札の飛び立ち（`flyAt`）の後の `deckFlipDelayMs` に始める。
- * 総攻撃の結果（'releaseAll'）は、`releases` の列ごとに同じ移動を足し、補充のめくれは全部の `refills` の山札につき1回にする。
+ * 放つ・総攻撃の結果は、放った札の移動を作らず、補充のめくれだけを足す。総攻撃（'releaseAll'）の補充のめくれは、全部の `refills` の山札につき1回にする。
  * @param {import('../rules/planningResults.js').PlanningResult} result 操作の結果
  * @param {BoardSnapshot} before 操作前の写し
  * @param {BoardSnapshot} after 操作後の写し
@@ -80,11 +79,10 @@ export function buildPlanningMotion(result, before, after, layout) {
    * @param {import('./cardTween.js').Rect} from 元
    * @param {import('./cardTween.js').Rect} to 先
    * @param {'column'|'hand'|'discard'} dest 先の種類
-   * @param {number} [delay] 開始の遅れ（ms）
    * @returns {void}
    */
-  const addTween = (card, from, to, dest, delay = 0) => {
-    motion.tweens.push(createCardTween({ card, from, to, delay, duration: move, dest }));
+  const addTween = (card, from, to, dest) => {
+    motion.tweens.push(createCardTween({ card, from, to, delay: 0, duration: move, dest }));
   };
 
   /**
@@ -99,18 +97,6 @@ export function buildPlanningMotion(result, before, after, layout) {
     if (settle !== null) motion.settles.push(settle);
   };
 
-  /**
-   * 1列の放つ結果で控えに戻った英雄の札があれば、放つ前の列の位置から控えの枠へ動く移動を motion に足す（玉と兵は releaseShow.js が今のまま見せる）。
-   * @param {import('../rules/planningResults.js').ReleaseResult} release 1列の放つ結果
-   * @returns {void}
-   */
-  const addReturn = (release) => {
-    const back = release.returned ?? null;
-    if (back === null) return;
-    const c = release.columnIndex;
-    const from = layout.columnCardRects(c, before.columnLengths[c])[back.cardIndex];
-    addTween(release.cards[back.cardIndex], from, layout.hand.slotsFor(after.handSize)[back.slotIndex], 'hand', ANIM_TIMING.heroReturnDelayMs);
-  };
   /**
    * 置いた札が燃えたときは燃える動きを、そうでなければ置き先の列の詰め直しを motion に足す。
    * @param {number} c 置き先の列の番号
@@ -154,10 +140,8 @@ export function buildPlanningMotion(result, before, after, layout) {
     case 'release':
       // 列の札をすべて放ち列が空になるので、残るカードがなく詰め直しは起きない（作らない）
       // 放った札は releaseShow.js が玉で見せる（ここでは補充のめくれだけを後の共通の処理で足す）
-      addReturn(result);
       break;
     case 'releaseAll':
-      result.releases.forEach(addReturn);
       refills = result.releases.flatMap((release) => release.refills ?? []);
       break;
     default:
@@ -175,24 +159,4 @@ export function buildPlanningMotion(result, before, after, layout) {
     }
   }
   return motion;
-}
-
-/**
- * 攻防の後に控えへ戻るジョーカーの動き（捨て札の位置から控えの枠への移動1つ。遅れはなし）を組み立てる。
- * 先が控えなので、動いている間は控えのその札が隠れる。
- * @param {{ card: import('../rules/card.js').Card, slotIndex: number }} returned 控えに戻った札と枠の番号（`NextPhaseResult.returnedJoker`）
- * @param {number} handSize 控えの枠の数（戻った後の `game.hand.length`）
- * @param {import('../view/layout.js').Layout} layout 画面の配置
- * @returns {Motion} 動き
- */
-export function buildJokerReturnMotion(returned, handSize, layout) {
-  const tween = createCardTween({
-    card: returned.card,
-    from: layout.discard,
-    to: layout.hand.slotsFor(handSize)[returned.slotIndex],
-    delay: 0,
-    duration: ANIM_TIMING.cardMoveMs,
-    dest: 'hand',
-  });
-  return { tweens: [tween], flips: [], settles: [], burn: null };
 }

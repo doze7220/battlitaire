@@ -84,9 +84,9 @@ export function addJokerCards(decks, state, cards, random) {
 /**
  * ジョーカーの札を今ある場所から取り除く（DEBUG の「すべて外す」。効き方 `extraJoker` の外す。`fitSlotJokers`（2つ目の枠の札の出し入れ））。
  * 山札・捨て札は札を外し、列は外してその列の残りのジョーカーの数字を `rerankColumn` で求め直し、控えは枠を `null` にする。
- * 待っている札（`waitingJoker`）が取り除く並びにあれば `null` にする。
+ * 待っている札（`waitingJokers`）は、取り除く並びにある札を除く。
  * 控えのロック（`handLocks`）に取り除いた札の id があっても、`isLockedSlot` は枠の札の id で比べるので何も起きない（ロックは次の段階で外れる）。
- * @param {{ decks: import('./piles.js').Deck[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[], waitingJoker?: import('./card.js').Card|null }} piles 各置き場（書き換わる）。
+ * @param {{ decks: import('./piles.js').Deck[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[], waitingJokers?: import('./card.js').Card[] }} piles 各置き場（書き換わる）。
  * @param {import('./joker.js').JokerState} state 今のジョーカーの状態（書き換えない）。
  * @param {number[]} ids 取り除くジョーカーの札の id。
  * @param {import('./joker.js').JokerRankConfig} config 数字の上り下りの設定。
@@ -99,7 +99,7 @@ export function removeJokerCards(piles, state, ids, config) {
   for (let i = 0; i < piles.hand.length; i++) {
     if (gone(piles.hand[i])) piles.hand[i] = null;
   }
-  if (piles.waitingJoker && gone(piles.waitingJoker)) piles.waitingJoker = null;
+  if (piles.waitingJokers) piles.waitingJokers.splice(0, piles.waitingJokers.length, ...piles.waitingJokers.filter((card) => !gone(card)));
   let next = withoutJokerCards(state, ids);
   for (let c = 0; c < piles.columns.length; c++) {
     if (!piles.columns[c].some(gone)) continue;
@@ -131,7 +131,7 @@ export function insertJokerAtSpot(decks, joker, seed, stageNumber) {
  * 場にあってその枠で `cards` にない札は `removeJokerCards` で取り除く（列から抜いたら残りの数字を求め直し、控えなら枠を空にする）。
  * `cards` にあって場にない札は id の順に `insertJokerAtSpot` で入れ、`withJokerCards` で未定・回数 0 の行を足す。
  * ほかの枠の札は触らない。そろっていれば同じ `state` を返す。
- * @param {{ decks: import('./piles.js').Deck[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[], waitingJoker?: import('./card.js').Card|null }} piles 各置き場（書き換わる）。
+ * @param {{ decks: import('./piles.js').Deck[], discard: import('./card.js').Card[], columns: import('./card.js').Card[][], hand: (import('./card.js').Card|null)[], waitingJokers?: import('./card.js').Card[] }} piles 各置き場（書き換わる）。
  * @param {import('./joker.js').JokerState} state 今のジョーカーの状態（書き換えない）。
  * @param {number} slot 英雄の枠の番号。
  * @param {import('./card.js').Card[]} cards その枠にあるべきジョーカーの札（呼ぶ側が `piles.js` の `jokerCardsOf` で作る）。
@@ -146,7 +146,7 @@ export function fitSlotJokers(piles, state, slot, cards, seed, stageNumber, conf
     ...piles.discard,
     ...piles.columns.flat(),
     ...piles.hand,
-    piles.waitingJoker ?? null,
+    ...(piles.waitingJokers ?? []),
   ].filter((card) => card !== null && isJoker(card) && heroSlotOf(card) === slot);
   const wantIds = cards.map((card) => card.id);
   const extraIds = onField.filter((card) => !wantIds.includes(card.id)).map((card) => card.id);

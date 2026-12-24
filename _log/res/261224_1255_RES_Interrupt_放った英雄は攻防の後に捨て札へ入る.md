@@ -147,7 +147,7 @@
 *   フォルダの追加・import の向きの変更はなし。
 
 ## 3. タスクリスト
-*   [ ] タスク1: 待つ札を並びに広げ、行き先を攻防の後に決める（ルール層と、それを読む所）
+*   [x] タスク1: 待つ札を並びに広げ、行き先を攻防の後に決める（ルール層と、それを読む所）
     *   **監査** : あり（ルール層のロジックと状態の変更、ファイルをまたぐ変更）
     *   **対象ファイル** :
         *   `./js/rules/jokerReturn.js` :（更新）
@@ -282,7 +282,14 @@
 
 ### タスク1: 待つ札を並びに広げ、行き先を攻防の後に決める（ルール層と、それを読む所）
 *   **作業内容** :
-    *   （タスク実行時に記入）
+    *   `heroAfter.js`: `sendReleasedCards(cards, discard, toEnemy)` に縮め、待つ札の位置の並びを返す形にした。`drawsBackToHand(hero, config, random)` を追加。`jokerReturn.js` への import を削除。`isLockedSlot`・`lockedSlotsOf` はタスク2まで残した。
+    *   `jokerReturn.js`: `settleWaiting(waiting, hand, discard, heroes, config, returnsLeft, random)` を設計の順（抽選・すぐ戻る・捨て札）で作り直し、型 `WaitingMove` を定義した。`canWait`・`waitingIndexOf`・`dropWaiting` を削除。
+    *   `Game.js`: `waitingJokers`・`settleWaitingJokers()`・`discardCount(exceptIds = [])`・`ReleaseResult.waiting`（`hero` は `this.heroes` の更新前に取る）・`NextPhaseResult.settledJokers`。`handLocks` は足す所がなくなり、空のまま残している。
+    *   `joker.js`・`jokerDeck.js`・`suspendData.js`・`upgradeEffects.js`: 要件6の表のとおり並びで扱う形にした。`planningResults.js`: `returned` を `waiting` に置き換えた。
+    *   `upgrades.js`・`debugControls.js`・`heroes.js`: コメントだけ直した。
+    *   `planningMotion.js`: `addReturn`・`buildJokerReturnMotion` と、`addReturn` だけが使っていた `addTween` の `delay` 引数を削除。`animConfig.js`: `heroReturnDelayMs` を削除。`BoardScene.js`: `returnedJoker` を読む所と import を削除。
+    *   検証: 変えた `.js` の構文チェック、`node tools/check.mjs`、`node tools/checkIds.mjs` はいずれも合格。Node で、ジョーカー1枚を放つと `waiting` に入り捨て札の枚数に数えないこと、`settleWaitingJokers` の後に捨て札へ入ることを1通りだけ確かめた（詳しい確認はタスク3）。
+    *   diff監査の指摘でコメントだけを修正（処理は変えない）: `animConfig.js` の責務定義から消した設定「控えに戻る札の動き始め」を削除。`heroAfter.js` の `HERO_AFTERS` と `heroes.js` の型の表のコメントに、魅了で敵についた束は待たずに捨て札へ入ることを追記。構文チェックと `node tools/check.mjs` は合格。
 
 ### タスク2: 控えのロックを消す
 *   **作業内容** :
@@ -320,6 +327,11 @@
 **実コードで分かったこと**
 * REQ の【今の作り】は「放った札は玉に変わる時刻まで列に描かれる（ジョーカーも同じ）」とするが、玉にならない札（同じ枠の2枚目のジョーカー、兵も効き目も出ない商人・予言者・エルフ・結界師など）は、今は放った瞬間に消える。計画を止めるほどの食い違いではないと判断し、動き始める時刻を要件4のように決めた。
 * 乱数を呼ぶ時点が変わる（武道家の抽選が、放った時から攻防の後になる）。同じ種・同じ操作でも、更新の前と後では以後の展開が変わる。中断データの読み戻しは食い違わない。
+
+**タスク1の実装で分かったこと・注意点**
+* ロックを前提にしたコメントのうち、`jokerDeck.js` の `removeJokerCards`、`Game.beginUpgradeChoice`・`advancePhase`、`heroAfter.js` のロックの判定は、タスク2で消す前提でそのまま残した。`config.js` の `settleWaitingJoker` の記述はタスク8で直す。
+* `settleWaiting` は控えに戻る抽選の英雄を、行き先を決める時点の `heroes[heroSlotOf(card)]` で引く。抽選の乱数は、空き枠がある札の分だけ放った順に呼ばれる。この順や条件を変えると、同じ種の展開が変わる。
+* `Game.waitingJokers` は `jokerDeck.js` の `removeJokerCards` が同じ配列を書き換える（`discard` と同じ扱い）。
 
 **計画の時点で決めたこと（違っていれば直す）**
 * 捨て札へ飛ぶ途中の札が、補充で山札の一番上に戻ったときは、着くまでその山札を裏で見せる。

@@ -1,9 +1,10 @@
 /**
- * すぐ戻るジョーカーの決まり（残りの回数・放ったジョーカーを待たせてよいか・どの札が待つか・攻防の後にどこへ戻るか）を決める。
- * 乱数は呼ばない（ルール層。控え・捨て札の並びは書き換える）。待つ札と戻り先を決めるのはここだけ。
+ * 攻防の後まで待つ札の行き先（どの順で・どこへ・すぐ戻るジョーカーの残りの回数）を決める。
+ * 乱数は渡された関数だけを使う（ルール層。控え・捨て札の並びは書き換える）。行き先を決めるのはここだけ。
  */
-import { isJoker } from './card.js';
+import { heroSlotOf } from './card.js';
 import { isEmptySlot } from './hand.js';
+import { drawsBackToHand } from './heroAfter.js';
 
 /**
  * この戦闘で残っている、控えに戻る回数。
@@ -16,52 +17,49 @@ export function returnsLeftOf(limit, used) {
 }
 
 /**
- * 放った束のジョーカーを待たせてよいか。残りがあり、ほかに待っている札がなく、魅了でないときだけ待たせる。
- * @param {number} left 残りの回数（`returnsLeftOf` の値）。
- * @param {import('./card.js').Card|null} waiting 今待っている札。
- * @param {boolean} toEnemy 魅了で敵につくときは true。
- * @returns {boolean} 待たせてよければ `true`。
+ * 待っている札の行き先。
+ * @typedef {Object} WaitingMove
+ * @property {import('./card.js').Card} card 札。
+ * @property {number|null} slotIndex 入った控えの枠の番号（`null` は捨て札）。
  */
-export function canWait(left, waiting, toEnemy) {
-  return left > 0 && waiting === null && !toEnemy;
-}
 
 /**
- * 放った札のうち、待つ札の位置。控えに戻った札を除いた、一番下に近いジョーカー（英雄の枠・識別子では分けない）。
- * どれが待つかを決めるのはここだけ（`heroAfter.js` の `sendReleasedCards` が呼ぶ）。
- * @param {import('./card.js').Card[]} cards 放った札（列の下から順。書き換えない）。
- * @param {number} returnedIndex 放った瞬間に控えに戻った札の位置（なければ -1）。
- * @returns {number} 待つ札の位置。ジョーカーがなければ -1。
- */
-export function waitingIndexOf(cards, returnedIndex) {
-  return cards.findIndex((card, i) => i !== returnedIndex && isJoker(card));
-}
-
-/**
- * 待っている札の行き先を決めて動かす。控えに空いた枠があれば番号の小さい（左の）枠へ入れ、なければ捨て札の後ろへ入れる。
- * 戻り先を決めるのはここだけ。回数の数えと待っている札を `null` にするのは呼ぶ側が行う。
- * @param {import('./card.js').Card|null} waiting 待っている札（なければ何もしない）。
+ * 待っている札の行き先を決めて動かす。空いた枠は番号の小さい（左の）枠から使う。順は次のとおり。
+ * 1. 放った順に全部の札を見て、控えに空き枠があるときだけ、自分の抽選（`heroAfter.js` の `drawsBackToHand`）をする。空きがなければ乱数を呼ばない。
+ * 2. 残った札のうち放った順で最初の1枚だけ、`returnsLeft` が 1 以上で空き枠があれば控えへ入れる（すぐ戻るジョーカー）。
+ * 3. 残りを放った順に捨て札の後ろへ入れる。
+ * 札の英雄は、呼んだ時点の枠の英雄で引く（空の枠なら抽選しない）。
+ * 回数の数えと待っている札を空にするのは呼ぶ側が行う。
+ * @param {import('./card.js').Card[]} waiting 待っている札（放った順。書き換えない）。
  * @param {import('./hand.js').Hand} hand 控え（戻ったら書き換わる）。
- * @param {import('./card.js').Card[]} discard 捨て札（空きがなければ書き換わる）。
- * @returns {{ card: import('./card.js').Card, slotIndex: number }|null} 控えに戻った札と枠の番号。戻らなければ `null`。
- */
-export function settleWaiting(waiting, hand, discard) {
-  if (waiting === null) return null;
-  const slotIndex = hand.findIndex((_, s) => isEmptySlot(hand, s));
-  if (slotIndex < 0) {
-    discard.push(waiting);
-    return null;
-  }
-  hand[slotIndex] = waiting;
-  return { card: waiting, slotIndex };
-}
-
-/**
- * 待っている札を控えに戻さず捨て札の後ろへ移す（DEBUG の「すべて外す」）。`null` にするのは呼ぶ側が行う。
- * @param {import('./card.js').Card|null} waiting 待っている札（なければ何もしない）。
  * @param {import('./card.js').Card[]} discard 捨て札（書き換わる）。
- * @returns {void}
+ * @param {ReadonlyArray<import('./heroes.js').HeroState|null>} heroes 枠ごとの英雄（添字＝英雄の枠の番号。空の枠は null）。
+ * @param {import('./heroes.js').HeroConfig} config 設定。
+ * @param {number} returnsLeft すぐ戻るジョーカーの残りの回数（`returnsLeftOf` の値）。
+ * @param {() => number} random 乱数の関数。
+ * @returns {{ moves: WaitingMove[], usedReturn: boolean }} 待っていた札全部の行き先（放った順）と、すぐ戻るジョーカーを使ったか。
  */
-export function dropWaiting(waiting, discard) {
-  if (waiting !== null) discard.push(waiting);
+export function settleWaiting(waiting, hand, discard, heroes, config, returnsLeft, random) {
+  const emptySlot = () => hand.findIndex((_, s) => isEmptySlot(hand, s));
+  /** @type {WaitingMove[]} */
+  const moves = waiting.map((card) => ({ card, slotIndex: null }));
+  const enter = (move, slotIndex) => {
+    hand[slotIndex] = move.card;
+    move.slotIndex = slotIndex;
+  };
+  for (const move of moves) {
+    const slotIndex = emptySlot();
+    if (slotIndex < 0) break;
+    const hero = heroes[heroSlotOf(move.card)] ?? null;
+    if (hero !== null && drawsBackToHand(hero, config, random)) enter(move, slotIndex);
+  }
+  let usedReturn = false;
+  const rest = moves.find((move) => move.slotIndex === null);
+  const slotIndex = emptySlot();
+  if (rest !== undefined && returnsLeft > 0 && slotIndex >= 0) {
+    enter(rest, slotIndex);
+    usedReturn = true;
+  }
+  discard.push(...moves.filter((move) => move.slotIndex === null).map((move) => move.card));
+  return { moves, usedReturn };
 }
