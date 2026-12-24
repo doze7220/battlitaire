@@ -93,6 +93,7 @@ const VARIANT_LABELS = Object.freeze({
   revenge: REVENGE_LABELS.name,
   gather: METEOR_LABELS.gather,
   meteor: METEOR_LABELS.name,
+  roar: '咆哮',
 });
 
 /**
@@ -108,7 +109,7 @@ const VARIANT_PREFIXES = Object.freeze({
 });
 
 /**
- * 行動の中の種類（variant）→ 予告の札に量の代わりに出す文字の対応表（量を出さない行動用）。
+ * 行動の中の種類（variant）→ 予告の札に量の代わりに出す文字の対応表（量を出さない行動用。全部の敵に共通。敵ごとに足す分は `ENEMY_VARIANT_TEXTS` の `badge`）。
  * @type {Readonly<Record<string, string>>}
  */
 const BADGE_LABELS = Object.freeze({
@@ -121,6 +122,7 @@ const BADGE_LABELS = Object.freeze({
   dig: '穴を掘る',
   stun: 'スタン',
   gather: METEOR_LABELS.gather,
+  roar: '咆哮',
 });
 
 /** デスの効果の文字（デスのターンの添え書きと、準備のターンの「止めないと次のターン デス N で…」が共用する） */
@@ -155,16 +157,23 @@ const OMEN_LABELS = Object.freeze({
 /** ドラゴンの技の名前の文字（ブレスの表示名と、吸い込む・ブレスの予告の札の文字と、吸い込むの添え書きが共用する） */
 const DRAGON_BREATH_LABEL = 'ドラゴンブレス';
 
+/** ダークドラゴンの技の名前の文字（`DRAGON_BREATH_LABEL` と同じ使い方） */
+const DARK_BREATH_LABEL = '闇のブレス';
+
 /**
  * 敵の種類の識別子 → 行動の中の種類（variant）→ その敵だけの文字の対応表（項目はどれも任意）。
- * `label` は表示名（`VARIANT_LABELS` の代わり）、`note` は始まりの文字の添え書き（`VARIANT_NOTES` の代わり）、`omen` は予告の札の部分 `omen` の文字（`OMEN_LABELS` の代わり）。
+ * `label` は表示名（`VARIANT_LABELS` の代わり）、`note` は始まりの文字の添え書き（`VARIANT_NOTES` の代わり）、`omen` は予告の札の部分 `omen` の文字（`OMEN_LABELS` の代わり）、`badge` は予告の札に量の代わりに出す文字（`BADGE_LABELS` の代わり）。
  * 表にない敵・中の種類・項目は共通の表の文字になる。引くのは `variantTextOf` だけ。
- * @type {Readonly<Record<string, Readonly<Record<string, Readonly<{ label?: string, note?: string, omen?: string }>>>>>}
+ * @type {Readonly<Record<string, Readonly<Record<string, Readonly<{ label?: string, note?: string, omen?: string, badge?: string }>>>>>}
  */
 const ENEMY_VARIANT_TEXTS = Object.freeze({
   dragon: Object.freeze({
     inhale: Object.freeze({ note: `（次は${DRAGON_BREATH_LABEL}）`, omen: DRAGON_BREATH_LABEL }),
     breath: Object.freeze({ label: DRAGON_BREATH_LABEL, omen: DRAGON_BREATH_LABEL }),
+  }),
+  darkDragon: Object.freeze({
+    inhale: Object.freeze({ note: `（次は${DARK_BREATH_LABEL}）`, badge: '吸い込む', omen: `次は${DARK_BREATH_LABEL}` }),
+    breath: Object.freeze({ label: DARK_BREATH_LABEL, omen: DARK_BREATH_LABEL }),
   }),
 });
 
@@ -631,8 +640,8 @@ function variantPrefixOf(action) {
  * 中の種類の文字を引く。敵ごとの表（ENEMY_VARIANT_TEXTS）にその敵・中の種類・項目があればその文字、なければ共通の表の文字。
  * @param {string|null} typeId 敵の種類の識別子（null は共通の表だけを引く）
  * @param {string|undefined} variant 行動の中の種類
- * @param {'label'|'note'|'omen'} key 敵ごとの表の項目名
- * @param {Readonly<Record<string, string>>} common 同じ項目の共通の表（VARIANT_LABELS・VARIANT_NOTES・OMEN_LABELS）
+ * @param {'label'|'note'|'omen'|'badge'} key 敵ごとの表の項目名
+ * @param {Readonly<Record<string, string>>} common 同じ項目の共通の表（VARIANT_LABELS・VARIANT_NOTES・OMEN_LABELS・BADGE_LABELS）
  * @returns {string|null} 文字。中の種類がない、またはどちらの表にもなければ null
  */
 function variantTextOf(typeId, variant, key, common) {
@@ -826,12 +835,11 @@ export function intentAmountText(action) {
 /**
  * 敵の行動に、予告の札へ量の代わりに出す文字があれば返す。
  * @param {import('../rules/combatants.js').EnemyAction} action 敵の行動
- * @returns {string|null} 表（BADGE_LABELS）にある中の種類ならその文字（「身をかがめる」）。なければ null
+ * @param {string|null} [typeId=null] 敵の種類の識別子（敵ごとの文字を ENEMY_VARIANT_TEXTS で引く）
+ * @returns {string|null} 敵ごとの表か BADGE_LABELS にある中の種類ならその文字（「身をかがめる」）。なければ null
  */
-export function intentBadgeLabel(action) {
-  return typeof action.variant === 'string' && Object.prototype.hasOwnProperty.call(BADGE_LABELS, action.variant)
-    ? BADGE_LABELS[action.variant]
-    : null;
+export function intentBadgeLabel(action, typeId = null) {
+  return variantTextOf(typeId, action.variant, 'badge', BADGE_LABELS);
 }
 
 /**

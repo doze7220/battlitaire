@@ -277,4 +277,13 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'demon_lord_meteor_gather_turns_max', enemy_id: 'demonLord', value_name: 'meteor_gather_turns_max', value: 3, memo: '魔王: チャージのターン数の幅の最大（1 以上の整数）' }),
   Object.freeze({ flag: 1, id: 'demon_lord_meteor_per_turn', enemy_id: 'demonLord', value_name: 'meteor_per_turn', value: 30, memo: '魔王: チャージ1ターンにつきのメテオの量（1 以上の整数。ステージの加算も激昂もかからない）' }),
   Object.freeze({ flag: 1, id: 'demon_lord_study_max', enemy_id: 'demonLord', value_name: 'study_max', value: 5, memo: '魔王: プレイヤーの行動の積み上げの、種類ごとの数の上限（1 以上の整数）' }),
+  // ダークドラゴン
+  Object.freeze({ flag: 1, id: 'dark_dragon_defense_chance', enemy_id: 'darkDragon', value_name: 'defense_chance', value: 0.75, memo: 'ダークドラゴン: 爪・ブレスのターンに防御を張る確率（0〜1）' }),
+  Object.freeze({ flag: 1, id: 'dark_dragon_defense_min', enemy_id: 'darkDragon', value_name: 'defense_min', value: 2, memo: 'ダークドラゴン: 防御の量（ポイント。ステージの加算の前）の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'dark_dragon_defense_max', enemy_id: 'darkDragon', value_name: 'defense_max', value: 6, memo: 'ダークドラゴン: 防御の量（ポイント。ステージの加算の前）の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'dark_dragon_claw_min', enemy_id: 'darkDragon', value_name: 'claw_min', value: 8, memo: 'ダークドラゴン: 爪の攻撃の量の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'dark_dragon_claw_max', enemy_id: 'darkDragon', value_name: 'claw_max', value: 10, memo: 'ダークドラゴン: 爪の攻撃の量の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'dark_dragon_breath_min', enemy_id: 'darkDragon', value_name: 'breath_min', value: 18, memo: 'ダークドラゴン: 闇のブレスの攻撃の量の幅の最小' }),
+  Object.freeze({ flag: 1, id: 'dark_dragon_breath_max', enemy_id: 'darkDragon', value_name: 'breath_max', value: 20, memo: 'ダークドラゴン: 闇のブレスの攻撃の量の幅の最大' }),
+  Object.freeze({ flag: 1, id: 'dark_dragon_inhale_chance', enemy_id: 'darkDragon', value_name: 'inhale_chance', value: 0.4, memo: 'ダークドラゴン: 吸い込むを予告する確率（0〜1。直前が咆哮・吸い込む・ブレスでないとき）' }),
 ]);

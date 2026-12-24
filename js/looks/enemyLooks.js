@@ -28,6 +28,7 @@ import { emperorLook } from './enemies/emperor.js';
 import { dragonLook } from './enemies/dragon.js';
 import { blackKnightLook } from './enemies/blackKnight.js';
 import { demonLordLook } from './enemies/demonLord.js';
+import { darkDragonLook } from './enemies/darkDragon.js';
 
 /**
  * 絵で描く敵の絵の設定（絵・体の枠・シールド・絵の前の縁の位置・口・シールドの印・縮み・首 `heads`）。
@@ -219,4 +220,5 @@ export const ENEMY_LOOKS = Object.freeze({
   dragon: dragonLook,
   blackKnight: blackKnightLook,
   demonLord: demonLordLook,
+  darkDragon: darkDragonLook,
 });

@@ -56,7 +56,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
 /**
  * 部分の組み立ての材料。
  * @typedef {Object} IntentBuildContext
- * @property {string} typeId 敵の種類の識別子（部分 omen の敵ごとの文字を引く）
+ * @property {string} typeId 敵の種類の識別子（部分 attack の量の代わりの文字と、部分 omen の敵ごとの文字を引く）
  * @property {import('../rules/combatants.js').EnemyIntent} action 予告
  * @property {ReturnType<typeof intentParts>} parts 出す側の判定
  * @property {import('../looks/enemyLooks.js').EnemyLook} look 敵の見え方
@@ -100,14 +100,14 @@ function text(str, style) {
  */
 const PART_BUILDERS = Object.freeze({
   /** 攻撃の側。絵と量、量のない行動は量の代わりの文字。 */
-  attack: ({ action, parts, actionLook }) => {
+  attack: ({ action, typeId, parts, actionLook }) => {
     if (!parts.attack) return null;
     const group = [icon('intent', actionLook !== null ? actionLook.icon : null)];
     const amount = intentAmountText(action);
     if (amount !== null) {
       group.push(text(amount, 'amount'));
     } else {
-      const label = intentBadgeLabel(action);
+      const label = intentBadgeLabel(action, typeId);
       if (label !== null) group.push(text(label, 'label'));
     }
     return { group, note: null, join: false };
