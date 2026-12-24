@@ -15,6 +15,7 @@ import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
  * @property {number} gameTime ゲーム内の累積時間（ms。回る角度を決める）
  * @property {ReadonlyArray<import('../anim/studyOrbShow.js').StudyFlightLook>} [flying] 飛んでいる弾（攻防の間だけ。省くと無し）
  * @property {number} [alpha] 弾全体の濃さ（省くと 1）
+ * @property {import('../anim/absorbShow.js').AbsorbLook|null} [absorb] 回っている弾が体へ吸い込まれる間の見た目（変身の演出の間だけ。省く・null は道を回る）。回転を止めるため、渡す側は `gameTime` から `absorb.elapsed` を引く
  */
 
 /**
@@ -92,7 +93,8 @@ function flightOrbs(rect, study, shift, front) {
 
 /**
  * 体の手前か奥の一方の弾を描く。回っている弾は `n < min(数, 上限)` の分で、奥のときは飛んでいる弾の沈む分も描く
- * （飛んでいる弾の手前の分は `drawStudyFlights`）。`study` が null・絵を持たない敵・`shift` が null なら何も描かない。
+ * （飛んでいる弾の手前の分は `drawStudyFlights`）。`study.absorb` があるときは、回っている弾を席の位置から体の枠の中央（変身の光の中心）へ
+ * `progress` で直線に動かし、大きさと濃さを掛ける（手前と奥の分け方は席のまま）。`study` が null・絵を持たない敵・`shift` が null なら何も描かない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置
  * @param {string} typeId 敵の種類の識別子
@@ -106,11 +108,25 @@ export function drawStudyOrbs(ctx, battleLayout, typeId, study, shift, front) {
   const { rect } = battleLayout.enemyFigures[typeId];
   const size = BATTLE_STAGE_LOOKS.studyOrbs.size;
   const alpha = study.alpha ?? 1;
+  const absorb = study.absorb ?? null;
   const orbs = [];
   for (const kind of study.kinds) {
     for (let n = 0; n < Math.min(study.counts[kind], study.max); n++) {
       const spot = studyOrbSpot(rect, study, kind, n);
-      if (spot.front === front) orbs.push({ suit: kind, x: spot.x + shift.dx, y: spot.y + shift.dy, size, alpha });
+      if (spot.front !== front) continue;
+      const x = spot.x + shift.dx;
+      const y = spot.y + shift.dy;
+      if (absorb === null) {
+        orbs.push({ suit: kind, x, y, size, alpha });
+        continue;
+      }
+      orbs.push({
+        suit: kind,
+        x: x + (rect.x + rect.w / 2 - x) * absorb.progress,
+        y: y + (rect.y + rect.h / 2 - y) * absorb.progress,
+        size: size * absorb.scale,
+        alpha: alpha * absorb.alpha,
+      });
     }
   }
   if (!front) orbs.push(...flightOrbs(rect, study, shift, false));

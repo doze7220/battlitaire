@@ -1,5 +1,5 @@
 /**
- * 責務: 敵が次の形態へ変身する演出の描画（光 → 元の形態と次の形態の絵 → 2体の影）と、影の焼き付けを作る・手放すこと。
+ * 責務: 敵が次の形態へ変身する演出の描画（光 → 元の形態の絵 → 弾を吸い込んだ体の光 → 次の形態の絵 → 2体の影）と、影の焼き付けを作る・手放すこと。
  * 時間は持たず、渡された見た目の値と姿勢で描くだけ。状態は変えず、ルール層・anim は実行時に import しない（型の参照だけ）。
  */
 
@@ -155,6 +155,7 @@ export function drawTransform(ctx, battleLayout, bakes, look, pose = null) {
   ctx.clip();
   drawLight(ctx, from, look.light);
   if (look.fromFigure) drawForm(ctx, from, look.dx, own);
+  drawLight(ctx, from, look.flash);
   if (look.toFigure) drawForm(ctx, to, look.dx, own);
   drawShadow(ctx, from, bakes.from, look.fromShadow, look.dx, own);
   drawShadow(ctx, to, bakes.to, look.toShadow, look.dx, own);
