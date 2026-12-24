@@ -428,6 +428,12 @@ import { buildJoker } from './buildJoker.js';
  */
 
 /**
+ * 行動の積み上げの設定（プレイヤーの行動を種類ごとに数える敵が持つ。計算は `enemyStudy.js`）。
+ * @typedef {Object} EnemyStudySpec
+ * @property {number} max 種類ごとの数の上限（1 以上の整数）。
+ */
+
+/**
  * 首の設定（首を持つ敵が持つ。計算は `enemyHeads.js`）。
  * @typedef {Object} EnemyHeadsSpec
  * @property {readonly string[]} aims 首ごとの狙い。並びの順が首の番号（0 から）で、首の最大の数はこの長さ。値は `STRIKE_GAUGES`（`attack`・`defense`・`heal`）か `'castle'`。首は後ろから落ちる。噛みつき（首1本）は首 0 の狙いから噛む先を決める。
@@ -453,6 +459,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {Readonly<EnemyTheftSpec>} [theft] 盗みの設定（任意。書かなければ盗まない。攻撃が城に通ったダメージに応じて次のターンの行動回数が減る）。
  * @property {Readonly<EnemyHeadsSpec>} [heads] 首の設定（任意。書かなければ首を持たない）。
  * @property {Readonly<EnemyLegionSpec>} [legion] 軍勢の設定（任意。書かなければ軍勢を持たない。皇帝の盾になる兵）。
+ * @property {Readonly<EnemyStudySpec>} [study] 行動の積み上げの設定（任意。書かなければ数えない）。
  */
 
 /**

@@ -12,11 +12,12 @@
  *
  * - 振りかぶりの長さ（`cycle`）を表の割合の行より長くできるようにするとき: `SKILL_VALUES` に `windup_percent_<N>` の1行（置き場 `['behavior', 'windupPercents', '<N>']`・`optional: true`）、`js/view/debugText.js` の `RULE_ITEM_TEXT` に `windupPercent<N>`・`INTENT_CHOICE_TEXT` に `windup<N>`・`attack<N>`、`js/scenes/debugRuleSliders.js` の `RULE_SLIDERS.windupTurns` の `max`。
  *
- * 確かめない線: 値の範囲・意味（ゲージの名前など）は確かめない（`masterRows.js` の「確かめない線」と同じ）。例外は、行動の決まりが持つ設定の確かめ（`enemyBehaviors.js` の `behaviorSpecError`）で、組み立てた後に通して外れれば Error。
+ * 確かめない線: 値の範囲・意味（ゲージの名前など）は確かめない（`masterRows.js` の「確かめない線」と同じ）。例外は、行動の決まりが持つ設定の確かめ（`enemyBehaviors.js` の `behaviorSpecError`）と、行動の積み上げの上限の確かめ（`enemyStudy.js` の `studySpecError`）で、組み立てた後に通して外れれば Error。
  */
 
 import { activeRows, rowById } from './masterRows.js';
 import { behaviorSpecError } from './enemyBehaviors.js';
+import { studySpecError } from './enemyStudy.js';
 import { deepFreeze } from './deepFreeze.js';
 
 /**
@@ -123,6 +124,7 @@ const SKILL_VALUES = Object.freeze([
   ['petrify_crack_gauge', ['petrify', 'crackGauge'], 'text', false],
   ['theft_damage_per', ['theft', 'damagePer'], 'number', false],
   ['theft_max', ['theft', 'max'], 'number', false],
+  ['study_max', ['study', 'max'], 'number', false],
 ].map(([name, path, kind, optional]) => Object.freeze({ name, path: Object.freeze(path), kind, optional })));
 
 /**
@@ -132,6 +134,7 @@ const SKILL_VALUES = Object.freeze([
 const SPEC_KEYS = Object.freeze([
   'name', 'star', 'boss', 'maxHp', 'unitPoints', 'motion', 'carryDefense', 'raise',
   'defense', 'brood', 'split', 'heads', 'legion', 'behavior', 'siege', 'petrify', 'theft',
+  'study',
 ]);
 
 /**
@@ -292,7 +295,7 @@ function collectSkillValues(enemyId, behaviorType, rows) {
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} enemyTable 敵の基本データの表（`js/master/enemies.js` の `ENEMIES`）
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} skillTable 敵のスキルデータの表（`js/master/enemySkills.js` の `ENEMY_SKILLS`）
  * @returns {Readonly<Record<string, Readonly<Record<string, any>>>>} 凍結した `RULES.enemies` の形
- * @throws {Error} 表の形が決まりに合わないとき（`activeRows` の文）、敵の値が決まりに合わないとき（どの文にも敵の `id` を含める。スキルデータの値の誤りは、値の名前・まとまりの名前・行の `id` のどれかも含む）、行動の決まりの設定の確かめ（`behaviorSpecError`）に外れたとき
+ * @throws {Error} 表の形が決まりに合わないとき（`activeRows` の文）、敵の値が決まりに合わないとき（どの文にも敵の `id` を含める。スキルデータの値の誤りは、値の名前・まとまりの名前・行の `id` のどれかも含む）、行動の決まりの設定の確かめ（`behaviorSpecError`）・行動の積み上げの上限の確かめ（`studySpecError`）に外れたとき
  */
 export function buildEnemies(enemyTable, skillTable) {
   const enemyRows = activeRows(enemyTable, 'enemies');
@@ -362,7 +365,7 @@ export function buildEnemies(enemyTable, skillTable) {
     for (const { entry, value } of collectSkillValues(id, row.behavior, skillsByEnemy.get(id) ?? [])) {
       setPath(parts, entry.path, value);
     }
-    const specProblem = behaviorSpecError(parts.behavior);
+    const specProblem = behaviorSpecError(parts.behavior) ?? studySpecError(parts.study);
     if (specProblem !== null) {
       throw new Error(`敵 ${id}: ${specProblem}`);
     }

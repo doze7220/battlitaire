@@ -1,5 +1,5 @@
 /**
- * 責務: マスターの敵のスキルデータの表（1行＝敵の値1つ。防御・攻撃の幅・各行動の値・分裂・軍勢・攻城兵器などの敵ごとに違う値）。
+ * 責務: マスターの敵のスキルデータの表（1行＝敵の値1つ。防御・攻撃の幅・各行動の値・分裂・軍勢・攻城兵器・行動の積み上げなどの敵ごとに違う値）。
  * 何も import せず、凍結した行の並びだけを持つ（マスターデータ）。
  */
 /**
@@ -276,4 +276,5 @@ export const ENEMY_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'demon_lord_meteor_gather_turns_min', enemy_id: 'demonLord', value_name: 'meteor_gather_turns_min', value: 2, memo: '魔王: チャージのターン数の幅の最小（1 以上の整数）' }),
   Object.freeze({ flag: 1, id: 'demon_lord_meteor_gather_turns_max', enemy_id: 'demonLord', value_name: 'meteor_gather_turns_max', value: 3, memo: '魔王: チャージのターン数の幅の最大（1 以上の整数）' }),
   Object.freeze({ flag: 1, id: 'demon_lord_meteor_per_turn', enemy_id: 'demonLord', value_name: 'meteor_per_turn', value: 30, memo: '魔王: チャージ1ターンにつきのメテオの量（1 以上の整数。ステージの加算も激昂もかからない）' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_study_max', enemy_id: 'demonLord', value_name: 'study_max', value: 5, memo: '魔王: プレイヤーの行動の積み上げの、種類ごとの数の上限（1 以上の整数）' }),
 ]);

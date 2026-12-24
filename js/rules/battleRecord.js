@@ -1,5 +1,5 @@
 /**
- * 責務: 今の敵との戦闘の記録（使ったターン数・城が被害を受けたか・放った一番長い区切りの枚数）の生成・足し・形の確かめ、記録に数える区切りの選び方（純粋）。
+ * 責務: 今の敵との戦闘の記録（使ったターン数・城が被害を受けたか・放った一番長い区切りの枚数）の生成・足し・形の確かめ、記録に数える区切りの選び方、攻防で城が被害を受けたかの判定（純粋）。
  * 点の項目の判定そのものは持たない（`score.js` の計算の表が読む戦闘の事実だけを持つ）。
  */
 
@@ -60,6 +60,15 @@ export function recordRelease(record, segments) {
 }
 
 /**
+ * 攻防の出来事の並びで、城が被害を受けたか（城の被害になる出来事の量が 1 以上）。判定はここだけ（戦闘の記録と行動の積み上げが使う）。
+ * @param {ReadonlyArray<{type: string, amount: number}>} events 攻防の出来事の並び
+ * @returns {boolean} 被害を受けたら true
+ */
+export function isCastleDamaged(events) {
+  return events.some((event) => CASTLE_DAMAGE_EVENTS.has(event.type) && event.amount >= 1);
+}
+
+/**
  * 1回の攻防を記録に足す（引数は書き換えない）。
  * 倒れずに残った攻防（出来事 `endure`）も `castleDamage`・`siegeFire`・`burrowRaid`（量 1 以上）があるので被害を受けた攻防になり、その戦闘の無傷の点は付かない。穴掘りの直接攻撃は `burrowRaid` の量（城の被害）が 1 以上のときだけ被害になる（守り・結界で受け止めて 0 なら無傷のまま）。
  * @param {BattleRecord} record 今の記録
@@ -67,8 +76,7 @@ export function recordRelease(record, segments) {
  * @returns {BattleRecord} `turns` を 1 足し、出来事に城の被害（`castleDamage`・`siegeFire`・`burrowRaid` の量が 1 以上）があれば `castleDamaged` を真にした新しい記録
  */
 export function recordBattle(record, events) {
-  const damaged = events.some((event) => CASTLE_DAMAGE_EVENTS.has(event.type) && event.amount >= 1);
-  return { ...record, turns: record.turns + 1, castleDamaged: record.castleDamaged || damaged };
+  return { ...record, turns: record.turns + 1, castleDamaged: record.castleDamaged || isCastleDamaged(events) };
 }
 
 /**
