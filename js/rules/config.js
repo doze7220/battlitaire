@@ -116,6 +116,12 @@
  *   - 中断データ: 予告の `meteor` などの形の確かめは `enemyMeteor.js` の `isIntentMeteorShape`。持つ敵を足すだけでは型の番号の `ZZ` は上げない。
  *   - 見え方は `intent.sub` の先頭に部分 `meteor`、メテオの攻撃を大きな一撃にするなら `show.heavy` に `meteor`（例は `js/looks/enemies/demonLord.js`）。チャージの量が減る演出と「不発！」は `js/anim/meteorPowerShow.js`、岩の見せ方は `js/anim/meteorFallShow.js`・`js/view/meteorView.js` が全敵共通で受け持つので、敵ごとの行は要らない。音は `js/scenes/soundCues.js` の `ENEMY_ATTACK_SE`（任意）。
  *   - DEBUG の予告の識別子は `calm`・`gather`・`meteor`・`stun`（`js/rules/debugIntents.js` の `INTENT_TABLE` の `starfall` の行）。
+ * - 行動の積み上げ（プレイヤーの行動を数え、数だけ光の弾が敵の周りを回る）を持つ敵を足すとき（上の各行に加えて。例は `demonLord` の行（スキルデータの表））:
+ *   - スキルデータの表に `study_max` の行（種類ごとの数の上限）を書く。
+ *   - 持つかは設定の `study`（`EnemySpec` の `study`）があるかで決まる。
+ *   - 弾が出るのは絵を持つ敵（見え方の `figure`）だけ。
+ *   - せりふ（敵のせりふの表の `count_up` の行）は任意。
+ *   - 持つ敵を足すだけでは型の番号の `ZZ` は上げない。
  * - 敵の攻撃が当たる順（城より前に受け止める自軍のゲージの並び）・空振りを持つ行動を足すとき（例は `griffon` の行（スキルデータの表）。行動の決まりが新しいときは上のルール層の行に従う）:
  *   - 当たる順は行動の形の `strikeOrder`（行動を作る関数が設定から写す。`js/rules/enemyActions.js` の `swoopAction` の要領）。持たない行動は `RULES.strikeOrder` の並びで当たる。空振り（このターンは自軍の剣が当たらない）は行動の形の `evade: true`（`takeoffAction` の要領）。
  *   - 攻防の計算（`js/rules/battle.js`）・入力（`js/rules/enemyBattle.js`）・中断データ（`js/rules/suspendData.js`）は書き足さない（使う行動を足すだけでは型の番号の `ZZ` は上げない）。並び [盾] 以外で子・亡者を持つ敵に使うときの見直しは、上のルール層の「攻防への新しい入力」の行の括弧書きを参照。

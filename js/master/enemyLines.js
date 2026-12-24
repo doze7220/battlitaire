@@ -24,4 +24,10 @@ export const ENEMY_LINES = Object.freeze([
   // 魔王
   Object.freeze({ flag: 1, id: 'demon_lord_battle_start_1', enemy_id: 'demonLord', trigger: 'battle_start', target: null, nth: 1, text: 'よくぞ来た。\nその戦いぶり、見せてもらおう', memo: '魔王: 戦闘の始まり' }),
   Object.freeze({ flag: 1, id: 'demon_lord_action_start_gather_1', enemy_id: 'demonLord', trigger: 'action_start', target: 'gather', nth: 1, text: '天の星を、\nここへ招こう', memo: '魔王: 1回目のチャージに入ったとき' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_count_up_shield_1', enemy_id: 'demonLord', trigger: 'count_up', target: 'shield', nth: 1, text: 'ほう、硬いな。\nその守り、覚えておこう', memo: '魔王: 盾の数が増えたとき（1回目）' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_count_up_shield_2', enemy_id: 'demonLord', trigger: 'count_up', target: 'shield', nth: 2, text: 'また防いだか。我が鱗も、\n厚くなるというものだ', memo: '魔王: 盾の数が増えたとき（2回目）' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_count_up_sword_1', enemy_id: 'demonLord', trigger: 'count_up', target: 'sword', nth: 1, text: 'その程度の刃か。\n返し方を教えてやろう', memo: '魔王: 剣の数が増えたとき（1回目）' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_count_up_sword_2', enemy_id: 'demonLord', trigger: 'count_up', target: 'sword', nth: 2, text: '打つがよい。打たれた分だけ、\n我が爪は研がれる', memo: '魔王: 剣の数が増えたとき（2回目）' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_count_up_potion_1', enemy_id: 'demonLord', trigger: 'count_up', target: 'potion', nth: 1, text: '直すがよい。\n燃やしがいがある', memo: '魔王: 修理の数が増えたとき（1回目）' }),
+  Object.freeze({ flag: 1, id: 'demon_lord_count_up_potion_2', enemy_id: 'demonLord', trigger: 'count_up', target: 'potion', nth: 2, text: '立派な城だ。\nさぞ、よく燃えるだろう', memo: '魔王: 修理の数が増えたとき（2回目）' }),
 ]);

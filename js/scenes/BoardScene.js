@@ -472,7 +472,7 @@ export class BoardScene extends Scene {
    * 敵の左上の怒りマーク（激昂は暗い赤・猪の親子の怒りの局面は金色）は毎回 rageMarkPickOf で選んで drawBoard の末尾へ渡す（DEBUG でターン・激昂の値・HP を変えると次の描画からすぐ出る・消える）。
    * 山札の持ち上がりの割合（`deckPeek.look()`）と、札の合計の光りの強さ（`totalFlash.look()`）も drawBoard の末尾へ渡す。
    * 「防いだ！」の見た目（`guardShow.look()`）も drawBoard の末尾へ渡す。
-   * 敵のせりふの見た目（`lineShow.look()`）は drawBoard の最後の引数へ渡す。
+   * 敵のせりふの見た目（`lineShow.look()`）は drawBoard の引数へ渡す。
    * 盤面の印の焼き付けは、残りの回数がある（`game.ailmentGuardsLeft()`）・攻防の演出で「防いだ！」がまだ出ていない（攻防の演出のシーンの `guardMarkHeld()`）・歌の魅了を防いだ文字を待っている（`guardShow.isPending()`）のどれかのときだけ drawBoard の末尾へ渡し、ほかは null を渡す（使ったかの状態は画面に持たない）。
    * 火の列は、攻防の演出のシーンを積んでいればその `columnFires()` の答え、なければ（答えが null のときも）ルール層の `game.enemy.columnFires` に盤面の動きの `heldFires`（置いた札が飛び立つまで火を見せ続ける列）を足したものを、炎のゆらぎに使う `time.gameTime` と一緒に drawBoard の引数へ渡す。
    * 行動の積み上げの光の弾の値（`studyViewOf` の値と `time.gameTime`。数えない敵は null）は drawBoard の最後の引数へ渡す。

@@ -222,7 +222,7 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 演出中の最上段を描き、行動のゲージのラベル（揺らさない。戦闘の段より手前。右の強化の表示の値 `game.actionUpgradeStatus()` も渡す）を重ねる（状態は変えない。結果の画面は別のシーンとして上に積まれる）。init で選んだ怒りマーク（this.rageMark）を drawBattleShow の末尾へ渡す。
+   * 演出中の最上段を描き、行動のゲージのラベル（揺らさない。戦闘の段より手前。右の強化の表示の値 `game.actionUpgradeStatus()` も渡す）を重ねる（状態は変えない。結果の画面は別のシーンとして上に積まれる）。init で選んだ怒りマーク（this.rageMark）を drawBattleShow の引数へ渡す。
    * 行動のゲージのラベルは、戦闘の段がラベルの範囲を描き直すため、演出の間はこちらが見える。
    * 行動の積み上げの光の弾は、`studyViewOf` の値の数を演出の見た目の値（`look.study`）で置き換え、飛んでいる弾・濃さ・`time.gameTime` を足して渡す（数えない敵は null）。
    * @param {CanvasRenderingContext2D} ctx 描画先
