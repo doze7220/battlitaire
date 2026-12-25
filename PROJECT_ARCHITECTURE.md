@@ -22,7 +22,7 @@
 *   `js/view/`: 描き方・画面の配置・当たり判定。import は中と `js/looks/` だけ（例外: 2章の「スプライト」）。`js/rules/`・`js/anim/` は JSDoc の型の参照だけ。
 *   `js/anim/`: 時間で進む見た目の動き。import は中と `js/looks/` だけ（例外: `js/view/campSlots.js`・`bodyPoints.js`・`figureScale.js`）。ほかは JSDoc の型の参照だけ。
 *   `js/audio/`: 音の設定の値（何も import しない）。`js/ui/`: バーチャルパッド（使わない）。import: `oz`。
-*   `assets/`: `sprites/`（スプライトJS）・`sounds/`（効果音）・`bgm/`（BGM）（この2つの mp3 は発注者が用意）・`icon/`・`images/`。
+*   `assets/`: `sprites/`（スプライトJS）・`sounds/`（効果音・ファンファーレ）・`bgm/`（BGM。読むのは `.chip.json` だけ）（この2つの mp3 は発注者が用意し、`.chip.json` は AI が作るピコピコ音のデータ）・`icon/`・`images/`。
 *   `tools/`: 開発用のスクリプト（実行時に読まない。役目は各ファイルの先頭）。`check.mjs` の import は `oz/tools/` と `node:*` だけ。
 *   `_doc/`（発注者・設計AI用の資料）・`_log/`（REQ / RES）・`.claude/`（Claude Code の設定）。
 
