@@ -26,7 +26,7 @@ import { breathScale } from './troopBreath.js';
  * @property {Uint8Array} wounded 傷ついた姿か（1／0）
  * @property {Uint8Array} auto 自動兵士か（1／0。作るときに名簿から書く。見た目の色だけに使う）
  * @property {Uint8Array} elite 精鋭か（1／0。作るときに名簿から書く。見た目の色だけに使う）
- * @property {Uint8Array} converted 放った後に行き先が変わった兵か（1／0。作るときに名簿から書く。見た目の絵だけに使う）
+ * @property {Uint8Array} converted 放った後に行き先・元のゲージが替わった兵か（1／0。作るときに名簿から書く。見た目の絵だけに使う）
  * @property {(string|null)[]} hero 兵ごとの英雄の識別子（英雄でなければ null。作るときに名簿から書く。絵と強さの数字だけに使う）
  * @property {Int32Array} heroPower 兵ごとの強さの数字に出す値（英雄でなければ 0。作るときに名簿から書く）
  */
@@ -76,7 +76,7 @@ export class TroopSwarm {
     this.auto = new Uint8Array(n);
     /** @type {Uint8Array} 精鋭か（作るときだけ書く） */
     this.elite = new Uint8Array(n);
-    /** @type {Uint8Array} 行き先が変わった兵か（作るときだけ書く） */
+    /** @type {Uint8Array} 行き先・元のゲージが替わった兵か（作るときだけ書く） */
     this.converted = new Uint8Array(n);
     /** @type {(string|null)[]} 兵ごとの英雄の識別子（作るときだけ書く） */
     this.hero = units.map((u) => u.hero);

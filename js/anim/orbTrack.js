@@ -34,7 +34,7 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @property {number|null} base 式に出す上乗せ前の量。束の兵を付け替えて上乗せした区切りは `ReleaseSegment.reshaped.base`、行き先が変わって兵が増える区切りは上乗せ前の量（上乗せがなければ区切りの `amount`）。それ以外は null。
  * @property {import('../rules/release.js').ReleaseConverted|null} converted 行き先が変わった区切りの値（`ReleaseSegment.converted`。着く兵はこの `amount` で、全員ふつうの兵。なければ null）。
  * @property {boolean} turned 着く兵が、束の付け替えで元のゲージから替わった兵か（兵の姿を選ぶ印。区切りの玉は `ReleaseSegment.turned`、本人の金貨が兵になった効き目の玉はその区切りの `turned`。ほかは false）。
- * @property {number|null} mintSegment 本人の金貨が兵になった効き目の玉の、その区切りの番号（`HeroEffectRelease.mintSegment`。精鋭の数・消えた数・燃える炎はこの番号で読む。ほかの玉は null）。
+ * @property {number|null} mintSegment 本人の金貨が兵になった効き目の玉の、その区切りの番号（`BoostedEffectRelease.mintSegment`。精鋭の数・消えた数・燃える炎はこの番号で読む。ほかの玉は null）。
  * @property {{x:number,y:number}} point 合体する位置（玉の中心）。
  * @property {{x:number,y:number}} target 飛ぶ先（玉の中心）。
  * @property {number} gatherAt 小さい玉が全部集まる時刻。

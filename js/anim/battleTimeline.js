@@ -893,7 +893,7 @@ export function lineTrackOf(line, times) {
  * @param {{attack: Array<{index: number, points: number, hero?: string|null}>, defense: Array<{index: number, points: number, hero?: string|null}>, heal: Array<{index: number, points: number, hero?: string|null}>}} [waitingElites] 待っていた精鋭（番号と1体のポイント。
  *   任意の `hero`（英雄の識別子）がある兵は、`markEliteTroops` で英雄の印・強さの数字も付く。
  *   種類ごとに `before.elites` の数・上振れ（Σ(points − 1)）と合わなければ Error。省くと空の並び3つ）
- * @param {{attack: number[], defense: number[], heal: number[]}} [waitingConverted] 待っていた兵のうち行き先が変わった兵の番号（`markConvertedTroops` で印を付ける。見た目だけの印。省くと空の並び3つ）
+ * @param {{attack: number[], defense: number[], heal: number[]}} [waitingConverted] 待っていた兵のうち行き先・元のゲージが替わった兵の番号（`markConvertedTroops` で印を付ける。見た目だけの印。省くと空の並び3つ）
  * @param {{trigger: 'defeated'|'count_up', target: string|null, text: string}|null} [line] この攻防の後に敵が言うせりふ（`BattleResult.line`。省くと null＝言わない）
  * @param {ReadonlyArray<string>} [countUps] この攻防で数が増える行動の積み上げの種類の並び（`BattleResult.countUps`。省くと空）
  * @param {boolean} [standing] 敵の HP が 0 になっても絵を倒さず立ったまま残すか（次の形態へ変身する攻防。`BattleResult.transform !== null`。省くと false＝倒れる）
