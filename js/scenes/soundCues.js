@@ -269,6 +269,7 @@ export function battleCueSeName(type, enemyTypeId, variant) {
 
 /**
  * 当たりの音の高さを変える段の種類（きっかけの type）の集合（修理・燃える札・敵の攻撃の始まりは含まない）。
+ * 同じ音を短い間に何度も鳴らさないように間引く対象でもある（`playBattleCueSe`）。
  * @type {ReadonlySet<string>}
  */
 export const HIT_CUE_TYPES = Object.freeze(
@@ -288,14 +289,18 @@ export function battleCueSeRate(type, enemyTypeId) {
 
 /**
  * 攻防のきっかけの種類に対応する音を鳴らす。対応表にない種類は鳴らさない。当たりの音の高さは `battleCueSeRate`。
+ * 当たりの段（`HIT_CUE_TYPES`）だけは `gate` に音の名前で尋ね、間引かれたら鳴らさない。
  * @param {string} type きっかけの種類
  * @param {string} enemyTypeId この攻防の敵の種類の識別子
  * @param {string|null|undefined} variant 行動の中の種類
+ * @param {import('./hitSeGate.js').HitSeGate} gate この攻防の当たりの音の間引き
  * @returns {void}
  */
-export function playBattleCueSe(type, enemyTypeId, variant) {
+export function playBattleCueSe(type, enemyTypeId, variant, gate) {
   const name = battleCueSeName(type, enemyTypeId, variant);
-  if (name !== null) Sound.playSe(name, { rate: battleCueSeRate(type, enemyTypeId) });
+  if (name === null) return;
+  if (HIT_CUE_TYPES.has(type) && !gate.tryPass(name)) return;
+  Sound.playSe(name, { rate: battleCueSeRate(type, enemyTypeId) });
 }
 
 /**
