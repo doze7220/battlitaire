@@ -1,11 +1,11 @@
 /**
- * 責務: 3択の画面のシーン。英雄をもらうときは先にもらう画面を出し（init で英雄の記録に書く。heroStore.js）、タップで札を選ぶ画面に替える。札を1つ選ばせ、ルール層の選ぶ操作を呼んで外れる。
+ * 責務: 3択の画面のシーン。英雄をもらうときは先にもらう画面を出し（init で英雄の記録に書く。heroStore.js）、タップで札を選ぶ画面に替える。画面に合わせて曲を頼み、曲の時計を進める（musicFlow.js）。札を1つ選ばせ、ルール層の選ぶ操作を呼んで外れる。
  * 次のステージへ進んだときは次の英雄をルール層に決めさせ（settleHero）、中断データを保存する（デバッグでは保存されない）。ゲームの状態はルール層の操作でしか変えない。
  */
 import { Engine, Scene } from 'oz';
 import { saveSuspend } from './suspendStore.js';
 import { grantRecordedHero, recordedHeroRows } from './heroStore.js';
-import { playHeroGiftSe } from './soundCues.js';
+import { updateMusic, playHeroJoinMusic, playResultMusic, playBattleMusic } from './musicFlow.js';
 import { HeroGiftShow } from '../anim/heroGiftShow.js';
 import { UpgradeChoiceShow } from '../anim/upgradeChoiceShow.js';
 import { createUpgradeChoiceLayout, upgradeChoiceHitTest } from '../view/upgradeChoiceLayout.js';
@@ -46,17 +46,18 @@ export class UpgradeChoiceScene extends Scene {
   }
 
   /**
-   * もらう英雄（`game.upgradeOffer.heroGift`）があれば、英雄の記録に書いて（何度書いても結果は同じ）音を鳴らし、もらう画面を出す。なければ札を選ぶ画面に入る。
+   * もらう英雄（`game.upgradeOffer.heroGift`）があれば、英雄の記録に書いて（何度書いても結果は同じ）もらうファンファーレを頼み、もらう画面を出す。なければ結果の曲にして札を選ぶ画面に入る。
    * @returns {void}
    */
   init() {
     const gift = this.game.upgradeOffer.heroGift;
     if (gift === null) {
+      playResultMusic();
       this.openChoice(false);
       return;
     }
     grantRecordedHero(gift);
-    playHeroGiftSe();
+    playHeroJoinMusic();
     this.giftLayout = createHeroGiftLayout(this.layout.screen);
     this.giftShow = new HeroGiftShow();
   }
@@ -75,11 +76,12 @@ export class UpgradeChoiceScene extends Scene {
   }
 
   /**
-   * 時計を進め（演出の速さの設定には合わせない）、札の反応が終わったら1回だけ終える。もらう画面の間はその時計だけを進める。
+   * 頭で曲の時計を進める（`updateMusic`）。時計を進め（演出の速さの設定には合わせない）、札の反応が終わったら1回だけ終える。もらう画面の間はその時計だけを進める。
    * @param {number} dt 1ティックの長さ（ミリ秒）
    * @returns {void}
    */
   update(dt) {
+    updateMusic(dt);
     if (this.finished) return;
     if (this.giftShow !== null) {
       this.giftShow.update(dt);
@@ -91,6 +93,7 @@ export class UpgradeChoiceScene extends Scene {
 
   /**
    * 選んだ札でルール層の選ぶ操作を呼び、次のステージへ進んだら中断データを保存して、このシーンを外す（1回だけ）。
+   * 段取りへ戻るとき（DEBUG。`result.nextPhase` が null）は戦闘の曲を頼む。次のステージへ進むときは曲を替えない（始まりの場面が閉じるまで結果の曲が続く）。
    * 札の番号と選ぶ値の対応は `game.offerCards()` の並び（ここで数え直さない）。
    * 次のステージへ進んだときは、記録の行（`recordedHeroRows()`。もらう英雄は `init` で書き済み）を `game.settleHero` に渡して次のステージの英雄を決めさせ、その後に `saveSuspend` する（1ステージに1回だけ。この順を変えない）。
    * @returns {void}
@@ -103,12 +106,14 @@ export class UpgradeChoiceScene extends Scene {
     if (result !== null && result.nextPhase !== null) {
       this.game.settleHero(recordedHeroRows());
       saveSuspend(this.game);
+    } else if (result !== null) {
+      playBattleMusic(this.game.enemy.typeId, this.game.enemyRage().enraged);
     }
     Engine.popScene();
   }
 
   /**
-   * 押したとき（'down'）だけ反応する。もらう画面では、受けるようになった後のタップで札を選ぶ画面に替える（画面のどこでもよい）。
+   * 押したとき（'down'）だけ反応する。もらう画面では、受けるようになった後のタップで札を選ぶ画面に替える（画面のどこでもよい。もらうファンファーレが鳴り終わっていなければ止めて、結果の曲にする）。
    * 札を選ぶ画面では、入りきった後に当たった札を選ぶ（入りきるまで・選んだ後は何もしない）。
    * @param {{ type: string, x: number, y: number }} pointer ポインタ入力
    * @returns {void}
@@ -118,6 +123,7 @@ export class UpgradeChoiceScene extends Scene {
     if (this.giftShow !== null) {
       if (!this.giftShow.isReady()) return;
       this.giftShow = null;
+      playResultMusic();
       this.openChoice(true);
       return;
     }

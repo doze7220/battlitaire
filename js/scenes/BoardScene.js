@@ -1,6 +1,6 @@
 /**
  * 責務: 盤面のシーン。入力を受けてルール層の操作を呼び、選択の状態を持ち（扱いは boardSelection.js）、山札の2枚目以降が持ち上がる動き（DeckPeek）を進め、札の合計が変わった合図（TotalFlash）を進めて光りを盤面へ渡し、view を呼んで盤面と合図を描くこと。
- * 操作の結果を anim に渡して時間を進め、行動を使い切った後に印の列の束をひとりでに放たせ、段階の管理（boardFlow.js）を進めて、TURN の表示で（石像が解けるターンは解ける見せ方に続けて）自動兵士を陣地に現し・商人など常駐の英雄が足した金貨の「+N」の印を出し（攻城兵器が出たターンは兵器の現れる動きも、軍勢が駆けつけたターンは駆けつける動きも、穴掘りが待機するターンは湧いて出る動きも始め。中断からの再開でも TURN の表示で始めるので見せ直す）、BATTLE! が終わったら攻防に入り待っていた兵の数（自動兵士の印の数・行き先が変わった兵の番号・待っている精鋭を含む）を演出のシーンへ渡し、新しいゲームの始まりを中断データに保存し、中断データがあればそのターンの始まり（報酬を選んでいる途中ならその段階）へ戻して始めること。init で戦闘の曲を頼み、update で曲の時計を進めること（musicFlow.js）。攻防の解決の直後にクリアの報酬を始め、報酬の段階なら報酬の英雄画面を積み、受け取った後の行き先（結果の画面か盤面）へ進むこと（保存と記録の順は clearRewardFlow.js）。
+ * 操作の結果を anim に渡して時間を進め、行動を使い切った後に印の列の束をひとりでに放たせ、段階の管理（boardFlow.js）を進めて、TURN の表示で（石像が解けるターンは解ける見せ方に続けて）自動兵士を陣地に現し・商人など常駐の英雄が足した金貨の「+N」の印を出し（攻城兵器が出たターンは兵器の現れる動きも、軍勢が駆けつけたターンは駆けつける動きも、穴掘りが待機するターンは湧いて出る動きも始め。中断からの再開でも TURN の表示で始めるので見せ直す）、BATTLE! が終わったら攻防に入り待っていた兵の数（自動兵士の印の数・行き先が変わった兵の番号・待っている精鋭を含む）を演出のシーンへ渡し、新しいゲームの始まりを中断データに保存し、中断データがあればそのターンの始まり（報酬を選んでいる途中ならその段階）へ戻して始めること。init で戦闘の曲を頼み、update で曲の時計を進め、報酬の画面を積む前に結果の曲を、報酬から段取りへ戻る時に戦闘の曲を頼むこと（musicFlow.js）。攻防の解決の直後にクリアの報酬を始め、報酬の段階なら報酬の英雄画面を積み、受け取った後の行き先（結果の画面か盤面）へ進むこと（保存と記録の順は clearRewardFlow.js）。
  * 魅了の演出（CharmShow）を持ち、攻防の演出のシーンの onNextPhase で札を止め、TURN の表示の後に始め、その間は盤面の操作を受けず、見た目と待つ弾の値を盤面へ渡すこと。混乱・歌の魅了を防いだ「防いだ！」の時計（AilmentGuardShow）も持ち、歌の分は TURN の表示の後に始め、待ち・文字の間は盤面の操作を受けないこと。敵のせりふの時計（EnemyLineShow）を持ち、TURN の表示の後に出し、盤面の操作は止めず、吹き出しのタップと攻防に入る時に消すこと。敵の左上の怒りマークを出すかと種類を選んで盤面へ渡し（rageMarkPick.js）、3択の段階なら3択の画面を、ステージの始まりなら始まりの場面を積み、操作・連鎖のきっかけで効果音を鳴らし（soundCues.js）、積んだ演出のシーンから札が燃える段の盤面を読んで描き、火の列に置いた札が燃える見た目（盤面の動き）を盤面へ渡してその音を鳴らし、火の列を（攻防の演出のシーンの答えか、ルール層の値から）読んで描き、TURN の区画でメニューの窓を積み、兵と盤面の印の焼き付けを init で作り destroy で手放し、状態異常防御がまだ使えると見せる間は印の焼き付けを盤面へ渡すこと。攻防の後まで待つ札の動き（WaitingCards）を進め、次のフェーズで行き先へ去らせ、見た目を盤面へ渡し、攻防の演出のシーンへ渡す（そのシーンが中央の札を描く間は盤面へ渡さない）こと。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
  */
 import { Engine, Scene } from 'oz';
@@ -40,7 +40,7 @@ import { DeckPeek } from '../anim/deckPeek.js';
 import { TotalFlash, snapshotTotals, changedTotalIds } from '../anim/totalFlash.js';
 import { playPlanningSe, playChainSe, playMarkReleaseSe, playBurnSe } from './soundCues.js';
 import { BoardFlow } from './boardFlow.js';
-import { updateMusic } from './musicFlow.js';
+import { updateMusic, playResultMusic, playBattleMusic } from './musicFlow.js';
 import { createBannerLayout } from '../view/bannerLayout.js';
 import { drawBanner } from '../view/bannerView.js';
 import { createTroopBakes } from '../view/troopView.js';
@@ -373,7 +373,7 @@ export class BoardScene extends Scene {
 
   /**
    * クリアの報酬の英雄画面を積む（攻防の演出のシーンの敵を倒した後のタップと、update の頭の報酬の段階の道が使う）。
-   * 選べる英雄がいなければ（`skipRewardIfNone`）、画面を出さずに行き先へ進む。
+   * 選べる英雄がいなければ（`skipRewardIfNone`）、画面を出さずに行き先へ進む。画面を積むときは、先に結果の曲を頼む（鳴り終わっていないファンファーレは止まる）。
    * @returns {void}
    */
   openClearReward() {
@@ -382,16 +382,20 @@ export class BoardScene extends Scene {
       this.leaveClearReward(skipped);
       return;
     }
+    playResultMusic();
     Engine.pushScene(createClearRewardList({ layer: this.layer, game: this.game, onDone: (done) => this.leaveClearReward(done) }));
   }
 
   /**
-   * 報酬を終えた後の行き先へ進む。'over' なら結果の画面を積み、'planning'（DEBUG）なら何もしない（盤面に戻る）。
+   * 報酬を終えた後の行き先へ進む。'over' なら結果の画面を積み、'planning'（DEBUG）なら戦闘の曲を頼んで盤面に戻る。
    * @param {{ next: 'over'|'planning', bests: import('../rules/clearReward.js').ClearReward['bests'] }} done `game.finishClearReward()` の戻り値
    * @returns {void}
    */
   leaveClearReward({ next, bests }) {
-    if (next !== 'over') return;
+    if (next !== 'over') {
+      playBattleMusic(this.game.enemy.typeId, this.game.enemyRage().enraged);
+      return;
+    }
     Engine.pushScene(this.createResult({ game: this.game, battleLayout: this.layout.battle, bests }));
   }
 

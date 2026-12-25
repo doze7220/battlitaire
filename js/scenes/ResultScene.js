@@ -1,10 +1,10 @@
 /**
  * 責務: 結果の画面のシーン。ゲームを1回だけ読んで中身を作り、「もう一度」「タイトルへ」の2つのボタン（押して同じボタンの上で離したとき）で次の画面へ切り替えること。
- * 中身は指で縦にずらせる（DragScroll）。描くのは resultView.js。板の外・中身を押してもボタンは働かない。
+ * クリアなら結果の曲を頼む（musicFlow.js）。中身は指で縦にずらせる（DragScroll）。描くのは resultView.js。板の外・中身を押してもボタンは働かない。
  * ルールの判定・計算はしない。
  */
 import { Engine, Scene } from 'oz';
-import { startGameMusic } from './musicFlow.js';
+import { startGameMusic, playResultMusic } from './musicFlow.js';
 import { takenUpgradeList } from '../rules/upgrades.js';
 import { resultModel } from '../view/resultText.js';
 import { createResultLayout, placeResultPieces, resultHitTest } from '../view/resultLayout.js';
@@ -56,10 +56,12 @@ export class ResultScene extends Scene {
   /**
    * ゲームを1回だけ読んで（決着 game.outcome・結果の記録・取った強化・最後の敵と game.actPlace() の場所）中身を組み立て、配置と並べ方を作る（毎フレーム読み直さない）。
    * 決着はルール層の値（'lose'|'clear'）をそのまま resultModel へ渡す（決着してから開く画面なので null にはならない）。場所は数え直さず actPlace() の値を渡す。
+   * クリアなら結果の曲にする（鳴り終わっていないファンファーレは止まる。もう流れていれば何も起きない）。負けは曲を扱わない（負けのファンファーレを鳴らしたままにする）。
    * @returns {void}
    */
   init() {
     const game = this.game;
+    if (game.outcome === 'clear') playResultMusic();
     const place = game.actPlace();
     const model = resultModel({
       outcome: game.outcome,

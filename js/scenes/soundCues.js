@@ -1,5 +1,5 @@
 /**
- * 責務: 段取り・連鎖・ひとりでに放つ・準備終了・BATTLE!・敵の攻撃の始まり・攻防・決着・敵を倒したとき・英雄をもらうときの効果音を決め Sound.playSe で鳴らすこと、効果音の音量を Sound に渡すこと。
+ * 責務: 段取り・連鎖・ひとりでに放つ・準備終了・BATTLE!・敵の攻撃の始まり・攻防の効果音を決め Sound.playSe で鳴らすこと、決着・敵を倒したとき・英雄をもらうときのファンファーレの名前を決めること、効果音の音量を Sound に渡すこと。
  * 光の弾の吸い込みと変身の音・ファンファーレを鳴らす・止めることと、音量の確かめの音も受け持つ。Sound.playSe・Sound.stopSe・Sound.seVolume を触るのはここだけ。
  * シーンから呼ばれる音の補助モジュール（Scene を継承しない）。ルールの判定はしない。連鎖・攻防のきっかけの音は draw では鳴らさない（鳴らす時は BoardScene.js・BattleShowScene.js の update のコメントを参照）。
  */
@@ -49,16 +49,19 @@ export const BATTLE_CUE_SE = Object.freeze({
   beguile: 'release',
 });
 
-/** 敵を倒したときの音の名前（音の名前 `win`）。 @type {string} */
+/** ボスでない敵を倒したときのファンファーレの名前。 @type {string} */
 export const DEFEAT_SE = 'win';
 
+/** ボスを倒して先へ続くときのファンファーレの名前。 @type {string} */
+export const BOSS_DEFEAT_SE = 'winBoss';
+
 /**
- * 決着（outcome）→ 音の名前。クリアは敵を倒した音と同じ（'win' を直書きせず `DEFEAT_SE` を参照する）。
+ * 決着（outcome）→ ファンファーレの名前。
  * @type {Readonly<Record<string, string>>}
  */
 export const OUTCOME_SE = Object.freeze({
   lose: 'lose',
-  clear: DEFEAT_SE,
+  clear: 'winAll',
 });
 
 /** ゲームスタート（「はじめる」）のファンファーレの名前（鳴らすのは `musicFlow.js`）。 @type {string} */
@@ -66,9 +69,6 @@ export const START_SE = 'start';
 
 /** 英雄をもらうときのファンファーレの名前。 @type {string} */
 export const HERO_JOIN_SE = 'heroJoin';
-
-/** 英雄をもらう画面が出るときの音の名前（ゲームスタートの音）。試遊で決め直す。 @type {string} */
-export const HERO_GIFT_SE = START_SE;
 
 /** 変身の前に、光の弾が体へ吸い込まれるときの音の名前（魅了（小）で弾を吸い込む音と同じ）。試遊で決め直す。 @type {string} */
 export const ABSORB_SE = 'release';
@@ -166,14 +166,6 @@ export function chainSeRate(ordinal) {
  */
 export function playChainSe(ordinal) {
   Sound.playSe(CHAIN_SE, { rate: chainSeRate(ordinal) });
-}
-
-/**
- * 英雄をもらう画面が出るときの音を鳴らす。
- * @returns {void}
- */
-export function playHeroGiftSe() {
-  Sound.playSe(HERO_GIFT_SE);
 }
 
 /**
@@ -307,26 +299,16 @@ export function playBattleCueSe(type, enemyTypeId, variant) {
 }
 
 /**
- * 決着・敵を倒したときの音の名前を決める（純粋関数）。
+ * 決着・敵を倒したときのファンファーレの名前を決める（純粋関数。鳴らすのは `musicFlow.js` の `playOutcomeMusic`）。決着があれば決着で決め、敵を倒して先へ続くときはボスかどうかで分ける。
  * @param {'lose'|'clear'|null} outcome 決着
  * @param {object|null|undefined} defeat 敵を倒したときの情報
+ * @param {boolean} boss 倒した敵がボスか（ルール層の `isBossSpec` の答え。敵を倒して先へ続くときだけ見る）
  * @returns {string|null} 音の名前。鳴らさないなら null
  */
-export function outcomeSeName(outcome, defeat) {
+export function outcomeSeName(outcome, defeat, boss) {
   if (outcome !== null && outcome !== undefined) return OUTCOME_SE[outcome] ?? null;
-  if (defeat !== null && defeat !== undefined) return DEFEAT_SE;
+  if (defeat !== null && defeat !== undefined) return boss ? BOSS_DEFEAT_SE : DEFEAT_SE;
   return null;
-}
-
-/**
- * 決着・敵を倒したときの音を鳴らす。鳴らさない場合は何もしない。
- * @param {'lose'|'clear'|null} outcome 決着
- * @param {object|null|undefined} defeat 敵を倒したときの情報
- * @returns {void}
- */
-export function playOutcomeSe(outcome, defeat) {
-  const name = outcomeSeName(outcome, defeat);
-  if (name !== null) Sound.playSe(name);
 }
 
 /** 効果音の音量を変えたときの確かめの音の名前（既存の効果音 `place`）。 @type {string} */

@@ -4,7 +4,7 @@
  */
 import { BGM_TIMING, FANFARE_MS } from '../audio/soundConfig.js';
 import { TITLE_BGM, RESULT_BGM, battleBgmName, playSong, stopSong } from './bgmCues.js';
-import { START_SE, HERO_JOIN_SE, playFanfareSe, stopFanfareSe } from './soundCues.js';
+import { START_SE, HERO_JOIN_SE, outcomeSeName, playFanfareSe, stopFanfareSe } from './soundCues.js';
 
 /*
  * 状態は次の3つ。音の出口は1つなので、シーンをまたいで1組だけ持つ。
@@ -154,6 +154,19 @@ export function stopMusicOnKnockout() {
   stopSong(BGM_TIMING.knockoutFadeOutMs);
   current = null;
   next = null;
+}
+
+/**
+ * 決着・敵を倒したときのファンファーレを鳴らす。勝ちは鳴り終わったら結果の曲になり、負けは次の曲がない。決着も敵の撃破もなければ何もしない。
+ * @param {'lose'|'clear'|null} outcome 決着
+ * @param {object|null|undefined} defeat 敵を倒したときの情報
+ * @param {boolean} boss 倒した敵がボスか（ルール層の `isBossSpec` の答え）
+ * @returns {void}
+ */
+export function playOutcomeMusic(outcome, defeat, boss) {
+  const name = outcomeSeName(outcome, defeat, boss);
+  if (name === null) return;
+  beginFanfare(name, FANFARE_MS[name], outcome === 'lose' ? null : RESULT_BGM);
 }
 
 /**
