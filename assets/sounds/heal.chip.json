@@ -1,0 +1,16 @@
+{
+  "format": "oz-chip",
+  "formatVersion": 1,
+  "kind": "se",
+  "memo": "上がる4音。1オクターブ下を薄く重ねる",
+  "parts": [
+    {"wave":"square","duty":0.25,"length":90,"pitch":523,"volume":[[0,0.9],[90,0.55]]},
+    {"wave":"square","duty":0.5,"length":90,"pitch":261.5,"volume":[[0,0.4],[90,0.25]]},
+    {"wave":"square","duty":0.25,"start":90,"length":90,"pitch":659,"volume":[[0,0.9],[90,0.55]]},
+    {"wave":"square","duty":0.5,"start":90,"length":90,"pitch":329.5,"volume":[[0,0.4],[90,0.25]]},
+    {"wave":"square","duty":0.25,"start":180,"length":90,"pitch":784,"volume":[[0,0.9],[90,0.55]]},
+    {"wave":"square","duty":0.5,"start":180,"length":90,"pitch":392,"volume":[[0,0.4],[90,0.25]]},
+    {"wave":"square","duty":0.25,"start":270,"length":220,"pitch":1047,"volume":[[0,0.9],[60,0.7],[220,0]]},
+    {"wave":"square","duty":0.5,"start":270,"length":220,"pitch":523.5,"volume":[[0,0.4],[60,0.3],[220,0]]}
+  ]
+}

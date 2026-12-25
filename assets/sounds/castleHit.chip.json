@@ -1,0 +1,11 @@
+{
+  "format": "oz-chip",
+  "formatVersion": 1,
+  "kind": "se",
+  "memo": "崩れる「ドガッ」。短い打撃の後に、低いノイズの尾",
+  "parts": [
+    {"wave":"noise","length":50,"pitch":[[0,5000],[50,2000]],"volume":[[0,1],[50,0]]},
+    {"wave":"square","duty":0.5,"length":90,"pitch":[[0,160],[90,80]],"volume":[[0,0.75],[90,0]]},
+    {"wave":"noise","start":30,"length":350,"pitch":[[0,1500],[350,350]],"volume":[[0,0.4],[40,0.75],[160,0.45],[350,0]]}
+  ]
+}
