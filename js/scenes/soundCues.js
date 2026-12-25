@@ -1,6 +1,6 @@
 /**
  * 責務: 段取り・連鎖・ひとりでに放つ・準備終了・BATTLE!・敵の攻撃の始まり・激昂・攻防の効果音を決め Sound.playSe で鳴らすこと、決着・敵を倒したとき・英雄をもらうときのファンファーレの名前を決めること、効果音の音量を Sound に渡すこと。
- * 光の弾の吸い込みと変身の音・ファンファーレを鳴らす・止めることと、音量の確かめの音も受け持つ。Sound.playSe・Sound.stopSe・Sound.seVolume を触るのはここだけ。
+ * 光の弾の吸い込みと変身の音・ファンファーレを鳴らす・止めることと、音量の確かめの音も受け持つ。Sound.playSe・Sound.stopSe・Sound.seVolume を触るのはここだけ。燃える音は `playBurnSe` だけが鳴らし、間引くかは渡された BurnSeGate に尋ねる（burnSeGate.js）。
  * シーンから呼ばれる音の補助モジュール（Scene を継承しない）。ルールの判定はしない。連鎖・攻防のきっかけの音は draw では鳴らさない（鳴らす時は BoardScene.js・BattleShowScene.js の update のコメントを参照）。
  */
 import { Sound } from 'oz';
@@ -130,11 +130,13 @@ export function playMarkReleaseSe() {
 }
 
 /**
- * 置いた札が火で燃えて捨て札へ飛ぶときの音を鳴らす（攻防の燃える札と同じ音）。
+ * 燃える音を鳴らす（置いた札が火で燃えて捨て札へ飛ぶとき・攻防の燃える札と残り火）。燃える音を鳴らすのはここだけ。
+ * 間引かれたら鳴らさない。
+ * @param {import('./burnSeGate.js').BurnSeGate} burnGate 燃える音の間引き（盤面のシーンが持つ1つ）
  * @returns {void}
  */
-export function playBurnSe() {
-  Sound.playSe(BURN_SE);
+export function playBurnSe(burnGate) {
+  if (burnGate.tryPass()) Sound.playSe(BURN_SE);
 }
 
 /**
@@ -304,15 +306,21 @@ export function battleCueSeRate(type, enemyTypeId) {
 /**
  * 攻防のきっかけの種類に対応する音を鳴らす。対応表にない種類は鳴らさない。当たりの音の高さは `battleCueSeRate`。
  * 当たりの段（`HIT_CUE_TYPES`）だけは `gate` に音の名前で尋ね、間引かれたら鳴らさない。
+ * 燃える音（`BURN_SE`）になる段は `playBurnSe` に任せ、`burnGate` で間引く。
  * @param {string} type きっかけの種類
  * @param {string} enemyTypeId この攻防の敵の種類の識別子
  * @param {string|null|undefined} variant 行動の中の種類
  * @param {import('./hitSeGate.js').HitSeGate} gate この攻防の当たりの音の間引き
+ * @param {import('./burnSeGate.js').BurnSeGate} burnGate 燃える音の間引き（盤面のシーンが持つ1つ）
  * @returns {void}
  */
-export function playBattleCueSe(type, enemyTypeId, variant, gate) {
+export function playBattleCueSe(type, enemyTypeId, variant, gate, burnGate) {
   const name = battleCueSeName(type, enemyTypeId, variant);
   if (name === null) return;
+  if (name === BURN_SE) {
+    playBurnSe(burnGate);
+    return;
+  }
   if (HIT_CUE_TYPES.has(type) && !gate.tryPass(name)) return;
   Sound.playSe(name, { rate: battleCueSeRate(type, enemyTypeId) });
 }

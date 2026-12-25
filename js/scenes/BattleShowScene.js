@@ -1,7 +1,7 @@
 /**
  * 責務: 攻防の演出のシーン。結果を anim に渡して時間を進め、敵のせりふを消すタップ・変身の演出を飛ばすタップ・敵を倒した後のタップだけを受けること（演出の途中のタップは、せりふが出ていれば消し、なければ変身の演出を終わりまで飛ばして鳴っている音を止め、ほかは何もしない）。敵が次の形態へ変身する攻防は、兵の動きとせりふの後に変身の時計を進めて（回っている光の弾があれば吸い込みから）吸い込みの音と変身の音を鳴らし（soundCues.js）、次のフェーズへ進むときに次の形態の曲を始めること（musicFlow.js）。
  * 終わったら（敵が生きていれば）次のフェーズへ進めて（ターンの始まりを中断データに保存して）戻る／敵を倒したときは内訳が出そろった後のタップで3択を始めて（3択の段階を保存して）3択の画面か、クリアの報酬の段階なら報酬の画面を開く口を呼ぶか、決着（クリア）していれば結果の画面を積む／決着（負け・クリア）が出たとき中断データを消してベストを記録し（bestStore.js。報酬の段階では決着の時点で記録と保存が済んでいるのでしない）、負けはすぐ結果の画面を積み、見た目の値を view に渡して描き、背面の盤面のシーンへ札が燃える段の盤面の見た目・火の列・「防いだ！」がまだ出ていないか・中央の札を描いているかを答えること。
- * 敵の左上の怒りマークは攻防の前の状態から init で1回だけ選んで渡し（rageMarkPick.js）、攻防のきっかけで効果音を鳴らし（soundCues.js。当たりの音の間引きを攻防ごとに1つ持って時計を進める。hitSeGate.js）、HP が 0 になった瞬間に BGM を止め、決着と敵の撃破の表示でファンファーレを頼み、曲の時計を進めること（musicFlow.js）。設定の演出の速さで時間を進めること。攻防の後まで待つ札の中央に並ぶ分（渡された WaitingCards）を次のフェーズ・3択へ進むまで描かせ、敵を倒した・決着のときは消すこと。
+ * 敵の左上の怒りマークは攻防の前の状態から init で1回だけ選んで渡し（rageMarkPick.js）、攻防のきっかけで効果音を鳴らし（soundCues.js。当たりの音の間引きを攻防ごとに1つ持って時計を進める。hitSeGate.js。燃える音の間引きは盤面のシーンから受け取り、時計を進める。burnSeGate.js）、HP が 0 になった瞬間に BGM を止め、決着と敵の撃破の表示でファンファーレを頼み、曲の時計を進めること（musicFlow.js）。設定の演出の速さで時間を進めること。攻防の後まで待つ札の中央に並ぶ分（渡された WaitingCards）を次のフェーズ・3択へ進むまで描かせ、敵を倒した・決着のときは消すこと。
  */
 import { Engine, Scene } from 'oz';
 import { saveSuspend, clearSuspend } from './suspendStore.js';
@@ -40,6 +40,7 @@ import { defeatScoreLines } from '../view/scoreText.js';
  * @property {{attack: number[], defense: number[], heal: number[]}} [waitingConverted] 待っていた兵のうち行き先が変わった兵の番号（時間割へ引き継ぐ。見た目だけ。省略は空の並び3つ）
  * @property {((next: import('../rules/Game.js').NextPhaseResult) => void)|null} [onNextPhase] 次のフェーズへ進めて保存した後・この演出のシーンを外す前に呼ぶ関数（盤面のシーンが、待っていた札を行き先へ動かし（`next.settledJokers`）、`next.charm` の魅了の演出を準備するために使う。省略は null＝呼ばない）
  * @property {import('../anim/waitingCards.js').WaitingCards} waitingCards 攻防の後まで待つ札の動き（盤面のシーンが持つもの。この演出の間は、中央に並ぶ札をこのシーンが描く）
+ * @property {import('./burnSeGate.js').BurnSeGate} burnSeGate 燃える音の間引き（盤面のシーンが持つもの。この演出の間は、このシーンが時計を進める）
  */
 
 /** 攻防の出来事を最上段の兵の動きで見せ、終わったら次のフェーズへ進む／3択・結果の画面（決着の負け・クリア）を積むシーン（盤面のシーンの上に積む） */
@@ -47,7 +48,7 @@ export class BattleShowScene extends Scene {
   /**
    * @param {BattleShowOptions} options オプション
    */
-  constructor({ layer, game, layout, before, result, createResult, createUpgradeChoice, openReward, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] }, waitingConverted = { attack: [], defense: [], heal: [] }, onNextPhase = null, waitingCards }) {
+  constructor({ layer, game, layout, before, result, createResult, createUpgradeChoice, openReward, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] }, waitingConverted = { attack: [], defense: [], heal: [] }, onNextPhase = null, waitingCards, burnSeGate }) {
     super();
     /** @type {string} 描くレイヤー名 */
     this.layer = layer;
@@ -77,6 +78,8 @@ export class BattleShowScene extends Scene {
     this.onNextPhase = onNextPhase;
     /** @type {import('../anim/waitingCards.js').WaitingCards} 攻防の後まで待つ札の動き（盤面のシーンが持つもの） */
     this.waitingCards = waitingCards;
+    /** @type {import('./burnSeGate.js').BurnSeGate} 燃える音の間引き（盤面のシーンが持つもの） */
+    this.burnSeGate = burnSeGate;
     /** @type {boolean} 中央に並ぶ札をこのシーンが描いているか（次のフェーズ・3択へ進むために外す前に偽にする） */
     this.waitingCardsShown = true;
     /** @type {BattleDirector|null} 演出全体の管理（init で作る） */
@@ -104,7 +107,7 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 演出の管理を作る（シーンの操作はしない）。敵の左上の怒りマークを攻防の前の写し（種類・HP・親子の HP）から1回だけ選ぶ（攻防の途中で最後のうり坊が倒れても金色の怒りマークは出ない）。待っていた兵の数（自動兵士の印のある数・行き先が変わった兵の番号・待っていた精鋭を含む）を時間割へ渡し、設定の演出の速さの倍率を1回読む（次の攻防から効く。演出の途中ではメニューを開けない）。当たりの音の間引き（HitSeGate）を作る。敵を倒したときだけ内訳の動き（DefeatTally）を作る。変身する攻防（`result.transform` がある）だけ、敵を立ったまま残す時間割にして、変身の時計と影の焼き付けを作る。群れの敵の配置は troopsFor で引く。
+   * 演出の管理を作る（シーンの操作はしない）。敵の左上の怒りマークを攻防の前の写し（種類・HP・親子の HP）から1回だけ選ぶ（攻防の途中で最後のうり坊が倒れても金色の怒りマークは出ない）。待っていた兵の数（自動兵士の印のある数・行き先が変わった兵の番号・待っていた精鋭を含む）を時間割へ渡し、設定の演出の速さの倍率を1回読む（次の攻防から効く。演出の途中ではメニューを開けない）。当たりの音の間引き（HitSeGate）を作る（燃える音の間引きは作らず、渡されたものを使う）。敵を倒したときだけ内訳の動き（DefeatTally）を作る。変身する攻防（`result.transform` がある）だけ、敵を立ったまま残す時間割にして、変身の時計と影の焼き付けを作る。群れの敵の配置は troopsFor で引く。
    * @returns {void}
    */
   init() {
@@ -227,7 +230,7 @@ export class BattleShowScene extends Scene {
 
   /**
    * 頭で曲の時計を倍率を掛けない dt で進める（`updateMusic`）。
-   * 演出の時計に dt に倍率（speedRate）を掛けた時間を足し（ヒットストップ・音のきっかけ・BGM を止める時刻を含む演出の全体が同じ割合で速くなる。攻防の結果は変わらない。敵のせりふの出ている時間だけは倍率を掛けない dt で進める）、演出が終わった後だけ敵を倒したときの内訳の動きを同じ時間で進め、その間に起きた攻防のきっかけの効果音を鳴らし（当たりの音は、先に間引きの時計を倍率を掛けない dt で進めてから鳴らす）、HP が 0 になったら BGM を止め、演出が終わったとき（決着・敵を倒したとき、1回だけ）に決着・敵の撃破のファンファーレを頼み（`playOutcomeMusic`。倒した敵がボスかは `isBossSpec` で読む。勝ちは鳴り終わりで結果の曲になる）、敵を倒したか決着していれば待つ札を消し（`WaitingCards.clear`。暗幕・案内が出るのと同じフレームで、結果・報酬・3択の画面を積む前）、決着（負け・クリア）が出ていて報酬の段階でなければ中断データを消してベストを記録し（bestStore.js。デバッグでは記録しない。報酬の段階では `settleClear` が決着の時点で記録と保存を済ませている）、敵を倒していない決着（負け）はすぐ結果の画面を積む（敵を倒した決着は onPointer が内訳の後に進める）。決着も敵の撃破も変身もしていなければ間の後に次のフェーズへ進めて戻る。変身する攻防は `updateTransform` に任せる。
+   * 演出の時計に dt に倍率（speedRate）を掛けた時間を足し（ヒットストップ・音のきっかけ・BGM を止める時刻を含む演出の全体が同じ割合で速くなる。攻防の結果は変わらない。敵のせりふの出ている時間だけは倍率を掛けない dt で進める）、演出が終わった後だけ敵を倒したときの内訳の動きを同じ時間で進め、その間に起きた攻防のきっかけの効果音を鳴らし（当たりの音と燃える音は、先にそれぞれの間引きの時計を倍率を掛けない dt で進めてから鳴らす）、HP が 0 になったら BGM を止め、演出が終わったとき（決着・敵を倒したとき、1回だけ）に決着・敵の撃破のファンファーレを頼み（`playOutcomeMusic`。倒した敵がボスかは `isBossSpec` で読む。勝ちは鳴り終わりで結果の曲になる）、敵を倒したか決着していれば待つ札を消し（`WaitingCards.clear`。暗幕・案内が出るのと同じフレームで、結果・報酬・3択の画面を積む前）、決着（負け・クリア）が出ていて報酬の段階でなければ中断データを消してベストを記録し（bestStore.js。デバッグでは記録しない。報酬の段階では `settleClear` が決着の時点で記録と保存を済ませている）、敵を倒していない決着（負け）はすぐ結果の画面を積む（敵を倒した決着は onPointer が内訳の後に進める）。決着も敵の撃破も変身もしていなければ間の後に次のフェーズへ進めて戻る。変身する攻防は `updateTransform` に任せる。
    * @param {number} dt 1ティックの長さ（ミリ秒）
    * @returns {void}
    */
@@ -235,8 +238,9 @@ export class BattleShowScene extends Scene {
     updateMusic(dt);
     this.director.update(dt * this.speedRate, dt);
     this.hitSeGate.update(dt);
+    this.burnSeGate.update(dt);
     for (const type of this.director.cuesInLastUpdate()) {
-      playBattleCueSe(type, this.before.enemyTypeId, this.result.enemyAction.variant, this.hitSeGate);
+      playBattleCueSe(type, this.before.enemyTypeId, this.result.enemyAction.variant, this.hitSeGate, this.burnSeGate);
     }
     this.stopBgmOnKnockout();
     if (this.tally !== null && this.director.isFinished()) this.tally.update(dt * this.speedRate);

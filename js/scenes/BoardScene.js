@@ -1,7 +1,7 @@
 /**
  * 責務: 盤面のシーン。入力を受けてルール層の操作を呼び、選択の状態を持ち（扱いは boardSelection.js）、山札の2枚目以降が持ち上がる動き（DeckPeek）を進め、札の合計が変わった合図（TotalFlash）を進めて光りを盤面へ渡し、view を呼んで盤面と合図を描くこと。
  * 操作の結果を anim に渡して時間を進め、行動を使い切った後に印の列の束をひとりでに放たせ、段階の管理（boardFlow.js）を進めて、TURN の表示で（石像が解けるターンは解ける見せ方に続けて）自動兵士を陣地に現し・商人など常駐の英雄が足した金貨の「+N」の印を出し（攻城兵器が出たターンは兵器の現れる動きも、軍勢が駆けつけたターンは駆けつける動きも、穴掘りが待機するターンは湧いて出る動きも始め。中断からの再開でも TURN の表示で始めるので見せ直す）、BATTLE! が終わったら攻防に入り待っていた兵の数（自動兵士の印の数・行き先が変わった兵の番号・待っている精鋭を含む）を演出のシーンへ渡し、新しいゲームの始まりを中断データに保存し、中断データがあればそのターンの始まり（報酬を選んでいる途中ならその段階）へ戻して始めること。init で戦闘の曲を頼み、update で曲の時計を進め、報酬の画面を積む前に結果の曲を、報酬から段取りへ戻る時に戦闘の曲を頼むこと（musicFlow.js）。攻防の解決の直後にクリアの報酬を始め、報酬の段階なら報酬の英雄画面を積み、受け取った後の行き先（結果の画面か盤面）へ進むこと（保存と記録の順は clearRewardFlow.js）。
- * 魅了の演出（CharmShow）を持ち、攻防の演出のシーンの onNextPhase で札を止め、TURN の表示の後に始め、その間は盤面の操作を受けず、見た目と待つ弾の値を盤面へ渡すこと。混乱・歌の魅了を防いだ「防いだ！」の時計（AilmentGuardShow）も持ち、歌の分は TURN の表示の後に始め、待ち・文字の間は盤面の操作を受けないこと。敵のせりふの時計（EnemyLineShow）を持ち、TURN の表示の後に出し、盤面の操作は止めず、吹き出しのタップと攻防に入る時に消すこと。敵の左上の怒りマークを出すかと種類を選んで盤面へ渡し（rageMarkPick.js）、3択の段階なら3択の画面を、ステージの始まりなら始まりの場面を積み、操作・連鎖のきっかけで効果音を鳴らし（soundCues.js）、積んだ演出のシーンから札が燃える段の盤面を読んで描き、火の列に置いた札が燃える見た目（盤面の動き）を盤面へ渡してその音を鳴らし、火の列を（攻防の演出のシーンの答えか、ルール層の値から）読んで描き、TURN の区画でメニューの窓を積み、兵と盤面の印の焼き付けを init で作り destroy で手放し、状態異常防御がまだ使えると見せる間は印の焼き付けを盤面へ渡すこと。攻防の後まで待つ札の動き（WaitingCards）を進め、次のフェーズで行き先へ去らせ、見た目を盤面へ渡し、攻防の演出のシーンへ渡す（そのシーンが中央の札を描く間は盤面へ渡さない）こと。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
+ * 魅了の演出（CharmShow）を持ち、攻防の演出のシーンの onNextPhase で札を止め、TURN の表示の後に始め、その間は盤面の操作を受けず、見た目と待つ弾の値を盤面へ渡すこと。混乱・歌の魅了を防いだ「防いだ！」の時計（AilmentGuardShow）も持ち、歌の分は TURN の表示の後に始め、待ち・文字の間は盤面の操作を受けないこと。敵のせりふの時計（EnemyLineShow）を持ち、TURN の表示の後に出し、盤面の操作は止めず、吹き出しのタップと攻防に入る時に消すこと。敵の左上の怒りマークを出すかと種類を選んで盤面へ渡し（rageMarkPick.js）、3択の段階なら3択の画面を、ステージの始まりなら始まりの場面を積み、操作・連鎖のきっかけで効果音を鳴らし（soundCues.js）、積んだ演出のシーンから札が燃える段の盤面を読んで描き、火の列に置いた札が燃える見た目（盤面の動き）を盤面へ渡してその音を鳴らし、燃える音の間引き（burnSeGate.js）を1つ持って時計を進め、攻防の演出のシーンへも渡し、火の列を（攻防の演出のシーンの答えか、ルール層の値から）読んで描き、TURN の区画でメニューの窓を積み、兵と盤面の印の焼き付けを init で作り destroy で手放し、状態異常防御がまだ使えると見せる間は印の焼き付けを盤面へ渡すこと。攻防の後まで待つ札の動き（WaitingCards）を進め、次のフェーズで行き先へ去らせ、見た目を盤面へ渡し、攻防の演出のシーンへ渡す（そのシーンが中央の札を描く間は盤面へ渡さない）こと。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
  */
 import { Engine, Scene } from 'oz';
 import { drawDebugModeLayer } from './debugModeLayer.js';
@@ -40,6 +40,7 @@ import { DeckPeek } from '../anim/deckPeek.js';
 import { TotalFlash, snapshotTotals, changedTotalIds } from '../anim/totalFlash.js';
 import { playPlanningSe, playChainSe, playMarkReleaseSe, playBurnSe } from './soundCues.js';
 import { BoardFlow } from './boardFlow.js';
+import { BurnSeGate } from './burnSeGate.js';
 import { updateMusic, playResultMusic, playBattleMusic } from './musicFlow.js';
 import { createBannerLayout } from '../view/bannerLayout.js';
 import { drawBanner } from '../view/bannerView.js';
@@ -96,6 +97,8 @@ export class BoardScene extends Scene {
     this.lastResult = null;
     /** @type {BoardAnimator|null} 盤面の動きの集まり（init で作る） */
     this.animator = null;
+    /** @type {BurnSeGate|null} 燃える音の間引き（攻防をまたいで持ち続け、攻防の演出のシーンへも渡す。init で作る） */
+    this.burnSeGate = null;
     /** @type {BattleShowScene|null} 積んだ攻防の演出のシーン（なければ null。update の頭で外す） */
     this.battleShow = null;
     /** @type {ReleaseShow|null} 放つ演出（玉・段取りの間の兵。init で作る） */
@@ -141,6 +144,7 @@ export class BoardScene extends Scene {
    * 戻すときは中断データの消去もしない。
    * なければ新しいゲームを作り（this.rules を設定として渡す。undefined なら Game の既定の RULES）、最初のステージの英雄（this.hero。undefined なら Game の既定）も渡し、直後に最初のターンの始まりを中断データとして保存する（saveSuspend。デバッグでは何もしない）。
    * 配置は控えの枠の数を渡さずに作り（枠の数は描く・当たり・動きのたびにゲームの控えの長さから引く）、列の部分も描く・当たり・動きのたびに `boardLayout()` で今の列の数に合わせる（`this.layout` の列の部分は init の時点の列の数）、最後に兵の焼き付けと盤面の印の焼き付けを作る（destroy で手放す）。
+   * 燃える音の間引き（BurnSeGate）はここで1つだけ作る（攻防の演出のシーンへも同じものを渡す）。
    * 放つ演出（ReleaseShow）には、いまの陣地の石像の値（`game.stoneTroops()`。再開した石像の間・解けるターンを含む）を渡す。
    * 配置には、金貨のゲージのブロックの数として力こぶの換算の per（config.muscleConversion.per）を渡す（行動のゲージのブロックの数は渡さない。描くたびに game.turnBaseActions から決まる）。
    * @returns {void}
@@ -162,6 +166,7 @@ export class BoardScene extends Scene {
     this.lastResult = null;
     this.animator = new BoardAnimator();
     this.battleShow = null;
+    this.burnSeGate = new BurnSeGate();
     this.releaseShow = new ReleaseShow(this.layout.battle.troops, this.game.stoneTroops());
     this.waitingCards = new WaitingCards();
     this.waitingCardLayout = createWaitingCardLayout(this.layout);
@@ -201,7 +206,7 @@ export class BoardScene extends Scene {
   /**
    * 頭で（早い戻りより前に）曲の時計を進める（`updateMusic`）。
    * 動きの時計に dt（ミリ秒）を足して進める（dt はエンジンが渡した値をそのまま足し、倍率は掛けない。ルール層の状態は変えない）。
-   * 盤面の動きの時計を進めた直後に、置いた札が燃えて飛び立ったら（`animator.burnFlewInLastUpdate()`）燃える音を鳴らす。
+   * 盤面の動きの時計を進めた直後に、置いた札が燃えて飛び立ったら（`animator.burnFlewInLastUpdate()`）燃える音を鳴らす。燃える音の間引きの時計は、その前に dt で進める。
    * 放つ演出の時計・魅了の演出の時計（連鎖の効果音も同じく鳴らす）・「混乱！」の時計も進め（「混乱！」が消えるまで準備終了を待つ）、進めた直後に、その間に玉に変わった札の序数ごとに連鎖の効果音を鳴らす。「防いだ！」の時計（AilmentGuardShow）も進める（文字が消えるまで準備終了を待つ）。
    * 攻城兵器の現れる動きの時計（SiegeArrival）と、軍勢の駆けつける動きの時計（LegionArrival。'turn' で `game.legionView()` から始める）、穴掘りの湧いて出る動きの時計（BurrowArrival。'turn' で `game.enemy.burrow?.waiting ?? 0` から始める。再開でも見せ直す）も進める。
    * 敵のせりふの時計（EnemyLineShow）も進め（段階の管理へ渡す「止まっているか」には含めない）、持っている文が `game.turnLine()` と違えば消す（DEBUG で敵が替わったとき）。'turn' で `game.turnLine()` があれば待たせ、'line'（せりふが待っている）と返されたら出し始める。待っていても、魅了の演出と「防いだ！」が動いている間は段階の管理へ待ちを渡さない。
@@ -228,8 +233,9 @@ export class BoardScene extends Scene {
       this.openClearReward();
       return;
     }
+    this.burnSeGate.update(dt);
     this.animator.update(dt);
-    if (this.animator.burnFlewInLastUpdate()) playBurnSe();
+    if (this.animator.burnFlewInLastUpdate()) playBurnSe(this.burnSeGate);
     this.deckPeek.update(dt, peekDecksFor(this.game, this.selection));
     this.totalFlash.update(dt);
     this.releaseShow.update(dt);
@@ -432,6 +438,7 @@ export class BoardScene extends Scene {
       waitingConverted,
       onNextPhase: (next) => this.onNextPhase(next),
       waitingCards: this.waitingCards,
+      burnSeGate: this.burnSeGate,
     });
     Engine.pushScene(this.battleShow);
   }
