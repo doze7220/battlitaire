@@ -1,5 +1,5 @@
 /**
- * 兵1体ずつの名簿を作り（自動兵士・行き先が変わった兵・精鋭・英雄・敵の守りを抜ける兵の印を付けることと抜ける兵の並び替え、城の弓兵の兵と、残り火で燃える兵を足すことを含む）、段ごとに兵へ脚と終わり方を割り当てる
+ * 兵1体ずつの名簿を作り（自動兵士・行き先が変わった兵・付け替えで替わった兵・精鋭・英雄・敵の守りを抜ける兵の印を付けることと抜ける兵の並び替え、城の弓兵の兵と、残り火で燃える兵を足すことを含む）、段ごとに兵へ脚と終わり方を割り当てる
  * （出す・置く・行進・当たる（敵の HP を減らす当たりの記録・空振りして当たって残る剣を含む）・相打ち・前からポイントを使って落とす・城へ入る・右へ帰す・家へ跳ばす（後ろの精鋭を含む）・入れ替えて家へ跳ばす（総攻撃で軍勢の兵が剣の兵になる）・段取りの間の名簿から消す・精鋭の印を消す・石像の分の家の下駄を持つ・自軍の家の位置を引く）。
  * 前から遅らせる式と、兵ごとのずれ（troopJitter.js）の足し方はここだけに置く。乱数は使わない。
  */
@@ -403,7 +403,7 @@ export function markAutoTroops(roster, kind, count, first = 0) {
 }
 
 /**
- * 種類 kind の兵のうち、指定の番号の兵に行き先が変わった兵の印 `converted` を付ける（見た目だけの印。動き・時刻・当たる順・結果は変えない）。
+ * 種類 kind の兵のうち、指定の番号の兵に印 `converted`（行き先が変わった兵・束の付け替えで元のゲージから替わった兵。精鋭の印と一緒に付くことがある）を付ける（見た目だけの印。動き・時刻・当たる順・結果は変えない）。
  * @param {TroopRoster} roster 名簿（その場で書き換える）
  * @param {string} kind 種類
  * @param {readonly number[]} indexes 印を付ける兵の番号（番号がいない兵は無視する）
@@ -447,7 +447,7 @@ export function removeTroops(roster, kind, count) {
  * @param {number} [elites] 足す count 体のうち、後ろの（番号の大きい方の）何体を精鋭にするか（省くと 0。count を超えない）
  * @param {number} [elitePoints] 精鋭1体のポイント（省くと 1。精鋭がいるときは 2 以上）
  * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ、足す最後の1体（精鋭）が英雄の印・強さの数字（`elitePoints`）を持つ）
- * @param {boolean} [converted] 行き先が変わった兵か（省くと false。真なら足す全員に印 `converted` を付ける）
+ * @param {boolean} [converted] 行き先が変わった兵・束の付け替えで元のゲージから替わった兵か（精鋭の印と一緒に付くことがある。省くと false。真なら足す全員に印 `converted` を付ける）
  * @returns {number} 全員が家に着く時刻（ms。count が 0 以下なら t）
  * @throws {Error} 未知の種類のとき
  */
@@ -502,7 +502,7 @@ export function clearEliteTroops(roster, kind) {
  * @param {number} [elites] 足す count 体のうち後ろの何体を精鋭にするか（省くと 0。`bodies` を渡すときは使わない）
  * @param {number} [elitePoints] 精鋭1体のポイント（省くと 1）
  * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ、足す最後の1体（精鋭）に英雄の印・強さの数字（`elitePoints`）を入れる）
- * @param {boolean} [converted] 行き先が変わった兵の印を全員に付けるか（省くと false）
+ * @param {boolean} [converted] 印 `converted`（行き先が変わった兵・束の付け替えで元のゲージから替わった兵）を全員に付けるか（省くと false）
  * @returns {number} 全員が家に着く時刻（ms。全員の「t＋遅れ＋長さ」の最大。count が 0 以下なら t）
  * @throws {Error} 未知の種類のとき
  */
@@ -561,9 +561,10 @@ function jumpTroops(name, roster, kind, count, bodies, fromX, fromY, t, moveMs, 
  * @param {number} [elites] slots のうち後ろの何体を精鋭にするか（省くと 0）
  * @param {number} [elitePoints] 精鋭1体のポイント（省くと 1）
  * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ、最後の1体（精鋭）が英雄の印・強さの数字を持つ）
+ * @param {boolean} [converted] 印 `converted`（行き先が変わった兵・束の付け替えで元のゲージから替わった兵。精鋭の印と一緒に付くことがある）を全員に付けるか（省くと false）
  * @returns {number[]} 兵ごとの消える時刻（ms。slots と同じ順）
  */
-export function burnLandingTroops(roster, kind, slots, fromX, fromY, t, moveMs, burnMs, elites = 0, elitePoints = 1, hero = null) {
+export function burnLandingTroops(roster, kind, slots, fromX, fromY, t, moveMs, burnMs, elites = 0, elitePoints = 1, hero = null, converted = false) {
   const { landStaggerMs, landStaggerMaxMs, landJitterMs, speedSpread } = BATTLE_ANIM;
   const n = slots.length;
   const delays = launchDelays(slots.map((index) => ({ kind, index })), landStaggerMs, landStaggerMaxMs, landJitterMs);
@@ -572,6 +573,7 @@ export function burnLandingTroops(roster, kind, slots, fromX, fromY, t, moveMs, 
     const start = t + delays[i];
     const unit = createTroopUnit(kind, slot, home.x, home.y, start, 0);
     unit.size = roster.layout.kindSizes[kind] ?? 0;
+    unit.converted = converted;
     unit.x = fromX;
     unit.y = fromY;
     if (i >= n - elites) {

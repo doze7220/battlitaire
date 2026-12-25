@@ -82,7 +82,7 @@ const KNOCK_DIRS = Object.freeze({
  * @property {number} size 描く大きさ（0 なら配置の兵の大きさ）
  * @property {boolean} glide true なら弾み・揺れなしで真っすぐ動く
  * @property {boolean} auto 自動兵士か（印だけ。動き・時刻・結果には影響せず、見た目の色だけに使う。既定 false）
- * @property {boolean} converted 放った後に行き先が変わった兵か（印だけ。動き・時刻・当たる順・結果には影響せず、見た目だけに使う。名簿の `landTroops`・`markConvertedTroops` が付ける。既定 false）
+ * @property {boolean} converted 行き先が変わった兵・束の付け替えで元のゲージから替わった兵か（精鋭の印と一緒に付くことがある。印だけで、動き・時刻・当たる順・結果には影響せず、見た目だけに使う。名簿の `landTroops`・`burnLandingTroops`・`markConvertedTroops` が付ける。既定 false）
  * @property {boolean} elite 自軍の精鋭か（当たる順と見た目の色だけに使い、動き・時刻は変えない。精鋭の `points` は 2 以上。既定 false）
  * @property {string|null} hero 英雄の識別子（英雄の兵だけ。絵・大きさ・強さの数字だけに使い、動き・時刻は変えない。英雄は精鋭の印も持つ。既定 null）
  * @property {number} heroPower 強さの数字に出す値（英雄でなければ 0）

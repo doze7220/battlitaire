@@ -1,5 +1,5 @@
 /**
- * 放つ演出全体の管理（時計を進め、放つたびの玉の記録（4スートそろいの文字と玉を含む）と段取りの間の兵を持ち、待つ札が中央へ動き始めた時点を知らせ、連鎖のきっかけ・兵が燃え始めるきっかけ・札を止めているか・動いているか・ゲージの表示値（精鋭の上振れを含む）・待っている兵の数（自動兵士の印・行き先が変わった兵の番号・精鋭を含む）・描画用の見た目の値を答え、段取りの間の兵の数をその場で合わせ、自動兵士と解ける石像を陣地に現し、残り火で燃える兵とその炎を持ち、消える兵の「−N」の印と、ターンの頭の商人の金貨の「+N」の印を出す）。
+ * 放つ演出全体の管理（時計を進め、放つたびの玉の記録（4スートそろいの文字と玉を含む）と段取りの間の兵を持ち、待つ札が中央へ動き始めた時点を知らせ、連鎖のきっかけ・兵が燃え始めるきっかけ・札を止めているか・動いているか・ゲージの表示値（精鋭の上振れを含む）・待っている兵の数（自動兵士の印・行き先が変わった兵と付け替えで替わった兵の番号・精鋭を含む）・描画用の見た目の値を答え、段取りの間の兵の数をその場で合わせ、自動兵士と解ける石像を陣地に現し、残り火で燃える兵とその炎を持ち、消える兵の「−N」の印と、ターンの頭の商人の金貨の「+N」の印を出す）。
  * 消える数・解ける兵はルール層の結果（`vanished`）・状態（`stoneTroops()`）を読むだけで数え直さない。描画せず、ゲームの状態に触れない。
  */
 
@@ -120,12 +120,13 @@ export class ReleaseShow {
    * 石像で消えた兵は結果の `vanished`（`segments[i]`・`allSuits[j]` の `people`・`elites`）を読むだけで、数え直さない。
    * 玉に着かせる兵は放った量 `amount` から消えた人数 `people` を引き、精鋭は `elites` から消えた精鋭 `elites` を引く。玉・式・4スートそろいの文字は放った量のまま（行き先が変わって兵が増える区切りの式は `createReleaseOrbs` が作る）。
    * 行き先が変わった玉（`converted` がある区切り・4スートそろいの part）は、先のゲージの陣地へ `converted.amount` 体のふつうの兵（印 `converted`）を着かせる（`arrive`）。
+   * 印 `converted`（行き先が変わった兵・束の付け替えで元のゲージから替わった兵。精鋭の印と一緒に付くことがある）は、玉の `turned` が真のときも着く兵と燃える兵に付ける。
    * 消えた分が 1 以上なら、玉の着く位置に灰色の「−N」の印を出す（`vanishMarkMs`）。`vanished` が `null`・省略なら今と同じ。
    * 残り火で燃えた放つ（`result.embersLeft` がある）では、消えた分を炎の家へ跳んで消える兵として足し（`addBurn`）、「−N」は兵が着く時刻（着く時刻 + `landMs`）に出す。炎の番号は `burnSlotsOf`。
    * 玉は結果の `sequence`（放った札の順の区切り・英雄・効き目）の順で、`seg.part.type` で分ける。区切りは `seg.part.index` の番号で `elites`・`vanished` を読み、
    * 英雄は `result.heroes[seg.part.index]` を読んで、消えていれば `lost = { people: 1, elites: 1 }`、着く兵は精鋭1体・ポイントは英雄の強さ・英雄の印を付ける。英雄の強さ・消えたかは結果の `heroes` を読むだけで、数え直さない。
-   * 兵を出さない効き目の玉（`seg.part.type === 'effect'`）は兵を着かせない。英雄本人の金貨を持つ玉（`seg.mint` が null でない）は、着く時刻から `addArrival` で `seg.gauge` の表示値を `seg.mint` だけ数え上げる（量は結果を読むだけで数え直さない）。城へ飛ぶ玉（`seg.gauge === null` で `seg.toBundle` でない）の英雄の識別子と着く時刻は `castleOrbs` に持つ（`view` の `castleOrbPending` になる）。束に効く玉（`seg.toBundle`）は飛ばないので動かさない（先に放った城へ飛ぶ玉の時刻もそのまま）。
-   * @param {{cards: Array<*>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number, vanished: boolean}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null, mint?: number}>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}, converted?: {gauge: string, points: number, amount: number}}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string, converted?: {gauge: string, points: number, amount: number}}>}|null), elites?: *, vanished?: ({segments: Array<{people: number, elites: number}>, allSuits: Array<{people: number, elites: number}>}|null), embersLeft?: (Object<string, number>|null), waiting?: Array<{cardIndex: number, hero: import('../rules/heroes.js').JokerHero|null}>}} result 放った結果（`ReleaseResult`）
+   * 兵を出さない効き目の玉（`seg.part.type === 'effect'`）は兵を着かせない。ただし本人の金貨が兵になった玉（`seg.mintSegment` が null でない）は、区切りの玉と同じ道（`arriveSegment`）で `seg.mint` を放った量として兵を着かせる（精鋭の数・消えた数・燃える炎・行き先の変更は `mintSegment` の番号で読む。金貨としては足さない）。兵にならない金貨を持つ玉（`seg.mint` が null でない）は、着く時刻から `addArrival` で `seg.gauge` の表示値を `seg.mint` だけ数え上げる（量は結果を読むだけで数え直さない）。城へ飛ぶ玉（`seg.gauge === null` で `seg.toBundle` でない）の英雄の識別子と着く時刻は `castleOrbs` に持つ（`view` の `castleOrbPending` になる）。束に効く玉（`seg.toBundle`）は飛ばないので動かさない（先に放った城へ飛ぶ玉の時刻もそのまま）。
+   * @param {{cards: Array<*>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number, vanished: boolean}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null, mint?: number, mintSegment?: number}>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}, turned?: boolean, converted?: {gauge: string, points: number, amount: number}}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string, turned?: boolean, converted?: {gauge: string, points: number, amount: number}}>}|null), elites?: *, vanished?: ({segments: Array<{people: number, elites: number}>, allSuits: Array<{people: number, elites: number}>}|null), embersLeft?: (Object<string, number>|null), waiting?: Array<{cardIndex: number, hero: import('../rules/heroes.js').JokerHero|null}>}} result 放った結果（`ReleaseResult`）
    * @param {import('../view/releaseLayout.js').ReleaseGeometry} geometry 放つ演出の配置
    * @returns {number[]} 札が玉に変わる時刻（昇順。`ReleaseOrbs.chainTimes`）
    */
@@ -141,10 +142,22 @@ export class ReleaseShow {
     const burnSlots = burnSlotsOf(result);
     /** 燃える玉1つ分の値（燃えた放つでなければ null）。精鋭のポイントは燃える持ち場（行き先が変わる前）の値。 */
     const burnOf = (orbBurn) => (orbBurn === null ? null : { ...orbBurn, points: elites === null ? 1 : elites.points[orbBurn.gauge] ?? 1, hero: null });
+    /** 区切り `i` の分の兵を、玉 `orb` から着かせる（区切りの玉と、本人の金貨が兵になった効き目の玉で共用）。 */
+    const arriveSegment = (orb, i) => {
+      const lost = vanished === null ? null : vanished.segments[i] ?? null;
+      const n = elites === null ? 0 : elites.segments[i] ?? 0;
+      const points = elites === null ? 1 : elites.points[orb.gauge] ?? 1;
+      end = Math.max(end, this.arrive(orb, n, points, lost, null, burnOf(burnSlots?.segments[i] ?? null)));
+    };
     orbs.segments.forEach((seg) => {
       if (seg.part.type === 'effect') {
         if (seg.gauge === null && !seg.toBundle) this.castleOrbs.push({ heroId: seg.hero.id, at: seg.arriveAt });
-        if (seg.mint !== null) end = Math.max(end, this.addArrival(seg.gauge, seg.mint, seg.target, seg.arriveAt));
+        if (seg.mintSegment !== null) {
+          const converted = result.segments[seg.mintSegment].converted ?? null;
+          arriveSegment({ ...seg, gauge: converted?.gauge ?? seg.gauge, amount: seg.mint, converted }, seg.mintSegment);
+        } else if (seg.mint !== null) {
+          end = Math.max(end, this.addArrival(seg.gauge, seg.mint, seg.target, seg.arriveAt));
+        }
         return;
       }
       if (seg.part.type === 'hero') {
@@ -155,11 +168,7 @@ export class ReleaseShow {
         return;
       }
       if (seg.amount <= 0) return;
-      const i = seg.part.index;
-      const lost = vanished === null ? null : vanished.segments[i] ?? null;
-      const n = elites === null ? 0 : elites.segments[i] ?? 0;
-      const points = elites === null ? 1 : elites.points[seg.gauge] ?? 1;
-      end = Math.max(end, this.arrive(seg, n, points, lost, null, burnOf(burnSlots?.segments[i] ?? null)));
+      arriveSegment(seg, seg.part.index);
     });
     if (result.allSuits !== null && result.allSuits !== undefined && orbs.segments.length > 0) {
       const base = orbs.segments[orbs.segments.length - 1].flyStart;
@@ -179,11 +188,12 @@ export class ReleaseShow {
   }
 
   /**
-   * 玉1つ分の着く兵を記録に足す（区切りの玉と4スートそろいの玉で共用）。消えた分 `lost`（結果の `vanished` の1項目）を読むだけで引く。
+   * 玉1つ分の着く兵を記録に足す（区切りの玉・4スートそろいの玉・本人の金貨が兵になった効き目の玉で共用）。消えた分 `lost`（結果の `vanished` の1項目）を読むだけで引く。
    * 着く人数は `amount − lost.people`、精鋭は `elites − lost.elites`。着く人数が 0 なら兵・数え上げは足さない。
    * 消えた人数が 1 以上なら「−N」の印を玉の着く位置・時刻に足す。残り火で燃える（`burn` がある）ときは、兵が着く時刻（着く時刻 + `landMs`）に出し、燃える兵を `addBurn` で足す。
    * 行き先が変わった玉（`converted` が null でない）は、着く人数 `converted.amount`（消えた分を引いた後の値なので、ここでは引かない）・精鋭 0・ポイント 1 にして、印 `converted` を付ける。「−N」の印は同じく出す。
-   * @param {{gauge: string, amount: number, target: {x: number, y: number}, arriveAt: number, converted?: {amount: number}|null}} orb 玉（着く先と時刻・加算先・放った量・行き先が変わった値）
+   * 玉の `turned` が真なら、着く兵と燃える兵に印 `converted` を付ける（精鋭の数・ポイントはそのまま）。
+   * @param {{gauge: string, amount: number, target: {x: number, y: number}, arriveAt: number, converted?: {amount: number}|null, turned?: boolean}} orb 玉（着く先と時刻・加算先・放った量・行き先が変わった値）
    * @param {number} elites 放った量 `amount` のうち、精鋭の数（消える前）
    * @param {number} points 精鋭1体のポイント
    * @param {{people: number, elites: number}|null} lost 消えた人数と、そのうちの精鋭（なければ null）
@@ -199,7 +209,7 @@ export class ReleaseShow {
     if (arriving > 0) {
       if (converted === null) {
         const n = lost === null ? elites : elites - lost.elites;
-        end = this.addArrival(orb.gauge, arriving, orb.target, orb.arriveAt, n, points, hero);
+        end = this.addArrival(orb.gauge, arriving, orb.target, orb.arriveAt, n, points, hero, orb.turned === true);
       } else {
         end = this.addArrival(orb.gauge, arriving, orb.target, orb.arriveAt, 0, 1, null, true);
       }
@@ -219,18 +229,18 @@ export class ReleaseShow {
   /**
    * 放った兵の燃える分を、玉の位置から炎の家へ跳ぶ兵（`camp.burn`）と、兵と一緒に消える炎の記録（`burns`）として足す（`arrive` の内部の口）。
    * @param {{gauge: string, slots: number[], points: number, hero: (string|null)}} burn 燃える持ち場・炎の番号（1 つ以上）・精鋭1体のポイント・英雄
-   * @param {{target: {x: number, y: number}, arriveAt: number}} orb 玉（着く先と時刻）
+   * @param {{target: {x: number, y: number}, arriveAt: number, turned?: boolean}} orb 玉（着く先と時刻。`turned` が真なら燃える兵に印 `converted` を付ける）
    * @param {number} elites 燃える兵のうち精鋭の数
    * @returns {number} 最後の兵が消える時刻
    */
   addBurn({ gauge, slots, points, hero }, orb, elites) {
-    const ends = this.camp.burn(gauge, slots, orb.target.x, orb.target.y, orb.arriveAt, elites, points, hero);
+    const ends = this.camp.burn(gauge, slots, orb.target.x, orb.target.y, orb.arriveAt, elites, points, hero, orb.turned === true);
     ends.forEach((endAt, i) => this.burns.push({ gauge, slot: slots[i], endAt }));
     return Math.max(...ends);
   }
 
   /**
-   * 玉が着いたときの兵・金貨の加算を記録に足す（区切りの玉・4スートそろいの玉・英雄本人の金貨を持つ効き目の玉で共用）。
+   * 玉が着いたときの兵・金貨の加算を記録に足す（区切りの玉・4スートそろいの玉・英雄本人の金貨を持つ効き目の玉で共用。兵になった金貨は自軍の兵のゲージとして受ける）。
    * 自軍の兵のゲージなら陣地へ兵を `amount` 体着かせ（後ろの `elites` 体は精鋭）、それ以外（金貨）は `coinCountMs` で数え上げる。
    * 表示の数え上げは「人数 + 上振れ」まで、上振れの数え上げは上振れまでを、同じ時間で数える。
    * @param {string} gauge 加算先のゲージ
@@ -240,7 +250,7 @@ export class ReleaseShow {
    * @param {number} [elites] 着く amount 体のうち、精鋭の数（省くと 0。自軍の兵のゲージだけ）
    * @param {number} [points] 精鋭1体のポイント（省くと 1）
    * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ `camp.land` へ渡し、足す最後の1体が英雄になる）
-   * @param {boolean} [converted] 行き先が変わった兵か（省くと false。真なら `camp.land` へ渡し、足す全員に印が付く。自軍の兵のゲージだけ）
+   * @param {boolean} [converted] 行き先が変わった兵・束の付け替えで元のゲージから替わった兵か（精鋭の印と一緒に付くことがある。省くと false。真なら `camp.land` へ渡し、足す全員に印が付く。自軍の兵のゲージだけ）
    * @returns {number} 数え上げ・兵の到着が終わる時刻
    */
   addArrival(gauge, amount, target, arriveAt, elites = 0, points = 1, hero = null, converted = false) {
@@ -361,7 +371,7 @@ export class ReleaseShow {
   }
 
   /**
-   * 段取りの間に待っている兵のうち、行き先が変わった兵の種類ごとの番号（攻防の時間割へ引き継ぐ。見た目だけの印）。
+   * 段取りの間に待っている兵のうち、行き先が変わった兵・束の付け替えで元のゲージから替わった兵の種類ごとの番号（攻防の時間割へ引き継ぐ。見た目だけの印）。
    * @returns {import('./campTroops.js').CampIndexes}
    */
   waitingConverted() {

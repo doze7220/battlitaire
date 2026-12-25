@@ -1,6 +1,6 @@
 /**
  * 段取りの間に陣地で待つ自軍の兵（名簿と、全員の見た目の入れ物）を持ち、弾けた玉から兵を足し、時計から見た目を書き込み、種類ごとの数を答える。
- * 種類の兵の数をその場でそろえ（精鋭は消える）、自動兵士（印つき）を家に現し、残り火で燃える兵（数に入れない）を足し、自動兵士の数・行き先が変わった兵の番号・待っている精鋭を答える。陣地の石像を置き・解かし・絵を消し、石像の数を答える（石像の値は読むだけ）。
+ * 種類の兵の数をその場でそろえ（精鋭は消える）、自動兵士（印つき）を家に現し、残り火で燃える兵（数に入れない）を足し、自動兵士の数・行き先が変わった兵と付け替えで替わった兵の番号・待っている精鋭を答える。陣地の石像を置き・解かし・絵を消し、石像の数を答える（石像の値は読むだけ）。
  * 描画も状態の変更（ルール層）もしない。
  */
 
@@ -66,7 +66,7 @@ export class CampTroops {
    * @param {number} [elites] 足す count 体のうち、後ろの何体を精鋭にするか（省くと 0）
    * @param {number} [points] 精鋭1体のポイント（省くと 1）
    * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ、足す最後の1体が英雄の印・強さの数字（`points`）を持つ）
-   * @param {boolean} [converted] 行き先が変わった兵か（省くと false。真なら足す全員に印 `converted` が付く）
+   * @param {boolean} [converted] 行き先が変わった兵・束の付け替えで元のゲージから替わった兵か（精鋭の印と一緒に付くことがある。省くと false。真なら足す全員に印 `converted` が付く）
    * @returns {number} 全員が家に着く時刻（ms。count が 0 以下なら t）
    */
   land(kind, count, x, y, t, elites = 0, points = 1, hero = null, converted = false) {
@@ -109,10 +109,11 @@ export class CampTroops {
    * @param {number} [elites] 後ろの何体を精鋭にするか（省くと 0）
    * @param {number} [points] 精鋭1体のポイント（省くと 1）
    * @param {string|null} [hero] 英雄の識別子（省くと null）
+   * @param {boolean} [converted] 行き先が変わった兵・束の付け替えで元のゲージから替わった兵か（省くと false。真なら全員に印 `converted` が付く）
    * @returns {number[]} 兵ごとの消える時刻（ms。slots と同じ順）
    */
-  burn(kind, slots, x, y, t, elites = 0, points = 1, hero = null) {
-    const ends = burnLandingTroops(this.roster, kind, slots, x, y, t, BATTLE_ANIM.landMs, BATTLE_ANIM.emberBurnMs, elites, points, hero);
+  burn(kind, slots, x, y, t, elites = 0, points = 1, hero = null, converted = false) {
+    const ends = burnLandingTroops(this.roster, kind, slots, x, y, t, BATTLE_ANIM.landMs, BATTLE_ANIM.emberBurnMs, elites, points, hero, converted);
     this.swarm = new TroopSwarm(this.roster.units);
     this.settledAt = Math.max(this.settledAt, ...ends);
     this.dirty = true;
@@ -276,7 +277,7 @@ export class CampTroops {
   }
 
   /**
-   * 待っている兵のうち、行き先が変わった兵（印 `converted`）の番号（種類ごと。番号の昇順）。
+   * 待っている兵のうち、行き先が変わった兵・束の付け替えで元のゲージから替わった兵（印 `converted`。精鋭の印と一緒に付くことがある）の番号（種類ごと。番号の昇順）。
    * 変わった兵は放つたびにほかの兵の間に入り、続きの番号とは限らないので、数ではなく番号の並びで攻防の時間割へ引き継ぐ。
    * @returns {CampIndexes}
    */

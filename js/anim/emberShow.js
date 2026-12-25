@@ -37,7 +37,8 @@
 /**
  * 放った結果の玉ごとに、燃える炎の番号を割り振る。持ち場ごとに、先頭の番号は `embersLeft[g] + 燃えた数 − 1` で、玉の順（`sequence` → 4スートそろい）に小さくなる。
  * 燃える人数は結果の `vanished` を読むだけで、数え直さない。
- * @param {{ sequence: ReadonlyArray<{type: string, index: number}>, segments: ReadonlyArray<{gauge: string}>, allSuits?: ({parts: ReadonlyArray<{gauge: string}>}|null), heroes?: ReadonlyArray<{gauge: string}>, vanished?: (import('../rules/releaseVanish.js').VanishedTroops|null), embersLeft?: (Readonly<Record<string, number>>|null) }} result 放った結果（`ReleaseResult`）
+ * 本人の金貨が兵になった効き目の玉（`effects[i].mintSegment` がある）は、その区切りの分を効き目の玉の順の位置で割り振り、`segments[mintSegment]` に入れる。
+ * @param {{ sequence: ReadonlyArray<{type: string, index: number}>, segments: ReadonlyArray<{gauge: string}>, allSuits?: ({parts: ReadonlyArray<{gauge: string}>}|null), heroes?: ReadonlyArray<{gauge: string}>, effects?: ReadonlyArray<{mintSegment?: number}>, vanished?: (import('../rules/releaseVanish.js').VanishedTroops|null), embersLeft?: (Readonly<Record<string, number>>|null) }} result 放った結果（`ReleaseResult`）
  * @returns {{ segments: EmberOrbBurn[], allSuits: EmberOrbBurn[], heroes: EmberOrbBurn[] }|null} 区切り・4スートそろいの part・英雄と同じ添字の並び。燃えた兵がない（`embersLeft` がない）なら null
  */
 export function burnSlotsOf(result) {
@@ -50,9 +51,13 @@ export function burnSlotsOf(result) {
   const take = (gauge, count) => ({ gauge, slots: Array.from({ length: count }, () => --next[gauge]) });
   const segments = [];
   const heroes = [];
+  const takeSegment = (i) => { segments[i] = take(result.segments[i].gauge, vanished.segments[i].people); };
   for (const part of result.sequence) {
     if (part.type === 'segment') {
-      segments[part.index] = take(result.segments[part.index].gauge, vanished.segments[part.index].people);
+      takeSegment(part.index);
+    } else if (part.type === 'effect') {
+      const mintSegment = result.effects[part.index].mintSegment;
+      if (mintSegment !== undefined) takeSegment(mintSegment);
     } else if (part.type === 'hero') {
       heroes[part.index] = take(result.heroes[part.index].gauge, vanished.heroes[part.index] ? 1 : 0);
     }

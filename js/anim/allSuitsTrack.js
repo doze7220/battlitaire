@@ -13,6 +13,7 @@ import { flyPoint } from './orbTrack.js';
  * @property {string} gauge 玉の飛ぶ先のゲージ（行き先が変わった part は先のゲージ）。
  * @property {number} amount 加算量（行き先が変わる前の量）。
  * @property {import('../rules/release.js').ReleaseConverted|null} converted 行き先が変わった part の値（着く兵はこの `amount` で、全員ふつうの兵。なければ null）。
+ * @property {boolean} turned 着く兵が、束の付け替えで元のゲージから替わった兵か（part の `turned`。兵の姿を選ぶ印）。
  * @property {{x:number,y:number}} start 現れる位置（玉の中心）。
  * @property {{x:number,y:number}} target 飛ぶ先（玉の中心）。
  * @property {number} showAt 現れ始める時刻。
@@ -69,7 +70,7 @@ function progress(clock, start, length) {
 
 /**
  * 4スートそろいの記録を組み立てる。
- * @param {{amount: number, parts: Array<{suit: string, gauge: string, converted?: {gauge: string, points: number, amount: number}}>}} allSuits そろいの加算（`AllSuitsBonus`。玉の飛ぶ先は `converted.gauge`、なければ `gauge`）
+ * @param {{amount: number, parts: Array<{suit: string, gauge: string, turned?: boolean, converted?: {gauge: string, points: number, amount: number}}>}} allSuits そろいの加算（`AllSuitsBonus`。玉の飛ぶ先は `converted.gauge`、なければ `gauge`）
  * @param {import('../view/releaseLayout.js').ReleaseGeometry} geometry 放つ演出の配置（`allSuits` が null でないもの）
  * @param {number} t 基準の時刻（最後の玉（区切り・英雄・効き目の玉）が飛び始める時刻）
  * @returns {AllSuitsTrack} 記録
@@ -86,6 +87,7 @@ export function createAllSuitsTrack(allSuits, geometry, t) {
       gauge: part.converted?.gauge ?? part.gauge,
       amount: allSuits.amount,
       converted: part.converted ?? null,
+      turned: part.turned === true,
       start: place.starts[k],
       target: place.targets[k],
       showAt: t,
