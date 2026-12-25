@@ -9,6 +9,5 @@
  * @type {ReadonlyArray<string>}
  */
 export const CREDIT_LINES = Object.freeze([
-  'BGM: 魔王魂',
-  "効果音: Springin' Sound Stock",
+  '音楽・効果音: オリジナル',
 ]);
