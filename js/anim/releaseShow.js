@@ -1,5 +1,5 @@
 /**
- * 放つ演出全体の管理（時計を進め、放つたびの玉の記録（4スートそろいの文字と玉を含む）と段取りの間の兵を持ち、待つ札が中央へ動き始めた時点を知らせ、連鎖のきっかけ・札を止めているか・動いているか・ゲージの表示値（精鋭の上振れを含む）・待っている兵の数（自動兵士の印・行き先が変わった兵の番号・精鋭を含む）・描画用の見た目の値を答え、段取りの間の兵の数をその場で合わせ、自動兵士と解ける石像を陣地に現し、残り火で燃える兵とその炎を持ち、消える兵の「−N」の印と、ターンの頭の商人の金貨の「+N」の印を出す）。
+ * 放つ演出全体の管理（時計を進め、放つたびの玉の記録（4スートそろいの文字と玉を含む）と段取りの間の兵を持ち、待つ札が中央へ動き始めた時点を知らせ、連鎖のきっかけ・兵が燃え始めるきっかけ・札を止めているか・動いているか・ゲージの表示値（精鋭の上振れを含む）・待っている兵の数（自動兵士の印・行き先が変わった兵の番号・精鋭を含む）・描画用の見た目の値を答え、段取りの間の兵の数をその場で合わせ、自動兵士と解ける石像を陣地に現し、残り火で燃える兵とその炎を持ち、消える兵の「−N」の印と、ターンの頭の商人の金貨の「+N」の印を出す）。
  * 消える数・解ける兵はルール層の結果（`vanished`）・状態（`stoneTroops()`）を読むだけで数え直さない。描画せず、ゲームの状態に触れない。
  */
 
@@ -63,6 +63,8 @@ export class ReleaseShow {
     this.extraCounts = [];
     /** @type {{time: number, ordinal: number}[]} 連鎖のきっかけ（時刻の昇順） */
     this.chainCues = [];
+    /** @type {number[]} 残り火で兵が燃え始めるきっかけの時刻（ms。1回の放つ・ターンの始まりにつき1つまで。順は問わない） */
+    this.burnCues = [];
     /** @type {CampTroops} 段取りの間の兵 */
     this.camp = new CampTroops(troopLayout, stoneView);
     /** @type {import('./emberShow.js').EmberBurn[]} 残り火で燃え終わっていない兵の炎 */
@@ -80,20 +82,35 @@ export class ReleaseShow {
   /**
    * 同じ瞬間に放つ結果の並びを渡す。全件を同じ時計の値で記録に足すので、どの列の札も同じ瞬間に変わり始める。
    * 連鎖の音は札の一番多い列（`chainTimes` が一番長い記録。同じなら並びの先の列）の分だけを `chainCues` に入れる（同じ瞬間の音が1回分になる）。
+   * 兵が燃え始めるきっかけは、全件を足した後に `addBurnCue` で1つだけ足す（複数の列を同じ瞬間に放っても1回分）。
    * @param {Array<{result: Parameters<ReleaseShow['add']>[0], geometry: import('../view/releaseLayout.js').ReleaseGeometry}>} entries 放った結果と放つ演出の配置の組（左の列から順）
    * @returns {void}
    */
   start(entries) {
     /** @type {number[]} */
     let longest = [];
+    const burnFrom = this.burns.length;
     for (const { result, geometry } of entries) {
       const chainTimes = this.add(result, geometry);
       if (chainTimes.length > longest.length) longest = chainTimes;
     }
     longest.forEach((time, i) => this.chainCues.push({ time, ordinal: i + 1 }));
     this.chainCues.sort((a, b) => a.time - b.time);
+    this.addBurnCue(burnFrom);
     // 作り直した入れ物は visible が 0 なので、update が0回のフレームでも消えないよう今の時計で書き込む
     this.camp.sample(this.clock);
+  }
+
+  /**
+   * `burns` の `from` 番目から後ろ（今足した分）の兵が燃え始めるきっかけを足す（`start`・`startTurn` の内部の口）。
+   * 足すのは、最初の兵が燃え始める時刻（`endAt` の最小 − `emberBurnMs`）の1つだけ。今足した分がなければ何も足さない。
+   * @param {number} from 足す前の `burns` の長さ
+   * @returns {void}
+   */
+  addBurnCue(from) {
+    const added = this.burns.slice(from);
+    if (added.length === 0) return;
+    this.burnCues.push(Math.min(...added.map((b) => b.endAt)) - BATTLE_ANIM.emberBurnMs);
   }
 
   /**
@@ -249,6 +266,7 @@ export class ReleaseShow {
    */
   update(ms) {
     this.chainCues = this.chainCues.filter((c) => c.time > this.clock);
+    this.burnCues = this.burnCues.filter((time) => time > this.clock);
     this.prevClock = this.clock;
     this.clock += ms;
     this.departed = this.departing.filter((d) => d.departAt <= this.clock).map(({ card, rect, hero }) => ({ card, rect, hero }));
@@ -272,6 +290,14 @@ export class ReleaseShow {
     return this.chainCues
       .filter((c) => c.time > this.prevClock && c.time <= this.clock)
       .map((c) => c.ordinal);
+  }
+
+  /**
+   * 直前の `update` の間に、残り火で兵が燃え始めるきっかけの時刻をまたいだか。
+   * @returns {boolean}
+   */
+  burnStartedInLastUpdate() {
+    return this.burnCues.some((time) => time > this.prevClock && time <= this.clock);
   }
 
   /**
@@ -367,7 +393,7 @@ export class ReleaseShow {
    * 石像の値の状態が `'thawed'` なら、先に `camp.thaw`（石像が消え、同じ家に生きた兵が現れる）を呼び、
    * 人数の表示を解ける時間で 0 から数え上げる（ポイントは `stoneView.troops[g].points`、上振れは `extra`。精鋭の並びから求め直さない）。
    * その後に `landAuto` で自動兵士を現す（家の番号は解けた兵の続き）。石像がない・`'stone'` のときは `landAuto` と同じ。
-   * 残り火で燃えた自動兵士があれば（`autoBurn.burned`）、`burnAuto` で炎の家に現して消す。
+   * 残り火で燃えた自動兵士があれば（`autoBurn.burned`）、`burnAuto` で炎の家に現して消し、燃え始める（現れきる）きっかけを `addBurnCue` で1つだけ足す（何種類燃えても1つ）。
    * 金貨の量 `coinIncome`（常駐の英雄がターンの頭に足した金貨。`Game.heroIncome()` の金貨のゲージの量）が 1 以上なら、今の時計で金貨の「+N」の印の記録を持つ（`view` の `coinIncome`）。印は `isBusy`・`endTime` を延ばさない（操作を止めない）。
    * @param {Object<string, number>} gains 自動兵士の種類ごとの足す数（`game.autoTroopStart().standing`。燃えた後に立つ数）
    * @param {import('../rules/enemyStone.js').StoneView|null} [stoneView] 石像の値（`game.stoneTroops()`）
@@ -388,7 +414,9 @@ export class ReleaseShow {
       }
       this.endTime = Math.max(this.endTime, done);
     }
+    const burnFrom = this.burns.length;
     if (autoBurn !== null && autoBurn.burned !== null) this.burnAuto(autoBurn.burned, autoBurn.counts);
+    this.addBurnCue(burnFrom);
     this.landAuto(gains);
     if (coinIncome > 0) this.coinIncomeMark = { amount: coinIncome, at: this.clock };
   }
