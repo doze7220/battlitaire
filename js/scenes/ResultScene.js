@@ -4,7 +4,7 @@
  * ルールの判定・計算はしない。
  */
 import { Engine, Scene } from 'oz';
-import { playStartSe } from './soundCues.js';
+import { startGameMusic } from './musicFlow.js';
 import { takenUpgradeList } from '../rules/upgrades.js';
 import { resultModel } from '../view/resultText.js';
 import { createResultLayout, placeResultPieces, resultHitTest } from '../view/resultLayout.js';
@@ -83,8 +83,8 @@ export class ResultScene extends Scene {
 
   /**
    * 押したとき（'down'）はボタンなら記録し、見える範囲ならスクロールを始める。動かしたとき（'move'）はスクロール中だけ位置を動かす。離したとき（'up'）は、押したボタンと同じボタンの上のときだけ働く
-   * （「もう一度」はスタートの音を鳴らして新しい盤面へ、「タイトルへ」はタイトルへ切り替える）。板の外を押しても何も起きない。中身を押して動かすとスクロールする（ボタンは働かない）。
-   * 「タイトルへ」で戻るとタイトルの曲が頭から流れる。「もう一度」では新しい盤面が自分で曲を流す（BGM は負けた時点で止まっている）。
+   * （「もう一度」はスタートのファンファーレを鳴らして新しい盤面へ、「タイトルへ」はタイトルへ切り替える）。板の外を押しても何も起きない。中身を押して動かすとスクロールする（ボタンは働かない）。
+   * 「タイトルへ」で戻るとタイトルの曲が頭から流れる。「もう一度」では新しい盤面が戦闘の曲を予約し、ファンファーレの鳴り終わりで始まる。
    * @param {{ type: string, x: number, y: number }} pointer ポインタ入力
    * @returns {void}
    */
@@ -101,7 +101,7 @@ export class ResultScene extends Scene {
       const button = hit !== null && hit === this.pressed ? hit : null;
       this.pressed = null;
       if (button === 'retry') {
-        playStartSe();
+        startGameMusic();
         Engine.changeScene(this.retry());
       } else if (button === 'title') {
         Engine.changeScene(this.title());

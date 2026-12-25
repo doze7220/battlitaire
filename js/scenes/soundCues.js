@@ -1,5 +1,5 @@
 /**
- * 責務: 段取り・連鎖・ひとりでに放つ・準備終了・BATTLE!・スタート・敵の攻撃の始まり・攻防・決着・敵を倒したとき・英雄をもらうときの効果音を決め Sound.playSe で鳴らすこと、効果音の音量を Sound に渡すこと。
+ * 責務: 段取り・連鎖・ひとりでに放つ・準備終了・BATTLE!・敵の攻撃の始まり・攻防・決着・敵を倒したとき・英雄をもらうときの効果音を決め Sound.playSe で鳴らすこと、効果音の音量を Sound に渡すこと。
  * 光の弾の吸い込みと変身の音・ファンファーレを鳴らす・止めることと、音量の確かめの音も受け持つ。Sound.playSe・Sound.stopSe・Sound.seVolume を触るのはここだけ。
  * シーンから呼ばれる音の補助モジュール（Scene を継承しない）。ルールの判定はしない。連鎖・攻防のきっかけの音は draw では鳴らさない（鳴らす時は BoardScene.js・BattleShowScene.js の update のコメントを参照）。
  */
@@ -61,7 +61,7 @@ export const OUTCOME_SE = Object.freeze({
   clear: DEFEAT_SE,
 });
 
-/** ゲームスタート（「はじめる」）の音の名前。 @type {string} */
+/** ゲームスタート（「はじめる」）のファンファーレの名前（鳴らすのは `musicFlow.js`）。 @type {string} */
 export const START_SE = 'start';
 
 /** 英雄をもらうときのファンファーレの名前。 @type {string} */
@@ -166,14 +166,6 @@ export function chainSeRate(ordinal) {
  */
 export function playChainSe(ordinal) {
   Sound.playSe(CHAIN_SE, { rate: chainSeRate(ordinal) });
-}
-
-/**
- * ゲームスタートの音を鳴らす。
- * @returns {void}
- */
-export function playStartSe() {
-  Sound.playSe(START_SE);
 }
 
 /**

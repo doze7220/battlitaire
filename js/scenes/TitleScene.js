@@ -1,13 +1,12 @@
 /**
  * 責務: タイトル画面のシーン。「再開」（中断データがあるときだけ。下に再開の場所の文字）・「はじめる」・Enter・Space で盤面へ、「遊び方」で遊び方の画面へ進み、「設定」でメニューの窓を、「英雄」で英雄の一覧の窓を積む
  * （ボタンはこのシーンで押して離したとき）。描くのは titleView.js。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
- * タイトルの曲を流し、盤面へ進むときは曲を止めてスタートの音を鳴らす（音は bgmCues.js・soundCues.js 経由）。中断データは init で1回だけ読む（suspendStore.js）。
+ * タイトルの曲にし、新しいゲーム・戦いの途中の再開で盤面へ進むときはスタートのファンファーレを鳴らす（音は musicFlow.js 経由）。中断データは init で1回だけ読む（suspendStore.js）。
  */
 import { Engine, Scene } from 'oz';
 import { createTitleLayout } from '../view/layout.js';
 import { drawTitle } from '../view/titleView.js';
-import { playTitleBgm, stopTitleBgm } from './bgmCues.js';
-import { playStartSe } from './soundCues.js';
+import { playTitleMusic, startGameMusic } from './musicFlow.js';
 import { drawDebugModeLayer } from './debugModeLayer.js';
 import { loadSuspend } from './suspendStore.js';
 import { RULES } from '../rules/config.js';
@@ -54,7 +53,7 @@ export class TitleScene extends Scene {
   }
 
   /**
-   * 中断データを1回だけ読み、配置を作り、押下の記録を初期化し、タイトルの曲を流す（同じ曲が流れていれば何もしない）。
+   * 中断データを1回だけ読み、配置を作り、押下の記録を初期化し、タイトルの曲にする（同じ曲が流れていれば何もしない。ファンファーレが残っていれば止める）。
    * 曲はループで流れ、遊び方の画面との行き来では途切れず頭に戻らない。
    * @returns {void}
    */
@@ -62,39 +61,31 @@ export class TitleScene extends Scene {
     this.suspend = loadSuspend();
     this.layout = createTitleLayout(this.screen, this.suspend !== null);
     this.pressed = null;
-    playTitleBgm();
+    playTitleMusic();
   }
 
   /**
-   * 盤面へ進む共通の処理: タイトルの曲を止め、スタートの音を鳴らして、渡された関数で作った盤面へ進む。
-   * @param {() => Scene} createBoard 盤面のシーンを作る関数（曲を止めて音を鳴らした後に呼ぶ）
-   * @returns {void}
-   */
-  enterBoard(createBoard) {
-    stopTitleBgm();
-    playStartSe();
-    Engine.changeScene(createBoard());
-  }
-
-  /**
-   * ゲームスタート: 新しい盤面へ進む。
+   * ゲームスタート: スタートのファンファーレを鳴らして新しい盤面へ進む（戦闘の曲は盤面が予約し、鳴り終わりで始まる）。
    * 中断データがあっても使わずに新しい盤面を作り、`BoardScene.init` の保存が上書きする。
    * @returns {void}
    */
   startGame() {
-    this.enterBoard(this.next);
+    startGameMusic();
+    Engine.changeScene(this.next());
   }
 
   /**
    * 再開: 中断データの盤面へ進む（中断データがあるときだけ呼ぶ）。
+   * 戦いの途中・ステージの始まり（`suspend.stage` が 'planning'）だけスタートのファンファーレを鳴らす。3択・報酬の段階では何も鳴らさない（盤面の側が曲を替える）。
    * @returns {void}
    */
   resumeGame() {
-    this.enterBoard(() => this.resume(this.suspend));
+    if (this.suspend.stage === 'planning') startGameMusic();
+    Engine.changeScene(this.resume(this.suspend));
   }
 
   /**
-   * 押したボタンと同じボタンの中で離したとき、そのボタンの働き（再開／スタートの音を鳴らして盤面へ／遊び方の画面へ／メニューの窓を積む／英雄の一覧の窓を積む）で進む。「設定」「英雄」で積んでもタイトルの曲は途切れない。
+   * 押したボタンと同じボタンの中で離したとき、そのボタンの働き（再開／盤面へ／遊び方の画面へ／メニューの窓を積む／英雄の一覧の窓を積む）で進む。「設定」「英雄」で積んでもタイトルの曲は途切れない。
    * @param {{ type: string, x: number, y: number }} pointer ポインタ入力
    * @returns {void}
    */
@@ -114,7 +105,7 @@ export class TitleScene extends Scene {
   }
 
   /**
-   * Enter・Space で、中断データがあれば再開、なければゲームスタート（曲を止めスタートの音を鳴らして盤面へ進む）（ほかのキーは何もしない）。
+   * Enter・Space で、中断データがあれば再開、なければゲームスタート（どちらも盤面へ進む）（ほかのキーは何もしない）。
    * @param {string} code KeyboardEvent.code
    * @returns {void}
    */

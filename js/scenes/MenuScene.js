@@ -1,11 +1,12 @@
 /**
  * 責務: 窓だけを持つメニューのシーン。受け取ったタブの一覧で窓を組み立て、ポインタ・ホイールを窓へ渡し、
- * 閉じるボタン・窓の外・Escape で外す。タブの中身と、窓の見た目（MENU_LOOK）を使うかは呼ぶ側から受け取る。
+ * 閉じるボタン・窓の外・Escape で外す。タブの中身と、窓の見た目（MENU_LOOK）を使うかは呼ぶ側から受け取る。update では曲の時計だけを進める（musicFlow.js）。
  */
 import { Engine, Scene, Ui } from 'oz';
 import { MENU_LAYOUT } from '../view/menuLayout.js';
 import { MENU_LOOK } from '../view/menuLook.js';
 import { MENU_TEXT } from '../view/menuText.js';
+import { updateMusic } from './musicFlow.js';
 
 /**
  * @typedef {Object} MenuTab メニューの窓のタブ1つ分
@@ -66,6 +67,15 @@ export class MenuScene extends Scene {
     if (this.closed) return;
     this.closed = true;
     Engine.popScene();
+  }
+
+  /**
+   * 曲の時計だけを進める（この窓が最前面の間も、ファンファーレの鳴り終わりを待つため）。
+   * @param {number} dt 1ティックの長さ（ミリ秒）
+   * @returns {void}
+   */
+  update(dt) {
+    updateMusic(dt);
   }
 
   /**

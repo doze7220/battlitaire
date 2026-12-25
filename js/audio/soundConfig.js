@@ -121,22 +121,16 @@ export const FANFARE_MS = Object.freeze({
 
 /**
  * BGM のフェードと待ち時間（すべてミリ秒。0 以上の有限数）。試遊で決め直す。
- * - titleFadeInMs: タイトルの曲のフェードイン
- * - startFadeOutMs: 「はじめる」でタイトルの曲を止めるフェードアウト
  * - startToStageMs: 始まりの場面（再開では TURN の表示）が出るまでの待ち
- * - stageFadeInMs: ステージの曲のフェードイン（0 で頭からすぐ）
  * - rageFadeMs: 激昂の曲とふだんの曲を切り替えるクロスフェードの長さ
  * - knockoutFadeOutMs: HP が 0 になった瞬間に BGM を止めるフェードアウト
  * - headFadeInMs: 曲を頭から始めるときのフェードイン（0 で頭からすぐ）
  * - switchFadeOutMs: 曲を替える・ファンファーレを鳴らす前に、今の曲を消す長さ
  * - startWaitCutMs: `start` の待ちから引く、シーンの切り替えで時計が遅れる分の見込み
- * @type {Readonly<{titleFadeInMs: number, startFadeOutMs: number, startToStageMs: number, stageFadeInMs: number, rageFadeMs: number, knockoutFadeOutMs: number, headFadeInMs: number, switchFadeOutMs: number, startWaitCutMs: number}>}
+ * @type {Readonly<{startToStageMs: number, rageFadeMs: number, knockoutFadeOutMs: number, headFadeInMs: number, switchFadeOutMs: number, startWaitCutMs: number}>}
  */
 export const BGM_TIMING = Object.freeze({
-  titleFadeInMs: 0,
-  startFadeOutMs: 300,
   startToStageMs: 1200,
-  stageFadeInMs: 0,
   rageFadeMs: 1000,
   knockoutFadeOutMs: 300,
   headFadeInMs: 0,

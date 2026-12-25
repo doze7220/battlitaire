@@ -1,11 +1,12 @@
 /**
- * 責務: 始まりの場面（ACT の題を含む）のシーン（盤面のシーンの上に積む）。時計を進め、タップで動きを飛ばし・閉じ、閉じたら呼ぶ側の口（onClose）を呼んで外れる。
+ * 責務: 始まりの場面（ACT の題を含む）のシーン（盤面のシーンの上に積む）。場面と曲（musicFlow.js）の時計を進め、タップで動きを飛ばし・閉じ、閉じたら呼ぶ側の口（onClose）を呼んで外れる。
  * 押した英雄の枠の英雄画面（stageHeroList.js）を積む。ゲームの状態は、英雄のほかは変えない（英雄は英雄画面がルール層の操作で替える）。ボスのシルエットの焼き付け（描き方の資源）を init で作り destroy で手放す。
  */
 import { Engine, Scene } from 'oz';
 import { LineupIntroShow } from '../anim/lineupIntroShow.js';
 import { createLineupIntroLayout, lineupHeroSlotAt } from '../view/lineupIntroLayout.js';
 import { createStageHeroList } from './stageHeroList.js';
+import { updateMusic } from './musicFlow.js';
 import { drawLineupIntro, lineupIntroModel } from '../view/lineupIntroView.js';
 import { lineupHeroModels } from '../view/lineupHeroView.js';
 import { closeLineupSilhouette, openLineupSilhouette } from '../view/lineupSilhouette.js';
@@ -71,11 +72,12 @@ export class LineupIntroScene extends Scene {
   }
 
   /**
-   * 時計を進め、消えきったら1回だけ `onClose` を呼んでこのシーンを外す。
+   * 頭で曲の時計を進め（`updateMusic`）、場面の時計を進め、消えきったら1回だけ `onClose` を呼んでこのシーンを外す。
    * @param {number} dt 1ティックの長さ（ミリ秒）
    * @returns {void}
    */
   update(dt) {
+    updateMusic(dt);
     if (this.finished) return;
     this.show.update(dt);
     if (this.show.isDone()) {

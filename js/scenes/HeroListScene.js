@@ -1,5 +1,5 @@
 /**
- * 責務: 英雄の一覧の窓だけを持つシーン（上から説明1人・アイコンの並び・選ぶボタン・開く側が渡すときだけ外すボタン）。行を読む口・押したときの動き・暗くする条件（題・ボタンの文字・押せる条件・閉じられるかも）を開く側から受け取り、見ている英雄とシルエットの焼き付けを持ち、ポインタ・ホイールを窓へ渡し、閉じるボタン・窓の外・Escape で外す（開く側が閉じられないとしたときは外さない）。
+ * 責務: 英雄の一覧の窓だけを持つシーン（上から説明1人・アイコンの並び・選ぶボタン・開く側が渡すときだけ外すボタン）。行を読む口・押したときの動き・暗くする条件（題・ボタンの文字・押せる条件・閉じられるかも）を開く側から受け取り、見ている英雄とシルエットの焼き付けを持ち、ポインタ・ホイールを窓へ渡し、閉じるボタン・窓の外・Escape で外す（開く側が閉じられないとしたときは外さない）。update では曲の時計だけを進める（musicFlow.js）。
  * 見た目は heroListView.js・heroIconView.js・heroDetailView.js、配置は heroListLayout.js、文字は heroText.js。記録は持たず、行は描くたびに口から読む。上に積むシーンなので drawDebugModeLayer は呼ばない。
  */
 import { Engine, Scene, Ui } from 'oz';
@@ -10,6 +10,7 @@ import { HERO_LIST_TEXT, HERO_SELECTED_LABEL } from '../view/heroText.js';
 import { drawHeroIcon } from '../view/heroIconView.js';
 import { drawHeroDetail } from '../view/heroDetailView.js';
 import { openHeroSilhouette } from '../view/heroFigure.js';
+import { updateMusic } from './musicFlow.js';
 
 /**
  * @typedef {Object} HeroListOptions HeroListScene に渡すオプション（使う場所ごとに違うものは開く側が渡す）
@@ -220,6 +221,15 @@ export class HeroListScene extends Scene {
       this.detailBake.dispose();
       this.detailBake = null;
     }
+  }
+
+  /**
+   * 曲の時計だけを進める（この窓が最前面の間も、ファンファーレの鳴り終わりを待つため）。
+   * @param {number} dt 1ティックの長さ（ミリ秒）
+   * @returns {void}
+   */
+  update(dt) {
+    updateMusic(dt);
   }
 
   /**
