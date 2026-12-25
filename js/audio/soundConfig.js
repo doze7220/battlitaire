@@ -37,9 +37,9 @@ export const SOUND_FILES = Object.freeze({
   lose: './assets/sounds/lose.chip.json',
   start: './assets/sounds/start.chip.json',
   heroJoin: './assets/sounds/heroJoin.chip.json',
-  giantAttack: './assets/sounds/giantAttack.mp3',
-  dragonClaw: './assets/sounds/dragonClaw.mp3',
-  dragonBreath: './assets/sounds/dragonBreath.mp3',
+  giantAttack: './assets/sounds/giantAttack.chip.json',
+  dragonClaw: './assets/sounds/dragonClaw.chip.json',
+  dragonBreath: './assets/sounds/dragonBreath.chip.json',
   transform: './assets/sounds/transform.chip.json',
 });
 
