@@ -1,12 +1,12 @@
 /**
  * 責務: 盤面のシーンの区切りの段階（スタートの待ち → 始まりの場面（積むのは BoardScene）→ 敵の入り → フェーズの始まり → 魅了・「防いだ！」 → 敵のせりふ → 段取り → ひとりでに放つ → 準備終了 → BATTLE!）を管理する。
- * ルール層の問い合わせを読み、戦闘の曲（敵ごと・ふだんと激昂。デバッグで入れ替わった敵の曲を含む）を musicFlow.js へ頼み、準備終了・BATTLE! の音を鳴らし、BannerShow を進める。中断データから戻した盤面（途中のターン・3択の段階・クリアの報酬の段階）の始まり方も決める。3択とクリアの報酬の間は盤面を触らせず、メニューを開かせない。ルールの操作は呼ばない（Scene を継承しない）。
+ * ルール層の問い合わせを読み、戦闘の曲（敵ごと・ふだんと激昂。デバッグで入れ替わった敵の曲を含む）を musicFlow.js へ頼み、準備終了・BATTLE!・激昂に替わったときの音を鳴らし、BannerShow を進める。中断データから戻した盤面（途中のターン・3択の段階・クリアの報酬の段階）の始まり方も決める。3択とクリアの報酬の間は盤面を触らせず、メニューを開かせない。ルールの操作は呼ばない（Scene を継承しない）。
  */
 import { BannerShow } from '../anim/bannerShow.js';
 import { BGM_TIMING } from '../audio/soundConfig.js';
 import { isStageEntryTurn } from '../rules/enemyForm.js';
 import { playBattleMusic, matchBattleMusic } from './musicFlow.js';
-import { playReadySe, playBattleStartSe } from './soundCues.js';
+import { playReadySe, playBattleStartSe, playEnrageSe } from './soundCues.js';
 
 /**
  * 盤面の段階の管理。`BoardScene` が毎ティック `update` を呼び、入力の頭で `tap` を呼び、`draw` で `entranceLook`・`bannerLook` を読む。
@@ -41,6 +41,11 @@ export class BoardFlow {
      * @type {number|null}
      */
     this.introPhase = null;
+    /**
+     * 前に見た激昂の状態（激昂に替わった時を知るためだけに使う。合わせ方は `matchRage`）。
+     * @type {boolean}
+     */
+    this.enraged = false;
   }
 
   /**
@@ -64,11 +69,13 @@ export class BoardFlow {
 
   /**
    * 盤面のシーンの始まりに、今の敵と激昂の状態に合う戦闘の曲を頼む（`BoardScene.init` が、再開なら `resumeFrom` の後で1回呼ぶ）。
-   * 3択の段階かクリアの報酬の段階なら何もしない（倒した敵の曲は流さない）。スタートのファンファーレが鳴っている間は予約になる。
+   * 初めに、激昂の音を鳴らさずに `enraged` を今の状態に合わせる（再開した激昂のターンで鳴らないため）。
+   * 3択の段階かクリアの報酬の段階なら曲は頼まない（倒した敵の曲は流さない）。スタートのファンファーレが鳴っている間は予約になる。
    * @param {{enemy: {typeId: string}, enemyRage: function(): {enraged: boolean}, isChoosingUpgrade: function(): boolean, isChoosingReward: function(): boolean}} game ルール層の状態（読むだけ）
    * @returns {void}
    */
   enterBoard(game) {
+    this.enraged = game.enemyRage().enraged;
     if (game.isChoosingUpgrade() || game.isChoosingReward()) return;
     playBattleMusic(game.enemy.typeId, game.enemyRage().enraged);
   }
@@ -78,7 +85,7 @@ export class BoardFlow {
    * 1. BATTLE! が終わった → BATTLE! を消して 'battle' を返す（呼ぶ側が攻防に入る）。
    * 2. 合図が出ている → 何もしない。
    * 3. 始まりの場面をまだ出していないステージの番号 → スタートの待ちが残っていれば待ち、0 なら始まりの場面を出す印（`lineupOpen`）を立てて 'lineup' を返す（呼ぶ側が始まりの場面のシーンを積む。ここでは曲を替えず、閉じたら `closeLineup` が敵の入りを始めて戦闘の曲を頼む）。
-   * 4. フェーズの始まりをまだ出していない → スタートの待ちが残っていれば待ち（ふつうの流れでは 3 で 0 になっているので待たない。再開の盤面だけここで待つ）、続けて札などが動いている間（`boardIdle` が偽）も待ち（待っていた英雄の札が捨て札・控えに着いてから、TURN の表示・自動兵士・商人の「+N」を出し、その後に魅了の演出を始めるため）、どちらの待ちもなければ敵と激昂の状態に合う曲へ合わせてフェーズの始まりを出し、'turn' を返す（呼ぶ側が自動兵士を陣地に現す）。
+   * 4. フェーズの始まりをまだ出していない → スタートの待ちが残っていれば待ち（ふつうの流れでは 3 で 0 になっているので待たない。再開の盤面だけここで待つ）、続けて札などが動いている間（`boardIdle` が偽）も待ち（待っていた英雄の札が捨て札・控えに着いてから、TURN の表示・自動兵士・商人の「+N」を出し、その後に魅了の演出を始めるため）、どちらの待ちもなければ敵と激昂の状態に合う曲へ合わせ（激昂に替わっていれば激昂の音も鳴らす。`matchRage`）てフェーズの始まりを出し、'turn' を返す（呼ぶ側が自動兵士を陣地に現す）。
    * 5. 魅了の演出が札を止めて待っている（`charmPending`。フェーズの始まりの合図が消えた後）→ 'charm' を返す（呼ぶ側が魅了の演出を始める。'mark'・準備終了より前）。
    *    歌の魅了を防いだ「防いだ！」が待っている（`guardPending`）ときも同じ所で 'guard' を返す（呼ぶ側が文字を出し始める。文字が出ている間は `boardIdle` が偽なので、'mark'・準備終了へ進まない）。
    * 6. 敵のせりふが出る時を待っている（`linePending`）→ 'line' を返す（呼ぶ側がせりふを出し始める。'mark'・準備終了より前。せりふは `boardIdle` に入れないので、次の update からはせりふを待たずに先へ進む）。
@@ -111,7 +118,7 @@ export class BoardFlow {
     if (this.introPhase !== game.phase) {
       if (this.stageWaitMs > 0) return null;
       if (!boardIdle) return null;
-      matchBattleMusic(game.enemy.typeId, game.enemyRage().enraged);
+      this.matchRage(game);
       this.introPhase = game.phase;
       this.banner.showPhase();
       return 'turn';
@@ -129,12 +136,14 @@ export class BoardFlow {
 
   /**
    * 始まりの場面が閉じたとき（始まりの場面のシーンが呼ぶ）。印を戻し、敵が右から入ってくる見えない合図（'entrance'）を始め、今の敵と激昂の状態に合う戦闘の曲を頼む（スタートのファンファーレが鳴っている間は予約になる）。
+   * 激昂の音は鳴らさず、`enraged` を今の状態に合わせる。
    * @param {{enemy: {typeId: string}, enemyRage: function(): {enraged: boolean}}} game ルール層の状態（読むだけ）
    * @returns {void}
    */
   closeLineup(game) {
     this.lineupOpen = false;
     this.banner.showEntrance();
+    this.enraged = game.enemyRage().enraged;
     playBattleMusic(game.enemy.typeId, game.enemyRage().enraged);
   }
 
@@ -152,10 +161,12 @@ export class BoardFlow {
    * デバッグで入れ替わった敵（敵の切り替え・ステージを移ったときの両方）を、始まりの場面を出したことにして、その敵とそのときの激昂の状態に合う戦闘の曲を頼む（敵が替わると戦闘のターンは 1 で激昂していない）。
    * 始まりの場面は出さない（`update` が出さなくなり、`entranceLook` は見える・ずれなしになる。`lineupOpen` は触らない）。
    * フェーズの始まりの印（`introPhase`）は触らない。同じ曲なら何も起きず、流れたままになる。
+   * 激昂の音は鳴らさず、`enraged` を今の状態に合わせる。
    * @param {{stageNumber: number, enemy: {typeId: string}, enemyRage: function(): {enraged: boolean}}} game ルール層の状態（読むだけ）
    */
   enterSwitchedEnemy(game) {
     this.introStageNumber = game.stageNumber;
+    this.enraged = game.enemyRage().enraged;
     playBattleMusic(game.enemy.typeId, game.enemyRage().enraged);
   }
 
@@ -170,12 +181,18 @@ export class BoardFlow {
   }
 
   /**
-   * DEBUG で戦闘のターンの番号・激昂の値を変えたとき、今の敵と激昂の状態に合う曲へ合わせる（同じ曲なら何も起きない。別の曲ならクロスフェード）。
+   * 今の敵と激昂の状態に合う曲へ合わせ（同じ曲なら何も起きない。別の曲ならクロスフェード）、激昂に替わっていれば激昂の音を1回鳴らす。
+   * `update` のフェーズの始まり（TURN の表示）と、DEBUG で戦闘のターンの番号・ルールの値を変えたときに呼ぶ。
+   * 激昂の音を鳴らすかを決めるのはここだけ（前に見た状態 `enraged` が偽で、今が真のときだけ鳴らす。何ターン目からかは数え直さず、`game.enemyRage()` を読むだけ）。
+   * 鳴らさずに `enraged` を合わせるのは `enterBoard`・`closeLineup`・`enterSwitchedEnemy` の3か所。
    * @param {{enemy: {typeId: string}, enemyRage: function(): {enraged: boolean}}} game ルール層の状態（読むだけ）
    * @returns {void}
    */
-  matchRageBgm(game) {
-    matchBattleMusic(game.enemy.typeId, game.enemyRage().enraged);
+  matchRage(game) {
+    const { enraged } = game.enemyRage();
+    matchBattleMusic(game.enemy.typeId, enraged);
+    if (enraged && !this.enraged) playEnrageSe();
+    this.enraged = enraged;
   }
 
   /**

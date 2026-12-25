@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面のデバッグの口。ルール層のデバッグ用の操作（ルールの値・攻城兵器を含む）を呼び、段取りの間の兵の数・戦闘の曲・
+ * 責務: 盤面のデバッグの口。ルール層のデバッグ用の操作（ルールの値・攻城兵器を含む）を呼び、段取りの間の兵の数・戦闘の曲と激昂の音・
  * ステージの始まりの印（始まりの場面の出し直しを含む）・陣地の石像の絵を合わせ、魅了と「防いだ！」の演出を止め、DEBUG タブが読む値を答える（Scene を継承しない）。
  */
 import {
@@ -71,7 +71,7 @@ import { COUNT_KINDS } from '../rules/enemyLines.js';
 /**
  * 盤面のデバッグの口。持つのは盤面の部品の参照だけで、ほかの状態は持たない。
  * 読む口は状態を変えない。操作の口はルール層の操作でだけ状態を変え、見た目は anim・段階の管理の口で合わせる。
- * Sound は呼ばない。
+ * Sound は呼ばない（激昂の音は段階の管理の口 `matchRage` が鳴らす）。
  */
 export class BoardDebug {
   /**
@@ -142,19 +142,19 @@ export class BoardDebug {
   }
 
   /**
-   * ルールの値を指定した値にする。見た目は描くときにルール層を読んで合うので anim は呼ばず、曲だけ段階の管理の口（`matchRageBgm`）で合わせる（変わったときだけ）。
+   * ルールの値を指定した値にする。見た目は描くときにルール層を読んで合うので anim は呼ばず、曲と激昂の音だけ段階の管理の口（`matchRage`）で合わせる（変わったときだけ）。
    * @param {string} id 項目の識別子
    * @param {number} value 新しい値
    */
   setRuleValue(id, value) {
-    if (setRuleValue(this.game, id, value)) this.flow.matchRageBgm(this.game);
+    if (setRuleValue(this.game, id, value)) this.flow.matchRage(this.game);
   }
 
   /**
-   * ルールの値をすべて `RULES` の値に戻す。戻したときは、曲を今の激昂の状態に合わせる。
+   * ルールの値をすべて `RULES` の値に戻す。戻したときは、曲と激昂の音を段階の管理の口（`matchRage`）で今の激昂の状態に合わせる。
    */
   resetRuleValues() {
-    if (resetRuleValues(this.game)) this.flow.matchRageBgm(this.game);
+    if (resetRuleValues(this.game)) this.flow.matchRage(this.game);
   }
 
   /**
@@ -336,11 +336,11 @@ export class BoardDebug {
   }
 
   /**
-   * 今の戦闘のターンの番号を指定した値にする。見た目は描くときにルール層を読んで合うので anim は呼ばず、曲だけ段階の管理の口（`matchRageBgm`）で合わせる（変わったときだけ）。
+   * 今の戦闘のターンの番号を指定した値にする。見た目は描くときにルール層を読んで合うので anim は呼ばず、曲と激昂の音だけ段階の管理の口（`matchRage`）で合わせる（変わったときだけ）。
    * @param {number} turn 新しい番号（1 以上の整数）
    */
   setBattleTurn(turn) {
-    if (setBattleTurn(this.game, turn)) this.flow.matchRageBgm(this.game);
+    if (setBattleTurn(this.game, turn)) this.flow.matchRage(this.game);
   }
 
   /**
