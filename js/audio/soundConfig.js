@@ -20,11 +20,11 @@
  * @type {Readonly<Record<string, string>>}
  */
 export const SOUND_FILES = Object.freeze({
-  flip: './assets/sounds/flip.wav',
-  place: './assets/sounds/place.wav',
-  discard: './assets/sounds/discard.wav',
-  release: './assets/sounds/release.wav',
-  chain: './assets/sounds/chain.wav',
+  flip: './assets/sounds/flip.chip.json',
+  place: './assets/sounds/place.chip.json',
+  discard: './assets/sounds/discard.chip.json',
+  release: './assets/sounds/release.chip.json',
+  chain: './assets/sounds/chain.chip.json',
   ready: './assets/sounds/turnEnd.wav',
   battleStart: './assets/sounds/turnEnd.wav',
   block: './assets/sounds/block.wav',

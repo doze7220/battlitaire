@@ -1,0 +1,10 @@
+{
+  "format": "oz-chip",
+  "formatVersion": 1,
+  "kind": "se",
+  "memo": "払う「サッ」。ノイズが下がる",
+  "parts": [
+    {"wave":"noise","length":170,"pitch":[[0,6000],[170,1500]],"volume":[[0,0.3],[30,0.95],[170,0]]},
+    {"wave":"noise","length":170,"pitch":[[0,9000],[170,2500]],"volume":[[0,0.1],[30,0.45],[170,0]]}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "format": "oz-chip",
+  "formatVersion": 1,
+  "kind": "se",
+  "memo": "丸い「ポッ」",
+  "parts": [
+    {"wave":"square","duty":0.5,"length":60,"pitch":523,"volume":[[0,0.64],[20,0.46],[60,0]]}
+  ]
+}

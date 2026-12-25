@@ -1,0 +1,10 @@
+{
+  "format": "oz-chip",
+  "formatVersion": 1,
+  "kind": "se",
+  "memo": "紙の「シッ」。高めのノイズを短く下げる",
+  "parts": [
+    {"wave":"noise","length":65,"pitch":[[0,9000],[65,5000]],"volume":[[0,0.9],[65,0]]},
+    {"wave":"noise","length":30,"pitch":12000,"volume":[[0,0.45],[30,0]]}
+  ]
+}

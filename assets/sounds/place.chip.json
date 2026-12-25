@@ -1,0 +1,10 @@
+{
+  "format": "oz-chip",
+  "formatVersion": 1,
+  "kind": "se",
+  "memo": "木の「コト」。太い矩形波が下がり、頭に短いノイズ",
+  "parts": [
+    {"wave":"square","duty":0.5,"length":100,"pitch":[[0,330],[60,220]],"volume":[[0,1],[30,0.6],[100,0]]},
+    {"wave":"noise","length":18,"pitch":4500,"volume":[[0,0.55],[18,0]]}
+  ]
+}
