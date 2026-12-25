@@ -1,5 +1,5 @@
 /**
- * 責務: タイトル・戦闘（ふだん・激昂）の BGM を流し、「はじめる」と HP が 0 になった瞬間に止め、BGM の音量を Sound に渡す（Sound.playBgm・stopBgm・bgmVolume を触るのはここだけ）。
+ * 責務: タイトル・戦闘（ふだん・激昂）の BGM を流し、名前で曲を流す・止める口を持ち、「はじめる」と HP が 0 になった瞬間に止め、BGM の音量を Sound に渡す（Sound.playBgm・stopBgm・bgmVolume を触るのはここだけ）。
  * シーンから呼ばれる音の補助モジュール（Scene を継承しない）。状態は持たず、ルールの判定はしない。どの曲が流れているかはエンジンが持つ。
  * BGM を流す・止めるのはシーンの update・入力・init（タイトル）で行い、draw では行わない。
  */
@@ -8,6 +8,28 @@ import { BATTLE_BGM, ENEMY_BATTLE_BGM, BGM_TIMING } from '../audio/soundConfig.j
 
 /** タイトルの曲の名前（`BGM_FILES` の名前）。 @type {string} */
 export const TITLE_BGM = 'title';
+
+/** 勝った後（3択・報酬・結果の画面）の曲の名前（`BGM_FILES` の名前）。 @type {string} */
+export const RESULT_BGM = 'result';
+
+/**
+ * 名前の曲を流す。同じ曲が流れていれば何もしない（エンジンの決まり）。どの曲をいつ流すかは `musicFlow.js` が決める。
+ * @param {string} name 曲の名前（`BGM_FILES` の名前）
+ * @param {number} fadeMs フェードインの長さ（ミリ秒。別の曲が流れていればクロスフェードの長さ）
+ * @returns {void}
+ */
+export function playSong(name, fadeMs) {
+  Sound.playBgm(name, { fadeMs });
+}
+
+/**
+ * 流れている曲を止める。流れていなければエンジンが何もしない。
+ * @param {number} fadeMs フェードアウトの長さ（ミリ秒）
+ * @returns {void}
+ */
+export function stopSong(fadeMs) {
+  Sound.stopBgm({ fadeMs });
+}
 
 /**
  * 敵の種類と激昂しているかから、戦闘の曲の名前を引く（純粋関数）。敵ごとの表（`ENEMY_BATTLE_BGM`）にあればその曲、なければ `BATTLE_BGM`。
