@@ -51,7 +51,7 @@ export const SOUND_FILES = Object.freeze({
 export const BGM_FILES = Object.freeze({
   title: './assets/bgm/title.chip.json',
   stage: './assets/bgm/stage.chip.json',
-  rage: './assets/bgm/dragon.mp3',
+  rage: './assets/bgm/rage.chip.json',
   boss: './assets/bgm/boss.chip.json',
   emperor: './assets/bgm/emperor.chip.json',
   demonLord: './assets/bgm/demonLord.chip.json',
