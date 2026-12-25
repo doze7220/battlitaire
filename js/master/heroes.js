@@ -35,4 +35,6 @@ export const HEROES = Object.freeze([
   Object.freeze({ flag: 1, id: 'assassin', name: '暗殺者', star: 2, type: 'release', effect: 'pierce', after: 'discard', memo: '暗殺者: 放つと剣の兵として出て（強さはレベルで決まり、出るたびに伸びない）、敵の守りを抜けて本体に当たる' }),
   Object.freeze({ flag: 1, id: 'avenger', name: '復讐者', star: 3, type: 'release', effect: 'riposte', after: 'discard', memo: '復讐者: 放ったターンの攻防で、盾の兵が受けた量の割合を敵の本体に返す（兵は出ない）' }),
   Object.freeze({ flag: 1, id: 'alchemist', name: '錬金術師', star: 3, type: 'mix', effect: 'transmute', after: 'discard', memo: '錬金術師: 混ぜて放った束から出る兵をすべて金貨にし、区切りごとの量に上乗せする。本人も金貨を生む' }),
+  Object.freeze({ flag: 1, id: 'beastTamer', name: '獣使い', star: 2, type: 'mix', effect: 'redirect', after: 'discard', memo: '獣使い: 混ぜて放った束の金貨だけを剣の兵（狼）に変え、金貨の札1枚ごとに兵を増やす' }),
+  Object.freeze({ flag: 1, id: 'dwarf', name: 'ドワーフ', star: 2, type: 'mix', effect: 'redirect', after: 'discard', memo: 'ドワーフ: 混ぜて放った束の金貨だけを盾の兵に変え、金貨の札1枚ごとに兵を増やす' }),
 ]);

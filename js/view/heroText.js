@@ -76,6 +76,8 @@ export const HERO_GUIDE_TEXTS = Object.freeze({
   assassin: Object.freeze(['敵の守りをすり抜けて、本体を攻撃する。', 'レベルが上がると、攻撃が強くなる。']),
   avenger: Object.freeze(['そのターン、盾が受けたダメージを敵に返す。', 'レベルが上がると、返す割合が増える。']),
   alchemist: Object.freeze(['混ぜた束がすべて金貨になる。本人も金貨を生む。', 'レベルが上がると、どちらの金貨も多くなる。']),
+  beastTamer: Object.freeze(['混ぜた束の金貨が、狼の兵になる。', 'レベルが上がると、狼が増える。']),
+  dwarf: Object.freeze(['混ぜた束の金貨が、盾の兵になる。', 'レベルが上がると、盾の兵が増える。']),
 });
 
 /**
