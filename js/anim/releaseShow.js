@@ -294,7 +294,7 @@ export class ReleaseShow {
 
   /**
    * 直前の `update` の間に、残り火で兵が燃え始めるきっかけの時刻をまたいだか。
-   * @returns {boolean}
+   * @returns {boolean} またいでいれば true
    */
   burnStartedInLastUpdate() {
     return this.burnCues.some((time) => time > this.prevClock && time <= this.clock);
