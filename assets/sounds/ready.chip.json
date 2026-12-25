@@ -1,0 +1,11 @@
+{
+  "format": "oz-chip",
+  "formatVersion": 1,
+  "kind": "se",
+  "memo": "低い太鼓の「ドン」に、落ち着いた低い1音を添える",
+  "parts": [
+    {"wave":"noise","length":90,"pitch":[[0,1200],[90,350]],"volume":[[0,0.7],[20,0.45],[90,0]]},
+    {"wave":"square","duty":0.5,"length":220,"pitch":[[0,165],[220,98]],"volume":[[0,0.75],[60,0.5],[220,0]]},
+    {"wave":"square","duty":0.25,"start":70,"length":340,"pitch":220,"volume":[[0,0],[60,0.4],[180,0.3],[340,0]]}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "format": "oz-chip",
+  "formatVersion": 1,
+  "kind": "se",
+  "memo": "角笛のように2音で上がり、上の音を伸ばす",
+  "parts": [
+    {"wave":"square","duty":0.5,"length":180,"pitch":392,"volume":[[0,0.3],[30,0.8],[180,0.65]]},
+    {"wave":"square","duty":0.25,"length":180,"pitch":196,"volume":[[0,0.2],[30,0.5],[180,0.4]]},
+    {"wave":"square","duty":0.5,"start":180,"length":470,"pitch":587,"volume":[[0,0.85],[280,0.75],[470,0]]},
+    {"wave":"square","duty":0.25,"start":180,"length":470,"pitch":294,"volume":[[0,0.5],[280,0.45],[470,0]]},
+    {"wave":"square","duty":0.125,"start":180,"length":470,"pitch":591,"volume":[[0,0.2],[280,0.2],[470,0]]}
+  ]
+}

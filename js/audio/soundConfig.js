@@ -6,7 +6,7 @@
 
 /**
  * 効果音の名前 → ページ（index.html）からの相対パス。`BGM_FILES` と合わせて `Assets.load` の `sounds` に渡す。
- * 本番の音に差し替えるときは、同じ名前のファイルを置き換えるか、ここのパスを書き換える。
+ * 音を差し替えるときは、同じ名前のファイルを置き換えるか、ここのパスを書き換える。
  * - ready: 「準備終了」のロゴが出たときの音
  * - battleStart: 「BATTLE!」のロゴが出たときの音
  * - win: 敵を倒したときのファンファーレ
@@ -16,7 +16,9 @@
  * - start: 「はじめる」などでゲームを始めるときのファンファーレ
  * - heroJoin: 英雄をもらうときのファンファーレ
  * - transform: 敵が次の形態に変身するときの音
- * 今は ready・battleStart はどちらも仮に行動終了の音のファイル（turnEnd.wav）を指す。後で別の音に差し替える。
+ * - meteor: 魔王のメテオの音
+ * - enrage: 敵が激昂に替わったときの音
+ * - burn: 札や兵が燃えるときの音
  * @type {Readonly<Record<string, string>>}
  */
 export const SOUND_FILES = Object.freeze({
@@ -25,8 +27,8 @@ export const SOUND_FILES = Object.freeze({
   discard: './assets/sounds/discard.chip.json',
   release: './assets/sounds/release.chip.json',
   chain: './assets/sounds/chain.chip.json',
-  ready: './assets/sounds/turnEnd.wav',
-  battleStart: './assets/sounds/turnEnd.wav',
+  ready: './assets/sounds/ready.chip.json',
+  battleStart: './assets/sounds/battleStart.chip.json',
   block: './assets/sounds/block.chip.json',
   castleHit: './assets/sounds/castleHit.chip.json',
   enemyHit: './assets/sounds/enemyHit.chip.json',
@@ -41,6 +43,9 @@ export const SOUND_FILES = Object.freeze({
   dragonClaw: './assets/sounds/dragonClaw.chip.json',
   dragonBreath: './assets/sounds/dragonBreath.chip.json',
   transform: './assets/sounds/transform.chip.json',
+  meteor: './assets/sounds/meteor.chip.json',
+  enrage: './assets/sounds/enrage.chip.json',
+  burn: './assets/sounds/burn.chip.json',
 });
 
 /**
