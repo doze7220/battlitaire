@@ -8,15 +8,17 @@ import { isJoker, heroSlotOf } from './card.js';
 /**
  * 同じスートが続く1つの区切りの計算結果。
  * @typedef {Object} ReleaseSegment
- * @property {string} suit 区切りのスート
+ * @property {string|null} suit 区切りのスート（`null` は付け替えで兵になった本人の金貨の区切りだけ。`reshapeRelease` が足す）
  * @property {string} gauge 加算先のゲージの識別子（`config.suitGauge` による）
  * @property {import('./card.js').Card[]} cards 区切りに含まれるふつうの札（列の下から順。つないだジョーカーは入れない＝ジョーカーだけの区切りは空）
  * @property {number} sum 区切りの数字の合計（強化の札の +◯ と `heroBonus` を含む。つないだジョーカーは足さない）
  * @property {number} heroBonus 区切りの英雄の足し分の合計（数字の札の枚数 × `ReleaseBoost.heroCardBonus`。`sum` に含む。付け替えの後も残る）
- * @property {number} count 区切りの枚数（つないだジョーカーを含む）
+ * @property {number} count 区切りの枚数（つないだジョーカーを含む。本人の金貨の区切りは札を持たないので 0 で、束の記録には数えられない）
  * @property {number} bonus 足す量（`min(max, perCard × (count - 1))`。数字の札を持たない区切り（つないだジョーカーだけ）は 0）
  * @property {number} amount 加算量（`sum + bonus`。付け替えた区切りは上乗せ後の `base + boost`）
- * @property {{ base: number, boost: number }} [reshaped] 付け替えた区切りだけ。`base` は上乗せ前の加算量（`sum + bonus`）、`boost` は上乗せの量。`gauge` は付け替え先
+ * @property {{ base: number, boost: number }} [reshaped] 付け替えた区切りだけ。`base` は上乗せ前の加算量（`sum + bonus`）、`boost` は上乗せの量（百分率の上乗せと札1枚ごとに増やす量の和）。`gauge` は付け替え先
+ * @property {true} [turned] 元のゲージを選ぶ付け替え（`HeroReshape.from` が `null` でない）で替えた区切りと、本人の金貨の区切りだけ（兵の姿を選ぶ印。ほかはキーを持たない）
+ * @property {number} [mintCard] 本人の金貨の区切りだけ。放った札の並びの中の、その英雄のジョーカーの札の位置
  * @property {ReleaseConverted} [converted] 控えの英雄で行き先が変わった区切りだけ（付けるのは `releaseConvert.js`。ここでは付けない）。`gauge`・`amount` は変わる前のまま
  */
 
@@ -40,7 +42,7 @@ import { isJoker, heroSlotOf } from './card.js';
  * 4スートそろい（放った列に全スートが1枚以上ある）の加算。
  * @typedef {Object} AllSuitsBonus
  * @property {number} amount 各ゲージに足す量（設定の `allSuitsBonus` + 足し分。1回の放つで1度だけ足す）
- * @property {Array<{ suit: string, gauge: string, converted?: ReleaseConverted }>} parts 足すスートと加算先のゲージ（`config.suits` の順。`converted` は控えの英雄で行き先が変わった part だけで、`releaseConvert.js` が付ける）
+ * @property {Array<{ suit: string, gauge: string, turned?: true, converted?: ReleaseConverted }>} parts 足すスートと加算先のゲージ（`config.suits` の順。`turned` は区切りの `turned` と同じ印で、元のゲージを選ぶ付け替えで替えた part だけ。`converted` は控えの英雄で行き先が変わった part だけで、`releaseConvert.js` が付ける）
  */
 
 /**
@@ -296,40 +298,67 @@ export function columnCardTotals(cards, config, boost = NO_RELEASE_BOOST, linkSu
 
 /**
  * 放つ計算の結果の兵を、付け替え先のゲージに替えて区切りごとに量を上乗せする（混ぜて放つ型 `mix` の付け替え）。
+ * 替えるのは `reshape.from` のゲージに行く区切りと part だけ（`null` は全部）で、合わないものは受けたオブジェクトのまま。
+ * 上乗せは `floor(amount × percent / 100) + cardExtra × 区切りの数字の札の枚数`（つないだジョーカーには付かない）。
+ * 兵になる本人の金貨 `turnedMints` は、1つごとに札を持たない区切りにして並びの最後に足す（ほかの区切りの番号は変わらない。玉にも束の記録にもならない）。
  * 付け替え・上乗せの量を求めるのはここだけ（区切り・束の補正・4スートそろいの判定は `computeRelease` のもとの札のまま。
  * 区切りごとに切り捨て。4スートそろいは区切りでないので上乗せしない）。引数は書き換えない。
  * @param {ReleaseCalc} calc `computeRelease` の結果
  * @param {import('./heroes.js').HeroReshape|null} reshape 付け替え。`null` なら `calc` をそのまま返す
  * @param {{ gauges: readonly string[] }} config ルールの設定
- * @returns {ReleaseCalc} 付け替え・上乗せの後の結果（`gains` は付け替え先だけに量が入る）
+ * @param {ReadonlyArray<import('./heroes.js').TurnedMint>} [turnedMints] 兵になる本人の金貨（`heroes.js` の `releaseSlotHeroes` の値。省くと空）
+ * @returns {ReleaseCalc} 付け替え・上乗せの後の結果（`gains` は替えた後の区切りと part をゲージごとに足し直した値）
  */
-export function reshapeRelease(calc, reshape, config) {
+export function reshapeRelease(calc, reshape, config, turnedMints = []) {
   if (reshape === null || reshape === undefined) return calc;
 
+  const { from } = reshape;
+  const matches = (item) => from === null || item.gauge === from;
+  // 元のゲージを選ぶ付け替えだけ印を付ける（全部を替える付け替えは結果の形を変えない）
+  const mark = from === null ? {} : { turned: true };
+
+  /** @type {ReleaseSegment[]} */
   const segments = calc.segments.map((seg) => {
-    const boost = Math.floor((seg.amount * reshape.percent) / 100);
+    if (!matches(seg)) return seg;
+    const boost = Math.floor((seg.amount * reshape.percent) / 100) + reshape.cardExtra * seg.cards.length;
     return {
       ...seg,
       gauge: reshape.gauge,
       amount: seg.amount + boost,
       reshaped: { base: seg.amount, boost },
+      ...mark,
     };
   });
+  for (const mint of turnedMints) {
+    segments.push({
+      suit: null,
+      gauge: reshape.gauge,
+      cards: [],
+      sum: mint.amount,
+      heroBonus: 0,
+      count: 0,
+      bonus: 0,
+      amount: mint.amount,
+      reshaped: { base: mint.amount, boost: 0 },
+      turned: true,
+      mintCard: mint.cardIndex,
+    });
+  }
 
   const allSuits =
     calc.allSuits === null
       ? null
-      : { ...calc.allSuits, parts: calc.allSuits.parts.map((part) => ({ ...part, gauge: reshape.gauge })) };
+      : { ...calc.allSuits, parts: calc.allSuits.parts.map((part) => (matches(part) ? { ...part, gauge: reshape.gauge, ...mark } : part)) };
 
   /** @type {Object<string, number>} */
   const gains = {};
   for (const gauge of config.gauges) {
     gains[gauge] = 0;
   }
-  let total = 0;
-  for (const seg of segments) total += seg.amount;
-  if (allSuits !== null) total += allSuits.amount * allSuits.parts.length;
-  gains[reshape.gauge] = (gains[reshape.gauge] ?? 0) + total;
+  for (const seg of segments) gains[seg.gauge] = (gains[seg.gauge] ?? 0) + seg.amount;
+  if (allSuits !== null) {
+    for (const part of allSuits.parts) gains[part.gauge] = (gains[part.gauge] ?? 0) + allSuits.amount;
+  }
 
   return { segments, gains, allSuits };
 }

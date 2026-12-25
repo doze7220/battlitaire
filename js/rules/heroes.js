@@ -61,7 +61,9 @@ import { isJoker, heroSlotOf } from './card.js';
  * @typedef {Object} HeroReshape
  * @property {string} heroId 英雄の識別子。
  * @property {string} gauge 付け替え先のゲージの識別子。
- * @property {number} percent 区切りごとの量に上乗せする百分率。
+ * @property {number} percent 区切りごとの量に上乗せする百分率（上乗せしない効き目は 0）。
+ * @property {string|null} from 付け替える元のゲージの識別子（このゲージに行く区切り・4スートそろいの part だけを替える）。`null` は全部。
+ * @property {number} cardExtra 替える区切りの数字の札1枚ごとに増やす量（増やさない効き目は 0）。
  */
 
 /**
@@ -81,12 +83,21 @@ import { isJoker, heroSlotOf } from './card.js';
  */
 
 /**
- * 英雄本人がゲージへ足す量（本人の金貨）。兵ではないので、`troop`・陣地の英雄（`heroTroops`）・精鋭（`elites`）・`heroPowersByGauge` に入れない。上乗せ・束の補正・強化はかからない。
+ * 英雄本人がゲージへ足す量（本人の金貨）。英雄の兵ではないので、`troop`・陣地の英雄（`heroTroops`）・`heroPowersByGauge` に入れない。上乗せ・束の補正・強化はかからない。
+ * 足す先が元のゲージを選ぶ付け替え（`HeroReshape.from`）の元と同じなら、金貨のままにせず付け替え先の兵の区切りになる（`releaseSlotHeroes` の `turnedMints`）。兵になった分は、区切りの1つとして精鋭の抽選（確率を上げる効き目を含む）・石像・残り火がかかる。金貨のままの分は精鋭（`elites`）に入らない。
  * 効き目の結果の `HeroEffectResult.mint` と `releaseHeroes` の戻り値の `mint` がこの形（足す先のゲージと量のオブジェクト）。玉の `HeroEffectRelease.mint` は量だけの数。
  * @typedef {Object} HeroMint
  * @property {string} heroId 英雄の識別子。
  * @property {string} gauge 足す先のゲージの識別子。
  * @property {number} amount 足す量。
+ */
+
+/**
+ * 付け替えで兵になる本人の金貨（`releaseSlotHeroes` が分ける。区切りにするのは `release.js` の `reshapeRelease`）。
+ * @typedef {Object} TurnedMint
+ * @property {string} heroId 本人の金貨を出した英雄の識別子。
+ * @property {number} cardIndex 放った札の並びの中の、その英雄のジョーカーの札の位置。
+ * @property {number} amount 兵になる量（1 以上）。
  */
 
 /**
@@ -159,12 +170,13 @@ import { isJoker, heroSlotOf } from './card.js';
  * @property {number} cardIndex 放った札の並びの中の、ジョーカーの札の位置。
  * @property {string|null} gauge 飛ぶ先のゲージの識別子（`null` は城。`toBundle` が真の玉は `null` でも城へ飛ばない）。
  * @property {boolean} toBundle 真なら玉は飛ばず、放った束に効く（`rally`・`enhance` を出した効き目だけ真）。
- * @property {number} [mint] 本人がゲージへ足す量（数。足す先は玉の `gauge`。足す量があるときだけキーを持つ。`HeroEffectResult.mint` のオブジェクト `HeroMint` とは形が違う）。
+ * @property {number} [mint] 本人がゲージへ足す量（数。足す先は玉の `gauge`。足す量があるときだけキーを持つ。`HeroEffectResult.mint` のオブジェクト `HeroMint` とは形が違う）。付け替えで兵になる本人の金貨は、`gauge` が付け替え先になり、この量は `gains` に区切りとして入っている（別に足さない）。
  */
 
 /**
  * 効き目の玉に、束に効いた所を付けた形（`releaseEffectsOf` の答え。画面が読む）。
- * @typedef {HeroEffectRelease & { boostedSegments: number[], elitePercent: number|null }} BoostedEffectRelease
+ * @typedef {HeroEffectRelease & { boostedSegments: number[], elitePercent: number|null, mintSegment?: number }} BoostedEffectRelease
+ * `mintSegment` は本人の金貨が兵になった玉だけが持つ、その兵の区切りの番号（`segments` の添字）。
  * `boostedSegments` は効いた区切りの番号の並び（束に効かない効き目は空）。`elitePercent` は上がった後の精鋭の確率の百分率（確率を上げる効き目で効いた区切りがあるときだけ。ほかは `null`）。
  */
 
@@ -245,6 +257,7 @@ export const HERO_TYPES = Object.freeze({
  * 効き目を足すときはここへ1行（兵・守り・付け替え・先制・返し・束だけを強くする2つ（`rally`・`enhance`）・本人の金貨（`mint`）・金貨・弓兵・結界・城を直す量・見える枚数・行き先の変え方のほかの結果を返すときは `Game.releaseColumn`・`Game` の常駐の問い合わせ・攻防・演出の見直しが要る）。
  * `troop`（口 `release`）: 兵が1体出る。`guard`（口 `release`）: そのターンの敵の攻撃を全て防ぐ（玉は城へ飛ぶ）。`berserk`（口 `mix`）: 束の兵を付け替えて上乗せする。
  * `transmute`（口 `mix`）: `berserk` と同じく束の兵を付け替えて上乗せし、本人も `spec.unit` のゲージへ `spec.mintAmounts` の量を足す（`mint`）。
+ * `redirect`（口 `mix`）: 束の `spec.convertFrom` に行く分だけを `spec.unit` に付け替え、数字の札1枚ごとに `spec.cardExtras` の量を増やす（百分率の上乗せはない）。
  * `vanguard`（口 `release`）: 兵が1体出て（強さはレベルで決まり、出るたびに伸びない）、そのターンの攻防が先制になる。
  * `income`（口 `reside`）: 控えにある間、ターンの頭にゲージへ量を足す。`archer`（口 `reside`）: 列にある間、城の弓兵が攻防で剣として攻撃する。
  * `barrier`（口 `reside`）: 列にある間、攻防で城の結界が敵の攻撃を受け止める。`mend`（口 `reside`・`release`）: 列にある間、攻防の修理の段で城を直し、放つと兵が1体出る（強さはレベルで決まり、出るたびに伸びない）。
@@ -284,7 +297,7 @@ export const HERO_EFFECTS = Object.freeze({
     mix: (spec, hero) => ({
       troop: null,
       guard: null,
-      reshape: { heroId: hero.id, gauge: spec.unit, percent: levelValueOf(spec.bonusPercents, hero.level) },
+      reshape: { heroId: hero.id, gauge: spec.unit, percent: levelValueOf(spec.bonusPercents, hero.level), from: null, cardExtra: 0 },
       firstStrike: null,
       rally: null,
       enhance: null,
@@ -296,12 +309,24 @@ export const HERO_EFFECTS = Object.freeze({
     mix: (spec, hero) => ({
       troop: null,
       guard: null,
-      reshape: { heroId: hero.id, gauge: spec.unit, percent: levelValueOf(spec.bonusPercents, hero.level) },
+      reshape: { heroId: hero.id, gauge: spec.unit, percent: levelValueOf(spec.bonusPercents, hero.level), from: null, cardExtra: 0 },
       firstStrike: null,
       rally: null,
       enhance: null,
       riposte: null,
       mint: { heroId: hero.id, gauge: spec.unit, amount: levelValueOf(spec.mintAmounts, hero.level) },
+      gauge: spec.unit,
+    }),
+  }),
+  redirect: Object.freeze({
+    mix: (spec, hero) => ({
+      troop: null,
+      guard: null,
+      reshape: { heroId: hero.id, gauge: spec.unit, percent: 0, from: spec.convertFrom, cardExtra: levelValueOf(spec.cardExtras, hero.level) },
+      firstStrike: null,
+      rally: null,
+      enhance: null,
+      riposte: null,
       gauge: spec.unit,
     }),
   }),
@@ -813,13 +838,13 @@ export function releaseHeroes(hero, slot, cards, config, toEnemy = false, dropRe
  * 3. `troops`・`effects` は枠ごとの結果をつなぎ、`cardIndex` の小さい順（放った札の順）に並べ直す（`releaseSequenceOf`・`campHeroesOf`・`adjustRelease` はこの並びを読む）。
  * 4. 守り `guard`・先制 `firstStrike`・返し `riposte`・束だけを強くする `rally`・`enhance` は種類ごとに、出た枠が1つならそれ。同じ種類が2つ以上出たら（今の英雄の表では起きない）、その枠の効き目を引く札（`heroCardIndexOf`）が束の上の枠のもの。種類が違えばどちらも残る。
  * 5. 枠ごとの出た回数は、その枠の英雄に書き戻した `heroes` で返す（同じ枠の札が何枚あっても1回分）。
- * 6. 本人の金貨 `mint` は、出た枠の分をゲージごとに足し合わせて `mintGains` で返す（どれも捨てない）。
+ * 6. 本人の金貨 `mint` はどれも捨てない。残った付け替えが元のゲージを選ぶ形（`from` が `null` でない）で、本人の金貨の足す先がその元のゲージで量が 1 以上なら、兵になる分として `turnedMints` に分け（放った札の順）、その玉の `gauge` を付け替え先に替える（玉は写し。受けた値は書き換えない）。ほかは、出た枠の分をゲージごとに足し合わせて `mintGains` で返す（`turnedMints` の分は含まない）。
  * @param {ReadonlyArray<HeroState|null>} heroes 枠ごとの英雄の状態（空の枠は `null`。書き換えない）。
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
  * @param {HeroConfig} config 設定。
  * @param {boolean} [toEnemy] 魅了で敵につくときは `true`。
- * @returns {{ troops: HeroRelease[], effects: HeroEffectRelease[], guard: HeroGuard|null, reshape: HeroReshape|null, firstStrike: HeroFirstStrike|null, rally: HeroRally|null, enhance: HeroEnhance|null, riposte: HeroRiposte|null, mintGains: Object<string, number>, heroes: (HeroState|null)[] }}
- *   出た英雄の並び・兵を出さない効き目の玉の並び（どちらも放った札の順）・守り・付け替え・先制・返し・束だけを強くする2つ（なければ `null`）・本人の金貨の合計（ゲージ → 足す量。なければ `{}`）・枠ごとに書き戻した英雄の状態（何も出なかった枠は同じオブジェクト）。
+ * @returns {{ troops: HeroRelease[], effects: HeroEffectRelease[], guard: HeroGuard|null, reshape: HeroReshape|null, firstStrike: HeroFirstStrike|null, rally: HeroRally|null, enhance: HeroEnhance|null, riposte: HeroRiposte|null, mintGains: Object<string, number>, turnedMints: TurnedMint[], heroes: (HeroState|null)[] }}
+ *   出た英雄の並び・兵を出さない効き目の玉の並び（どちらも放った札の順）・守り・付け替え・先制・返し・束だけを強くする2つ（なければ `null`）・金貨などのまま足す本人の分の合計（ゲージ → 足す量。なければ `{}`）・兵になる本人の金貨（なければ空）・枠ごとに書き戻した英雄の状態（何も出なかった枠は同じオブジェクト）。
  */
 export function releaseSlotHeroes(heroes, cards, config, toEnemy = false) {
   let results = heroes.map((hero, slot) => (hero === null ? null : releaseHeroes(hero, slot, cards, config, toEnemy)));
@@ -854,6 +879,8 @@ export function releaseSlotHeroes(heroes, cards, config, toEnemy = false) {
   let riposteAt = -1;
   /** @type {Object<string, number>} */
   const mintGains = {};
+  /** @type {Array<{ mint: HeroMint, cardIndex: number }>} */
+  const mints = [];
   results.forEach((result, slot) => {
     if (result === null) return;
     troops.push(...result.troops);
@@ -880,8 +907,21 @@ export function releaseSlotHeroes(heroes, cards, config, toEnemy = false) {
       riposteAt = at;
     }
     if (result.reshape !== null) reshape = result.reshape;
-    if (result.mint !== null) mintGains[result.mint.gauge] = (mintGains[result.mint.gauge] ?? 0) + result.mint.amount;
+    if (result.mint !== null) mints.push({ mint: result.mint, cardIndex: at });
   });
+  // 本人の金貨の行き先は、残った付け替えが決まってから分ける
+  /** @type {TurnedMint[]} */
+  const turnedMints = [];
+  for (const { mint, cardIndex } of mints) {
+    if (reshape !== null && reshape.from === mint.gauge && mint.amount >= 1) {
+      turnedMints.push({ heroId: mint.heroId, cardIndex, amount: mint.amount });
+      const e = effects.findIndex((effect) => effect.cardIndex === cardIndex);
+      effects[e] = { ...effects[e], gauge: reshape.gauge };
+    } else {
+      mintGains[mint.gauge] = (mintGains[mint.gauge] ?? 0) + mint.amount;
+    }
+  }
+  turnedMints.sort((a, b) => a.cardIndex - b.cardIndex);
   troops.sort((a, b) => a.cardIndex - b.cardIndex);
   effects.sort((a, b) => a.cardIndex - b.cardIndex);
   return {
@@ -894,6 +934,7 @@ export function releaseSlotHeroes(heroes, cards, config, toEnemy = false) {
     enhance,
     riposte,
     mintGains,
+    turnedMints,
     heroes: results.map((result, slot) => (result === null ? null : result.hero)),
   };
 }
@@ -902,17 +943,20 @@ export function releaseSlotHeroes(heroes, cards, config, toEnemy = false) {
  * 効き目の玉ごとに、束に効いた区切りの番号 `boostedSegments` と上がった後の精鋭の確率 `elitePercent` を付けた写しを返す（束に効いた所を求めるのはここだけ。画面・演出は読むだけ）。
  * `rally` を出した英雄の玉: ゲージが `rally.gauge` で `amount` が 1 以上の区切り。1つ以上あれば `elitePercent` は `status[rally.gauge].percent`、なければ `null`。
  * `enhance` を出した英雄の玉: `heroBonus` が 1 以上の区切り（`elitePercent` は `null`）。ほかの玉は空の並びと `null`。
+ * 本人の金貨が兵になった玉（`segments` に `mintCard` がその玉の `cardIndex` の区切りがある玉）には、その区切りの番号 `mintSegment` も付ける（ほかの玉にはキーを付けない。演出はこの番号で兵の精鋭・消えた数を読む）。
  * どの玉がどの効き目かは `heroId` の突き合わせで決める（決まった識別子では分岐しない）。引数は書き換えない。乱数は呼ばない。
  * @param {readonly HeroEffectRelease[]} effects 兵を出さない効き目の玉の並び（`releaseSlotHeroes` の `effects`）。
  * @param {HeroRally|null} rally 束の精鋭の確率を上げる効き目（`releaseSlotHeroes` の `rally`）。
  * @param {HeroEnhance|null} enhance 束の札ごとの兵を増やす効き目（`releaseSlotHeroes` の `enhance`）。
- * @param {ReadonlyArray<{ gauge: string, amount: number, heroBonus?: number }>} segments 区切りの並び（`computeRelease` の結果（付け替えの後））。
+ * @param {ReadonlyArray<{ gauge: string, amount: number, heroBonus?: number, mintCard?: number }>} segments 区切りの並び（`computeRelease` の結果（付け替えの後））。
  * @param {Readonly<Object<string, { percent: number }>>} status ゲージごとの精鋭の状態（`rally` を足した後の値）。
  * @returns {BoostedEffectRelease[]} 効き目の玉の写し（並びは `effects` と同じ）。
  */
 export function releaseEffectsOf(effects, rally, enhance, segments, status) {
   const indexesWhere = (test) => segments.flatMap((segment, i) => (test(segment) ? [i] : []));
-  return effects.map((effect) => {
+  return effects.map((source) => {
+    const at = segments.findIndex((segment) => segment.mintCard === source.cardIndex);
+    const effect = at < 0 ? source : { ...source, mintSegment: at };
     if (rally !== null && effect.heroId === rally.heroId) {
       const boostedSegments = indexesWhere((segment) => segment.gauge === rally.gauge && segment.amount >= 1);
       return { ...effect, boostedSegments, elitePercent: boostedSegments.length > 0 ? status[rally.gauge].percent : null };

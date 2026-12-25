@@ -75,6 +75,7 @@ const HERO_EFFECT_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
   guard: ['repair_percent'],
   berserk: ['unit', 'bonus_percent'],
   transmute: ['unit', 'bonus_percent', 'mint_amount'],
+  redirect: ['unit', 'convert_from', 'card_extra'],
   income: ['gauge', 'income_amount'],
   archer: ['archer_power'],
   vanguard: ['unit', 'vanguard_power'],
