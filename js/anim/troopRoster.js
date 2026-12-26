@@ -1,5 +1,5 @@
 /**
- * 兵1体ずつの名簿を作り（自動兵士・行き先が変わった兵・付け替えで替わった兵・精鋭・英雄・敵の守りを抜ける兵の印を付けることと抜ける兵の並び替え、城の弓兵の兵と、残り火で燃える兵を足すことを含む）、段ごとに兵へ脚と終わり方を割り当てる
+ * 兵1体ずつの名簿を作り（自動兵士・行き先が変わった兵・付け替えで替わった兵・精鋭・英雄・敵の守りを抜ける兵の印を付けることと抜ける兵の並び替え、城の弓兵の兵（エルフと金貨が換わった弓兵）と、残り火で燃える兵を足すことを含む）、段ごとに兵へ脚と終わり方を割り当てる
  * （出す・置く・行進・当たる（敵の HP を減らす当たりの記録・空振りして当たって残る剣を含む）・相打ち・前からポイントを使って落とす・城へ入る・右へ帰す・家へ跳ばす（後ろの精鋭を含む）・入れ替えて家へ跳ばす（総攻撃で軍勢の兵が剣の兵になる）・段取りの間の名簿から消す・精鋭の印を消す・石像の分の家の下駄を持つ・自軍の家の位置を引く）。
  * 前から遅らせる式と、兵ごとのずれ（troopJitter.js）の足し方はここだけに置く。乱数は使わない。
  */
@@ -382,6 +382,30 @@ export function spawnArcher(roster, home, heroId, power, t) {
   unit.archer = true;
   roster.units.push(unit);
   list.push(unit);
+  sortRanked(list, 'attack');
+}
+
+/**
+ * 金貨が換わった弓兵の兵を、種類 `attack` の名簿に家の数だけ足す（印 `archer`・`bowman`。英雄・精鋭の印は持たない。大きさは兵と同じ）。
+ * 家は城の体の位置（陣地の家ではなく、下駄 `homeBase` も足さない）。番号は `attack` の今いる兵の続き。
+ * `archer` の印を持つので、前からの並びはエルフの弓兵と同じく一番後ろで、人数の表示の元にも石化・魅了（小）・デスの兵の選びにも入らない。
+ * @param {TroopRoster} roster 名簿（その場で書き換える）
+ * @param {ReadonlyArray<{x: number, y: number}>} homes 体ごとの家の足元の位置
+ * @param {readonly number[]} points 体ごとのポイント（矢の量。homes と同じ順で、1 以上）
+ * @param {number} t 現れる時刻（ms。すぐ現れる）
+ * @returns {void}
+ */
+export function spawnBowmen(roster, homes, points, t) {
+  const list = roster.ranked.attack || (roster.ranked.attack = []);
+  homes.forEach((home, i) => {
+    const unit = createTroopUnit('attack', list.length, home.x, home.y, t, 0);
+    unit.size = roster.layout.kindSizes.attack ?? 0;
+    unit.points = points[i];
+    unit.archer = true;
+    unit.bowman = true;
+    roster.units.push(unit);
+    list.push(unit);
+  });
   sortRanked(list, 'attack');
 }
 

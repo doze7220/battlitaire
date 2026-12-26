@@ -321,7 +321,7 @@ const OVER_FIGURE_KINDS = Object.freeze(new Set(['shield', 'flame']));
  * 絵の手前の子は、`minionFront` が null でなく、子の兵の種類（`TROOP_LOOKS` の `minion` が真）で、sortY が depthY より小さく、`isMinionInFront(minionFront, homeY, x)` が真の兵（下の帯に家があり、体の枠の左端より右にいる子）。
  * 帯で並ぶ群れの手前の兵は、`hordeFront` が null でなく、sortY が depthY より小さく、絵の手前に描く種類でなく、`isMinionInFront(hordeFront, sortY[i], x[i])` が真の兵（いま地面の上の足元の y が手前の範囲の上端以上で、x が体の枠の左端以上に立っている兵。種類によらない）。これも層 `'minionFront'`。
  * 奥の兵は sortY が depthY より小さく、絵の手前に描く種類でなく、絵の手前の子でも帯の群れの手前の兵でもない兵。手前の兵は奥の兵でも絵の手前の層の兵でもない兵（`minionFront`・`hordeFront` が null なら今と同じ奥・手前）。
- * 名簿の自動兵士・精鋭・行き先・元のゲージが替わった兵の印（`auto`・`elite`・`converted`）は、`drawTroop` の引数 `auto`・`elite`・`converted` へ渡す。
+ * 名簿の自動兵士・精鋭・行き先・元のゲージが替わった兵・金貨が換わった弓兵の印（`auto`・`elite`・`converted`・`bowman`）は、`drawTroop` の引数 `auto`・`elite`・`converted`・`bowman` へ渡す。
  * 名簿の英雄の識別子（`hero`。なければ null）は `drawTroop` の引数 `hero` へ渡し、英雄の兵には続けて頭の上に強さの数字（名簿の `heroPower`）を描く（文字だけ `drawHeroPower`）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('../anim/troopSwarm.js').TroopSwarmLook} troops 名簿の見た目
@@ -336,7 +336,7 @@ const OVER_FIGURE_KINDS = Object.freeze(new Set(['shield', 'flame']));
  */
 export function drawTroopSwarm(ctx, troops, size, layer = 'all', depthY = 0, enemyTypeId = null, minionFront = null, hordeFront = null) {
   if (layer !== 'all' && layer !== 'back' && layer !== 'minionFront' && layer !== 'front') throw new Error(`未知の層: ${layer}`);
-  const { count, kinds, order, visible, sortY, homeY, x, footY, tilt, alpha, size: sizes, scaleX, scaleY, wounded, auto, elite, converted } = troops;
+  const { count, kinds, order, visible, sortY, homeY, x, footY, tilt, alpha, size: sizes, scaleX, scaleY, wounded, auto, elite, converted, bowman } = troops;
   const heroes = troops.hero ?? null;
   const heroPowers = troops.heroPower ?? null;
   for (let n = 0; n < count; n++) {
@@ -357,7 +357,7 @@ export function drawTroopSwarm(ctx, troops, size, layer = 'all', depthY = 0, ene
     }
     const drawSize = sizes[i] > 0 ? sizes[i] : size;
     const heroId = heroes === null ? null : (heroes[i] ?? null);
-    drawTroop(ctx, kinds[i], x[i], footY[i], drawSize, tilt[i], alpha[i], scaleX[i], scaleY[i], enemyTypeId, wounded[i] === 1, auto[i] === 1, elite[i] === 1, heroId, converted[i] === 1);
+    drawTroop(ctx, kinds[i], x[i], footY[i], drawSize, tilt[i], alpha[i], scaleX[i], scaleY[i], enemyTypeId, wounded[i] === 1, auto[i] === 1, elite[i] === 1, heroId, converted[i] === 1, bowman[i] === 1);
     if (heroId !== null) drawHeroPower(ctx, heroPowers === null ? 0 : heroPowers[i], x[i], footY[i] - drawSize * scaleY[i] - BATTLE_STAGE_LOOKS.heroPowerLabel.gap, alpha[i]);
   }
 }

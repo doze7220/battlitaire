@@ -94,7 +94,7 @@ const MARCH_BEFORE = new Set(['enemyBlock', 'diggerHit', 'swordMiss', 'legionHit
 /** 先制の攻防で、敵の攻撃の出だしの段（燃える札・敵の行進・子の段）を直前に置く出来事の種類。`siege` が真でない `guarded`・`barrier`・`bowmenHit` は種類では判らないので判定の式で足す。 */
 const ENEMY_SIDE_START = new Set(['minionAttack', 'block', 'intercept', 'stoneCrack', 'castleDamage']);
 
-/** 城の手前で敵の攻撃を止める出来事の種類。印 `siege` が真なら兵器の一撃の側、そうでなければ敵の攻撃の側（`ENEMY_SIDE_START`・`MARCH_BEFORE` を種類だけで判れないもの）。 */
+/** 城の手前で敵の攻撃を止める出来事の種類。印 `siege` が真なら兵器の一撃の側、そうでなければ敵の攻撃の側（種類だけでは `ENEMY_SIDE_START`・`MARCH_BEFORE` のどちらの側か判らないもの）。 */
 const CASTLE_STOPS = new Set(['guarded', 'barrier', 'bowmenHit']);
 
 /** 出来事 `enemyDamage` の印 `by` から段の種類への対応。ここにない印・印のない当たりは段 `enemyHit`。 */

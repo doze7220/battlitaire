@@ -1,6 +1,6 @@
 /**
  * 攻防の演出全体の管理。時計を進め（ヒットストップ）、終わったか・次へ進んでよいか・HP が 0 になったか・直前の進みの間に起きたきっかけを答え、
- * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・城が倒れずに残るときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・デス詠唱の「中断まで」の残りと「中断！」の文字・予告の札に出すメテオの量と「不発！」の文字・メテオの岩・予告の札に出す復讐の剣の溜まった量・城から敵へ飛ぶ金貨・返しで盾の兵から敵へ飛ぶ光・行動の積み上げの回る数と飛ぶ弾・予告の札に出す予告・城の守り・城の結界・城の減った最大 HP・穴と穴掘りの見た目と予告の札に出す穴掘りの値・敵のせりふの吹き出し）を作る。敵のせりふ（時間割の `line`）は出る時刻に始め、待つか出ている間は演出を終わりにしない。盤面に見せる火の列も答える。描画せず、ゲームの状態に触れない。
+ * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・城が倒れずに残るときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・デス詠唱の「中断まで」の残りと「中断！」の文字・予告の札に出すメテオの量と「不発！」の文字・メテオの岩・予告の札に出す復讐の剣の溜まった量・城から敵へ飛ぶ金貨・返しで盾の兵から敵へ飛ぶ光・行動の積み上げの回る数と飛ぶ弾・予告の札に出す予告・城の守り・城の結界・城の減った最大 HP・穴と穴掘りの見た目と予告の札に出す穴掘りの値・敵のせりふの吹き出し・金貨が換わった城の弓兵）を作る。敵のせりふ（時間割の `line`）は出る時刻に始め、待つか出ている間は演出を終わりにしない。盤面に見せる火の列も答える。描画せず、ゲームの状態に触れない。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -33,6 +33,7 @@ import { sampleMeteor } from './meteorFallShow.js';
 import { emberBattleLook } from './emberShow.js';
 import { revengeStockAt } from './revengeShow.js';
 import { createBurrowSample, sampleBurrow } from './burrowShow.js';
+import { sampleBowmen } from './bowmenShow.js';
 import { EnemyLineShow } from './enemyLineShow.js';
 
 /**
@@ -83,6 +84,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {import('./riposteShow.js').RiposteLightLook[]|null} riposteLights 返しで盾の兵から敵の体へ飛ぶ光の見た目（時間割の `riposte` を演出の時計で引いた、見える光の並び。記録がなければ null。出る位置は view が求める）
  * @property {import('./studyOrbShow.js').StudyLook|null} study 行動の積み上げの弾の見た目（時間割の `study` を演出の時計で引いた、回っている数・飛んでいる弾・濃さ。濃さは敵の体が倒れ始めてから倒れ終わるまでに薄れる。数えない敵は null。位置は view が求める）
  * @property {import('./enemyLineShow.js').EnemyLineLook|null} line 敵のせりふの吹き出しの見た目（出ていないとき・せりふがないときは null。位置は view が求める）
+ * @property {import('../view/castleBowmenView.js').CastleBowmenLook|null} bowmen 城の弓兵（金貨を換えた分）の見た目（時間割の `bowmen` を演出の時計で引いた人数・体・「−N」。演出が終わったら攻防の結果の人数を前の家から立てる値（`bodies` が null）。弓兵のいない攻防は null）
  * @property {boolean} finished 演出が終わったか
  */
 
@@ -392,6 +394,7 @@ export class BattleDirector {
       burrow: this.burrowLook,
       study: tl.study === null ? null : studyLook(tl.study, this.clock, enemyFigureFallAt(tl.body), enemyBodyEnd(tl.body)),
       line: this.lineShow.look(),
+      bowmen: tl.bowmen === null ? null : finished ? { count: this.result.bowmen, bodies: null, marks: [] } : sampleBowmen(tl.bowmen, this.clock),
       finished,
     };
   }

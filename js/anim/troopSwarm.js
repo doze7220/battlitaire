@@ -27,6 +27,7 @@ import { breathScale } from './troopBreath.js';
  * @property {Uint8Array} auto 自動兵士か（1／0。作るときに名簿から書く。見た目の色だけに使う）
  * @property {Uint8Array} elite 精鋭か（1／0。作るときに名簿から書く。見た目の色だけに使う）
  * @property {Uint8Array} converted 放った後に行き先・元のゲージが替わった兵か（1／0。作るときに名簿から書く。見た目の絵だけに使う）
+ * @property {Uint8Array} bowman 金貨が換わった弓兵の兵か（1／0。作るときに名簿から書く。見た目の絵だけに使う）
  * @property {(string|null)[]} hero 兵ごとの英雄の識別子（英雄でなければ null。作るときに名簿から書く。絵と強さの数字だけに使う）
  * @property {Int32Array} heroPower 兵ごとの強さの数字に出す値（英雄でなければ 0。作るときに名簿から書く）
  */
@@ -78,6 +79,8 @@ export class TroopSwarm {
     this.elite = new Uint8Array(n);
     /** @type {Uint8Array} 行き先・元のゲージが替わった兵か（作るときだけ書く） */
     this.converted = new Uint8Array(n);
+    /** @type {Uint8Array} 金貨が換わった弓兵の兵か（作るときだけ書く） */
+    this.bowman = new Uint8Array(n);
     /** @type {(string|null)[]} 兵ごとの英雄の識別子（作るときだけ書く） */
     this.hero = units.map((u) => u.hero);
     /** @type {Int32Array} 兵ごとの強さの数字に出す値（作るときだけ書く） */
@@ -91,6 +94,7 @@ export class TroopSwarm {
       this.auto[i] = units[i].auto ? 1 : 0;
       this.elite[i] = units[i].elite ? 1 : 0;
       this.converted[i] = units[i].converted ? 1 : 0;
+      this.bowman[i] = units[i].bowman ? 1 : 0;
     }
     /** @type {import('./troopMotion.js').TroopSample} sampleTroop 用の入れ物 */
     this._out = { visible: false, x: 0, footY: 0, sortY: 0, tilt: 0, alpha: 1, idle: false, wounded: false };
