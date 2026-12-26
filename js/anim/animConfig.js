@@ -21,9 +21,9 @@
  * @property {number} orbBoostMs 束に効く英雄の玉から区切りの玉へ、光（小さい玉）が飛ぶ時間（ms）。試遊で決め直す。
  * @property {number} orbBoostBurstMs 区切りの玉に着いた光が広がって消える時間（ms）。札が玉に変わるずれ（`orbConvertMaxMs`）+ `orbBoostMs` + この時間が `orbFormulaMs` 以内なら、光は式を出している間に消える。試遊で決め直す。
  * @property {number} coinCountMs 金貨の玉が着いてから数字が増え終わるまでの時間（ms。0 なら着いた瞬間）。試遊で決め直す。
- * @property {number} enlistMs 控えに置いた・ターンの頭などで、玉を待たずに金貨が弓兵に換わる時間（ms。何人でも同じ）。試遊で決め直す。
- * @property {number} enlistMarkMs 弓兵が増えた「+N」の印が、浮いて消えるまでの時間（ms）。試遊で決め直す。
- * @property {number} enlistMarkRise 弓兵の「+N」の印が浮き上がる高さ（px。時間ではなく高さ）。試遊で決め直す。
+ * @property {number} enlistMs 控えに置いた・ターンの頭などで、玉を待たずに金貨が弓兵・罠に換わる時間（ms。いくつでも同じ）。試遊で決め直す。
+ * @property {number} enlistMarkMs 弓兵・罠が増えた「+N」の印が、浮いて消えるまでの時間（ms）。試遊で決め直す。
+ * @property {number} enlistMarkRise 弓兵・罠の「+N」の印が浮き上がる高さ（px。時間ではなく高さ）。試遊で決め直す。
  * @property {number} allSuitsAppearMs 4スートそろいの文字と玉が現れる（倍率・直径が 0 から育つ）時間（ms）。試遊で決め直す。
  * @property {number} allSuitsHoldMs 4スートそろいの玉が現れてから、1つ目が飛び始めるまでの待ち（ms）。試遊で決め直す。
  * @property {number} allSuitsFlyStaggerMs 4スートそろいの玉が飛び始めるずらしの間隔（ms）。試遊で決め直す。

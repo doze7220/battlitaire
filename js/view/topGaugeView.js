@@ -1,5 +1,5 @@
 /**
- * 責務: 画面の最上部のゲージ（城と敵の HP・城の減った最大 HP・敵の名前とレベルと「激昂」・「TURN」の区画と戦闘ごとのターン番号・金貨（弓兵に換える間は「BOW」の見た目）とターンの頭の金貨の「+N」の印・攻城兵器の HP ゲージ）を描く。
+ * 責務: 画面の最上部のゲージ（城と敵の HP・城の減った最大 HP・敵の名前とレベルと「激昂」・「TURN」の区画と戦闘ごとのターン番号・金貨（弓兵・罠に換える間は「BOW」「TRAP」の見た目）とターンの頭の金貨の「+N」の印・攻城兵器の HP ゲージ）を描く。
  * 状態は変えず、値は呼ぶ側から受け取る。ルール層・anim は実行時に import しない。
  */
 
@@ -19,7 +19,7 @@ import { suitLook } from './suitStyle.js';
  * @property {number} coins 金貨の表示値
  * @property {{ per: number, maxBonus: number }} coinConversion 金貨の換算（満タン = per。1 ブロック＝金貨 1 枚）
  * @property {{ amount: number, alpha: number, rise: number }|null} [coinIncome] ターンの頭の金貨の「+N」の印（`amount` は足した量、`alpha` は濃さ、`rise` は浮いた高さ（px））。null か省くと描かない
- * @property {boolean} [enlisting] 金貨を弓兵に換える控えの英雄が効いているか。真なら金貨のゲージの文字は「BOW」、文字とマスは剣の色（省くと偽）
+ * @property {string|null} [coinInto] 効いている控えの英雄が金貨を換える先（`'bowmen'`・`'traps'`。省く・null は換えない）。金貨のゲージの文字と、文字とマスの色を `COIN_INTO_LOOKS` で選ぶ
  */
 
 /** @type {string} フェーズの見出しの文字。 */
@@ -83,12 +83,15 @@ const COIN_LABEL_STROKE_WIDTH = 4;
 const COIN_BASE_COLOR = '#e0a030';
 /** @type {string} 金貨が満タンを超えた分を重ねる色。 */
 const COIN_OVER_COLOR = '#fff0a0';
-/** @type {string} 金貨が弓兵に換わる間の、金貨のゲージの左のラベルの文字。 */
-const BOW_LABEL = 'BOW';
-/** @type {string} 弓兵に換わる間のゲージの基本の色（剣のスートの色）。 */
-const BOW_BASE_COLOR = suitLook('sword').color;
-/** @type {string} 弓兵に換わる間の、満タンを超えた分を重ねる色（剣の色の明るい色。試遊で決め直す）。 */
-const BOW_OVER_COLOR = '#ffb0a8';
+/** 換えないときの金貨のゲージの見え方（左のラベルの文字・基本の色・満タンを超えた分を重ねる色）。 */
+const COIN_LOOK = Object.freeze({ label: COIN_LABEL, base: COIN_BASE_COLOR, over: COIN_OVER_COLOR });
+/**
+ * 金貨が換わる間の金貨のゲージの見え方（換わる先ごと。項目は `COIN_LOOK` と同じ）。基本の色は弓兵が剣、罠が盾のスートの色。重ねる色はその明るい色（試遊で決め直す）。
+ */
+const COIN_INTO_LOOKS = Object.freeze({
+  bowmen: Object.freeze({ label: 'BOW', base: suitLook('sword').color, over: '#ffb0a8' }),
+  traps: Object.freeze({ label: 'TRAP', base: suitLook('shield').color, over: '#b0d4ff' }),
+});
 /** @type {string} 金貨のゲージの空の部分の色（半透明。下の表示が少し透ける）。 */
 const COIN_EMPTY_COLOR = 'rgba(0, 0, 0, 0.45)';
 /** @type {string} 金貨のバッジの塗りの色。 */
@@ -216,18 +219,16 @@ function drawCoinBadge(ctx, r) {
  * v >= per は全部を基本の色で塗り、根元から min(n, v % per) 個を別の色で重ねる。
  * バッジの数は floor(v / per)。`COIN_BADGE_MAX` 個以下なら赤い丸をその数だけ並べ、超えたら根元の丸1つと「×N」（N はバッジの数）を描く。
  * per が 0 以下なら空のブロックだけでバッジは描かない。
- * `enlisting` が真なら、ラベルは「BOW」、基本の色と重ねる色は剣の色のものに替える（マスの数・場所・バッジの丸は同じ）。
+ * `coinInto` が換わる先なら、ラベル・基本の色・重ねる色を `COIN_INTO_LOOKS` のものに替える（マスの数・場所・バッジの丸は同じ）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').TopGaugeLayout} topLayout 最上部のゲージの配置
  * @param {number} coins 金貨の表示値
  * @param {{ per: number, maxBonus: number }} conv 金貨の換算（使うのは per だけ）
- * @param {boolean} enlisting 金貨が弓兵に換わる見た目にするか
+ * @param {string|null} coinInto 金貨が換わる先（null は換えない）
  * @returns {void}
  */
-function drawCoinGauge(ctx, topLayout, coins, conv, enlisting) {
-  const label = enlisting ? BOW_LABEL : COIN_LABEL;
-  const baseColor = enlisting ? BOW_BASE_COLOR : COIN_BASE_COLOR;
-  const overColor = enlisting ? BOW_OVER_COLOR : COIN_OVER_COLOR;
+function drawCoinGauge(ctx, topLayout, coins, conv, coinInto) {
+  const { label, base: baseColor, over: overColor } = coinInto === null ? COIN_LOOK : COIN_INTO_LOOKS[coinInto];
   const blocks = topLayout.coinBlocks;
   const n = blocks.length;
   const per = conv.per;
@@ -329,7 +330,7 @@ export function drawTopGauges(ctx, topLayout, values) {
     hpRatio(values.castle.lostMaxHp ?? 0, values.castle.maxHp), CASTLE_LOST_COLOR,
   );
   drawHpBar(ctx, topLayout.enemyBar, hpRatio(values.enemy.hp, values.enemy.maxHp), false, ENEMY_COLOR);
-  drawCoinGauge(ctx, topLayout, values.coins, values.coinConversion, values.enlisting === true);
+  drawCoinGauge(ctx, topLayout, values.coins, values.coinConversion, values.coinInto ?? null);
   if (values.coinIncome !== undefined && values.coinIncome !== null) drawCoinIncomeMark(ctx, topLayout, values.coinIncome);
   drawOutlinedText(ctx, String(values.castle.hp), topLayout.castleValue.x, topLayout.castleValue.y, 'left', HP_FONT);
   drawOutlinedText(ctx, String(values.enemy.hp), topLayout.enemyValue.x, topLayout.enemyValue.y, 'right', HP_FONT);
