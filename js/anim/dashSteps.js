@@ -16,7 +16,7 @@ export const STRIKE_TARGETS = Object.freeze({
 
 /**
  * 打撃の段（`strikeBlock`・`strikeCastle`・`strikeIntercept`）の前に駆け寄りの段、最後の打撃の後に戻りの段を差し込んだ新しい並びを返す。
- * 打撃の段ごとに、その的の前へ駆け寄りを1つ入れる（`strikeIntercept` は打たれる兵の種類の前、`strikeBlock` は防御の兵の前、`strikeCastle` は城の置き場所（守りで防いだ打撃は守りのドームの縁）まで詰める。例: 強襲は 修理の兵 → 剣の兵 → 城 の順）。同じ的の打撃が続く敵を足すときは、詰める動きが重なるので見直す。
+ * 打撃の段ごとに、その的の前へ駆け寄りを1つ入れる（`strikeIntercept` は打たれる兵の種類の前、`strikeBlock` は防御の兵の前、`strikeCastle` は城の置き場所（守りで防いだ打撃は守りのドームの縁）まで詰める。例: 強襲は 修理の兵 → 剣の兵 → 城 の順）。直前の打撃の段と同じ的の打撃には、駆け寄りを足さない（もうその的の前にいる。弓兵が受ける段と結界の段は、どちらも縁になる）。
  * 城が落ちたとき（`lost`）は戻りの段を入れない。打撃がなければ並びをそのまま返す。
  * 打撃・自軍の突撃・修理は、駆け寄り・戻りが終わった後に始まる。
  * @param {import('./battleSteps.js').BattleStep[]} steps 段の並び（書き換えない）
@@ -31,9 +31,13 @@ export function insertDashSteps(steps, lost) {
   if (lastStrike < 0) return steps;
   /** @type {import('./battleSteps.js').BattleStep[]} */
   const out = [];
+  /** @type {string|null} 直前の打撃の段の的（まだ打撃がなければ null） */
+  let target = null;
   steps.forEach((step, index) => {
     if (Object.prototype.hasOwnProperty.call(STRIKE_TARGETS, step.type)) {
-      out.push({ type: 'dash', amount: 0, to: STRIKE_TARGETS[step.type](step) });
+      const to = STRIKE_TARGETS[step.type](step);
+      if (to !== target) out.push({ type: 'dash', amount: 0, to });
+      target = to;
     }
     out.push(step);
     if (index === lastStrike && !lost) out.push({ type: 'dashBack', amount: 0 });
