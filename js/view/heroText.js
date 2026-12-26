@@ -79,6 +79,7 @@ export const HERO_GUIDE_TEXTS = Object.freeze({
   beastTamer: Object.freeze(['混ぜた束の金貨が、狼の兵になる。', 'レベルが上がると、狼が増える。']),
   dwarf: Object.freeze(['混ぜた束の金貨が、盾の兵になる。', 'レベルが上がると、盾の兵が増える。']),
   mercenary: Object.freeze(['控えに置いている間、放った金貨が剣と盾の兵になる。', 'レベルが上がると、放つたびに追加の兵が増える。']),
+  hunter: Object.freeze(['控えに置いている間、金貨が5枚貯まるごとに弓兵が増える。', 'レベルが上がると、金貨を放つたびに足される金貨が増える。']),
 });
 
 /**

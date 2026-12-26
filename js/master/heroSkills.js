@@ -134,4 +134,9 @@ export const HERO_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'mercenary_muster_extra_3', hero_id: 'mercenary', level: 3, value_name: 'muster_extra', value: 3, memo: '傭兵団長: 金貨の入った束ごとに追加で出る兵の数（ポイント）（Lv 3）' }),
   Object.freeze({ flag: 1, id: 'mercenary_muster_extra_4', hero_id: 'mercenary', level: 4, value_name: 'muster_extra', value: 4, memo: '傭兵団長: 金貨の入った束ごとに追加で出る兵の数（ポイント）（Lv 4）' }),
   Object.freeze({ flag: 1, id: 'mercenary_muster_extra_5', hero_id: 'mercenary', level: 5, value_name: 'muster_extra', value: 5, memo: '傭兵団長: 金貨の入った束ごとに追加で出る兵の数（ポイント）（Lv 5）' }),
+  Object.freeze({ flag: 1, id: 'hunter_enlist_coin_1', hero_id: 'hunter', level: 1, value_name: 'enlist_coin', value: 4, memo: '狩人: 金貨の入った束ごとに足す金貨の量（Lv 1）' }),
+  Object.freeze({ flag: 1, id: 'hunter_enlist_coin_2', hero_id: 'hunter', level: 2, value_name: 'enlist_coin', value: 6, memo: '狩人: 金貨の入った束ごとに足す金貨の量（Lv 2）' }),
+  Object.freeze({ flag: 1, id: 'hunter_enlist_coin_3', hero_id: 'hunter', level: 3, value_name: 'enlist_coin', value: 8, memo: '狩人: 金貨の入った束ごとに足す金貨の量（Lv 3）' }),
+  Object.freeze({ flag: 1, id: 'hunter_enlist_coin_4', hero_id: 'hunter', level: 4, value_name: 'enlist_coin', value: 10, memo: '狩人: 金貨の入った束ごとに足す金貨の量（Lv 4）' }),
+  Object.freeze({ flag: 1, id: 'hunter_enlist_coin_5', hero_id: 'hunter', level: 5, value_name: 'enlist_coin', value: 12, memo: '狩人: 金貨の入った束ごとに足す金貨の量（Lv 5）' }),
 ]);
