@@ -126,4 +126,12 @@ export const HERO_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'dwarf_card_extra_3', hero_id: 'dwarf', level: 3, value_name: 'card_extra', value: 3, memo: 'ドワーフ: 束の金貨の札1枚ごとに増やす兵の量（ポイント）（Lv 3）' }),
   Object.freeze({ flag: 1, id: 'dwarf_card_extra_4', hero_id: 'dwarf', level: 4, value_name: 'card_extra', value: 4, memo: 'ドワーフ: 束の金貨の札1枚ごとに増やす兵の量（ポイント）（Lv 4）' }),
   Object.freeze({ flag: 1, id: 'dwarf_card_extra_5', hero_id: 'dwarf', level: 5, value_name: 'card_extra', value: 5, memo: 'ドワーフ: 束の金貨の札1枚ごとに増やす兵の量（ポイント）（Lv 5）' }),
+  Object.freeze({ flag: 1, id: 'mercenary_convert_from', hero_id: 'mercenary', level: null, value_name: 'convert_from', value: 'muscle', memo: '傭兵団長: 兵に変える元のゲージ（muscle＝力こぶ）' }),
+  Object.freeze({ flag: 1, id: 'mercenary_muster_first', hero_id: 'mercenary', level: null, value_name: 'muster_first', value: 'attack', memo: '傭兵団長: 金貨を分ける兵の、先に出るゲージ（attack＝攻撃）' }),
+  Object.freeze({ flag: 1, id: 'mercenary_muster_second', hero_id: 'mercenary', level: null, value_name: 'muster_second', value: 'defense', memo: '傭兵団長: 金貨を分ける兵の、次に出るゲージ（defense＝防御）' }),
+  Object.freeze({ flag: 1, id: 'mercenary_muster_extra_1', hero_id: 'mercenary', level: 1, value_name: 'muster_extra', value: 1, memo: '傭兵団長: 金貨の入った束ごとに追加で出る兵の数（ポイント）（Lv 1）' }),
+  Object.freeze({ flag: 1, id: 'mercenary_muster_extra_2', hero_id: 'mercenary', level: 2, value_name: 'muster_extra', value: 2, memo: '傭兵団長: 金貨の入った束ごとに追加で出る兵の数（ポイント）（Lv 2）' }),
+  Object.freeze({ flag: 1, id: 'mercenary_muster_extra_3', hero_id: 'mercenary', level: 3, value_name: 'muster_extra', value: 3, memo: '傭兵団長: 金貨の入った束ごとに追加で出る兵の数（ポイント）（Lv 3）' }),
+  Object.freeze({ flag: 1, id: 'mercenary_muster_extra_4', hero_id: 'mercenary', level: 4, value_name: 'muster_extra', value: 4, memo: '傭兵団長: 金貨の入った束ごとに追加で出る兵の数（ポイント）（Lv 4）' }),
+  Object.freeze({ flag: 1, id: 'mercenary_muster_extra_5', hero_id: 'mercenary', level: 5, value_name: 'muster_extra', value: 5, memo: '傭兵団長: 金貨の入った束ごとに追加で出る兵の数（ポイント）（Lv 5）' }),
 ]);

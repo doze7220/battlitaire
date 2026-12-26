@@ -37,7 +37,7 @@
 /**
  * 放った結果の玉ごとに、燃える炎の番号を割り振る。持ち場ごとに、先頭の番号は `embersLeft[g] + 燃えた数 − 1` で、玉の順（`sequence` → 4スートそろい）に小さくなる。
  * 燃える人数は結果の `vanished` を読むだけで、数え直さない。
- * 本人の金貨が兵になった効き目の玉（`effects[i].mintSegment` がある）は、その区切りの分を効き目の玉の順の位置で割り振り、`segments[mintSegment]` に入れる。
+ * 本人の金貨が兵になった玉・つないだ札の量の玉・追加の兵の玉（`effects[i].mintSegment` がある）は、その区切りの分を効き目の玉の順の位置で割り振り、`segments[mintSegment]` に入れる。
  * 金貨を分けたもう片方の兵の区切り（区切り・4スートそろいの part の `split.pair`）の分は、もとの玉の順の位置（もとの分のすぐ後）で割り振り、`segments[split.pair]` に入れる。
  * @param {{ sequence: ReadonlyArray<{type: string, index: number}>, segments: ReadonlyArray<{gauge: string, split?: {pair: (number|null)}}>, allSuits?: ({parts: ReadonlyArray<{gauge: string, split?: {pair: (number|null)}}>}|null), heroes?: ReadonlyArray<{gauge: string}>, effects?: ReadonlyArray<{mintSegment?: number}>, vanished?: (import('../rules/releaseVanish.js').VanishedTroops|null), embersLeft?: (Readonly<Record<string, number>>|null) }} result 放った結果（`ReleaseResult`）
  * @returns {{ segments: EmberOrbBurn[], allSuits: EmberOrbBurn[], heroes: EmberOrbBurn[] }|null} 区切り・4スートそろいの part・英雄と同じ添字の並び。燃えた兵がない（`embersLeft` がない）なら null

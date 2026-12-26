@@ -63,7 +63,7 @@ export const HERO_GUIDE_TEXTS = Object.freeze({
   newbie: Object.freeze(['剣の兵として出る。出るたびに強くなる', '（伸びの上限はレベルで決まる）。']),
   saint: Object.freeze(['放ったターン、敵の攻撃を全て防ぐ。', 'レベルが上がると、防いだ量の一部で城を修理する。']),
   berserker: Object.freeze(['混ぜた束の兵がすべて剣になる。', 'レベルが上がると、剣の量が増える。']),
-  merchant: Object.freeze(['列に置いている間、毎ターン金貨が増える。放つと金貨の札になる。','レベルが上がると、増える金貨が多くなる。']),
+  merchant: Object.freeze(['列に置いている間、毎ターン金貨が増える。放つと金貨の札になる。', 'レベルが上がると、増える金貨が多くなる。']),
   elf: Object.freeze(['列に置いている間、城の弓兵が毎ターン剣で攻撃する（倒されない）。', 'レベルが上がると、攻撃が強くなる。']),
   cavalry: Object.freeze(['剣の兵として出る。放ったターン、こちらの攻撃が先に当たる。', 'レベルが上がると、騎兵の剣が強くなる。']),
   paladin: Object.freeze(['混ぜた束の兵がすべて盾になる。', 'レベルが上がると、盾の量が増える。']),
@@ -78,6 +78,7 @@ export const HERO_GUIDE_TEXTS = Object.freeze({
   alchemist: Object.freeze(['混ぜた束がすべて金貨になる。本人も金貨を生む。', 'レベルが上がると、どちらの金貨も多くなる。']),
   beastTamer: Object.freeze(['混ぜた束の金貨が、狼の兵になる。', 'レベルが上がると、狼が増える。']),
   dwarf: Object.freeze(['混ぜた束の金貨が、盾の兵になる。', 'レベルが上がると、盾の兵が増える。']),
+  mercenary: Object.freeze(['控えに置いている間、放った金貨が剣と盾の兵になる。', 'レベルが上がると、放つたびに追加の兵が増える。']),
 });
 
 /**

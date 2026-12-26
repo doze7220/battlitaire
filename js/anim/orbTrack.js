@@ -34,7 +34,7 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * @property {number|null} base 式に出す上乗せ前の量。束の兵を付け替えて上乗せした区切りは `ReleaseSegment.reshaped.base`、行き先が変わって兵が増える区切りは上乗せ前の量（上乗せがなければ区切りの `amount`）。それ以外は null。
  * @property {import('../rules/release.js').ReleaseConverted|null} converted 行き先が変わった区切りの値（`ReleaseSegment.converted`。着く兵はこの `amount` で、全員ふつうの兵。なければ null）。
  * @property {boolean} turned 着く兵が、束の付け替えで元のゲージから替わった兵か（兵の姿を選ぶ印。区切りの玉は `ReleaseSegment.turned`、本人の金貨が兵になった効き目の玉はその区切りの `turned`。ほかは false）。
- * @property {number|null} mintSegment 本人の金貨が兵になった効き目の玉の、その区切りの番号（`BoostedEffectRelease.mintSegment`。精鋭の数・消えた数・燃える炎はこの番号で読む。ほかの玉は null）。
+ * @property {number|null} mintSegment 本人の金貨が兵になった玉・つないだ札の量の玉・追加の兵の玉の、その量の区切りの番号（`BoostedEffectRelease.mintSegment`。精鋭の数・消えた数・燃える炎はこの番号で読む。ほかの玉は null）。
  * @property {{x:number,y:number}} point 合体する位置（玉の中心）。
  * @property {{x:number,y:number}} target 飛ぶ先（玉の中心）。
  * @property {{x:number,y:number}|null} pairTarget 2つ目の玉の飛ぶ先（飛び始めるときに2つに分かれる玉だけ。自分の区切り（効き目の玉は `mintSegment` の区切り）の `split.pair` の区切りのゲージの陣地。ほかは null）。
@@ -186,7 +186,7 @@ function addWaitingCards(cards, release, geometry, t0) {
  * 1回の放つの玉の記録を組み立てる。玉は `release.sequence`（放った札の順の区切りと英雄）の順に作る。
  * 区切りの玉は `release.segments[part.index]`、英雄の玉は `release.heroes[part.index]`、効き目の玉は `release.effects[part.index]` を読むだけ（英雄の強さ・人数を数え直さない）。
  * 英雄の玉は、ジョーカーの札1枚が玉に変わり（`cards: [release.cards[hero.cardIndex]]`）、`suit: null`・`sum: 0`・`bonus: 0`・`amount: 1`・`hero: {id, power}` になる。
- * 効き目の玉（兵を出さない）も、ジョーカーの札1枚が英雄の色の玉になり、`hero: {id, power: null}`・`suit: null`・`gauge: part.gauge`（`null` は城）・`amount: 0`・`effect: true` で、式は `elitePercent`（`effect.elitePercent`）か `mint`（`effect.mint`。英雄本人の金貨の量。`amount` には入れない）があるときだけ出す。
+ * 効き目の玉（兵を出さない）も、ジョーカーの札1枚が英雄の色の玉になり、`hero: {id, power: null}`・`suit: null`・`gauge: part.gauge`（`null` は城）・`amount: 0`・`effect: true` で、式は `elitePercent`（`effect.elitePercent`）か `mint`（`effect.mint`。英雄本人の金貨の量。`amount` には入れない）か `recruits`（`effect.recruits`。追加の兵の数）があるときだけ出す。
  * `effect.toBundle` が真の玉は飛ばない（`target` は合体する位置、`arriveAt` は `flyStart`）。その玉から `effect.boostedSegments` の区切りの玉へ、光の記録 `boosts` を1つずつ作る（効いた区切りは結果を読むだけで求め直さない）。札を持たず玉にならない本人の金貨の区切りへの光は、その区切りを `mintSegment` に持つ効き目の玉へ飛ぶ。分けたもう片方の区切り（`split.pair`）への光は、もとの区切りの玉へ飛ぶ。どの玉も持たない区切り（4スートそろいの分のもう片方など）への光は作らない。
  * `split`（金貨を2つのゲージの兵に分けた区切り）を持つ区切りの玉は、式の `amount` を `split.total` にする。`split.pair` があれば（効き目の玉は `mintSegment` の区切りのもの）、その区切りのゲージの陣地 `geometry.campTargets` を `pairTarget` にする（分け方は結果を読むだけで求め直さない）。
  * 札を持たない効き目の玉（`cardIndex` が null。追加の兵の玉）は札なしで作り、時刻は最後の札に合わせる。`recruits` を持つ。
