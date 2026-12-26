@@ -43,7 +43,7 @@
  * @property {{ cardIndex: number, hero: import('./heroes.js').JokerHero|null }[]} waiting 攻防の後まで待たせた英雄の札（束の下から順。放った札の並びの位置 `cardIndex` と、放った時の札の英雄の値 `hero`。待つ札は捨て札に入らない。魅了では空）
  * @property {number} actionsLeft 操作後の残り行動回数
  * @property {import('./piles.js').Refill[]} refills 操作後に起きた補充
- * @property {number} enlisted この放つで金貨を換えて増えた弓兵の人数（魅了・換えなければ 0）
+ * @property {import('./coinExchange.js').GoodsCounts} enlisted この放つで金貨を換えて増えた数（換わる先ごと。魅了・換えなければ全部 0）
  * @property {import('./enemyCharm.js').CharmTroops} [charmed] 魅了で放った結果だけが持つ、敵についた兵（ゲージごとの人数＋精鋭の上振れ。`charmedTroopsOf` の値）。この放つはゲージ・精鋭に足さず、最長の束・結果の記録にも入れない。ふつうの放つは持たない
  */
 
@@ -62,7 +62,7 @@
  * @property {number} deckIndex 取った山札の番号
  * @property {number} slotIndex 入れた控えの枠の番号
  * @property {import('./card.js').Card} card 控えに入れたカード
- * @property {number} enlisted 金貨を換えて増えた弓兵の人数（換えなければ 0）
+ * @property {import('./coinExchange.js').GoodsCounts} enlisted 金貨を換えて増えた数（換わる先ごと。換えなければ全部 0）
  * @property {number} actionsLeft 操作後の残り行動回数
  * @property {import('./piles.js').Refill[]} refills 操作後に起きた補充
  */
@@ -75,7 +75,7 @@
  * @property {number} columnIndex 置いた列の番号
  * @property {import('./card.js').Card} card 置いたカード
  * @property {number} actionsLeft 操作後の残り行動回数
- * @property {number} enlisted 控えから出した後、金貨を換えて増えた弓兵の人数（換えなければ 0）
+ * @property {import('./coinExchange.js').GoodsCounts} enlisted 控えから出した後、金貨を換えて増えた数（換わる先ごと。換えなければ全部 0）
  * @property {true} [burned] 火の列に置いて札が燃えたときだけ持つ（札は列に入らず捨て札へ移った）
  * @property {import('./piles.js').Refill[]} [refills] 操作後に起きた補充（札が燃えたときだけ持つ）
  */

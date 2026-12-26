@@ -1,6 +1,6 @@
 /**
  * 責務: 控えの英雄のうち、金貨の行き先を変えるどれが効くか（後から置いたほう）と、効いていない札を決める。
- * どれが効くかを決めるのはここだけ（傭兵団長の兵の分け方・弓兵への換算・画面は答えを読むだけ）。ルール層の純粋な計算で、乱数は呼ばず、引数は書き換えない。
+ * どれが効くかを決めるのはここだけ（傭兵団長の兵の分け方・金貨の換算・画面は答えを読むだけ）。ルール層の純粋な計算で、乱数は呼ばず、引数は書き換えない。
  */
 
 import { isJoker, heroSlotOf } from './card.js';
@@ -19,7 +19,7 @@ export const COIN_ROLES = Object.freeze(['muster', 'enlist']);
  * @property {number} slot 英雄の枠の番号。
  * @property {string} heroId 英雄の識別子。
  * @property {import('./heroes.js').HeroMuster|null} muster 束の金貨を兵に分ける値（持たなければ `null`）。
- * @property {import('./heroes.js').HeroEnlist|null} enlist 金貨を弓兵に換える値（持たなければ `null`）。
+ * @property {import('./heroes.js').HeroEnlist|null} enlist 金貨を換える値（持たなければ `null`）。
  */
 
 /**

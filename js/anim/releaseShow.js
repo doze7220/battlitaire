@@ -87,7 +87,7 @@ export class ReleaseShow {
    * 同じ瞬間に放つ結果の並びを渡す。全件を同じ時計の値で記録に足すので、どの列の札も同じ瞬間に変わり始める。
    * 連鎖の音は札の一番多い列（`chainTimes` が一番長い記録。同じなら並びの先の列）の分だけを `chainCues` に入れる（同じ瞬間の音が1回分になる）。
    * 兵が燃え始めるきっかけは、全件を足した後に `addBurnCue` で1つだけ足す（複数の列を同じ瞬間に放っても1回分）。
-   * 換わった弓兵（`result.enlisted` の合計）があれば、今足した金貨の玉の最後の1つが着く時刻に、合わせた人数の「+N」を1つだけ出す（表示の数が増えるのは `view` が作る）。
+   * 換わった弓兵（`result.enlisted.bowmen` の合計）があれば、今足した金貨の玉の最後の1つが着く時刻に、合わせた人数の「+N」を1つだけ出す（表示の数が増えるのは `view` が作る）。
    * @param {Array<{result: Parameters<ReleaseShow['add']>[0], geometry: import('../view/releaseLayout.js').ReleaseGeometry}>} entries 放った結果と放つ演出の配置の組（左の列から順）
    * @returns {void}
    */
@@ -103,7 +103,7 @@ export class ReleaseShow {
     longest.forEach((time, i) => this.chainCues.push({ time, ordinal: i + 1 }));
     this.chainCues.sort((a, b) => a.time - b.time);
     this.addBurnCue(burnFrom);
-    const enlisted = entries.reduce((sum, { result }) => sum + (result.enlisted ?? 0), 0);
+    const enlisted = entries.reduce((sum, { result }) => sum + (result.enlisted?.bowmen ?? 0), 0);
     if (enlisted > 0) this.enlistShow.addMark(enlisted, this.lastCoinArrival(this.counts.slice(countFrom), this.clock));
     // 作り直した入れ物は visible が 0 なので、update が0回のフレームでも消えないよう今の時計で書き込む
     this.camp.sample(this.clock);
@@ -112,7 +112,7 @@ export class ReleaseShow {
   /**
    * 控えに置いた・別の英雄が控えを離れたことで、金貨が弓兵に換わったのを見せる（放つ操作では呼ばない。放った分は `start` が扱う）。
    * 飛んでいる金貨で換わる分は玉が着くのを待ち、残りは `delay` の後に `enlistMs` で換わる（換わる間は `isBusy`）。「+N」は、すぐ換わる分を換わり始める時刻に、玉を待つ分を最後の金貨が着く時刻に出す。
-   * @param {number} count 換わった人数（操作の結果の `enlisted`。1 以上）
+   * @param {number} count 換わった人数（操作の結果の `enlisted.bowmen`。1 以上）
    * @param {{gauge: string, value: number, per: number}} coin 金貨のゲージの識別子・操作の後の値・弓兵1人に換える量
    * @param {number} delay 換わり始めるまでの待ち（ms。札が動き終わるまで）
    * @returns {void}
@@ -165,7 +165,7 @@ export class ReleaseShow {
    * 玉は結果の `sequence`（放った札の順の区切り・英雄・効き目）の順で、`seg.part.type` で分ける。区切りは `seg.part.index` の番号で `elites`・`vanished` を読み、
    * 英雄は `result.heroes[seg.part.index]` を読んで、消えていれば `lost = { people: 1, elites: 1 }`、着く兵は精鋭1体・ポイントは英雄の強さ・英雄の印を付ける。英雄の強さ・消えたかは結果の `heroes` を読むだけで、数え直さない。
    * 兵を出さない効き目の玉（`seg.part.type === 'effect'`）は兵を着かせない。ただし本人の金貨が兵になった玉・追加の兵の玉（`seg.mintSegment` が null でない）は、区切りの玉と同じ道（`arriveSegment`）でその区切りの量の兵を着かせる（精鋭の数・消えた数・燃える炎・行き先の変更は `mintSegment` の番号で読む。金貨としては足さない）。兵にならない金貨を持つ玉（`seg.mint` が null でない）は、着く時刻から `addArrival` で `seg.gauge` の表示値を `seg.mint` だけ数え上げる（量は結果を読むだけで数え直さない）。城へ飛ぶ玉（`seg.gauge === null` で `seg.toBundle` でない）の英雄の識別子と着く時刻は `castleOrbs` に持つ（`view` の `castleOrbPending` になる）。束に効く玉（`seg.toBundle`）は飛ばないので動かさない（先に放った城へ飛ぶ玉の時刻もそのまま）。
-   * @param {{cards: Array<*>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number, vanished: boolean}>, effects?: Array<{heroId: string, cardIndex: (number|null), gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null, mint?: number, mintSegment?: number, recruits?: number}>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}, turned?: boolean, converted?: {gauge: string, points: number, amount: number}, split?: {total: number, pair: (number|null)}}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string, amount?: number, split?: {total: number, pair: (number|null)}, turned?: boolean, converted?: {gauge: string, points: number, amount: number}}>}|null), elites?: *, vanished?: ({segments: Array<{people: number, elites: number}>, allSuits: Array<{people: number, elites: number}>}|null), embersLeft?: (Object<string, number>|null), waiting?: Array<{cardIndex: number, hero: import('../rules/heroes.js').JokerHero|null}>, enlisted?: number}} result 放った結果（`ReleaseResult`）
+   * @param {{cards: Array<*>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number, vanished: boolean}>, effects?: Array<{heroId: string, cardIndex: (number|null), gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null, mint?: number, mintSegment?: number, recruits?: number}>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}, turned?: boolean, converted?: {gauge: string, points: number, amount: number}, split?: {total: number, pair: (number|null)}}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string, amount?: number, split?: {total: number, pair: (number|null)}, turned?: boolean, converted?: {gauge: string, points: number, amount: number}}>}|null), elites?: *, vanished?: ({segments: Array<{people: number, elites: number}>, allSuits: Array<{people: number, elites: number}>}|null), embersLeft?: (Object<string, number>|null), waiting?: Array<{cardIndex: number, hero: import('../rules/heroes.js').JokerHero|null}>, enlisted?: import('../rules/coinExchange.js').GoodsCounts}} result 放った結果（`ReleaseResult`）
    * @param {import('../view/releaseLayout.js').ReleaseGeometry} geometry 放つ演出の配置
    * @returns {number[]} 札が玉に変わる時刻（昇順。`ReleaseOrbs.chainTimes`）
    */

@@ -28,7 +28,7 @@
  */
 
 /**
- * 足す金貨（金貨を弓兵に換える控えの英雄が、金貨の入った束に足す分）。
+ * 足す金貨（金貨を換える控えの英雄が、金貨の入った束に足す分）。
  * @typedef {Object} CoinBonus
  * @property {string} heroId 英雄の識別子。
  * @property {string} gauge 足す先のゲージの識別子（金貨）。

@@ -215,7 +215,7 @@ export class BoardScene extends Scene {
    * 山札の持ち上がる動き（DeckPeek）を、持ち上げて見せる山札（`peekDecksFor`）で進める。
    * 札の合計が変わった合図の時計（TotalFlash）も進める。
    * 攻防の後まで待つ札（WaitingCards）は、頭（3択・報酬の画面を積んで戻る前）で `sync`、放つ演出の時計の直後に `departuresInLastUpdate()` を `join`、続けて `update` の順に呼ぶ（`sync`・`join` には `game.waitingJokers` の id の並びを渡す）。
-   * 最後に、札の移動・山札のめくれ・玉に変わる前の札・玉・兵・待つ札が全部止まっているかを段階の管理（BoardFlow.update）に渡して進め、'battle'（BATTLE! が終わった）と返されたら攻防に入り（startBattle）、'turn'（TURN の表示を出した）と返されたら解ける石像と自動兵士を陣地に現し（ReleaseShow.startTurn。量はルール層の autoTroopStart の standing・stoneTroops・turnStartIncome の金貨のゲージの量。残り火で燃えた自動兵士は autoTroopStart の burned と emberCounts を渡し、ターンの頭に換わった弓兵は turnStartBowmen の人数を今の弓兵の数までで渡す）、'mark'（ひとりでに放つ）と返されたら releaseMarked を呼び、'charm'（魅了の札が止まって待っている）と返されたら魅了の演出を始めて放つ音を鳴らし、'guard'（歌の魅了を防いだ「防いだ！」が待っている）と返されたら文字を出し始め、'lineup'（ステージの始まり）と返されたら始まりの場面のシーンを積む。魅了の演出が動いている間は札・玉・兵の動きが止まっていないものとして段階の管理へ渡す。
+   * 最後に、札の移動・山札のめくれ・玉に変わる前の札・玉・兵・待つ札が全部止まっているかを段階の管理（BoardFlow.update）に渡して進め、'battle'（BATTLE! が終わった）と返されたら攻防に入り（startBattle）、'turn'（TURN の表示を出した）と返されたら解ける石像と自動兵士を陣地に現し（ReleaseShow.startTurn。量はルール層の autoTroopStart の standing・stoneTroops・turnStartIncome の金貨のゲージの量。残り火で燃えた自動兵士は autoTroopStart の burned と emberCounts を渡し、ターンの頭に換わった弓兵は turnStartGoods の bowmen の人数を今の弓兵の数までで渡す）、'mark'（ひとりでに放つ）と返されたら releaseMarked を呼び、'charm'（魅了の札が止まって待っている）と返されたら魅了の演出を始めて放つ音を鳴らし、'guard'（歌の魅了を防いだ「防いだ！」が待っている）と返されたら文字を出し始め、'lineup'（ステージの始まり）と返されたら始まりの場面のシーンを積む。魅了の演出が動いている間は札・玉・兵の動きが止まっていないものとして段階の管理へ渡す。
    * 敵の待機の動き（EnemyIdle）には、群れの体の数を bodyCount(hordeHpOf(敵), game.enemyUnitPoints())（bodyHp.js・bodyPoints.js）で求めて渡す。
    * 頭で `this.battleShow` を外し（update は最前面のときだけ呼ばれるので、攻防の演出のシーンが外れた後になる）、ゲームが3択の段階（再開・DEBUG の「3択を出す」）なら3択の画面を積んで戻る。
    * ゲームがクリアの報酬の段階（再開・DEBUG）なら `openClearReward` を呼んで戻る。
@@ -264,7 +264,7 @@ export class BoardScene extends Scene {
     else if (flowEvent === 'turn') {
       const { standing, burned } = this.game.autoTroopStart();
       // DEBUG の敵の切り替えは弓兵だけを消すので、ターンの頭の人数は今の弓兵の数までにする
-      const enlisted = Math.min(this.game.turnStartBowmen(), this.game.castleBowmen()?.count ?? 0);
+      const enlisted = Math.min(this.game.turnStartGoods().bowmen, this.game.castleBowmen()?.count ?? 0);
       this.releaseShow.startTurn(standing, this.game.stoneTroops(), this.game.turnStartIncome()[this.game.config.muscleConversion.gauge] ?? 0, { burned, counts: this.game.emberCounts() }, enlisted);
       this.siegeArrival.start(this.game.siegeEngine());
       this.legionArrival.start(this.game.legionView());
@@ -327,7 +327,7 @@ export class BoardScene extends Scene {
    * 段取りの操作の結果を、盤面の動き（札の移動・めくれ・詰め直し）と、放つ結果なら放つ演出へ渡す（タップと、ひとりでに放つの共通）。
    * 放つ結果（'release' は1件、総攻撃の 'releaseAll' は `releases` の列ごと）があれば、全件を1回で放つ演出（ReleaseShow.start）へ渡す。2件以上のときは放つ演出の配置を列の幅に収める（sideBySide）。
    * 放つ演出の配置（releaseGeometry）へは、玉ごとのゲージ（`result.sequence` の `gauge`。区切りと英雄）・金貨のゲージの識別子（config.muscleConversion.gauge）と4スートそろいの玉のゲージの識別子（allSuits の各 part の飛ぶ先。`converted.gauge`、なければ `gauge`）を渡す。
-   * 放つ結果でなく、金貨が弓兵に換わった（`result.enlisted` が 1 以上）なら、札が動き終わる時間の後に換わるのを見せる（ReleaseShow.startExchange）。
+   * 放つ結果でなく、金貨が弓兵に換わった（`result.enlisted.bowmen` が 1 以上）なら、札が動き終わる時間の後に換わるのを見せる（ReleaseShow.startExchange）。
    * 操作の前の合計の写し（beforeTotals）があり、結果に放つ結果がないときだけ、合計が変わったすでに列にあった札の光りを始める（`changedTotalIds`。放つときと、ひとりでに放つ道（写しを渡さない）は光らせない）。
    * @param {import('../rules/planningResults.js').PlanningResult} result 操作の結果
    * @param {import('../anim/planningMotion.js').BoardSnapshot} before 操作の前の盤面の写し
@@ -340,7 +340,7 @@ export class BoardScene extends Scene {
     this.animator.start(buildPlanningMotion(result, before, snapshotBoard(game), layout));
     const releases = result.type === 'releaseAll' ? result.releases : result.type === 'release' ? [result] : [];
     if (releases.length === 0) {
-      const enlisted = result.enlisted ?? 0;
+      const enlisted = result.enlisted?.bowmen ?? 0;
       const { gauge, per } = game.config.muscleConversion;
       if (enlisted > 0) this.releaseShow.startExchange(enlisted, { gauge, value: game.gauges[gauge], per }, ANIM_TIMING.cardMoveMs);
       if (beforeTotals !== null) this.totalFlash.start(changedTotalIds(beforeTotals, snapshotTotals(game)));
@@ -549,7 +549,7 @@ export class BoardScene extends Scene {
     // 演出のシーンは外れたフレームも this.battleShow に残るので、有無ではなく描いているかで決める
     const waiting = this.battleShow?.drawsWaitingCards() ? { ...waitingLook, rest: [] } : waitingLook;
     const conv = game.config.muscleConversion;
-    const enlist = { gauge: conv.gauge, per: conv.per, bowmen: game.castleBowmen()?.count ?? 0, heldTurn: held === null ? 0 : game.turnStartBowmen() };
+    const enlist = { gauge: conv.gauge, per: conv.per, bowmen: game.castleBowmen()?.count ?? 0, heldTurn: held === null ? 0 : game.turnStartGoods().bowmen };
     drawBoard(ctx, this.boardLayout(), game, boardUiFor(game, this.selection), animView, this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras, enlist), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy, game.config), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null }, this.deckPeek.look(), this.totalFlash.look(), this.legionArrival.look(game.legionView(), this.flow.isTurnStartPending(game)), this.burrowArrival.look(game.enemy.burrow?.waiting ?? 0, this.flow.isTurnStartPending(game)), this.guardShow.look(), guardMarked ? this.guardMarkBake : null, columnFire, this.lineShow.look(), study, waiting, embers);
     drawBanner(ctx, this.bannerLayout, this.flow.bannerLook(), {
       turn: game.battleTurn,
