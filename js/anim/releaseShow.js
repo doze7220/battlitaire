@@ -404,7 +404,7 @@ export class ReleaseShow {
    * 人数の表示を解ける時間で 0 から数え上げる（ポイントは `stoneView.troops[g].points`、上振れは `extra`。精鋭の並びから求め直さない）。
    * その後に `landAuto` で自動兵士を現す（家の番号は解けた兵の続き）。石像がない・`'stone'` のときは `landAuto` と同じ。
    * 残り火で燃えた自動兵士があれば（`autoBurn.burned`）、`burnAuto` で炎の家に現して消し、燃え始める（現れきる）きっかけを `addBurnCue` で1つだけ足す（何種類燃えても1つ）。
-   * 金貨の量 `coinIncome`（常駐の英雄がターンの頭に足した金貨。`Game.heroIncome()` の金貨のゲージの量）が 1 以上なら、今の時計で金貨の「+N」の印の記録を持つ（`view` の `coinIncome`）。印は `isBusy`・`endTime` を延ばさない（操作を止めない）。
+   * 金貨の量 `coinIncome`（常駐の英雄がターンの頭に足した金貨。`Game.turnStartIncome()` の金貨のゲージの量）が 1 以上なら、今の時計で金貨の「+N」の印の記録を持つ（`view` の `coinIncome`）。印は `isBusy`・`endTime` を延ばさない（操作を止めない）。
    * @param {Object<string, number>} gains 自動兵士の種類ごとの足す数（`game.autoTroopStart().standing`。燃えた後に立つ数）
    * @param {import('../rules/enemyStone.js').StoneView|null} [stoneView] 石像の値（`game.stoneTroops()`）
    * @param {number} [coinIncome] ターンの頭に足した金貨の量（省くと 0。0 以下なら印を出さない）

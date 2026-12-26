@@ -9,7 +9,7 @@
  * - 新しい効き目（`js/rules/heroes.js` の `HERO_EFFECTS` に1行足したとき）: `HERO_EFFECT_NEEDS` に同じキーの1行（その効き目が使う値の名前の並び）。
  * - 新しい行き先（`js/rules/heroAfter.js` の `HERO_AFTERS` に1行足したとき）: `HERO_AFTER_NEEDS` に同じキーの1行（その行き先が使う値の名前の並び）。
  * - 行の足し方（英雄の表・英雄のスキルデータの表）は `js/master/heroes.js`・`js/master/heroSkills.js` の先頭のコメントを参照。
- * - 消しても起動で Error にならない値（`HERO_OPTIONAL_VALUES`）は、行の消し忘れが起動でも `tools/` の確かめでも見つからない。行を消す・足すときは、要る行がそろっているかを目で確かめる。
+ * - 消しても起動で Error にならない値（`HERO_OPTIONAL_VALUES`）は、行の消し忘れが起動でも `tools/` の確かめでも見つからない。行を消す・足すときは、要る行がそろっているかを目で確かめる。ただし `link_suit` は、効き目 `income` では要る値（`HERO_EFFECT_NEEDS`）で、消すと起動で Error になる。
  * - 英雄1人の中のキーの順は、どの英雄も同じ（`HERO_VALUE_DEFS` の順）。英雄どうしの並びは英雄の表の行の順。
  *
  * 確かめない線: 値の範囲・意味（レベルごとの並びの長さ、ゲージ・スートの識別子が使う側の一覧にあるか、`type` が `HERO_TYPES` にあるかなど）は確かめない（`masterRows.js` の「確かめない線」と同じ）。
@@ -76,7 +76,7 @@ const HERO_EFFECT_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
   berserk: ['unit', 'bonus_percent'],
   transmute: ['unit', 'bonus_percent', 'mint_amount'],
   redirect: ['unit', 'convert_from', 'card_extra'],
-  income: ['gauge', 'income_amount'],
+  income: ['gauge', 'income_amount', 'link_suit'],
   archer: ['archer_power'],
   vanguard: ['unit', 'vanguard_power'],
   barrier: ['barrier_amount'],
@@ -102,6 +102,7 @@ const HERO_AFTER_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
 /**
  * 無くてもよい値の名前（行が無くても Error にしない）。放つ計算でつなぐスートは、どの効き目の英雄にも付けられ、効き目・行き先から決まらない。
  * 行を消すと、その英雄の札が区切りを切るようになる。
+ * ただし効き目 `income` では要る値（`HERO_EFFECT_NEEDS`。放ったときの量は、つないだ区切りに足すので行き先が要る）で、行が無ければ Error になる。
  * @type {ReadonlyArray<string>}
  */
 const HERO_OPTIONAL_VALUES = Object.freeze(['link_suit']);

@@ -107,7 +107,7 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * @property {import('./combatants.js').EnemyIntent} enemyAction 敵の次の行動の予告
  * @property {boolean} enemyChanged このフェーズの頭で敵が入れ替わったか（次のステージの敵・次の形態への変身）
  * @property {Object<string, number>} autoTroops このフェーズの頭にゲージへ足した自動兵士の量（`{ ゲージ: 量 }`。強化がなければ `{}`）。残り火で燃える前の量。燃えた後に立つ数は `autoTroopStart()` の `standing`
- * @property {Object<string, number>} heroIncome このフェーズの頭にゲージへ足した常駐の英雄の量（`{ ゲージ: 量 }`。商人が控えにいなければ `{}`）
+ * @property {Object<string, number>} heroIncome このフェーズの頭にゲージへ足した常駐の英雄の量（`{ ゲージ: 量 }`。ターンの頭に商人の札が列になければ `{}`）
  * @property {number} battleActions このフェーズの行動回数に足した「この戦闘の間」の足し分（強化がなければ 0）
  * @property {number} chanceActions このフェーズの行動回数に足したアクションポイントの発動分（発動しなければ 0）
  * @property {number} steadyActions このフェーズの行動回数に足した常時の行動の足し分（強化がなければ 0。記録のため）
@@ -172,6 +172,8 @@ export class Game {
     /** @type {Object<string, number>} そのターンの頭の計算（`computePhaseStart`）の前のゲージの写し（始まりの場面で英雄を替えたときの金貨・行動回数の差を求める基準。初めは全部 0） */
     this.turnStartGauges = {};
     for (const gauge of config.gauges) this.turnStartGauges[gauge] = 0;
+    /** @type {Object<string, number>|null} そのターンの頭に足した常駐の英雄の量（`{ ゲージ: 量 }`。入れるのは `advancePhase` と `takeHeroes`。はじめと再開の後は `null`。中断データに入れない。読むのは `turnStartIncome`） */
+    this.turnIncome = null;
     /** @type {boolean} DEBUG: 英雄の休みを効かせるか（偽なら `heroRows` が休みを 0 として答える。中断データに入れない。盤面を作り直すと真に戻る） */
     this.heroRestOn = true;
     /** @type {import('./heroes.js').HeroTroop[]} 陣地の英雄（このターンに陣地に出た英雄。精鋭と一緒にターンの頭に空に戻る） */
@@ -1112,11 +1114,21 @@ export class Game {
   }
 
   /**
-   * 控えに常駐する英雄が、ターンの頭にゲージへ足す量。状態は変えない（画面はこれを読むだけ。量は `heroes.js` の `heroTurnGainsOf` が求める）。
+   * 常駐する英雄（その型の場所にジョーカーの札がある英雄）が、今の札の場所でターンの頭にゲージへ足す量。状態は変えない（量は `heroes.js` の `heroTurnGainsOf` が求める）。
+   * ターンの頭に実際に足した量を見せるときは `turnStartIncome` を読む（足した後に、魅了で札が列から消えることがある）。
    * @returns {Object<string, number>} `{ ゲージ: 量 }`。常駐していなければ `{}`
    */
   heroIncome() {
     return heroTurnGainsOf(this.heroes, this.jokerPlacesBySlot(), this.config);
+  }
+
+  /**
+   * そのターンの頭に足した常駐の英雄の量（画面の「+N」の印が読む）。状態は変えない。
+   * 覚えている量（`turnIncome`）がなければ（最初のターン・再開の後）、今の `heroIncome` を返す。
+   * @returns {Object<string, number>} `{ ゲージ: 量 }`。足していなければ `{}`
+   */
+  turnStartIncome() {
+    return this.turnIncome ?? this.heroIncome();
   }
 
   /**
@@ -1199,6 +1211,7 @@ export class Game {
    * 順は、替える前の `heroIncome`（金貨の前）→ `switchHeroes`（替える）→ `fitExtraHeroJokers`（2人目の札の出し入れ）→ 替えた後の `heroIncome`（金貨の後）で差を取る。
    * ターンの頭の金貨・行動回数は、その前後の差（`phase.js` の `phaseStartShift`、基準は `turnStartGauges`）だけ `gauges`・`actionsMax`・`actionsLeft` に足す。
    * どちらの枠を替えても行動のゲージのブロックの数（`turnBaseActions`）は変えない。差は「替える前の英雄たち」と「替えた後の英雄たち」の金貨の差なので、何度替えても「はじめからその英雄たちでターンが始まったとき」と同じになる（2つ目の枠の札が控えから取り除かれて金貨がなくなるときも、札を出し入れした後の `heroIncome` で差を取る）。常時の行動の足し分は前後で同じなので差に入らない。乱数は呼ばない。
+   * 替えた後の `heroIncome` は、このターンの頭に足した量（`turnIncome`）としても覚える。
    * @param {({ id: string, level: number }|null)[]} picks 枠ごとの新しい英雄の識別子とレベル（空の枠は `null`）
    * @param {(string|null)[]} benched 枠ごとの休みで替わった英雄の識別子（なければ `null`）
    * @returns {void}
@@ -1209,7 +1222,9 @@ export class Game {
     this.heroRoster = switched.roster;
     this.heroes = switched.heroes;
     this.fitExtraHeroJokers();
-    const shift = phaseStartShift(this.turnStartGauges, this.config, before, this.heroIncome());
+    const after = this.heroIncome();
+    this.turnIncome = after;
+    const shift = phaseStartShift(this.turnStartGauges, this.config, before, after);
     for (const gauge of Object.keys(shift.gauges)) {
       this.gauges[gauge] = (this.gauges[gauge] ?? 0) + shift.gauges[gauge];
     }
@@ -1568,16 +1583,17 @@ export class Game {
    * 行動の数は `start.actions` + 常時の行動の足し分（`steadyActions`。足すのはここの1か所） + 「この戦闘の間」の足し分 + アクションポイントの発動分（金貨の換算の分とは別に数える）から、盗まれた数 `enemy.stolenActions`（`actionsAfterTheft`。下限 0）を引いた数で、引いたら `enemy.stolenActions` を 0 に戻す（敵が入れ替わっても残らない）。発動の抽選は発動率が 0 より大きいときだけプレイ用の乱数を1回呼ぶ。発動は保存より前に決まるので、再開しても同じ行動の数になる。
    * 敵を倒した後のフェーズでは、3択で強化を選んだ後（`chooseUpgrade` の道だけ）に、次のステージへの入れ替えもここで（予告の前に）行い、英雄の休みを数える（`heroRoster.js` の `rosterAfterStage`。数えるのはここだけ。戦った英雄は今の枠ごとの英雄 `heroes`）。計算の前のゲージは `turnStartGauges` に写す。
    * 次の形態へ変身するとき（`enemyForm.js` の `nextFormOf`）は、ステージの入れ替えの代わりに `takeNextForm` で敵を替えて戦闘のターンを 1 に戻す（英雄の休みは数えない。`enemyChanged` は真。ほかの順はふつうの次のターンと同じ）。
-   * 順は 待っているジョーカーの行き先を決める（`settleWaitingJokers`。控えに戻った札は、次の常駐の英雄の金貨で控えにあると数える） → 空の山札の補充（`refillDecks`。敵の種類は問わない。攻防で札が燃えると、空の山札のスートの札が捨て札に入ったまま残るので、ここで戻す。補充するものがなければ乱数を呼ばない） → 戻し → 常駐の英雄の金貨（`heroIncome`。ターンの頭の控えにジョーカーがあるかで決め、`computePhaseStart` の `gains` として換算の前に足す） → 金貨の換算 → 自動兵士 → 敵の入れ替え → `turnStartTroops` → `charmMarked`（前の予告の魅了する印の列を放って兵を敵につける。敵が入れ替わったターンは前の予告が null なので何もしない）→ `planIntent`（予告の量は敵についた兵から決まる）→ 強化の行動。
+   * 順は 待っているジョーカーの行き先を決める（`settleWaitingJokers`。控えに戻った札は、次の常駐の英雄の問い合わせで控えにあると数える） → 空の山札の補充（`refillDecks`。敵の種類は問わない。攻防で札が燃えると、空の山札のスートの札が捨て札に入ったまま残るので、ここで戻す。補充するものがなければ乱数を呼ばない） → 戻し → 常駐の英雄の金貨（`heroIncome`。ターンの頭に、型の場所（商人は列）にジョーカーがあるかで決め、`computePhaseStart` の `gains` として換算の前に足す。足した量は `turnIncome` に覚える） → 金貨の換算 → 自動兵士 → 敵の入れ替え → `turnStartTroops` → `charmMarked`（前の予告の魅了する印の列を放って兵を敵につける。敵が入れ替わったターンは前の予告が null なので何もしない）→ `planIntent`（予告の量は敵についた兵から決まる）→ 強化の行動。
    * 保存は呼ぶ側が `advancePhase` の後に行うので、空の山札の補充と魅了は保存の前に済み、再開でもう一度は起きない。
    * `turnBaseActions`（このターンの基本の行動回数）は `config.baseActions` + 常時の行動の足し分で、計算して入れるのはここだけ（再開のときは中断データが保存した値に戻す）。
    * ゲージの戻し・精鋭を空にする・自動兵士を足す・敵の入れ替えの後、予告を決める前に、`enemyCamp.js` の `turnStartTroops` を呼び、敵の仕組みが陣地へ戻す兵（解けた石像）をゲージと精鋭に足し、残り火で燃える自動兵士をゲージから引く（負の数で返る。敵が入れ替わったターンは新しい敵に火がないので燃えない。石像も残り火もなければ何も変わらない）。
    * @returns {NextPhaseResult} 結果
    */
   advancePhase() {
-    const settledJokers = this.settleWaitingJokers(); // 金貨は戻った後の控えで決める
+    const settledJokers = this.settleWaitingJokers(); // 常駐の英雄の金貨より先に、待つ札の行き先を決める
     this.refillDecks(); // 攻防で燃えた札を、空の山札へ戻す（なければ何もしない）
     const heroIncome = this.heroIncome();
+    this.turnIncome = heroIncome; // 後の魅了で札が列から消えても、足した量を見せられるように覚える
     this.turnStartGauges = { ...this.gauges };
     const start = computePhaseStart(this.gauges, this.config, heroIncome);
     this.phase += 1;

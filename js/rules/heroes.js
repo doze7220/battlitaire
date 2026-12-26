@@ -1001,10 +1001,10 @@ export function releaseEffectsOf(effects, rally, enhance, segments, status) {
 
 /**
  * 放った札の順に、区切りの最初の札・英雄の札・兵を出さない効き目の玉の札を並べる（演出が玉の並びに使う。演出は数え直さない）。
- * 区切りは `segments[s].cards.length` 枚（つないだジョーカーは区切りの札に数えず、英雄の札として扱う）ずつ数えて進み、札を持たない区切り（つないだジョーカーだけの区切り。量 0）は玉にしないので飛ばす。
+ * 区切りは `segments[s].cards.length` 枚（つないだジョーカーは区切りの札に数えず、英雄の札として扱う）ずつ数えて進み、札を持たない区切り（つないだジョーカーだけの区切りや、`detachLinks` が取り出した区切り）は玉にしないので飛ばす（その量は効き目の玉（`mintSegment`）が見せる）。
  * 同じ枠の2枚目のジョーカーや、兵も効き目も残らなかったジョーカー（魅了で守り・付け替え・返し・束だけを強くする効き目が捨てられた英雄や、放っても何も出ない常駐の型の英雄など）は飛ばす。
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
- * @param {Array<{ gauge: string, cards: Array<*>, converted?: { gauge: string } }>} segments 区切りの並び（`computeRelease` の結果。行き先が変わった区切りは `convertRelease` の `converted` を持ち、玉は `converted.gauge` へ飛ぶ）。
+ * @param {Array<{ gauge: string, cards: Array<*>, converted?: { gauge: string } }>} segments 区切りの並び（`computeRelease` の結果（付け替えと、つないだ札の分の取り出しの後）。行き先が変わった区切りは `convertRelease` の `converted` を持ち、玉は `converted.gauge` へ飛ぶ）。
  * @param {HeroRelease[]} troops 出た英雄の並び。
  * @param {HeroEffectRelease[]} [effects] 兵を出さない効き目の玉の並び。
  * @returns {ReleasePart[]} 放った札の順の区切りと英雄と効き目の玉。

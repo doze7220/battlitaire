@@ -22,7 +22,7 @@ export const HEROES = Object.freeze([
   Object.freeze({ flag: 1, id: 'newbie', name: '見習い勇者', star: 1, type: 'release', effect: 'troop', after: 'discard', memo: '見習い勇者: 放つと剣の兵が1体出る（強さは出るたびに伸び、上限はレベルで決まる）' }),
   Object.freeze({ flag: 1, id: 'saint', name: '聖女', star: 3, type: 'release', effect: 'guard', after: 'discard', memo: '聖女: 放ったターンの攻防で敵の攻撃を全て防ぎ、防いだ量の一部を城の修理に回す' }),
   Object.freeze({ flag: 1, id: 'berserker', name: '狂戦士', star: 3, type: 'mix', effect: 'berserk', after: 'discard', memo: '狂戦士: 混ぜて放った束から出る兵をすべて剣にし、区切りごとの量に上乗せする' }),
-  Object.freeze({ flag: 1, id: 'merchant', name: '商人', star: 2, type: 'hand', effect: 'income', after: 'discard', memo: '商人: 控えに置いている間、ターンの頭に金貨（力こぶ）が増える' }),
+  Object.freeze({ flag: 1, id: 'merchant', name: '商人', star: 2, type: 'column', effect: 'income', after: 'discard', memo: '商人: 列に置いている間、ターンの頭に金貨（力こぶ）が増え、放つと金貨の札1枚として数えて同じ量の金貨が入る' }),
   Object.freeze({ flag: 1, id: 'elf', name: 'エルフ', star: 2, type: 'column', effect: 'archer', after: 'discard', memo: 'エルフ: 列に置いている間、城の弓兵が攻防で剣として攻撃する' }),
   Object.freeze({ flag: 1, id: 'cavalry', name: '騎兵', star: 2, type: 'release', effect: 'vanguard', after: 'discard', memo: '騎兵: 放つと剣の兵として出て（強さはレベルで決まり、出るたびに伸びない）、そのターンの攻防で先制になる' }),
   Object.freeze({ flag: 1, id: 'paladin', name: '聖騎士', star: 3, type: 'mix', effect: 'berserk', after: 'discard', memo: '聖騎士: 混ぜて放った束から出る兵をすべて盾にし、区切りごとの量に上乗せする' }),

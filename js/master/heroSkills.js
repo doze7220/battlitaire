@@ -11,7 +11,7 @@
  * レベルごとの値は列（Lv1〜Lv5）にせず、1行＝1レベルで書く（レベルの上限を増やしても列を足さずに済む）。`level` は 1 から抜けなく・重ならずに並べ、行の並びによらず `level` の順に並ぶ。
  * 英雄のレベルの上限は、その英雄のレベルごとの行の数で決まる（値の名前ごとに数え、いちばん多い数。レベルごとの値がなければ 1。行を足すと上限が上がる）。値の名前ごとの行は「1 から上限まで全部」か「Lv1 の1行だけ（全レベル同じ値。`levelValueOf`・`heroPowerOf` が最後の値を使う）」のどちらかで、どちらでもなければ起動で Error になる（`js/rules/buildHeroes.js`）。
  * 2行以上あるレベルごとの値が1種類だけの英雄（Lv1 の1行だけの値は数えない。武道家も当たる）は、その値の最後のレベルの行を書き忘れると上限が下がるだけで Error にならない。行を消すときは上限を目で確かめる。
- * `link_suit`（放つ計算でつなぐスート）の行は、消しても起動で Error にならない（行を消すと、その英雄の札が区切りを切るようになる）。
+ * `link_suit`（放つ計算でつなぐスート）の行は、効き目 `income` の英雄では要る値で、消すと起動で Error になる。ほかの英雄では消しても起動で Error にならない（行を消すと、その英雄の札が区切りを切るようになる）。
  * レベルごとの値は、試遊で決め直す値である（今の並びは仮）。行の並びに意味はない（組み立てる並びは `buildHeroes.js` が決める）。
  * この分け方にした理由: 英雄によって持つ値の種類も数もレベルごとの並びの長さも違うので、1行＝1値にすれば、1つの表に並べ切れる。
  * 英雄を外すとき（`flag` を 0 にするとき。`js/master/heroes.js` の先頭のコメントを参照）は、英雄の表のその英雄の行と、この表のその英雄の行も `flag` を 0 にする。
@@ -43,6 +43,7 @@ export const HERO_SKILLS = Object.freeze([
   Object.freeze({ flag: 1, id: 'merchant_income_amount_3', hero_id: 'merchant', level: 3, value_name: 'income_amount', value: 3, memo: '商人: ターンの頭に足す量（ポイント）（Lv 3）' }),
   Object.freeze({ flag: 1, id: 'merchant_income_amount_4', hero_id: 'merchant', level: 4, value_name: 'income_amount', value: 4, memo: '商人: ターンの頭に足す量（ポイント）（Lv 4）' }),
   Object.freeze({ flag: 1, id: 'merchant_income_amount_5', hero_id: 'merchant', level: 5, value_name: 'income_amount', value: 5, memo: '商人: ターンの頭に足す量（ポイント）（Lv 5）' }),
+  Object.freeze({ flag: 1, id: 'merchant_link_suit', hero_id: 'merchant', level: null, value_name: 'link_suit', value: 'muscle', memo: '商人: 放つ計算で金貨の札1枚として数えるスート（muscle＝金貨）' }),
   Object.freeze({ flag: 1, id: 'elf_archer_power_1', hero_id: 'elf', level: 1, value_name: 'archer_power', value: 2, memo: 'エルフ: 城の弓兵が攻防で与える剣の強さ（ポイント）（Lv 1）' }),
   Object.freeze({ flag: 1, id: 'elf_archer_power_2', hero_id: 'elf', level: 2, value_name: 'archer_power', value: 3, memo: 'エルフ: 城の弓兵が攻防で与える剣の強さ（ポイント）（Lv 2）' }),
   Object.freeze({ flag: 1, id: 'elf_archer_power_3', hero_id: 'elf', level: 3, value_name: 'archer_power', value: 4, memo: 'エルフ: 城の弓兵が攻防で与える剣の強さ（ポイント）（Lv 3）' }),
