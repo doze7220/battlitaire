@@ -57,7 +57,7 @@ import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf
 
 /**
  * 中断データ（ターンの始まり、3択の段階、またはクリアの報酬の段階の状態。`null`・真偽値・文字列・数・配列・プレーンなオブジェクトだけでできている）。
- * 保存しないもの: `config`・画面の状態・`enemy.stolenActions`（保存の時点ではいつも 0。減った回数は `actionsMax`・`actionsLeft` に入っている）・`heroRestOn`（DEBUG の英雄の休みの有無。再開すると「あり」に戻る）・敵のせりふの状態の言うせりふ `enemy.lines.said`（保存するのは回数 `enemy.lineCounts` だけ。再開した最初のターンは何も言わない）・`turnBowmen`（このターンの頭に換えて増えた弓兵の人数。再開すると 0）・`releasedGauges`（このターンに自分で放って兵が出た持ち場。保存の時点（ターンの始まり・3択の段階・クリアの報酬の段階・新しいゲームとステージの始め）ではいつも空）・`waitingJokers`（ターンの始まりと3択の段階の保存の時点ではいつも空。ターンの始まりより前の `advancePhase`、3択の段階より前の `beginUpgradeChoice` で控えか捨て札へ移っている。クリアの報酬の段階だけは待っていることがあり、その札は放った順に `discard` の後ろに足して保存する）。
+ * 保存しないもの: `config`・画面の状態・`enemy.stolenActions`（保存の時点ではいつも 0。減った回数は `actionsMax`・`actionsLeft` に入っている）・`heroRestOn`（DEBUG の英雄の休みの有無。再開すると「あり」に戻る）・敵のせりふの状態の言うせりふ `enemy.lines.said`（保存するのは回数 `enemy.lineCounts` だけ。再開した最初のターンは何も言わない）・`turnGoods`（このターンの頭に換えて増えた弓兵・罠の数。再開するとどれも 0）・`releasedGauges`（このターンに自分で放って兵が出た持ち場。保存の時点（ターンの始まり・3択の段階・クリアの報酬の段階・新しいゲームとステージの始め）ではいつも空）・`waitingJokers`（ターンの始まりと3択の段階の保存の時点ではいつも空。ターンの始まりより前の `advancePhase`、3択の段階より前の `beginUpgradeChoice` で控えか捨て札へ移っている。クリアの報酬の段階だけは待っていることがあり、その札は放った順に `discard` の後ろに足して保存する）。
  * 再開した3択は入りから始める。激昂の倍率は持たない（予告の `amount`・`baseAmount` は保存した値のまま）。
  * 並びそのものは持たず、`seed`・ステージの番号・今の敵から続く。
  * @typedef {Object} SuspendData
@@ -84,6 +84,7 @@ import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf
  * @property {number} battleActionBonus この戦闘の間、毎ターン足す行動の数（3択の段階では 0。クリアの報酬の段階は攻防のターンの値）
  * @property {Object<string, number>} gauges ゲージの識別子 → 値
  * @property {number} bowmen 城の弓兵の人数（0 以上の整数）
+ * @property {number} traps 城の罠の数（0 以上の整数）
  * @property {{ hp: number, maxHp: number, lostMaxHp: number }} castle 城（`maxHp` は本来の最大、`lostMaxHp` はその戦闘の間だけ減っている最大 HP。3択の段階・クリアの報酬の段階では敵を倒した後なので 0）
  * @property {{ typeId: string, hp: number, maxHp: number, parts: import('./enemyParts.js').EnemyParts|null, minions: number, defenseStock: number, charm: import('./enemyCharm.js').CharmTroops|null, siege: import('./enemySiege.js').SiegeState|null, stone: import('./enemyStone.js').StoneState|null, legion: import('./enemyLegion.js').LegionState|null, burrow: import('./enemyBurrow.js').BurrowState|null, embers: import('./enemyEmbers.js').EmbersState|null, columnFires: number[], intent: import('./combatants.js').EnemyIntent, behaviorState: object, lineCounts: Record<string, number>|null, study: import('./enemyStudy.js').EnemyStudyState|null, learned: import('./enemyLearned.js').EnemyLearnedState|null }} enemy 敵（予告 `intent` の `beguile` は魅了（小）が起きるターンの奪う人数（1 以上の整数）で、起きないターンはキーなし。名前は設定から引くので持たない。`parts` は親子の敵だけ値を持ち、合計が `hp`。`minions` は待っている子（スライムの子スライム・亡者）の数で、子を持たない敵は 0。`defenseStock` は持ち越した防御（溜め）で、持ち越さない敵は 0。`charm` は魅了のターンに敵についた兵の人数（ゲージごと。魅了のターンの段取りの段階だけ値を持ち、攻防の後・魅了のない敵・ターンは null。スートは保存せず `splitCharm` が設定から添える）。`siege` は攻城兵器の状態（兵器の HP・最大 HP・威力の元・撃つまでのターン・このターンに出たか、次の兵器までのターン）で、兵器を持たない敵は null。`stone` は石像（種類ごとの兵・消える数・解けるまでのターン）で、石化しない敵と石像がない間は null。`legion` は軍勢（今の人数・次の総攻撃の人数 `rally`・このターンに駆けつけた人数 `arrived`）で、軍勢を持たない敵は null。`burrow` は穴掘りの状態（待機の数 `waiting`・次のターンに城を直接攻撃する数 `raid`。同時に 1 以上にならない）で、穴掘りを持たない敵は null。`embers` は持ち場の残り火（持ち場ごとの火の数 `counts` と、今のターンの始まりに燃えた自動兵士の数 `autoBurned`。決まりは `enemyEmbers.js`）で、残り火を持たない敵は null。`columnFires` は火のある列の番号の並び（小さい順・重なりなし。火がなければ `[]`。決まりは `columnFire.js`）。予告の `rally` は構えの攻めてくる人数、`fromLegion` は総攻撃の印、`dig` は穴を掘る行動の印、`death` はデスの行動の印（`variant: 'death'` と組）、`chant` はデス詠唱の準備のターンの印、`breakLine` はそのターンの中断の線。`revenge` は復讐の剣を持つ敵の予告の `{ stock, turnsLeft }`（持たない敵はキーなし）で、`flatAmount` は量に加算も激昂もかけない印（復讐の剣とメテオのターンだけ）、`deepWound` は城に通った分だけ城の最大 HP も減る印（復讐の剣のターンだけ）。`meteor` はメテオを持つ敵のふだん・チャージ・メテオの予告の `{ power, turnsLeft }`（ふだんの `power` は null。持たない敵とスタンはキーなし）。`behaviorState` にはデス詠唱の状態 `{ step, rest, amount, percent, broken }`、復讐の剣の状態 `{ turnsLeft, stock }`、メテオの状態 `{ step, turnsLeft, power }` も入る。`lineCounts` はせりふのきっかけが起きた回数（`enemyLines.js` の `savedLineCounts` の値）で、せりふの行がない敵は null。`study` は行動の積み上げの種類ごとの数（`enemyStudy.js`）で、数えない敵は null。`learned` は変身の時に受け継いだ強さ（`enemyLearned.js`）で、受け継ぐ設定を持たない敵は null）
  * @property {import('./gameStats.js').GameStats} stats 結果の記録（倒した数・総ターン数・スコア・項目ごとの合計と回数・倒した敵の並び・最大の一撃・一番長いコンボ）
@@ -364,6 +365,13 @@ const FIELDS = Object.freeze({
     check: (value) => isIntFrom(value, 0),
     load: (game, value) => {
       game.bowmen = /** @type {number} */ (value);
+    },
+  }),
+  traps: Object.freeze({
+    save: (game) => game.traps,
+    check: (value) => isIntFrom(value, 0),
+    load: (game, value) => {
+      game.traps = /** @type {number} */ (value);
     },
   }),
   castle: Object.freeze({
