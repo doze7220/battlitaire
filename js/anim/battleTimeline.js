@@ -24,6 +24,8 @@ import {
   rosterEndTime,
   rosterEndTimes,
   rosterPointDrops,
+  bowmenGoneAt,
+  recallBowmen,
   spawnArcher,
   spawnTroops,
 } from './troopRoster.js';
@@ -132,6 +134,7 @@ import { bowmenTrackEnd, createBowmenTrack, dropBowmen, launchBowmen, returnBowm
  * @property {number} barrierShown 城の結界の今の表示値
  * @property {import('./maxHpShow.js').MaxHpTrack} maxHp 城の減った最大 HP の表示値の記録
  * @property {import('./bowmenShow.js').BowmenTrack|null} bowmen 金貨が換わった城の弓兵の記録（いなければ null）
+ * @property {number|null} bowmenRecallBy 戦場に残る弓兵の兵を城へ帰し終える時刻（`hitBowmen` が入れ、段がすべて終わった後に `recallBowmen` が読む。帰さなくてよければ null）
  * @property {import('./burnTrack.js').BurnTrack[]} burns 燃える札の記録
  * @property {{start: number, columns: number[]}|null} columnFires 列に残る火が付く時刻と列の番号（段 `burn` の builder が入れる。なければ null）
  * @property {{at: number, gauge: string, amount: number}|null} emberLight 持ち場の残り火が付く時刻・持ち場・数（段 `emberLight` の builder が入れる。なければ null）
@@ -281,7 +284,9 @@ function dropBarrier(state, amount, times) {
 }
 
 /**
- * 弓兵が受ける段（`step.bowmen` が 1 以上の、城に当たる段）の城の弓兵の動き。走り出していた体を段の始めに戻し、当たりの時刻に落とす。
+ * 弓兵が受ける段（`step.bowmen` が 1 以上の、城に当たる段）の城の弓兵の動き。走り出していた体を戻し、当たりの時刻に落とす。
+ * 戻り始めるのは、名簿の弓兵が全員見えなくなった時刻（段の始めより前にはしない）。当たりの時刻に体が立っているように、最初の当たりの `bowmenReturnMs` 前（段の始めより前なら段の始め）より遅くはしない
+ * （敵に当たって落ちている兵がまだ見えていれば、その間だけ重なる）。当たらずに戦場に残る兵がいれば、その時刻までに城へ帰す（`state.bowmenRecallBy`）。
  * ほかの段では何もしない（結界の減りは `dropBarrier`）。
  * 弓兵が受ける段の種類を足すときは、組み立てでこの関数を呼ぶ。
  * @param {BuildState} state 組み立て中の状態
@@ -292,7 +297,12 @@ function dropBarrier(state, amount, times) {
  */
 function hitBowmen(state, step, t, times) {
   if ((step.bowmen ?? 0) <= 0) return;
-  returnBowmen(state.bowmen, t);
+  if (state.bowmen !== null && state.bowmen.out.length > 0) {
+    const latest = Math.max(t, times[0] - BATTLE_ANIM.bowmenReturnMs);
+    const gone = bowmenGoneAt(state.roster);
+    if (gone.idle) state.bowmenRecallBy = latest;
+    returnBowmen(state.bowmen, gone.idle ? latest : Math.min(latest, Math.max(t, gone.at)));
+  }
   dropBowmen(state.bowmen, step.bowmen, times);
 }
 
@@ -895,7 +905,7 @@ export function lineTrackOf(line, times) {
  * 段ごとに、その段で終わり方が決まった兵とヒットマークから当たりの記録（`impacts`）も作る（時刻は名簿・打撃の値を写す）。
  * 攻防の前に城の弓兵がいれば（`before.archer`）、待っていた兵を置いた後に名簿へ弓兵の兵を1体足す（`spawnArcher`。家は `troopLayout.archerHome`。英雄なので最後に使われる＝矢は剣の兵の後。人数の表示の元には数えない）。
  * 攻防の前に敵の守りを抜ける兵がいれば（`before.pierce`）、待っていた兵のうちその英雄に印を付ける（`markPierceTroops`。抜ける兵の当たりは段 `pierceHit`）。
- * 攻防の前に金貨が換わった弓兵がいれば（`before.bowmen`）、城の弓兵の記録（`createBowmenTrack`）を作る。突撃の段で走り出した体は、次の弓兵が受ける段の始めか、段がすべて終わった時刻に城へ戻る。動きと「−N」が終わる時刻（`bowmenTrackEnd`）を `endTime` に含める。
+ * 攻防の前に金貨が換わった弓兵がいれば（`before.bowmen`）、城の弓兵の記録（`createBowmenTrack`）を作る。突撃の段で走り出した体は、名簿の弓兵が見えなくなってから城へ戻る（段がすべて終わった時刻より前にはしない。次に弓兵が受ける段があれば、その段で戻る。時刻の決め方は `hitBowmen`）。動きと「−N」が終わる時刻（`bowmenTrackEnd`）を `endTime` に含める。
  * 敵の体には親と子の HP（`before.enemyParts`）を渡す。攻防の前に石像があれば（`before.stone`）、状態が `'stone'` なら石像を家 0〜に置いて家の下駄を付けてから待っていた兵を出し、
  * `'thawed'` なら自動兵士の印を解けた兵の人数（`plain` + 精鋭の数）の後ろの番号から付ける。石像の人数は `before.stone` の値を読むだけで数え直さない。
  * `parallel` の段は直前の段と同じ時刻に始め、時計を進めない。使われなかった兵は最後の段（`parallel` の段を含む）の終わりから帰る。
@@ -935,6 +945,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     barrierShown: before.barrier?.amount ?? 0,
     maxHp: createMaxHpTrack(before.castleLostMaxHp),
     bowmen: createBowmenTrack(before.bowmen ?? null, troopLayout),
+    bowmenRecallBy: null,
     burns: [],
     columnFires: null,
     emberLight: null,
@@ -1021,8 +1032,9 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
   });
   const stepEnd = timed.length > 0 ? Math.max(t, parallelEnd) : 0;
   sinkBurrow(state.burrow, stepEnd);
-  returnBowmen(state.bowmen, stepEnd);
+  if (state.bowmenRecallBy !== null) recallBowmen(state.roster, state.bowmenRecallBy);
   if (timed.length > 0 || waitingTotal > 0) finishTroops(state.roster, stepEnd);
+  returnBowmen(state.bowmen, Math.max(stepEnd, bowmenGoneAt(state.roster).at));
   const troopCounter = createTroopCounter([
     ...OWN_KINDS.map((kind) => ({
       role: kind,

@@ -43,7 +43,7 @@ function oval(ctx, x, y, rx, ry, fill, width) {
 
 export default {
   /** 線の太さを含めた絵の範囲（枠に収める所と焼き付けが読む）。 */
-  bounds: { minX: -42, minY: -80, maxX: 42, maxY: 6 },
+  bounds: { minX: -42, minY: -80, maxX: 42, maxY: 7 },
 
   /**
    * 狩人を描く。

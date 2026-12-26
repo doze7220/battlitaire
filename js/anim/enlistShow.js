@@ -77,6 +77,7 @@ export class EnlistShow {
   /**
    * 表示する金貨・弓兵の人数・印を求める（段取りの間の表示の数はここだけで作る）。状態は変えない。
    * まだ換わって見せていない人数 `q`＝玉を待っている人数 + 玉を待たない換わりの残り + まだ見せていないターンの頭の人数とし、金貨は `coins + per × q`、弓兵は `bowmen − q`。
+   * 「+N」の印は、出た中で一番新しい1つだけを返す（次の印が出る時刻に前の印は消える）。
    * `q` は今いる弓兵を超えない（DEBUG の敵の切り替えで弓兵が消えた後に、残った記録で食い違わないように）。
    * @param {{coins: number, per: number, bowmen: number, heldTurn: number}} values `coins` はルール層の金貨からまだ着いていない金貨を引いた値、`per` は弓兵1人に換える金貨の量、`bowmen` はルール層の弓兵の人数、`heldTurn` は TURN の表示の前でまだ見せていないターンの頭の人数
    * @param {number} clock 今の時刻（ms）
@@ -85,12 +86,15 @@ export class EnlistShow {
   shown({ coins, per, bowmen, heldTurn }, clock) {
     const rest = this.exchanges.reduce((sum, e) => sum + e.to - sampleGaugeCount(e, clock), 0);
     const hidden = Math.min(awaitedBowmen(coins, per) + rest + heldTurn, bowmen);
-    const marks = [];
+    let latest = null;
     for (const m of this.marks) {
-      const u = (clock - m.at) / ANIM_TIMING.enlistMarkMs;
-      const amount = Math.min(m.amount, bowmen);
-      if (u < 0 || u >= 1 || amount <= 0) continue;
-      marks.push({ amount, alpha: 1 - u, rise: ANIM_TIMING.enlistMarkRise * u });
+      if (m.at <= clock && (latest === null || m.at >= latest.at)) latest = m;
+    }
+    const marks = [];
+    if (latest !== null) {
+      const u = (clock - latest.at) / ANIM_TIMING.enlistMarkMs;
+      const amount = Math.min(latest.amount, bowmen);
+      if (u < 1 && amount > 0) marks.push({ amount, alpha: 1 - u, rise: ANIM_TIMING.enlistMarkRise * u });
     }
     return { coins: coins + per * hidden, count: bowmen - hidden, marks };
   }

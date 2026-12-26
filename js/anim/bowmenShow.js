@@ -97,7 +97,8 @@ export function launchBowmen(track, roster, amount, t) {
 }
 
 /**
- * 走り出していた体を城に戻す（濃くなって現れる）。戻っていれば何もしない。弓兵の受ける段の始めと、段がすべて終わった時刻に呼ぶ。
+ * 走り出していた体を城に戻す（濃くなって現れる）。戻っていれば何もしない。弓兵の受ける段と、段がすべて終わった後に呼ぶ。
+ * 戻り始める時刻は呼ぶ側が決める（名簿の弓兵が見えなくなる時刻 `bowmenGoneAt` に合わせる）。
  * @param {BowmenTrack|null} track 記録（その場で書き換える）
  * @param {number} t 戻り始める時刻（ms）
  * @returns {void}
@@ -109,7 +110,7 @@ export function returnBowmen(track, t) {
 }
 
 /**
- * 弓兵が受ける当たり。立っている体のうち落ちた人数まで（後ろの家から）を当たりの時刻に跳ねて落とし、人数の表示値を減らして「−N」を1つ出す。
+ * 弓兵が受ける当たり。立っている体のうち落ちた人数まで（後ろの家から）を当たりの時刻に跳ねて落とし、人数の表示値を減らして「−N」を1つ出す（見える印は、出た中で一番新しい1つ。`sampleBowmen`）。
  * 落ちた後に立っている体が「残りの人数と家の数の小さい方」より少なければ、空いた家に、最後の体が落ちる時刻から濃くなって現れる。
  * 走り出した体があれば、先に `returnBowmen` で戻しておく。
  * @param {BowmenTrack|null} track 記録（その場で書き換える）
@@ -157,7 +158,7 @@ export function bowmenTrackEnd(track) {
 }
 
 /**
- * 時計の値での城の弓兵の見た目を作る（状態は変えない）。
+ * 時計の値での城の弓兵の見た目を作る（状態は変えない）。「−N」は出た中で一番新しい1つだけを返す（次の印が出る時刻に前の印は消える）。
  * @param {BowmenTrack|null} track 記録
  * @param {number} clock 時計（ms）
  * @returns {import('../view/castleBowmenView.js').CastleBowmenLook|null} 人数・見えている体・印（記録がなければ null）
@@ -170,11 +171,12 @@ export function sampleBowmen(track, clock) {
     sampleTroop(unit, clock, out);
     if (out.visible) bodies.push({ x: out.x, footY: out.footY, sortY: out.sortY, tilt: out.tilt, alpha: out.alpha, scaleX: 1, scaleY: 1 });
   }
-  const marks = [];
+  let latest = null;
   for (const mark of track.marks) {
-    const u = (clock - mark.at) / BATTLE_ANIM.bowmenMarkMs;
-    if (u < 0 || u >= 1) continue;
-    marks.push({ amount: mark.amount, alpha: 1 - u, rise: BATTLE_ANIM.bowmenMarkRise * u });
+    if (mark.at <= clock && (latest === null || mark.at >= latest.at)) latest = mark;
   }
+  const marks = [];
+  const u = latest === null ? 1 : (clock - latest.at) / BATTLE_ANIM.bowmenMarkMs;
+  if (u < 1) marks.push({ amount: latest.amount, alpha: 1 - u, rise: BATTLE_ANIM.bowmenMarkRise * u });
   return { count: sampleHp(track.start, track.changes, clock), bodies, marks };
 }

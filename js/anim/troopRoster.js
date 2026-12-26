@@ -410,6 +410,40 @@ export function spawnBowmen(roster, homes, points, t) {
 }
 
 /**
+ * 金貨が換わった弓兵の兵が全員見えなくなる時刻（終わり方の決まった兵の `doneAt` の最大）と、終わり方のまだない兵（当たらずに戦場に残る兵）がいるかを求める。
+ * 城の体を戻す時刻を決めるのに使う（城と名簿に同じ弓兵が見えないように）。
+ * @param {TroopRoster} roster 名簿
+ * @returns {{at: number, idle: boolean}} `at` は時刻（ms。いなければ 0）、`idle` は終わり方のない兵がいれば真
+ */
+export function bowmenGoneAt(roster) {
+  let at = 0;
+  let idle = false;
+  for (const unit of roster.units) {
+    if (!unit.bowman) continue;
+    if (unit.end === null) idle = true;
+    else at = Math.max(at, unit.end.doneAt);
+  }
+  return { at, idle };
+}
+
+/**
+ * 当たらずに戦場に残っている、金貨が換わった弓兵の兵を、時刻 `by` までに城へ帰して消す（手が空いた時刻から `returnMs` 以内で走る。`by` に間に合わなければ `by` に消える）。
+ * 段がすべて組み上がった後、`finishTroops` より前に呼ぶ（段の中で呼ぶと、その段の当たりの記録に混ざる）。
+ * @param {TroopRoster} roster 名簿（その場で書き換える）
+ * @param {number} by 消し終える時刻（ms）
+ * @returns {void}
+ */
+export function recallBowmen(roster, by) {
+  const { castleEntryX, fallOutY } = roster.layout;
+  for (const unit of roster.units) {
+    if (!unit.bowman || unit.end !== null) continue;
+    const start = unit.freeAt;
+    if (by > start) addTroopLeg(unit, start, castleEntryX, contactY(roster, unit.y), Math.min(BATTLE_ANIM.returnMs, by - start));
+    setTroopEnd(unit, 'vanish', Math.min(by, unit.freeAt), fallOutY);
+  }
+}
+
+/**
  * 種類 kind の兵のうち、番号（index）が first 以上 first + count 未満の兵に自動兵士の印を付ける（見た目だけの印。動き・時刻・結果は変えない）。
  * first は、解けた石像の兵が番号の前にいるターン（自動兵士がその後ろの番号になるとき）に使う。
  * @param {TroopRoster} roster 名簿（その場で書き換える）
