@@ -38,6 +38,7 @@ export const HERO_LOOKS = Object.freeze({
   dwarf: Object.freeze({ body: SPRITE_IDS.dwarf, orbColor: '#a9b4bf' }),
   mercenary: Object.freeze({ body: SPRITE_IDS.mercenary, orbColor: '#7f9440' }),
   hunter: Object.freeze({ body: SPRITE_IDS.hunter, orbColor: '#2e8b57' }),
+  trapper: Object.freeze({ body: SPRITE_IDS.trapper, orbColor: '#6b4fa0' }),
 });
 
 /**

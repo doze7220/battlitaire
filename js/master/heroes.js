@@ -39,4 +39,5 @@ export const HEROES = Object.freeze([
   Object.freeze({ flag: 1, id: 'dwarf', name: 'ドワーフ', star: 2, type: 'mix', effect: 'redirect', after: 'discard', memo: 'ドワーフ: 混ぜて放った束の金貨だけを盾の兵に変え、金貨の札1枚ごとに兵を増やす' }),
   Object.freeze({ flag: 1, id: 'mercenary', name: '傭兵団長', star: 2, type: 'hand', effect: 'muster', after: 'discard', memo: '傭兵団長: 控えに置いている間、放った束の金貨が剣と盾の兵に交互になり、金貨の入った束ごとに兵が追加で出る（放っても何も出ない）' }),
   Object.freeze({ flag: 1, id: 'hunter', name: '狩人', star: 2, type: 'hand', effect: 'enlist', after: 'discard', memo: '狩人: 控えに置いている間、金貨が貯まるごとに弓兵が増え、金貨の入った束ごとに金貨が足される（放っても何も出ない）' }),
+  Object.freeze({ flag: 1, id: 'trapper', name: '罠師', star: 2, type: 'hand', effect: 'enlist', after: 'discard', memo: '罠師: 控えに置いている間、金貨が貯まるごとに罠が増え、金貨の入った束ごとに金貨が足される（放っても何も出ない）' }),
 ]);
