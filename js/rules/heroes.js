@@ -94,8 +94,8 @@ import { isJoker, heroSlotOf } from './card.js';
 
 /**
  * 金貨などのまま足す本人の金貨に、札の位置を添えた形（`releaseSlotHeroes` の `mints`）。
- * @typedef {HeroMint & { cardIndex: number }} SlotMint
- * `cardIndex` は放った札の並びの中の、その英雄のジョーカーの札の位置。
+ * @typedef {HeroMint & { cardIndex: number|null }} SlotMint
+ * `cardIndex` は放った札の並びの中の、その英雄のジョーカーの札の位置（`null` は、札を持たない足す金貨。`releaseMuster.js` の `applyCoinHero` が足す）。
  */
 
 /**
@@ -199,10 +199,10 @@ import { isJoker, heroSlotOf } from './card.js';
  * 放った結果の兵を出さない効き目の玉。
  * @typedef {Object} HeroEffectRelease
  * @property {string} heroId 英雄の識別子。
- * @property {number|null} cardIndex 放った札の並びの中の、ジョーカーの札の位置（札を持たない追加の兵の玉は `null`）。
+ * @property {number|null} cardIndex 放った札の並びの中の、ジョーカーの札の位置（札を持たない追加の兵の玉・足す金貨の玉は `null`）。
  * @property {string|null} gauge 飛ぶ先のゲージの識別子（`null` は城。`toBundle` が真の玉は `null` でも城へ飛ばない）。
  * @property {boolean} toBundle 真なら玉は飛ばず、放った束に効く（`rally`・`enhance` を出した効き目だけ真）。
- * @property {number} [mint] 本人がゲージへ足す量（数。足す先は玉の `gauge`。足す量があるときだけキーを持つ。`HeroEffectResult.mint` のオブジェクト `HeroMint` とは形が違う）。付け替えで兵になる本人の金貨は、`gauge` が付け替え先になり、この量は `gains` に区切りとして入っている（別に足さない）。つないだ札の量（`linkGain`）もこのキーに持ち、量は区切りとして `gains` に入る（別に足さない）。区切りのある玉の `gauge`・`mint` は `releaseEffectsOf` がその区切りにそろえる（兵に分けた区切りは、`mint` が分ける前の量 `split.total`）。
+ * @property {number} [mint] 本人がゲージへ足す量（数。足す先は玉の `gauge`。足す量があるときだけキーを持つ。`HeroEffectResult.mint` のオブジェクト `HeroMint` とは形が違う）。付け替えで兵になる本人の金貨は、`gauge` が付け替え先になり、この量は `gains` に区切りとして入っている（別に足さない）。つないだ札の量（`linkGain`）もこのキーに持ち、量は区切りとして `gains` に入る（別に足さない）。区切りのある玉の `gauge`・`mint` は `releaseEffectsOf` がその区切りにそろえる（兵に分けた区切りは、`mint` が分ける前の量 `split.total`）。控えの英雄が足す金貨の玉もこのキーに量を持つ（`releaseEffectsOf` が足す。`mintSegment` はなく、`gains` に入らない）。
  * @property {number} [recruits] 追加の兵の玉だけが持つ、追加の兵の数（分ける前の量。兵は `mintSegment` の区切りとその `split.pair` の区切りとして `gains` に入る。`releaseEffectsOf` が足す）。
  */
 
@@ -1023,7 +1023,7 @@ export function releaseSlotHeroes(heroes, cards, config, toEnemy = false) {
 
 /**
  * 本人の金貨の並びを、ゲージごとに足し合わせる。引数は書き換えない。
- * @param {ReadonlyArray<HeroMint>} mints 本人の金貨の並び（`releaseSlotHeroes` の `mints`、兵に分けた後の残り）。
+ * @param {ReadonlyArray<HeroMint>} mints 本人の金貨の並び（`releaseSlotHeroes` の `mints`、兵に分けた後の残り。控えの英雄が足す金貨（`cardIndex` が `null`）も入る）。
  * @returns {Object<string, number>} ゲージ → 足す量（なければ `{}`）。
  */
 export function mintGainsOf(mints) {
@@ -1039,6 +1039,7 @@ export function mintGainsOf(mints) {
  * `enhance` を出した英雄の玉: `heroBonus` が 1 以上の区切り（`elitePercent` は `null`）。ほかの玉は空の並びと `null`。
  * 本人の金貨が兵になった玉とつないだ札の量の玉（`segments` に `mintCard` がその玉の `cardIndex` の区切りがある玉）には、その区切りの番号 `mintSegment` を付け、玉の `gauge` と `mint` をその区切りのゲージと量にそろえる（区切りが `split` を持てば `mint` は分ける前の量 `split.total`。ほかの玉にはキーを付けない。演出はこの番号で兵の精鋭・消えた数を読む）。
  * `hired` があれば、追加の兵の玉（`cardIndex: null`・`recruits`＝追加の兵の数・`mintSegment`）を並びの最後に足す（束に効かないので `boostedSegments` は空）。
+ * `bonus` があれば、足す金貨の玉（`cardIndex: null`・`mint`＝足す量）を並びの最後に足す（区切りがないので `mintSegment` は持たない）。
  * どの玉がどの効き目かは `heroId` の突き合わせで決める（決まった識別子では分岐しない）。引数は書き換えない。乱数は呼ばない。
  * @param {readonly HeroEffectRelease[]} effects 兵を出さない効き目の玉の並び（`releaseSlotHeroes` の `effects`）。
  * @param {HeroRally|null} rally 束の精鋭の確率を上げる効き目（`releaseSlotHeroes` の `rally`）。
@@ -1046,9 +1047,10 @@ export function mintGainsOf(mints) {
  * @param {ReadonlyArray<{ gauge: string, amount: number, heroBonus?: number, mintCard?: number, split?: { total: number } }>} segments 区切りの並び（`computeRelease` の結果（付け替え・つないだ札の分の取り出し・金貨を兵に分けた後））。
  * @param {Readonly<Object<string, { percent: number }>>} status ゲージごとの精鋭の状態（`rally` を足した後の値）。
  * @param {{ heroId: string, segment: number }|null} [hired] 追加の兵（`releaseMuster.js` の `musterRelease` の値。省くと `null`）。
- * @returns {BoostedEffectRelease[]} 効き目の玉の写し（並びは `effects` と同じ。追加の兵の玉は最後）。
+ * @param {{ heroId: string, gauge: string, amount: number }|null} [bonus] 足す金貨（`releaseMuster.js` の `applyCoinHero` の値。省くと `null`）。
+ * @returns {BoostedEffectRelease[]} 効き目の玉の写し（並びは `effects` と同じ。追加の兵の玉・足す金貨の玉は最後）。
  */
-export function releaseEffectsOf(effects, rally, enhance, segments, status, hired = null) {
+export function releaseEffectsOf(effects, rally, enhance, segments, status, hired = null, bonus = null) {
   const indexesWhere = (test) => segments.flatMap((segment, i) => (test(segment) ? [i] : []));
   const balls = effects.map((source) => {
     const at = segments.findIndex((segment) => segment.mintCard === source.cardIndex);
@@ -1066,13 +1068,16 @@ export function releaseEffectsOf(effects, rally, enhance, segments, status, hire
     const { gauge, split } = segments[hired.segment];
     balls.push({ heroId: hired.heroId, cardIndex: null, gauge, toBundle: false, recruits: split.total, mintSegment: hired.segment, boostedSegments: [], elitePercent: null });
   }
+  if (bonus !== null) {
+    balls.push({ heroId: bonus.heroId, cardIndex: null, gauge: bonus.gauge, toBundle: false, mint: bonus.amount, boostedSegments: [], elitePercent: null });
+  }
   return balls;
 }
 
 /**
  * 放った札の順に、区切りの最初の札・英雄の札・兵を出さない効き目の玉の札を並べる（演出が玉の並びに使う。演出は数え直さない）。
  * 区切りは `segments[s].cards.length` 枚（つないだジョーカーは区切りの札に数えず、英雄の札として扱う）ずつ数えて進み、札を持たない区切り（つないだジョーカーだけの区切りや、`detachLinks` が取り出した区切り）は玉にしないので飛ばす（その量は効き目の玉（`mintSegment`）が見せる）。
- * 札を持たない効き目の玉（`cardIndex` が `null`。追加の兵の玉）は、札の並びの後ろに並びの順で足す。
+ * 札を持たない効き目の玉（`cardIndex` が `null`。追加の兵の玉・足す金貨の玉）は、札の並びの後ろに並びの順で足す。
  * 同じ枠の2枚目のジョーカーや、兵も効き目も残らなかったジョーカー（魅了で守り・付け替え・返し・束だけを強くする効き目が捨てられた英雄や、放っても何も出ない常駐の型の英雄など）は飛ばす。
  * @param {import('./card.js').Card[]} cards 放った札（列の下から順）。
  * @param {Array<{ gauge: string, cards: Array<*>, converted?: { gauge: string } }>} segments 区切りの並び（`computeRelease` の結果（付け替えと、つないだ札の分の取り出しの後）。行き先が変わった区切りは `convertRelease` の `converted` を持ち、玉は `converted.gauge` へ飛ぶ）。

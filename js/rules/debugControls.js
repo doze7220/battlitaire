@@ -752,6 +752,7 @@ export function addUpgrade(game, id) {
  * ジョーカーがすぐ戻るは、使った回数（`game.jokerReturnsUsed`）を 0 に戻す（待っている札は待ったまま。足した札は「ジョーカーを足す」の外すで取り除く）。
  * 総攻撃は、外すとバーが消え、このターンに使った回数（`game.releaseAllUsed`）も 0 に戻る。
  * 状態異常防御は、外すと次の妨害から防がず、使った回数（`game.ailmentGuardsUsed`）も 0 に戻る。
+ * 外した結果、金貨を弓兵に換える控えの英雄が効くようになれば、貯まっている金貨をその場で換える（`Game.enlistCoins`）。
  * @param {import('./Game.js').Game} game ゲーム
  * @returns {boolean} 外したら true
  */
@@ -759,6 +760,7 @@ export function clearAllUpgrades(game) {
   if (!isPlanning(game)) return false;
   if (takenUpgradeList(game.config, game.upgrades).length === 0) return false;
   clearUpgrades(game);
+  game.enlistCoins();
   return true;
 }
 

@@ -1,5 +1,6 @@
 /**
- * 責務: 束に残った金貨を、控えの英雄の値で2つのゲージの兵に交互に分け、追加の兵を足す計算（分け方と追加の量を求めるのはここだけ）。
+ * 責務: 束に残った金貨に控えの英雄が効く量の計算（2つのゲージの兵に交互に分ける・追加の兵を足す・足す金貨）。
+ * 分け方と追加の量を求めるのと、「金貨の入った束」の金貨を数えるのはここだけ。
  * ルール層の純粋な計算で、乱数は呼ばず、引数は書き換えない（何も import しない。型の参照だけ）。
  */
 
@@ -27,11 +28,57 @@
  */
 
 /**
+ * 足す金貨（金貨を弓兵に換える控えの英雄が、金貨の入った束に足す分）。
+ * @typedef {Object} CoinBonus
+ * @property {string} heroId 英雄の識別子。
+ * @property {string} gauge 足す先のゲージの識別子（金貨）。
+ * @property {number} amount 足す量。
+ */
+
+/**
+ * 束の中の、指定した金貨のゲージへ行く量の合計（金貨へ行く区切り・4スートそろいの part・金貨のままの本人の金貨）。
+ * 「金貨の入った束」かどうかと変える金貨の量は、控えの英雄のどれでもこれだけで数える。
+ * @param {import('./release.js').ReleaseCalc} calc `detachLinks` の結果
+ * @param {import('./heroes.js').SlotMint[]} mints 金貨のままの本人の金貨
+ * @param {string} gauge 金貨のゲージの識別子
+ * @returns {number} 金貨の合計
+ */
+export function bundleCoinsOf(calc, mints, gauge) {
+  return (
+    calc.segments.reduce((sum, seg) => sum + (seg.gauge === gauge ? seg.amount : 0), 0) +
+    (calc.allSuits?.parts ?? []).reduce((sum, part) => sum + (part.gauge === gauge ? (part.amount ?? calc.allSuits.amount) : 0), 0) +
+    mints.reduce((sum, mint) => sum + (mint.gauge === gauge ? mint.amount : 0), 0)
+  );
+}
+
+/**
+ * 効く控えの英雄を束の金貨に効かせる入口。`muster` を持つ英雄は兵に分け（`musterRelease`）、`enlist` を持つ英雄は金貨の入った束（`bundleCoinsOf` が 1 以上）にレベルの値の金貨を足す。
+ * 足す金貨は区切りにせず、`mints` の最後に札の位置 `cardIndex: null` で足す（束の補正・強化・上乗せ・精鋭・石像・残り火・記録・`gains` に入らない）。引数は書き換えない。
+ * @param {import('./release.js').ReleaseCalc} calc `detachLinks` の結果
+ * @param {import('./coinHero.js').CoinHero|null} coinHero 効く控えの英雄（`null` は何もしない）
+ * @param {import('./heroes.js').SlotMint[]} mints 金貨のままの本人の金貨
+ * @param {{ gauges: readonly string[], muscleConversion: { gauge: string } }} config ルールの設定
+ * @returns {MusteredRelease & { bonus: CoinBonus|null }} 何も効かなければ、受けた `calc`・`mints` そのままで `hired`・`bonus` は `null`
+ */
+export function applyCoinHero(calc, coinHero, mints, config) {
+  const unchanged = { calc, mints, hired: null, bonus: null };
+  if (coinHero === null) return unchanged;
+  if (coinHero.muster !== null) return { ...musterRelease(calc, coinHero.muster, mints, config), bonus: null };
+  if (coinHero.enlist === null) return unchanged;
+
+  const { heroId, extra } = coinHero.enlist;
+  const { gauge } = config.muscleConversion;
+  if (bundleCoinsOf(calc, mints, gauge) === 0) return unchanged;
+  const bonus = { heroId, gauge, amount: extra };
+  return { ...unchanged, mints: [...mints, { ...bonus, cardIndex: null }], bonus };
+}
+
+/**
  * 束に残った金貨を、2つのゲージの兵に1人ずつ交互に分け、追加の兵 `muster.extra` を足す。
  * 交互は束の中の通し番号で決まり（先に出るのは `muster.gauges[0]`）、分ける順は 区切り（並びの順。つないだ札の量の区切りを含む）→ 4スートそろいの part → 本人の金貨 → 追加の兵。
  * もとの区切り・part は先の兵の量に替えて `split` を持ち、もう片方の兵は札のない区切りとして並びの最後に足す（先の兵が 0 人なら、もとの場所を次の兵にする）。
  * 本人の金貨と追加の兵は札のない区切り（`suit: null`・`count` 0）にする。本人の金貨の先の区切りは `mintCard` を持つ。
- * 呼ぶ位置: 付け替え（`reshapeRelease`）と取り出し（`detachLinks`）の後、精鋭の抽選の前（`Game.releaseColumn`）。
+ * 呼ぶ位置: 付け替え（`reshapeRelease`）と取り出し（`detachLinks`）の後、精鋭の抽選の前（`applyCoinHero`。`Game.releaseColumn` が呼ぶ）。
  * @param {import('./release.js').ReleaseCalc} calc `detachLinks` の結果
  * @param {import('./heroes.js').HeroMuster|null} muster 効く控えの英雄の値（`coinHero.js` の `coinHeroOf` の `muster`）。`null` は分けない
  * @param {import('./heroes.js').SlotMint[]} mints 金貨のままの本人の金貨（`heroes.js` の `releaseSlotHeroes` の値）
@@ -44,11 +91,7 @@ export function musterRelease(calc, muster, mints, config) {
 
   const { from, gauges } = muster;
   const partAmount = (part) => part.amount ?? calc.allSuits.amount;
-  const converted =
-    calc.segments.reduce((sum, seg) => sum + (seg.gauge === from ? seg.amount : 0), 0) +
-    (calc.allSuits?.parts ?? []).reduce((sum, part) => sum + (part.gauge === from ? partAmount(part) : 0), 0) +
-    mints.reduce((sum, mint) => sum + (mint.gauge === from ? mint.amount : 0), 0);
-  if (converted === 0) return unchanged;
+  if (bundleCoinsOf(calc, mints, from) === 0) return unchanged;
 
   /** それまでに出た人数（交互の通し番号） */
   let out = 0;

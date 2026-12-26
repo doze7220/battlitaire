@@ -225,11 +225,11 @@
  * - 新しい効き目（`js/rules/heroes.js` の `HERO_EFFECTS` に1行足すとき）は `js/rules/buildHeroes.js` の `HERO_EFFECT_NEEDS` に、新しい行き先（`js/rules/heroAfter.js` の `HERO_AFTERS` に1行足すとき）は `HERO_AFTER_NEEDS` にも同じキーの1行。新しい値の名前は `HERO_VALUE_DEFS` に1行と `HeroSpec` の項目。出る兵の攻撃が敵の守りを抜ける効き目は、`js/rules/heroes.js` の抜ける効き目の集合 `HERO_PIERCE_EFFECTS` にも名前を足す。
  * - 型が新しいときは `js/rules/heroes.js` の `HERO_TYPES` に1行（その型が引く効き目の口の名前と、効く間ジョーカーがある場所 `resides`）と、使う効き目の行（`HERO_EFFECTS`）にその口。効き目が新しいときは `HERO_EFFECTS` に1行（放つ型の口は `HeroEffectResult` を返す。兵・守り・付け替え・先制・返し（`riposte`）・束だけを強くする2つ（`rally`＝精鋭の確率を上げる、`enhance`＝札ごとの兵を増やす）・本人の金貨（`mint`）のほかの結果を返すときは `Game.releaseColumn`・攻防・演出の見直しが要る。常駐の型（`HERO_TYPES` の `resides` が `null` でない型）の口 `reside` は `HeroResidence` を返す。金貨・弓兵・結界・城を直す量・見える枚数・兵の行き先の変え方（`convert`。`heroes.js` の `heroConvertsOf` を `Game.releaseColumn` が引く）・束の金貨を兵に分ける値（`muster`）と金貨を弓兵に換える値（`enlist`）（どちらも `coinHero.js` の `coinHeroOf` が効く1人を決め、`Game.coinHero` で引く）のほかの結果を返すときは `Game` の常駐の問い合わせ（`heroIncome`・`castleArcher`・`castleBarrier`・`castleMend`・`peekCards`）・攻防・演出の見直しが要る。常駐の型の効き目が口 `release` を持つと、放ったときにその口を引く（`heroes.js` の `releaseHookOf`））。今ある型・効き目の英雄なら `heroes.js` は要らない。
  * - 放った兵の行き先を変える英雄は、今ある型 `hand`・効き目 `convert` と表の値（`convert_from`・`convert_to`・`convert_percent`）だけで足せる。変わった兵の姿は、先のゲージの行の `convertedLook`（`js/view/troopView.js` の `TROOP_LOOKS`）。ただし、本人の金貨が兵になった玉（`mintSegment`）は、飛ぶ先が付け替え先のままになる。元のゲージが付け替え先になりうる英雄を足すときは、`heroes.js` の `releaseSequenceOf` の効き目の玉の `gauge` も直す。
- * - 束の金貨を2つのゲージの兵に分ける英雄は、今ある型 `hand`・効き目 `muster` と表の値（`convert_from`・`muster_first`・`muster_second`・`muster_extra`）だけで足せる。分ける量と追加の兵は `js/rules/releaseMuster.js`（`Game.releaseColumn` が `Game.coinHero` の `muster` を渡す。精鋭の抽選の前に分けるので、分けた兵はふつうの兵になる）。行き先を変える英雄（`convert`）と同時に使えるようにするときは、`releaseConvert.js` が part ごとの量（`part.amount`）を読むように直す。
+ * - 束の金貨を2つのゲージの兵に分ける英雄は、今ある型 `hand`・効き目 `muster` と表の値（`convert_from`・`muster_first`・`muster_second`・`muster_extra`）だけで足せる。分ける量と追加の兵は `js/rules/releaseMuster.js`（`Game.releaseColumn` が `Game.coinHero` を `applyCoinHero` に渡す。精鋭の抽選の前に分けるので、分けた兵はふつうの兵になる）。行き先を変える英雄（`convert`）と同時に使えるようにするときは、`releaseConvert.js` が part ごとの量（`part.amount`）を読むように直す。
  * - 金貨を弓兵に換える英雄は、今ある型 `hand`・効き目 `enlist` と表の値（`enlist_coin`）だけで足せる。
  * - 金貨の行き先を変える控えの英雄（今は `muster`・`enlist`）が2人控えにいるときは、後から置いたほうだけが効く（`js/rules/coinHero.js`）。こういう効き目を足すときは、効き目の行（`HERO_EFFECTS`）と、`coinHero.js` の `COIN_ROLES` にも足す。
  * - 束の元のゲージの分だけを付け替える英雄は、今ある型 `mix`・効き目 `redirect` と表の値（`unit`・`convert_from`・`card_extra`）だけで足せる。替わった兵の姿は、先のゲージの行の `convertedLook`（`js/view/troopView.js` の `TROOP_LOOKS`）。本人の金貨の行き先の決まりは、下の効き目の玉の項を参照。
- * - 兵を出さない効き目の玉の飛ぶ先は効き目の結果の `gauge`（`null` は城）。玉の `toBundle` が真（`rally`・`enhance` を出した効き目）なら飛ばず、束に効く。効き目の結果が本人の金貨（`mint`。足す先のゲージと量）を持つと、玉は量 `mint` を持ち、金貨のまま残った分（`releaseSlotHeroes` の `mints`。`musterRelease` が兵に分けた分を除く）を `Game.releaseColumn` が `mintGainsOf` で足し合わせてゲージへ足す（`troop` とは一緒に返さない）。ただし、勝った付け替えが元のゲージを選ぶ形（`HeroReshape.from`）で、本人の金貨の足す先がその元のゲージなら、金貨のままにせず付け替え先の兵の区切りにする（`releaseSlotHeroes` の `turnedMints` → `release.js` の `reshapeRelease`）。
+ * - 兵を出さない効き目の玉の飛ぶ先は効き目の結果の `gauge`（`null` は城）。玉の `toBundle` が真（`rally`・`enhance` を出した効き目）なら飛ばず、束に効く。効き目の結果が本人の金貨（`mint`。足す先のゲージと量）を持つと、玉は量 `mint` を持ち、金貨のまま残った分（`releaseSlotHeroes` の `mints`。`musterRelease` が兵に分けた分を除き、金貨を弓兵に換える英雄が足す金貨を含む）を `Game.releaseColumn` が `mintGainsOf` で足し合わせてゲージへ足す（`troop` とは一緒に返さない）。ただし、勝った付け替えが元のゲージを選ぶ形（`HeroReshape.from`）で、本人の金貨の足す先がその元のゲージなら、金貨のままにせず付け替え先の兵の区切りにする（`releaseSlotHeroes` の `turnedMints` → `release.js` の `reshapeRelease`）。
  * - 行き先は `js/rules/heroAfter.js` の `HERO_AFTERS` のキー（今ある行き先なら書き足さない）。行き先が新しいときは `HERO_AFTERS` に1行と、`heroAfter.js` の `sendReleasedCards`（放った札のうち待たせる札を決める所）・`js/rules/jokerReturn.js` の `settleWaiting`（待つ札の行き先を決める所）・`js/rules/Game.js` の `releaseColumn`・`settleWaitingJokers`・中央から行き先へ動かす所（`js/scenes/BoardScene.js` の `onNextPhase`）の見直しが要る。
  * - 絵: `assets/sprites/` に英雄の体の絵、`js/view/spriteView.js` の `SPRITE_IDS`・`SPRITE_TABLE`（先頭の「足すときに書き足す所（スプライト）」）、`js/view/heroStyle.js` の `HERO_LOOKS` に1行（体の絵・玉の色）。
  * - 中断データ: 英雄を足すだけでは型の番号の `ZZ` は上げない（`heroes`・`heroRoster`・`heroTroops` の確かめは `heroes` の表から引く。守り `Game.heroGuard`・先制 `Game.heroFirstStrike`・返し `Game.heroRiposte` は攻防までの値で保存しない。常駐の結界・城を直す量はジョーカーの場所から求める問い合わせで保存しない。攻防の後まで待つ札 `Game.waitingJokers` は項目を持たない（ターンの始まりと3択の段階の保存の時点ではいつも空。クリアの報酬の段階の保存でだけ、捨て札の後ろに足して保存する。`js/rules/suspendData.js`）。山札の見える枚数はジョーカーの場所から求める問い合わせで保存しない）。
@@ -664,7 +664,8 @@ import { buildJoker } from './buildJoker.js';
  * @property {Readonly<Object<number, Readonly<StarOrderSpec>>>} starOrders ★ごとの敵の並びの決まり（キーは★。並び方の名前はここに書き、最初の1体は定数の表から読む。ACT の `stars` に書く★は全部ここに書く）。
  * @property {readonly Readonly<StageSpec>[]} stageSpecs 通しの番号の順のステージの行（添字 ＝ 通しの番号 − 1。ステージの表から組み立てる。引くのは `stageSpecs.js` の `stageSpecOf` だけ）。
  * @property {readonly string[]} keptGauges フェーズをまたいで値を残すゲージの識別子。
- * @property {Readonly<{gauge: string, per: number, maxBonus: number}>} muscleConversion 力こぶの換算。gauge のゲージが per ごとに行動回数 +1、最大 maxBonus。
+ * @property {Readonly<{gauge: string, per: number, maxBonus: number}>} muscleConversion 力こぶの換算。gauge のゲージが per ごとに行動回数 +1、最大 maxBonus。per は、金貨を弓兵に換える英雄が効く間は、弓兵1人に換える量にも使う（この間は行動回数は増えない）。
+ * @property {number} bowmanPower 金貨を換えた城の弓兵（`bowmen.js`）1人の攻撃の量。
  * @property {Readonly<RageSpec>} rage 激昂（長引いた戦闘で敵の攻撃の量に倍率がかかる決まり）。
  * @property {Readonly<Object<string, Readonly<UpgradeOfferSpec>>>} upgradeOffers 3択の表の種類の識別子から表への対応（`'normal'`＝通常の3択、`'actBuff'`＝ACT バフ。3択の表（`js/master/upgradeOffers.js`）・枠の重みの表（`js/master/upgradeOfferSlots.js`）から `buildUpgradeOffers` で組み立てる。足す手順は先頭の「足すときに書き足す所（3択の表の種類）」を参照）。
  * @property {number} castleRepairPercent 城の修理で戻す、最大 HP に対する百分率（整数。量は切り捨て。定数の表の `castle_repair_percent`）。
@@ -766,7 +767,7 @@ const ENEMY_SPECS = buildEnemies(ENEMIES, ENEMY_SKILLS);
 
 /**
  * ゲームのルールの調整値（凍結済み）。
- * 1つずつの値（札と盤面・放つ計算・城・城の修理の割合・金貨のゲージ・精鋭・激昂・★ごとの最初の1体・英雄の記録の初め・英雄の休み（`heroRestStages`）・点の内訳の数）はマスターの定数の表から `id` で読む（各キーの `numberConstant`・`booleanConstant`・`textConstant` の呼び出しが、どの行かを示す）。
+ * 1つずつの値（札と盤面・放つ計算・城・城の修理の割合・金貨のゲージ・弓兵の攻撃・精鋭・激昂・★ごとの最初の1体・英雄の記録の初め・英雄の休み（`heroRestStages`）・点の内訳の数）はマスターの定数の表から `id` で読む（各キーの `numberConstant`・`booleanConstant`・`textConstant` の呼び出しが、どの行かを示す）。
  * 移さない値: `suits`・`gauges`・`suitGauge`・`strikeOrder`・`keptGauges`・`muscleConversion.gauge`・`starOrders` の `order` は、ゲームの形を決める識別子の並びと対応・選び方の決まりの名前で、遊びの釣り合いの数ではない（変えるにはコードの直しが要る）のでここに書く。
  * `enemies` は敵の基本データの表（`js/master/enemies.js`）とスキルデータの表（`js/master/enemySkills.js`）から `buildEnemies` で組み立てる。
  * `enemyLines` は敵のせりふの表（`js/master/enemyLines.js`）から `buildEnemyLines` で組み立てる（`enemies` の行動の決まりで相手を確かめる）。
@@ -823,6 +824,7 @@ export const RULES = Object.freeze({
     per: numberConstant('muscle_conversion_per'),
     maxBonus: numberConstant('muscle_conversion_max_bonus'),
   }),
+  bowmanPower: numberConstant('bowman_power'),
   rage: Object.freeze({ fromTurn: numberConstant('rage_from_turn'), stepPercent: numberConstant('rage_step_percent') }),
   upgradeOffers: OFFER_TABLES,
   castleRepairPercent: numberConstant('castle_repair_percent'),
