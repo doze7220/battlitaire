@@ -4,6 +4,7 @@
  */
 
 import { drawTroop } from './troopView.js';
+import { drawGoodsCount } from './goodsCountView.js';
 import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 
 /**
@@ -19,11 +20,8 @@ import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
  */
 
 /**
- * 弓兵の増減の印（人数の数字の上に出す「+N」「−N」）。
- * @typedef {Object} CastleBowmenMark
- * @property {number} amount 増減の人数（正は「+N」、負は「−N」。0 は渡さない）
- * @property {number} rise 出た位置からの持ち上がり（px。上が正）
- * @property {number} alpha 濃さ（0〜1）
+ * 弓兵の増減の印（人数の数字の上に出す「+N」「−N」。形は `GoodsMark`）。
+ * @typedef {import('./goodsCountView.js').GoodsMark} CastleBowmenMark
  */
 
 /**
@@ -35,31 +33,8 @@ import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
  */
 
 /**
- * 数字の文字を、縁取りつきで右端をそろえて描く。
- * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {string} text 文字
- * @param {number} rightX 右端の x
- * @param {number} centerY 中心の y
- * @param {number} size 文字の大きさ（px）
- * @param {string} color 文字の色
- * @returns {void}
- */
-function drawNumber(ctx, text, rightX, centerY, size, color) {
-  const look = BATTLE_STAGE_LOOKS.castle.bowmen;
-  ctx.font = `bold ${size}px sans-serif`;
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = look.strokeWidth;
-  ctx.strokeStyle = look.stroke;
-  ctx.fillStyle = color;
-  ctx.strokeText(text, rightX, centerY);
-  ctx.fillText(text, rightX, centerY);
-}
-
-/**
  * 金貨が換わった弓兵を、奥の体から手前の体、人数の数字、増減の印の順に描く。引数は書き換えない。
- * 体は `drawTroop` の弓兵の見た目（自軍の向き）。印の文字は人数の数字の上に右端をそろえ、`rise` だけ持ち上げる。
+ * 体は `drawTroop` の弓兵の見た目（自軍の向き）。数字と印は右端をそろえて `drawGoodsCount` で描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {Readonly<{ homes: ReadonlyArray<{ x: number, y: number }>, label: { x: number, y: number } }>} place 体の家と数字の右端の位置（`BattleLayout.castleBowmen`）
  * @param {number} size 体の大きさ（兵の大きさ `BattleLayout.troops.size`）
@@ -74,14 +49,6 @@ export function drawCastleBowmen(ctx, place, size, look) {
   for (const body of [...bodies].sort((a, b) => a.sortY - b.sortY)) {
     drawTroop(ctx, 'attack', body.x, body.footY, size, body.tilt, body.alpha, body.scaleX, body.scaleY, null, false, false, false, null, false, true);
   }
-  const { x, y } = place.label;
-  if (look.count > 0) drawNumber(ctx, String(look.count), x, y, style.labelSize, style.labelColor);
-  for (const mark of look.marks) {
-    ctx.save();
-    ctx.globalAlpha = mark.alpha;
-    const text = mark.amount > 0 ? `+${mark.amount}` : `−${-mark.amount}`;
-    drawNumber(ctx, text, x, y - (style.labelSize + style.markSize) / 2 - style.markGap - mark.rise, style.markSize, mark.amount > 0 ? style.gainColor : style.lossColor);
-    ctx.restore();
-  }
+  drawGoodsCount(ctx, place.label, 'right', style, look.count, look.marks);
   ctx.restore();
 }

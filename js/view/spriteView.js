@@ -10,11 +10,11 @@
  * - 戦闘の段の背景の絵を足す・差し替えるときは、上の1行に加えて `js/looks/battleStageLooks.js` の `backdrops` に識別子をキーにした1行（どの ACT で使うかは、ACT の表 `js/master/acts.js` の `backdrop_id` からその識別子を指して決める）。背景の絵はどれも同じ範囲（今は x −360〜360・y −240〜120。原点の高さが戦闘の段の基準の線）で描き、`SPRITE_TABLE` の範囲も同じ値にする（城の位置の倍率を背景に共通の範囲から求めるため）。`js/view/actBackdrop.js` の `backdropFitScale` が比べるのは、`SPRITE_TABLE` に手で書いた範囲（から求める倍率）だけで、背景の間で違うと起動の後に Error になる。絵のファイルの実際の範囲（`bounds`）は見ないので、違う範囲で描いた絵に差し替えても止まらず、絵がはみ出したり隙間が空いたりする。
  * - ユニットの絵の決まり: 絵は右向きに描く（絵の右側が前）。向きは描くときの陣営（`SIDES`）で決まり、自軍の側はそのまま、敵の側は描く関数が原点の縦の線を軸に左右反転する。反転するのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする。
  * - 倍率: 倍率 `UNIT_SCALE`（画面の px ＝ エディタの px × 0.5）はどの絵も同じ。基準点（エディタの座標の原点 (0, 0)）は絵の種類で2つに分かれる。
- *   - 足元が原点の絵（自軍の兵・英雄・群れの兵・子・亡者・攻城兵器）: 原点はキャラの左右の中心で地面に接する点（足元）で、ゲームはこの点をフィールドの立ち位置に合わせて置く。
+ *   - 足元が原点の絵（自軍の兵・英雄・群れの兵・子・亡者・攻城兵器・罠）: 原点はキャラの左右の中心で地面に接する点（足元）で、ゲームはこの点をフィールドの立ち位置に合わせて置く。
  *   - 基準の線が原点の絵（城・絵の敵・ヒュドラの首）: 原点は戦闘の段の基準の線（`js/view/layout.js` の `createBattleLayout` の `lineY`。線の決まりはそこに書く）の上の置き場所に置く（城は `BattleLayout.castlePlace`、絵の敵は `EnemyFigure.origin`。首の絵は体と同じ点）。体の枠の下端は原点ではなく、線から `bottomDy` 下にある。背景の絵も原点が基準の線の高さに来る範囲（x −360〜360・y −240〜120）で描く。
  * - 戦闘の段の大きさには表の範囲・`bounds` を使わず決まりの倍率で描く。城・絵の敵を置く高さも `bounds` から求めず、基準の線と見え方の `bottomDy` で決める。枠に収める所（`drawUnitFit`・`unitFitRect`）は絵の実際の範囲（`bounds`。なければ Error）で収める。
  * - 絵の上の点（絵の敵の前の縁・口・シールドの並べ先、攻城兵器の当たる位置など）は右向きの絵の座標で持つ（持つ所は `js/looks/enemyLooks.js` の型）。画面の位置にするときは `sidePointX` で陣営の向きに入れ替える。
- * - ファイル名: 戦闘の背景は `background_act<番号>.js`（ACT ごとに1枚）、ユニットの絵は `unit_<名前>.js`（城は `unit_castle.js`）、英雄は `unit_hero_<名前>.js`、自軍の兵は `unit_soldier.js`・種類ごとの絵は `unit_soldier_<種類>.js`・自動兵士は `unit_soldier_<種類>_auto.js`・精鋭は `unit_soldier_<種類>_elite.js`、放った後に行き先・元のゲージが替わった剣の兵（狼の姿）は `unit_soldier_wolf.js`・その精鋭は `unit_soldier_wolf_elite.js`、金貨が換わった弓兵は `unit_soldier_archer.js`（小さいゴーレムの `unit_soldier_golem.js` は今は使う所がない）、敵の群れの兵の種類ごとの絵は `unit_<敵>_<種類>.js`、首を持つ敵（ヒュドラ）の首の絵は `unit_<敵>_head<首の番号>.js`（首ごとに1枚。体と同じ原点で、その首の場所に描く）。種類の名前は剣 `sword`・盾 `shield`・修理 `hammer`。（`_doc/SPRITE_RULES.md` に発注者向けのメモもある。）
+ * - ファイル名: 戦闘の背景は `background_act<番号>.js`（ACT ごとに1枚）、ユニットの絵は `unit_<名前>.js`（城は `unit_castle.js`、金貨が換わった罠は `unit_trap.js`）、英雄は `unit_hero_<名前>.js`、自軍の兵は `unit_soldier.js`・種類ごとの絵は `unit_soldier_<種類>.js`・自動兵士は `unit_soldier_<種類>_auto.js`・精鋭は `unit_soldier_<種類>_elite.js`、放った後に行き先・元のゲージが替わった剣の兵（狼の姿）は `unit_soldier_wolf.js`・その精鋭は `unit_soldier_wolf_elite.js`、金貨が換わった弓兵は `unit_soldier_archer.js`（小さいゴーレムの `unit_soldier_golem.js` は今は使う所がない）、敵の群れの兵の種類ごとの絵は `unit_<敵>_<種類>.js`、首を持つ敵（ヒュドラ）の首の絵は `unit_<敵>_head<首の番号>.js`（首ごとに1枚。体と同じ原点で、その首の場所に描く）。種類の名前は剣 `sword`・盾 `shield`・修理 `hammer`。（`_doc/SPRITE_RULES.md` に発注者向けのメモもある。）
  * - スプライトは、向きを変えるために回さず、陣営の向きで描く（兵の揺れ（`drawTroopFigure` の `tilt`）と、絵の敵のための動き・待機の伸び縮み・スライムの体の大きさ（HP の割合）とへこみ（`enemyView.js` の `applyFootPose`）で、少し傾け・縮めるのはよい。体の倍率の軸は絵の原点（`figureScale.js` が決める）、ための傾き・待機の伸び縮み・へこみの軸は縮んだ足元）。
  * - 群れの敵は兵1体の絵を群れで並べて描く。
  * - 描き直して差し替えるときの値の合わせ方は、`SPRITE_TABLE` のコメントを参照。
@@ -82,6 +82,7 @@ import unitHeroBeastTamer from 'assets/sprites/unit_hero_beast_tamer.js';
 import unitHeroDwarf from 'assets/sprites/unit_hero_dwarf.js';
 import unitHeroMercenary from 'assets/sprites/unit_hero_mercenary.js';
 import unitHeroHunter from 'assets/sprites/unit_hero_hunter.js';
+import unitTrap from 'assets/sprites/unit_trap.js';
 import unitImperial from 'assets/sprites/unit_imperial.js';
 import unitImperialSword from 'assets/sprites/unit_imperial_sword.js';
 import unitImperialShield from 'assets/sprites/unit_imperial_shield.js';
@@ -161,9 +162,9 @@ import intentBreath from 'assets/sprites/intent_breath.js';
 /**
  * スプライトの識別子（呼ぶ側はこの定数で絵を指す）。
  * `backgroundAct1`〜`backgroundAct6` は ACT ごとの戦闘の段の背景（ACT の順に1枚ずつ）、`sword`・`shield`・`hammer`・`gold` はスートの絵（カードの真ん中・ゲージ・人数の表示・予告の札）、`fire` はブレスの炎・燃える札の炎、`hit` はヒットマーク、`anger` は猪の親子の怒りの局面の怒りマーク（金色）、`rage` は激昂の怒りマーク（暗い赤）、`ailmentGuard` は状態異常防御がまだ使える間の盤面の印（星と丸。白の仮の絵）。
- * `soldier` は自軍の兵の体。種類ごとの絵は `soldierSword`・`soldierShield`・`soldierHammer`、自動兵士の絵は `soldierSwordAuto`・`soldierShieldAuto`・`soldierHammerAuto`、精鋭の絵は `soldierSwordElite`・`soldierShieldElite`・`soldierHammerElite`、放った後に行き先・元のゲージが替わった剣の兵の絵は `soldierWolf`・その精鋭は `soldierWolfElite`、金貨が換わった弓兵の絵は `soldierArcher`（ゴーレムの兵の `soldierGolem` は今は使う所がない）。群れの敵の兵の攻撃・守りの絵は `<敵>Sword`・`<敵>Shield`。`newbie`・`saint`・`berserker`・`merchant`・`elf`・`cavalry`・`paladin`・`warder`・`foreman`・`prophet`・`martialArtist`・`general`・`enchanter`・`assassin`・`avenger`・`alchemist`・`beastTamer`・`dwarf`・`mercenary`・`hunter` などの英雄の体は、`js/view/heroStyle.js` の英雄の見た目の表から引かれる。`goblinDigger` は穴掘りの体（剣のゴブリンの写しの仮の絵）、`goblinHole` は穴掘りの足元の穴（手で書いた仮の絵で `source` を持たず、エディタは `elements` から開く）。
+ * `soldier` は自軍の兵の体。種類ごとの絵は `soldierSword`・`soldierShield`・`soldierHammer`、自動兵士の絵は `soldierSwordAuto`・`soldierShieldAuto`・`soldierHammerAuto`、精鋭の絵は `soldierSwordElite`・`soldierShieldElite`・`soldierHammerElite`、放った後に行き先・元のゲージが替わった剣の兵の絵は `soldierWolf`・その精鋭は `soldierWolfElite`、金貨が換わった弓兵の絵は `soldierArcher`（ゴーレムの兵の `soldierGolem` は今は使う所がない）。群れの敵の兵の攻撃・守りの絵は `<敵>Sword`・`<敵>Shield`。`newbie`・`saint`・`berserker`・`merchant`・`elf`・`cavalry`・`paladin`・`warder`・`foreman`・`prophet`・`martialArtist`・`general`・`enchanter`・`assassin`・`avenger`・`alchemist`・`beastTamer`・`dwarf`・`mercenary`・`hunter` などの英雄の体は、`js/view/heroStyle.js` の英雄の見た目の表から引かれる。`trap` は金貨が換わった罠の絵（手で書いた仮の絵）。`goblinDigger` は穴掘りの体（剣のゴブリンの写しの仮の絵）、`goblinHole` は穴掘りの足元の穴（手で書いた仮の絵で `source` を持たず、エディタは `elements` から開く）。
  * `cardFront*` はスートごとのカードの表の枠（4つ）、`cardFrontJoker` はジョーカーの札の表の枠、`cardBack` はカードの裏。カードの表の枠・裏は手で書いた仮のスプライト（`source` を持ち、OZ Vector Editor の「開く」で開ける）。
- * @type {Readonly<{backgroundAct1: string, backgroundAct2: string, backgroundAct3: string, backgroundAct4: string, backgroundAct5: string, backgroundAct6: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, goblinKing: string, elderLich: string, basilisk: string, hydra: string, hydraHead1: string, hydraHead2: string, hydraHead3: string, hydraHead4: string, siren: string, salamander: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, darkDragon: string, soldier: string, soldierSword: string, soldierShield: string, soldierHammer: string, soldierSwordAuto: string, soldierShieldAuto: string, soldierHammerAuto: string, soldierSwordElite: string, soldierShieldElite: string, soldierHammerElite: string, soldierGolem: string, soldierWolf: string, soldierWolfElite: string, soldierArcher: string, newbie: string, saint: string, berserker: string, merchant: string, elf: string, cavalry: string, paladin: string, warder: string, foreman: string, prophet: string, martialArtist: string, general: string, enchanter: string, assassin: string, avenger: string, alchemist: string, beastTamer: string, dwarf: string, mercenary: string, hunter: string, imperial: string, imperialSword: string, imperialShield: string, demon: string, demonSword: string, demonShield: string, thief: string, thiefSword: string, thiefShield: string, catapult: string, goblin: string, goblinSword: string, goblinShield: string, goblinDigger: string, goblinHole: string, ogre: string, ogreSword: string, ogreShield: string, skeleton: string, skeletonSword: string, skeletonShield: string, wolf: string, wolfSword: string, wolfShield: string, boar: string, uribo: string, uriboSword: string, uriboShield: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, anger: string, rage: string, ailmentGuard: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardFrontJoker: string, cardBack: string}>}
+ * @type {Readonly<{backgroundAct1: string, backgroundAct2: string, backgroundAct3: string, backgroundAct4: string, backgroundAct5: string, backgroundAct6: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, goblinKing: string, elderLich: string, basilisk: string, hydra: string, hydraHead1: string, hydraHead2: string, hydraHead3: string, hydraHead4: string, siren: string, salamander: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, darkDragon: string, soldier: string, soldierSword: string, soldierShield: string, soldierHammer: string, soldierSwordAuto: string, soldierShieldAuto: string, soldierHammerAuto: string, soldierSwordElite: string, soldierShieldElite: string, soldierHammerElite: string, soldierGolem: string, soldierWolf: string, soldierWolfElite: string, soldierArcher: string, newbie: string, saint: string, berserker: string, merchant: string, elf: string, cavalry: string, paladin: string, warder: string, foreman: string, prophet: string, martialArtist: string, general: string, enchanter: string, assassin: string, avenger: string, alchemist: string, beastTamer: string, dwarf: string, mercenary: string, hunter: string, trap: string, imperial: string, imperialSword: string, imperialShield: string, demon: string, demonSword: string, demonShield: string, thief: string, thiefSword: string, thiefShield: string, catapult: string, goblin: string, goblinSword: string, goblinShield: string, goblinDigger: string, goblinHole: string, ogre: string, ogreSword: string, ogreShield: string, skeleton: string, skeletonSword: string, skeletonShield: string, wolf: string, wolfSword: string, wolfShield: string, boar: string, uribo: string, uriboSword: string, uriboShield: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, anger: string, rage: string, ailmentGuard: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardFrontJoker: string, cardBack: string}>}
  */
 export const SPRITE_IDS = Object.freeze({
   backgroundAct1: 'backgroundAct1',
@@ -227,6 +228,7 @@ export const SPRITE_IDS = Object.freeze({
   dwarf: 'dwarf',
   mercenary: 'mercenary',
   hunter: 'hunter',
+  trap: 'trap',
   imperial: 'imperial',
   imperialSword: 'imperialSword',
   imperialShield: 'imperialShield',
@@ -365,6 +367,7 @@ const SPRITE_TABLE = Object.freeze({
   [SPRITE_IDS.dwarf]: Object.freeze({ sprite: unitHeroDwarf, unit: true }),
   [SPRITE_IDS.mercenary]: Object.freeze({ sprite: unitHeroMercenary, unit: true }),
   [SPRITE_IDS.hunter]: Object.freeze({ sprite: unitHeroHunter, unit: true }),
+  [SPRITE_IDS.trap]: Object.freeze({ sprite: unitTrap, unit: true }),
   [SPRITE_IDS.imperial]: Object.freeze({ sprite: unitImperial, unit: true }),
   [SPRITE_IDS.imperialSword]: Object.freeze({ sprite: unitImperialSword, unit: true }),
   [SPRITE_IDS.imperialShield]: Object.freeze({ sprite: unitImperialShield, unit: true }),
@@ -707,7 +710,7 @@ export function unitBoundsOf(id) {
 
 /**
  * ユニットの絵を、基準点（エディタの座標の原点）を (originX, originY) に置き、決まりの倍率で描く（戦闘の段で描く入口）。
- * 原点は、足元が原点の絵（自軍の兵・英雄・群れの兵・子・亡者・攻城兵器）では足元（キャラの左右の中心で地面に接する点。フィールドの立ち位置）、基準の線が原点の絵（城・絵の敵・ヒュドラの首）では基準の線の上の置き場所（城 `BattleLayout.castlePlace`・絵の敵と首 `EnemyFigure.origin`）。
+ * 原点は、足元が原点の絵（自軍の兵・英雄・群れの兵・子・亡者・攻城兵器・罠）では足元（キャラの左右の中心で地面に接する点。フィールドの立ち位置）、基準の線が原点の絵（城・絵の敵・ヒュドラの首）では基準の線の上の置き場所（城 `BattleLayout.castlePlace`・絵の敵と首 `EnemyFigure.origin`）。
  * 敵の側なら原点の縦の線を軸に左右反転する。表の範囲・bounds は大きさに使わない。
  * 左右反転して描くのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする（`drawTroop` は陣営から `unitFacing` で向きを引き、足元へ移して傾き・伸び縮みをかけた後に反転する）。
  * @param {CanvasRenderingContext2D} ctx 描画先

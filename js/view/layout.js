@@ -115,6 +115,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {Rect} guardHitArea 守りのドームの縁の当たりの範囲（防いだ打撃のヒットマーク・兵器の石が着く所。`castleHitArea` と同じ高さで、右端が `guardHitX`）
  * @property {{ x: number, y: number }} archerHome 城の弓兵の足元の点（凍結。城の枠と `BATTLE_STAGE_LOOKS.castle.archer` で決まる。攻防の名簿の弓兵の兵の家。`BattleLayout.castleArcher` の下端中央）
  * @property {ReadonlyArray<{ x: number, y: number }>} bowmenHomes 金貨が換わった弓兵の足元の点の並び（凍結。`BattleLayout.castleBowmen.homes` と同じ並び。多くても `BATTLE_STAGE_LOOKS.castle.bowmen.max` 個。攻防の演出で城に立つ弓兵の家）
+ * @property {ReadonlyArray<{ x: number, y: number }>} trapHomes 金貨が換わった罠を置く点の並び（凍結。`BattleLayout.castleTraps.homes` と同じ並び。多くても `BATTLE_STAGE_LOOKS.castle.traps.max` 個）
  * @property {number} castleEntryX 修理の兵・帰る兵が城に入って消える位置の x（城の置き場所の x `castlePlace.x`）
  * @property {number} fallOutY 落ちる兵の足元がこれより下に来たら消える y（描く大きさが `size` より大きい兵は、その差だけ下へ延ばす）
  * @property {Object<string, number>} kindSizes 兵の種類 → 描く大きさ（直径。表にない種類・標準は空で、配置の兵の大きさのまま。子を持つ敵との攻防だけ minion・minionBorn）
@@ -160,6 +161,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {{ x: number, y: number }} castleRiposte 返す印の丸の中心（凍結。城の絵の原点 `castlePlace` と `BATTLE_STAGE_LOOKS.castleRiposte` のずらし量で決まる。`castleRiposteView.js` が描く）
  * @property {Rect} castleArcher 城の弓兵の絵の矩形（凍結。大きさは兵の大きさ `troops.size`（四方）、下端が足元 `troops.archerHome`。段取りの間に `castleArcherView.js` が描く）
  * @property {Readonly<{ homes: ReadonlyArray<{ x: number, y: number }>, label: { x: number, y: number } }>} castleBowmen 金貨が換わった弓兵の体の足元の点の並びと、人数の数字の右端と中心の高さの点（凍結。城の絵の原点 `castlePlace` と `BATTLE_STAGE_LOOKS.castle.bowmen` のずらし量で決まる。家は先頭から多くても `max` 個。`castleBowmenView.js` が描く）
+ * @property {Readonly<{ homes: ReadonlyArray<{ x: number, y: number }>, label: { x: number, y: number } }>} castleTraps 金貨が換わった罠の接地面の中央の点の並びと、数の数字の中心の点（凍結。城の絵の原点 `castlePlace` と `BATTLE_STAGE_LOOKS.castle.traps` のずらし量で決まる。家は先頭から多くても `max` 個。`castleTrapView.js` が描く）
  * @property {Object<string, import('./enemyFigures.js').EnemyFigure>} enemyFigures 敵の種類の識別子 → 敵の絵の配置（凍結。絵を持たない敵は含まれない）
  * @property {TopGaugeLayout} topGauges 画面の最上部のゲージ（城と敵の HP・敵の名前とレベル・戦闘ごとの TURN の番号・金貨）の配置
  * @property {IntentPanelLayout} intentPanel 敵の予告の枠の置き場所と大きさ（右上で左上の人数の表示と左右対称・同じ高さ。敵の位置・絵の動きによらない）
@@ -634,6 +636,12 @@ function createBattleLayout(width, coinBlockCount) {
     homes: bowmenHomes,
     label: Object.freeze({ x: castlePlace.x + bowmenLook.label.dx, y: castlePlace.y + bowmenLook.label.dy }),
   });
+  const trapsLook = castleLook.traps;
+  const trapHomes = Object.freeze(trapsLook.homes.slice(0, trapsLook.max).map((home) => Object.freeze({ x: castlePlace.x + home.dx, y: castlePlace.y + home.dy })));
+  const castleTraps = Object.freeze({
+    homes: trapHomes,
+    label: Object.freeze({ x: castlePlace.x + trapsLook.label.dx, y: castlePlace.y + trapsLook.label.dy }),
+  });
   const castleHitArea = {
     x: castle.x + castle.w * castleLook.hitArea.x,
     y: castle.y + castle.h * castleLook.hitArea.y,
@@ -645,6 +653,7 @@ function createBattleLayout(width, coinBlockCount) {
     size: troopSize,
     archerHome,
     bowmenHomes,
+    trapHomes,
     camps: {
       attack: campRect(troopLook.campsX.attack),
       defense: campRect(troopLook.campsX.defense),
@@ -860,6 +869,7 @@ function createBattleLayout(width, coinBlockCount) {
     castleRiposte,
     castleArcher,
     castleBowmen,
+    castleTraps,
     topGauges: createTopGaugeLayout(width, coinBlockCount, intentBottom + SIEGE_GAUGE_GAP_Y),
     enemyFigures,
     enemyLine: createEnemyLineLayout(enemyLook.cx),
