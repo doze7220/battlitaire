@@ -16,6 +16,7 @@
  * - このファイルの `COIN_GOODS` に名前を1つ
  * - `Game.js`: 同じ名前の数の項目と、`spawnEnemy` で 0 に戻す行
  * - `suspendData.js`: 中断データの項目
+ * - `js/scenes/BoardScene.js`: `goodsNow()`（今の換わる先ごとの数）に同じ名前の項目
  * - `js/view/topGaugeView.js`: 換わる先の見え方の表
  * - 盤面と攻防の描画（数字・絵）
  */

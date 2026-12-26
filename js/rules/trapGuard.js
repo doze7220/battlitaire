@@ -8,6 +8,10 @@
  * - 行動の決まりが出しうる中の種類（`variant`）を足したら、`TRAP_STOPS.strike` に1行（攻撃でない種類も書く。子・亡者だけが攻めてくるターンに使う。書き忘れは起動で Error）。
  * - 量を先に見せる構えを足したら、`COMING_ATTACKS` に1行（構えの種類 → 後で来る攻撃の種類）。
  * - `siege`・`raid` の指定を真に変えると受ける順と量の計算は合うが、演出（兵器の一撃・穴掘りの直接攻撃）に罠が受ける段を別に足す。
+ *   足す所は、段を作る側と時間割の側の両方（時間割だけに足しても、段が `traps` を持たないので罠は減らない）。
+ *   - 段を作る側: 出来事 `trapHit` を読んで段に `traps` を付ける。`siege` は `js/anim/siegeShow.js` の `siegeStepsOf`、
+ *     `raid` は `js/anim/burrowShow.js` の `isBurrowHead`（`trapHit` も頭と認める）と `burrowRaidStepsOf`。
+ *   - 時間割の側: `js/anim/battleTimeline.js` の `addSiegeFireStep`（`siege`）・`addBurrowRaidStep`（`raid`）で、当たりの時刻に罠を減らす `dropTraps`（`js/anim/trapShow.js`）を呼ぶ。
  */
 
 /**
