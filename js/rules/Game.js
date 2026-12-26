@@ -1,6 +1,6 @@
 /**
  * 責務: ゲーム全体の状態（山札・捨て札・列・控え・ゲージ・行動回数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制と返し・攻防の後まで待つジョーカーと控えに戻った回数・敵の妨害を防いだ回数・クリアの報酬）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え・クリアの報酬）の提供。
- * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札のうち待たせる札・控えに戻る抽選は `heroAfter.js`、待つ札の攻防の後の行き先は `jokerReturn.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js`、敵のせりふの何回目か・どれを言うかは `enemyLines.js`、列に残る火の決まりは `columnFire.js` に、城を直す式は `castleHp.js` に任せる。
+ * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札のうち待たせる札・控えに戻る抽選は `heroAfter.js`、待つ札の攻防の後の行き先は `jokerReturn.js`、束の金貨を兵に分ける計算は `releaseMuster.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js`、敵のせりふの何回目か・どれを言うかは `enemyLines.js`、列に残る火の決まりは `columnFire.js` に、城を直す式は `castleHp.js` に任せる。
  * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、残り火の画面に渡す値は `enemyEmbers.js`、魅了の数え方と予告・見せる値は `enemyCharm.js`、控えの英雄による放った兵の行き先の変更は `releaseConvert.js` に任せ、返った値を状態に入れる。このターンに自分で放って兵が出た持ち場の並びと行動の積み上げの数えは `enemyStudy.js` に任せる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js`、次の形態への変身は `enemyForm.js`、クリアの報酬の決まりは `clearReward.js` に任せる。`suspendData.js` は import しない。
  */
 
@@ -18,8 +18,9 @@ import {
   jokerPlacesOf,
 } from './joker.js';
 import { returnJokers, hiddenCountOf, fitSlotJokers } from './jokerDeck.js';
-import { heroSpecOf, releaseSlotHeroes, releaseEffectsOf, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitsOf, heroConvertsOf, jokerHeroOf, heroPierceOf } from './heroes.js';
+import { heroSpecOf, releaseSlotHeroes, releaseEffectsOf, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitsOf, heroConvertsOf, heroMusterOf, mintGainsOf, jokerHeroOf, heroPierceOf } from './heroes.js';
 import { convertRelease } from './releaseConvert.js';
+import { musterRelease } from './releaseMuster.js';
 import { sendReleasedCards } from './heroAfter.js';
 import { returnsLeftOf, settleWaiting } from './jokerReturn.js';
 import { releaseAllTargetsOf } from './releaseAll.js';
@@ -1210,7 +1211,7 @@ export class Game {
    * 枠ごとの英雄を入れ替える内部の口（`settleHero`・`changeHero` だけが呼ぶ）。ターンの頭から札・行動が動いていない間だけ呼ぶ（`open` の間）。
    * 順は、替える前の `heroIncome`（金貨の前）→ `switchHeroes`（替える）→ `fitExtraHeroJokers`（2人目の札の出し入れ）→ 替えた後の `heroIncome`（金貨の後）で差を取る。
    * ターンの頭の金貨・行動回数は、その前後の差（`phase.js` の `phaseStartShift`、基準は `turnStartGauges`）だけ `gauges`・`actionsMax`・`actionsLeft` に足す。
-   * どちらの枠を替えても行動のゲージのブロックの数（`turnBaseActions`）は変えない。差は「替える前の英雄たち」と「替えた後の英雄たち」の金貨の差なので、何度替えても「はじめからその英雄たちでターンが始まったとき」と同じになる（2つ目の枠の札が控えから取り除かれて金貨がなくなるときも、札を出し入れした後の `heroIncome` で差を取る）。常時の行動の足し分は前後で同じなので差に入らない。乱数は呼ばない。
+   * どちらの枠を替えても行動のゲージのブロックの数（`turnBaseActions`）は変えない。差は「替える前の英雄たち」と「替えた後の英雄たち」の金貨の差なので、何度替えても「はじめからその英雄たちでターンが始まったとき」と同じになる（2つ目の枠の札が列から取り除かれて金貨がなくなるときも、札を出し入れした後の `heroIncome` で差を取る）。常時の行動の足し分は前後で同じなので差に入らない。乱数は呼ばない。
    * 替えた後の `heroIncome` は、このターンの頭に足した量（`turnIncome`）としても覚える。
    * @param {({ id: string, level: number }|null)[]} picks 枠ごとの新しい英雄の識別子とレベル（空の枠は `null`）
    * @param {(string|null)[]} benched 枠ごとの休みで替わった英雄の識別子（なければ `null`）
@@ -1305,7 +1306,7 @@ export class Game {
   /**
    * 列のカードをすべて放つ本体（条件は呼ぶ側が確かめる）。`spendAction` が偽なら行動を使わない（ほかは自分で放つのと同じ）。
    * `toEnemy` が真（魅了）なら、`recordRelease`・`addRelease`（戦闘の記録・最長の束）を呼ばず、ゲージ・`elites` に足さない。放つ計算・精鋭の抽選（乱数）・補正・捨て札・山札の補充（乱数）は同じ道で、敵についた兵（`charmedTroopsOf`）を結果の `charmed` に入れる。偽なら結果に `charmed` のキーは付かない（今と同じ）。
-   * 順は、英雄の数え（`releaseSlotHeroes`。枠ごとに放つたびに数え、同じ枠の札が何枚あっても1回分（`heroCardIndexOf`）で、ここで強さを数え直さない。効き目の付け替え（重なったときの上下の比べも）・守り・先制・返し・束だけを強くする2つ（`rally`・`enhance`。その束の計算だけに使い、状態に入れない）も。本人の金貨（`mintGains`・兵になる分の `turnedMints`）も、つないだ札の量（`linkGains`）も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 放つ計算（`computeRelease`。`enhance` の札ごとの足し分は `releaseBoostOf` に渡し、つないだ札の量 `linkGains` は札の入った区切りの合計に足す）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま。増えた後の量に上乗せがかかる。兵になる本人の金貨（`turnedMints`）はここで区切りとして足され、この後の精鋭の抽選・補正・行き先の変え方・結果の `gains` にほかの区切りと同じく入る）→ つないだ札の量を別の区切りに取り出す（`release.js` の `detachLinks`。付け替えと上乗せが済んだ区切りから分けるので、合計は変わらない）→ 精鋭の抽選（`rally` は `eliteStatusOf` に渡して、その束だけ確率を上げる。同じ値と区切りを `releaseEffectsOf` に渡して、効き目の玉に束に効いた所を付け、区切りのある玉はゲージと量をそろえる。`releaseSequenceOf` にはこの後の玉の並びを渡す）→ 補正（石像・残り火で英雄も消える）→ 兵の行き先の変え方（`releaseConvert.js` の `convertRelease`。変え方は列から札を取り出す前の控えの英雄で決まり（`heroConvertsOf`）、魅了では空。精鋭の抽選と補正は元のゲージの兵として済んでいる）→ 記録（石像・残り火で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 金貨のままの本人の金貨（`releaseSlotHeroes` の `mintGains` をゲージへ足すだけ。石像・残り火の補正・結果の `gains`・精鋭・陣地の英雄に入らず、魅了では出ない）→ 放った札の行き先（`heroAfter.js` の `sendReleasedCards`。魅了でなければジョーカーは全部 `waitingJokers` の後ろへ足し（補充の前なので、その放つでの補充には入らない。行き先は攻防の後に `settleWaitingJokers` で決める）、ほかは捨て札へ。乱数は呼ばない）・行動 → 山札の作り直しとジョーカーが山札へ戻る抽選（`refillDecks`）。放つ計算には枠ごとのつなぐスート（`linkSuits()`。`heroLinkSuitsOf`）を渡す（区切りを組み立てるのは `release.js` の `runsOf`。`computeRelease` などが使う）。
+   * 順は、英雄の数え（`releaseSlotHeroes`。枠ごとに放つたびに数え、同じ枠の札が何枚あっても1回分（`heroCardIndexOf`）で、ここで強さを数え直さない。効き目の付け替え（重なったときの上下の比べも）・守り・先制・返し・束だけを強くする2つ（`rally`・`enhance`。その束の計算だけに使い、状態に入れない）も。本人の金貨（`mints`・兵になる分の `turnedMints`）も、つないだ札の量（`linkGains`）も。魅了では兵だけ。先制は補正（石像）の前に決まるので、騎兵の兵が消えても起きる）→ 放つ計算（`computeRelease`。`enhance` の札ごとの足し分は `releaseBoostOf` に渡し、つないだ札の量 `linkGains` は札の入った区切りの合計に足す）→ 付け替え（`reshapeRelease`。付け替えがなければ放つ計算のまま。増えた後の量に上乗せがかかる。兵になる本人の金貨（`turnedMints`）はここで区切りとして足され、この後の精鋭の抽選・補正・行き先の変え方・結果の `gains` にほかの区切りと同じく入る）→ つないだ札の量を別の区切りに取り出す（`release.js` の `detachLinks`。付け替えと上乗せが済んだ区切りから分けるので、合計は変わらない）→ 残った金貨を控えの英雄の値で2つのゲージの兵に分けて追加の兵を足す（`releaseMuster.js` の `musterRelease`。値は列から札を取り出す前の控えの英雄で決まり（`heroMusterOf`）、魅了では分けない。分けた兵はふつうの区切り・part になる）→ 精鋭の抽選（`rally` は `eliteStatusOf` に渡して、その束だけ確率を上げる。同じ値と区切りを `releaseEffectsOf` に渡して、効き目の玉に束に効いた所を付け、区切りのある玉はゲージと量をそろえる。`releaseSequenceOf` にはこの後の玉の並びを渡す）→ 補正（石像・残り火で英雄も消える）→ 兵の行き先の変え方（`releaseConvert.js` の `convertRelease`。変え方は列から札を取り出す前の控えの英雄で決まり（`heroConvertsOf`）、魅了では空。精鋭の抽選と補正は元のゲージの兵として済んでいる）→ 記録（石像・残り火で兵が全員消えた区切りを除く。`countedSegmentsOf`）→ ゲージ・`elites`・陣地の英雄（`heroTroops`。値は `campHeroesOf`）→ 金貨のままの本人の金貨（`musterRelease` が残した `mints` を `mintGainsOf` で足し合わせてゲージへ足すだけ。石像・残り火の補正・結果の `gains`・精鋭・陣地の英雄に入らず、魅了では出ない）→ 放った札の行き先（`heroAfter.js` の `sendReleasedCards`。魅了でなければジョーカーは全部 `waitingJokers` の後ろへ足し（補充の前なので、その放つでの補充には入らない。行き先は攻防の後に `settleWaitingJokers` で決める）、ほかは捨て札へ。乱数は呼ばない）・行動 → 山札の作り直しとジョーカーが山札へ戻る抽選（`refillDecks`）。放つ計算には枠ごとのつなぐスート（`linkSuits()`。`heroLinkSuitsOf`）を渡す（区切りを組み立てるのは `release.js` の `runsOf`。`computeRelease` などが使う）。
    * 精鋭の抽選の後に `adjustRelease` を呼び、石像がある間は放った兵が消え、残り火のある持ち場では火の数まで兵が燃える（消えた分はゲージ・`elites` に足さない）。結果の `gains`・`segments`・`allSuits`・`elites` は消える前の放った量のまま、消えた量は `vanished` に出し（消えなければ `null`）、兵が燃えたときは燃えた後の火の数を `embersLeft` に出す（ほかは `null`）。
    * 行き先が変わった分は、ゲージ・`elites` には `convertRelease` の値を足し、結果では `segments`・`allSuits` の `converted` にだけ出る（`gains`・`elites`・`vanished` は変える前のまま）。
    * @param {number} c 列の番号
@@ -1315,8 +1316,9 @@ export class Game {
    * @returns {import('./planningResults.js').ReleaseResult} 結果（`actionsLeft` は操作後の値。`toEnemy` が真のときだけ `charmed` を持つ。`waiting` は待たせたジョーカー（なければ空））
    */
   releaseColumn(c, spendAction, toEnemy = false, byPlayer = false) {
-    // 兵の行き先は放つ瞬間の控えで決まる（魅了では変わらない）
+    // 兵の行き先と金貨の分け方は放つ瞬間の控えで決まる（魅了では変わらない）
     const converts = toEnemy ? [] : heroConvertsOf(this.heroes, this.jokerPlacesBySlot(), this.config);
+    const muster = toEnemy ? null : heroMusterOf(this.heroes, this.jokerPlacesBySlot(), this.config);
     const cards = this.columns[c].splice(0);
     this.jokerState = jokerAfterLeaving(this.jokerState, cards);
     // 待つ札に添える英雄の値は、英雄の数えで更新する前の、放った時の値
@@ -1334,7 +1336,8 @@ export class Game {
       this.config,
       appeared.turnedMints,
     );
-    const calc = detachLinks(reshaped);
+    // 取り出しの後に残った金貨を、控えの英雄の値で兵に分ける（抽選の前なので、分けた兵もふつうの区切りになる）
+    const { calc, mints, hired } = musterRelease(detachLinks(reshaped), muster, appeared.mints, this.config);
     const { gains } = calc;
     // 精鋭の抽選は、放つ量が決まった後・山札の補充の前（確率 0 のゲージは乱数を呼ばない）
     const eliteStatus = eliteStatusOf(this.config, this.upgrades, appeared.rally);
@@ -1356,8 +1359,9 @@ export class Game {
       for (const gauge of Object.keys(camp.gains)) {
         this.gauges[gauge] = (this.gauges[gauge] ?? 0) + camp.gains[gauge];
       }
-      for (const gauge of Object.keys(appeared.mintGains)) {
-        this.gauges[gauge] = (this.gauges[gauge] ?? 0) + appeared.mintGains[gauge];
+      const mintGains = mintGainsOf(mints);
+      for (const gauge of Object.keys(mintGains)) {
+        this.gauges[gauge] = (this.gauges[gauge] ?? 0) + mintGains[gauge];
       }
       this.elites = addElites(addElites(this.elites, draw), camp.elites);
       this.heroTroops = this.heroTroops.concat(camp.troops);
@@ -1369,7 +1373,7 @@ export class Game {
     if (spendAction) this.actionsLeft -= 1;
     const refills = this.refillDecks();
     // 玉の並びは、区切りにそろえた後の効き目の玉で作る
-    const effects = releaseEffectsOf(appeared.effects, appeared.rally, appeared.enhance, segments, eliteStatus);
+    const effects = releaseEffectsOf(appeared.effects, appeared.rally, appeared.enhance, segments, eliteStatus, hired);
     const result = {
       type: 'release',
       columnIndex: c,

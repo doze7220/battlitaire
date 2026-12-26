@@ -8,18 +8,19 @@ import { isJoker, heroSlotOf } from './card.js';
 /**
  * 同じスートが続く1つの区切りの計算結果。
  * @typedef {Object} ReleaseSegment
- * @property {string|null} suit 区切りのスート（`null` は付け替えで兵になった本人の金貨の区切りだけ。`reshapeRelease` が足す。`detachLinks` が取り出した区切りは、もとの区切りのスート）
+ * @property {string|null} suit 区切りのスート（`null` は付け替えで兵になった本人の金貨の区切り（`reshapeRelease` が足す）と、`releaseMuster.js` が足す本人の金貨・追加の兵の区切りだけ。`detachLinks`・`releaseMuster.js` が分けた区切りは、もとの区切り・part のスート）
  * @property {string} gauge 加算先のゲージの識別子（`config.suitGauge` による）
  * @property {import('./card.js').Card[]} cards 区切りに含まれるふつうの札（列の下から順。つないだジョーカーは入れない＝ジョーカーだけの区切りは空）
  * @property {number} sum 区切りの数字の合計（強化の札の +◯ と `heroBonus` を含む。つないだジョーカーは、`computeRelease` に渡した `linkGains` の量だけを足す）
  * @property {number} heroBonus 区切りの英雄の足し分の合計（数字の札の枚数 × `ReleaseBoost.heroCardBonus`。`sum` に含む。付け替えの後も残る）
- * @property {number} count 区切りの枚数（つないだジョーカーを含む。付け替えで兵になった本人の金貨の区切りは札を持たないので 0 で、束の記録には数えられない。`detachLinks` が取り出した区切りは、もとの区切りと同じ枚数）
+ * @property {number} count 区切りの枚数（つないだジョーカーを含む。付け替えで兵になった本人の金貨の区切りは札を持たないので 0 で、束の記録には数えられない（`releaseMuster.js` が足す本人の金貨・追加の兵・4スートそろいのもう片方の区切りも 0）。`detachLinks` が取り出した区切りと、`releaseMuster.js` が区切りから分けたもう片方の区切りは、もとの区切りと同じ枚数）
  * @property {number} bonus 足す量（`min(max, perCard × (count - 1))`。数字の札を持たない区切り（つないだジョーカーだけ）は 0）
- * @property {number} amount 加算量（`sum + bonus`。付け替えた区切りは上乗せ後の `base + boost`）
+ * @property {number} amount 加算量（`sum + bonus`。付け替えた区切りは上乗せ後の `base + boost`。`split` を持つ区切りは分けた後の片方の兵の量で、分ける前の量は `split.total`）
  * @property {{ base: number, boost: number }} [reshaped] 付け替えた区切りだけ。`base` は上乗せ前の加算量（`sum + bonus`）、`boost` は上乗せの量（百分率の上乗せと札1枚ごとに増やす量の和）。`gauge` は付け替え先
  * @property {true} [turned] 元のゲージを選ぶ付け替え（`HeroReshape.from` が `null` でない）で替えた区切りと、本人の金貨の区切りだけ（兵の姿を選ぶ印。ほかはキーを持たない）
- * @property {number} [mintCard] 付け替えで兵になった本人の金貨の区切りと、つないだ札の量の区切り（`detachLinks` が付ける）だけ。放った札の並びの中の、その英雄のジョーカーの札の位置
+ * @property {number} [mintCard] 付け替えで兵になった本人の金貨の区切りと、つないだ札の量の区切り（`detachLinks` が付ける）と、兵に分けた本人の金貨の先の区切り（`releaseMuster.js`）だけ。放った札の並びの中の、その英雄のジョーカーの札の位置
  * @property {Array<{ cardIndex: number, amount: number }>} [links] つないだ札の量を足した区切りだけの、札の位置と量（`computeRelease` が付け、`detachLinks` が外すので放った結果には出ない）
+ * @property {import('./releaseMuster.js').ReleaseSplit} [split] 金貨を兵に分けた区切りの先の方と、追加の兵の先の区切りだけ（付けるのは `releaseMuster.js`。ここでは付けない）
  * @property {ReleaseConverted} [converted] 控えの英雄で行き先が変わった区切りだけ（付けるのは `releaseConvert.js`。ここでは付けない）。`gauge`・`amount` は変わる前のまま
  */
 
@@ -35,15 +36,15 @@ import { isJoker, heroSlotOf } from './card.js';
  * 放つ計算の全体の結果。
  * @typedef {Object} ReleaseCalc
  * @property {ReleaseSegment[]} segments 区切りの配列（列の下から順）
- * @property {Object<string, number>} gains ゲージごとの加算量（`config.gauges` の全キーを含む。4スートそろいの加算を含む）
+ * @property {Object<string, number>} gains ゲージごとの加算量（`config.gauges` の全キーを含む。4スートそろいの加算を含む。`releaseMuster.js` を通した後は、兵に分けた金貨と追加の兵を含む）
  * @property {AllSuitsBonus|null} allSuits 4スートそろいの加算。そろわない・量が 0 以下なら `null`
  */
 
 /**
  * 4スートそろい（放った列に全スートが1枚以上ある）の加算。
  * @typedef {Object} AllSuitsBonus
- * @property {number} amount 各ゲージに足す量（設定の `allSuitsBonus` + 足し分。1回の放つで1度だけ足す）
- * @property {Array<{ suit: string, gauge: string, turned?: true, converted?: ReleaseConverted }>} parts 足すスートと加算先のゲージ（`config.suits` の順。`turned` は区切りの `turned` と同じ印で、元のゲージを選ぶ付け替えで替えた part だけ。`converted` は控えの英雄で行き先が変わった part だけで、`releaseConvert.js` が付ける）
+ * @property {number} amount 各ゲージに足す量（設定の `allSuitsBonus` + 足し分。1回の放つで1度だけ足す。自分の量 `amount` を持つ part は、そちらの量）
+ * @property {Array<{ suit: string, gauge: string, amount?: number, split?: import('./releaseMuster.js').ReleaseSplit, turned?: true, converted?: ReleaseConverted }>} parts 足すスートと加算先のゲージ（`config.suits` の順。`turned` は区切りの `turned` と同じ印で、元のゲージを選ぶ付け替えで替えた part だけ。`converted` は控えの英雄で行き先が変わった part だけで、`releaseConvert.js` が付ける。`amount`（この part だけの量）と `split` は金貨を兵に分けた part だけで、`releaseMuster.js` が付ける。part ごとの量は `part.amount ?? allSuits.amount` で読む）
  */
 
 /**

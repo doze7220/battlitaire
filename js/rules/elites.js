@@ -57,9 +57,9 @@ function drawCount(people, percent, random) {
  * 放った兵の精鋭を抽選する。
  * 確率を取ったゲージ（`attack`・`defense`・`heal`。`muscle`・自動兵士は対象外）の兵が、確率で精鋭になる。
  * 乱数の順: 区切りの順（列の下から）に、その区切りのゲージの確率が 0 より大きければ、区切りの加算量（`seg.amount`）の人数だけ1人1回
- * `random() < percent / 100` を呼ぶ（確率 0 の区切りは呼ばない）→ 4スートそろいがあれば `parts` の順（`config.suits` の順）に、
- * そのゲージの確率が 0 より大きければ `allSuits.amount`（各ゲージに足す量）の人数だけ同じく呼ぶ。
- * @param {{ segments: Array<{ gauge: string, amount: number }>, allSuits: null|{ amount: number, parts: Array<{ gauge: string }> } }} calc `computeRelease` の結果
+ * `random() < percent / 100` を呼ぶ（確率 0 の区切りは呼ばない。取り出した区切り・兵に分けて足した区切りは並びの最後にあるので、区切りの最後に抽選する）→ 4スートそろいがあれば `parts` の順（`config.suits` の順）に、
+ * そのゲージの確率が 0 より大きければ、part の量（`part.amount ?? allSuits.amount`）の人数だけ同じく呼ぶ。
+ * @param {{ segments: Array<{ gauge: string, amount: number }>, allSuits: null|{ amount: number, parts: Array<{ gauge: string, amount?: number }> } }} calc `computeRelease` の結果
  * @param {Object<string, { percent: number, points: number }>} status `eliteStatusOf` の結果（ゲージ → 精鋭の状態）
  * @param {() => number} random 乱数の関数（`[0, 1)`）
  * @returns {EliteDraw} 抽選の結果
@@ -82,7 +82,7 @@ export function drawElites(calc, status, random) {
   const allSuits = [];
   if (calc.allSuits) {
     for (const part of calc.allSuits.parts) {
-      const n = drawCount(calc.allSuits.amount, status[part.gauge].percent, random);
+      const n = drawCount(part.amount ?? calc.allSuits.amount, status[part.gauge].percent, random);
       allSuits.push(n);
       counts[part.gauge] += n;
     }

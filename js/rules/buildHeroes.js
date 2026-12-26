@@ -62,6 +62,9 @@ const HERO_VALUE_DEFS = Object.freeze([
   ['convert_from', ['convertFrom'], 'text'],
   ['convert_to', ['convertTo'], 'text'],
   ['convert_percent', ['convertPercents'], 'levels'],
+  ['muster_first', ['musterFirst'], 'text'],
+  ['muster_second', ['musterSecond'], 'text'],
+  ['muster_extra', ['musterExtras'], 'levels'],
   ['link_suit', ['linkSuit'], 'text'],
 ].map(([name, path, kind]) => Object.freeze({ name, path: Object.freeze(path), kind })));
 
@@ -87,6 +90,7 @@ const HERO_EFFECT_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
   pierce: ['unit', 'pierce_power'],
   riposte: ['riposte_percent'],
   convert: ['convert_from', 'convert_to', 'convert_percent'],
+  muster: ['convert_from', 'muster_first', 'muster_second', 'muster_extra'],
 }).map(([effect, needs]) => [effect, Object.freeze(needs)])));
 
 /**

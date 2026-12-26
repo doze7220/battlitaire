@@ -23,14 +23,14 @@ export function campGaugesOf(config) {
 
 /**
  * 放った兵が、ゲージごとの消せる数まで消える計算。精鋭の抽選の後に呼ぶ（抽選の乱数は変えない）。引数は書き換えない。
- * 消える量: ゲージ g ごとに、放った人数 R（区切り `seg.amount` の合計と、4スートそろいの `allSuits.amount`）、
+ * 消える量: ゲージ g ごとに、放った人数 R（区切り `seg.amount` の合計と、4スートそろいの part の量 `part.amount ?? allSuits.amount`）、
  * 精鋭 E（`kept.draw.counts[g]`）、消える数 L = min(limits[g], R)。消えるふつうの兵は min(L, R − E)、消える精鋭は残り。
  * 割り振り: 区切りの並び（列の下から）→ 4スートそろいの `parts` の並びの順に、ふつうの兵を先に全部、足りなければ精鋭を同じ順に。
  * 放った英雄（`kept.heroes`）は1人として数え（放った人数 R に足す。`gains` には入っていない）、消える順は「ふつうの兵 → 精鋭 → 英雄」。
  * 英雄は `kept.heroes` の前から消え、消えた英雄は戻り値の `heroes` から外し、`vanished.heroes` に真偽で出す。`vanished.gauges` の人数は英雄を含む。
  * 消える兵がないとき（消せる数が全部 0 ・放った兵がない）は、受けた `gains`・`draw`・`heroes` をそのまま（同じ参照で）返し、`vanished` は `null`。
  * 例: 消せる数 5・放った剣 3 人（精鋭 1）→ 3 人とも消え（ふつう 2・精鋭 1）、残りは 2。
- * @param {{ segments: Array<{ gauge: string, amount: number }>, allSuits: null|{ amount: number, parts: Array<{ gauge: string }> } }} calc `computeRelease` の結果
+ * @param {{ segments: Array<{ gauge: string, amount: number }>, allSuits: null|{ amount: number, parts: Array<{ gauge: string, amount?: number }> } }} calc `computeRelease` の結果
  * @param {{ gains: Object<string, number>, draw: import('./elites.js').EliteDraw, heroes?: import('./heroes.js').HeroRelease[] }} kept 消える前の結果（`heroes` は放った英雄。なければ空）
  * @param {Object<string, number>} limits ゲージ → 消せる数
  * @param {readonly string[]} gauges 消える持ち場の並び
@@ -56,7 +56,7 @@ export function vanishFromRelease(calc, kept, limits, gauges) {
     });
     if (calc.allSuits) {
       calc.allSuits.parts.forEach((part, j) => {
-        if (part.gauge === gauge) items.push({ amount: calc.allSuits.amount, elites: kept.draw.allSuits[j] ?? 0, out: partOut[j] });
+        if (part.gauge === gauge) items.push({ amount: part.amount ?? calc.allSuits.amount, elites: kept.draw.allSuits[j] ?? 0, out: partOut[j] });
       });
     }
     const heroIdx = [];
