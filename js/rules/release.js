@@ -1,6 +1,6 @@
 /**
  * 責務: 列のカードから「放ったときのゲージの加算量」を求める純粋な計算（状態は変えない。強化と英雄の札1枚ごとの足し分を受ける）。
- * 同じスートが続く区切りごとに足す量と加算量を出し、4スートそろい（全スート）の足す量も求める。束の補正の式もここに置く（式は `scaledReleaseBonus`・`bundleBonus` の1か所）。ジョーカーは区切りを切り（札の枠のつなぐスートを渡されたときはそのスートの1枚として区切りに数える）、合計に足さない。束の兵の付け替えと上乗せ（`reshapeRelease`）、札ごとの合計と内訳（加算量の札ごとの割り振り。`columnCardTotals`）も持つ。
+ * 同じスートが続く区切りごとに足す量と加算量を出し、4スートそろい（全スート）の足す量も求める。束の補正の式もここに置く（式は `scaledReleaseBonus`・`bundleBonus` の1か所）。ジョーカーは区切りを切り（札の枠のつなぐスートを渡されたときはそのスートの1枚として区切りに数える）、合計に足さない。つないだ札の量の足し込みと別の区切りへの取り出し（`detachLinks`）、束の兵の付け替えと上乗せ（`reshapeRelease`）、札ごとの合計と内訳（加算量の札ごとの割り振り。`columnCardTotals`）も持つ。
  */
 
 import { isJoker, heroSlotOf } from './card.js';
@@ -8,17 +8,18 @@ import { isJoker, heroSlotOf } from './card.js';
 /**
  * 同じスートが続く1つの区切りの計算結果。
  * @typedef {Object} ReleaseSegment
- * @property {string|null} suit 区切りのスート（`null` は付け替えで兵になった本人の金貨の区切りだけ。`reshapeRelease` が足す）
+ * @property {string|null} suit 区切りのスート（`null` は付け替えで兵になった本人の金貨の区切りだけ。`reshapeRelease` が足す。`detachLinks` が取り出した区切りは、もとの区切りのスート）
  * @property {string} gauge 加算先のゲージの識別子（`config.suitGauge` による）
  * @property {import('./card.js').Card[]} cards 区切りに含まれるふつうの札（列の下から順。つないだジョーカーは入れない＝ジョーカーだけの区切りは空）
- * @property {number} sum 区切りの数字の合計（強化の札の +◯ と `heroBonus` を含む。つないだジョーカーは足さない）
+ * @property {number} sum 区切りの数字の合計（強化の札の +◯ と `heroBonus` を含む。つないだジョーカーは、`computeRelease` に渡した `linkGains` の量だけを足す）
  * @property {number} heroBonus 区切りの英雄の足し分の合計（数字の札の枚数 × `ReleaseBoost.heroCardBonus`。`sum` に含む。付け替えの後も残る）
- * @property {number} count 区切りの枚数（つないだジョーカーを含む。本人の金貨の区切りは札を持たないので 0 で、束の記録には数えられない）
+ * @property {number} count 区切りの枚数（つないだジョーカーを含む。付け替えで兵になった本人の金貨の区切りは札を持たないので 0 で、束の記録には数えられない。`detachLinks` が取り出した区切りは、もとの区切りと同じ枚数）
  * @property {number} bonus 足す量（`min(max, perCard × (count - 1))`。数字の札を持たない区切り（つないだジョーカーだけ）は 0）
  * @property {number} amount 加算量（`sum + bonus`。付け替えた区切りは上乗せ後の `base + boost`）
  * @property {{ base: number, boost: number }} [reshaped] 付け替えた区切りだけ。`base` は上乗せ前の加算量（`sum + bonus`）、`boost` は上乗せの量（百分率の上乗せと札1枚ごとに増やす量の和）。`gauge` は付け替え先
  * @property {true} [turned] 元のゲージを選ぶ付け替え（`HeroReshape.from` が `null` でない）で替えた区切りと、本人の金貨の区切りだけ（兵の姿を選ぶ印。ほかはキーを持たない）
- * @property {number} [mintCard] 本人の金貨の区切りだけ。放った札の並びの中の、その英雄のジョーカーの札の位置
+ * @property {number} [mintCard] 付け替えで兵になった本人の金貨の区切りと、つないだ札の量の区切り（`detachLinks` が付ける）だけ。放った札の並びの中の、その英雄のジョーカーの札の位置
+ * @property {Array<{ cardIndex: number, amount: number }>} [links] つないだ札の量を足した区切りだけの、札の位置と量（`computeRelease` が付け、`detachLinks` が外すので放った結果には出ない）
  * @property {ReleaseConverted} [converted] 控えの英雄で行き先が変わった区切りだけ（付けるのは `releaseConvert.js`。ここでは付けない）。`gauge`・`amount` は変わる前のまま
  */
 
@@ -177,13 +178,15 @@ export function looseCardTotal(card, boost) {
  * （つないだジョーカーは枚数と束の補正に入る。ジョーカーだけの区切りは `cards` 空・合計 0 で、
  * つなぐスートでジョーカーが2枚以上並んでも足す札がなく和が合わなくなるため、数字の札を持たない区切りの補正は 0 にする）。
  * 4スートそろいの判定にはどちらも数えない（スートを持たない）。
+ * つないだジョーカーの位置が `linkGains` にあれば、その量を区切りの `sum` に足し、区切りの `links` に持つ（`cards`・`heroBonus` には入れないので、札ごとの足し分は付かない）。
  * @param {import('./card.js').Card[]} cards 列のカード（[0] が一番下）
  * @param {{ suits: readonly string[], gauges: readonly string[], suitGauge: Object<string, string>, releaseBonus: { perCard: number, max: number }, allSuitsBonus: number }} config ルールの設定
  * @param {ReleaseBoost} [boost] 足し分（札の +◯・束の補正の段・4スートそろいの足し分・英雄の札1枚ごとの足し分。省くと足し分なし）
  * @param {ReadonlyArray<string|null>} [linkSuits] 枠ごとのつなぐスートの並び（`heroes.js` の `heroLinkSuitsOf`。`Game` が `cardTotals`・`releaseColumn` の両方に同じ値を渡す。省くとつながない）
+ * @param {ReadonlyArray<{ cardIndex: number, amount: number }>} [linkGains] つないだ札の量（`heroes.js` の `releaseSlotHeroes` の値。省くと空）
  * @returns {ReleaseCalc} 計算結果
  */
-export function computeRelease(cards, config, boost = NO_RELEASE_BOOST, linkSuits = []) {
+export function computeRelease(cards, config, boost = NO_RELEASE_BOOST, linkSuits = [], linkGains = []) {
   /** @type {ReleaseSegment[]} */
   const segments = runsOf(cards, linkSuits).map((run) => {
     /** @type {ReleaseSegment} */
@@ -199,7 +202,14 @@ export function computeRelease(cards, config, boost = NO_RELEASE_BOOST, linkSuit
     };
     for (const index of run.members) {
       const card = cards[index];
-      if (isJoker(card)) continue;
+      if (isJoker(card)) {
+        const link = linkGains.find((gain) => gain.cardIndex === index);
+        if (link) {
+          seg.sum += link.amount;
+          (seg.links ??= []).push({ cardIndex: index, amount: link.amount });
+        }
+        continue;
+      }
       seg.cards.push(card);
       seg.sum += looseCardTotal(card, boost).total;
       seg.heroBonus += boost.heroCardBonus;
@@ -253,7 +263,7 @@ function bundleShares(count, bonus) {
  * 区切りに数字の札がない（ジョーカーだけの区切り）ときはどこにも足さない（ジョーカーだけの区切りは `computeRelease` が補正を 0 にするので、和の決まりは崩れない）。
  * 4スートそろい（`computeAllSuits`）は、スートごとに列の下から最初のそのスートの札に `amount` を足す。
  * 和の決まり: 列の数字の札の `total` の和 = `computeRelease` の `segments` の `amount` の和 + `allSuits.amount × allSuits.parts.length`
- * （`reshapeRelease` の上乗せ・英雄の兵・石像で消える兵・精鋭の上振れは入れない）。
+ * （`reshapeRelease` の上乗せ・つないだ札の量（`computeRelease` の `linkGains`）・英雄の兵・石像で消える兵・精鋭の上振れは入れない）。
  * @param {import('./card.js').Card[]} cards 列のカード（[0] が一番下）
  * @param {{ suits: readonly string[], gauges: readonly string[], suitGauge: Object<string, string>, releaseBonus: { perCard: number, max: number }, allSuitsBonus: number }} config ルールの設定
  * @param {ReleaseBoost} [boost] 強化の足し分（省くと足し分なし）
@@ -361,4 +371,50 @@ export function reshapeRelease(calc, reshape, config, turnedMints = []) {
   }
 
   return { segments, gains, allSuits };
+}
+
+/**
+ * つないだ札の量（区切りの `links`）を別の区切りに取り出す（玉ごとに兵を着かせるため。ゲージごとの量の合計は変わらない）。
+ * 呼ぶ位置: 付け替えと上乗せ（`reshapeRelease`）の後。取り出すのはここだけ。引数は書き換えない。
+ * 数字の札のある区切り: もとの区切りから量を引き（`sum`・`amount`・`reshaped.base`）、札のない区切り（`count`・`suit`・`gauge`・`turned` はもとと同じ、`mintCard` は札の位置）を並びの最後に足す。上乗せの分はもとの区切りに残る。
+ * 数字の札のない区切り（つないだジョーカーだけ）: その区切り自身に `mintCard` を付ける（上乗せも含んだ量になる）。
+ * @param {ReleaseCalc} calc `reshapeRelease` の結果
+ * @returns {ReleaseCalc} どの区切りにも `links` がない結果（取り出す分がなければ `calc` そのまま）
+ */
+export function detachLinks(calc) {
+  if (!calc.segments.some((seg) => seg.links)) return calc;
+
+  /** @type {ReleaseSegment[]} */
+  const detached = [];
+  const segments = calc.segments.map((seg) => {
+    if (!seg.links) return seg;
+    const { links, ...rest } = seg;
+    // 札のない区切りは、最初の1枚の分を自分に残す
+    const own = seg.cards.length === 0 ? links[0] : null;
+    let moved = 0;
+    for (const link of own === null ? links : links.slice(1)) {
+      moved += link.amount;
+      detached.push({
+        suit: seg.suit,
+        gauge: seg.gauge,
+        cards: [],
+        sum: link.amount,
+        heroBonus: 0,
+        count: seg.count,
+        bonus: 0,
+        amount: link.amount,
+        ...(seg.turned ? { turned: seg.turned } : {}),
+        mintCard: link.cardIndex,
+      });
+    }
+    return {
+      ...rest,
+      sum: seg.sum - moved,
+      amount: seg.amount - moved,
+      ...(seg.reshaped ? { reshaped: { base: seg.reshaped.base - moved, boost: seg.reshaped.boost } } : {}),
+      ...(own === null ? {} : { mintCard: own.cardIndex }),
+    };
+  });
+
+  return { segments: segments.concat(detached), gains: calc.gains, allSuits: calc.allSuits };
 }
