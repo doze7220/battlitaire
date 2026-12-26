@@ -1,5 +1,5 @@
 /**
- * 責務: 予告の札の、敵ごとでない見え方の値（枠の中の側と側・1段目の札と札の間・サブ行動予告エリアの位置と大きさ・文字の色・サブ行動予告エリアに出す文字の板の大きさ・防御の側の絵・行動の種類ごとの絵）を凍結して持つ。
+ * 責務: 予告の札の、敵ごとでない見え方の値（枠の中の側と側・1段目の札と札の間・サブ行動予告エリアの位置と大きさ・文字の色・サブ行動予告エリアに出す文字の板の大きさ・防御の側の絵・行動の種類ごとの絵・「罠が効かない」印の×）を凍結して持つ。
  * 何も import しない値の表だけで、組み立てる・描く関数は持たない。
  */
 
@@ -18,6 +18,8 @@
  * @property {{ maxW: number, plateH: number, platePadX: number }} countdown
  *   サブ行動予告エリアに出す文字の板（数え下ろし・「全回復まで」・「発動まで」・「中断まで」）（maxW: 文字の最大の幅、
  *   plateH: 文字の板の高さ、platePadX: その板の左右の余白）
+ * @property {{ color: string, width: number, edgeColor: string, edgeWidth: number, half: number }} trapPass
+ *   「罠が効かない」印の、罠の絵に重ねる×（color: 線の色、width: 線の太さ、edgeColor: 縁の色、edgeWidth: 縁を含めた太さ、half: 印の中心から線の端までの縦と横の長さ）
  * @property {string} defenseIcon 防御の側の絵の識別子（spriteView.js の INTENT_IDS の値の文字）
  * @property {Readonly<Record<string, { icon: string }>>} actions
  *   行動の種類ごとの札の見た目。引く鍵は、予告の variant が文字ならそれ、なければ kind。
@@ -51,6 +53,13 @@ export const INTENT_LOOKS = Object.freeze({
     maxW: 200,
     plateH: 26,
     platePadX: 6,
+  }),
+  trapPass: Object.freeze({
+    color: '#ff3b30',
+    width: 2.5,
+    edgeColor: '#000000',
+    edgeWidth: 4.5,
+    half: 7,
   }),
   defenseIcon: 'defend',
   actions: Object.freeze({

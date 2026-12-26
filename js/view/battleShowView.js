@@ -106,6 +106,7 @@ function drawDefeat(ctx, battleLayout, defeat, tally) {
  * 穴と穴掘りの見た目（`look.burrow.stage`。攻防の間に剣が当たって倒れる・城を直接攻撃する・もぐる穴掘りと穴。体がなければ null）は戦闘の段へ、予告の札に出す穴掘りの値（`look.burrow.intent`。掘ったターンはまだ倒れていない数、掘った次のターンは直接攻撃が終わるまでの数。なければ null）は予告へ、そのまま渡す（数え直さない）。
  * デス詠唱の「中断まで」の残りと「中断！」の文字は、演出の見た目の値（`look.chant`。デス詠唱のない攻防は null）をそのまま予告と `drawChantCall` へ渡す（予告の残りは null なら予告の中断の線のまま。判定し直さない）。
  * 復讐の剣の溜まった量（`look.revengeStock`）は、そのまま予告へ渡す（null なら予告の値のまま。数え直さない）。
+ * 予告の「罠が効かない」印の答え（`look.trapPass`。攻防の前の値のまま）は、そのまま予告へ渡す。
  * チャージのメテオの量（`look.meteorPower`）は、そのまま予告へ渡し（null なら予告の値のまま。数え直さない）、「不発！」の文字（`look.misfireCall`。出ていないときは null）は `drawMisfireCall` へ渡す。
  * 最上部のゲージは戦闘の段の中のほかの表示より手前に、敵を倒したときの案内の暗幕の下に描き、人数の表示とともに揺れ（`look.stage.shakeX`・`shakeY`）では揺らさない。
  * 最上部の HP ゲージと数字は演出の HP の表示値（`look.enemyHp`・`look.castleHp`）で縮み・減る（城の HP は修理で増える）。城の HP ゲージの赤い部分（減った最大 HP）も演出の表示値（`look.castleLostMaxHp`）で出し、`game.castle.lostMaxHp`（攻防の後の値）は読まない。
@@ -188,7 +189,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
   }
   drawEnemyLine(ctx, battleLayout.enemyLine, look.line);
   drawTroopCounter(ctx, battleLayout.troopCounter, look.troopCounts, look.troopExtras, look.stoneCounts, embers?.look ?? null);
-  drawEnemyIntent(ctx, battleLayout.intentPanel, { typeId: game.enemy.typeId, hp: look.enemyHp, intent: look.intent }, game.attackCountdown(), null, siege, look.vanish, look.bites, look.theftForecast, look.burrow?.intent ?? null, look.chant?.left ?? null, look.revengeStock, look.meteorPower);
+  drawEnemyIntent(ctx, battleLayout.intentPanel, { typeId: game.enemy.typeId, hp: look.enemyHp, intent: look.intent }, game.attackCountdown(), null, siege, look.vanish, look.bites, look.theftForecast, look.burrow?.intent ?? null, look.chant?.left ?? null, look.revengeStock, look.meteorPower, look.trapPass);
   const conv = game.config.muscleConversion;
   drawTopGauges(ctx, battleLayout.topGauges, {
     turn: game.battleTurn,

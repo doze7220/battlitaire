@@ -43,6 +43,7 @@ import { FRONT_STOPS } from './frontStops.js';
  * @property {{heroId: string, power: number}|null} [archer] 攻防の前の城の弓兵（`game.castleArcher()` の写し。弓兵がいなければ null。省かれた古い写しは null）
  * @property {{count: number, power: number}|null} [bowmen] 攻防の前の弓兵（金貨を換えた分。`game.castleBowmen()` の値。攻防の入力 `bowmen` と同じ。いなければ null。省かれた古い写しは null）
  * @property {{count: number}|null} [traps] 攻防の前の罠（金貨を換えた分。`game.castleTraps()` の値。攻防の入力 `traps` と同じ。なければ null。省かれた古い写しは null）
+ * @property {import('../rules/trapGuard.js').TrapPassMarks|null} [trapPass] 攻防の前の予告の「罠が効かない」印の答え（`game.trapPassMarks()` の値。攻防の演出の間の予告の札に最後まで同じ値を出す。印を出さないときは null。省かれた古い写しは null）
  * @property {import('../rules/upgradeBoosts.js').CastleBarrier|null} [barrier] 攻防の前の城の結界（`game.castleBarrier()` の写し。攻防の入力 `barrier` と同じ値。結界がなければ null。省かれた古い写しは null）
  * @property {import('../rules/heroes.js').HeroFirstStrike|null} [firstStrike] 攻防の前の英雄の先制（`game.heroFirstStrike` の写し。攻防の入力 `firstStrike` と同じ値なので、null でなければ出来事 `firstStrike` がある。先制でなければ null。省かれた古い写しは null）
  * @property {import('../rules/enemyLegion.js').LegionView|null} [legion] 攻防の前の軍勢の値（`game.legionView()` の写し。軍勢を持たない敵は null。省かれた古い写しは null）
@@ -214,6 +215,7 @@ export function snapshotBattle(game) {
     barrier: game.castleBarrier(),
     bowmen: game.castleBowmen(),
     traps: game.castleTraps(),
+    trapPass: game.trapPassMarks(),
     firstStrike: game.heroFirstStrike ?? null,
     legion: game.legionView(),
     burrow: game.enemy.burrow ? { waiting: game.enemy.burrow.waiting, raid: game.enemy.burrow.raid } : null,

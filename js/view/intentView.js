@@ -6,7 +6,7 @@
 import { roundRectPath } from './cardView.js';
 import { unknownIntentText } from './battleText.js';
 import { intentCardsOf } from './intentCards.js';
-import { drawIntentIcon, drawSpriteCentered, isUnitSprite, drawUnitFit } from './spriteView.js';
+import { drawIntentIcon, drawSpriteCentered, isUnitSprite, drawUnitFit, unitFitRect } from './spriteView.js';
 import { drawMarkIcon } from './markLooks.js';
 import { HUD_BOX_LOOKS } from '../looks/hudBoxLooks.js';
 import { INTENT_LOOKS } from '../looks/intentLooks.js';
@@ -44,8 +44,38 @@ function measureCard(ctx, card, panel) {
 }
 
 /**
+ * 「罠が効かない」印を描く。罠の絵を一辺 size の正方形に収めて中心 (cx, cy) に置き、その上に×（縁の線の上に色の線）を重ねる。
+ * ctx の設定は呼ぶ側の save／restore の中で変える。
+ * @param {CanvasRenderingContext2D} ctx 描画先
+ * @param {string} id 罠の絵の SPRITE_IDS の値
+ * @param {number} cx 印の中心の x
+ * @param {number} cy 印の中心の y
+ * @param {number} size 印の一辺
+ * @param {string} side 絵の陣営（`SIDES` の値）
+ * @returns {void}
+ */
+function drawTrapPassIcon(ctx, id, cx, cy, size, side) {
+  const aspect = unitFitRect(id, cx, cy, 1).w;
+  const h = Math.min(size, size / aspect);
+  drawUnitFit(ctx, id, unitFitRect(id, cx, cy + h / 2, h), side);
+  const { color, width, edgeColor, edgeWidth, half } = INTENT_LOOKS.trapPass;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - half, cy - half);
+  ctx.lineTo(cx + half, cy + half);
+  ctx.moveTo(cx + half, cy - half);
+  ctx.lineTo(cx - half, cy + half);
+  ctx.strokeStyle = edgeColor;
+  ctx.lineWidth = edgeWidth;
+  ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+
+/**
  * 札1枚を、左端 left・上端 y の枠として描く（枠の塗り・中身）。
- * 印の絵は markLooks.js の drawMarkIcon、予告の絵は drawIntentIcon、ユニットの絵（子・兵器・城）は iconW の正方形に収め、絵の部品の side が敵の側なら反転して描く（drawUnitFit）。絵の id が null は「？」の文字。
+ * 印の絵は markLooks.js の drawMarkIcon、予告の絵は drawIntentIcon、ユニットの絵（子・兵器・城）は iconW の正方形に収め、絵の部品の side が敵の側なら反転して描く（drawUnitFit）。絵の id が null は「？」の文字。「罠が効かない」印は drawTrapPassIcon。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./intentCards.js').IntentCard} card 札
  * @param {{ w: number, groups: number[][] }} m measureCard の結果
@@ -78,6 +108,8 @@ function drawCard(ctx, card, m, panel, left, y) {
           ctx.fillText(unknownIntentText(), cx, cy);
         } else if (piece.draw === 'intent') {
           drawIntentIcon(ctx, piece.id, cx, cy, panel.iconW);
+        } else if (piece.draw === 'trapPass') {
+          drawTrapPassIcon(ctx, piece.id, cx, cy, panel.iconW, piece.side);
         } else if (isUnitSprite(piece.id)) {
           drawUnitFit(ctx, piece.id, { x: cx - panel.iconW / 2, y: cy - panel.iconW / 2, w: panel.iconW, h: panel.iconW }, piece.side);
         } else {
@@ -187,11 +219,12 @@ function drawIntentRows(ctx, panel, rows) {
  * @param {number|null} [chantLeft=null] 「中断まで」の残り（攻防の演出の間の値。null なら予告の breakLine を出す）
  * @param {number|null} [revengeStock=null] 復讐の剣の溜まった量（攻防の演出の間の値。null なら予告の revenge.stock を出す）
  * @param {number|null} [meteorPower=null] チャージのメテオの量（攻防の演出の間の値。null なら予告の meteor.power を出す）
+ * @param {import('../rules/trapGuard.js').TrapPassMarks|null} [trapPass=null] 「罠が効かない」印の答え（`game.trapPassMarks()` の値か、攻防の前の写し。null なら印を出さない）
  * @returns {void}
  */
-export function drawEnemyIntent(ctx, panel, enemy, countdown, entrance, siege = null, vanish = null, bites = null, theft = 0, burrow = null, chantLeft = null, revengeStock = null, meteorPower = null) {
+export function drawEnemyIntent(ctx, panel, enemy, countdown, entrance, siege = null, vanish = null, bites = null, theft = 0, burrow = null, chantLeft = null, revengeStock = null, meteorPower = null, trapPass = null) {
   const action = enemy.intent;
   if (action === null || enemy.hp <= 0) return;
   if (entrance !== null && !entrance.visible) return;
-  drawIntentRows(ctx, panel, intentCardsOf(enemy.typeId, action, countdown, siege, vanish, bites, theft, burrow, chantLeft, revengeStock, meteorPower));
+  drawIntentRows(ctx, panel, intentCardsOf(enemy.typeId, action, countdown, siege, vanish, bites, theft, burrow, chantLeft, revengeStock, meteorPower, trapPass));
 }

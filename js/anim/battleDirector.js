@@ -87,6 +87,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {import('./enemyLineShow.js').EnemyLineLook|null} line 敵のせりふの吹き出しの見た目（出ていないとき・せりふがないときは null。位置は view が求める）
  * @property {import('../view/castleBowmenView.js').CastleBowmenLook|null} bowmen 城の弓兵（金貨を換えた分）の見た目（時間割の `bowmen` を演出の時計で引いた人数・体・「−N」。演出が終わったら攻防の結果の人数を前の家から立てる値（`bodies` が null）。弓兵のいない攻防は null）
  * @property {import('../view/castleTrapView.js').CastleTrapLook|null} traps 罠（金貨を換えた分）の見た目（時間割の `traps` を演出の時計で引いた数・体・「−N」。演出が終わったら攻防の結果の数を前の家から置く値（`bodies` が null）。罠のない攻防は null）
+ * @property {import('../rules/trapGuard.js').TrapPassMarks|null} trapPass 予告の「罠が効かない」印の答え（攻防の前の写しの値を最後まで同じに渡す。印を出さないときは null）
  * @property {boolean} finished 演出が終わったか
  */
 
@@ -398,6 +399,7 @@ export class BattleDirector {
       line: this.lineShow.look(),
       bowmen: tl.bowmen === null ? null : finished ? { count: this.result.bowmen, bodies: null, marks: [] } : sampleBowmen(tl.bowmen, this.clock),
       traps: tl.traps === null ? null : finished ? { count: this.result.traps, bodies: null, marks: [] } : sampleTraps(tl.traps, this.clock),
+      trapPass: this.before.trapPass ?? null,
       finished,
     };
   }

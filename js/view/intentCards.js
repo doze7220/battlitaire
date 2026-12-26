@@ -1,5 +1,5 @@
 /**
- * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろし・石像の消える数・次のターンの行動回数から引かれる数・首ごとの噛む先（`bites`）・穴掘りの値・デス詠唱の中断までの残り（`chantLeft`）・復讐の剣の演出の量（`revengeStock`）・メテオの演出の量（`meteorPower`）から、1段目（メイン予告）の札の列と、サブ行動予告エリアに並べる物の列を組み立てる。
+ * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろし・石像の消える数・次のターンの行動回数から引かれる数・首ごとの噛む先（`bites`）・穴掘りの値・「罠が効かない」印の答え（`trapPass`）・デス詠唱の中断までの残り（`chantLeft`）・復讐の剣の演出の量（`revengeStock`）・メテオの演出の量（`meteorPower`）から、1段目（メイン予告）の札の列と、サブ行動予告エリアに並べる物の列を組み立てる。
  * 描かず文字の幅も測らない。状態は変えず、ルール層・anim は import しない。
  */
 /**
@@ -7,11 +7,12 @@
  * - 部分の名前を足すときは、`js/view/intentCards.js` の `PART_BUILDERS` に1行と、`js/looks/enemyLooks.js` の `IntentPartName` に1つ。
  * - `omen` に出す文字の中の種類を足すときは、`js/view/battleText.js` の `OMEN_LABELS` に1行（敵の種類ごとに違う文字は `ENEMY_VARIANT_TEXTS` の `omen`）。`regen` のサブ行動予告エリアの文字は `battleText.js` の `regenCountText`、群れの文字は `regenLabelText`。復讐の剣（`revenge`）の文字は `battleText.js` の `revengeNameText`・`revengeAmountText`・`revengeTurnsText`。メテオ（`meteor`）の文字は `meteorNameText`・`meteorChargeLeadText`・`meteorAmountText`（残りのターンは `revengeTurnsText`）。
  * - `bites` の噛む先の絵を足すときは、`js/view/suitStyle.js` の `BITE_TARGET_SPRITES` に1行。
+ * - 攻撃の量・数を出す部分を足すときは、量の文字の直後に、`trapPass` の当たる項目（`strike`・`coming`・`siege`・`raid`）が真なら `trapPassIcon()` を足す（どれを真にするかは `js/rules/trapGuard.js` が決める）。
  */
 
 import { intentRallyText, intentAmountText, intentBadgeLabel, intentOmenLabel, regenLabelText, regenCountText, vanishCountText, theftNoteText, intentDefenseText, intentStockGainText, intentMinionText, intentMinionJoinText, markLabelText, countdownText, siegePowerText, siegeFuseText, burrowCountText, burrowNoteText, chantDeathLabelText, chantBreakText, revengeNameText, revengeAmountText, revengeTurnsText, meteorNameText, meteorChargeLeadText, meteorAmountText } from './battleText.js';
 import { intentParts } from './intentParts.js';
-import { SIDES } from './spriteView.js';
+import { SIDES, SPRITE_IDS } from './spriteView.js';
 import { gaugeSprite, biteTargetSprite } from './suitStyle.js';
 import { isSiegeBodyShown } from './siegeView.js';
 import { ENEMY_LOOKS } from '../looks/enemyLooks.js';
@@ -19,10 +20,10 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
 
 /**
  * 札の中身の1つ。絵か文字。
- * 絵の draw は 'intent'（予告の絵。id は INTENT_IDS の値の文字）・'sprite'（スプライト。id は SPRITE_IDS の値の文字）・'mark'（列の印の絵。id は印の種類）。
+ * 絵の draw は 'intent'（予告の絵。id は INTENT_IDS の値の文字）・'sprite'（スプライト。id は SPRITE_IDS の値の文字）・'mark'（列の印の絵。id は印の種類）・'trapPass'（「罠が効かない」印。id は罠の絵の SPRITE_IDS の値で、上に×を重ねて描く）。
  * id が null なら「？」を出す。side は絵の陣営（`SIDES` の値）。ユニットの絵（子・兵器・城）は敵の側なら左右反転して描かれる（子・兵器は `SIDES.enemy`、ほかは `SIDES.own`）。ユニットの絵でない物では使わない。
  * 文字の style は 'amount'（量の数字）・'name'（印の名前）・'label'（量の代わりの文字）・'gain'（溜めの「+量」）・'now'（「このターン」。文字の色は intentLooks.js の text.nowColor）。
- * @typedef {{ type: 'icon', draw: 'intent'|'sprite'|'mark', id: string|null, side: string } | { type: 'text', text: string, style: 'amount'|'name'|'label'|'gain'|'now' }} IntentPiece
+ * @typedef {{ type: 'icon', draw: 'intent'|'sprite'|'mark'|'trapPass', id: string|null, side: string } | { type: 'text', text: string, style: 'amount'|'name'|'label'|'gain'|'now' }} IntentPiece
  */
 
 /**
@@ -70,17 +71,26 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {number|null} chantLeft 「中断まで」の残り（攻防の演出の間の値。null なら予告の `breakLine` をそのまま出す。引き算しない）
  * @property {number|null} revengeStock 復讐の剣の溜まった量（攻防の演出の間の値。null なら予告の `revenge.stock` をそのまま出す。足し引きしない）
  * @property {number|null} meteorPower チャージのメテオの量（攻防の演出の間の値。null なら予告の `meteor.power` をそのまま出す。引き算しない）
+ * @property {import('../rules/trapGuard.js').TrapPassMarks|null} trapPass 「罠が効かない」印の答え（`game.trapPassMarks()` の値。null なら印を出さない。真の項目の量の直後に印を足すだけで、防げるかを種類の名前から決め直さない）
  */
 
 /**
  * 絵の物を作る。
- * @param {'intent'|'sprite'|'mark'} draw 絵の描き方
+ * @param {'intent'|'sprite'|'mark'|'trapPass'} draw 絵の描き方
  * @param {string|null} id 絵の識別子（null は「？」）
  * @param {string} [side=SIDES.own] 絵の陣営（`SIDES` の値。ユニットの絵を敵の側で反転して描くための印）
  * @returns {IntentPiece} 絵
  */
 function icon(draw, id, side = SIDES.own) {
   return { type: 'icon', draw, id, side };
+}
+
+/**
+ * 「罠が効かない」印を作る。量の文字の直後に置く。
+ * @returns {IntentPiece} 印
+ */
+function trapPassIcon() {
+  return icon('trapPass', SPRITE_IDS.trap);
 }
 
 /**
@@ -100,12 +110,13 @@ function text(str, style) {
  */
 const PART_BUILDERS = Object.freeze({
   /** 攻撃の側。絵と量、量のない行動は量の代わりの文字。 */
-  attack: ({ action, typeId, parts, actionLook }) => {
+  attack: ({ action, typeId, parts, actionLook, trapPass }) => {
     if (!parts.attack) return null;
     const group = [icon('intent', actionLook !== null ? actionLook.icon : null)];
     const amount = intentAmountText(action);
     if (amount !== null) {
       group.push(text(amount, 'amount'));
+      if (trapPass?.strike) group.push(trapPassIcon());
     } else {
       const label = intentBadgeLabel(action, typeId);
       if (label !== null) group.push(text(label, 'label'));
@@ -197,21 +208,25 @@ const PART_BUILDERS = Object.freeze({
     };
   },
   /** 攻城兵器。兵器の絵（敵の見え方の兵器の絵。なければ「？」）と威力。サブ行動予告エリアで札のすぐ左に「発動まで」の文字。 */
-  siege: ({ look, siege }) => {
+  siege: ({ look, siege, trapPass }) => {
     // 兵器が落ちて現れるまで、札も「発動まで」の文字も出さない。
     if (siege === null || !isSiegeBodyShown(siege)) return null;
     const fires = siege.turnsLeft === 0;
+    const group = [icon('sprite', look.siege !== null ? look.siege.sprite : null, SIDES.enemy), text(siegePowerText(siege.power), 'amount')];
+    if (trapPass?.siege) group.push(trapPassIcon());
     return {
-      group: [icon('sprite', look.siege !== null ? look.siege.sprite : null, SIDES.enemy), text(siegePowerText(siege.power), 'amount')],
+      group,
       note: { text: siegeFuseText(siege.turnsLeft), now: fires },
       join: false,
     };
   },
   /** 穴掘り。穴掘りの絵（敵の見え方の穴掘りの絵。見え方に burrow がなければ出ない）と数。サブ行動予告エリアで札のすぐ左に「次のターン城へ」／「このターン城へ」（now なら今のターンの文字の色）。 */
-  burrow: ({ look, burrow }) => {
+  burrow: ({ look, burrow, trapPass }) => {
     if (burrow === null || look.burrow === undefined || look.burrow === null) return null;
+    const group = [icon('sprite', look.burrow.sprite, SIDES.enemy), text(burrowCountText(burrow.count), 'amount')];
+    if (trapPass?.raid) group.push(trapPassIcon());
     return {
-      group: [icon('sprite', look.burrow.sprite, SIDES.enemy), text(burrowCountText(burrow.count), 'amount')],
+      group,
       note: { text: burrowNoteText(burrow.now), now: burrow.now },
       join: false,
     };
@@ -248,12 +263,15 @@ const PART_BUILDERS = Object.freeze({
    * メテオのターン（turnsLeft が 0）は [「メテオ」] と [「このターン」]（量は1段目の攻撃の札が出す）。
    * ふだんかチャージかは予告の meteor.power が null かで決まる。チャージの量は渡された meteorPower（null なら予告の meteor.power）、残りのターンは予告の meteor.turnsLeft を読むだけ。
    */
-  meteor: ({ action, parts, meteorPower }) => {
+  meteor: ({ action, parts, meteorPower, trapPass }) => {
     if (!parts.meteor) return null;
     const { power, turnsLeft } = action.meteor;
     const coming = turnsLeft > 0;
     const group = [text(coming && power === null ? meteorChargeLeadText() : meteorNameText(), 'name')];
-    if (coming && power !== null) group.push(text(meteorAmountText(meteorPower !== null ? meteorPower : power), 'amount'));
+    if (coming && power !== null) {
+      group.push(text(meteorAmountText(meteorPower !== null ? meteorPower : power), 'amount'));
+      if (trapPass?.coming) group.push(trapPassIcon());
+    }
     return { group, moreGroups: [[text(revengeTurnsText(turnsLeft), coming ? 'name' : 'now')]], note: null, join: false };
   },
 });
@@ -306,6 +324,7 @@ function buildCard(names, source) {
  * - revenge は、予告の revenge がある行動で「復讐の剣」と溜まった量・残りのターン（「あとNターン」／「このターン」）の札を出す（量は引数 revengeStock。null なら予告の値。部分の組み合わせは PART_BUILDERS の revenge）。
  * - meteor は、予告の meteor がある行動で「チャージまで」か「メテオ」と量・残りのターン（「あとNターン」／「このターン」）の札を出す（チャージの量は引数 meteorPower。null なら予告の値。部分の組み合わせは PART_BUILDERS の meteor）。
  * - vanish は、石像の消える数（vanish）が 1 以上の種類ごとに、スートの絵と「−N」の群れを並べた札を作る（全部 0 なら札を作らない）。
+ * - 「罠が効かない」印（trapPass が null でないとき）は、量の文字の直後に足す: attack は `strike` が真で量が出ているとき、meteor は `coming` が真でチャージの量が出ているとき、siege は `siege`、burrow は `raid` が真のとき。
  * 敵の種類の識別子や子を持つ敵かでは分岐せず、敵ごとの違いは敵の見え方から、行動の種類ごとの違いは INTENT_LOOKS.actions から引く。
  * ENEMY_LOOKS にない敵の種類と、未知の部分の名前は Error。
  * @param {string} typeId 敵の種類の識別子
@@ -319,16 +338,17 @@ function buildCard(names, source) {
  * @param {number|null} [chantLeft=null] 「中断まで」の残り（攻防の演出の間の値。null なら予告の breakLine を出す）
  * @param {number|null} [revengeStock=null] 復讐の剣の溜まった量（攻防の演出の間の値。null なら予告の revenge.stock を出す）
  * @param {number|null} [meteorPower=null] チャージのメテオの量（攻防の演出の間の値。null なら予告の meteor.power を出す）
+ * @param {import('../rules/trapGuard.js').TrapPassMarks|null} [trapPass=null] 「罠が効かない」印の答え（`game.trapPassMarks()` の値か、攻防の前の写し。null なら印を出さない）
  * @returns {IntentRows} 1段目に右から並べる札と、サブ行動予告エリアに右から並べる物
  */
-export function intentCardsOf(typeId, action, countdown, siege, vanish = null, bites = null, theft = 0, burrow = null, chantLeft = null, revengeStock = null, meteorPower = null) {
+export function intentCardsOf(typeId, action, countdown, siege, vanish = null, bites = null, theft = 0, burrow = null, chantLeft = null, revengeStock = null, meteorPower = null, trapPass = null) {
   if (!Object.prototype.hasOwnProperty.call(ENEMY_LOOKS, typeId)) {
     throw new Error(`intentCards: 見え方のない敵の種類 ${typeId}`);
   }
   const look = ENEMY_LOOKS[typeId];
   const iconKey = typeof action.variant === 'string' ? action.variant : action.kind;
   const actionLook = Object.prototype.hasOwnProperty.call(INTENT_LOOKS.actions, iconKey) ? INTENT_LOOKS.actions[iconKey] : null;
-  const source = { typeId, action, parts: intentParts(action), look, actionLook, siege, vanish, bites, theft, countdown, burrow, chantLeft, revengeStock, meteorPower };
+  const source = { typeId, action, parts: intentParts(action), look, actionLook, siege, vanish, bites, theft, countdown, burrow, chantLeft, revengeStock, meteorPower, trapPass };
   /** @type {IntentCard[]} */
   const main = [];
   /** @type {IntentSubItem[]} */
