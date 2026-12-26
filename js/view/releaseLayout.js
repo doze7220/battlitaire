@@ -1,6 +1,6 @@
 /**
  * 責務: 放つ演出の配置（放った札の矩形・区切りごとの合体する位置と飛ぶ先・玉の大きさ・弧の持ち上がり・式の向きと幅・4スートそろいの文字と玉）を、`layout.js` の配置の矩形から求める。
- * 状態は変えず、ルール層は import しない。
+ * 分かれる玉の2つ目の飛ぶ先に引く、陣地ごとの中心も持つ。状態は変えず、ルール層は import しない。
  */
 
 /** 小さい玉の直径の、カードの幅に対する割合。試遊で決め直す。 */
@@ -42,6 +42,7 @@ export const SIDE_BY_SIDE_GAP = 8;
  * @property {Array<{x: number, y: number, w: number, h: number}>} cardRects 放った札の矩形（下から順）
  * @property {Array<{x: number, y: number}>} mergePoints 区切りごとの合体する位置（玉の中心。下の区切りから順）
  * @property {Array<{x: number, y: number}>} targets 区切りごとの飛ぶ先（玉の中心。下の区切りから順）
+ * @property {Object<string, {x: number, y: number}>} campTargets 陣地のゲージ → 玉の中心（分かれる玉の2つ目の飛ぶ先。`targets` にないゲージも引ける）
  * @property {number} smallSize 小さい玉の直径
  * @property {number} bigSize 大きい玉の直径
  * @property {number} burstSize 弾けて広がり切ったときの直径
@@ -103,6 +104,7 @@ export function releaseGeometry(layout, columnIndex, cardCount, segmentGauges, c
     cardRects,
     mergePoints,
     targets,
+    campTargets: Object.fromEntries(Object.entries(layout.battle.troops.camps).map(([gauge, rect]) => [gauge, centerOf(rect)])),
     smallSize,
     bigSize,
     burstSize,

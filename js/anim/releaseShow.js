@@ -119,14 +119,15 @@ export class ReleaseShow {
    * `add` が結果の `elites` を玉ごとに `addArrival(…, elites, points)` へ渡す（区切りの玉 `i` は `elites.segments[i]`、4スートそろいの玉 `j` は `elites.allSuits[j]`、ポイントはゲージごと）。
    * 石像で消えた兵は結果の `vanished`（`segments[i]`・`allSuits[j]` の `people`・`elites`）を読むだけで、数え直さない。
    * 玉に着かせる兵は放った量 `amount` から消えた人数 `people` を引き、精鋭は `elites` から消えた精鋭 `elites` を引く。玉・式・4スートそろいの文字は放った量のまま（行き先が変わって兵が増える区切りの式は `createReleaseOrbs` が作る）。
+   * 区切りの分の放った量は、玉の式の量ではなく結果の区切り `segments[i].amount` を読む。区切り・4スートそろいの part に `split.pair` があれば、その番号の区切り（金貨を分けたもう片方の兵）も、2つ目の飛ぶ先 `pairTarget` に同じ時刻で着かせる（精鋭の数・消えた数・燃える炎はその番号で読む。分け方は数え直さない）。
    * 行き先が変わった玉（`converted` がある区切り・4スートそろいの part）は、先のゲージの陣地へ `converted.amount` 体のふつうの兵（印 `converted`）を着かせる（`arrive`）。
    * 印 `converted`（行き先が変わった兵・束の付け替えで元のゲージから替わった兵。精鋭の印と一緒に付くことがある）は、玉の `turned` が真のときも着く兵と燃える兵に付ける。
    * 消えた分が 1 以上なら、玉の着く位置に灰色の「−N」の印を出す（`vanishMarkMs`）。`vanished` が `null`・省略なら今と同じ。
    * 残り火で燃えた放つ（`result.embersLeft` がある）では、消えた分を炎の家へ跳んで消える兵として足し（`addBurn`）、「−N」は兵が着く時刻（着く時刻 + `landMs`）に出す。炎の番号は `burnSlotsOf`。
    * 玉は結果の `sequence`（放った札の順の区切り・英雄・効き目）の順で、`seg.part.type` で分ける。区切りは `seg.part.index` の番号で `elites`・`vanished` を読み、
    * 英雄は `result.heroes[seg.part.index]` を読んで、消えていれば `lost = { people: 1, elites: 1 }`、着く兵は精鋭1体・ポイントは英雄の強さ・英雄の印を付ける。英雄の強さ・消えたかは結果の `heroes` を読むだけで、数え直さない。
-   * 兵を出さない効き目の玉（`seg.part.type === 'effect'`）は兵を着かせない。ただし本人の金貨が兵になった玉（`seg.mintSegment` が null でない）は、区切りの玉と同じ道（`arriveSegment`）で `seg.mint` を放った量として兵を着かせる（精鋭の数・消えた数・燃える炎・行き先の変更は `mintSegment` の番号で読む。金貨としては足さない）。兵にならない金貨を持つ玉（`seg.mint` が null でない）は、着く時刻から `addArrival` で `seg.gauge` の表示値を `seg.mint` だけ数え上げる（量は結果を読むだけで数え直さない）。城へ飛ぶ玉（`seg.gauge === null` で `seg.toBundle` でない）の英雄の識別子と着く時刻は `castleOrbs` に持つ（`view` の `castleOrbPending` になる）。束に効く玉（`seg.toBundle`）は飛ばないので動かさない（先に放った城へ飛ぶ玉の時刻もそのまま）。
-   * @param {{cards: Array<*>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number, vanished: boolean}>, effects?: Array<{heroId: string, cardIndex: number, gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null, mint?: number, mintSegment?: number}>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}, turned?: boolean, converted?: {gauge: string, points: number, amount: number}}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string, turned?: boolean, converted?: {gauge: string, points: number, amount: number}}>}|null), elites?: *, vanished?: ({segments: Array<{people: number, elites: number}>, allSuits: Array<{people: number, elites: number}>}|null), embersLeft?: (Object<string, number>|null), waiting?: Array<{cardIndex: number, hero: import('../rules/heroes.js').JokerHero|null}>}} result 放った結果（`ReleaseResult`）
+   * 兵を出さない効き目の玉（`seg.part.type === 'effect'`）は兵を着かせない。ただし本人の金貨が兵になった玉・追加の兵の玉（`seg.mintSegment` が null でない）は、区切りの玉と同じ道（`arriveSegment`）でその区切りの量の兵を着かせる（精鋭の数・消えた数・燃える炎・行き先の変更は `mintSegment` の番号で読む。金貨としては足さない）。兵にならない金貨を持つ玉（`seg.mint` が null でない）は、着く時刻から `addArrival` で `seg.gauge` の表示値を `seg.mint` だけ数え上げる（量は結果を読むだけで数え直さない）。城へ飛ぶ玉（`seg.gauge === null` で `seg.toBundle` でない）の英雄の識別子と着く時刻は `castleOrbs` に持つ（`view` の `castleOrbPending` になる）。束に効く玉（`seg.toBundle`）は飛ばないので動かさない（先に放った城へ飛ぶ玉の時刻もそのまま）。
+   * @param {{cards: Array<*>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number, vanished: boolean}>, effects?: Array<{heroId: string, cardIndex: (number|null), gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null, mint?: number, mintSegment?: number, recruits?: number}>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}, turned?: boolean, converted?: {gauge: string, points: number, amount: number}, split?: {total: number, pair: (number|null)}}>, allSuits: ({amount: number, parts: Array<{suit: string, gauge: string, amount?: number, split?: {total: number, pair: (number|null)}, turned?: boolean, converted?: {gauge: string, points: number, amount: number}}>}|null), elites?: *, vanished?: ({segments: Array<{people: number, elites: number}>, allSuits: Array<{people: number, elites: number}>}|null), embersLeft?: (Object<string, number>|null), waiting?: Array<{cardIndex: number, hero: import('../rules/heroes.js').JokerHero|null}>}} result 放った結果（`ReleaseResult`）
    * @param {import('../view/releaseLayout.js').ReleaseGeometry} geometry 放つ演出の配置
    * @returns {number[]} 札が玉に変わる時刻（昇順。`ReleaseOrbs.chainTimes`）
    */
@@ -142,19 +143,32 @@ export class ReleaseShow {
     const burnSlots = burnSlotsOf(result);
     /** 燃える玉1つ分の値（燃えた放つでなければ null）。精鋭のポイントは燃える持ち場（行き先が変わる前）の値。 */
     const burnOf = (orbBurn) => (orbBurn === null ? null : { ...orbBurn, points: elites === null ? 1 : elites.points[orbBurn.gauge] ?? 1, hero: null });
-    /** 区切り `i` の分の兵を、玉 `orb` から着かせる（区切りの玉と、本人の金貨が兵になった効き目の玉で共用）。 */
-    const arriveSegment = (orb, i) => {
+    /** 区切り `i` の分の兵を、玉 `orb`（`amount` はその区切りの量）の飛ぶ先へ着かせる。 */
+    const landSegment = (orb, i) => {
       const lost = vanished === null ? null : vanished.segments[i] ?? null;
       const n = elites === null ? 0 : elites.segments[i] ?? 0;
       const points = elites === null ? 1 : elites.points[orb.gauge] ?? 1;
       end = Math.max(end, this.arrive(orb, n, points, lost, null, burnOf(burnSlots?.segments[i] ?? null)));
+    };
+    /** 玉 `orb` が2つに分かれるとき、もう片方の兵の区切り（`split.pair`）の兵を2つ目の飛ぶ先へ着かせる。 */
+    const landPair = (orb, split) => {
+      const i = split?.pair ?? null;
+      if (i === null) return;
+      const { gauge, amount, turned } = result.segments[i];
+      landSegment({ gauge, amount, target: orb.pairTarget, arriveAt: orb.arriveAt, turned: turned === true }, i);
+    };
+    /** 区切り `i` と、分けたもう片方の兵を、玉 `orb` から着かせる（区切りの玉と、`mintSegment` のある効き目の玉で共用）。 */
+    const arriveSegment = (orb, i) => {
+      const { amount, split } = result.segments[i];
+      landSegment({ ...orb, amount }, i);
+      landPair(orb, split);
     };
     orbs.segments.forEach((seg) => {
       if (seg.part.type === 'effect') {
         if (seg.gauge === null && !seg.toBundle) this.castleOrbs.push({ heroId: seg.hero.id, at: seg.arriveAt });
         if (seg.mintSegment !== null) {
           const converted = result.segments[seg.mintSegment].converted ?? null;
-          arriveSegment({ ...seg, gauge: converted?.gauge ?? seg.gauge, amount: seg.mint, converted }, seg.mintSegment);
+          arriveSegment({ ...seg, gauge: converted?.gauge ?? seg.gauge, converted }, seg.mintSegment);
         } else if (seg.mint !== null) {
           end = Math.max(end, this.addArrival(seg.gauge, seg.mint, seg.target, seg.arriveAt));
         }
@@ -172,7 +186,7 @@ export class ReleaseShow {
     });
     if (result.allSuits !== null && result.allSuits !== undefined && orbs.segments.length > 0) {
       const base = orbs.segments[orbs.segments.length - 1].flyStart;
-      const track = createAllSuitsTrack(result.allSuits, geometry, base);
+      const track = createAllSuitsTrack(result.allSuits, geometry, base, result.segments);
       this.allSuits.push(track);
       end = Math.max(end, track.endTime);
       track.orbs.forEach((o, j) => {
@@ -181,6 +195,7 @@ export class ReleaseShow {
         const n = elites === null ? 0 : elites.allSuits[j] ?? 0;
         const points = elites === null ? 1 : elites.points[o.gauge] ?? 1;
         end = Math.max(end, this.arrive(o, n, points, lost, null, burnOf(burnSlots?.allSuits[j] ?? null)));
+        landPair(o, result.allSuits.parts[j].split);
       });
     }
     this.endTime = end;

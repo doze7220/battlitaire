@@ -11,7 +11,8 @@ import { flyPoint } from './orbTrack.js';
  * @typedef {Object} AllSuitsOrb
  * @property {string} suit スート（玉の色）。
  * @property {string} gauge 玉の飛ぶ先のゲージ（行き先が変わった part は先のゲージ）。
- * @property {number} amount 加算量（行き先が変わる前の量）。
+ * @property {number} amount この玉の加算量（part が自分の量 `amount` を持てばその量、なければそろいの量。行き先が変わる前の量。2つのゲージに分かれる part は先の兵の量）。
+ * @property {{x:number,y:number}|null} pairTarget 2つ目の玉の飛ぶ先（飛び始めるときに2つに分かれる玉だけ。part の `split.pair` の区切りのゲージの陣地。ほかは null）。
  * @property {import('../rules/release.js').ReleaseConverted|null} converted 行き先が変わった part の値（着く兵はこの `amount` で、全員ふつうの兵。なければ null）。
  * @property {boolean} turned 着く兵が、束の付け替えで元のゲージから替わった兵か（part の `turned`。兵の姿を選ぶ印）。
  * @property {{x:number,y:number}} start 現れる位置（玉の中心）。
@@ -70,13 +71,14 @@ function progress(clock, start, length) {
 
 /**
  * 4スートそろいの記録を組み立てる。
- * @param {{amount: number, parts: Array<{suit: string, gauge: string, turned?: boolean, converted?: {gauge: string, points: number, amount: number}}>}} allSuits そろいの加算（`AllSuitsBonus`。玉の飛ぶ先は `converted.gauge`、なければ `gauge`）
+ * @param {{amount: number, parts: Array<{suit: string, gauge: string, amount?: number, split?: {total: number, pair: (number|null)}, turned?: boolean, converted?: {gauge: string, points: number, amount: number}}>}} allSuits そろいの加算（`AllSuitsBonus`。玉の飛ぶ先は `converted.gauge`、なければ `gauge`）
  * @param {import('../view/releaseLayout.js').ReleaseGeometry} geometry 放つ演出の配置（`allSuits` が null でないもの）
  * @param {number} t 基準の時刻（最後の玉（区切り・英雄・効き目の玉）が飛び始める時刻）
+ * @param {ReadonlyArray<{gauge: string}>} [segments] 放った結果の区切りの並び（`split.pair` を持つ part の2つ目の飛ぶ先を引く。省くと空。省いてよいのは `split` のない束だけ）
  * @returns {AllSuitsTrack} 記録
  * @throws {Error} 配置に4スートそろいがないとき
  */
-export function createAllSuitsTrack(allSuits, geometry, t) {
+export function createAllSuitsTrack(allSuits, geometry, t, segments = []) {
   const place = geometry.allSuits;
   if (place === null || place === undefined) throw new Error('createAllSuitsTrack: 配置に allSuits がない');
   const orbs = allSuits.parts.map((part, k) => {
@@ -85,7 +87,8 @@ export function createAllSuitsTrack(allSuits, geometry, t) {
     return {
       suit: part.suit,
       gauge: part.converted?.gauge ?? part.gauge,
-      amount: allSuits.amount,
+      amount: part.amount ?? allSuits.amount,
+      pairTarget: (part.split?.pair ?? null) === null ? null : geometry.campTargets[segments[part.split.pair].gauge],
       converted: part.converted ?? null,
       turned: part.turned === true,
       start: place.starts[k],
@@ -139,15 +142,18 @@ export function sampleAllSuits(track, clock, out) {
   }
   for (const o of track.orbs) {
     if (clock < o.showAt || clock >= o.burstEnd) continue;
+    const targets = o.pairTarget === null ? [o.target] : [o.target, o.pairTarget];
     if (clock < o.flyStart) {
       const size = lerp(0, track.smallSize, progress(clock, o.showAt, ANIM_TIMING.allSuitsAppearMs));
       out.orbs.push({ suit: o.suit, x: o.start.x, y: o.start.y, size, alpha: 1 });
     } else if (clock < o.arriveAt) {
-      const p = flyPoint(o.start, o.target, track.arcRise, progress(clock, o.flyStart, ANIM_TIMING.orbFlyMs));
-      out.orbs.push({ suit: o.suit, x: p.x, y: p.y, size: track.smallSize, alpha: 1 });
+      for (const to of targets) {
+        const p = flyPoint(o.start, to, track.arcRise, progress(clock, o.flyStart, ANIM_TIMING.orbFlyMs));
+        out.orbs.push({ suit: o.suit, x: p.x, y: p.y, size: track.smallSize, alpha: 1 });
+      }
     } else {
       const p = progress(clock, o.arriveAt, ANIM_TIMING.orbBurstMs);
-      out.orbs.push({ suit: o.suit, x: o.target.x, y: o.target.y, size: lerp(track.smallSize, track.burstSize, p), alpha: 1 - p });
+      for (const to of targets) out.orbs.push({ suit: o.suit, x: to.x, y: to.y, size: lerp(track.smallSize, track.burstSize, p), alpha: 1 - p });
     }
   }
 }

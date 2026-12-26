@@ -1001,6 +1001,15 @@ export function mintFormulaText(amount) {
 }
 
 /**
+ * 追加の兵の玉の式の文字を「援軍 +3」のような文字にする。数は引数をそのまま文字にする。
+ * @param {number} n 追加の兵の数
+ * @returns {string} 「援軍 +数」
+ */
+export function recruitFormulaText(n) {
+  return `援軍 +${n}`;
+}
+
+/**
  * 4スートそろいの文字を「4スート +1」のような文字にする。数は引数をそのまま文字にする。
  * @param {number} suitCount そろったスートの数
  * @param {number} amount それぞれのゲージに足す量
