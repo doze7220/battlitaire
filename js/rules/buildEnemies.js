@@ -12,11 +12,12 @@
  *
  * - 振りかぶりの長さ（`cycle`）を表の割合の行より長くできるようにするとき: `SKILL_VALUES` に `windup_percent_<N>` の1行（置き場 `['behavior', 'windupPercents', '<N>']`・`optional: true`）、`js/view/debugText.js` の `RULE_ITEM_TEXT` に `windupPercent<N>`・`INTENT_CHOICE_TEXT` に `windup<N>`・`attack<N>`、`js/scenes/debugRuleSliders.js` の `RULE_SLIDERS.windupTurns` の `max`。
  *
- * 確かめない線: 値の範囲・意味（ゲージの名前など）は確かめない（`masterRows.js` の「確かめない線」と同じ）。例外は、行動の決まりが持つ設定の確かめ（`enemyBehaviors.js` の `behaviorSpecError`）と、行動の積み上げの上限の確かめ（`enemyStudy.js` の `studySpecError`）と、残り火の設定の確かめ（`enemyEmbers.js` の `embersSpecError`）と、受け継ぐ強さの設定の確かめ（`enemyLearned.js` の `learnedSpecError`）と、次の形態の確かめ（`enemyForm.js` の `nextFormProblem`）で、組み立てた後に通して外れれば Error。
+ * 確かめない線: 値の範囲・意味（ゲージの名前など）は確かめない（`masterRows.js` の「確かめない線」と同じ）。例外は、行動の決まりが持つ設定の確かめ（`enemyBehaviors.js` の `behaviorSpecError`）と、行動の積み上げの上限の確かめ（`enemyStudy.js` の `studySpecError`）と、残り火の設定の確かめ（`enemyEmbers.js` の `embersSpecError`）と、受け継ぐ強さの設定の確かめ（`enemyLearned.js` の `learnedSpecError`）と、次の形態の確かめ（`enemyForm.js` の `nextFormProblem`）と、行動の中の種類に罠で防げるかの指定があるかの確かめ（`trapGuard.js` の `trapVariantProblem`）で、組み立てた後に通して外れれば Error。
  */
 
 import { activeRows, rowById } from './masterRows.js';
-import { behaviorSpecError } from './enemyBehaviors.js';
+import { behaviorSpecError, behaviorVariants } from './enemyBehaviors.js';
+import { trapVariantProblem } from './trapGuard.js';
 import { studySpecError } from './enemyStudy.js';
 import { nextFormProblem } from './enemyForm.js';
 import { embersSpecError } from './enemyEmbers.js';
@@ -305,7 +306,7 @@ function collectSkillValues(enemyId, behaviorType, rows) {
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} enemyTable 敵の基本データの表（`js/master/enemies.js` の `ENEMIES`）
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} skillTable 敵のスキルデータの表（`js/master/enemySkills.js` の `ENEMY_SKILLS`）
  * @returns {Readonly<Record<string, Readonly<Record<string, any>>>>} 凍結した `RULES.enemies` の形
- * @throws {Error} 表の形が決まりに合わないとき（`activeRows` の文）、敵の値が決まりに合わないとき（どの文にも敵の `id` を含める。スキルデータの値の誤りは、値の名前・まとまりの名前・行の `id` のどれかも含む）、行動の決まりの設定の確かめ（`behaviorSpecError`）・行動の積み上げの上限の確かめ（`studySpecError`）・残り火の設定の確かめ（`embersSpecError`）・受け継ぐ強さの設定の確かめ（`learnedSpecError`）に外れたとき、次の形態の確かめ（`nextFormProblem`。知らない敵・自分自身・輪）に外れたとき
+ * @throws {Error} 表の形が決まりに合わないとき（`activeRows` の文）、敵の値が決まりに合わないとき（どの文にも敵の `id` を含める。スキルデータの値の誤りは、値の名前・まとまりの名前・行の `id` のどれかも含む）、行動の決まりの設定の確かめ（`behaviorSpecError`）・行動の積み上げの上限の確かめ（`studySpecError`）・残り火の設定の確かめ（`embersSpecError`）・受け継ぐ強さの設定の確かめ（`learnedSpecError`）・罠で防げるかの指定の確かめ（`trapVariantProblem`）に外れたとき、次の形態の確かめ（`nextFormProblem`。知らない敵・自分自身・輪）に外れたとき
  */
 export function buildEnemies(enemyTable, skillTable) {
   const enemyRows = activeRows(enemyTable, 'enemies');
@@ -375,7 +376,8 @@ export function buildEnemies(enemyTable, skillTable) {
     for (const { entry, value } of collectSkillValues(id, row.behavior, skillsByEnemy.get(id) ?? [])) {
       setPath(parts, entry.path, value);
     }
-    const specProblem = behaviorSpecError(parts.behavior) ?? studySpecError(parts.study) ?? embersSpecError(parts) ?? learnedSpecError(parts);
+    const specProblem = behaviorSpecError(parts.behavior) ?? studySpecError(parts.study) ?? embersSpecError(parts) ?? learnedSpecError(parts)
+      ?? trapVariantProblem(behaviorVariants(parts.behavior));
     if (specProblem !== null) {
       throw new Error(`敵 ${id}: ${specProblem}`);
     }

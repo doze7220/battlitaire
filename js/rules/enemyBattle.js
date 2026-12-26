@@ -10,7 +10,7 @@ import { battlePartsOf } from './enemyParts.js';
 import { raiseTroopsOf } from './enemyRaise.js';
 import { stockAfterBattle } from './enemyStock.js';
 import { siegeBattleInput, siegeAfterBattle } from './enemySiege.js';
-import { strikeOrderOf, isEvading } from './enemyStrike.js';
+import { strikeOrderOf, isEvading, frontOrderOf } from './enemyStrike.js';
 import { isPetrifying, petrifyCountOf, stoneBattleInput, stoneAfterBattle } from './enemyStone.js';
 import { isDeathStrike, deathBattleInput } from './enemyDeath.js';
 import { biteTargetsOf, isRegenerating } from './enemyHeads.js';
@@ -117,7 +117,7 @@ const AFTER_BATTLE = Object.freeze([
 /**
  * 1回の攻防を計算する（条件 `canResolveBattle` は呼ぶ側が確かめる）。`game` は書き換えない。
  * 乱数は 燃やす枚数 → 燃やす列 → （計算の後）兵器の次の抽選 → 残り火が付く持ち場 の順に呼ぶ（当たる順・空振りは予告から引くだけで乱数を呼ばない。持ち場の抽選を呼ぶのは、火を持つ敵の、火が付きうる攻防だけ）。
- * 入力の `enemyAction` は予告の行動の属性（`kind`・`amount`・`defense`、当たる順 `strikeOrder`＝行動が持たなければ設定の既定、空振り `evade`、石化 `petrify`、デス `death`、首ごとの噛む先 `bites`、全回復 `regen`、城の最大 HP も減る印 `deepWound`＝`isDeepWound`）。敵の状態・設定・予告の項目・陣地のゲージから作る入力は `BATTLE_INPUTS` の表。
+ * 入力の `enemyAction` は予告の行動の属性（`kind`・`amount`・`defense`、当たる順 `strikeOrder`＝行動が持たなければ設定の既定、空振り `evade`、石化 `petrify`、デス `death`、首ごとの噛む先 `bites`、全回復 `regen`、城の最大 HP も減る印 `deepWound`＝`isDeepWound`、城の手前の受け止めの順 `frontOrder`＝`frontOrderOf`）。敵の状態・設定・予告の項目・陣地のゲージから作る入力は `BATTLE_INPUTS` の表。
  * 魅了（小）の奪う兵は攻防の頭（敵が攻撃する前）の陣地のゲージで決める（表の行 `beguile`）。
  * 城の減った最大 HP `game.castle.lostMaxHp` は、城の HP・本来の最大と同じ並びで入力 `castleLostMaxHp` に渡す。
  * 英雄の守り `game.heroGuard`（`null` は守りなし）は、ゲージ・城と同じ並びで入力 `heroGuard` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。
@@ -128,6 +128,7 @@ const AFTER_BATTLE = Object.freeze([
  * 城が一度だけ倒れない `game.castleEndure()`（使った後・効き目なしは `null`）も、城の結界と同じ並びで入力 `endure` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない。使ったかを `game` に入れるのは呼ぶ側 `Game.resolveBattle`）。
  * 城の弓兵 `game.castleArcher()`（`null` は弓兵なし）も、ゲージ・城と同じ並びで入力 `archer` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。攻防の頭（敵が攻撃する前）の列で決める（この攻防の敵の行動でエルフが燃えても、その攻防の矢は飛ぶ）。
  * 弓兵（金貨を換えた分）`game.castleBowmen()`（`null` はなし）は入力 `bowmen` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない。攻防の後の人数 `calc.bowmen` を `game` に入れるのは呼ぶ側 `Game.resolveBattle`）。
+ * 罠（金貨を換えた分）`game.castleTraps()`（`null` はなし）は、弓兵と同じく入力 `traps` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない。攻防の後の数 `calc.traps` を `game` に入れるのは呼ぶ側 `Game.resolveBattle`）。
  * 首ごとの噛む先は、攻防の頭（敵が噛む前）の陣地のゲージで全部の首を同時に `biteTargetsOf` で決める（予告の札の `Game.biteTargets()` と同じ呼び方）。首を持たない敵は `bites: null`・`regen: false` で、結果は今と同じ。入力 `enemyMaxHp` は全回復の量に使う。
  * 敵の妨害を防ぐ判定の元の値 `game.ailmentGuard()`（残りの回数とボスかの組）は入力 `ailmentGuard` に渡す（石化・魅了（小）・札が燃えるは `computeBattle` が防ぐ）。盗むは仕組みごとの表を通した後に、計算で使った分を引いた残りで防ぎ、`stolenActions` を 0 にする（敵を倒した攻防・決着した攻防は盗みが 0 なので回数を使わない）。使った回数を `game` に入れるのは呼ぶ側 `Game.resolveBattle`。
  * 残り火は、盗むの処理の後に `lightEmbers` で付け、`enemy.embers` を付いた後の状態に入れ替える。防ぐ回数は先に使った分を引いた残りで判定し、防いだら `ailmentGuarded` に `burn` を足す。
@@ -153,6 +154,7 @@ export function resolveEnemyBattle(game) {
       bites: biteTargetsOf(spec, intent, game.gauges),
       regen: isRegenerating(intent),
       deepWound: isDeepWound(intent),
+      frontOrder: frontOrderOf('strike', intent.variant),
     },
     enemyMaxHp: game.enemy.maxHp,
     castleHp: game.castle.hp,
@@ -165,6 +167,7 @@ export function resolveEnemyBattle(game) {
     riposte: game.castleRiposte(),
     archer: game.castleArcher(),
     bowmen: game.castleBowmen(),
+    traps: game.castleTraps(),
     barrier: game.castleBarrier(),
     endure: game.castleEndure(),
     mend: game.castleMend(),

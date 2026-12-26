@@ -6,7 +6,7 @@
  * 足すときに書き足す所（行動の決まりの種類）:
  * - 行動の決まりが新しいときは `js/rules/behaviors/` にその種類のファイルを1つ（実装の形は `BehaviorImpl`）。
  * - 行動の決まりが新しいときは `js/rules/enemyBehaviors.js` の `BEHAVIORS` に1行。
- * - 実装の `variants` に、その決まりが出しうる行動の中の種類（`variant`）を全部書く（決まりに `variant` を足したときも書き足す。敵のせりふの表の起動の確かめ `buildEnemyLines.js` が `behaviorVariants` で読む）。
+ * - 実装の `variants` に、その決まりが出しうる行動の中の種類（`variant`）を全部書く（決まりに `variant` を足したときも書き足す。敵のせりふの表の起動の確かめ `buildEnemyLines.js` が `behaviorVariants` で読む）。足した種類は `js/rules/trapGuard.js` の `TRAP_STOPS.strike` にも1行（書き忘れは起動で Error）。
  * - 設定の値どうしの関係（最小 ≤ 最大、どの長さにも割合がある など）の確かめが要る決まりは、その実装に `specError` を書く（起動の確かめ `buildEnemies.js` と DEBUG の値の変更 `debugRules.js` が同じ口 `behaviorSpecError` で通す）。
  * - 親と子の局面を読んで行動を変え、怒りの局面を持つ決まりは、その実装に `readsSituation: true` を付ける（怒っているかは `isPartsEnraged` が答える。画面側で種類の名前を見て決めない）。
  * - 攻防の結果を次の行動に使う決まりは、その実装に `afterBattle` を書く（`enemyBattle.js` の `AFTER_BATTLE` の行 `behaviorState` が呼ぶ。持たない決まりの状態は変わらない）。

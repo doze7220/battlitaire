@@ -28,6 +28,7 @@ import { releaseAllTargetsOf } from './releaseAll.js';
 import { ailmentGuardsLeftOf, ailmentGuardOf, guardsAilment } from './ailmentGuard.js';
 import { createHand, isEmptySlot, hasCardInSlot, handOrderAfter, handInOrder } from './hand.js';
 import { coinHeroOf, idleCoinCardIds } from './coinHero.js';
+import { trapPassMarksOf } from './trapGuard.js';
 import { computeRelease, reshapeRelease, detachLinks, columnCardTotals, looseCardTotal } from './release.js';
 import { isJoker, heroSlotOf, LEAD_HERO_SLOT, SECOND_HERO_SLOT } from './card.js';
 import { activeMark, settleMark, marksRelease, marksLock } from './columnMarks.js';
@@ -87,6 +88,7 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * @property {number} castleLostMaxHp 攻防の後の城の減った最大 HP
  * @property {number} enemyHp 攻防の後の敵の HP
  * @property {number} bowmen 攻防の後の弓兵（金貨を換えた分）の人数
+ * @property {number} traps 攻防の後の罠（金貨を換えた分）の数
  * @property {'lose'|'clear'|null} outcome 決着（城が落ちたら 'lose'、最後の ACT のボスを倒したら 'clear'、そうでなければ null。敵を倒しただけなら null。次の形態へ変身する攻防でも null）
  * @property {{ enemyName: string, score: import('./score.js').DefeatScore }|null} defeat 敵を倒したときの倒した敵の名前とその点（項目ごとの点・合計・足した後のスコア。そうでなければ null。次の形態へ変身する攻防でも null）
  * @property {{ typeId: string, name: string, learned: import('./enemyLearned.js').LearnedRow[] }|null} transform この攻防で敵の HP が 0 になり、次のフェーズで次の形態へ変身するときの、次の形態の識別子・名前・受け継いで強くなる量（`learned` は量が 1 以上の行だけ。受け継ぐ設定がないか全部 0 なら空。しなければ `transform` は null。画面・演出はこれだけを読む）
@@ -232,7 +234,7 @@ export class Game {
     this.releaseAllUsed = 0;
     /** @type {number} 城の弓兵の数（金貨を換えて増え、攻防で敵の攻撃を受けて減る。`spawnEnemy` で 0 に戻り、次の形態への変身では残る。画面・攻防は `castleBowmen` を読む） */
     this.bowmen = 0;
-    /** @type {number} 城の罠の数（金貨を換えて増える。`spawnEnemy` で 0 に戻り、次の形態への変身では残る。画面・攻防は `castleTraps` を読む） */
+    /** @type {number} 城の罠の数（金貨を換えて増え、攻防で敵の攻撃を受けて減る。`spawnEnemy` で 0 に戻り、次の形態への変身では残る。画面・攻防は `castleTraps` を読む） */
     this.traps = 0;
     /** @type {import('./coinExchange.js').GoodsCounts} そのターンの頭に金貨を換えて増えた数（換わる先ごと。入れるのは `advancePhase` と `takeHeroes`。はじめと再開の後は全部 0。中断データに入れない。読むのは `turnStartGoods`） */
     this.turnGoods = goodsOf(null, 0);
@@ -1184,6 +1186,18 @@ export class Game {
   }
 
   /**
+   * 予告の「罠が効かない」印の答え。状態は変えない。画面はこれを読む。
+   * 罠が 1 つ以上あるか、金貨が罠に換わる英雄が効いているときだけ返す。
+   * @returns {import('./trapGuard.js').TrapPassMarks|null} 印の答え（出さないときと予告がないときは `null`）
+   */
+  trapPassMarks() {
+    const intent = this.enemy.intent;
+    if (intent === null) return null;
+    if (this.traps <= 0 && this.coinHero()?.enlist?.into !== 'traps') return null;
+    return trapPassMarksOf(intent);
+  }
+
+  /**
    * そのターンの頭に金貨を換えて増えた数（画面の印が読む）。状態は変えない。
    * @returns {import('./coinExchange.js').GoodsCounts} 換わる先ごとの数の写し（はじめと再開の後は全部 0）
    */
@@ -1503,7 +1517,7 @@ export class Game {
    * 攻防を計算した直後に英雄の守り `heroGuard`・先制 `heroFirstStrike`・返し `heroRiposte` を `null` に戻し、自分で放った持ち場 `releasedGauges` を空に戻す（守り・先制・返し・放った持ち場はその回の攻防だけ）。
    * `calc.endured` が真なら `endureUsed` を真にする（残った攻防は、同じ攻防の後の被害でまた 0 にならなければ `calc.outcome` が null で、負けでは決着しない。決着は前の行のとおり `battleOutcomeOf` が決める）。
    * この攻防で防いだ敵の妨害の数（`resolveEnemyBattle` の `ailmentGuarded` の長さ）を `ailmentGuardsUsed` に足す。
-   * 弓兵の人数 `bowmen` は攻防の後の値 `calc.bowmen` にする。
+   * 弓兵の人数 `bowmen` は攻防の後の値 `calc.bowmen`、罠の数 `traps` は `calc.traps` にする。
    * 敵は入れ替えない（入れ替わりは次のフェーズの頭）。行動の `burn` があれば列の札を燃やして捨て札へ移す（ここでは空の山札を補充しない。補充は次のターンの頭の `advancePhase`）。
    * 攻防の計算と攻防の後の敵の状態（亡者の兵・持ち越す防御の溜め・攻城兵器・石像・親子の HP・残り火が付くなど）は `enemyBattle.js` の `resolveEnemyBattle` に任せ、返った値を城・敵の状態に入れる。
    * 最大の一撃の記録（`tallyBattle`）に渡す剣の量は、敵に当たりに行けた剣の量 `calc.strikingAttack`（受け止めで倒れた剣・空振りの剣を除く。ふつうの敵では放った剣の量と同じ。城の弓兵（`castleArcher`）の矢と弓兵（`castleBowmen`）の矢を含める）。先制の攻防では、当たりが受け止めの前なので受け止めで倒れる剣も含む（空振りの剣は除く）。
@@ -1525,6 +1539,7 @@ export class Game {
     this.castle.lostMaxHp = calc.castleLostMaxHp;
     if (calc.endured) this.endureUsed = true;
     this.bowmen = calc.bowmen;
+    this.traps = calc.traps;
     Object.assign(this.enemy, enemy);
     const nextForm = nextFormOf(this.config, this.enemy, calc.outcome);
     const defeated = calc.enemyDefeated && nextForm === null; // 変身する攻防は倒した扱いにしない
@@ -1564,6 +1579,7 @@ export class Game {
       castleLostMaxHp: calc.castleLostMaxHp,
       enemyHp: calc.enemyHp,
       bowmen: calc.bowmen,
+      traps: calc.traps,
       outcome,
       defeat,
       transform: nextForm === null ? null : {

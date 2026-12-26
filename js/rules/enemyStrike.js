@@ -1,7 +1,9 @@
 /**
- * 責務: 敵の攻撃が城より前に当たる自軍のゲージの並び（当たる順）と空振りの、行動からの引き方と、並びに沿った受け止めの量の計算と、城の手前の受け止め（弓兵・結界）の順と量の計算（ルール層。何も import しない）。
- * 当たる順・空振り・城の手前の受け止めはここだけで引き・求め、攻防の計算（`battle.js`）・入力の組み立て（`enemyBattle.js`）はこの結果を使う。画面・演出は予告・出来事の項目を読むだけで決め直さない。
+ * 責務: 敵の攻撃が城より前に当たる自軍のゲージの並び（当たる順）と空振りの、行動からの引き方と、並びに沿った受け止めの量の計算と、城の手前の受け止め（罠・弓兵・結界）の順と量の計算（ルール層。import は `trapGuard.js` だけ）。
+ * 当たる順・空振り・城の手前の受け止めはここだけで引き・求め、攻防の計算（`battle.js`）・入力の組み立て（`enemyBattle.js`）はこの結果を使う。画面・演出は予告・出来事の項目を読むだけで決め直さない。罠で防げるかは `trapGuard.js` に聞く。
  */
+
+import { trapsStop } from './trapGuard.js';
 
 /**
  * 敵の攻撃を受け止められる自軍のゲージの識別子（攻防の計算の入力 `BattleInput` が持つゲージ）。
@@ -78,14 +80,28 @@ export function absorbStrike(order, pools, total) {
 /**
  * 城の手前の受け止めの順（自軍のゲージの受け止め・守りを越えて城へ向かう量を、城の被害の前に受けるもの）。当たり方ごとに、先に受ける順の並び。
  * `strike` は敵の攻撃の側（先制の後・首ごとの噛みつき・デスを含む）、`siege` は兵器の一撃、`raid` は穴掘りの直接攻撃。
- * 識別子は `bowmen`（弓兵。1人が量 1 を受けて落ちる）・`barrier`（結界）。受け止めを1つ足すときは、ここの並びに1語、`battle.js` の残りの組と出来事の種類の表に1項目を足す。
- * @type {Readonly<{ strike: readonly string[], siege: readonly string[], raid: readonly string[] }>}
+ * 識別子は `traps`（罠。1つが量 1 を受けて消える）・`bowmen`（弓兵。1人が量 1 を受けて落ちる）・`barrier`（結界）。罠は3つの並びの全部に書き、罠で防げない攻撃では `frontOrderOf` が抜く。
+ * 受け止めを1つ足すときは、ここの並びに1語、`battle.js` の残りの組と出来事の種類の表に1項目を足す。
+ * 外へは出さず、並びは `frontOrderOf` でだけ引く。
  */
-export const FRONT_ORDERS = Object.freeze({
-  strike: Object.freeze(['bowmen', 'barrier']),
-  siege: Object.freeze(['bowmen', 'barrier']),
-  raid: Object.freeze(['barrier']),
+const FRONT_ORDERS = Object.freeze({
+  strike: Object.freeze(['traps', 'bowmen', 'barrier']),
+  siege: Object.freeze(['traps', 'bowmen', 'barrier']),
+  raid: Object.freeze(['traps', 'barrier']),
 });
+
+/**
+ * 当たり方と行動の中の種類の、城の手前の受け止めの順を返す。罠で防げない攻撃（`trapGuard.js` の `trapsStop` が偽）は、罠を抜いた並び。
+ * @param {'strike'|'siege'|'raid'} hit 当たり方
+ * @param {string} [variant] 敵の行動の中の種類（`strike` のときだけ。省くとふだんの攻撃）
+ * @returns {readonly string[]} 先に受ける順の並び
+ * @throws {Error} 知らない当たり方・指定のない種類のとき
+ */
+export function frontOrderOf(hit, variant) {
+  const stopped = trapsStop(hit, variant);
+  const order = FRONT_ORDERS[hit];
+  return stopped ? order : Object.freeze(order.filter((name) => name !== 'traps'));
+}
 
 /**
  * 城の手前の受け止めの結果。
@@ -98,7 +114,7 @@ export const FRONT_ORDERS = Object.freeze({
  * 城の手前で、量 `total` を並び `order` の順に、残っている量 `pools` まで受け止める。引数は書き換えない。
  * `pools` にない識別子が並びにあれば Error を投げる。
  * 例（量 10、弓兵 3・結界 5、並び [弓兵, 結界]）: 弓兵 3・結界 5、残り 2。
- * @param {readonly string[]} order 受ける順（`FRONT_ORDERS` の行）
+ * @param {readonly string[]} order 受ける順（`frontOrderOf` の値）
  * @param {Readonly<Record<string, number>>} pools 受け止めごとの残っている量（0以上の整数）
  * @param {number} total 受ける量（0以上の整数）
  * @returns {FrontAbsorb} 受け止めの結果
