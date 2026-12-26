@@ -1013,7 +1013,7 @@ export function chargeTo(roster, kind, count, targetX, t, moveMs, pace = 'move')
  * @param {number} t 段の始め（ms）
  * @param {number} moveMs 移動の時間（ms）
  * @param {string} [pace] 遅れの決め方（`'move'`＝移動の遅れ、`'hit'`＝敵に当たる間隔。省くと `'move'`）
- * @param {boolean} [keep] 真なら、着いた時刻に落ちたり傷ついたりせず、ポイントだけ減らして残る（`touchTroopPoints`。グリフォンが飛び去った後の空振りの剣（`flightShow.js` の `swingAtNothing`）が使い、残った兵は最後に使われなかった兵と一緒に城へ帰る）。省くと false（敵の体への当たりはいつも false）
+ * @param {boolean} [keep] 真なら、着いた時刻に落ちたり傷ついたりせず、ポイントだけ減らして残る（`touchTroopPoints`。グリフォンが飛び去った後の空振りの剣（`flightShow.js` の `swingAtNothing`）が使い、残った兵は最後に使われなかった兵と一緒に城へ帰る。例外: 金貨が換わった弓兵の兵は、弓兵の受ける段が後に続くと `recallBowmen` で先に帰る）。省くと false（敵の体への当たりはいつも false）
  * @returns {TroopHit[]} 当たり（着く時刻の昇順。同じ時刻は前から。`bodies` は進んだ兵自身）
  * @throws {Error} ポイントが足りないとき、pace が未知のとき
  */

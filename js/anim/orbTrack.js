@@ -189,7 +189,7 @@ function addWaitingCards(cards, release, geometry, t0) {
  * 効き目の玉（兵を出さない）も、ジョーカーの札1枚が英雄の色の玉になり、`hero: {id, power: null}`・`suit: null`・`gauge: part.gauge`（`null` は城）・`amount: 0`・`effect: true` で、式は `elitePercent`（`effect.elitePercent`）か `mint`（`effect.mint`。英雄本人の金貨の量。`amount` には入れない）か `recruits`（`effect.recruits`。追加の兵の数）があるときだけ出す。
  * `effect.toBundle` が真の玉は飛ばない（`target` は合体する位置、`arriveAt` は `flyStart`）。その玉から `effect.boostedSegments` の区切りの玉へ、光の記録 `boosts` を1つずつ作る（効いた区切りは結果を読むだけで求め直さない）。札を持たず玉にならない本人の金貨の区切りへの光は、その区切りを `mintSegment` に持つ効き目の玉へ飛ぶ。分けたもう片方の区切り（`split.pair`）への光は、もとの区切りの玉へ飛ぶ。どの玉も持たない区切り（4スートそろいの分のもう片方など）への光は作らない。
  * `split`（金貨を2つのゲージの兵に分けた区切り）を持つ区切りの玉は、式の `amount` を `split.total` にする。`split.pair` があれば（効き目の玉は `mintSegment` の区切りのもの）、その区切りのゲージの陣地 `geometry.campTargets` を `pairTarget` にする（分け方は結果を読むだけで求め直さない）。
- * 札を持たない効き目の玉（`cardIndex` が null。追加の兵の玉）は札なしで作り、時刻は最後の札に合わせる。`recruits` を持つ。
+ * 札を持たない効き目の玉（`cardIndex` が null。追加の兵の玉と、控えの英雄が足す金貨の玉）は札なしで作り、時刻は最後の札に合わせる。追加の兵の玉は `recruits`、金貨の玉は `mint` を持つ。
  * 効き目の玉の `mintSegment` は `effect.mintSegment ?? null`。`turned` は、区切りの玉は `seg.turned === true`、`mintSegment` のある効き目の玉は `release.segments[mintSegment].turned === true`、ほかは false。
  * 区切りの玉の `heroBonus` は `seg.heroBonus`（省略は 0）。
  * 区切りの玉の `base` は `seg.reshaped?.base ?? null`（付け替えて上乗せした区切りの、式に出す上乗せ前の量）。

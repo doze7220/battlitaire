@@ -88,7 +88,7 @@ const KNOCK_DIRS = Object.freeze({
  * @property {number} heroPower 強さの数字に出す値（英雄でなければ 0）
  * @property {boolean} pierce 敵の守りを抜ける英雄の兵か（前からの並びの順だけに使う。名簿の `markPierceTroops` が付ける。既定 false）
  * @property {boolean} archer 城の弓兵の兵か（エルフの弓兵と金貨が換わった弓兵。名簿の `attack` の兵だが剣のゲージの兵ではない印。人数の表示の元・石化・魅了（小）の兵の選びから除くためだけに使い、動き・時刻は変えない。既定 false）
- * @property {boolean} bowman 金貨が換わった弓兵の兵か（弓兵の絵で描くためだけの見た目の印。`archer` の印も持つ。名簿の `spawnBowmen` が付ける。既定 false）
+ * @property {boolean} bowman 金貨が換わった弓兵の兵か（弓兵の絵で描くための見た目の印。名簿の `bowmenGoneAt`・`recallBowmen` で兵を選ぶのにも使う。`archer` の印も持つ。名簿の `spawnBowmen` が付ける。既定 false）
  * @property {TroopLeg[]} legs 移動の区間の並び（時刻の昇順）
  * @property {TroopEnd|null} end 終わり方（まだなら null）
  * @property {number} x 作るときだけ使う。最後の脚の行き先の x（いまいる位置）

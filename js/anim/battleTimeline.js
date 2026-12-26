@@ -908,7 +908,7 @@ export function lineTrackOf(line, times) {
  * 攻防の前に金貨が換わった弓兵がいれば（`before.bowmen`）、城の弓兵の記録（`createBowmenTrack`）を作る。突撃の段で走り出した体は、名簿の弓兵が見えなくなってから城へ戻る（段がすべて終わった時刻より前にはしない。次に弓兵が受ける段があれば、その段で戻る。時刻の決め方は `hitBowmen`）。動きと「−N」が終わる時刻（`bowmenTrackEnd`）を `endTime` に含める。
  * 敵の体には親と子の HP（`before.enemyParts`）を渡す。攻防の前に石像があれば（`before.stone`）、状態が `'stone'` なら石像を家 0〜に置いて家の下駄を付けてから待っていた兵を出し、
  * `'thawed'` なら自動兵士の印を解けた兵の人数（`plain` + 精鋭の数）の後ろの番号から付ける。石像の人数は `before.stone` の値を読むだけで数え直さない。
- * `parallel` の段は直前の段と同じ時刻に始め、時計を進めない。使われなかった兵は最後の段（`parallel` の段を含む）の終わりから帰る。
+ * `parallel` の段は直前の段と同じ時刻に始め、時計を進めない。使われなかった兵は最後の段（`parallel` の段を含む）の終わりから帰る（例外: 金貨が換わった弓兵の兵は、弓兵の受ける段が後に続くと `recallBowmen` で先に帰る）。
  * 段に `stolen`（城に通った攻撃で減る行動回数）があれば、金貨が飛ぶ記録を時間割の `theft` に入れ（出る時刻は段の `cueTimes[0]`。段の長さ・次の段の始まりは変えない）、`endTime` に最後の金貨が着く時刻を含める（なければ `theft` は null）。
  * 段に `theftGuarded`（盗むを防いだ）があれば、金貨が飛び始めるはずの時刻（段の `cueTimes[0]`。段の長さは変えない）を「防いだ！」の時刻にする。段 `ailmentGuard` の分と合わせて時間割の `ailmentGuard` に入れ、`endTime` に文字が消える時刻を含める（なければ null）。
  * 穴掘りの体（`createBurrowBody`。攻防の前の `before.burrow` が null か、その敵に穴掘りの配置がなければ空の記録）を作り、段がすべて終わった時刻から生き残りのもぐる動き（`sinkBurrow`）を足して、動きの終わり（`burrowBodyEnd`）を `endTime` に含め、時間割の `burrow` に入れる。
