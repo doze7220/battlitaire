@@ -195,6 +195,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
     siege: siege !== null ? { hp: siege.hp, maxHp: siege.maxHp } : null,
     coins: game.gauges[conv.gauge] ?? 0,
     coinConversion: conv,
+    enlisting: (game.coinHero()?.enlist ?? null) !== null,
   });
   if (curtain) {
     drawDefeat(ctx, battleLayout, result.defeat, tally);

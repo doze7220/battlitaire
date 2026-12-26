@@ -1,5 +1,5 @@
 /**
- * 放つ演出全体の管理（時計を進め、放つたびの玉の記録（4スートそろいの文字と玉を含む）と段取りの間の兵を持ち、待つ札が中央へ動き始めた時点を知らせ、連鎖のきっかけ・兵が燃え始めるきっかけ・札を止めているか・動いているか・ゲージの表示値（精鋭の上振れを含む）・待っている兵の数（自動兵士の印・行き先が変わった兵と付け替えで替わった兵の番号・精鋭を含む）・描画用の見た目の値を答え、段取りの間の兵の数をその場で合わせ、自動兵士と解ける石像を陣地に現し、残り火で燃える兵とその炎を持ち、消える兵の「−N」の印と、ターンの頭の商人の金貨の「+N」の印を出す）。
+ * 放つ演出全体の管理（時計を進め、放つたびの玉の記録（4スートそろいの文字と玉を含む）と段取りの間の兵を持ち、待つ札が中央へ動き始めた時点を知らせ、連鎖のきっかけ・兵が燃え始めるきっかけ・札を止めているか・動いているか・ゲージの表示値（精鋭の上振れを含む）・待っている兵の数（自動兵士の印・行き先が変わった兵と付け替えで替わった兵の番号・精鋭を含む）・描画用の見た目の値を答え、段取りの間の兵の数をその場で合わせ、自動兵士と解ける石像を陣地に現し、残り火で燃える兵とその炎を持ち、消える兵の「−N」の印と、ターンの頭の商人の金貨の「+N」の印を出し、金貨が弓兵に換わる記録を持って金貨と弓兵の表示の数を答える）。
  * 消える数・解ける兵はルール層の結果（`vanished`）・状態（`stoneTroops()`）を読むだけで数え直さない。描画せず、ゲームの状態に触れない。
  */
 
@@ -11,6 +11,7 @@ import { OWN_KINDS } from './troopRoster.js';
 import { createGaugeCount, sampleGaugeCount, gaugeCountEnd } from './gaugeCount.js';
 import { BATTLE_ANIM } from './battleAnimConfig.js';
 import { burnSlotsOf, emberLookOf } from './emberShow.js';
+import { EnlistShow } from './enlistShow.js';
 
 /**
  * 描画用の見た目の値。
@@ -25,6 +26,7 @@ import { burnSlotsOf, emberLookOf } from './emberShow.js';
  * @property {{x: number, y: number, amount: number, alpha: number}[]} vanishes 消える兵の灰色の「−N」の印（`amount` は消えた人数。浮きながら薄くなる）
  * @property {{amount: number, alpha: number, rise: number}|null} coinIncome ターンの頭に常駐の英雄が足した金貨の「+N」の印（`amount` は足した量、`rise` は浮いた高さ（px）。浮きながら薄くなる。なければ null）
  * @property {import('./campTroops.js').CampCounts} stoneCounts この時計でまだ終わっていない石像の数（ゲージごと。人数の表示の「石N」）
+ * @property {{count: number, marks: {amount: number, alpha: number, rise: number}[]}|null} bowmen 段取りの間に見せる弓兵の人数と「+N」の印（`view` に弓兵の値 `enlist` を渡さなければ null）
  * @property {string[]} castleOrbPending 城へ飛ぶ効き目の玉（`gauge` が `null` で `toBundle` でない玉）のうち、まだ城に着いていない玉の英雄の識別子の並び（なければ空。城のそばの印（守り・返し）を出す時点を、印の `heroId` ごとに判断するのに使う）
  */
 
@@ -73,6 +75,8 @@ export class ReleaseShow {
     this.vanishMarks = [];
     /** @type {{amount: number, at: number}|null} ターンの頭の金貨の「+N」の印（足した量・出る時刻。なければ null。`endTime` を延ばさない） */
     this.coinIncomeMark = null;
+    /** @type {EnlistShow} 金貨が弓兵に換わる記録 */
+    this.enlistShow = new EnlistShow();
     /** @type {number} すべてが終わる時刻（ms） */
     this.endTime = 0;
     /** @type {{heroId: string, at: number}[]} 城へ飛ぶ効き目の玉の英雄の識別子と、城に着く時刻（ms） */
@@ -83,6 +87,7 @@ export class ReleaseShow {
    * 同じ瞬間に放つ結果の並びを渡す。全件を同じ時計の値で記録に足すので、どの列の札も同じ瞬間に変わり始める。
    * 連鎖の音は札の一番多い列（`chainTimes` が一番長い記録。同じなら並びの先の列）の分だけを `chainCues` に入れる（同じ瞬間の音が1回分になる）。
    * 兵が燃え始めるきっかけは、全件を足した後に `addBurnCue` で1つだけ足す（複数の列を同じ瞬間に放っても1回分）。
+   * 換わった弓兵（`result.enlisted` の合計）があれば、今足した金貨の玉の最後の1つが着く時刻に、合わせた人数の「+N」を1つだけ出す（表示の数が増えるのは `view` が作る）。
    * @param {Array<{result: Parameters<ReleaseShow['add']>[0], geometry: import('../view/releaseLayout.js').ReleaseGeometry}>} entries 放った結果と放つ演出の配置の組（左の列から順）
    * @returns {void}
    */
@@ -90,6 +95,7 @@ export class ReleaseShow {
     /** @type {number[]} */
     let longest = [];
     const burnFrom = this.burns.length;
+    const countFrom = this.counts.length;
     for (const { result, geometry } of entries) {
       const chainTimes = this.add(result, geometry);
       if (chainTimes.length > longest.length) longest = chainTimes;
@@ -97,8 +103,40 @@ export class ReleaseShow {
     longest.forEach((time, i) => this.chainCues.push({ time, ordinal: i + 1 }));
     this.chainCues.sort((a, b) => a.time - b.time);
     this.addBurnCue(burnFrom);
+    const enlisted = entries.reduce((sum, { result }) => sum + (result.enlisted ?? 0), 0);
+    if (enlisted > 0) this.enlistShow.addMark(enlisted, this.lastCoinArrival(this.counts.slice(countFrom), this.clock));
     // 作り直した入れ物は visible が 0 なので、update が0回のフレームでも消えないよう今の時計で書き込む
     this.camp.sample(this.clock);
+  }
+
+  /**
+   * 控えに置いた・別の英雄が控えを離れたことで、金貨が弓兵に換わったのを見せる（放つ操作では呼ばない。放った分は `start` が扱う）。
+   * 飛んでいる金貨で換わる分は玉が着くのを待ち、残りは `delay` の後に `enlistMs` で換わる（換わる間は `isBusy`）。「+N」は、すぐ換わる分を換わり始める時刻に、玉を待つ分を最後の金貨が着く時刻に出す。
+   * @param {number} count 換わった人数（操作の結果の `enlisted`。1 以上）
+   * @param {{gauge: string, value: number, per: number}} coin 金貨のゲージの識別子・操作の後の値・弓兵1人に換える量
+   * @param {number} delay 換わり始めるまでの待ち（ms。札が動き終わるまで）
+   * @returns {void}
+   */
+  startExchange(count, { gauge, value, per }, delay) {
+    const coinCounts = this.counts.filter((c) => c.gauge === gauge);
+    const pending = coinCounts.reduce((sum, c) => sum + c.to - sampleGaugeCount(c, this.clock), 0);
+    const start = this.clock + delay;
+    const now = this.enlistShow.unawaited(count, value - pending, per);
+    if (now > 0) {
+      this.endTime = Math.max(this.endTime, this.enlistShow.addExchange(now, start));
+      this.enlistShow.addMark(now, start);
+    }
+    if (count > now) this.enlistShow.addMark(count - now, this.lastCoinArrival(coinCounts, start));
+  }
+
+  /**
+   * 金貨の数え上げのうち、最後の玉が着く時刻（`from` より前にはしない）。
+   * @param {import('./gaugeCount.js').GaugeCount[]} counts 数え上げの並び（自軍の兵のゲージは数えない）
+   * @param {number} from 一番早い時刻
+   * @returns {number} 時刻（ms）
+   */
+  lastCoinArrival(counts, from) {
+    return counts.filter((c) => !OWN_KINDS.includes(c.gauge)).reduce((at, c) => Math.max(at, c.delay), from);
   }
 
   /**
@@ -305,6 +343,7 @@ export class ReleaseShow {
     this.vanishMarks = this.vanishMarks.filter((m) => m.at + BATTLE_ANIM.vanishMarkMs > this.clock);
     this.burns = this.burns.filter((b) => b.endAt > this.clock);
     if (this.coinIncomeMark !== null && this.coinIncomeMark.at + BATTLE_ANIM.coinIncomeMarkMs <= this.clock) this.coinIncomeMark = null;
+    this.enlistShow.prune(this.clock);
   }
 
   /**
@@ -420,13 +459,15 @@ export class ReleaseShow {
    * その後に `landAuto` で自動兵士を現す（家の番号は解けた兵の続き）。石像がない・`'stone'` のときは `landAuto` と同じ。
    * 残り火で燃えた自動兵士があれば（`autoBurn.burned`）、`burnAuto` で炎の家に現して消し、燃え始める（現れきる）きっかけを `addBurnCue` で1つだけ足す（何種類燃えても1つ）。
    * 金貨の量 `coinIncome`（常駐の英雄がターンの頭に足した金貨。`Game.turnStartIncome()` の金貨のゲージの量）が 1 以上なら、今の時計で金貨の「+N」の印の記録を持つ（`view` の `coinIncome`）。印は `isBusy`・`endTime` を延ばさない（操作を止めない）。
+   * ターンの頭に換わった弓兵 `enlisted` が 1 以上なら、今の時計から `enlistMs` で金貨が弓兵に換わるのを見せ（換わる間は `isBusy`）、「+N」を出す。
    * @param {Object<string, number>} gains 自動兵士の種類ごとの足す数（`game.autoTroopStart().standing`。燃えた後に立つ数）
    * @param {import('../rules/enemyStone.js').StoneView|null} [stoneView] 石像の値（`game.stoneTroops()`）
    * @param {number} [coinIncome] ターンの頭に足した金貨の量（省くと 0。0 以下なら印を出さない）
    * @param {{burned: (Object<string, number>|null), counts: (Object<string, number>|null)}|null} [autoBurn] 燃えた自動兵士の数（`game.autoTroopStart().burned`）と、燃えた後の火の数（`game.emberCounts()`）。省く・null と `burned` が null は燃えない
+   * @param {number} [enlisted] ターンの頭に換わってまだ見せていない弓兵の人数（省くと 0）
    * @returns {void}
    */
-  startTurn(gains, stoneView = null, coinIncome = 0, autoBurn = null) {
+  startTurn(gains, stoneView = null, coinIncome = 0, autoBurn = null, enlisted = 0) {
     if (stoneView !== null && stoneView.state === 'thawed') {
       const done = this.camp.thaw(stoneView, this.clock);
       for (const gauge of Object.keys(stoneView.troops)) {
@@ -444,6 +485,10 @@ export class ReleaseShow {
     this.addBurnCue(burnFrom);
     this.landAuto(gains);
     if (coinIncome > 0) this.coinIncomeMark = { amount: coinIncome, at: this.clock };
+    if (enlisted > 0) {
+      this.endTime = Math.max(this.endTime, this.enlistShow.addExchange(enlisted, this.clock));
+      this.enlistShow.addMark(enlisted, this.clock);
+    }
   }
 
   /**
@@ -489,9 +534,10 @@ export class ReleaseShow {
    * @param {Object<string, number>|null} [held] まだ現れていない自動兵士の数（種類 → 量）。あれば、そのゲージの表示値から引く（省くと引かない）
    * @param {Object<string, {count: number, extra: number}>|null} [elites] ルール層の精鋭の状態（`game.eliteBoost()`）。あれば、まだ数えていない上振れのあるゲージの上振れの表示値（`extraValues`）を作る（省くと作らない）
    * @param {Object<string, number>|null} [heldExtras] まだ現れていない解ける石像の上振れ（ゲージ → 上振れ。`turnStartHeld` の `extras`）。あり、`elites` もあれば、そのゲージの上振れの表示値から引く（省くと引かない）
+   * @param {{gauge: string, per: number, bowmen: number, heldTurn: number}|null} [enlist] 金貨のゲージの識別子・弓兵1人に換える量・弓兵の人数・まだ見せていないターンの頭の人数。あれば、金貨の表示値をまだ換わって見せていない分だけ戻し、`bowmen` を作る（省くと作らない）
    * @returns {ReleaseLook}
    */
-  view(gauges, held = null, elites = null, heldExtras = null) {
+  view(gauges, held = null, elites = null, heldExtras = null, enlist = null) {
     const out = { cards: [], orbs: [], formulas: [], labels: [] };
     for (const r of this.releases) sampleReleaseOrbs(r, this.clock, out);
     for (const a of this.allSuits) sampleAllSuits(a, this.clock, out);
@@ -506,6 +552,14 @@ export class ReleaseShow {
         const amount = held[kind] ?? 0;
         if (amount > 0) gaugeValues[kind] = (gaugeValues[kind] ?? gauges[kind]) - amount;
       }
+    }
+    /** @type {ReleaseLook['bowmen']} */
+    let bowmen = null;
+    if (enlist !== null) {
+      const coins = gaugeValues[enlist.gauge] ?? gauges[enlist.gauge] ?? 0;
+      const shown = this.enlistShow.shown({ coins, per: enlist.per, bowmen: enlist.bowmen, heldTurn: enlist.heldTurn }, this.clock);
+      if (shown.coins !== coins) gaugeValues[enlist.gauge] = shown.coins;
+      bowmen = { count: shown.count, marks: shown.marks };
     }
     /** @type {Object<string, number>} */
     const extraValues = {};
@@ -535,7 +589,7 @@ export class ReleaseShow {
     }
     return {
       cards: out.cards, orbs: out.orbs, formulas: out.formulas, labels: out.labels, troops: this.camp.look(), gaugeValues, extraValues,
-      vanishes, coinIncome, stoneCounts: this.camp.stoneCounts(this.clock), castleOrbPending: this.castleOrbs.filter((o) => this.clock < o.at).map((o) => o.heroId),
+      vanishes, coinIncome, bowmen, stoneCounts: this.camp.stoneCounts(this.clock), castleOrbPending: this.castleOrbs.filter((o) => this.clock < o.at).map((o) => o.heroId),
     };
   }
 }

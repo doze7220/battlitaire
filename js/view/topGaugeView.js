@@ -1,10 +1,11 @@
 /**
- * 責務: 画面の最上部のゲージ（城と敵の HP・城の減った最大 HP・敵の名前とレベルと「激昂」・「TURN」の区画と戦闘ごとのターン番号・金貨とターンの頭の金貨の「+N」の印・攻城兵器の HP ゲージ）を描く。
+ * 責務: 画面の最上部のゲージ（城と敵の HP・城の減った最大 HP・敵の名前とレベルと「激昂」・「TURN」の区画と戦闘ごとのターン番号・金貨（弓兵に換える間は「BOW」の見た目）とターンの頭の金貨の「+N」の印・攻城兵器の HP ゲージ）を描く。
  * 状態は変えず、値は呼ぶ側から受け取る。ルール層・anim は実行時に import しない。
  */
 
 import { roundRectPath } from './cardView.js';
 import { enemyLabelText, rageLabelText, siegeGaugeText } from './battleText.js';
+import { suitLook } from './suitStyle.js';
 
 /**
  * 最上部のゲージの描画に渡す値。
@@ -18,6 +19,7 @@ import { enemyLabelText, rageLabelText, siegeGaugeText } from './battleText.js';
  * @property {number} coins 金貨の表示値
  * @property {{ per: number, maxBonus: number }} coinConversion 金貨の換算（満タン = per。1 ブロック＝金貨 1 枚）
  * @property {{ amount: number, alpha: number, rise: number }|null} [coinIncome] ターンの頭の金貨の「+N」の印（`amount` は足した量、`alpha` は濃さ、`rise` は浮いた高さ（px））。null か省くと描かない
+ * @property {boolean} [enlisting] 金貨を弓兵に換える控えの英雄が効いているか。真なら金貨のゲージの文字は「BOW」、文字とマスは剣の色（省くと偽）
  */
 
 /** @type {string} フェーズの見出しの文字。 */
@@ -81,6 +83,12 @@ const COIN_LABEL_STROKE_WIDTH = 4;
 const COIN_BASE_COLOR = '#e0a030';
 /** @type {string} 金貨が満タンを超えた分を重ねる色。 */
 const COIN_OVER_COLOR = '#fff0a0';
+/** @type {string} 金貨が弓兵に換わる間の、金貨のゲージの左のラベルの文字。 */
+const BOW_LABEL = 'BOW';
+/** @type {string} 弓兵に換わる間のゲージの基本の色（剣のスートの色）。 */
+const BOW_BASE_COLOR = suitLook('sword').color;
+/** @type {string} 弓兵に換わる間の、満タンを超えた分を重ねる色（剣の色の明るい色。試遊で決め直す）。 */
+const BOW_OVER_COLOR = '#ffb0a8';
 /** @type {string} 金貨のゲージの空の部分の色（半透明。下の表示が少し透ける）。 */
 const COIN_EMPTY_COLOR = 'rgba(0, 0, 0, 0.45)';
 /** @type {string} 金貨のバッジの塗りの色。 */
@@ -208,13 +216,18 @@ function drawCoinBadge(ctx, r) {
  * v >= per は全部を基本の色で塗り、根元から min(n, v % per) 個を別の色で重ねる。
  * バッジの数は floor(v / per)。`COIN_BADGE_MAX` 個以下なら赤い丸をその数だけ並べ、超えたら根元の丸1つと「×N」（N はバッジの数）を描く。
  * per が 0 以下なら空のブロックだけでバッジは描かない。
+ * `enlisting` が真なら、ラベルは「BOW」、基本の色と重ねる色は剣の色のものに替える（マスの数・場所・バッジの丸は同じ）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').TopGaugeLayout} topLayout 最上部のゲージの配置
  * @param {number} coins 金貨の表示値
  * @param {{ per: number, maxBonus: number }} conv 金貨の換算（使うのは per だけ）
+ * @param {boolean} enlisting 金貨が弓兵に換わる見た目にするか
  * @returns {void}
  */
-function drawCoinGauge(ctx, topLayout, coins, conv) {
+function drawCoinGauge(ctx, topLayout, coins, conv, enlisting) {
+  const label = enlisting ? BOW_LABEL : COIN_LABEL;
+  const baseColor = enlisting ? BOW_BASE_COLOR : COIN_BASE_COLOR;
+  const overColor = enlisting ? BOW_OVER_COLOR : COIN_OVER_COLOR;
   const blocks = topLayout.coinBlocks;
   const n = blocks.length;
   const per = conv.per;
@@ -235,11 +248,11 @@ function drawCoinGauge(ctx, topLayout, coins, conv) {
     ctx.fillStyle = COIN_EMPTY_COLOR;
     ctx.fillRect(r.x, r.y, r.w, r.h);
     if (i < baseCount) {
-      ctx.fillStyle = COIN_BASE_COLOR;
+      ctx.fillStyle = baseColor;
       ctx.fillRect(r.x, r.y, r.w, r.h);
     }
     if (i < overCount) {
-      ctx.fillStyle = COIN_OVER_COLOR;
+      ctx.fillStyle = overColor;
       ctx.fillRect(r.x, r.y, r.w, r.h);
     }
     ctx.strokeStyle = EDGE_COLOR;
@@ -247,8 +260,8 @@ function drawCoinGauge(ctx, topLayout, coins, conv) {
     ctx.strokeRect(r.x, r.y, r.w, r.h);
   }
   drawOutlinedText(
-    ctx, COIN_LABEL, topLayout.coinLabel.x, topLayout.coinLabel.y, 'right', COIN_LABEL_FONT,
-    COIN_BASE_COLOR, COIN_LABEL_STROKE_WIDTH,
+    ctx, label, topLayout.coinLabel.x, topLayout.coinLabel.y, 'right', COIN_LABEL_FONT,
+    baseColor, COIN_LABEL_STROKE_WIDTH,
   );
   if (!valid) return;
 
@@ -260,7 +273,7 @@ function drawCoinGauge(ctx, topLayout, coins, conv) {
   drawCoinBadge(ctx, topLayout.coinBadge(0));
   drawOutlinedText(
     ctx, `×${count}`, topLayout.coinBadgeCount.x, topLayout.coinBadgeCount.y, 'right', COIN_BADGE_COUNT_FONT,
-    COIN_BASE_COLOR, COIN_LABEL_STROKE_WIDTH,
+    baseColor, COIN_LABEL_STROKE_WIDTH,
   );
 }
 
@@ -316,7 +329,7 @@ export function drawTopGauges(ctx, topLayout, values) {
     hpRatio(values.castle.lostMaxHp ?? 0, values.castle.maxHp), CASTLE_LOST_COLOR,
   );
   drawHpBar(ctx, topLayout.enemyBar, hpRatio(values.enemy.hp, values.enemy.maxHp), false, ENEMY_COLOR);
-  drawCoinGauge(ctx, topLayout, values.coins, values.coinConversion);
+  drawCoinGauge(ctx, topLayout, values.coins, values.coinConversion, values.enlisting === true);
   if (values.coinIncome !== undefined && values.coinIncome !== null) drawCoinIncomeMark(ctx, topLayout, values.coinIncome);
   drawOutlinedText(ctx, String(values.castle.hp), topLayout.castleValue.x, topLayout.castleValue.y, 'left', HP_FONT);
   drawOutlinedText(ctx, String(values.enemy.hp), topLayout.enemyValue.x, topLayout.enemyValue.y, 'right', HP_FONT);
