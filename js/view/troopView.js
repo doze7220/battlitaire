@@ -1,6 +1,6 @@
 /**
  * 責務: 状態は変えず、兵（攻撃・防御・修理の兵と石像、敵兵・敵の守り・HP の群れの兵・子（子スライム）・シールド・炎）を1体ずつ描き、地面の下端の y（`BattleLayout` の `groundY`）で奥・手前に分けて描く（下の帯の子と、帯で並ぶ群れの手前の範囲の兵は絵の手前の層）こと。
- * 見た目と大きさごとの焼き付けの一覧を作り、焼き付けがあればそれで描く（描き分けは drawTroop の1か所。行き先・元のゲージが替わった剣の兵は狼の絵（精鋭は鎧の狼）・自動兵士は自動兵士の絵・精鋭は精鋭の絵・英雄は英雄ごとの体（drawTroop の引数 hero）と頭の上の強さの数字）。ルール層・anim は実行時に import しない。
+ * 見た目と大きさごとの焼き付けの一覧を作り、焼き付けがあればそれで描く（描き分けは drawTroop の1か所。行き先・元のゲージが替わった剣の兵は狼の絵（精鋭は鎧の狼）・自動兵士は自動兵士の絵・精鋭は精鋭の絵・金貨が換わった弓兵は弓兵の絵（drawTroop の引数 bowman）・英雄は英雄ごとの体（drawTroop の引数 hero）と頭の上の強さの数字）。ルール層・anim は実行時に import しない。
  */
 
 import { SPRITE_IDS, SIDES, unitFacing, drawTroopFigure, troopFigureBakeBounds } from './spriteView.js';
@@ -31,6 +31,7 @@ const STONE_TINT = 'rgba(128, 128, 128, 0.72)';
  * @property {Readonly<TroopLook>} [eliteLook] 精鋭の見た目（持つ行だけ、drawTroop の elite が効く。自軍の兵・石像・`convertedLook`。`side` は持たず元の行の値を使う。体は精鋭の絵）
  * @property {Readonly<TroopLook>} [autoLook] 自動兵士の見た目（持つ行だけ、drawTroop の auto が効く。自軍の兵。`side` は持たず元の行の値を使う。体は自動兵士の絵。精鋭の印が付いていても自動兵士の絵で描く）
  * @property {Readonly<TroopLook>} [convertedLook] 放った後に行き先が変わった兵・束の付け替えで元のゲージから替わった兵の見た目（持つ行だけ、drawTroop の converted が効く。行き先のゲージの兵の行が持つ。`side` は持たず元の行の値を使う。体は狼の兵の絵。自動兵士の印より優先し、精鋭の印が付いていればその `eliteLook`（鎧の狼）で描き、傷ついた姿も同じ体で描く）
+ * @property {Readonly<TroopLook>} [bowLook] 金貨が換わった弓兵の見た目（持つ行だけ、drawTroop の bowman が効く。`side` は持たず元の行の値を使う。体は弓兵の絵。精鋭・自動兵士・`converted` の印より優先する）
  * @property {boolean} [stone] 石像の兵の種類か（真なら体の上に灰色 `STONE_TINT` を重ねて描く。自軍の同じゲージの兵と同じ体。精鋭の石像も同じ灰色で、精鋭の絵に重ねる）
  */
 
@@ -43,10 +44,11 @@ const STONE_TINT = 'rgba(128, 128, 128, 0.72)';
  * 自軍の兵と石像の行は `eliteLook`（精鋭の見た目。体は精鋭の絵。焼き付けの識別子は `attackElite` など）を持つ（石像の精鋭は精鋭の絵に同じ灰色）。
  * 自軍の兵の行（attack・defense・heal）は `autoLook`（自動兵士の見た目。体は自動兵士の絵。焼き付けの識別子は `attackAuto` など）も持つ。
  * attack の行は `convertedLook`（行き先・元のゲージが替わって攻撃になった兵の見た目。体は狼の兵の絵。焼き付けの識別子は `attackConverted`。精鋭の `eliteLook` は鎧の狼で `attackConvertedElite`）も持つ。
+ * attack の行は `bowLook`（金貨が換わった弓兵の見た目。体は弓兵の絵。焼き付けの識別子は `attackBowman`）も持つ。
  * @type {Readonly<Object<string, TroopLook>>}
  */
 const TROOP_LOOKS = Object.freeze({
-  attack: Object.freeze({ body: SPRITE_IDS.soldierSword, bake: 'attack', autoLook: Object.freeze({ body: SPRITE_IDS.soldierSwordAuto, bake: 'attackAuto' }), eliteLook: Object.freeze({ body: SPRITE_IDS.soldierSwordElite, bake: 'attackElite' }), convertedLook: Object.freeze({ body: SPRITE_IDS.soldierWolf, bake: 'attackConverted', eliteLook: Object.freeze({ body: SPRITE_IDS.soldierWolfElite, bake: 'attackConvertedElite' }) }), side: SIDES.own }),
+  attack: Object.freeze({ body: SPRITE_IDS.soldierSword, bake: 'attack', autoLook: Object.freeze({ body: SPRITE_IDS.soldierSwordAuto, bake: 'attackAuto' }), eliteLook: Object.freeze({ body: SPRITE_IDS.soldierSwordElite, bake: 'attackElite' }), convertedLook: Object.freeze({ body: SPRITE_IDS.soldierWolf, bake: 'attackConverted', eliteLook: Object.freeze({ body: SPRITE_IDS.soldierWolfElite, bake: 'attackConvertedElite' }) }), bowLook: Object.freeze({ body: SPRITE_IDS.soldierArcher, bake: 'attackBowman' }), side: SIDES.own }),
   defense: Object.freeze({ body: SPRITE_IDS.soldierShield, bake: 'defense', autoLook: Object.freeze({ body: SPRITE_IDS.soldierShieldAuto, bake: 'defenseAuto' }), eliteLook: Object.freeze({ body: SPRITE_IDS.soldierShieldElite, bake: 'defenseElite' }), side: SIDES.own }),
   heal: Object.freeze({ body: SPRITE_IDS.soldierHammer, bake: 'heal', autoLook: Object.freeze({ body: SPRITE_IDS.soldierHammerAuto, bake: 'healAuto' }), eliteLook: Object.freeze({ body: SPRITE_IDS.soldierHammerElite, bake: 'healElite' }), side: SIDES.own }),
   enemy: Object.freeze({ body: SPRITE_IDS.goblinSword, bake: 'goblinSword', horde: 'attackSkin', side: SIDES.enemy }),
@@ -173,6 +175,7 @@ function bakeSizes(bake, battleLayout) {
  * 精鋭の見た目（`TROOP_LOOKS` の行の `eliteLook`）は、自分の焼き付けの識別子（`attackElite` など）で1段目に一緒に焼き付ける。
  * 自動兵士の見た目（`TROOP_LOOKS` の行の `autoLook`）も、自分の焼き付けの識別子（`attackAuto` など）で1段目に一緒に焼き付ける（配置の兵の大きさで種類ごとに1枚）。
  * 行き先・元のゲージが替わった兵の見た目（`TROOP_LOOKS` の行の `convertedLook` とその `eliteLook`）も、自分の焼き付けの識別子（`attackConverted`・`attackConvertedElite`）で1段目に一緒に焼き付ける。
+ * 金貨が換わった弓兵の見た目（`TROOP_LOOKS` の行の `bowLook`）も、自分の焼き付けの識別子（`attackBowman`）で1段目に一緒に焼き付ける。
  * 石像（stone の見た目。精鋭を含む）の絵（灰色を重ねたもの）も、同じ識別子の決まりで1枚ずつ焼き付ける（傷ついた兵・石像は直接描く）。
  * 盤面のシーンの init から呼び、戻り値を destroy で dispose() する（Engine.start の後に呼ぶ）。
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置
@@ -209,6 +212,7 @@ export function createTroopBakes(battleLayout) {
     troopLooks.push(look);
     if (look.eliteLook !== undefined) troopLooks.push(look.eliteLook);
     if (look.autoLook !== undefined) troopLooks.push(look.autoLook);
+    if (look.bowLook !== undefined) troopLooks.push(look.bowLook);
     if (look.convertedLook !== undefined) {
       troopLooks.push(look.convertedLook);
       if (look.convertedLook.eliteLook !== undefined) troopLooks.push(look.convertedLook.eliteLook);
@@ -261,10 +265,11 @@ export function createTroopBakes(battleLayout) {
  * @param {boolean} [elite=false] 精鋭の絵で描くか（eliteLook を持つ行だけ精鋭の絵にする。石像の灰色・傷ついた姿はその上にかかる。自動兵士の絵で描くときは使わない。`converted` で描く兵は `convertedLook.eliteLook` があればそれを使う）
  * @param {string|null} [hero=null] 英雄の識別子（英雄の兵だけ。null でなければ体を英雄ごとの絵（`heroLook(hero).body`）に差し替える。英雄ごとの体の絵の焼き付けはない（焼き付けは兵の種類ごと）ので焼き付けは使わず直接描く。英雄の絵には自動兵士の絵は使わない）
  * @param {boolean} [converted=false] 行き先・元のゲージが替わった兵の絵で描くか（convertedLook を持つ行だけ。自動兵士の印より優先し、精鋭の印が付いていれば `convertedLook.eliteLook`、なければ `convertedLook` で描く。傷ついた姿もその体で描く（直接描く）。英雄の兵は英雄の体が優先）
+ * @param {boolean} [bowman=false] 金貨が換わった弓兵の絵で描くか（bowLook を持つ行だけ。精鋭・自動兵士・`converted` の印より優先する。傷ついた姿もその体で描く。英雄の兵は英雄の体が優先）
  * @returns {void}
  * @throws {Error} 未知の種類のとき
  */
-export function drawTroop(ctx, kind, x, footY, size, tilt, alpha, scaleX, scaleY, enemyTypeId = null, wounded = false, auto = false, elite = false, hero = null, converted = false) {
+export function drawTroop(ctx, kind, x, footY, size, tilt, alpha, scaleX, scaleY, enemyTypeId = null, wounded = false, auto = false, elite = false, hero = null, converted = false, bowman = false) {
   let look = Object.prototype.hasOwnProperty.call(TROOP_LOOKS, kind) ? TROOP_LOOKS[kind] : undefined;
   if (look === undefined) throw new Error(`未知の兵の種類: ${kind}`);
   const side = look.side;
@@ -276,7 +281,8 @@ export function drawTroop(ctx, kind, x, footY, size, tilt, alpha, scaleX, scaleY
     if (skin !== null) look = skin;
   }
   const autoLook = auto && !wounded ? look.autoLook : undefined;
-  if (converted && look.convertedLook !== undefined) {
+  if (bowman && look.bowLook !== undefined) look = look.bowLook;
+  else if (converted && look.convertedLook !== undefined) {
     look = elite && look.convertedLook.eliteLook !== undefined ? look.convertedLook.eliteLook : look.convertedLook;
   }
   else if (autoLook !== undefined) look = autoLook;

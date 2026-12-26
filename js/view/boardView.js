@@ -122,9 +122,18 @@ function arrivedMark(mark, pending) {
 }
 
 /**
+ * 段取りの間の金貨が換わった弓兵の見た目の値を作る（体は人数から立て、増減の印は出さない）。
+ * @param {{ count: number }|null} bowmen 金貨が換わった弓兵（`game.castleBowmen()`。いなければ null）
+ * @returns {import('./castleBowmenView.js').CastleBowmenLook|null} 描く値（いなければ null）
+ */
+function waitingBowmenLook(bowmen) {
+  return bowmen === null ? null : { count: bowmen.count, bodies: null, marks: [] };
+}
+
+/**
  * 盤面全体を描く（背景 → 状態異常防御の盤面の印（`guardMark` があるとき。列の領域の真ん中。これより後に描くものすべての後ろ） → 戦闘の段（奥の兵・城・敵・手前の兵の順） → 軍勢の数の数字 → 行動のゲージの帯 → 行動のゲージのラベル → 持ち上がっていない山札・捨て札 → 中央に着いた待つ札（`waiting.rest`） → 敵のせりふの吹き出し（`enemyLine` があるとき。これより後に描く人数の表示・予告・列・合図より奥） → 人数の表示（石像の人数 `release.stoneCounts` も渡す。3択とクリアの報酬の間は描かない） → 敵の予告（人数の表示の直後。右上の決まった場所に描く。魅了の待ち・動きの間（`charmLook.intentHidden`）は描かない。3択の間も描く） → 最上部のゲージ → 持ち上がっている山札（`ui.peekCards` がある山札を丸ごと） → 列と放つボタン → 総攻撃のバー（`layout.releaseAllButton` があるとき） → 燃える札の明滅（赤を全部 → 炎を全部） → 玉に変わる前の札 → 控え → 英雄の説明の窓（`ui.heroTip` があるとき） → 動いているカード（燃えて飛ぶ札を含む。続けて中央へ向かう途中と行き先へ去る途中の待つ札 `waiting.moving`） → 玉と式 → 「混乱！」 → 「防いだ！」の順。「混乱！」はその列が今の配置にあるときだけ描く）。印の列（game.columnMark()。済んでいない印だけ）は、列の染めを札の奥に、印を放つボタンの手前に描く。札には game.cardTotals()・game.cardTotal(card)・game.jokerHero(card)・game.jokerRank(card) の答えから作った「札の表に出す値」（列の札は列の合計、山札・控え・玉に変わる前の札は元の数字 + カード強化、ジョーカーの札は英雄の絵・レベル・強さ。足し算はしない）を、行動のゲージのラベルには game.actionUpgradeStatus() の値（右の強化の表示）を、山札には game.eliteStatus() の値（左下の精鋭の角の表示。スートのゲージごとの状態）を渡して描く。game は読むだけで、何も書き換えない。
  * 魅了の見た目（`charm`）は2か所に分けて描く。札・玉・式・4スートそろいの文字は今の放つ演出と同じ位置（札は玉に変わる前の札の直後、飛ぶ弾の光の縁と玉と式は玉と式の直後）で描き、戦闘の段へは待つ弾だけを渡す（札・玉・式は戦闘の段の中では描かない）。
- * 戦闘の段へ、今のステージの背景の識別子（`backdropId: game.backdropId()`。背景を選ぶ）と、ルール層の敵の1体のポイント（`unitPoints: game.enemyUnitPoints()`）と、首の姿勢（`heads: restHeadPoses(game.enemyHeads())`。首の数はルール層の値を読むだけ）も渡す。首ごとの噛む先（`game.biteTargets()`。放つと陣地が変わるので毎回求める）は予告に渡す。城の守りの印（`castleGuard`）と返す印（`castleRiposte`）は、それぞれの英雄の玉が城に着くまで（`release.castleOrbPending` にその印の `heroId` がある間）は渡さず、着いてからルール層の答え `game.castleGuard()`・`game.castleRiposte()` をそのまま渡す。城の弓兵（`castleArcher: game.castleArcher()`）はルール層の答えをそのまま渡す（攻防の演出の描画は別で、渡さない）。城の結界（`castleBarrier: game.castleBarrier()`）はルール層の答えをそのまま渡す。
+ * 戦闘の段へ、今のステージの背景の識別子（`backdropId: game.backdropId()`。背景を選ぶ）と、ルール層の敵の1体のポイント（`unitPoints: game.enemyUnitPoints()`）と、首の姿勢（`heads: restHeadPoses(game.enemyHeads())`。首の数はルール層の値を読むだけ）も渡す。首ごとの噛む先（`game.biteTargets()`。放つと陣地が変わるので毎回求める）は予告に渡す。城の守りの印（`castleGuard`）と返す印（`castleRiposte`）は、それぞれの英雄の玉が城に着くまで（`release.castleOrbPending` にその印の `heroId` がある間）は渡さず、着いてからルール層の答え `game.castleGuard()`・`game.castleRiposte()` をそのまま渡す。城の弓兵（`castleArcher: game.castleArcher()`）はルール層の答えをそのまま渡す（攻防の演出の描画は別で、渡さない）。城の結界（`castleBarrier: game.castleBarrier()`）はルール層の答えをそのまま渡す。金貨が換わった弓兵は `game.castleBowmen()` の人数を `castleBowmen` に渡す。
  * 山札には持ち上げて見せる札（`ui.peekCards`）と持ち上がりの割合（`peekLift`）を渡す。
  * 持ち上がっている山札は、持ち上げた札が重なりの場所より上（行動のゲージの帯・戦闘の段）にかかるので、戦闘の段・最上部のゲージ・行動のゲージの帯・中央の札・吹き出し・予告より後に描く。持ち上がっていない山札は、中央の札・吹き出し・人数・予告より前に描く。
  * 待つ札の `waiting.pendingIds`（去る途中でまだ着いていない札）は、控えで隠し、捨て札の枚数に数えず、山札の一番上に戻っていれば着くまでその山札を裏で描く（持ち上げた札も出さない）。同じ札を2か所に見せないため。
@@ -166,7 +175,7 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
   drawBattleStage(ctx, layout.battle, { enemy: game.enemy, backdropId: game.backdropId(), idle, entrance, troops: release.troops, unitPoints: game.enemyUnitPoints(), siege, heads: restHeadPoses(game.enemyHeads()),
     rageMark: rageMark === null ? null : { kind: rageMark.kind, body: rageMark.body, scale: idle === null ? 1 : idle.markScale },
     charm: charm === null ? null : { idle: charm.idle, idleReady: charmLook === null ? null : charmLook.idleReady },
-    castleGuard: arrivedMark(game.castleGuard(), release.castleOrbPending), castleRiposte: arrivedMark(game.castleRiposte(), release.castleOrbPending), castleArcher: game.castleArcher(), castleBarrier: game.castleBarrier(), legionArrival,
+    castleGuard: arrivedMark(game.castleGuard(), release.castleOrbPending), castleRiposte: arrivedMark(game.castleRiposte(), release.castleOrbPending), castleArcher: game.castleArcher(), castleBarrier: game.castleBarrier(), castleBowmen: waitingBowmenLook(game.castleBowmen()), legionArrival,
     burrow: waitingBurrowLook(layout.battle, game.enemy.typeId, game.enemy.burrow?.waiting ?? 0, burrowArrival), study, embers });
   const legion = game.legionView();
   // 軍勢の数の数字は、敵の入り・倒した後（HP 0）は描かず、入りの間は絵と同じだけ横にずらす（シールドの数の数字と同じ扱い）

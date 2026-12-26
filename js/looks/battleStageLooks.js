@@ -14,7 +14,7 @@
  * @typedef {Object} BattleStageLooks
  * @property {Readonly<Record<string, Readonly<BackdropLook>>>} backdrops 背景の表。キーは背景の識別子（小文字と `_`。ACT の分かる名前。ACT の表の `id` と同じ文字でも別の物）で、識別子で引く（`js/view/actBackdrop.js` の `backdropOf`。表になければ Error）。どの ACT で使うかは ACT の表（`js/master/acts.js`）の `backdrop_id` が決める（ACT の表の識別子がここにあるかは確かめのスクリプトが見る）。どの背景も絵の範囲が同じであること（城の位置の倍率を共通の範囲から求めるため）。`backdropFitScale` が比べるのは `js/view/spriteView.js` の `SPRITE_TABLE` に手で書いた範囲だけで、背景の間で違うと起動の後に Error になる。絵のファイルの実際の範囲（`bounds`）は見ないので、違う範囲で描いた絵に差し替えても止まらず、絵がはみ出したり隙間が空いたりする
  * @property {{ offset: number }} ground 地面。`offset` は地面の下端（兵の足元の範囲の下端。groundY）から段の下端までの距離
- * @property {{ cx: number, centerDx: number, width: number, height: number, bottomDy: number, hitArea: { x: number, y: number, w: number, h: number }, guard: { pad: number, hitW: number }, archer: { dx: number, dy: number } }} castle 城。`cx` は城の置き場所の x（城の絵の原点の x。288 は盾の兵の陣地の左端（`troops.campsX.defense.x` の 300）から兵の半径 12 を引いた所＝盾の兵の陣地のすぐ左。陣地の値から求めず数のまま書く。テストプレイの後に微調整する値）、`centerDx` は城の枠の下端の中央の x の置き場所 `cx` からの前向きのずれ（右向きの絵の座標で前が正、後ろが負。城は自軍の側なので画面の右が前。倍率をかける前の原寸で、`layout.js` が背景の倍率をかけて使う。絵の原点を動かしたときは手で直す）、`width`・`height` は城の枠（足元を下端の中央に置く矩形。画面の px。倍率をかける前の原寸）の幅・高さ、`bottomDy` は城の枠の下端の基準の線（`layout.js` の `lineY`）からの下向きの距離（倍率をかける前の原寸）、`hitArea` は城の打撃のヒットマークを出す範囲の城の枠に対する割合（x・y は左上、w・h は幅・高さ）、`guard` は城の守りのドーム（`pad` はドームの城の枠の幅・高さへの余白の割合、`hitW` は防いだ当たり（敵の兵が止まる・ヒットマーク・石の着く所）の範囲のドームの右の縁から内側への幅 px。試遊で決め直す初期値）、`archer` は城の弓兵（城の上に立つ英雄）の足元の位置の城の枠に対する割合（`dx` は左端から、`dy` は上端から。試遊で決め直す初期値）
+ * @property {{ cx: number, centerDx: number, width: number, height: number, bottomDy: number, hitArea: { x: number, y: number, w: number, h: number }, guard: { pad: number, hitW: number }, archer: { dx: number, dy: number }, bowmen: { max: number, homes: ReadonlyArray<{ dx: number, dy: number }>, label: { dx: number, dy: number }, labelSize: number, labelColor: string, markSize: number, markGap: number, gainColor: string, lossColor: string, stroke: string, strokeWidth: number } }} castle 城。`cx` は城の置き場所の x（城の絵の原点の x。288 は盾の兵の陣地の左端（`troops.campsX.defense.x` の 300）から兵の半径 12 を引いた所＝盾の兵の陣地のすぐ左。陣地の値から求めず数のまま書く。テストプレイの後に微調整する値）、`centerDx` は城の枠の下端の中央の x の置き場所 `cx` からの前向きのずれ（右向きの絵の座標で前が正、後ろが負。城は自軍の側なので画面の右が前。倍率をかける前の原寸で、`layout.js` が背景の倍率をかけて使う。絵の原点を動かしたときは手で直す）、`width`・`height` は城の枠（足元を下端の中央に置く矩形。画面の px。倍率をかける前の原寸）の幅・高さ、`bottomDy` は城の枠の下端の基準の線（`layout.js` の `lineY`）からの下向きの距離（倍率をかける前の原寸）、`hitArea` は城の打撃のヒットマークを出す範囲の城の枠に対する割合（x・y は左上、w・h は幅・高さ）、`guard` は城の守りのドーム（`pad` はドームの城の枠の幅・高さへの余白の割合、`hitW` は防いだ当たり（敵の兵が止まる・ヒットマーク・石の着く所）の範囲のドームの右の縁から内側への幅 px。試遊で決め直す初期値）、`archer` は城の弓兵（城の上に立つ英雄）の足元の位置の城の枠に対する割合（`dx` は左端から、`dy` は上端から。試遊で決め直す初期値）、`bowmen` は金貨が換わった弓兵（試遊で決め直す初期値）で、`max` は描く体の数の上限、`homes` は体の足元の城の絵の原点（`BattleLayout.castlePlace`）からのずらし量（px。上・左は負。先頭から `max` 個までを使い、先頭の家から順に立てる）、`label` は人数の数字の右端と中心の高さの同じ原点からのずらし量、`labelSize`・`labelColor` は数字の大きさ（px）と色、`markSize`・`markGap` は増減の印の大きさと数字との間（px）、`gainColor`・`lossColor` は「+N」「−N」の色、`stroke`・`strokeWidth` は数字と印の縁の色と太さ（px）
  * @property {{ size: number, campsX: Readonly<Record<'heal'|'attack'|'defense'|'enemy'|'enemyGuard'|'flame', { x: number, w: number }>>, fieldH: number, contactHalfH: number, blockStepX: number, contactGap: number, attackAdvanceX: number, enemyAdvanceX: number }} troops 自軍の兵と兵の動く範囲。`size` は兵の大きさ（直径）、`campsX` は役割ごとの陣地の x と幅（段の左端からの絶対値。兵の足元の中心が入る範囲。enemy は群れの敵の攻撃の兵、enemyGuard は群れの敵の守りの兵で並んだとき重ならないよう間を兵の大きさ以上空ける、flame はブレスの炎。ここは標準の値で、大きさの違う群れの敵は敵の区切りの `horde.place` の陣地を使う）、`fieldH` は兵の足元の範囲（陣地と攻防の演出で兵が動く範囲）の groundY から上への高さ（上端は背景の地面の上端（約 y 125）より約 20px 下）、`contactHalfH` は兵が城・敵に当たる・城に入るときの足元の y の範囲の兵の足元の範囲の中央から上下への幅、`blockStepX` は相打ちの相手が前へ踏み出す距離、`contactGap` は相打ちでぶつかる2体の間隔、`attackAdvanceX` は相打ちの相手のいない攻撃の兵が進む距離、`enemyAdvanceX` は相打ちにならない敵兵が左へ進む距離
  * @property {{ cx: number, figureTopPad: number, figureTopBox: number, hordeAreaX: { x: number, w: number } }} enemy 敵の置き場の基準。`cx` は絵の敵の置き場所の x（絵の原点の x。552 は置き場所 620・`centerDx` を足す前の猪の親子のうり坊の帯の左端（そのときの猪の体の枠の左端）に合わせた値。うり坊の帯は敵の体の枠から求めるので、帯から求めると堂々めぐりになるため数のまま書く。テストプレイの後に微調整する値。体の枠の中央の x は敵ごとの見え方の `figure.centerDx` だけここから前後にずれる）、`figureTopPad` と `figureTopBox` は敵の絵の高さの上限（groundY − (`figureTopPad` + `figureTopBox`)）を求める値（上の余白と枠の高さ）、`hordeAreaX` は標準の大きさの群れの敵の群れの足元の中心が入る範囲の x と幅（段の左端からの絶対値。縦は兵の足元の範囲いっぱい）
  * @property {{ bandMargin: number, hatchRise: number }} minion 子の帯。`bandMargin` は帯と当たる高さの間の余白（子を持つ敵・帯で並ぶ群れの敵で共通）、`hatchRise` は生まれ出る足元の y の体の枠の下端から上への高さ（絵の奥から出るように、絵の足元より少しだけ上）
@@ -59,6 +59,28 @@ export const BATTLE_STAGE_LOOKS = Object.freeze({
     hitArea: Object.freeze({ x: 0.15, y: 0.3, w: 0.7, h: 0.5 }),
     guard: Object.freeze({ pad: 0.12, hitW: 16 }),
     archer: Object.freeze({ dx: 0.5, dy: 0.25 }),
+    bowmen: Object.freeze({
+      max: 8,
+      homes: Object.freeze([
+        Object.freeze({ dx: -30, dy: -34 }),
+        Object.freeze({ dx: -16, dy: -36 }),
+        Object.freeze({ dx: -45, dy: -30 }),
+        Object.freeze({ dx: -50, dy: 5 }),
+        Object.freeze({ dx: -64, dy: 12 }),
+        Object.freeze({ dx: -80, dy: 1 }),
+        Object.freeze({ dx: -94, dy: 3 }),
+        Object.freeze({ dx: -107, dy: 1 }),
+      ]),
+      label: Object.freeze({ dx: -22, dy: 48 }),
+      labelSize: 20,
+      labelColor: '#ffffff',
+      markSize: 16,
+      markGap: 2,
+      gainColor: '#8dff9a',
+      lossColor: '#ff7a6a',
+      stroke: '#1a1008',
+      strokeWidth: 4,
+    }),
   }),
   troops: Object.freeze({
     size: 24,
