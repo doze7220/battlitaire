@@ -1,4 +1,4 @@
-/** 控え（コードの名前は `hand`）の枠の生成・枠を増やす／減らす操作と、枠が空いているか・カードが入っているかの判定を担う。 */
+/** 控え（コードの名前は `hand`）の枠の生成・枠を増やす／減らす操作、枠が空いているか・カードが入っているかの判定、札を置いた順番の並びの計算を担う。 */
 
 /**
  * 控え。長さ = 枠の数。`null` は空いた枠。枠の数は設定値 `handSize`（初め）に、強化の「控えの枠」で取った分を足したもの（ゲームの状態 `game.hand` の長さ）。山札の一番上を入れ（使う行動の数は `upgradeBoosts.js` の `holdActionsOf`）、行動1つで置ける列に置く。放つ束・束の移し替えには入らない。
@@ -35,6 +35,30 @@ export function shrinkHand(hand, size) {
     hand: hand.slice(0, size),
     removed: hand.slice(size).filter((card) => card !== null),
   };
+}
+
+/**
+ * 控えに札が入った後の、置いた順番の並びを作る（元の並びは変えない）。入った札の id を並びから除いてから、最後に足す。
+ * 控えから札が減るときは並びを直さない（読むのは `handInOrder` だけで、控えにある札しか見ない）。
+ * @param {ReadonlyArray<number>} order 札の id の並び（古い → 新しい）。
+ * @param {ReadonlyArray<number>} enteredIds 控えに入った札の id（入った順）。
+ * @returns {number[]} 新しい並び（古い → 新しい）。
+ */
+export function handOrderAfter(order, enteredIds) {
+  return [...order.filter((id) => !enteredIds.includes(id)), ...enteredIds];
+}
+
+/**
+ * 今の控えにある札を、置いた順に返す（控えも並びも変えない）。控えにない id は飛ばす。並びにない札は、枠の順で一番古い側に置く。
+ * @param {ReadonlyArray<number>} order 札の id の並び（古い → 新しい）。
+ * @param {Hand} hand 控え。
+ * @returns {import('./card.js').Card[]} 控えにある札（古い → 新しい）。
+ */
+export function handInOrder(order, hand) {
+  const cards = hand.filter((card) => card !== null);
+  const unlisted = cards.filter((card) => !order.includes(card.id));
+  const listed = order.map((id) => cards.find((card) => card.id === id)).filter((card) => card !== undefined);
+  return [...unlisted, ...listed];
 }
 
 /**

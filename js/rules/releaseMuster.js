@@ -33,7 +33,7 @@
  * 本人の金貨と追加の兵は札のない区切り（`suit: null`・`count` 0）にする。本人の金貨の先の区切りは `mintCard` を持つ。
  * 呼ぶ位置: 付け替え（`reshapeRelease`）と取り出し（`detachLinks`）の後、精鋭の抽選の前（`Game.releaseColumn`）。
  * @param {import('./release.js').ReleaseCalc} calc `detachLinks` の結果
- * @param {import('./heroes.js').HeroMuster|null} muster 控えの英雄の値（`heroes.js` の `heroMusterOf`）。`null` は分けない
+ * @param {import('./heroes.js').HeroMuster|null} muster 効く控えの英雄の値（`coinHero.js` の `coinHeroOf` の `muster`）。`null` は分けない
  * @param {import('./heroes.js').SlotMint[]} mints 金貨のままの本人の金貨（`heroes.js` の `releaseSlotHeroes` の値）
  * @param {{ gauges: readonly string[] }} config ルールの設定
  * @returns {MusteredRelease} `muster` が `null` か、変える金貨が 0 なら、受けた `calc`・`mints` そのままで `hired` は `null`
