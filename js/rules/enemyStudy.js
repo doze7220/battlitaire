@@ -96,6 +96,7 @@ export function releasedGaugesAfter(released, campGains, heroGains) {
 /**
  * この攻防で数が増える種類の並びを求める。数えるかを決めるのはここだけ（呼ぶのは攻防の組み立ての1回）。
  * どの種類も、数が上限未満で、その種類の持ち場に自分で放っていて、種類ごとの条件を満たすときに増える。
+ * 盾は、弓兵が1人でも攻撃を受けた（出来事 `bowmenHit` がある）攻防では守りきった扱いにしない（結界が受けるのは守りきった扱いのまま）。
  * 敵を倒した攻防・城が落ちた攻防では数えない。「ふだん」の攻撃は、予告が攻撃で `variant` を持たないもの。
  * @param {Readonly<{ suitGauge: Readonly<Record<string, string>> }>} config ルールの設定
  * @param {{ study?: { max: number } }} spec 敵の設定
@@ -111,7 +112,8 @@ export function studyUpsOf(config, spec, state, released, intent, calc, castleMa
   const { events } = calc;
   const ordinaryAttack = intent.kind === 'attack' && intent.variant === undefined;
   const conditions = {
-    shield: () => ordinaryAttack && amountOf(events, ['enemyAttack']) >= 1 && !isCastleDamaged(events),
+    shield: () => ordinaryAttack && amountOf(events, ['enemyAttack']) >= 1 && !isCastleDamaged(events)
+      && amountOf(events, ['bowmenHit']) === 0,
     sword: () => ordinaryAttack && amountOf(events, ['enemyBlock']) >= 1 && bodyDamageOf(events) === 0,
     // 直した量が 1 以上なら、直す時点の HP は最大より低かった（最大を超えた分は量に入らない）。
     potion: () => amountOf(events, ['heal', 'mend', 'guardRepair']) >= 1

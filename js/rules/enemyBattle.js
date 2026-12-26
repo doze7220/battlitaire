@@ -127,6 +127,7 @@ const AFTER_BATTLE = Object.freeze([
  * 城の結界 `game.castleBarrier()`（英雄の結界と城のシールドを合わせた量。合わせるのは `upgradeBoosts.js` の `castleBarrierOf`）・城を直す量 `game.castleMend()`（`null` はなし）も、城の弓兵と同じく入力 `barrier`・`mend` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない。攻防の頭の列で決まる）。
  * 城が一度だけ倒れない `game.castleEndure()`（使った後・効き目なしは `null`）も、城の結界と同じ並びで入力 `endure` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない。使ったかを `game` に入れるのは呼ぶ側 `Game.resolveBattle`）。
  * 城の弓兵 `game.castleArcher()`（`null` は弓兵なし）も、ゲージ・城と同じ並びで入力 `archer` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。攻防の頭（敵が攻撃する前）の列で決める（この攻防の敵の行動でエルフが燃えても、その攻防の矢は飛ぶ）。
+ * 弓兵（金貨を換えた分）`game.castleBowmen()`（`null` はなし）は入力 `bowmen` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない。攻防の後の人数 `calc.bowmen` を `game` に入れるのは呼ぶ側 `Game.resolveBattle`）。
  * 首ごとの噛む先は、攻防の頭（敵が噛む前）の陣地のゲージで全部の首を同時に `biteTargetsOf` で決める（予告の札の `Game.biteTargets()` と同じ呼び方）。首を持たない敵は `bites: null`・`regen: false` で、結果は今と同じ。入力 `enemyMaxHp` は全回復の量に使う。
  * 敵の妨害を防ぐ判定の元の値 `game.ailmentGuard()`（残りの回数とボスかの組）は入力 `ailmentGuard` に渡す（石化・魅了（小）・札が燃えるは `computeBattle` が防ぐ）。盗むは仕組みごとの表を通した後に、計算で使った分を引いた残りで防ぎ、`stolenActions` を 0 にする（敵を倒した攻防・決着した攻防は盗みが 0 なので回数を使わない）。使った回数を `game` に入れるのは呼ぶ側 `Game.resolveBattle`。
  * 残り火は、盗むの処理の後に `lightEmbers` で付け、`enemy.embers` を付いた後の状態に入れ替える。防ぐ回数は先に使った分を引いた残りで判定し、防いだら `ailmentGuarded` に `burn` を足す。
@@ -163,6 +164,7 @@ export function resolveEnemyBattle(game) {
     firstStrike: game.heroFirstStrike ?? null,
     riposte: game.castleRiposte(),
     archer: game.castleArcher(),
+    bowmen: game.castleBowmen(),
     barrier: game.castleBarrier(),
     endure: game.castleEndure(),
     mend: game.castleMend(),

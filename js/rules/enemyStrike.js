@@ -1,6 +1,6 @@
 /**
- * 責務: 敵の攻撃が城より前に当たる自軍のゲージの並び（当たる順）と空振りの、行動からの引き方と、並びに沿った受け止めの量の計算（ルール層。何も import しない）。
- * 当たる順・空振りはここだけで引き・求め、攻防の計算（`battle.js`）・入力の組み立て（`enemyBattle.js`）はこの結果を使う。画面・演出は予告・出来事の項目を読むだけで決め直さない。
+ * 責務: 敵の攻撃が城より前に当たる自軍のゲージの並び（当たる順）と空振りの、行動からの引き方と、並びに沿った受け止めの量の計算と、城の手前の受け止め（弓兵・結界）の順と量の計算（ルール層。何も import しない）。
+ * 当たる順・空振り・城の手前の受け止めはここだけで引き・求め、攻防の計算（`battle.js`）・入力の組み立て（`enemyBattle.js`）はこの結果を使う。画面・演出は予告・出来事の項目を読むだけで決め直さない。
  */
 
 /**
@@ -73,4 +73,45 @@ export function absorbStrike(order, pools, total) {
     steps.push({ gauge, amount });
   }
   return { taken, steps, rest };
+}
+
+/**
+ * 城の手前の受け止めの順（自軍のゲージの受け止め・守りを越えて城へ向かう量を、城の被害の前に受けるもの）。当たり方ごとに、先に受ける順の並び。
+ * `strike` は敵の攻撃の側（先制の後・首ごとの噛みつき・デスを含む）、`siege` は兵器の一撃、`raid` は穴掘りの直接攻撃。
+ * 識別子は `bowmen`（弓兵。1人が量 1 を受けて落ちる）・`barrier`（結界）。受け止めを1つ足すときは、ここの並びに1語、`battle.js` の残りの組と出来事の種類の表に1項目を足す。
+ * @type {Readonly<{ strike: readonly string[], siege: readonly string[], raid: readonly string[] }>}
+ */
+export const FRONT_ORDERS = Object.freeze({
+  strike: Object.freeze(['bowmen', 'barrier']),
+  siege: Object.freeze(['bowmen', 'barrier']),
+  raid: Object.freeze(['barrier']),
+});
+
+/**
+ * 城の手前の受け止めの結果。
+ * @typedef {Object} FrontAbsorb
+ * @property {Record<string, number>} taken 受け止めごとの受けた量（`pools` の全部の項目を持つ。受けていなければ 0）
+ * @property {number} rest 受け止めきれず城へ向かう残り
+ */
+
+/**
+ * 城の手前で、量 `total` を並び `order` の順に、残っている量 `pools` まで受け止める。引数は書き換えない。
+ * `pools` にない識別子が並びにあれば Error を投げる。
+ * 例（量 10、弓兵 3・結界 5、並び [弓兵, 結界]）: 弓兵 3・結界 5、残り 2。
+ * @param {readonly string[]} order 受ける順（`FRONT_ORDERS` の行）
+ * @param {Readonly<Record<string, number>>} pools 受け止めごとの残っている量（0以上の整数）
+ * @param {number} total 受ける量（0以上の整数）
+ * @returns {FrontAbsorb} 受け止めの結果
+ */
+export function absorbFront(order, pools, total) {
+  const taken = Object.fromEntries(Object.keys(pools).map((name) => [name, 0]));
+  let rest = total;
+  for (const name of order) {
+    if (!Object.hasOwn(pools, name)) throw new Error(`未知の城の手前の受け止め: ${name}`);
+    const amount = Math.min(pools[name] - taken[name], rest);
+    if (amount <= 0) continue;
+    taken[name] += amount;
+    rest -= amount;
+  }
+  return { taken, rest };
 }
