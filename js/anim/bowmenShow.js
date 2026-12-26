@@ -4,7 +4,7 @@
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
-import { createHpChange, hpChangeEnd, sampleHp } from './hpTrack.js';
+import { createGoodsCount, dropGoodsCount, goodsCountEnd, sampleGoodsCount } from './goodsCountTrack.js';
 import { createTroopUnit, sampleTroop, setTroopEnd } from './troopMotion.js';
 import { spawnBowmen } from './troopRoster.js';
 
@@ -16,10 +16,7 @@ import { spawnBowmen } from './troopRoster.js';
  * @property {(import('./troopMotion.js').TroopUnit|null)[]} slots 家ごとの立っている体（家の数だけ。空いた家・走り出している家は null）
  * @property {import('./troopMotion.js').TroopUnit[]} units 作った体の全部（見た目を引く元）
  * @property {number[]} out 走り出していて城に戻っていない体の家の番号
- * @property {number} count 組み立て中の今の人数
- * @property {number} start 攻防の前の人数
- * @property {import('./hpTrack.js').HpChange[]} changes 人数の表示値の変化
- * @property {{amount: number, at: number}[]} marks 「−N」の印（人数の増減（負）と出る時刻）
+ * @property {import('./goodsCountTrack.js').GoodsCountTrack} numbers 人数の表示値と「−N」の記録
  */
 
 /**
@@ -60,10 +57,7 @@ export function createBowmenTrack(before, layout) {
     slots: layout.bowmenHomes.map(() => null),
     units: [],
     out: [],
-    count: before.count,
-    start: before.count,
-    changes: [],
-    marks: [],
+    numbers: createGoodsCount(before.count),
   };
   const bodies = Math.min(before.count, layout.bowmenHomes.length);
   for (let i = 0; i < bodies; i++) standBody(track, i, 0, 0);
@@ -120,11 +114,9 @@ export function returnBowmen(track, t) {
  */
 export function dropBowmen(track, amount, times) {
   if (track === null || amount <= 0) return;
-  const first = times[0];
-  const last = times[times.length - 1];
   const standing = standingCount(track);
   const falls = Math.min(amount, standing);
-  let lastFall = first;
+  let lastFall = times[0];
   for (let k = 0; k < falls; k++) {
     const index = standing - 1 - k;
     const unit = track.slots[index];
@@ -132,12 +124,9 @@ export function dropBowmen(track, amount, times) {
     setTroopEnd(unit, 'fall', lastFall, track.layout.fallOutY);
     track.slots[index] = null;
   }
-  const remaining = track.count - amount;
-  const bodies = Math.min(remaining, track.layout.bowmenHomes.length);
+  dropGoodsCount(track.numbers, amount, times);
+  const bodies = Math.min(track.numbers.count, track.layout.bowmenHomes.length);
   for (let i = standing - falls; i < bodies; i++) standBody(track, i, lastFall, BATTLE_ANIM.bowmenReturnMs);
-  track.changes.push(createHpChange({ from: track.count, to: remaining, start: first, duration: Math.max(BATTLE_ANIM.hpMs, last - first) }));
-  track.marks.push({ amount: -amount, at: first });
-  track.count = remaining;
 }
 
 /**
@@ -147,18 +136,16 @@ export function dropBowmen(track, amount, times) {
  */
 export function bowmenTrackEnd(track) {
   if (track === null) return 0;
-  let end = 0;
+  let end = goodsCountEnd(track.numbers);
   for (const unit of track.units) {
     end = Math.max(end, unit.appearAt + unit.appearMs);
     if (unit.end !== null) end = Math.max(end, unit.end.doneAt);
   }
-  for (const change of track.changes) end = Math.max(end, hpChangeEnd(change));
-  for (const mark of track.marks) end = Math.max(end, mark.at + BATTLE_ANIM.bowmenMarkMs);
   return end;
 }
 
 /**
- * 時計の値での城の弓兵の見た目を作る（状態は変えない）。「−N」は出た中で一番新しい1つだけを返す（次の印が出る時刻に前の印は消える）。
+ * 時計の値での城の弓兵の見た目を作る（状態は変えない）。数と「−N」は `sampleGoodsCount`（出た中で一番新しい1つだけ）。
  * @param {BowmenTrack|null} track 記録
  * @param {number} clock 時計（ms）
  * @returns {import('../view/castleBowmenView.js').CastleBowmenLook|null} 人数・見えている体・印（記録がなければ null）
@@ -171,12 +158,6 @@ export function sampleBowmen(track, clock) {
     sampleTroop(unit, clock, out);
     if (out.visible) bodies.push({ x: out.x, footY: out.footY, sortY: out.sortY, tilt: out.tilt, alpha: out.alpha, scaleX: 1, scaleY: 1 });
   }
-  let latest = null;
-  for (const mark of track.marks) {
-    if (mark.at <= clock && (latest === null || mark.at >= latest.at)) latest = mark;
-  }
-  const marks = [];
-  const u = latest === null ? 1 : (clock - latest.at) / BATTLE_ANIM.bowmenMarkMs;
-  if (u < 1) marks.push({ amount: latest.amount, alpha: 1 - u, rise: BATTLE_ANIM.bowmenMarkRise * u });
-  return { count: sampleHp(track.start, track.changes, clock), bodies, marks };
+  const { count, marks } = sampleGoodsCount(track.numbers, clock);
+  return { count, bodies, marks };
 }

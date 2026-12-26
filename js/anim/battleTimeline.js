@@ -1,5 +1,5 @@
 /**
- * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・メテオの岩の記録（meteorFallShow.js。段 `meteorFall` の脚と消える時刻。消えるまでを演出の終わりに含める）・HP の変化・城の結界の表示値の変化・城の減った最大 HP の表示値の変化・金貨が換わった城の弓兵の記録（bowmenShow.js。突撃の段で走り出し、弓兵が受ける段で落ちる。動きと「−N」が終わるまでを演出の終わりに含める）・燃える札・音のきっかけの時刻を組み立てて時間割にする。
+ * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・メテオの岩の記録（meteorFallShow.js。段 `meteorFall` の脚と消える時刻。消えるまでを演出の終わりに含める）・HP の変化・城の結界の表示値の変化・城の減った最大 HP の表示値の変化・金貨が換わった城の弓兵の記録（bowmenShow.js。突撃の段で走り出し、弓兵が受ける段で落ちる。動きと「−N」が終わるまでを演出の終わりに含める）・金貨が換わった罠の記録（trapShow.js。罠が受ける段で消える。動きと「−N」が終わるまでを演出の終わりに含める）・燃える札・音のきっかけの時刻を組み立てて時間割にする。
  * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`、穴掘りに当たる段・城への直接攻撃の段は `burrowShow.js` の `addDiggerHit`・`addBurrowRaid`、行動の積み上げの弾が生まれる時刻と着く時刻は `studyOrbShow.js` の `buildStudyTrack`。もぐる動きの時刻は `sinkBurrow` が決めるが、きっかけの時刻は返さない。例外を足したら、この並びに足す）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・デスの段（deathShow.js。兵が倒れて亡者として起き上がる。きっかけは段の始め）・首の段（headShow.js。全回復の段と、落ちる・生える首の時間割。落ちる首は段の下端 `boardLayout.battle.area` と首の絵の上端を読む）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。返しが本体に当たる段では、盾の兵から敵の体へ飛ぶ光の記録（riposteShow.js）を足す。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。穴掘りの体（burrowShow.js。穴掘りに当たる段 `diggerHit`・城への直接攻撃の段 `burrowRaid` と、段がすべて終わった後の生き残りのもぐる動き）も作る（量・守り・結界は段の写しだけを使う）。城が一度だけ倒れないで残る段（城の HP の表示が 0 で止まって戻る時刻と「不屈！」の出る時刻。式はここと `endureShow.js` の段の長さだけ）も置く。デス詠唱の「中断まで」の減りと「中断！」の記録（chantShow.js）は、敵の HP の変化がそろった後に作り、「中断！」が消える時刻を演出の終わりに含める。復讐の剣の溜まった量が増える記録（revengeShow.js）も、敵の HP の変化がそろった後に作る（増えるのは HP が減る時刻なので、演出の終わりは延びない）。メテオの量の減りと「不発！」の記録（meteorPowerShow.js）も、敵の HP の変化がそろった後に作り、「不発！」が消える時刻を演出の終わりに含める。敵の妨害を防いだときの「防いだ！」の出る時刻（段 `ailmentGuard` の始め、盗むは段の `theftGuarded` の城への当たりの時刻）も置く。列に残る火が付く時刻（段 `burn` の `fires` があるときの段の始め）も置く。持ち場の残り火が付く時刻（段 `emberLight` の始め）も置く。行動の積み上げの弾の記録（studyOrbShow.js）は、段がすべて組み上がった後に作り、最後の弾が着く時刻を演出の終わりに含める。敵のせりふが出る時刻（攻防の結果の `line` があるときだけ。式はここの `lineTrackOf` だけ。演出の終わりの時刻より後にはしない）も置く。城の減った最大 HP（ゲージの赤い部分）の表示値の変化は、段を1つ組み立てるたびに `maxHpShow.js` を呼んで作る（時刻の決め方はそちら。新しいきっかけは足さない）。
  */
 
@@ -67,6 +67,7 @@ import { addSiegeFire, addSiegeHit, breakSiegeAt, createSiegeBody, siegeBodyEnd 
 import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
 import { addBurrowRaid, addDiggerHit, burrowBodyEnd, createBurrowBody, sinkBurrow } from './burrowShow.js';
 import { bowmenTrackEnd, createBowmenTrack, dropBowmen, launchBowmen, returnBowmen } from './bowmenShow.js';
+import { createTrapTrack, dropTraps, trapTrackEnd } from './trapShow.js';
 
 /**
  * 時刻つきの段。BattleStep に start・end（ms）と、音のきっかけの時刻 cueTimes（絶対時刻 ms。なければ空）を足したもの。
@@ -107,6 +108,7 @@ import { bowmenTrackEnd, createBowmenTrack, dropBowmen, launchBowmen, returnBowm
  * @property {Object<string, {count: number, suit: (string|null)}>|null} idleOrbs 散る段で散る弾の元（攻防の前に待つ魅了の弾 `before.charmIdle` か、魅了（小）の待つ弾 `beguile.idle`。人数が 1 以上のゲージがなければ null）
  * @property {import('./studyOrbShow.js').StudyTrack|null} study 行動の積み上げの飛ぶ弾の記録（数える敵の攻防だけ。増えない攻防は弾の並びが空。数えない敵は null）
  * @property {import('./bowmenShow.js').BowmenTrack|null} bowmen 金貨が換わった城の弓兵の体・人数の表示値・「−N」の記録（攻防の前の写しの `bowmen` がいる攻防だけ。なければ null）
+ * @property {import('./trapShow.js').TrapTrack|null} traps 金貨が換わった罠の体・数の表示値・「−N」の記録（攻防の前の写しの `traps` がある攻防だけ。なければ null）
  * @property {number} castleHpStart 城の HP の表示値の初期値
  * @property {number} castleLostMaxHpStart 城の減った最大 HP の表示値の初期値（`before.castleLostMaxHp`）
  * @property {number} barrierStart 城の結界の表示値の初期値（`before.barrier?.amount ?? 0`）
@@ -134,6 +136,7 @@ import { bowmenTrackEnd, createBowmenTrack, dropBowmen, launchBowmen, returnBowm
  * @property {number} barrierShown 城の結界の今の表示値
  * @property {import('./maxHpShow.js').MaxHpTrack} maxHp 城の減った最大 HP の表示値の記録
  * @property {import('./bowmenShow.js').BowmenTrack|null} bowmen 金貨が換わった城の弓兵の記録（いなければ null）
+ * @property {import('./trapShow.js').TrapTrack|null} traps 金貨が換わった罠の記録（なければ null）
  * @property {number|null} bowmenRecallBy 戦場に残る弓兵の兵を城へ帰し終える時刻（`hitBowmen` が入れ、段がすべて終わった後に `recallBowmen` が読む。帰さなくてよければ null）
  * @property {import('./burnTrack.js').BurnTrack[]} burns 燃える札の記録
  * @property {{start: number, columns: number[]}|null} columnFires 列に残る火が付く時刻と列の番号（段 `burn` の builder が入れる。なければ null）
@@ -376,8 +379,8 @@ function castleTargetOf(state, step) {
 /**
  * 敵の側の兵が城に当たる位置へ進んで落ち（炎は消え）、城の HP の表示が減る段。進む時間はその敵の `moveScale` 倍。
  * 守りで防いだ段はドームの縁で止まり、城の HP の表示は減らない。
- * 結界の段（`step.barrier` が 1 以上）と弓兵が受ける段（`step.bowmen` が 1 以上）は、敵の側の兵を全員ではなく `step.amount` のポイントだけ結界の縁へ進め（境目の兵は傷ついて残る）、
- * 当たりの時刻で結界の表示値をその量だけ減らす（`dropBarrier`）か、弓兵を落とす（`hitBowmen`）。
+ * 結界の段（`step.barrier` が 1 以上）・弓兵が受ける段（`step.bowmen` が 1 以上）・罠が受ける段（`step.traps` が 1 以上）は、敵の側の兵を全員ではなく `step.amount` のポイントだけ結界の縁へ進め（境目の兵は傷ついて残る）、
+ * 当たりの時刻で結界の表示値をその量だけ減らす（`dropBarrier`）か、弓兵を落とす（`hitBowmen`）か、罠を消す（`dropTraps`）。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）
@@ -388,11 +391,12 @@ function addCastleHit(state, step, t) {
   const moveMs = BATTLE_ANIM.hitMoveMs * enemyPace(state.typeId).moveScale;
   const kind = step.kind ?? 'enemy';
   const arrivals =
-    (step.barrier ?? 0) >= 1 || (step.bowmen ?? 0) >= 1
+    (step.barrier ?? 0) >= 1 || (step.bowmen ?? 0) >= 1 || (step.traps ?? 0) >= 1
       ? chargePoints(state.roster, kind, step.amount, hitX, t, moveMs).map((hit) => hit.time)
       : chargeTo(state.roster, kind, Infinity, hitX, t, moveMs);
   dropBarrier(state, step.barrier ?? 0, arrivals);
   hitBowmen(state, step, t, arrivals);
+  dropTraps(state.traps, step.traps ?? 0, arrivals);
   return dropHp(state, 'castle', hpDrop, arrivals, t);
 }
 
@@ -563,7 +567,7 @@ function addStrikeIntercept(state, step, t) {
 
 /**
  * 飛ぶもののない打撃で、城の当たりの範囲にヒットマークが1つずつ出て、城の HP の表示が減る段。きっかけは最初の打撃の時刻。
- * 守りで防いだ段はドームの縁の範囲にヒットマークが出て、城の HP の表示は減らない。結界の段（`step.barrier` が 1 以上）は打撃の時刻で結界の表示値も減らし、弓兵が受ける段は打撃の時刻で弓兵を落とす（`hitBowmen`）。
+ * 守りで防いだ段はドームの縁の範囲にヒットマークが出て、城の HP の表示は減らない。結界の段（`step.barrier` が 1 以上）は打撃の時刻で結界の表示値も減らし、弓兵が受ける段は打撃の時刻で弓兵を落とし（`hitBowmen`）、罠が受ける段は打撃の時刻で罠を消す（`dropTraps`）。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
  * @param {number} t 開始時刻（ms）
@@ -574,6 +578,7 @@ function addStrikeCastle(state, step, t) {
   const times = strikeCastle(state.hitMarks, hitArea, step.amount, t);
   dropBarrier(state, step.barrier ?? 0, times);
   hitBowmen(state, step, t, times);
+  dropTraps(state.traps, step.traps ?? 0, times);
   return dropHp(state, 'castle', hpDrop, times, t);
 }
 
@@ -906,6 +911,7 @@ export function lineTrackOf(line, times) {
  * 攻防の前に城の弓兵がいれば（`before.archer`）、待っていた兵を置いた後に名簿へ弓兵の兵を1体足す（`spawnArcher`。家は `troopLayout.archerHome`。英雄なので最後に使われる＝矢は剣の兵の後。人数の表示の元には数えない）。
  * 攻防の前に敵の守りを抜ける兵がいれば（`before.pierce`）、待っていた兵のうちその英雄に印を付ける（`markPierceTroops`。抜ける兵の当たりは段 `pierceHit`）。
  * 攻防の前に金貨が換わった弓兵がいれば（`before.bowmen`）、城の弓兵の記録（`createBowmenTrack`）を作る。突撃の段で走り出した体は、名簿の弓兵が見えなくなってから城へ戻る（段がすべて終わった時刻より前にはしない。次に弓兵が受ける段があれば、その段で戻る。時刻の決め方は `hitBowmen`）。動きと「−N」が終わる時刻（`bowmenTrackEnd`）を `endTime` に含める。
+ * 攻防の前に金貨が換わった罠があれば（`before.traps`）、罠の記録（`createTrapTrack`）を作る。罠が受ける段で消え、動きと「−N」が終わる時刻（`trapTrackEnd`）を `endTime` に含める。
  * 敵の体には親と子の HP（`before.enemyParts`）を渡す。攻防の前に石像があれば（`before.stone`）、状態が `'stone'` なら石像を家 0〜に置いて家の下駄を付けてから待っていた兵を出し、
  * `'thawed'` なら自動兵士の印を解けた兵の人数（`plain` + 精鋭の数）の後ろの番号から付ける。石像の人数は `before.stone` の値を読むだけで数え直さない。
  * `parallel` の段は直前の段と同じ時刻に始め、時計を進めない。使われなかった兵は最後の段（`parallel` の段を含む）の終わりから帰る（例外: 金貨が換わった弓兵の兵は、弓兵の受ける段が後に続くと `recallBowmen` で先に帰る）。
@@ -946,6 +952,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     maxHp: createMaxHpTrack(before.castleLostMaxHp),
     bowmen: createBowmenTrack(before.bowmen ?? null, troopLayout),
     bowmenRecallBy: null,
+    traps: createTrapTrack(before.traps ?? null, troopLayout),
     burns: [],
     columnFires: null,
     emberLight: null,
@@ -1053,6 +1060,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
   endTime = Math.max(endTime, meteorTrackEnd(state.meteor));
   endTime = Math.max(endTime, riposteEnd(state.riposte));
   endTime = Math.max(endTime, bowmenTrackEnd(state.bowmen));
+  endTime = Math.max(endTime, trapTrackEnd(state.traps));
   if (state.ailmentGuard !== null) endTime = Math.max(endTime, state.ailmentGuard.start + BATTLE_ANIM.endureCallMs);
   const heads = buildHeadTrack(before, timed, state.enemyChanges, boardLayout.battle, before.enemyTypeId);
   endTime = Math.max(endTime, headTrackEnd(heads));
@@ -1084,6 +1092,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     barrierChanges: state.barrierChanges,
     castleLostMaxHpChanges: state.maxHp.changes,
     bowmen: state.bowmen,
+    traps: state.traps,
     burns: state.burns,
     columnFires: state.columnFires,
     embers: before.embers ? { before: before.embers, light: state.emberLight } : null,

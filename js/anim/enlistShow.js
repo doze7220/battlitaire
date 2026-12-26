@@ -5,6 +5,7 @@
 
 import { ANIM_TIMING } from './animConfig.js';
 import { createGaugeCount, sampleGaugeCount, gaugeCountEnd } from './gaugeCount.js';
+import { latestMark } from './goodsCountTrack.js';
 
 /**
  * 金貨の玉が着くのを待っている換わりの数。
@@ -130,10 +131,7 @@ export class EnlistShow {
     const out = {};
     let total = 0;
     for (const good of names) {
-      let latest = null;
-      for (const m of this.marks) {
-        if (m.good === good && m.at <= clock && (latest === null || m.at >= latest.at)) latest = m;
-      }
+      const latest = latestMark(this.marks.filter((m) => m.good === good), clock);
       const marks = [];
       if (latest !== null) {
         const u = (clock - latest.at) / ANIM_TIMING.enlistMarkMs;

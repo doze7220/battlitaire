@@ -148,8 +148,11 @@
  * @property {number} meteorPushMs メテオの岩が前の的から次の的へ押し進む段の長さ（ms。同じく `stepGapMs` の終わりに着く）。試遊で決め直す。
  * @property {number} meteorFadeMs 最後の打撃の段が終わってから、メテオの岩が大きく薄くなって消えるまでの時間（ms）。試遊で決め直す。
  * @property {number} bowmenReturnMs 城の弓兵の体が城に戻る・空いた所に補うときに濃くなる時間（ms）。試遊で決め直す。
- * @property {number} bowmenMarkMs 攻防の間の城の弓兵の「−N」の印が、浮いて消えるまでの時間（ms）。試遊で決め直す。
- * @property {number} bowmenMarkRise 城の弓兵の「−N」の印が浮き上がる高さ（px）。試遊で決め直す。
+ * @property {number} bowmenMarkMs 攻防の間の城の弓兵と罠の「−N」の印が、浮いて消えるまでの時間（ms）。試遊で決め直す。
+ * @property {number} bowmenMarkRise 城の弓兵と罠の「−N」の印が浮き上がる高さ（px）。試遊で決め直す。
+ * @property {number} trapSnapMs 攻撃を受けた罠が、少し広がって薄くなって消えるまでの時間（ms）。試遊で決め直す。
+ * @property {number} trapSnapScale 消える罠が広がりきったときの大きさの倍率（1 から）。試遊で決め直す。
+ * @property {number} trapAppearMs 空いた所に補う罠が濃くなる時間（ms）。試遊で決め直す。
  */
 
 /**
@@ -301,4 +304,7 @@ export const BATTLE_ANIM = Object.freeze({
   bowmenReturnMs: 200,
   bowmenMarkMs: 900,
   bowmenMarkRise: 18,
+  trapSnapMs: 180,
+  trapSnapScale: 1.3,
+  trapAppearMs: 200,
 });

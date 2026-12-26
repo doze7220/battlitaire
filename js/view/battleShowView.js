@@ -97,6 +97,7 @@ function drawDefeat(ctx, battleLayout, defeat, tally) {
  * 城の守りの印は、演出の見た目の値（`look.castleGuard`。演出が終わるまで攻防の前の守り）をそのまま戦闘の段へ渡す。
  * 返す印は、演出の見た目の値（`look.castleRiposte`。演出が終わるまで攻防の前の返し）をそのまま戦闘の段へ渡す。
  * 金貨が換わった弓兵は、演出の見た目の値（`look.bowmen`。城に立つ体・人数・「−N」。弓兵のいない攻防は null）をそのまま戦闘の段へ渡す（数え直さない）。
+ * 金貨が換わった罠は、演出の見た目の値（`look.traps`。置いてある体・数・「−N」。罠のない攻防は null）をそのまま戦闘の段へ渡す（数え直さない）。
  * 城の結界の印は、演出の見た目の値（`look.castleBarrier`。結界が受け止めるたびに量が減る）をそのまま戦闘の段へ渡す。
  * 城が倒れずに残ったときの「不屈！」の文字は、演出の見た目の値（`look.endure`。出ていないときは null）を、揺れの外・段の暗さの上（`drawStageOverlay` の後・人数の表示の前）に描く。
  * 敵の妨害を防いだときの「防いだ！」の文字は、演出の見た目の値（`look.ailmentGuardCall`。出ていないときは null）を「不屈！」の直後に同じように描く。
@@ -152,6 +153,7 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
     castleBarrier: look.castleBarrier,
     castleRiposte: look.castleRiposte,
     castleBowmen: look.bowmen,
+    castleTraps: look.traps,
     burrow: look.burrow?.stage ?? null,
     study,
     transform,
