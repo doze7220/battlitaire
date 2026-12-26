@@ -46,7 +46,7 @@
 *   束の補正の式と、札ごとの合計・内訳: `release.js`。敵の行動の形: `enemyActions.js`。
 *   敵の仕組みの呼び合わせ: `enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` の表（`Game.js` に書かない。例外は魅了の `charmMarked`）。
 *   ジョーカー: 見分けと英雄の枠は `card.js`、札の id は `piles.js` の `jokerCardOf`、置ける列・数字・束のつながりは `joker.js`、山札に入れる位置・残り・戻る抽選・取り除くは `jokerDeck.js`、区切りは `release.js`、攻防の後まで待つ札の行き先（どの順で・どこへ・残りの回数）は `jokerReturn.js`。
-*   英雄: 効き目と常駐の判定・量は `heroes.js`、放った兵の行き先を控えで変える量は `releaseConvert.js`、控えの英雄が束の金貨を兵に分ける量は `releaseMuster.js`、放った後の行き先の表・待たせる札・控えに戻る抽選は `heroAfter.js`、束の兵の付け替えと上乗せは `release.js` の `reshapeRelease`、出撃と休み・選べるか・替えてよいかは `heroRoster.js`。放つ束だけの精鋭の確率は `upgradeBoosts.js` の `eliteStatusOf`。
+*   英雄: 効き目と常駐の判定・量は `heroes.js`、放った兵の行き先を控えで変える量は `releaseConvert.js`、控えの英雄が束の金貨に効く量は `releaseMuster.js`、放った後の行き先の表・待たせる札・控えに戻る抽選は `heroAfter.js`、束の兵の付け替えと上乗せは `release.js` の `reshapeRelease`、出撃と休み・選べるか・替えてよいかは `heroRoster.js`。放つ束だけの精鋭の確率は `upgradeBoosts.js` の `eliteStatusOf`。
 *   演出のきっかけの時刻: `js/anim/battleTimeline.js`（例外の段は同じファイルの先頭にある）。
 
 ## 3. ソースの引き方
