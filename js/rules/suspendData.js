@@ -21,7 +21,7 @@ import { isJoker, heroSlotOf } from './card.js';
 import { isJokerState, isJokerStateConsistent } from './joker.js';
 import { isHeroTroops, heroTroopsFitElites } from './heroes.js';
 import { isHeroSlots, isHeroRoster, isHeroRosterConsistent } from './heroRoster.js';
-import { enemyTypeIds, enemySpecOf } from './enemyTypes.js';
+import { enemyTypeIds, enemySpecOf, isBossSpec } from './enemyTypes.js';
 import { isStageEntryTurn } from './enemyForm.js';
 import { isBehaviorState } from './enemyBehaviors.js';
 import { isStrikeOrderShape } from './enemyStrike.js';
@@ -53,6 +53,7 @@ import { isEliteState } from './elites.js';
 import { isUpgradeOffer, defeatOfferKind, offerChoicesFresh } from './upgradeOffer.js';
 import { heroGiftFitsAct } from './heroGift.js';
 import { isClearReward } from './clearReward.js';
+import { isHeroExpGain } from './heroExp.js';
 import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf } from './upgradeBoosts.js';
 
 /**
@@ -68,6 +69,7 @@ import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf
  * @property {'planning'|'choosing'|'rewarding'} stage 段階（'planning' はターンの始まり、'choosing' は3択を選んでいる、'rewarding' はクリアの報酬の英雄を選んでいる）
  * @property {'clear'|null} outcome 決着（クリアの報酬の段階だけ 'clear'。ほかは null。負けは保存しない）
  * @property {import('./clearReward.js').ClearReward|null} clearReward クリアの報酬（クリアの報酬の段階のときだけ。それ以外は null）
+ * @property {import('./heroExp.js').HeroExpGain|null} heroExpGain 今の敵（ボス）を倒して入る経験値（3択の段階・クリアの報酬の段階で、入るときだけ。それ以外は null）
  * @property {number} phase 通しのフェーズ（ターン）
  * @property {number} battleTurn 戦闘のターン
  * @property {number} actionsMax そのターンの行動の回数
@@ -238,6 +240,13 @@ const FIELDS = Object.freeze({
     check: (value, config) => value === null || isClearReward(value, config),
     load: (game, value) => {
       game.clearReward = structuredClone(/** @type {any} */ (value));
+    },
+  }),
+  heroExpGain: Object.freeze({
+    save: (game) => structuredClone(game.heroExpGain),
+    check: (value, config) => value === null || isHeroExpGain(value, config),
+    load: (game, value) => {
+      game.heroExpGain = structuredClone(/** @type {any} */ (value));
     },
   }),
   phase: Object.freeze({
@@ -564,6 +573,19 @@ function isStageConsistent(data, config) {
 }
 
 /**
+ * 倒したボスの経験値が、段階・敵・枠の英雄と食い違わないか（値がないのはどの段階でもよい。値があるのは段取りの段階でなく、今の敵がボスで、その英雄がどれかの枠にいるときだけ）。
+ * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
+ * @param {Readonly<import('./config.js').Rules>} config ルールの設定
+ * @returns {boolean} 合えば true
+ */
+function isHeroExpConsistent(data, config) {
+  const gain = data.heroExpGain;
+  if (gain === null) return true;
+  if (data.stage === 'planning') return false;
+  return isBossSpec(enemySpecOf(config, data.enemy.typeId)) && data.heroes.some((hero) => hero !== null && hero.id === gain.id);
+}
+
+/**
  * 控えの長さが、取った強化から決まる枠の数（設定の初めの枠の数 + 取った控えの枠）と一致するか。設定の `handSize` とは直接比べない。
  * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定
@@ -673,7 +695,7 @@ export function toSuspendData(game) {
 
 /**
  * 保存されていた値を確かめ、今の設定と合えば中断データとして返す（どんな値でも例外を投げない）。
- * 型の番号（今の `SAVE_VERSION` と違えば読み捨てる。番号の更新の前から開いたままのタブが、後から古い中断データを保存したときの備え）・各項目の形・`actionsLeft <= actionsMax`・ステージの番号が ACT の表の中か・段階の整合・控えの長さ（強化から決まる枠の数）・置いた順番の並びが控えにある札とちょうど合うか・列の長さと予告の印の列（強化から決まる列の数）・敵の火の列が範囲の中で札がないか・残り火で燃えた自動兵士の数が、取った強化の自動兵士の数（`turnGainsOf`）以下か（`isEmbersAutoConsistent`）・全部の札の組が今の設定と合うか・ジョーカーの状態がジョーカーの場所と合うか・陣地の英雄が精鋭の状態に収まり、ターンの始めでは空かを見る。枠ごとの英雄の形（`isHeroSlots`）・英雄の選びの状態の形（`isHeroRoster`）と、枠ごとの英雄・段階との整合（選んでいる英雄が休み・出た回数の表にない、同じ英雄が2つの枠にいない、使えない枠（取った強化から `heroSlotCountOf`）に英雄がいない、`open` は段取りの段階でステージに入ったターン（`isStageEntryTurn`）のときだけ真、枠ごとの `benched` は `open` が真で休みにあるときだけ）も見る。敵の数値などは設定と比べない（残り火の上限も比べない）。
+ * 型の番号（今の `SAVE_VERSION` と違えば読み捨てる。番号の更新の前から開いたままのタブが、後から古い中断データを保存したときの備え）・各項目の形・`actionsLeft <= actionsMax`・ステージの番号が ACT の表の中か・段階の整合・控えの長さ（強化から決まる枠の数）・置いた順番の並びが控えにある札とちょうど合うか・列の長さと予告の印の列（強化から決まる列の数）・敵の火の列が範囲の中で札がないか・残り火で燃えた自動兵士の数が、取った強化の自動兵士の数（`turnGainsOf`）以下か（`isEmbersAutoConsistent`）・全部の札の組が今の設定と合うか・ジョーカーの状態がジョーカーの場所と合うか・陣地の英雄が精鋭の状態に収まり、ターンの始めでは空か・倒したボスの経験値が段階・敵・枠の英雄と合うか（`isHeroExpConsistent`）を見る。枠ごとの英雄の形（`isHeroSlots`）・英雄の選びの状態の形（`isHeroRoster`）と、枠ごとの英雄・段階との整合（選んでいる英雄が休み・出た回数の表にない、同じ英雄が2つの枠にいない、使えない枠（取った強化から `heroSlotCountOf`）に英雄がいない、`open` は段取りの段階でステージに入ったターン（`isStageEntryTurn`）のときだけ真、枠ごとの `benched` は `open` が真で休みにあるときだけ）も見る。敵の数値などは設定と比べない（残り火の上限も比べない）。
  * @param {unknown} raw 保存されていた値（`null`・配列・数・文字列・入れ子の欠けを含む）
  * @param {Readonly<import('./config.js').Rules>} [config] ルールの設定（既定は `RULES`）
  * @returns {SuspendData|null} 合えば `raw` の写し（参照を共有しない）。合わなければ `null`
@@ -688,6 +710,7 @@ export function readSuspendData(raw, config = RULES) {
     const data = /** @type {SuspendData} */ (structuredClone(source));
     if (data.actionsLeft > data.actionsMax) return null;
     if (!isStageConsistent(data, config)) return null;
+    if (!isHeroExpConsistent(data, config)) return null;
     if (!isHandConsistent(data, config)) return null;
     if (!isHandOrderConsistent(data)) return null;
     if (!isColumnsConsistent(data, config)) return null;

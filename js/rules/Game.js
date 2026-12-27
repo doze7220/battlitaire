@@ -1,7 +1,7 @@
 /**
- * 責務: ゲーム全体の状態（山札・捨て札・列・控えと控えに置いた順番・ゲージ・行動回数・城の弓兵と罠の数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制と返し・攻防の後まで待つジョーカーと控えに戻った回数・敵の妨害を防いだ回数・クリアの報酬）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え・クリアの報酬）の提供。
+ * 責務: ゲーム全体の状態（山札・捨て札・列・控えと控えに置いた順番・ゲージ・行動回数・城の弓兵と罠の数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制と返し・攻防の後まで待つジョーカーと控えに戻った回数・敵の妨害を防いだ回数・クリアの報酬・ボスを倒して入る経験値）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え・クリアの報酬・ボスを倒した経験値を決める）の提供。
  * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札のうち待たせる札・控えに戻る抽選は `heroAfter.js`、待つ札の攻防の後の行き先は `jokerReturn.js`、束の金貨に控えの英雄が効く計算は `releaseMuster.js`、金貨を換える計算と換わる先の一覧は `coinExchange.js`、金貨の行き先を変える控えの英雄のどれが効くかは `coinHero.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js`、敵のせりふの何回目か・どれを言うかは `enemyLines.js`、列に残る火の決まりは `columnFire.js` に、城を直す式は `castleHp.js` に任せる。
- * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、残り火の画面に渡す値は `enemyEmbers.js`、魅了の数え方と予告・見せる値は `enemyCharm.js`、控えの英雄による放った兵の行き先の変更は `releaseConvert.js` に任せ、返った値を状態に入れる。このターンに自分で放って兵が出た持ち場の並びと行動の積み上げの数えは `enemyStudy.js` に任せる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js`、次の形態への変身は `enemyForm.js`、クリアの報酬の決まりは `clearReward.js` に任せる。`suspendData.js` は import しない。
+ * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、残り火の画面に渡す値は `enemyEmbers.js`、魅了の数え方と予告・見せる値は `enemyCharm.js`、控えの英雄による放った兵の行き先の変更は `releaseConvert.js` に任せ、返った値を状態に入れる。このターンに自分で放って兵が出た持ち場の並びと行動の積み上げの数えは `enemyStudy.js` に任せる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js`、次の形態への変身は `enemyForm.js`、クリアの報酬の決まりは `clearReward.js`、経験値の計算は `heroExp.js` に任せる。`suspendData.js` は import しない。
  */
 
 import { RULES } from './config.js';
@@ -60,6 +60,7 @@ import { releasedGaugesAfter } from './enemyStudy.js';
 import { charmMarkOf, charmedTroopsOf, splitCharm } from './enemyCharm.js';
 import { rageStatusOf } from './enemyRage.js';
 import { stageBonusOf } from './stageBonus.js';
+import { bossExpGainOf } from './heroExp.js';
 import { unitPointsOf } from './unitPoints.js';
 import { computePhaseStart, phaseStartShift } from './phase.js';
 import { createHeroRoster, createHeroSlots, heroIdsOf, rosterAfterStage, playHeroRows, nextStageHeroes, canClearSlot, pickForSlot, switchHeroes, withoutExtraHeroes, closeHeroPick } from './heroRoster.js';
@@ -247,6 +248,8 @@ export class Game {
     this.upgradeOffer = null;
     /** @type {import('./clearReward.js').ClearReward|null} クリアの報酬（段階が 'rewarding' の間だけ。そうでなければ null） */
     this.clearReward = null;
+    /** @type {import('./heroExp.js').HeroExpGain|null} 今の敵（ボス）を倒して入る経験値（入らなければ null。入れるのは `takeBossExp`、`null` に戻すのは `advancePhase` だけ。中断データに入れる） */
+    this.heroExpGain = null;
     /** @type {number} この戦闘の間、毎ターン足す行動の数（新しいゲームで 0。敵を倒して3択が始まると 0 に戻る） */
     this.battleActionBonus = 0;
     this.planIntent();
@@ -658,6 +661,20 @@ export class Game {
    */
   canBeginUpgradeChoice() {
     return this.stage === 'result' && this.enemy.hp === 0 && nextFormOf(this.config, this.enemy) === null;
+  }
+
+  /**
+   * ボスを倒した攻防で、経験値が入るかを決めて `heroExpGain` に入れる（入るかを決めるのはここだけ。乱数は呼ばない。記録は書かない）。
+   * 条件は、敵を倒していて（3択を始められる、またはクリアで決着している。次の形態へ変身する攻防は当たらない）、今の敵がボス。
+   * 呼ぶのは攻防1回につき1回で、`resolveBattle` の直後、クリアの決着の後始末より前。
+   * @param {Object<string, import('./heroExp.js').HeroExpGain|null>} gains 英雄の識別子 → 記録から作った入る中身（`heroRecord.js` の `heroExpGainsOf` の値）
+   * @returns {import('./heroExp.js').HeroExpGain|null} 入る中身（写し）。条件を満たさない（状態は変えない）・入る英雄がいないときは null
+   */
+  takeBossExp(gains) {
+    const defeated = this.canBeginUpgradeChoice() || (this.stage === 'over' && this.outcome === 'clear');
+    if (!defeated || !isBossSpec(enemySpecOf(this.config, this.enemy.typeId))) return null;
+    this.heroExpGain = bossExpGainOf(this.heroes, gains);
+    return this.heroExpGain === null ? null : { ...this.heroExpGain };
   }
 
   /**
@@ -1691,7 +1708,7 @@ export class Game {
   }
 
   /**
-   * 次のフェーズを始める本体（条件は呼ぶ側が確かめる。`startNextPhase`・`chooseUpgrade` から呼ぶ）。ゲージの戻しの後に自動兵士の量を足し、予告を決めた後に強化の行動（この戦闘の間の足し分・発動の抽選。率 0 では乱数を呼ばない）を行動回数へ足す。
+   * 次のフェーズを始める本体（条件は呼ぶ側が確かめる。`startNextPhase`・`chooseUpgrade` から呼ぶ）。倒したボスの経験値 `heroExpGain` を `null` に戻す（戻すのはここだけ）。ゲージの戻しの後に自動兵士の量を足し、予告を決めた後に強化の行動（この戦闘の間の足し分・発動の抽選。率 0 では乱数を呼ばない）を行動回数へ足す。
    * 行動の数は `start.actions` + 常時の行動の足し分（`steadyActions`。足すのはここの1か所） + 「この戦闘の間」の足し分 + アクションポイントの発動分（金貨の換算の分とは別に数える）から、盗まれた数 `enemy.stolenActions`（`actionsAfterTheft`。下限 0）を引いた数で、引いたら `enemy.stolenActions` を 0 に戻す（敵が入れ替わっても残らない）。発動の抽選は発動率が 0 より大きいときだけプレイ用の乱数を1回呼ぶ。発動は保存より前に決まるので、再開しても同じ行動の数になる。
    * 敵を倒した後のフェーズでは、3択で強化を選んだ後（`chooseUpgrade` の道だけ）に、次のステージへの入れ替えもここで（予告の前に）行い、英雄の休みを数える（`heroRoster.js` の `rosterAfterStage`。数えるのはここだけ。戦った英雄は今の枠ごとの英雄 `heroes`）。計算の前のゲージは `turnStartGauges` に写す。
    * 次の形態へ変身するとき（`enemyForm.js` の `nextFormOf`）は、ステージの入れ替えの代わりに `takeNextForm` で敵を替えて戦闘のターンを 1 に戻す（英雄の休みは数えない。`enemyChanged` は真。ほかの順はふつうの次のターンと同じ）。
@@ -1718,6 +1735,7 @@ export class Game {
     this.heroRiposte = null; // 攻防を経ずに進んだときの返しの持ち越しを防ぐ
     this.releasedGauges = []; // 攻防を経ずに進んだときの放った持ち場の持ち越しを防ぐ
     this.releaseAllUsed = 0; // 総攻撃の回数は1ターンごと
+    this.heroExpGain = null; // 経験値の画面は倒したステージの間だけ
     const autoTroops = this.autoTroopGains();
     for (const gauge of Object.keys(autoTroops)) {
       this.gauges[gauge] = (this.gauges[gauge] ?? 0) + autoTroops[gauge];
