@@ -1,6 +1,6 @@
 /**
  * 責務: DEBUG タブの切り替えの行・カテゴリごとの領域（全カテゴリで同じ矩形）と中の部品の位置・大きさ、FPS の表示の隅を値で持ち、
- * 敵・強化・山札・英雄の数からカテゴリごとの配置を、ルールの値の並びの矩形を項目の数から求める。座標は論理座標。import は menuLayout.js の MENU_LAYOUT だけ。
+ * 敵・強化・山札の数と英雄ごとの経験値の段の有無からカテゴリごとの配置を、ルールの値の並びの矩形を項目の数から求める。座標は論理座標。import は menuLayout.js の MENU_LAYOUT だけ。
  */
 import { MENU_LAYOUT } from './menuLayout.js';
 
@@ -93,6 +93,7 @@ const ENEMY_COLS = 2;
  * `heroes.heroRest`（英雄の休みの有無のボタン）は「全部解放」（`heroUnlockAll`）の右の空き（同じ段の右半分）。
  * `heroes.clearReward`（クリアの報酬を出すボタン）は「全部解放」の段の下の段の左半分。
  * `heroes.heroRows` は英雄ごとに `label`＝全幅の状態の行、その下に `toggle`・`levelDown`・`levelUp`＝3等分の幅のボタン。
+ * 経験値の段がある英雄だけ、ボタンの下の段に `expValue`＝左半分の経験値の表示、`expUp`＝右半分の「経験値 ＋1」を持つ（ほかの英雄は `null`）。
  * @typedef {Readonly<{
  *   area: Readonly<{ x: number, y: number, width: number, height: number }>,
  *   switcher: Readonly<{ prev: object, name: object, next: object }>,
@@ -127,21 +128,23 @@ const ENEMY_COLS = 2;
  *   }>,
  *   heroes: Readonly<{
  *     heroLabel: object, heroUnlockAll: object, heroRest: object, clearReward: object,
- *     heroRows: ReadonlyArray<Readonly<{ label: object, toggle: object, levelDown: object, levelUp: object }>>
+ *     heroRows: ReadonlyArray<Readonly<{
+ *       label: object, toggle: object, levelDown: object, levelUp: object, expValue: object|null, expUp: object|null
+ *     }>>
  *   }>,
  *   display: Readonly<{ fpsCheckbox: object, fpsValue: object, bakeCheckbox: object }>
  * }>} DebugLayout
  */
 
 /**
- * 敵の数・強化の種類の数・山札の数・英雄の数から、DEBUG タブの配置（切り替えの行・カテゴリの領域・カテゴリごとの項目）を求める。
+ * 敵の数・強化の種類の数・山札の数・英雄ごとの経験値の段の有無から、DEBUG タブの配置（切り替えの行・カテゴリの領域・カテゴリごとの項目）を求める。
  * @param {number} enemyCount 敵の種類の数
  * @param {number} upgradeCount 強化の種類の数
  * @param {number} deckCount 山札の数（ジョーカーのボタンの数）
- * @param {number} heroCount 英雄の種類の数（英雄の行の数）
+ * @param {ReadonlyArray<boolean>} heroExpRows 英雄ごとに経験値の段があるか（英雄の行の順。長さが英雄の行の数）
  * @returns {DebugLayout} 配置
  */
-export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroCount) {
+export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroExpRows) {
   // 進行
   const actButtonsY = LABEL_H;
   const stageButtonsY = actButtonsY + BUTTON_H + GAP;
@@ -330,18 +333,21 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroCount
   const clearRewardY = heroUnlockAllY + BUTTON_H + GAP;
   /** 英雄の最初の行の上端の y。 */
   const heroRowsY = clearRewardY + BUTTON_H + GAP;
-  /** 英雄の1行（状態の行とその下のボタン）の高さ＋間。 */
-  const heroRowPitch = LABEL_H + BUTTON_H + GAP;
   const heroRows = [];
-  for (let i = 0; i < heroCount; i += 1) {
-    const top = heroRowsY + i * heroRowPitch;
+  /** 次の英雄の行の上端の y（経験値の段がある行の次は、その段の分だけ下がる）。 */
+  let top = heroRowsY;
+  for (const hasExp of heroExpRows) {
     const buttonsY = top + LABEL_H;
+    const expY = buttonsY + BUTTON_H + GAP;
     heroRows.push(Object.freeze({
       label: rect(top, LABEL_H),
       toggle: rect(buttonsY, BUTTON_H, 0, THIRD_W),
       levelDown: rect(buttonsY, BUTTON_H, THIRD_W + BUTTON_GAP, THIRD_W),
       levelUp: rect(buttonsY, BUTTON_H, (THIRD_W + BUTTON_GAP) * 2, THIRD_W),
+      expValue: hasExp ? rect(expY, BUTTON_H, 0, HALF_W) : null,
+      expUp: hasExp ? rect(expY, BUTTON_H, HALF_W + BUTTON_GAP, HALF_W) : null,
     }));
+    top = hasExp ? expY + BUTTON_H + GAP : expY;
   }
   const heroes = Object.freeze({
     heroLabel: rect(0, LABEL_H),

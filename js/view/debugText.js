@@ -1,6 +1,6 @@
 /**
  * 責務: DEBUG タブの文字を凍結した定数で持ち、カテゴリの名前・ステージの表示・ACT とステージを移るボタン・始まりの場面を出すボタン・次の行動の選択肢・HP・FPS・
- * 強化のボタン・ジョーカーのボタン・英雄の段の行・英雄の休みのボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・軍勢のボタン・復讐の溜まりのボタン・メテオの量のボタン・行動の数のボタン・持ち場の火のボタン・クリアの報酬を出すボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
+ * 強化のボタン・ジョーカーのボタン・英雄の段の行・英雄の経験値の表示・英雄の休みのボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・軍勢のボタン・復讐の溜まりのボタン・メテオの量のボタン・行動の数のボタン・持ち場の火のボタン・クリアの報酬を出すボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
  */
 
 /**
@@ -13,7 +13,7 @@
  *   childToZero: string, parentToZero: string, minionClear: string, stockClear: string,
  *   legionClear: string, revengeClear: string, meteorClear: string, studyClear: string, emberClear: string, siegeSpawn: string, siegeFire: string, siegeHpOne: string,
  *   upgrades: string, upgradeOffer: string, actBuffOffer: string, upgradeClear: string, joker: string,
- *   heroes: string, heroUnlockAll: string, clearRewardOffer: string, heroLock: string, heroUnlock: string, heroLevelDown: string, heroLevelUp: string,
+ *   heroes: string, heroUnlockAll: string, clearRewardOffer: string, heroLock: string, heroUnlock: string, heroLevelDown: string, heroLevelUp: string, heroExpAdd: string,
  *   fpsVisible: string, fps: string, bakedDrawing: string,
  *   rulesReset: string, lineup: string, lineupCurrent: string, lineupOther: string, lineupBoss: string,
  *   categoryPrev: string, categoryNext: string
@@ -61,6 +61,7 @@ export const DEBUG_TEXT = Object.freeze({
   heroUnlock: '解放する',
   heroLevelDown: 'Lv −',
   heroLevelUp: 'Lv ＋',
+  heroExpAdd: '経験値 ＋1',
   fpsVisible: 'FPS を表示',
   fps: 'FPS',
   bakedDrawing: '焼き付けで描く',
@@ -122,6 +123,16 @@ export function lineupRowText(row) {
  */
 export function debugHeroRowText(name, unlocked, levelText) {
   return `${name}　${unlocked ? '解放' : '未解放'}・${levelText}`;
+}
+
+/**
+ * 英雄の段の経験値の表示の文字にする。
+ * @param {number} now 今の経験値（累計）
+ * @param {number|null} need 次のレベルに必要な累計。上限のレベルなら null
+ * @returns {string} 例「経験値 3 / 5」。上限は「経験値 14（最大）」
+ */
+export function debugHeroExpText(now, need) {
+  return need === null ? `経験値 ${now}（最大）` : `経験値 ${now} / ${need}`;
 }
 
 /**

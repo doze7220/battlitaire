@@ -118,6 +118,16 @@ export function grantRecordedHeroExp(gain) {
 }
 
 /**
+ * 英雄1人にボス1体分の経験値を入れて記録する（DEBUG の「経験値 ＋1」。入る量と上限は `recordedHeroExpGains` の答えのまま）。
+ * 経験値で育たない英雄・上限のレベル・表にない識別子では何も書かない。呼ぶたびに入る。
+ * @param {string} id 英雄の識別子
+ * @returns {void}
+ */
+export function addRecordedHeroExp(id) {
+  grantRecordedHeroExp(recordedHeroExpGains()[id] ?? null);
+}
+
+/**
  * 英雄を選んで記録する。表にない・未解放の識別子では選びは変わらない。
  * @param {string} id 英雄の識別子
  * @returns {void}
