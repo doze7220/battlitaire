@@ -691,7 +691,7 @@ export class Game {
    * @returns {boolean} 始められるなら `true`
    */
   canBeginClearReward(heroRaises) {
-    return this.stage === 'over' && this.outcome === 'clear' && hasRewardPick(heroRaises);
+    return this.stage === 'over' && this.outcome === 'clear' && hasRewardPick(heroRaises, this.config);
   }
 
   /**
@@ -725,7 +725,7 @@ export class Game {
    */
   clearRewardRows(recordRows, heroRaises) {
     if (!this.isChoosingReward()) return [];
-    return rewardRows(recordRows, heroRaises, this.clearReward);
+    return rewardRows(recordRows, heroRaises, this.clearReward, this.config);
   }
 
   /**
@@ -736,7 +736,7 @@ export class Game {
    */
   pickRewardHero(id, heroRaises) {
     if (!this.isChoosingReward()) return null;
-    const reward = pickReward(this.clearReward, id, heroRaises);
+    const reward = pickReward(this.clearReward, id, heroRaises, this.config);
     if (reward === null) return null;
     this.clearReward = reward;
     return { ...reward.pick };

@@ -32,7 +32,7 @@ export function settleClear(game) {
  */
 export function skipRewardIfNone(game) {
   if (!game.isChoosingReward() || game.clearReward.pick !== null) return null;
-  if (hasRewardPick(recordedHeroRaises())) return null;
+  if (hasRewardPick(recordedHeroRaises(), game.config)) return null;
   const done = game.finishClearReward();
   clearSuspend();
   return done;

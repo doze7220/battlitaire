@@ -1,8 +1,9 @@
 /**
  * 責務: クリアの報酬の決まりの持ち主（選べる英雄と上げる中身・受け取り済みか・画面の行・中断データの形の確かめ）。
- * 渡された値だけを使う純粋な計算（ルール層）。乱数・保存・画面に触れない。上限・次のレベルは `heroRecord.js` の値を使い、数え直さない。選べる英雄と上げる中身を決めるのはここだけ。
+ * 渡された値だけを使う純粋な計算（ルール層）。乱数・保存・画面に触れない。上限・次のレベルは `heroRecord.js` の値を使い、経験値で育つ英雄かの見分けは `heroExp.js` に任せ、数え直さない。選べる英雄と上げる中身を決めるのはここだけ。
  */
 
+import { expNeedsOf } from './heroExp.js';
 import { isHeroGift } from './heroGift.js';
 
 /**
@@ -19,12 +20,14 @@ import { isHeroGift } from './heroGift.js';
  */
 
 /**
- * その英雄を報酬に選んだら上がる中身。レベル上げになる英雄（仲間で、上限でない）だけが選べる。
+ * その英雄を報酬に選んだら上がる中身。レベル上げになる英雄（仲間で、上限でない）のうち、経験値で育つ英雄を除いた英雄だけが選べる。
  * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} heroRaises `heroRecord.js` の `heroRaisesOf` の値
  * @param {string} id 英雄の識別子
+ * @param {import('./heroExp.js').HeroExpConfig} config ルールの設定
  * @returns {import('./heroRecord.js').HeroRaise|null} 選べるならその中身（写し）、選べなければ null
  */
-export function rewardRaiseOf(heroRaises, id) {
+export function rewardRaiseOf(heroRaises, id, config) {
+  if (expNeedsOf(config, id) !== null) return null;
   const raise = Object.hasOwn(heroRaises, id) ? heroRaises[id] : null;
   return raise !== null && raise.raise === 'level' ? { ...raise } : null;
 }
@@ -32,10 +35,11 @@ export function rewardRaiseOf(heroRaises, id) {
 /**
  * 報酬に選べる英雄が1人でもいるか。
  * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} heroRaises `heroRecord.js` の `heroRaisesOf` の値
+ * @param {import('./heroExp.js').HeroExpConfig} config ルールの設定
  * @returns {boolean} いれば true
  */
-export function hasRewardPick(heroRaises) {
-  return Object.keys(heroRaises).some((id) => rewardRaiseOf(heroRaises, id) !== null);
+export function hasRewardPick(heroRaises, config) {
+  return Object.keys(heroRaises).some((id) => rewardRaiseOf(heroRaises, id, config) !== null);
 }
 
 /**
@@ -43,11 +47,12 @@ export function hasRewardPick(heroRaises) {
  * @param {ClearReward} reward 今の報酬
  * @param {string} id 選ぶ英雄の識別子
  * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} heroRaises `heroRecord.js` の `heroRaisesOf` の値
+ * @param {import('./heroExp.js').HeroExpConfig} config ルールの設定
  * @returns {ClearReward|null} `pick` を入れた新しい報酬。選べなければ null
  */
-export function pickReward(reward, id, heroRaises) {
+export function pickReward(reward, id, heroRaises, config) {
   if (reward.pick !== null) return null;
-  const raise = rewardRaiseOf(heroRaises, id);
+  const raise = rewardRaiseOf(heroRaises, id, config);
   if (raise === null) return null;
   return { ...reward, pick: { id, ...raise } };
 }
@@ -59,9 +64,10 @@ export function pickReward(reward, id, heroRaises) {
  * @param {readonly import('./heroRecord.js').HeroRecordRow[]} recordRows 英雄の記録の行
  * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} heroRaises `heroRecord.js` の `heroRaisesOf` の値
  * @param {ClearReward} reward 今の報酬
+ * @param {import('./heroExp.js').HeroExpConfig} config ルールの設定
  * @returns {ClearRewardRow[]} 行（新しい配列）
  */
-export function rewardRows(recordRows, heroRaises, reward) {
+export function rewardRows(recordRows, heroRaises, reward, config) {
   const { pick } = reward;
   return recordRows.map((row) => {
     const raised = pick !== null && pick.id === row.id ? { ...pick } : null;
@@ -69,7 +75,7 @@ export function rewardRows(recordRows, heroRaises, reward) {
       ...row,
       level: raised === null ? row.level : raised.nextLevel,
       selected: false,
-      pickable: pick === null && rewardRaiseOf(heroRaises, row.id) !== null,
+      pickable: pick === null && rewardRaiseOf(heroRaises, row.id, config) !== null,
       raised,
     };
   });
@@ -87,9 +93,9 @@ function isBestMark(value) {
 }
 
 /**
- * 値がクリアの報酬の形か確かめる（中断データ用。例外を投げない）。
+ * 値がクリアの報酬の形か確かめる（中断データ用。例外を投げない）。経験値で育つ英雄の `pick` は形が違うものとする。
  * @param {unknown} value 確かめる値
- * @param {{ heroes: Object<string, {maxLevel: number}> }} config ルールの設定
+ * @param {{ heroes: Object<string, {maxLevel: number, expNeeds?: readonly number[]}> }} config ルールの設定
  * @returns {boolean} 形が合えば true
  */
 export function isClearReward(value, config) {
@@ -97,5 +103,5 @@ export function isClearReward(value, config) {
   const { next, bests, pick } = value;
   if (next !== 'over' && next !== 'planning') return false;
   if (bests !== null && !(typeof bests === 'object' && isBestMark(bests.today) && isBestMark(bests.best))) return false;
-  return pick === null || (isHeroGift(pick, config) && pick.raise === 'level');
+  return pick === null || (isHeroGift(pick, config) && pick.raise === 'level' && expNeedsOf(config, pick.id) === null);
 }

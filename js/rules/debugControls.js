@@ -794,11 +794,11 @@ export function openActBuff(game, heroRaises = {}) {
  * 中断データに控えるベストはない（`bests` は null）。`heroRaises` は DEBUG タブが記録から作って渡す。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} heroRaises 英雄ごとの、もらったら記録がどう変わるか
- * @returns {boolean} 報酬の段階にしたら true（段取り中でない・全員が上限なら false）
+ * @returns {boolean} 報酬の段階にしたら true（段取り中でない・選べる英雄がいなければ false）
  */
 export function openClearReward(game, heroRaises) {
   if (!isPlanning(game)) return false;
-  if (!hasRewardPick(heroRaises)) return false;
+  if (!hasRewardPick(heroRaises, game.config)) return false;
   game.offerClearReward('planning', null);
   return true;
 }
