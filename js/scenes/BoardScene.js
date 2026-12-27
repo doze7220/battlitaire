@@ -1,6 +1,6 @@
 /**
  * 責務: 盤面のシーン。入力を受けてルール層の操作を呼び、選択の状態を持ち（扱いは boardSelection.js）、山札の2枚目以降が持ち上がる動き（DeckPeek）を進め、札の合計が変わった合図（TotalFlash）を進めて光りを盤面へ渡し、view を呼んで盤面と合図を描くこと。
- * 操作の結果を anim に渡して時間を進め、行動を使い切った後に印の列の束をひとりでに放たせ、段階の管理（boardFlow.js）を進めて、TURN の表示で（石像が解けるターンは解ける見せ方に続けて）自動兵士を陣地に現し・商人など常駐の英雄が足した金貨の「+N」の印を出し（攻城兵器が出たターンは兵器の現れる動きも、軍勢が駆けつけたターンは駆けつける動きも、穴掘りが待機するターンは湧いて出る動きも始め。中断からの再開でも TURN の表示で始めるので見せ直す）、BATTLE! が終わったら攻防に入り待っていた兵の数（自動兵士の印の数・行き先・元のゲージが替わった兵の番号・待っている精鋭を含む）を演出のシーンへ渡し、新しいゲームの始まりを中断データに保存し、中断データがあればそのターンの始まり（報酬を選んでいる途中ならその段階）へ戻して始めること。init で戦闘の曲を頼み、update で曲の時計を進め、報酬の画面を積む前に結果の曲を、報酬から段取りへ戻る時に戦闘の曲を頼むこと（musicFlow.js）。攻防の解決の直後にクリアの報酬を始め、報酬の段階なら報酬の英雄画面を積み、受け取った後の行き先（結果の画面か盤面）へ進むこと（保存と記録の順は clearRewardFlow.js）。
+ * 操作の結果を anim に渡して時間を進め、行動を使い切った後に印の列の束をひとりでに放たせ、段階の管理（boardFlow.js）を進めて、TURN の表示で（石像が解けるターンは解ける見せ方に続けて）自動兵士を陣地に現し・商人など常駐の英雄が足した金貨の「+N」の印を出し（攻城兵器が出たターンは兵器の現れる動きも、軍勢が駆けつけたターンは駆けつける動きも、穴掘りが待機するターンは湧いて出る動きも始め。中断からの再開でも TURN の表示で始めるので見せ直す）、BATTLE! が終わったら攻防に入り待っていた兵の数（自動兵士の印の数・行き先・元のゲージが替わった兵の番号・待っている精鋭を含む）を演出のシーンへ渡し、新しいゲームの始まりを中断データに保存し、中断データがあればそのターンの始まり（報酬を選んでいる途中ならその段階）へ戻して始めること。init で戦闘の曲を頼み、update で曲の時計を進め、報酬の画面を積む前に結果の曲を、報酬から段取りへ戻る時に戦闘の曲を頼むこと（musicFlow.js）。攻防の解決の直後にボスで入る経験値を決めてクリアの報酬を始め、経験値が入っていれば3択・報酬の画面の前に経験値の画面を積み、報酬の段階なら報酬の英雄画面を積み、受け取った後の行き先（結果の画面か盤面）へ進むこと（保存と記録の順は clearRewardFlow.js）。
  * 魅了の演出（CharmShow）を持ち、攻防の演出のシーンの onNextPhase で札を止め、TURN の表示の後に始め、その間は盤面の操作を受けず、見た目と待つ弾の値を盤面へ渡すこと。混乱・歌の魅了を防いだ「防いだ！」の時計（AilmentGuardShow）も持ち、歌の分は TURN の表示の後に始め、待ち・文字の間は盤面の操作を受けないこと。敵のせりふの時計（EnemyLineShow）を持ち、TURN の表示の後に出し、盤面の操作は止めず、吹き出しのタップと攻防に入る時に消すこと。敵の左上の怒りマークを出すかと種類を選んで盤面へ渡し（rageMarkPick.js）、3択の段階なら3択の画面を、ステージの始まりなら始まりの場面を積み、操作・連鎖のきっかけで効果音を鳴らし（soundCues.js）、積んだ演出のシーンから札が燃える段の盤面を読んで描き、火の列に置いた札が燃える見た目（盤面の動き）を盤面へ渡してその音を鳴らし、残り火で兵が燃え始める時（放つ演出の時計の答え）にも燃える音を鳴らし、燃える音の間引き（burnSeGate.js）を1つ持って時計を進め、攻防の演出のシーンへも渡し、火の列を（攻防の演出のシーンの答えか、ルール層の値から）読んで描き、TURN の区画でメニューの窓を積み、兵と盤面の印の焼き付けを init で作り destroy で手放し、状態異常防御がまだ使えると見せる間は印の焼き付けを盤面へ渡すこと。攻防の後まで待つ札の動き（WaitingCards）を進め、次のフェーズで行き先へ去らせ、見た目を盤面へ渡し、攻防の演出のシーンへ渡す（そのシーンが中央の札を描く間は盤面へ渡さない）こと。「DEBUG MODE」のレイヤーも描く（debugModeLayer.js）。
  */
 import { Engine, Scene } from 'oz';
@@ -14,6 +14,8 @@ import { BattleShowScene } from './BattleShowScene.js';
 import { ANIM_TIMING } from '../anim/animConfig.js';
 import { UpgradeChoiceScene } from './UpgradeChoiceScene.js';
 import { LineupIntroScene } from './LineupIntroScene.js';
+import { HeroExpScene } from './HeroExpScene.js';
+import { recordedHeroExpGains } from './heroStore.js';
 import { saveSuspend } from './suspendStore.js';
 import { settleClear, skipRewardIfNone, createClearRewardList } from './clearRewardFlow.js';
 import { snapshotBattle } from '../anim/battleSteps.js';
@@ -218,7 +220,7 @@ export class BoardScene extends Scene {
    * 攻防の後まで待つ札（WaitingCards）は、頭（3択・報酬の画面を積んで戻る前）で `sync`、放つ演出の時計の直後に `departuresInLastUpdate()` を `join`、続けて `update` の順に呼ぶ（`sync`・`join` には `game.waitingJokers` の id の並びを渡す）。
    * 最後に、札の移動・山札のめくれ・玉に変わる前の札・玉・兵・待つ札が全部止まっているかを段階の管理（BoardFlow.update）に渡して進め、'battle'（BATTLE! が終わった）と返されたら攻防に入り（startBattle）、'turn'（TURN の表示を出した）と返されたら解ける石像と自動兵士を陣地に現し（ReleaseShow.startTurn。量はルール層の autoTroopStart の standing・stoneTroops・turnStartIncome の金貨のゲージの量。残り火で燃えた自動兵士は autoTroopStart の burned と emberCounts を渡し、ターンの頭に換わった弓兵・罠は turnStartGoods の数を換わる先ごとに今の数までで渡す）、'mark'（ひとりでに放つ）と返されたら releaseMarked を呼び、'charm'（魅了の札が止まって待っている）と返されたら魅了の演出を始めて放つ音を鳴らし、'guard'（歌の魅了を防いだ「防いだ！」が待っている）と返されたら文字を出し始め、'lineup'（ステージの始まり）と返されたら始まりの場面のシーンを積む。魅了の演出が動いている間は札・玉・兵の動きが止まっていないものとして段階の管理へ渡す。
    * 敵の待機の動き（EnemyIdle）には、群れの体の数を bodyCount(hordeHpOf(敵), game.enemyUnitPoints())（bodyHp.js・bodyPoints.js）で求めて渡す。
-   * 頭で `this.battleShow` を外し（update は最前面のときだけ呼ばれるので、攻防の演出のシーンが外れた後になる）、ゲームが3択の段階（再開・DEBUG の「3択を出す」）なら3択の画面を積んで戻る。
+   * 頭で `this.battleShow` を外し（update は最前面のときだけ呼ばれるので、攻防の演出のシーンが外れた後になる）、ゲームが3択の段階（再開・DEBUG の「3択を出す」）なら `openUpgradeChoice`（経験値が入っていれば経験値の画面が先）を呼んで戻る。
    * ゲームがクリアの報酬の段階（再開・DEBUG）なら `openClearReward` を呼んで戻る。
    * @param {number} dt 1ティックの長さ（ミリ秒）
    * @returns {void}
@@ -229,7 +231,7 @@ export class BoardScene extends Scene {
     const waitingIds = this.game.waitingJokers.map((card) => card.id);
     this.waitingCards.sync(waitingIds, this.waitingCardLayout.placesFor);
     if (this.game.isChoosingUpgrade()) {
-      Engine.pushScene(this.createUpgradeChoice());
+      this.openUpgradeChoice();
       return;
     }
     if (this.game.isChoosingReward()) {
@@ -398,19 +400,55 @@ export class BoardScene extends Scene {
   }
 
   /**
-   * 3択の画面のシーンを作る（攻防の演出のシーンの敵を倒した後のタップと、update の頭の3択の段階の道が使う。作るだけで積まない）。
-   * @returns {UpgradeChoiceScene} 3択の画面のシーン
+   * 経験値の画面を積む（`game.heroExpGain` があるときだけ呼ぶ）。
+   * @param {() => void} onDone 画面を外した後に呼ぶ口（次の画面を積む）
+   * @returns {void}
    */
-  createUpgradeChoice() {
-    return new UpgradeChoiceScene({ layer: this.layer, game: this.game, layout: this.layout });
+  openHeroExp(onDone) {
+    Engine.pushScene(new HeroExpScene({ layer: this.layer, game: this.game, layout: this.layout, onDone }));
   }
 
   /**
-   * クリアの報酬の英雄画面を積む（攻防の演出のシーンの敵を倒した後のタップと、update の頭の報酬の段階の道が使う）。
-   * 選べる英雄がいなければ（`skipRewardIfNone`）、画面を出さずに行き先へ進む。画面を積むときは、先に結果の曲を頼む（鳴り終わっていないファンファーレは止まる）。
+   * 3択の画面を積む（攻防の演出のシーンの敵を倒した後のタップと、update の頭の3択の段階の道が使う）。
+   * 経験値が入っていれば（`game.heroExpGain`）先に経験値の画面を積み、閉じたら暗幕が出たままの3択の画面を積む。
+   * @returns {void}
+   */
+  openUpgradeChoice() {
+    if (this.game.heroExpGain === null) {
+      Engine.pushScene(this.createUpgradeChoice());
+      return;
+    }
+    this.openHeroExp(() => Engine.pushScene(this.createUpgradeChoice(true)));
+  }
+
+  /**
+   * 3択の画面のシーンを作る（作るだけで積まない）。
+   * @param {boolean} [backdropShown] 暗幕がもう出ているか（経験値の画面から替わるとき true）
+   * @returns {UpgradeChoiceScene} 3択の画面のシーン
+   */
+  createUpgradeChoice(backdropShown = false) {
+    return new UpgradeChoiceScene({ layer: this.layer, game: this.game, layout: this.layout, backdropShown });
+  }
+
+  /**
+   * クリアの報酬の画面を開く（攻防の演出のシーンの敵を倒した後のタップと、update の頭の報酬の段階の道が使う）。
+   * 経験値が入っていて報酬を選ぶ前なら、先に経験値の画面を積み、閉じたら `openRewardList`。ほかはすぐ `openRewardList`。
    * @returns {void}
    */
   openClearReward() {
+    if (this.game.heroExpGain !== null && this.game.clearReward.pick === null) {
+      this.openHeroExp(() => this.openRewardList());
+      return;
+    }
+    this.openRewardList();
+  }
+
+  /**
+   * クリアの報酬の英雄画面を積む。
+   * 選べる英雄がいなければ（`skipRewardIfNone`）、画面を出さずに行き先へ進む。画面を積むときは、先に結果の曲を頼む（鳴り終わっていないファンファーレは止まる）。
+   * @returns {void}
+   */
+  openRewardList() {
     const skipped = skipRewardIfNone(this.game);
     if (skipped !== null) {
       this.leaveClearReward(skipped);
@@ -434,7 +472,7 @@ export class BoardScene extends Scene {
   }
 
   /**
-   * 攻防に入る（BATTLE! が消えたとき update が呼ぶ。`stolenActions` を 0 に戻す → 攻防の前の値の写し → 待っている兵の数（自動兵士の印のある数・行き先・元のゲージが替わった兵の番号・待っている精鋭も） → 攻防の解決 → クリアの報酬を始められれば始めて保存（`settleClear`。演出の途中で閉じても報酬が残る） → 盤面の敵のせりふを消す → 放つ演出の作り直し（攻防の解決の後の `game.stoneTroops()` を渡す。視線の攻防の後は石のまま、解けたターンの攻防の後は null。作り直すので、解けた後の石像の絵は次のフェーズへ持ち越さない） → 攻防の演出のシーンを積む。待つ札の動き（`waitingCards`）も渡す）。
+   * 攻防に入る（BATTLE! が消えたとき update が呼ぶ。`stolenActions` を 0 に戻す → 攻防の前の値の写し → 待っている兵の数（自動兵士の印のある数・行き先・元のゲージが替わった兵の番号・待っている精鋭も） → 攻防の解決 → ボスで入る経験値を決める（`game.takeBossExp`。呼ぶのはここだけで、攻防1回につき1回） → クリアの報酬を始められれば始めて保存し経験値を記録する（`settleClear`。演出の途中で閉じても報酬と経験値が残る） → 盤面の敵のせりふを消す → 放つ演出の作り直し（攻防の解決の後の `game.stoneTroops()` を渡す。視線の攻防の後は石のまま、解けたターンの攻防の後は null。作り直すので、解けた後の石像の絵は次のフェーズへ持ち越さない） → 攻防の演出のシーンを積む。待つ札の動き（`waitingCards`）も渡す）。
    * 攻防を解決できなければ、`stolenActions` を 0 に戻すほかは何もしない。
    * @returns {void}
    */
@@ -448,6 +486,7 @@ export class BoardScene extends Scene {
     const waitingConverted = this.releaseShow.waitingConverted();
     this.lastResult = game.resolveBattle();
     if (this.lastResult === null) return;
+    game.takeBossExp(recordedHeroExpGains());
     settleClear(game);
     this.lineShow.close();
     this.releaseShow = new ReleaseShow(this.layout.battle.troops, game.stoneTroops()); // 次のフェーズは生きた兵のいない状態から（石像は残っていれば置く）
@@ -458,7 +497,8 @@ export class BoardScene extends Scene {
       before: battleBefore,
       result: this.lastResult,
       createResult: (bests) => this.createResult({ game, battleLayout: this.layout.battle, bests }),
-      createUpgradeChoice: () => this.createUpgradeChoice(),
+      openUpgradeChoice: () => this.openUpgradeChoice(),
+      openHeroExp: (onDone) => this.openHeroExp(onDone),
       openReward: () => this.openClearReward(),
       waiting,
       waitingAuto,

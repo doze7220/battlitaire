@@ -1,12 +1,12 @@
 /**
  * 責務: 攻防の演出のシーン。結果を anim に渡して時間を進め、敵のせりふを消すタップ・変身の演出を飛ばすタップ・敵を倒した後のタップだけを受けること（演出の途中のタップは、せりふが出ていれば消し、なければ変身の演出を終わりまで飛ばして鳴っている音を止め、ほかは何もしない）。敵が次の形態へ変身する攻防は、兵の動きとせりふの後に変身の時計を進めて（回っている光の弾があれば吸い込みから）吸い込みの音と変身の音を鳴らし（soundCues.js）、次のフェーズへ進むときに次の形態の曲を始めること（musicFlow.js）。
- * 終わったら（敵が生きていれば）次のフェーズへ進めて（ターンの始まりを中断データに保存して）戻る／敵を倒したときは内訳が出そろった後のタップで3択を始めて（3択の段階を保存して）3択の画面か、クリアの報酬の段階なら報酬の画面を開く口を呼ぶか、決着（クリア）していれば結果の画面を積む／決着（負け・クリア）が出たとき中断データを消してベストを記録し（bestStore.js。報酬の段階では決着の時点で記録と保存が済んでいるのでしない）、負けはすぐ結果の画面を積み、見た目の値を view に渡して描き、背面の盤面のシーンへ札が燃える段の盤面の見た目・火の列・「防いだ！」がまだ出ていないか・中央の札を描いているかを答えること。
+ * 終わったら（敵が生きていれば）次のフェーズへ進めて（ターンの始まりを中断データに保存して）戻る／敵を倒したときは内訳が出そろった後のタップで3択を始めて（3択の段階を保存して）3択の画面を開く口を呼ぶか、クリアの報酬の段階なら報酬の画面を開く口を呼ぶか、決着（クリア）していれば結果の画面を積む（経験値が入っていれば先に経験値の画面を開く口を呼ぶ）／決着（負け・クリア）が出たとき中断データを消してベストを記録し（bestStore.js。報酬の段階では決着の時点で記録と保存が済んでいるのでしない。ベストに続けて、入った経験値も記録する。heroStore.js）、負けはすぐ結果の画面を積み、見た目の値を view に渡して描き、背面の盤面のシーンへ札が燃える段の盤面の見た目・火の列・「防いだ！」がまだ出ていないか・中央の札を描いているかを答えること。
  * 敵の左上の怒りマークは攻防の前の状態から init で1回だけ選んで渡し（rageMarkPick.js）、攻防のきっかけで効果音を鳴らし（soundCues.js。当たりの音の間引きを攻防ごとに1つ持って時計を進める。hitSeGate.js。燃える音の間引きは盤面のシーンから受け取り、時計を進める。burnSeGate.js）、HP が 0 になった瞬間に BGM を止め、決着と敵の撃破の表示でファンファーレを頼み、曲の時計を進めること（musicFlow.js）。設定の演出の速さで時間を進めること。攻防の後まで待つ札の中央に並ぶ分（渡された WaitingCards）を次のフェーズ・3択へ進むまで描かせ、敵を倒した・決着のときは消すこと。
  */
 import { Engine, Scene } from 'oz';
 import { saveSuspend, clearSuspend } from './suspendStore.js';
 import { recordBestScores } from './bestStore.js';
-import { recordedHeroRaises } from './heroStore.js';
+import { recordedHeroRaises, grantRecordedHeroExp } from './heroStore.js';
 import { playBattleCueSe, playAbsorbSe, playTransformSe, stopTransformSe } from './soundCues.js';
 import { HitSeGate } from './hitSeGate.js';
 import { updateMusic, stopMusicOnKnockout, playBattleMusic, playOutcomeMusic } from './musicFlow.js';
@@ -32,7 +32,8 @@ import { defeatScoreLines } from '../view/scoreText.js';
  * @property {import('../anim/battleSteps.js').BattleSnapshot} before 攻防の前の値の写し
  * @property {import('../rules/Game.js').BattleResult} result game.resolveBattle() の戻り値
  * @property {(bests: {today: {score: number, isNew: boolean}, best: {score: number, isNew: boolean}}|null) => Scene} createResult 結果の画面のシーンを作る関数（決着（負け・クリア）が出たとき、記録したベスト（デバッグは null）を渡して積む）
- * @property {() => Scene} createUpgradeChoice 3択の画面のシーンを作る関数（敵を倒した後のタップで積む）
+ * @property {() => void} openUpgradeChoice 3択の画面を開く口（盤面の `openUpgradeChoice`。経験値が入っていれば経験値の画面が先に出る。敵を倒した後のタップで呼ぶ）
+ * @property {(onDone: () => void) => void} openHeroExp 経験値の画面を開く口（盤面の `openHeroExp`。報酬のないクリアで経験値が入っているときに呼ぶ）
  * @property {() => void} openReward クリアの報酬の画面を開く口（盤面の `openClearReward`。報酬の段階で敵を倒した後のタップで呼ぶ）
  * @property {{attack: number, defense: number, heal: number}} waiting 段取りの間に陣地で待っていた兵の数（時間割へ引き継ぐ）
  * @property {{attack: number, defense: number, heal: number}} [waitingAuto] 待っていた兵のうち自動兵士の印のある数（時間割へ引き継ぐ。見た目だけ。省略は 0・0・0）
@@ -48,7 +49,7 @@ export class BattleShowScene extends Scene {
   /**
    * @param {BattleShowOptions} options オプション
    */
-  constructor({ layer, game, layout, before, result, createResult, createUpgradeChoice, openReward, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] }, waitingConverted = { attack: [], defense: [], heal: [] }, onNextPhase = null, waitingCards, burnSeGate }) {
+  constructor({ layer, game, layout, before, result, createResult, openUpgradeChoice, openHeroExp, openReward, waiting, waitingAuto = { attack: 0, defense: 0, heal: 0 }, waitingElites = { attack: [], defense: [], heal: [] }, waitingConverted = { attack: [], defense: [], heal: [] }, onNextPhase = null, waitingCards, burnSeGate }) {
     super();
     /** @type {string} 描くレイヤー名 */
     this.layer = layer;
@@ -62,8 +63,10 @@ export class BattleShowScene extends Scene {
     this.result = result;
     /** @type {(bests: {today: {score: number, isNew: boolean}, best: {score: number, isNew: boolean}}|null) => Scene} 結果の画面のシーンを作る関数 */
     this.createResult = createResult;
-    /** @type {() => Scene} 3択の画面のシーンを作る関数 */
-    this.createUpgradeChoice = createUpgradeChoice;
+    /** @type {() => void} 3択の画面を開く口 */
+    this.openUpgradeChoice = openUpgradeChoice;
+    /** @type {(onDone: () => void) => void} 経験値の画面を開く口 */
+    this.openHeroExp = openHeroExp;
     /** @type {() => void} クリアの報酬の画面を開く口 */
     this.openReward = openReward;
     /** @type {{attack: number, defense: number, heal: number}} 段取りの間に待っていた兵の数 */
@@ -204,7 +207,7 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 敵を倒した後のタップの道。3択を始め（候補を決める）、3択の段階を中断データとして保存してから、中央の札を描くのをやめて（`drawsWaitingCards` が偽）この演出のシーンを外し、3択の画面を積む（同じ入力の中で続けて呼ぶ。曲はここでは扱わない。鳴り終わっていないファンファーレは、積んだ画面の init が止めて、英雄をもらうファンファーレか結果の曲にする）。
+   * 敵を倒した後のタップの道。3択を始め（候補を決める）、3択の段階を中断データとして保存してから、中央の札を描くのをやめて（`drawsWaitingCards` が偽）この演出のシーンを外し、3択の画面を開く（`openUpgradeChoice`。経験値が入っていれば経験値の画面が先に出る。同じ入力の中で続けて呼ぶ。曲はここでは扱わない。鳴り終わっていないファンファーレは、積んだ画面の init が止めて、英雄をもらうファンファーレか結果の曲にする）。
    * ボスの後は通常の3択の代わりに ACT バフになる（どちらかはルール層の `beginUpgradeChoice` が決め、ここでは数え直さない）。
    * もらう英雄は3択を始める時点の英雄の記録で決まる（写し `recordedHeroRaises()` を渡すだけで、ここでは数え直さない）。
    * 3択を始められなければ何もしない。
@@ -215,7 +218,7 @@ export class BattleShowScene extends Scene {
     saveSuspend(this.game);
     this.waitingCardsShown = false;
     Engine.popScene();
-    Engine.pushScene(this.createUpgradeChoice());
+    this.openUpgradeChoice();
   }
 
   /**
@@ -229,8 +232,21 @@ export class BattleShowScene extends Scene {
   }
 
   /**
+   * 報酬のないクリアのタップの道。経験値が入っていれば（`game.heroExpGain`）経験値の画面を開き、閉じたら結果の画面を積む。なければすぐ結果の画面を積む。
+   * @returns {void}
+   */
+  finishClear() {
+    if (this.game.heroExpGain === null) {
+      this.pushResult();
+      return;
+    }
+    if (this.resultPushed) return;
+    this.openHeroExp(() => this.pushResult());
+  }
+
+  /**
    * 頭で曲の時計を倍率を掛けない dt で進める（`updateMusic`）。
-   * 演出の時計に dt に倍率（speedRate）を掛けた時間を足し（ヒットストップ・音のきっかけ・BGM を止める時刻を含む演出の全体が同じ割合で速くなる。攻防の結果は変わらない。敵のせりふの出ている時間だけは倍率を掛けない dt で進める）、演出が終わった後だけ敵を倒したときの内訳の動きを同じ時間で進め、その間に起きた攻防のきっかけの効果音を鳴らし（当たりの音と燃える音は、先にそれぞれの間引きの時計を倍率を掛けない dt で進めてから鳴らす）、HP が 0 になったら BGM を止め、演出が終わったとき（決着・敵を倒したとき、1回だけ）に決着・敵の撃破のファンファーレを頼み（`playOutcomeMusic`。倒した敵がボスかは `isBossSpec` で読む。勝ちは鳴り終わりで結果の曲になる）、敵を倒したか決着していれば待つ札を消し（`WaitingCards.clear`。暗幕・案内が出るのと同じフレームで、結果・報酬・3択の画面を積む前）、決着（負け・クリア）が出ていて報酬の段階でなければ中断データを消してベストを記録し（bestStore.js。デバッグでは記録しない。報酬の段階では `settleClear` が決着の時点で記録と保存を済ませている）、敵を倒していない決着（負け）はすぐ結果の画面を積む（敵を倒した決着は onPointer が内訳の後に進める）。決着も敵の撃破も変身もしていなければ間の後に次のフェーズへ進めて戻る。変身する攻防は `updateTransform` に任せる。
+   * 演出の時計に dt に倍率（speedRate）を掛けた時間を足し（ヒットストップ・音のきっかけ・BGM を止める時刻を含む演出の全体が同じ割合で速くなる。攻防の結果は変わらない。敵のせりふの出ている時間だけは倍率を掛けない dt で進める）、演出が終わった後だけ敵を倒したときの内訳の動きを同じ時間で進め、その間に起きた攻防のきっかけの効果音を鳴らし（当たりの音と燃える音は、先にそれぞれの間引きの時計を倍率を掛けない dt で進めてから鳴らす）、HP が 0 になったら BGM を止め、演出が終わったとき（決着・敵を倒したとき、1回だけ）に決着・敵の撃破のファンファーレを頼み（`playOutcomeMusic`。倒した敵がボスかは `isBossSpec` で読む。勝ちは鳴り終わりで結果の曲になる）、敵を倒したか決着していれば待つ札を消し（`WaitingCards.clear`。暗幕・案内が出るのと同じフレームで、結果・報酬・3択の画面を積む前）、決着（負け・クリア）が出ていて報酬の段階でなければ中断データを消してベストを記録し（bestStore.js。デバッグでは記録しない）、続けて入った経験値を記録し（`grantRecordedHeroExp`。`game.heroExpGain` が null なら書かない。この3つは同じ回に続けて呼ぶ。報酬の段階では `settleClear` が決着の時点で記録と保存を済ませている）、敵を倒していない決着（負け）はすぐ結果の画面を積む（敵を倒した決着は onPointer が内訳の後に進める）。決着も敵の撃破も変身もしていなければ間の後に次のフェーズへ進めて戻る。変身する攻防は `updateTransform` に任せる。
    * @param {number} dt 1ティックの長さ（ミリ秒）
    * @returns {void}
    */
@@ -251,6 +267,7 @@ export class BattleShowScene extends Scene {
       if (this.result.outcome !== null && !this.game.isChoosingReward()) {
         clearSuspend();
         this.bests = recordBestScores(this.game.seed, this.game.gameStats().score);
+        grantRecordedHeroExp(this.game.heroExpGain);
         if (this.result.defeat === null) this.pushResult();
       }
     }
@@ -285,7 +302,7 @@ export class BattleShowScene extends Scene {
   }
 
   /**
-   * 押したとき（'down'）だけ反応する。敵のせりふが出ていれば、消すだけで戻る（そのタップで先へは進まない）。せりふがなく変身の演出の途中なら（光の弾の吸い込みの間も）、終わりまで飛ばして鳴っている音（吸い込み・変身）を止めて戻る（次の `update` で次のフェーズへ進む。吸い込みの間に飛ばしたときは、変身の音は後から鳴らない）。どちらでもなければ、終わっていて敵を倒したときは内訳が出そろった後だけ、3択を始められれば3択の画面へ（goToUpgradeChoice）、クリアの報酬の段階なら報酬の画面へ（openReward）、どちらでもなく決着していれば結果の画面へ（pushResult）、終わっていなければ・内訳が出そろう前は何もしない（早送り・スキップはない）。決着のタップでタイトルへ行く道はない。
+   * 押したとき（'down'）だけ反応する。敵のせりふが出ていれば、消すだけで戻る（そのタップで先へは進まない）。せりふがなく変身の演出の途中なら（光の弾の吸い込みの間も）、終わりまで飛ばして鳴っている音（吸い込み・変身）を止めて戻る（次の `update` で次のフェーズへ進む。吸い込みの間に飛ばしたときは、変身の音は後から鳴らない）。どちらでもなければ、終わっていて敵を倒したときは内訳が出そろった後だけ、3択を始められれば3択の画面へ（goToUpgradeChoice）、クリアの報酬の段階なら報酬の画面へ（openReward）、どちらでもなく決着していれば結果の画面へ（finishClear。経験値が入っていれば経験値の画面が先）、終わっていなければ・内訳が出そろう前は何もしない（早送り・スキップはない）。決着のタップでタイトルへ行く道はない。
    * @param {{ type: string, x: number, y: number }} pointer ポインタ入力
    * @returns {void}
    */
@@ -304,7 +321,7 @@ export class BattleShowScene extends Scene {
     } else if (this.game.isChoosingReward()) {
       this.openReward();
     } else if (this.result.outcome !== null) {
-      this.pushResult();
+      this.finishClear();
     }
   }
 

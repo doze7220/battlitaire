@@ -3,7 +3,7 @@
  * 選べる英雄・上げる中身・受け取り済みかはルール層（Game・clearReward.js）の答えを読むだけで、Storage には触れず各保存の持ち主の口を呼ぶ。
  */
 import { HeroListScene } from './HeroListScene.js';
-import { recordedHeroRaises, recordedHeroRows, grantRecordedHero } from './heroStore.js';
+import { recordedHeroRaises, recordedHeroRows, grantRecordedHero, grantRecordedHeroExp } from './heroStore.js';
 import { saveSuspend, clearSuspend } from './suspendStore.js';
 import { recordBestScores } from './bestStore.js';
 import { hasRewardPick } from '../rules/clearReward.js';
@@ -11,7 +11,8 @@ import { CLEAR_REWARD_TEXT } from '../view/heroText.js';
 
 /**
  * 決着の直後（攻防の解決の後、演出を始める前）に1回だけ呼ぶ。報酬を始められなければ何もしない。
- * 始められるなら、この順で行う: ベストの記録（`recordBestScores`）→ 報酬を始める（`game.beginClearReward`）→ 中断データの保存（`saveSuspend`）。
+ * 始められるなら、この順で行う: ベストの記録（`recordBestScores`）→ 報酬を始める（`game.beginClearReward`）→ 中断データの保存（`saveSuspend`）→ 入った経験値の記録（`grantRecordedHeroExp`。`game.heroExpGain` が null なら書かない）。
+ * 経験値をここで書くのは、演出の途中で閉じたまま中断データが読めなくなっても失わないため（先に `game.takeBossExp` を呼んでおく）。
  * この後の演出の終わりでは、ベストの記録も中断データの消去もしない（`BattleShowScene` が `game.isChoosingReward()` を見て飛ばす）。
  * @param {import('../rules/Game.js').Game} game 攻防を解決したゲーム
  * @returns {void}
@@ -22,6 +23,7 @@ export function settleClear(game) {
   const bests = recordBestScores(game.seed, game.gameStats().score);
   game.beginClearReward(raises, bests);
   saveSuspend(game);
+  grantRecordedHeroExp(game.heroExpGain);
 }
 
 /**

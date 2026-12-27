@@ -18,6 +18,7 @@ import { drawHeroGiftScreen, heroGiftModel } from '../view/heroGiftView.js';
  * @property {string} layer 描くレイヤー名
  * @property {import('../rules/Game.js').Game} game ルール層のゲーム（3択の段階。候補を読み、選ぶ操作を呼ぶ）
  * @property {import('../view/layout.js').Layout} layout 盤面の配置（画面の大きさ `screen` を使う）
+ * @property {boolean} [backdropShown] 暗幕がもう出ているか（経験値の画面から替わるとき true。省略は false）
  */
 
 /** 敵を倒した後の3択（強化と、出すときは城を修理。ボスの後は英雄をもらってから ACT バフ）を見せ、1つ選ばせて次のステージへ進めるシーン（盤面のシーンの上に積む） */
@@ -25,7 +26,7 @@ export class UpgradeChoiceScene extends Scene {
   /**
    * @param {UpgradeChoiceOptions} options オプション
    */
-  constructor({ layer, game, layout }) {
+  constructor({ layer, game, layout, backdropShown = false }) {
     super();
     /** @type {string} 描くレイヤー名 */
     this.layer = layer;
@@ -33,6 +34,8 @@ export class UpgradeChoiceScene extends Scene {
     this.game = game;
     /** @type {import('../view/layout.js').Layout} 盤面の配置 */
     this.layout = layout;
+    /** @type {boolean} このシーンを積んだ時点で暗幕がもう出ているか */
+    this.backdropShown = backdropShown;
     /** @type {import('../view/upgradeChoiceLayout.js').UpgradeChoiceLayout|null} 3択の画面の配置（札を選ぶ画面に入るときに作る） */
     this.choiceLayout = null;
     /** @type {UpgradeChoiceShow|null} 3択の画面の動き（札を選ぶ画面に入るときに作る） */
@@ -53,18 +56,18 @@ export class UpgradeChoiceScene extends Scene {
     const gift = this.game.upgradeOffer.heroGift;
     if (gift === null) {
       playResultMusic();
-      this.openChoice(false);
+      this.openChoice(this.backdropShown);
       return;
     }
     grantRecordedHero(gift);
     playHeroJoinMusic();
     this.giftLayout = createHeroGiftLayout(this.layout.screen);
-    this.giftShow = new HeroGiftShow();
+    this.giftShow = new HeroGiftShow(this.backdropShown);
   }
 
   /**
    * 札を選ぶ画面の配置と動きを作る（札の数は game.offerCards() の修理以外の数で、画面のモデルが並べる数と同じ。修理の札の有無は game.offersRepair()。画面の大きさは盤面の配置の screen から）。
-   * @param {boolean} backdropShown 暗幕がもう出ているか（もらう画面から替わるとき true）
+   * @param {boolean} backdropShown 暗幕がもう出ているか（もらう画面・経験値の画面から替わるとき true）
    * @returns {void}
    */
   openChoice(backdropShown) {

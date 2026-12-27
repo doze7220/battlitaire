@@ -1,5 +1,5 @@
 /**
- * 責務: 英雄の記録を Storage に読み書きする唯一の所（今の記録から、最初のステージの英雄の選び・一覧の行を答え、選ぶ・DEBUG の書き換えを保存する口。もらう英雄として上がる中身を答え、もらった英雄を保存する）。デバッグ（Engine.debug）のときは保存せず、変えた記録をページを閉じるまで持つ。
+ * 責務: 英雄の記録を Storage に読み書きする唯一の所（今の記録から、最初のステージの英雄の選び・一覧の行を答え、選ぶ・DEBUG の書き換えを保存する口。もらう英雄として上がる中身・ボスで入る経験値を答え、もらった英雄・入った経験値を保存する）。デバッグ（Engine.debug）のときは保存せず、変えた記録をページを閉じるまで持つ。
  * 記録の形・読み方・書き換えの計算は rules/heroRecord.js の持ち分（ここは RULES を渡して呼ぶだけ）。記録を消す口（clearHeroRecord）も持つ。
  * シーンの補助（Scene を継承しない）。
  */
@@ -15,6 +15,8 @@ import {
   heroRecordRows,
   heroRaisesOf,
   grantHero,
+  heroExpGainsOf,
+  grantHeroExp,
 } from '../rules/heroRecord.js';
 
 /** 英雄の記録を Storage に入れる名前（このファイルだけが使う）。 @type {string} */
@@ -95,6 +97,24 @@ export function recordedHeroRaises() {
  */
 export function grantRecordedHero(gift) {
   writeRecord(grantHero(currentRecord(), gift, RULES));
+}
+
+/**
+ * ボスを1体倒したときに入る経験値を表の英雄ごとに答える（`game.takeBossExp` へ渡す口。状態は変えない）。
+ * @returns {Object<string, import('../rules/heroExp.js').HeroExpGain|null>} 英雄の識別子 → 入る経験値、経験値で育たない英雄・上限なら null
+ */
+export function recordedHeroExpGains() {
+  return heroExpGainsOf(currentRecord(), RULES);
+}
+
+/**
+ * 入る経験値を記録する（`gift` と同じく何度呼んでも結果は同じ）。null（このボスでは入らない）なら何も書かない。
+ * @param {import('../rules/heroExp.js').HeroExpGain|null} gain 入る経験値（`game.heroExpGain`）
+ * @returns {void}
+ */
+export function grantRecordedHeroExp(gain) {
+  if (gain === null) return;
+  writeRecord(grantHeroExp(currentRecord(), gain, RULES));
 }
 
 /**
