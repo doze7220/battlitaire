@@ -1,12 +1,15 @@
 /**
- * 責務: 英雄の記録（英雄ごとの解放・レベルと選んでいる英雄）の形（版番号）、保存の値の読み方（形・版が違えば初めの記録、知らない英雄は無視、レベルは 1〜上限に収め、未解放・知らない選択は初めの英雄、初めの英雄はいつも解放）、書き換え（選ぶ・解放の切り替え・レベル・全部解放・もらった英雄の書き込み）、もらう英雄として上がる中身（解放かレベル上げか）と一覧の行を求める純粋な計算。
- * 保存・読み込みはしない（Storage・Engine は import しない。何も import しない）。英雄の種類は渡された設定の表（heroes・startHero）を引き、英雄の識別子で分岐しない。
+ * 責務: 英雄の記録（英雄ごとの解放・レベル・経験値と選んでいる英雄）の形（版番号）、保存の値の読み方（形・版が違えば初めの記録、知らない英雄は無視、レベルは 1〜上限に収め、未解放・知らない選択は初めの英雄、初めの英雄はいつも解放）、書き換え（選ぶ・解放の切り替え・レベル・全部解放・もらった英雄と経験値の書き込み）、もらう英雄として上がる中身・入る経験値・一覧の行を求める純粋な計算。
+ * 保存・読み込みはしない（Storage・Engine は import しない。import は `heroExp.js` だけで、経験値の計算はそこに任せる）。英雄の種類は渡された設定の表（heroes・startHero）を引き、英雄の識別子で分岐しない。
  */
+
+import { expNeedsOf, heroExpGainOf, levelOfExp, nextNeedOf, readHeroExp } from './heroExp.js';
 
 /**
  * @typedef {Object} HeroRecordEntry 英雄1人分の記録
  * @property {boolean} unlocked 解放されているか
  * @property {number} level レベル（1〜その英雄の maxLevel）
+ * @property {number} [exp] 経験値（累計）。経験値で育つ英雄の項目だけが持つ（レベルを正とする。読み方は `heroExp.js` の `readHeroExp`）
  */
 
 /**
@@ -26,6 +29,7 @@
  * @property {boolean} unlocked 解放されているか
  * @property {boolean} selected 選んでいる英雄か
  * @property {boolean} lockable 未解放にできるか（初めの英雄でないか）
+ * @property {{ now: number, need: number|null }|null} exp 今の経験値と次のレベルに必要な累計（上限は `need` が null）。経験値で育たない英雄は null
  */
 
 /**
@@ -34,8 +38,9 @@
  */
 
 /**
- * 記録の形の版。記録の形を変えたときだけ上げる。英雄を表に足すだけでは上げない（足した英雄は未解放・レベル 1 で読まれる）。
- * 記録の形を変えるときは、保存データの型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `XX` を上げる。この値だけを上げない。
+ * 記録の形の版。前の記録をそのまま読めない形に変えたときだけ上げる。英雄を表に足すだけでは上げない（足した英雄は未解放・レベル 1 で読まれる）。
+ * 前の記録をそのまま読める項目を足すとき（経験値 `exp` など）も上げない（読むときに補う）。
+ * この版を上げるときは、保存データの型の番号（`js/rules/saveVersion.js` の `SAVE_VERSION`）の `XX` を上げる。この値だけを上げない。
  * `SETTINGS_STORAGE.version` とは別。
  * @type {number}
  */
@@ -63,6 +68,21 @@ function clampLevel(level, maxLevel) {
 }
 
 /**
+ * 英雄1人分の記録の項目を作る。経験値で育つ英雄の項目だけに、レベルを正として読んだ経験値を付ける。
+ * @param {string} id 英雄の識別子（表にあること）
+ * @param {boolean} unlocked 解放されているか
+ * @param {number} level 収めたレベル
+ * @param {unknown} rawExp 記録の経験値（なければ undefined）
+ * @param {HeroRecordConfig} config 設定
+ * @returns {HeroRecordEntry} 新しい記録の項目
+ */
+function entryOf(id, unlocked, level, rawExp, config) {
+  const needs = expNeedsOf(config, id);
+  if (needs === null) return { unlocked, level };
+  return { unlocked, level, exp: readHeroExp(needs, level, rawExp) };
+}
+
+/**
  * 英雄1人分の初めの記録。初めの英雄は解放済みで初めのレベル、ほかは未解放・レベル 1。
  * @param {string} id 英雄の識別子（表にあること）
  * @param {HeroRecordConfig} config 設定
@@ -70,9 +90,9 @@ function clampLevel(level, maxLevel) {
  */
 function initialEntryOf(id, config) {
   if (id === config.startHero.id) {
-    return { unlocked: true, level: clampLevel(config.startHero.level, config.heroes[id].maxLevel) };
+    return entryOf(id, true, clampLevel(config.startHero.level, config.heroes[id].maxLevel), undefined, config);
   }
-  return { unlocked: false, level: 1 };
+  return entryOf(id, false, 1, undefined, config);
 }
 
 /**
@@ -90,7 +110,7 @@ export function initialHeroRecord(config) {
 /**
  * 保存の値を確かめて記録にする。例外を投げず、毎回新しいオブジェクトを返す。
  * 形・版が違えば初めの記録。表にない英雄の項目は無視し、表にあって項目が壊れていれば初めの記録の項目にする。
- * レベルは 1〜maxLevel に収める。初めの英雄はいつも解放。選んでいる英雄が文字列でない・表にない・未解放のどれかなら初めの英雄にする。
+ * レベルは 1〜maxLevel に収める。経験値は収めたレベルを正として読む。初めの英雄はいつも解放。選んでいる英雄が文字列でない・表にない・未解放のどれかなら初めの英雄にする。
  * 記録を収める決まりはここだけで、書き換えもここを通す。
  * @param {unknown} raw 保存から読んだ値
  * @param {HeroRecordConfig} config 設定
@@ -105,7 +125,7 @@ export function readHeroRecord(raw, config) {
   for (const id of Object.keys(config.heroes)) {
     const item = Object.hasOwn(obj.heroes, id) ? obj.heroes[id] : undefined;
     if (isPlainObject(item) && typeof item.unlocked === 'boolean' && Number.isInteger(item.level)) {
-      heroes[id] = { unlocked: item.unlocked, level: clampLevel(item.level, config.heroes[id].maxLevel) };
+      heroes[id] = entryOf(id, item.unlocked, clampLevel(item.level, config.heroes[id].maxLevel), item.exp, config);
     } else {
       heroes[id] = initialEntryOf(id, config);
     }
@@ -166,7 +186,7 @@ export function setHeroUnlocked(record, id, unlocked, config) {
 }
 
 /**
- * 英雄のレベルを指定する（読み方で 1〜maxLevel に収まる）。表にない識別子は変わらない。引数は書き換えない。
+ * 英雄のレベルを指定する（読み方で 1〜maxLevel に収まる）。経験値は、指定した後のレベルに必要な数になる（同じレベルを指定しても同じ）。表にない識別子は変わらない。引数は書き換えない。
  * 整数でないレベルは読み方で項目ごと初めの値に戻るので、呼ぶ側は整数を渡す。
  * @param {HeroRecord} record 記録
  * @param {string} id 英雄の識別子
@@ -176,7 +196,10 @@ export function setHeroUnlocked(record, id, unlocked, config) {
  */
 export function setHeroLevel(record, id, level, config) {
   const next = copyOf(record, config);
-  if (Object.hasOwn(next.heroes, id)) next.heroes[id].level = level;
+  if (Object.hasOwn(next.heroes, id)) {
+    next.heroes[id].level = level;
+    delete next.heroes[id].exp;
+  }
   return readHeroRecord(next, config);
 }
 
@@ -254,20 +277,60 @@ export function grantHero(record, gift, config) {
 }
 
 /**
- * 一覧・DEBUG の行を表の順に求める。解放・選択・上限はここだけで求め、呼ぶ側で数え直さない。
+ * 表の英雄すべての、ボス1体分の経験値が入るときの中身（`Game` の経験値が入るかを決める口に渡す写し）。
+ * @param {HeroRecord} record `readHeroRecord` を通った記録だけを渡す
+ * @param {HeroRecordConfig} config 設定
+ * @returns {Object<string, import('./heroExp.js').HeroExpGain|null>} 英雄の識別子 → 入る中身、経験値で育たない英雄・上限なら null（新しいオブジェクト）
+ */
+export function heroExpGainsOf(record, config) {
+  /** @type {Object<string, import('./heroExp.js').HeroExpGain|null>} */
+  const gains = {};
+  for (const id of Object.keys(config.heroes)) {
+    const { level, exp } = record.heroes[id];
+    gains[id] = heroExpGainOf(config, id, level, exp);
+  }
+  return gains;
+}
+
+/**
+ * 入った経験値を記録に書く（経験値は今の値と `gain.nextExp` の大きい方にして、レベルはその経験値から決める。解放・選択は変えない）。
+ * 足し算をしないので、同じ `gain` で何度呼んでも結果は同じ（再開で呼び直しても2回入らない）。表にない・経験値で育たない識別子は変わらない。引数は書き換えない。
+ * @param {HeroRecord} record 記録
+ * @param {Pick<import('./heroExp.js').HeroExpGain, 'id'|'nextExp'>} gain 入った経験値
+ * @param {HeroRecordConfig} config 設定
+ * @returns {HeroRecord} 新しい記録
+ */
+export function grantHeroExp(record, gain, config) {
+  const next = copyOf(record, config);
+  const needs = expNeedsOf(config, gain.id);
+  if (needs !== null) {
+    const entry = next.heroes[gain.id];
+    entry.exp = Math.max(entry.exp, gain.nextExp);
+    entry.level = levelOfExp(needs, entry.exp);
+  }
+  return readHeroRecord(next, config);
+}
+
+/**
+ * 一覧・DEBUG の行を表の順に求める。解放・選択・上限・次のレベルに必要な経験値はここだけで求め、呼ぶ側で数え直さない。
  * @param {HeroRecord} record `readHeroRecord` を通った記録だけを渡す
  * @param {HeroRecordConfig} config 設定
  * @returns {HeroRecordRow[]} 表の順の行（新しい配列）
  */
 export function heroRecordRows(record, config) {
-  return Object.keys(config.heroes).map((id) => ({
-    id,
-    name: config.heroes[id].name,
-    star: config.heroes[id].star,
-    level: record.heroes[id].level,
-    maxLevel: config.heroes[id].maxLevel,
-    unlocked: record.heroes[id].unlocked,
-    selected: record.selected === id,
-    lockable: id !== config.startHero.id,
-  }));
+  return Object.keys(config.heroes).map((id) => {
+    const needs = expNeedsOf(config, id);
+    const { level, exp } = record.heroes[id];
+    return {
+      id,
+      name: config.heroes[id].name,
+      star: config.heroes[id].star,
+      level,
+      maxLevel: config.heroes[id].maxLevel,
+      unlocked: record.heroes[id].unlocked,
+      selected: record.selected === id,
+      lockable: id !== config.startHero.id,
+      exp: needs === null ? null : { now: exp, need: nextNeedOf(needs, level) },
+    };
+  });
 }
