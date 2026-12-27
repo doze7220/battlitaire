@@ -1,6 +1,6 @@
 /**
  * 責務: 英雄の一覧の窓の文字（窓のタイトル・選択中・外す・枠の名前・未解放の名前と文・クリアの報酬の題とボタン）と、英雄ごとの短い説明の行（英雄の識別子がキー）を凍結した定数で持ち、
- * 星・レベル（短い形・名前を前に付けた形も）・休みの文字を作る。英雄の名前は `RULES.heroes` の `name` を使い、ここに書かない。何も import しない。
+ * 星・レベル（短い形・名前を前に付けた形も）・休み・経験値の文字を持つ・作る。英雄の名前は `RULES.heroes` の `name` を使い、ここに書かない。何も import しない。
  */
 
 /**
@@ -157,4 +157,38 @@ export function heroBenchedText(name, n) {
  */
 export function heroNameLevelText(name, level, maxLevel) {
   return `${name} ${heroLevelText(level, maxLevel)}`;
+}
+
+/**
+ * 経験値の画面の文字。`heading` は見出し、`maxLevel` はレベルが上限になったときに棒の右に出す文字。
+ * @type {Readonly<{ heading: string, maxLevel: string }>}
+ */
+export const HERO_EXP_TEXT = Object.freeze({ heading: '経験値', maxLevel: 'レベル最大' });
+
+/**
+ * 今のレベルだけの文字（例 `Lv 2`）を作る。
+ * @param {number} level 今のレベル
+ * @returns {string} レベルの文字
+ */
+export function heroNowLevelText(level) {
+  return `Lv ${level}`;
+}
+
+/**
+ * 次のレベルまでの経験値の文字（倒したボスの数の累計。例 `ボス 5 / 9`）を作る。
+ * @param {number} exp 今の経験値（累計）
+ * @param {number} need 次のレベルに必要な累計
+ * @returns {string} 経験値の文字
+ */
+export function heroBossCountText(exp, need) {
+  return `ボス ${exp} / ${need}`;
+}
+
+/**
+ * ボスを倒して経験値が入ったことの文字（例 `ボスを倒した！ 経験値 +1`）を作る。
+ * @param {number} amount 入った量
+ * @returns {string} 入った量の文字
+ */
+export function heroExpGainText(amount) {
+  return `ボスを倒した！ 経験値 +${amount}`;
 }

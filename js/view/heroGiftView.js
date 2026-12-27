@@ -1,5 +1,6 @@
 /**
- * 責務: 英雄をもらう画面（暗幕・見出し・もらう英雄の板・タップの案内）を描く。ゲームを読んで描く内容の組み立て（model）も持つ。
+ * 責務: 英雄をもらう画面（暗幕・見出し・もらう英雄の板・タップの案内）を描き、描く内容（model）をゲームから組み立てる。
+ * 板の下の部分より上の描き方は、経験値の画面（heroExpView.js）にも貸す。
  * 状態は変えず、ルール層・anim は実行時に import しない（型の参照だけ）。
  */
 
@@ -48,6 +49,17 @@ const GUIDE_STYLE = Object.freeze({
  */
 
 /**
+ * 英雄の板を出す画面（もらう画面・経験値の画面）で共通の描く内容。
+ * @typedef {Object} HeroPanelBase
+ * @property {string} kind 3択の表の種類（暗幕・見出しの色・板の縁の色を引くキー）
+ * @property {string} heading 見出しの文字
+ * @property {string} heroId 英雄の識別子
+ * @property {string} name 英雄の名前
+ * @property {number} star 英雄の★の数
+ * @property {string} result 結果の文字
+ */
+
+/**
  * ゲームを読んで もらう画面の描く内容を作る（状態は変えない。`heroGift` と設定の値を並べるだけで、レベルを数え直さない）。
  * `game.upgradeOffer.heroGift` が null でないときだけ呼ぶ。
  * @param {{
@@ -71,7 +83,7 @@ export function heroGiftModel(game) {
 
 /**
  * 英雄をもらう画面を描く。状態は変えない。
- * 絵はもらった後なので本当の絵を出す（シルエットは使わない）。説明の文は折り返し、横に縮めない。
+ * 説明の文は折り返し、横に縮めない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./heroGiftLayout.js').HeroGiftLayout} layout 配置
  * @param {HeroGiftModel} model 描く内容
@@ -79,7 +91,26 @@ export function heroGiftModel(game) {
  * @returns {void}
  */
 export function drawHeroGiftScreen(ctx, layout, model, look) {
-  drawChoiceBackdrop(ctx, layout, model.kind, HERO_GIFT_TEXT.heading, look.backdrop);
+  const { parts } = layout;
+  drawHeroPanelScreen(ctx, layout, { ...model, heading: HERO_GIFT_TEXT.heading }, look, () => {
+    const lines = wrapRichText(ctx, model.guide, parts.guideW, parts.guideHang, GUIDE_STYLE);
+    drawRichLines(ctx, lines, parts.guideX, parts.guideY, parts.guideLineH, GUIDE_STYLE);
+  });
+}
+
+/**
+ * 英雄の板を出す画面（暗幕・見出し・板・絵・名前・★・結果の行・タップの案内）を描く。状態は変えない。
+ * 絵はもらった後・仲間の英雄のものなので本当の絵を出す（シルエットは使わない）。
+ * `drawBody` は、板の左上を原点にし、板の濃さと倍率がかかった状態（文字は左寄せ・中央の高さ）で呼ぶ。
+ * @param {CanvasRenderingContext2D} ctx 描画先
+ * @param {import('./heroGiftLayout.js').HeroGiftLayout} layout 配置
+ * @param {HeroPanelBase} base 共通の描く内容
+ * @param {{ backdrop: number, panel: { alpha: number, scale: number }, hint: boolean }} look 見た目（HeroGiftLook）
+ * @param {(ctx: CanvasRenderingContext2D) => void} drawBody 板の中の下の部分だけを描く関数
+ * @returns {void}
+ */
+export function drawHeroPanelScreen(ctx, layout, base, look, drawBody) {
+  drawChoiceBackdrop(ctx, layout, base.kind, base.heading, look.backdrop);
 
   const { panel, parts } = layout;
   ctx.save();
@@ -87,22 +118,21 @@ export function drawHeroGiftScreen(ctx, layout, model, look) {
   ctx.translate(panel.x + panel.w / 2, panel.y + panel.h / 2);
   ctx.scale(look.panel.scale, look.panel.scale);
   ctx.translate(-panel.w / 2, -panel.h / 2);
-  drawPanel(ctx, { x: 0, y: 0, w: panel.w, h: panel.h }, choicePanelStroke(model.kind));
-  drawHeroFigure(ctx, { id: model.heroId, unlocked: true }, parts.frame, parts.picture, parts.radius, null);
+  drawPanel(ctx, { x: 0, y: 0, w: panel.w, h: panel.h }, choicePanelStroke(base.kind));
+  drawHeroFigure(ctx, { id: base.heroId, unlocked: true }, parts.frame, parts.picture, parts.radius, null);
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.font = NAME_FONT;
   ctx.fillStyle = NAME_COLOR;
-  ctx.fillText(model.name, parts.textX, parts.nameY, parts.textW);
+  ctx.fillText(base.name, parts.textX, parts.nameY, parts.textW);
   ctx.font = STAR_FONT;
   ctx.fillStyle = STAR_COLOR;
-  ctx.fillText(heroStarText(model.star), parts.textX, parts.starY, parts.textW);
+  ctx.fillText(heroStarText(base.star), parts.textX, parts.starY, parts.textW);
   ctx.font = RESULT_FONT;
   ctx.fillStyle = RESULT_COLOR;
-  ctx.fillText(model.result, parts.textX, parts.resultY, parts.textW);
-  const lines = wrapRichText(ctx, model.guide, parts.guideW, parts.guideHang, GUIDE_STYLE);
-  drawRichLines(ctx, lines, parts.guideX, parts.guideY, parts.guideLineH, GUIDE_STYLE);
+  ctx.fillText(base.result, parts.textX, parts.resultY, parts.textW);
+  drawBody(ctx);
   ctx.restore();
 
   if (look.hint) {
