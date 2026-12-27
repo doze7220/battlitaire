@@ -68,6 +68,7 @@ const HERO_VALUE_DEFS = Object.freeze([
   ['enlist_coin', ['enlistCoins'], 'levels'],
   ['enlist_into', ['enlistInto'], 'text'],
   ['link_suit', ['linkSuit'], 'text'],
+  ['exp_need', ['expNeeds'], 'levels'],
 ].map(([name, path, kind]) => Object.freeze({ name, path: Object.freeze(path), kind })));
 
 /**
@@ -110,9 +111,10 @@ const HERO_AFTER_NEEDS = Object.freeze(Object.fromEntries(Object.entries({
  * 無くてもよい値の名前（行が無くても Error にしない）。放つ計算でつなぐスートは、どの効き目の英雄にも付けられ、効き目・行き先から決まらない。
  * 行を消すと、その英雄の札が区切りを切るようになる。
  * ただし効き目 `income` では要る値（`HERO_EFFECT_NEEDS`。放ったときの量は、つないだ区切りに足すので行き先が要る）で、行が無ければ Error になる。
+ * `exp_need`（レベルごとの必要な経験値）は、経験値で育つ英雄だけが持つ。行が1つも無い英雄は経験値で育たない。
  * @type {ReadonlyArray<string>}
  */
-const HERO_OPTIONAL_VALUES = Object.freeze(['link_suit']);
+const HERO_OPTIONAL_VALUES = Object.freeze(['link_suit', 'exp_need']);
 
 /**
  * 英雄1人のレベルの上限を、レベルごとの値の行の数から決める（上限を決めるのはここだけ）。

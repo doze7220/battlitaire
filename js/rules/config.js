@@ -221,6 +221,7 @@
  * 英雄の種類は識別子で引く表に1行ずつ足す（英雄の識別子で分岐する if は書かない）。
  * - 英雄の表（`js/master/heroes.js`）に1行（`id`・`name`・★ `star`（1〜3 の整数。それ以外は起動で Error）・型 `type`・効き目 `effect`・行き先 `after`。`RULES.heroes` の一覧の並びは行の順）と、英雄のスキルデータの表（`js/master/heroSkills.js`）にその効き目・行き先が使う値の行（1行＝値1つ。レベルごとの値は1行＝1レベル。値の名前と、効き目・行き先ごとに要る値は `js/rules/buildHeroes.js` の `HERO_VALUE_DEFS`・`HERO_EFFECT_NEEDS`・`HERO_AFTER_NEEDS`。項目の意味は `HeroSpec`）。値の過不足は起動の時点で Error。レベルの上限は、レベルごとの値の行の数で決まる（`js/rules/buildHeroes.js`）。
  * - ACT のボスを倒してもらえる英雄の候補には、★から自動で入る（もらえる英雄の表（`js/master/heroGifts.js`）に英雄の名前は書かないので書き足さない）。
+ * - 経験値で育つ英雄は、英雄のスキルデータの表に `exp_need` の行を足すだけ（レベルごとに1行。意味は `HeroSpec` の `expNeeds`）。
  * - 放つ計算でジョーカーを区切りにつなぐときは、スキルデータの表に `value_name` が `link_suit` の行（意味は `HeroSpec` の `linkSuit`）。つないだ札に量を持たせるときは、効き目の口 `release` が `linkGain` を返す（`heroes.js`。今は `income` だけ。その効き目では `link_suit` は要る値）。量は札が入った区切りの合計に足す（`release.js` の `computeRelease`。玉に分けて見せるのは `detachLinks`）。
  * - 新しい効き目（`js/rules/heroes.js` の `HERO_EFFECTS` に1行足すとき）は `js/rules/buildHeroes.js` の `HERO_EFFECT_NEEDS` に、新しい行き先（`js/rules/heroAfter.js` の `HERO_AFTERS` に1行足すとき）は `HERO_AFTER_NEEDS` にも同じキーの1行。新しい値の名前は `HERO_VALUE_DEFS` に1行と `HeroSpec` の項目。出る兵の攻撃が敵の守りを抜ける効き目は、`js/rules/heroes.js` の抜ける効き目の集合 `HERO_PIERCE_EFFECTS` にも名前を足す。
  * - 型が新しいときは `js/rules/heroes.js` の `HERO_TYPES` に1行（その型が引く効き目の口の名前と、効く間ジョーカーがある場所 `resides`）と、使う効き目の行（`HERO_EFFECTS`）にその口。効き目が新しいときは `HERO_EFFECTS` に1行（放つ型の口は `HeroEffectResult` を返す。兵・守り・付け替え・先制・返し（`riposte`）・束だけを強くする2つ（`rally`＝精鋭の確率を上げる、`enhance`＝札ごとの兵を増やす）・本人の金貨（`mint`）のほかの結果を返すときは `Game.releaseColumn`・攻防・演出の見直しが要る。常駐の型（`HERO_TYPES` の `resides` が `null` でない型）の口 `reside` は `HeroResidence` を返す。金貨・弓兵・結界・城を直す量・見える枚数・兵の行き先の変え方（`convert`。`heroes.js` の `heroConvertsOf` を `Game.releaseColumn` が引く）・束の金貨を兵に分ける値（`muster`）と金貨を換える値（`enlist`）（どちらも `coinHero.js` の `coinHeroOf` が効く1人を決め、`Game.coinHero` で引く）のほかの結果を返すときは `Game` の常駐の問い合わせ（`heroIncome`・`castleArcher`・`castleBarrier`・`castleMend`・`peekCards`）・攻防・演出の見直しが要る。常駐の型の効き目が口 `release` を持つと、放ったときにその口を引く（`heroes.js` の `releaseHookOf`））。今ある型・効き目の英雄なら `heroes.js` は要らない。
@@ -628,6 +629,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {readonly number[]} [enlistCoins] 金貨の入った束を放つたびに足す金貨のレベルごとの並び（`enlist` だけ。引き方は `repairPercents` と同じ）。
  * @property {string} [enlistInto] 金貨を換える先（`coinExchange.js` の `COIN_GOODS` の名前。`enlist` だけ。全レベル同じ値）。
  * @property {string} [linkSuit] 放つ計算でジョーカーをつなぐスート（`suits` のどれか。その英雄の枠のジョーカーの札（札ごと。枠の英雄が決める。2人の英雄がいれば札ごとに別々に引く）はそのスートの札1枚として区切りに数え、数字の合計・札の +◯・4スートそろいには入らない。枠ごとのスートの並びは `heroes.js` の `heroLinkSuitsOf`、区切りの組み立ては `release.js` の `runsOf`（`computeRelease`・`columnCardTotals` が使う）。書かない英雄の札・空の枠は今のとおり区切りを切る。効き目 `income` の英雄では要る値で、札1枚として数えたうえで、英雄の量（`incomeAmounts`）がその区切りの合計に足される）。
+ * @property {readonly number[]} [expNeeds] レベルごとの必要な経験値（累計）の並び（添字 0 がレベル 1）。経験値で育つ英雄だけが持ち、経験値で育つ英雄かはこの値を持つかだけで決める。Lv1 は 0 で、レベルの順に増え、レベルの上限の数だけ全部書く。
  */
 
 /**
