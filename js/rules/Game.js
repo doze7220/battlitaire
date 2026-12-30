@@ -18,7 +18,7 @@ import {
   jokerPlacesOf,
 } from './joker.js';
 import { returnJokers, hiddenCountOf, fitSlotJokers } from './jokerDeck.js';
-import { heroSpecOf, releaseSlotHeroes, releaseEffectsOf, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitsOf, heroConvertsOf, mintGainsOf, jokerHeroOf, heroPierceOf } from './heroes.js';
+import { heroSpecOf, releaseSlotHeroes, releaseEffectsOf, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitsOf, heroConvertsOf, mintGainsOf, jokerHeroOf, heroPierceOf, heroBulwarkOf, gaugesBesideBulwark } from './heroes.js';
 import { heroFormOf } from './heroForms.js';
 import { settleHeroForms } from './heroChange.js';
 import { convertRelease } from './releaseConvert.js';
@@ -347,11 +347,11 @@ export class Game {
   }
 
   /**
-   * 今の予告の首ごとの噛む先（今の陣地のゲージで決める。乱数は呼ばず、状態も変えない）。画面・演出・写しはこれを読むだけで、噛む先を決め直さない。攻防も同じ `biteTargetsOf` を呼ぶ。
+   * 今の予告の首ごとの噛む先（今の陣地のゲージで決める。乱数は呼ばず、状態も変えない）。画面・演出・写しはこれを読むだけで、噛む先を決め直さない。攻防（`enemyBattle.js`）もこれを読む。先頭で受け止める勇者（`bulwarkTroops`）は、剣に数えない。
    * @returns {import('./enemyHeads.js').BiteTarget[]|null} 首ごとの噛む先。予告が `null`・首を持たない敵・予告に `bites` がないときは `null`
    */
   biteTargets() {
-    return biteTargetsOf(enemySpecOf(this.config, this.enemy.typeId), this.enemy.intent, this.gauges);
+    return biteTargetsOf(enemySpecOf(this.config, this.enemy.typeId), this.enemy.intent, gaugesBesideBulwark(this.gauges, this.bulwarkTroops()));
   }
 
   /**
@@ -1188,6 +1188,14 @@ export class Game {
    */
   pierceTroops() {
     return heroPierceOf(this.heroTroops, this.config.heroes);
+  }
+
+  /**
+   * 陣地の英雄のうち、敵の攻撃を先頭で受け止める兵（勇者）。状態は変えない（判定は `heroes.js` の `heroBulwarkOf`）。
+   * @returns {{ total: number, formIds: string[] }|null} 受け止める兵の強さの合計と姿の識別子。いなければ `null`
+   */
+  bulwarkTroops() {
+    return heroBulwarkOf(this.heroTroops, this.config.heroes);
   }
 
   /**

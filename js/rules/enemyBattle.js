@@ -13,9 +13,9 @@ import { siegeBattleInput, siegeAfterBattle } from './enemySiege.js';
 import { strikeOrderOf, isEvading, frontOrderOf } from './enemyStrike.js';
 import { isPetrifying, petrifyCountOf, stoneBattleInput, stoneAfterBattle } from './enemyStone.js';
 import { isDeathStrike, deathBattleInput } from './enemyDeath.js';
-import { biteTargetsOf, isRegenerating } from './enemyHeads.js';
+import { isRegenerating } from './enemyHeads.js';
 import { isDeepWound } from './enemyRevenge.js';
-import { beguileBattleInput, beguiledPierceOf } from './enemyBeguile.js';
+import { beguileBattleInput, beguiledPierceOf, beguiledBulwarkOf } from './enemyBeguile.js';
 import { legionBattleInput, legionAfterBattle } from './enemyLegion.js';
 import { theftAfterBattle } from './enemyTheft.js';
 import { burrowBattleInput, burrowAfterBattle } from './enemyBurrow.js';
@@ -124,12 +124,13 @@ const AFTER_BATTLE = Object.freeze([
  * 英雄の先制 `game.heroFirstStrike`（`null` は先制でない）も、ゲージ・城と同じ並びで入力 `firstStrike` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。
  * 英雄の返し `game.castleRiposte()`（`null` は返さない）は入力 `riposte` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。
  * 敵の守りを抜ける兵 `game.pierceTroops()`（`null` はなし）は入力 `pierce` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。そのうち魅了（小）で奪われる分 `beguiled` は、表の行 `beguile` の値から `beguiledPierceOf` で求めるので、表を通した後に入れる。
+ * 先頭で受け止める勇者 `game.bulwarkTroops()`（`null` はなし）は入力 `bulwark` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。そのうち魅了（小）で奪われる分 `beguiled` は、`pierce` と同じく表を通した後に `beguiledBulwarkOf` で求めて入れる。
  * 城の結界 `game.castleBarrier()`（英雄の結界と城のシールドを合わせた量。合わせるのは `upgradeBoosts.js` の `castleBarrierOf`）・城を直す量 `game.castleMend()`（`null` はなし）も、城の弓兵と同じく入力 `barrier`・`mend` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない。攻防の頭の列で決まる）。
  * 城が一度だけ倒れない `game.castleEndure()`（使った後・効き目なしは `null`）も、城の結界と同じ並びで入力 `endure` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない。使ったかを `game` に入れるのは呼ぶ側 `Game.resolveBattle`）。
  * 城の弓兵 `game.castleArcher()`（`null` は弓兵なし）も、ゲージ・城と同じ並びで入力 `archer` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない）。攻防の頭（敵が攻撃する前）の列で決める（この攻防の敵の行動でエルフが燃えても、その攻防の矢は飛ぶ）。
  * 弓兵（金貨を換えた分）`game.castleBowmen()`（`null` はなし）は入力 `bowmen` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない。攻防の後の人数 `calc.bowmen` を `game` に入れるのは呼ぶ側 `Game.resolveBattle`）。
  * 罠（金貨を換えた分）`game.castleTraps()`（`null` はなし）は、弓兵と同じく入力 `traps` に渡す（自軍の側の状態なので `BATTLE_INPUTS` の表には入れない。攻防の後の数 `calc.traps` を `game` に入れるのは呼ぶ側 `Game.resolveBattle`）。
- * 首ごとの噛む先は、攻防の頭（敵が噛む前）の陣地のゲージで全部の首を同時に `biteTargetsOf` で決める（予告の札の `Game.biteTargets()` と同じ呼び方）。首を持たない敵は `bites: null`・`regen: false` で、結果は今と同じ。入力 `enemyMaxHp` は全回復の量に使う。
+ * 首ごとの噛む先は、攻防の頭（敵が噛む前）の陣地のゲージで全部の首を同時に決める（予告の札と同じ `game.biteTargets()` を読む。剣に勇者は数えない）。首を持たない敵は `bites: null`・`regen: false` で、結果は今と同じ。入力 `enemyMaxHp` は全回復の量に使う。
  * 敵の妨害を防ぐ判定の元の値 `game.ailmentGuard()`（残りの回数とボスかの組）は入力 `ailmentGuard` に渡す（石化・魅了（小）・札が燃えるは `computeBattle` が防ぐ）。盗むは仕組みごとの表を通した後に、計算で使った分を引いた残りで防ぎ、`stolenActions` を 0 にする（敵を倒した攻防・決着した攻防は盗みが 0 なので回数を使わない）。使った回数を `game` に入れるのは呼ぶ側 `Game.resolveBattle`。
  * 残り火は、盗むの処理の後に `lightEmbers` で付け、`enemy.embers` を付いた後の状態に入れ替える。防ぐ回数は先に使った分を引いた残りで判定し、防いだら `ailmentGuarded` に `burn` を足す。
  * @param {import('./Game.js').Game} game ゲーム（読むだけ。書き換えない）
@@ -151,7 +152,7 @@ export function resolveEnemyBattle(game) {
       evade: isEvading(intent),
       petrify: isPetrifying(intent),
       death: isDeathStrike(intent),
-      bites: biteTargetsOf(spec, intent, game.gauges),
+      bites: game.biteTargets(),
       regen: isRegenerating(intent),
       deepWound: isDeepWound(intent),
       frontOrder: frontOrderOf('strike', intent.variant),
@@ -176,6 +177,10 @@ export function resolveEnemyBattle(game) {
   for (const row of BATTLE_INPUTS) input[row.key] = row.input(game, spec, intent);
   const piercing = game.pierceTroops();
   input.pierce = piercing === null ? null : { total: piercing.total, beguiled: beguiledPierceOf(input.beguile, piercing.heroIds, game) };
+  const bulwarks = game.bulwarkTroops();
+  input.bulwark = bulwarks === null
+    ? null
+    : { total: bulwarks.total, beguiled: beguiledBulwarkOf(input.beguile, bulwarks.formIds, piercing?.heroIds ?? [], game) };
   const calc = computeBattle(input);
   // 行動の積み上げで数が増える種類は、ここで1回だけ決める（数の行とせりふの行が同じ並びを読む）
   const countUps = studyUpsOf(game.config, spec, game.enemy.study ?? null, game.releasedGauges, intent, calc, game.castle.maxHp);
