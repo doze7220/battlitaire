@@ -1,17 +1,19 @@
 /**
- * 英雄の種類の表（`RULES.heroes`）を引くこと・型（発動の時点）の表 `HERO_TYPES` と効き目の表 `HERO_EFFECTS`・選んでいる英雄の状態と強さ・放った札から出る英雄と効き目（守り・付け替え・先制・返し・束だけを強くする2つ・本人が足す金貨・つないだ札の量。常駐の型が放ったときに出る兵も）と束に効いた区切り・敵の守りを抜ける兵の判定・守りの修理の量・盾が受けた量から返す量・放つ計算でジョーカーをつなぐスート・ジョーカーの札に出す英雄の値を求める。
+ * 英雄の種類の表（`RULES.heroes`）を引くこと・型（発動の時点）の表 `HERO_TYPES` と効き目の表 `HERO_EFFECTS`・選んでいる英雄の状態・放った札から出る英雄と効き目（守り・付け替え・先制・返し・束だけを強くする2つ・本人が足す金貨・つないだ札の量。常駐の型が放ったときに出る兵も）と束に効いた区切り・敵の守りを抜ける兵の判定・守りの修理の量・盾が受けた量から返す量・放つ計算でジョーカーをつなぐスート・ジョーカーの札に出す英雄の値を求める。
  * 常駐の型の判定と常駐の量（ターンの頭に足す量・城の弓兵・城の結界・城を直す量・山札の見える枚数・放った兵の行き先の変え方・束の金貨を兵に分ける値（分ける計算は `releaseMuster.js`）・金貨を換える英雄が足す金貨）・放ったジョーカーが控えに戻る確率・放った札の順の区切りと英雄・効き目の並び・陣地の英雄の精鋭への足し方とポイントの引き方・形の確かめも持つ（純粋関数。ルール層。乱数は呼ばない）。
- * 英雄の識別子で分岐しない（種類は表を引く）。同じ枠のジョーカーが何枚あっても効果は1回分（`heroCardIndexOf`）。枠ごとの効き目の合わせ方（付け替えが重なったら英雄ごとの束の一番上の札 `heroTopIndexOf` で上下を比べる）もここ。import は `./card.js` の `isJoker`・`heroSlotOf` だけ。
+ * 英雄の識別子で分岐しない（種類は表を引く）。同じ枠のジョーカーが何枚あっても効果は1回分（`heroCardIndexOf`）。枠ごとの効き目の合わせ方（付け替えが重なったら英雄ごとの束の一番上の札 `heroTopIndexOf` で上下を比べる）もここ。強さと姿は `heroForms.js` に聞く。import は `./card.js` と `./heroForms.js` だけ。
  */
 
 import { isJoker, heroSlotOf } from './card.js';
+import { heroPowerOf, heroFormOf, isPowerMaxed, heroAfterRelease, heroFormIdsOf, isChangingShape } from './heroForms.js';
 
 /**
  * 枠の英雄の状態（`Game.heroes` の1つの枠。選んでいる英雄の状態）。
  * @typedef {Object} HeroState
  * @property {string} id 英雄の識別子（`RULES.heroes` のキー）。
  * @property {number} level レベル（1 以上）。
- * @property {number} appearances このプレイで出た回数（0 以上）。選んでいる英雄の分はここだけが持つ（選ばれていない英雄の分は `heroRoster.js` の `HeroRoster.appearances`）。
+ * @property {number} appearances このプレイで出た回数（0 以上。強さが伸びた回数）。姿の表を持つ英雄は、強さが最大に届いた後の1回で止まる（数え方は `heroForms.js` の `heroAfterRelease`）。選んでいる英雄の分はここだけが持つ（選ばれていない英雄の分は `heroRoster.js` の `HeroRoster.appearances`）。
+ * @property {boolean} changing 変わる前か（次の姿の強さに届いたが、まだ攻防が終わっていない間だけ真）。姿の表を持たない英雄はいつも偽。
  */
 
 /**
@@ -20,6 +22,7 @@ import { isJoker, heroSlotOf } from './card.js';
  * @property {string} heroId 英雄の識別子。
  * @property {string} gauge 出るユニットのゲージの識別子（兵が加わるゲージ）。
  * @property {number} power 強さ（兵のポイント。1 以上）。
+ * @property {string} formId 出たときの姿の識別子（`heroForms.js` の `heroFormOf`。姿の表を持たない英雄は `heroId` と同じ値）。
  */
 
 /**
@@ -116,7 +119,7 @@ import { isJoker, heroSlotOf } from './card.js';
 /**
  * 効き目の口が返す結果（1枚のジョーカー分）。
  * @typedef {Object} HeroEffectResult
- * @property {HeroTroop|null} troop 出る兵（なければ `null`）。
+ * @property {Omit<HeroTroop, 'formId'>|null} troop 出る兵（なければ `null`。姿の識別子 `formId` は `releaseHeroes` が付ける）。
  * @property {HeroGuard|null} guard 城の守り（なければ `null`）。
  * @property {HeroReshape|null} reshape 束の兵の付け替え（なければ `null`）。
  * @property {HeroFirstStrike|null} firstStrike そのターンの攻防を先制にする印（なければ `null`）。
@@ -220,19 +223,6 @@ import { isJoker, heroSlotOf } from './card.js';
  * @property {Readonly<Object<string, Readonly<import('./config.js').HeroSpec>>>} heroes 英雄の種類の表。
  * @property {Readonly<{id: string, level: number}>} startHero 英雄の記録の初め（`js/rules/heroRecord.js`）。`Game` に英雄を渡さないときの初めの英雄。
  */
-
-/**
- * 英雄の強さを求める。強さ = `power.start + min(power.step × hero.appearances, 伸びの上限)`。
- * 伸びの上限は `power.caps[min(レベル, 長さ) − 1]`（なければ 0）。
- * @param {Readonly<import('./config.js').HeroSpec>} spec 英雄の種類の設定。
- * @param {HeroState} hero 選んでいる英雄の状態（出る前の回数を持つ）。
- * @returns {number} 強さ。
- */
-export function heroPowerOf(spec, hero) {
-  const { power } = spec;
-  const cap = power.caps[Math.min(hero.level, power.caps.length) - 1] ?? 0;
-  return power.start + Math.min(power.step * hero.appearances, cap);
-}
 
 /**
  * レベルごとの値の並びからそのレベルの値を引く（`values[min(レベル, 長さ) − 1]`。並びが短いときは最後の値、なければ 0）。
@@ -608,7 +598,7 @@ export function heroSpecOf(config, id) {
  * 選んでいる英雄の初めの状態を作る（`config.startHero` は読まない。何を渡すかは呼ぶ側が決める）。
  * @param {HeroConfig} config 設定。
  * @param {{id: string, level: number}} pick 選んでいる英雄の識別子とレベル（記録の読み方が 1〜maxLevel に収めたもの）。
- * @returns {HeroState} `{ id, level, appearances: 0 }`。
+ * @returns {HeroState} `{ id, level, appearances: 0, changing: false }`。
  * @throws {Error} 表にない識別子のとき、レベルが 1〜maxLevel の整数でないとき。
  */
 export function createHeroState(config, pick) {
@@ -616,7 +606,7 @@ export function createHeroState(config, pick) {
   if (!Number.isInteger(pick.level) || pick.level < 1 || pick.level > spec.maxLevel) {
     throw new Error(`heroes: 英雄のレベルは 1〜maxLevel（${spec.maxLevel}）の整数で渡してください: ${pick.level}`);
   }
-  return { id: pick.id, level: pick.level, appearances: 0 };
+  return { id: pick.id, level: pick.level, appearances: 0, changing: false };
 }
 
 /**
@@ -783,6 +773,9 @@ export function heroLinkSuitsOf(heroes, config) {
  * @property {string} heroId 英雄の識別子
  * @property {number} level レベル
  * @property {number|null} power 今放ったときに出る英雄の兵の強さ（兵が出ない英雄は null）
+ * @property {string} formId 今の姿の識別子（姿の表を持たない英雄は `heroId` と同じ値）
+ * @property {string} name 今の姿の名前
+ * @property {boolean} maxed 強さがそれ以上伸びないか（姿の表を持たない英雄はいつも偽）
  */
 
 /**
@@ -790,13 +783,14 @@ export function heroLinkSuitsOf(heroes, config) {
  * 口がない・結果に兵（`troop`）がない英雄は `power` が `null`。乱数は呼ばない・状態は変えない。英雄の識別子で分岐しない。
  * @param {HeroState} hero その札の枠の英雄の状態（書き換えない）。
  * @param {HeroConfig} config 設定。
- * @returns {JokerHero} 英雄の識別子・レベル・強さ。
+ * @returns {JokerHero} 英雄の識別子・レベル・強さ・今の姿・伸びないか。
  */
 export function jokerHeroOf(hero, config) {
   const spec = heroSpecOf(config, hero.id);
   const hook = releaseHookOf(spec);
   const troop = hook === null ? null : hook(spec, hero).troop;
-  return { heroId: hero.id, level: hero.level, power: troop ? troop.power : null };
+  const form = heroFormOf(spec, hero);
+  return { heroId: hero.id, level: hero.level, power: troop ? troop.power : null, formId: form.id, name: form.name, maxed: isPowerMaxed(spec, hero) };
 }
 
 /**
@@ -835,7 +829,7 @@ export function heroTopIndexOf(cards, slot) {
 /**
  * 放った札の中のその枠の効き目を引く1枚（`heroCardIndexOf`）について1回だけ、型の口で効き目を引いて出る英雄と効き目を求める（同じ枠のほかのジョーカー・ほかの枠のジョーカーは何も出さない）。
  * 常駐の型（型の行の `resides` が `null` でない）の英雄は、効き目の行が口 `release` を持つときだけ放つ型と同じくその口を引き、持たなければ何も出ない（兵も効き目の玉も出さず、出た回数も数えない）。
- * 強さは出る前の回数で決まる（1回目は回数 0）。何かが残ったときだけ `appearances` を 1 足す。乱数は呼ばない。
+ * 強さと出た兵の姿（`formId`）は出る前の状態で決まる（1回目は回数 0）。何かが残ったときだけ `heroAfterRelease` で数える。乱数は呼ばない。
  * 魅了（`toEnemy` が真）では守り・付け替え・先制・返し・束だけを強くする効き目（`rally`・`enhance`）・本人の金貨（`mint`）・つないだ札の量（`linkGain`）を捨てて兵だけを残す（守り・付け替え・返し・束だけを強くする効き目・本人の金貨・つないだ札の量の英雄は何も起きず、玉も出ない）。
  * @param {HeroState} hero その枠の英雄の状態（書き換えない）。
  * @param {number} slot 英雄の枠の番号（`card.js` の `heroSlotOf` の値）。
@@ -886,7 +880,7 @@ export function releaseHeroes(hero, slot, cards, config, toEnemy = false, dropRe
     // 玉に見せる量（本人の金貨かつないだ札の量）
     const shown = minted ?? linked;
     if (troop) {
-      troops.push({ ...troop, cardIndex });
+      troops.push({ ...troop, formId: heroFormOf(spec, current).id, cardIndex });
     } else if (kept || reshaped || struck || rallied || enhanced || returned || shown) {
       effects.push({ heroId: hero.id, cardIndex, gauge: result.gauge, toBundle: Boolean(rallied || enhanced), ...(shown ? { mint: shown.amount } : {}) });
     }
@@ -899,7 +893,7 @@ export function releaseHeroes(hero, slot, cards, config, toEnemy = false, dropRe
       if (returned) riposte = returned;
       if (minted) mint = minted;
       if (linked) linkGain = linked;
-      current = { ...current, appearances: current.appearances + 1 };
+      current = heroAfterRelease(spec, current);
     }
   }
   return { troops, effects, guard, reshape, firstStrike, rally, enhance, riposte, mint, linkGain, hero: current };
@@ -912,7 +906,7 @@ export function releaseHeroes(hero, slot, cards, config, toEnemy = false, dropRe
  *    例: 下から 聖騎士・狂戦士・聖騎士 は、聖騎士の一番上の札が上なので盾（聖騎士）の付け替えが効き、狂戦士の付け替えは効かない。負けた枠の英雄は、付け替えのほかに何も残らなければ玉も出ず、出た回数も数えない。本人の金貨（`mint`）を持つ英雄が負けたときは、`mint` が残り、玉が出て回数も数える。
  * 3. `troops`・`effects` は枠ごとの結果をつなぎ、`cardIndex` の小さい順（放った札の順）に並べ直す（`releaseSequenceOf`・`campHeroesOf`・`adjustRelease` はこの並びを読む）。
  * 4. 守り `guard`・先制 `firstStrike`・返し `riposte`・束だけを強くする `rally`・`enhance` は種類ごとに、出た枠が1つならそれ。同じ種類が2つ以上出たら（今の英雄の表では起きない）、その枠の効き目を引く札（`heroCardIndexOf`）が束の上の枠のもの。種類が違えばどちらも残る。
- * 5. 枠ごとの出た回数は、その枠の英雄に書き戻した `heroes` で返す（同じ枠の札が何枚あっても1回分）。
+ * 5. 枠ごとの出た回数（と `changing`）は、その枠の英雄に書き戻した `heroes` で返す（同じ枠の札が何枚あっても1回分）。
  * 6. 本人の金貨 `mint` はどれも捨てない。残った付け替えが元のゲージを選ぶ形（`from` が `null` でない）で、本人の金貨の足す先がその元のゲージで量が 1 以上なら、兵になる分として `turnedMints` に分け（放った札の順）、その玉の `gauge` を付け替え先に替える（玉は写し。受けた値は書き換えない）。ほかは、札の位置を添えて `mints` に放った札の順で返す（`turnedMints` の分は含まない。ゲージごとに足し合わせるのは `mintGainsOf`）。
  * 7. つないだ札の量（`linkGain`）は、札の位置を添えて `linkGains` に放った札の順で並べる（区切りに足すのは `release.js` の `computeRelease`。`mints` には含まない）。
  * @param {ReadonlyArray<HeroState|null>} heroes 枠ごとの英雄の状態（空の枠は `null`。書き換えない）。
@@ -1193,6 +1187,7 @@ export function campHeroesOf(released, keptHeroes, vanishedHeroes) {
       heroId: troop.heroId,
       gauge: troop.gauge,
       power: troop.power,
+      formId: troop.formId,
     })),
     results: released.map((troop, k) => ({ ...troop, vanished: vanishedHeroes?.[k] ?? false })),
   };
@@ -1216,18 +1211,20 @@ export function hasExactKeys(value, keys) {
  * 値が選んでいる英雄の状態の形か確かめる（例外を投げない）。
  * @param {unknown} value 確かめる値。
  * @param {Pick<HeroConfig, 'heroes'>} config 設定。
- * @returns {boolean} キーがちょうど3つで、`id` が表のキー、`level` が 1 以上の整数、`appearances` が 0 以上の整数なら `true`。
+ * @returns {boolean} キーがちょうど4つで、`id` が表のキー、`level` が 1 以上の整数、`appearances` が 0 以上の整数、`changing` が真偽で、ありうる形（`heroForms.js` の `isChangingShape`）なら `true`。
  */
 export function isHeroState(value, config) {
-  if (!hasExactKeys(value, ['id', 'level', 'appearances'])) return false;
-  const { id, level, appearances } = /** @type {{ id: unknown, level: unknown, appearances: unknown }} */ (value);
+  if (!hasExactKeys(value, ['id', 'level', 'appearances', 'changing'])) return false;
+  const { id, level, appearances, changing } = /** @type {{ id: unknown, level: unknown, appearances: unknown, changing: unknown }} */ (value);
   return (
     typeof id === 'string' &&
     Object.hasOwn(config.heroes, id) &&
     Number.isInteger(level) &&
     /** @type {number} */ (level) >= 1 &&
     Number.isInteger(appearances) &&
-    /** @type {number} */ (appearances) >= 0
+    /** @type {number} */ (appearances) >= 0 &&
+    typeof changing === 'boolean' &&
+    isChangingShape(config.heroes[id], /** @type {HeroState} */ (value))
   );
 }
 
@@ -1235,20 +1232,22 @@ export function isHeroState(value, config) {
  * 値が陣地の英雄の並びの形か確かめる（例外を投げない）。
  * @param {unknown} value 確かめる値。
  * @param {Pick<HeroConfig, 'heroes'> & { gauges: readonly string[] }} config 設定。
- * @returns {boolean} 配列で、各要素がキーちょうど `heroId`・`gauge`・`power`（表のキー・ゲージのどれか・1 以上の整数）なら `true`。
+ * @returns {boolean} 配列で、各要素がキーちょうど `heroId`・`gauge`・`power`・`formId`（表のキー・ゲージのどれか・1 以上の整数・その英雄が取りうる姿）なら `true`。
  */
 export function isHeroTroops(value, config) {
   if (!Array.isArray(value)) return false;
   return value.every((item) => {
-    if (!hasExactKeys(item, ['heroId', 'gauge', 'power'])) return false;
-    const { heroId, gauge, power } = item;
+    if (!hasExactKeys(item, ['heroId', 'gauge', 'power', 'formId'])) return false;
+    const { heroId, gauge, power, formId } = item;
     return (
       typeof heroId === 'string' &&
       Object.hasOwn(config.heroes, heroId) &&
       typeof gauge === 'string' &&
       config.gauges.includes(gauge) &&
       Number.isInteger(power) &&
-      power >= 1
+      power >= 1 &&
+      typeof formId === 'string' &&
+      heroFormIdsOf(config.heroes[heroId], heroId).includes(formId)
     );
   });
 }

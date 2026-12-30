@@ -95,7 +95,7 @@ import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf
  * @property {import('./elites.js').EliteState} elites ゲージごとの精鋭の数と上振れ（ターンの始まりはいつも 0、3択の段階・クリアの報酬の段階は攻防のターンの値）
  * @property {import('./upgradeOffer.js').UpgradeOffer|null} upgradeOffer 3択の候補（種類 `kind`・もらう英雄 `heroGift`（なければ null）を含む。3択の段階のときだけ。それ以外は null）
  * @property {import('./joker.js').JokerState} joker ジョーカーの状態（札ごとの `{ id, rank, refills }`。列にあるときの決まった数字・捨て札に行ってから山札を作り直した回数）
- * @property {(import('./heroes.js').HeroState|null)[]} heroes 枠ごとの英雄（添字＝枠の番号。長さは英雄の枠の数の上限。1つ目の枠はいつも英雄、2つ目の枠は空 `null` になれる。識別子・レベル・出た回数）
+ * @property {(import('./heroes.js').HeroState|null)[]} heroes 枠ごとの英雄（添字＝枠の番号。長さは英雄の枠の数の上限。1つ目の枠はいつも英雄、2つ目の枠は空 `null` になれる。識別子・レベル・出た回数・変わる前か `changing`）
  * @property {Object<string, number>} turnStartGauges ターンの頭の計算の前のゲージ（英雄を替えたときの金貨・行動回数の差の基準）
  * @property {import('./heroRoster.js').HeroRoster} heroRoster 英雄の選びの状態（休み・どの枠にも選んでいない英雄の出た回数・替えてよいか・枠ごとの休みで替わった英雄）
  * @property {import('./heroes.js').HeroTroop[]} heroTroops 陣地の英雄（ターンの始まりはいつも空、3択の段階・クリアの報酬の段階は攻防のターンの値）

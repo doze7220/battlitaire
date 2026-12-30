@@ -587,7 +587,7 @@ import { buildJoker } from './buildJoker.js';
  */
 
 /**
- * 英雄の強さの決まり。強さ = start + min(step × このプレイで出た回数, 伸びの上限)。英雄のスキルデータの表（`js/master/heroSkills.js`）の `power_start`・`power_step`・`power_cap`（レベルごとに1行）から組み立てる。
+ * 英雄の強さの決まり。強さ = start + min(step × 伸びた回数（`HeroState.appearances`）, 伸びの上限)（式は `js/rules/heroForms.js`。姿が変わる英雄はこれが初めの姿の決まりで、伸びた回数は最大で止まる）。英雄のスキルデータの表（`js/master/heroSkills.js`）の `power_start`・`power_step`・`power_cap`（レベルごとに1行）から組み立てる。
  * @typedef {Object} HeroPowerSpec
  * @property {number} start 1回目の強さ。
  * @property {number} step 出るたびの伸び。
