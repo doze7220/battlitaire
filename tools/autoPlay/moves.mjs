@@ -82,6 +82,8 @@ function movingToEmptyMatters(view, traits, from, to) {
  * 今できる手の並び（順は盤面だけで決まる）。できるかは `Game` の問い合わせが答える。
  * 結果が同じになる手は1つにする: 空の列（`distinctColumns`）・番号が替わるだけの空の列への移動（`movingToEmptyMatters`）・控えの空き枠（最初の1つ。枠の番号で変わる決まりはない）。
  * 中身の分かる札がない山札（`known[d]` が 0）の手は出さない。次のターンの始めに付く印の列の同点は、このターンの見込みに入らないので見分けない。
+ * ほかの手が1つもないときだけ、番号が替わるだけとして省いた空の列への `moveRun` のうち、並びの最初の1つを出す。
+ * 理由: 全部の札が放てない1つの列（♫ の印）にあると、できる手がそれだけになり、省くと遊び手が手を選べなくなる。
  * @param {import('./playView.mjs').PlayView} view 写し（書き換えない）
  * @returns {Move[]} 手の並び
  */
@@ -89,6 +91,8 @@ export function movesOf(view) {
   const moves = /** @type {Move[]} */ ([]);
   const traits = columnTraitsOf(view);
   const emptySlot = view.hand.indexOf(null);
+  /** 番号が替わるだけとして省いた移動のうち、並びの最初の1つ */
+  let skipped = /** @type {Move|null} */ (null);
   view.known.forEach((count, d) => {
     if (count <= 0) return;
     for (const c of distinctColumns(view, traits, view.placeableColumns(d))) moves.push({ op: 'place', args: [d, c] });
@@ -100,13 +104,16 @@ export function movesOf(view) {
   });
   view.columns.forEach((_, from) => {
     for (const to of distinctColumns(view, traits, view.runTargetColumns(from))) {
-      if (view.columns[to].length > 0 || movingToEmptyMatters(view, traits, from, to)) moves.push({ op: 'moveRun', args: [from, to] });
+      const move = /** @type {Move} */ ({ op: 'moveRun', args: [from, to] });
+      if (view.columns[to].length > 0 || movingToEmptyMatters(view, traits, from, to)) moves.push(move);
+      else skipped ??= move;
     }
   });
   view.columns.forEach((_, c) => {
     if (view.canRelease(c)) moves.push({ op: 'release', args: [c] });
   });
   if (view.canReleaseAll()) moves.push({ op: 'releaseAll', args: [] });
+  if (moves.length === 0 && skipped !== null) moves.push(skipped);
   return moves;
 }
 
