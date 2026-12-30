@@ -1,6 +1,6 @@
 /**
- * 責務: 英雄の表・英雄のスキルデータの表（マスター）から、`RULES.heroes`（英雄の種類の設定）を組み立てる純粋関数（ルール層）。
- * 値の名前と設定の置き場の対応・効き目と行き先ごとに要る値・英雄のレベルの上限の決め方はこのファイルだけが持つ。表は `config.js` が引数で渡す（マスターを import しない）。
+ * 責務: 英雄の表・英雄のスキルデータの表・英雄の姿の表（マスター）から、`RULES.heroes`（英雄の種類の設定）を組み立てる純粋関数（ルール層）。
+ * 値の名前と設定の置き場の対応・効き目と行き先ごとに要る値・レベルの上限の決め方・姿の表の確かめはこのファイルだけが持つ。表は `config.js` が引数で渡す（マスターを import しない）。
  */
 
 /*
@@ -8,12 +8,13 @@
  * - 新しい値の名前: `HERO_VALUE_DEFS` に1行（並びの順が、組み立てる英雄1人の中のキーの順。`name`・`star`・`type`・`effect`・`after` の後ろ、`maxLevel` の前に続く）と、`config.js` の型の説明（`HeroSpec`）。
  * - 新しい効き目（`js/rules/heroes.js` の `HERO_EFFECTS` に1行足したとき）: `HERO_EFFECT_NEEDS` に同じキーの1行（その効き目が使う値の名前の並び）。
  * - 新しい行き先（`js/rules/heroAfter.js` の `HERO_AFTERS` に1行足したとき）: `HERO_AFTER_NEEDS` に同じキーの1行（その行き先が使う値の名前の並び）。
- * - 行の足し方（英雄の表・英雄のスキルデータの表）は `js/master/heroes.js`・`js/master/heroSkills.js` の先頭のコメントを参照。
+ * - 行の足し方（英雄の表・英雄のスキルデータの表・英雄の姿の表）は `js/master/heroes.js`・`js/master/heroSkills.js`・`js/master/heroForms.js` の先頭のコメントを参照。
  * - 消しても起動で Error にならない値（`HERO_OPTIONAL_VALUES`）は、行の消し忘れが起動でも `tools/` の確かめでも見つからない。行を消す・足すときは、要る行がそろっているかを目で確かめる。ただし `link_suit` は、効き目 `income` では要る値（`HERO_EFFECT_NEEDS`）で、消すと起動で Error になる。
- * - 英雄1人の中のキーの順は、どの英雄も同じ（`HERO_VALUE_DEFS` の順）。英雄どうしの並びは英雄の表の行の順。
+ * - 英雄1人の中のキーの順は、どの英雄も同じ（`HERO_VALUE_DEFS` の順。姿の表に行のある英雄だけ、`maxLevel` の後ろに `forms`）。英雄どうしの並びは英雄の表の行の順。
  *
  * 確かめない線: 値の範囲・意味（レベルごとの並びの長さ、ゲージ・スートの識別子が使う側の一覧にあるか、`type` が `HERO_TYPES` にあるかなど）は確かめない（`masterRows.js` の「確かめない線」と同じ）。
- * 確かめるのは、列の型、`star` が 1〜3 の整数か、`effect`・`after` が要る値の表にあるか、値の過不足、スキルデータの表 → 英雄の表、`level` の抜け・重なり、値の名前ごとのレベルごとの行の数が 1 か上限か（`maxLevelOf`）。
+ * 確かめるのは、列の型、`star` が 1〜3 の整数か、`effect`・`after` が要る値の表にあるか、値の過不足、スキルデータの表 → 英雄の表、`level` の抜け・重なり、値の名前ごとのレベルごとの行の数が 1 か上限か（`maxLevelOf`）、
+ * 姿の表 → 英雄の表と、姿の行の決まり（`buildForms`）。
  */
 
 import { activeRows } from './masterRows.js';
@@ -144,17 +145,84 @@ function maxLevelOf(where, skillRows) {
 }
 
 /**
- * 英雄の表・英雄のスキルデータの表から、`RULES.heroes` の形（英雄の識別子 → `HeroSpec`）を組み立てる。
- * キーの順は英雄の表の行の順（`flag` が 0 の行は飛ばす）。英雄1人の中のキーの順は `name`・`star`・`type`・`effect`・`after`・`HERO_VALUE_DEFS` の順の値・`maxLevel`。
+ * 姿の表の英雄1人分の行から、`HeroSpec` の `forms`（姿の識別子 → `HeroFormSpec`）を組み立てる（姿の行の決まりを確かめるのはここだけ）。
+ * 前の姿の最大と次の姿の `power_from` がそろうので、姿が変わる瞬間に強さは動かない。初めの姿の最大は、1つ目の姿の `need_level` 以上のどのレベルでも `power_start` + 伸びの上限。
+ * @param {string} heroWhere Error の文に出す英雄の名前（`表 heroes の行 newbie`）
+ * @param {Readonly<Record<string, any>>} spec 値と `maxLevel` を組み立てた後の英雄の設定（`effect`・`power`・`maxLevel` を読む）
+ * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} formRows 英雄1人の姿の行（表の行の順＝変わる順。1行以上）
+ * @param {ReadonlySet<string>} heroIds 英雄の識別子の集まり（姿の識別子はこれと重ねない）
+ * @returns {Record<string, {name: string, needLevel: number, power: {start: number, step: number, max: number}}>} 姿の識別子 → 姿の設定（凍結しない。呼ぶ側が英雄の設定と合わせて凍結する）
+ * @throws {Error} 効き目が `power_start` を要る値に持たない英雄の行があるとき、列の型が違うとき、`id` が英雄の識別子と同じとき、`need_level` が 1〜上限の整数でないか前の姿より小さいとき、
+ *   `power_step` が 0 で `power_from` と `power_max` が違うとき、`power_from` が前の姿の最大と違うとき（どの文にも表の名前と行の `id` を含める）
+ */
+function buildForms(heroWhere, spec, formRows, heroIds) {
+  if (!HERO_EFFECT_NEEDS[spec.effect].includes('power_start')) {
+    throw new Error(`${heroWhere}: 効き目 ${spec.effect} は強さの式を使わないので、表 heroForms の行 ${formRows.map((row) => row.id).join('・')} は置けません`);
+  }
+  /** @type {Record<string, {name: string, needLevel: number, power: {start: number, step: number, max: number}}>} */
+  const forms = {};
+  let previousNeedLevel = 1;
+  /** @type {number|null} 前の姿の最大（1つ目の姿の行では null） */
+  let previousMax = null;
+  for (const row of formRows) {
+    const where = `表 heroForms の行 ${row.id}`;
+    if (typeof row.name !== 'string') {
+      throw new Error(`${where}: name が文字ではありません`);
+    }
+    for (const column of ['need_level', 'power_from', 'power_step', 'power_max']) {
+      if (typeof row[column] !== 'number') {
+        throw new Error(`${where}: ${column} が数ではありません`);
+      }
+    }
+    if (heroIds.has(row.id)) {
+      throw new Error(`${where}: id が英雄の識別子と同じです`);
+    }
+    const needLevel = /** @type {number} */ (row.need_level);
+    const start = /** @type {number} */ (row.power_from);
+    const step = /** @type {number} */ (row.power_step);
+    const max = /** @type {number} */ (row.power_max);
+    if (!Number.isInteger(needLevel) || needLevel < 1 || needLevel > spec.maxLevel) {
+      throw new Error(`${where}: need_level が 1〜${spec.maxLevel} の整数ではありません`);
+    }
+    if (needLevel < previousNeedLevel) {
+      throw new Error(`${where}: need_level ${needLevel} が前の姿の ${previousNeedLevel} より小さいです`);
+    }
+    if (step === 0 && start !== max) {
+      throw new Error(`${where}: power_step が 0 なのに power_from ${start} と power_max ${max} が違います`);
+    }
+    if (previousMax === null) {
+      const { start: firstStart, caps } = spec.power;
+      for (let level = needLevel; level <= spec.maxLevel; level++) {
+        const firstMax = firstStart + caps[Math.min(level, caps.length) - 1];
+        if (start !== firstMax) {
+          throw new Error(`${where}: power_from ${start} が前の姿の最大 ${firstMax}（Lv ${level}）と違います`);
+        }
+      }
+    } else if (start !== previousMax) {
+      throw new Error(`${where}: power_from ${start} が前の姿の最大 ${previousMax} と違います`);
+    }
+    forms[row.id] = { name: row.name, needLevel, power: { start, step, max } };
+    previousNeedLevel = needLevel;
+    previousMax = max;
+  }
+  return forms;
+}
+
+/**
+ * 英雄の表・英雄のスキルデータの表・英雄の姿の表から、`RULES.heroes` の形（英雄の識別子 → `HeroSpec`）を組み立てる。
+ * キーの順は英雄の表の行の順（`flag` が 0 の行は飛ばす）。英雄1人の中のキーの順は `name`・`star`・`type`・`effect`・`after`・`HERO_VALUE_DEFS` の順の値・`maxLevel`。姿の表に行のある英雄だけ、その後ろに `forms`（行のない英雄にはキーを付けない）。
  * 英雄の識別子・効き目・行き先で分岐しない。レベルごとの値は `level` の順に並べる（行の順によらない）。返す物は深く凍結する。
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} heroTable 英雄の表（`js/master/heroes.js` の `HEROES`）
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} skillTable 英雄のスキルデータの表（`js/master/heroSkills.js` の `HERO_SKILLS`）
+ * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} formTable 英雄の姿の表（`js/master/heroForms.js` の `HERO_FORMS`）
  * @returns {Readonly<Record<string, Readonly<Record<string, any>>>>} 凍結した `RULES.heroes` の形
- * @throws {Error} 表の形が決まりに合わないとき（`activeRows` の文）、列の型・効き目・行き先・値の過不足・`level`・レベルごとの行の数が決まりに合わないとき、スキルデータの表が英雄の表を引けないとき（どの文にも表の名前と行の `id` を含める）
+ * @throws {Error} 表の形が決まりに合わないとき（`activeRows` の文）、列の型・効き目・行き先・値の過不足・`level`・レベルごとの行の数が決まりに合わないとき、姿の行が決まりに合わないとき（`buildForms`）、スキルデータの表・姿の表が英雄の表を引けないとき（どの文にも表の名前と行の `id` を含める）
  */
-export function buildHeroes(heroTable, skillTable) {
+export function buildHeroes(heroTable, skillTable, formTable) {
   const heroRows = activeRows(heroTable, 'heroes');
   const skillsByHero = groupRowsByRef(heroTable, 'heroes', skillTable, 'heroSkills', 'hero_id');
+  const formsByHero = groupRowsByRef(heroTable, 'heroes', formTable, 'heroForms', 'hero_id');
+  const heroIds = new Set(heroRows.map((row) => row.id));
 
   /** @type {Record<string, Record<string, any>>} */
   const heroes = {};
@@ -182,7 +250,9 @@ export function buildHeroes(heroTable, skillTable) {
     const needs = [...new Set([...HERO_EFFECT_NEEDS[effect], ...HERO_AFTER_NEEDS[after]])];
     const values = readValueRows(where, HERO_VALUE_DEFS, skillRows, needs, HERO_OPTIONAL_VALUES);
     const maxLevel = maxLevelOf(where, skillRows);
-    heroes[id] = { name: row.name, star, type: row.type, effect, after, ...values, maxLevel };
+    const spec = { name: row.name, star, type: row.type, effect, after, ...values, maxLevel };
+    const formRows = formsByHero.get(id);
+    heroes[id] = formRows === undefined ? spec : { ...spec, forms: buildForms(where, spec, formRows, heroIds) };
   }
   return deepFreeze(heroes);
 }

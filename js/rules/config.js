@@ -221,6 +221,7 @@
  * 英雄の種類は識別子で引く表に1行ずつ足す（英雄の識別子で分岐する if は書かない）。
  * - 英雄の表（`js/master/heroes.js`）に1行（`id`・`name`・★ `star`（1〜3 の整数。それ以外は起動で Error）・型 `type`・効き目 `effect`・行き先 `after`。`RULES.heroes` の一覧の並びは行の順）と、英雄のスキルデータの表（`js/master/heroSkills.js`）にその効き目・行き先が使う値の行（1行＝値1つ。レベルごとの値は1行＝1レベル。値の名前と、効き目・行き先ごとに要る値は `js/rules/buildHeroes.js` の `HERO_VALUE_DEFS`・`HERO_EFFECT_NEEDS`・`HERO_AFTER_NEEDS`。項目の意味は `HeroSpec`）。値の過不足は起動の時点で Error。レベルの上限は、レベルごとの値の行の数で決まる（`js/rules/buildHeroes.js`）。
  * - ACT のボスを倒してもらえる英雄の候補には、★から自動で入る（もらえる英雄の表（`js/master/heroGifts.js`）に英雄の名前は書かないので書き足さない）。
+ * - 姿が変わる英雄（強さの式を使う効き目だけ）は、英雄の姿の表（`js/master/heroForms.js`）に姿ごとに1行と、姿ごとに `js/view/heroStyle.js` の `HERO_LOOKS`・`js/view/heroText.js` の `HERO_GUIDE_TEXTS`（キーは姿の識別子）の1行と絵（意味は `HeroFormSpec`。姿の行の決まりは `js/rules/buildHeroes.js` の `buildForms` が起動で確かめる）。
  * - 経験値で育つ英雄は、英雄のスキルデータの表に `exp_need` の行を足すだけ（レベルごとに1行。意味は `HeroSpec` の `expNeeds`）。
  * - 放つ計算でジョーカーを区切りにつなぐときは、スキルデータの表に `value_name` が `link_suit` の行（意味は `HeroSpec` の `linkSuit`）。つないだ札に量を持たせるときは、効き目の口 `release` が `linkGain` を返す（`heroes.js`。今は `income` だけ。その効き目では `link_suit` は要る値）。量は札が入った区切りの合計に足す（`release.js` の `computeRelease`。玉に分けて見せるのは `detachLinks`）。
  * - 新しい効き目（`js/rules/heroes.js` の `HERO_EFFECTS` に1行足すとき）は `js/rules/buildHeroes.js` の `HERO_EFFECT_NEEDS` に、新しい行き先（`js/rules/heroAfter.js` の `HERO_AFTERS` に1行足すとき）は `HERO_AFTER_NEEDS` にも同じキーの1行。新しい値の名前は `HERO_VALUE_DEFS` に1行と `HeroSpec` の項目。出る兵の攻撃が敵の守りを抜ける効き目は、`js/rules/heroes.js` の抜ける効き目の集合 `HERO_PIERCE_EFFECTS` にも名前を足す。
@@ -252,6 +253,7 @@ import { UPGRADE_OFFERS } from '../master/upgradeOffers.js';
 import { UPGRADE_OFFER_SLOTS } from '../master/upgradeOfferSlots.js';
 import { HEROES } from '../master/heroes.js';
 import { HERO_SKILLS } from '../master/heroSkills.js';
+import { HERO_FORMS } from '../master/heroForms.js';
 import { HERO_GIFTS } from '../master/heroGifts.js';
 import { JOKER_RETURNS } from '../master/jokerReturns.js';
 import { ENEMY_LINES } from '../master/enemyLines.js';
@@ -593,7 +595,15 @@ import { buildJoker } from './buildJoker.js';
  */
 
 /**
- * 英雄の種類の設定。`name`・`star`・`type`・`effect`・`after` は英雄の表（`js/master/heroes.js`）の行の列、`maxLevel` はレベルごとの値の行の数、ほかの項目は英雄のスキルデータの表（`js/master/heroSkills.js`）のその英雄の行（`value_name` は項目名を `_` つなぎに直した名前の単数形。例 `repairPercents` → `repair_percent`、`linkSuit` → `link_suit`。レベルごとの並びは1行＝1レベル。`power` は `power_start`・`power_step`・`power_cap`）で、`js/rules/buildHeroes.js` が組み立てる（値の名前と置き場の対応・効き目と行き先ごとに要る値も同じファイル）。
+ * 姿1つ分の設定（姿が変わる英雄の、初めの姿より後の姿）。英雄の姿の表（`js/master/heroForms.js`）の1行から `js/rules/buildHeroes.js` が組み立てる。
+ * @typedef {Object} HeroFormSpec
+ * @property {string} name その姿の名前（表の `name`）。
+ * @property {number} needLevel この姿になるのに要るレベル（表の `need_level`。前の姿以上）。
+ * @property {Readonly<{start: number, step: number, max: number}>} power この姿の強さの決まり（`start`＝この姿になる強さで前の姿の最大と同じ値（`power_from`）、`step`＝放つたびの伸び（`power_step`）、`max`＝この姿の最大（`power_max`））。
+ */
+
+/**
+ * 英雄の種類の設定。`name`・`star`・`type`・`effect`・`after` は英雄の表（`js/master/heroes.js`）の行の列、`maxLevel` はレベルごとの値の行の数、ほかの項目は英雄のスキルデータの表（`js/master/heroSkills.js`）のその英雄の行（`value_name` は項目名を `_` つなぎに直した名前の単数形。例 `repairPercents` → `repair_percent`、`linkSuit` → `link_suit`。レベルごとの並びは1行＝1レベル。`power` は `power_start`・`power_step`・`power_cap`）で、`js/rules/buildHeroes.js` が組み立てる（値の名前と置き場の対応・効き目と行き先ごとに要る値も同じファイル）。`forms` だけは英雄の姿の表（`js/master/heroForms.js`）から。
  * @typedef {Object} HeroSpec
  * @property {string} name 英雄の名前。
  * @property {number} star ★（1〜3）。
@@ -601,6 +611,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {string} effect 効き目（`js/rules/heroes.js` の `HERO_EFFECTS` のキー。`'troop'`＝兵が1体出る、`'guard'`＝そのターンの敵の攻撃を全て防ぐ、`'berserk'`＝束の兵を付け替えて上乗せする、`'transmute'`＝束の兵を付け替えて上乗せし、本人も `unit` のゲージへ量を足す、`'redirect'`＝束の `convertFrom` に行く分だけを `unit` に付け替え、数字の札1枚ごとに増やす、`'income'`＝常駐している間（今の型は列）ターンの頭にゲージへ足し、放つと同じ量を札がつないだ区切りに足す、`'archer'`＝列にある間城の弓兵が攻防で剣として攻撃する、`'vanguard'`＝兵が1体出て（強さはレベルで決まる）そのターンの攻防が先制になる、`'barrier'`＝列にある間攻防で城の結界が敵の攻撃を受け止める、`'mend'`＝列にある間攻防で城を直し放つと兵が1体出る、`'peek'`＝控えにある間、段取りの間に山札の2枚目以降が見える、`'rally'`＝混ぜて放つと、その束の兵が精鋭になる確率が上がる、`'enhance'`＝混ぜて放つと、その束の数字の札1枚ごとに兵が増える、`'pierce'`＝兵が1体出て（強さはレベルで決まる）その攻撃は敵の守りを抜ける、`'riposte'`＝兵は出ず、そのターンの攻防で盾の兵が受けた量の割合を敵の本体に返す、`'convert'`＝控えにある間、放った元のゲージの兵が先のゲージの兵に変わる、`'muster'`＝控えにある間、放った束の金貨が2つのゲージの兵に交互に分かれ、追加の兵が出る、`'enlist'`＝控えにある間、金貨が `enlistInto` の物（弓兵・罠）に換わり、金貨の入った束に金貨が足される）。
  * @property {string} after 放った後の行き先（`js/rules/heroAfter.js` の `HERO_AFTERS` のキー。`'discard'`＝攻防の後に捨て札へ、`'hand'`＝攻防の後に、控えに空いた枠があれば `handReturnChances` の確率で控えに戻る（外れ・空きなしは捨て札へ）。どの行き先でも放った札は攻防の後まで待ち（魅了の束は待たずに捨て札へ）、「ジョーカーがすぐ戻る」で控えに戻ることもある）。
  * @property {number} maxLevel レベルの上限（レベルごとの値の行の数。`js/rules/buildHeroes.js` が決める）。
+ * @property {Readonly<Record<string, Readonly<HeroFormSpec>>>} [forms] 姿の識別子 → 姿の設定（並びは表の行の順＝変わる順。初めの姿は含まない）。姿の表に行のある英雄だけが持ち、姿が変わる英雄かはこの値を持つかだけで決める。
  * @property {string} [unit] 出る・付け替えるゲージの識別子（`troop`・`berserk`・`transmute`（本人の金貨を足すゲージも同じ）・`redirect`（付け替え先）・`vanguard`・`mend`・`pierce`・`rally`（確率を上げるゲージ）が使う。`'attack'`＝剣の兵、`'defense'`＝盾の兵、`'heal'`＝修理の兵、`'muscle'`＝金貨）。
  * @property {Readonly<HeroPowerSpec>} [power] 強さの決まり（`troop` だけ）。
  * @property {readonly number[]} [repairPercents] 防いだ量のうち城を修理する百分率のレベルごとの並び（`guard` だけ。添字 0 がレベル 1、並びより大きいレベルは最後の値）。
@@ -677,7 +688,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {number} actionChanceTotalMaxPercent 道中と ACT バフを合わせた行動の発動率の上限（百分率。定数の表の `action_chance_total_max_percent`）。
  * @property {Readonly<ScoreItemsSpec>} scoreItems 点の項目の設定の表（キーは点の項目の識別子。書いた順が内訳の並び。足す手順は先頭の「足すときに書き足す所（点の項目）」を参照）。
  * @property {Readonly<Object<string, Readonly<UpgradeSpec>>>} upgrades 強化の種類の識別子から設定への対応（強化の表の行の順が一覧の並び。強化の表（`js/master/upgrades.js`）・強化の値の表（`js/master/upgradeValues.js`）から `buildUpgrades` で組み立てる。足す手順は先頭の「足すときに書き足す所（強化の種類）」を参照）。
- * @property {Readonly<Object<string, Readonly<HeroSpec>>>} heroes 英雄の種類の識別子から設定への対応（英雄の表の行の順が一覧の並び。英雄の表（`js/master/heroes.js`）・英雄のスキルデータの表（`js/master/heroSkills.js`）から `buildHeroes` で組み立てる。足す手順は先頭の「足すときに書き足す所（英雄の種類）」を参照）。
+ * @property {Readonly<Object<string, Readonly<HeroSpec>>>} heroes 英雄の種類の識別子から設定への対応（英雄の表の行の順が一覧の並び。英雄の表（`js/master/heroes.js`）・英雄のスキルデータの表（`js/master/heroSkills.js`）・英雄の姿の表（`js/master/heroForms.js`）から `buildHeroes` で組み立てる。足す手順は先頭の「足すときに書き足す所（英雄の種類）」を参照）。
  * @property {Readonly<{id: string, level: number}>} startHero 英雄の記録の初め（定数の表の `start_hero_id`（英雄の表にある英雄）・`start_hero_level`。保存がないとき、この英雄がこのレベルで解放済み・選ばれている。次のステージで今の英雄が選べないときに替わる英雄でもある。読み方は `js/rules/heroRecord.js`）。新しいゲームの英雄は記録の選んでいる英雄（`js/scenes/heroStore.js` の `recordedHeroPick`）で、`Game` に英雄を渡さないとき（中断データから戻すときの仮の初め）だけこれを使う。
  * @property {Readonly<Object<number, number>>} heroRestStages ★ → その★の英雄が出撃した後に休むステージの数（定数の表の `hero_rest_stages_star_<★>`。初めの英雄の★は 0 でなければ起動で Error）。
  * @property {Readonly<JokerSpec>} joker ジョーカーの設定（ジョーカーの戻る確率の表（`js/master/jokerReturns.js`）から `buildJoker` で組み立てる）。
@@ -778,7 +789,7 @@ const ENEMY_SPECS = buildEnemies(ENEMIES, ENEMY_SKILLS);
  * `actBuffStars` は ACT の表と ACT バフの★の割合の表（`js/master/actBuffStars.js`）から `buildActBuffStars` で組み立てる。
  * `heroGifts` は ACT の表ともらえる英雄の表（`js/master/heroGifts.js`）から `buildHeroGifts` で組み立てる。
  * `upgradeOffers` は3択の表（`js/master/upgradeOffers.js`）と枠の重みの表（`js/master/upgradeOfferSlots.js`）から `buildUpgradeOffers` で組み立てる（答えのキーの並びを `buildStages` の `offer_kind` の確かめに渡す）。`upgrades` は強化の表（`js/master/upgrades.js`）と強化の値の表（`js/master/upgradeValues.js`）から `buildUpgrades` で組み立てる。
- * `heroes` は英雄の表（`js/master/heroes.js`）と英雄のスキルデータの表（`js/master/heroSkills.js`）から `buildHeroes` で組み立てる。`startHero` は定数の表の `start_hero_id`・`start_hero_level` で、`start_hero_id` は英雄の表にあることを確かめて持つ。`joker` はジョーカーの戻る確率の表（`js/master/jokerReturns.js`）から `buildJoker` で組み立てる。
+ * `heroes` は英雄の表（`js/master/heroes.js`）・英雄のスキルデータの表（`js/master/heroSkills.js`）・英雄の姿の表（`js/master/heroForms.js`）から `buildHeroes` で組み立てる。`startHero` は定数の表の `start_hero_id`・`start_hero_level` で、`start_hero_id` は英雄の表にあることを確かめて持つ。`joker` はジョーカーの戻る確率の表（`js/master/jokerReturns.js`）から `buildJoker` で組み立てる。
  * `starOrders` の並び方の名前 `order` は選び方の決まりの名前（`stageOrder.js` の表で引く）で、最初の1体 `first` だけ定数の表から読む。
  * DEBUG は、組み立て後の `RULES` の凍結していない写し（`createDebugRules`）を書き換える。マスターの表そのものは書き換えない。
  * @type {Readonly<Rules>}
@@ -859,7 +870,7 @@ export const RULES = Object.freeze({
     noDamage: Object.freeze({ points: numberConstant('score_no_damage_points') }),
   }),
   upgrades: buildUpgrades(UPGRADES, UPGRADE_VALUES),
-  heroes: buildHeroes(HEROES, HERO_SKILLS),
+  heroes: buildHeroes(HEROES, HERO_SKILLS, HERO_FORMS),
   startHero: Object.freeze({ id: START_HERO_ID, level: numberConstant('start_hero_level') }),
   heroRestStages: Object.freeze({
     1: numberConstant('hero_rest_stages_star_1'),
