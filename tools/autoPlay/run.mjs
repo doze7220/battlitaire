@@ -53,7 +53,7 @@ const PLAYER_SEED_OFFSET = 2 ** 40;
  * @property {boolean|null} newbieBrave 見習い勇者が次の姿（勇者）になったか
  * @property {boolean|null} newbieMaxed 見習い勇者の強さが最大に届いたか
  * @property {number|null} errorStage 打ち切り・Error のステージの通しの番号
- * @property {number|null} errorTurn 打ち切り・Error の、そのステージのターン（何ターン目か）
+ * @property {number|null} errorTurn 打ち切り・Error の、そのステージのターン（何ターン目か）。ステージに入る前の Error は 0
  * @property {string|null} errorMessage Error の文（打ち切りは null）
  */
 
@@ -309,7 +309,10 @@ export function playRun(task, watch = {}) {
       const gift = game.upgradeOffer.heroGift;
       if (gift !== null) record = grantHero(record, gift, RULES);
       for (const effect of unknownEffectsOf(game)) unknownEffects.add(effect);
-      if (game.chooseUpgrade(pickUpgrade(game)) === null) throw new Error('playRun: 3択を選べません');
+      const choice = pickUpgrade(game);
+      // ここから先の Error は次のステージに入る前のもの（ターン数は 0）
+      stageTurns = 0;
+      if (game.chooseUpgrade(choice) === null) throw new Error('playRun: 3択を選べません');
       game.settleHero(heroRecordRows(record, RULES));
     }
     if (run.status === 'clear') {
