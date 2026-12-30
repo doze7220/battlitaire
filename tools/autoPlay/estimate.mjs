@@ -3,7 +3,6 @@
 import { createCard, isJoker } from '../../js/rules/card.js';
 import { placeableColumnIndices } from '../../js/rules/columns.js';
 import { marksCharm, marksRelease } from '../../js/rules/columnMarks.js';
-import { repairCastle } from '../../js/rules/castleHp.js';
 import { handInOrder } from '../../js/rules/hand.js';
 import { bodyDamageOf } from '../../js/rules/bodyDamage.js';
 import { resolveEnemyBattle } from '../../js/rules/enemyBattle.js';
