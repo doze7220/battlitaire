@@ -54,7 +54,7 @@ export class ResultScene extends Scene {
   }
 
   /**
-   * ゲームを1回だけ読んで（決着 game.outcome・結果の記録・取った強化・最後の敵と game.actPlace() の場所）中身を組み立て、配置と並べ方を作る（毎フレーム読み直さない）。
+   * ゲームを1回だけ読んで（決着 game.outcome・結果の記録・取った強化・最後の敵と game.actPlace() の場所・game.lastFormName() の最後の姿の名前）中身を組み立て、配置と並べ方を作る（毎フレーム読み直さない）。
    * 決着はルール層の値（'lose'|'clear'）をそのまま resultModel へ渡す（決着してから開く画面なので null にはならない）。場所は数え直さず actPlace() の値を渡す。
    * クリアなら結果の曲にする（鳴り終わっていないファンファーレは止まる。もう流れていれば何も起きない）。負けは曲を扱わない（負けのファンファーレを鳴らしたままにする）。
    * @returns {void}
@@ -76,6 +76,7 @@ export class ResultScene extends Scene {
         actStage: place.actStage,
       },
       bests: this.bests,
+      lastFormName: game.lastFormName(),
     });
     this.layout = createResultLayout(this.screen);
     this.placed = placeResultPieces(model, this.layout);

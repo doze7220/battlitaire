@@ -6,6 +6,7 @@
 import { outcomeText } from './battleText.js';
 import { formatScore, resultScoreLine } from './scoreText.js';
 import { takenUpgradeLines, nextEnemyText } from './upgradeText.js';
+import { heroFormText } from './heroText.js';
 
 /**
  * 結果の画面の文字の表。
@@ -74,6 +75,7 @@ export function actStageText(act, actStage) {
  * @typedef {Object} ResultModel
  * @property {string} outcome 決着の文字（「負け」「クリア！」）
  * @property {string} outcomeId 決着の識別子（'lose'・'clear'。決着の文字の色を引く鍵）
+ * @property {string|null} heroForm 英雄が最後の姿に届いた遊びの文字（「真の勇者になった！」）。届いていなければ null（部品を置かない）
  * @property {string} defeated 倒した敵の数の文字
  * @property {string} score スコアの文字（3桁の区切り付き）
  * @property {Array<{ label: string, value: string }>} scoreRows 内訳の行（結果の記録の `items` のキーの順）
@@ -95,13 +97,15 @@ export function actStageText(act, actStage) {
  * @param {boolean} source.anyTaken 強化を1つでも取っているか
  * @param {{ typeId: string, name: string, stageNumber: number, act: number, actStage: number }} source.lostEnemy 負けた敵（最後の敵。`stageNumber` は通しの番号（Lv）、`act`・`actStage` は `game.actPlace()` の値）
  * @param {{ today: { score: number, isNew: boolean }, best: { score: number, isNew: boolean } }|null} source.bests ベスト。デバッグでは null
+ * @param {string|null} source.lastFormName 英雄が届いた最後の姿の名前（`game.lastFormName()`）。届いていなければ null
  * @returns {ResultModel} 描く内容
  * @throws {Error} 表にない点の項目・強化の識別子のとき。
  */
-export function resultModel({ outcome, stats, upgradeRows, anyTaken, lostEnemy, bests }) {
+export function resultModel({ outcome, stats, upgradeRows, anyTaken, lostEnemy, bests, lastFormName }) {
   return {
     outcome: outcomeText(outcome),
     outcomeId: outcome,
+    heroForm: lastFormName === null ? null : heroFormText(lastFormName),
     defeated: String(stats.enemiesDefeated),
     score: formatScore(stats.score),
     scoreRows: Object.keys(stats.items).map((id) => resultScoreLine(id, stats.items[id])),

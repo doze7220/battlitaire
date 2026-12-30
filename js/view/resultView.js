@@ -37,6 +37,8 @@ const LOST_FRAME_COLOR = '#ff7a7a';
 const LOST_FRAME_WIDTH = 3;
 /** 「決着」の文字のフォント。 */
 const SCREEN_OUTCOME_FONT = 'bold 40px sans-serif';
+/** 最後の姿に届いた英雄の文字のフォント。 */
+const HERO_FORM_FONT = 'bold 34px sans-serif';
 /** 倒した数・スコアの項目名のフォント。 */
 const HEADLINE_LABEL_FONT = '28px sans-serif';
 /** 倒した数・スコアの値のフォント（中身でいちばん大きい文字）。 */
@@ -111,6 +113,18 @@ function drawOutcomePiece(ctx, piece, top) {
   ctx.textBaseline = 'middle';
   ctx.font = SCREEN_OUTCOME_FONT;
   ctx.fillStyle = OUTCOME_COLORS[piece.key] ?? LOSE_COLOR;
+  ctx.fillText(piece.text, piece.x + piece.w / 2, top + piece.h / 2, piece.w);
+}
+
+/**
+ * 最後の姿に届いた英雄の文字の部品を描く（金色の太字）。
+ * @type {PieceDrawer}
+ */
+function drawHeroFormPiece(ctx, piece, top) {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = HERO_FORM_FONT;
+  ctx.fillStyle = GOLD_COLOR;
   ctx.fillText(piece.text, piece.x + piece.w / 2, top + piece.h / 2, piece.w);
 }
 
@@ -220,6 +234,7 @@ function drawLinePiece(ctx, piece, top) {
  */
 const PIECE_DRAWERS = Object.freeze({
   outcome: drawOutcomePiece,
+  heroForm: drawHeroFormPiece,
   headline: drawHeadlinePiece,
   heading: drawHeadingPiece,
   row: drawRowPiece,

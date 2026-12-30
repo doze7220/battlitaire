@@ -32,6 +32,8 @@ const CONTENT_BOTTOM_PAD = 16;
 
 /** 「決着」の部品の高さ。 */
 const OUTCOME_H = 60;
+/** 最後の姿に届いた英雄の文字の部品の高さ。 */
+const HERO_FORM_H = 56;
 /** 倒した数とスコアの部品の高さ。 */
 const HEADLINE_H = 140;
 /** 区切りの見出しの高さ。 */
@@ -97,12 +99,12 @@ export const LOST_HORDE = Object.freeze({
 /**
  * 中身の部品。`y` は中身の上端からの位置、`x`・`w` は画面の座標。種類ごとに足りる値だけを持つ。
  * @typedef {Object} ResultPiece
- * @property {'outcome'|'headline'|'heading'|'row'|'portraits'|'lost'|'line'} type 部品の種類
+ * @property {'outcome'|'heroForm'|'headline'|'heading'|'row'|'portraits'|'lost'|'line'} type 部品の種類
  * @property {number} x 左端（画面の x）
  * @property {number} y 上端（中身の上端から）
  * @property {number} w 幅
  * @property {number} h 高さ
- * @property {string} [text] 文字（`outcome`・`line`。`lost` は名前と Lv）
+ * @property {string} [text] 文字（`outcome`・`heroForm`・`line`。`lost` は名前と Lv）
  * @property {string} [key] 文字の表を引く名前（`heading`・`line` で `text` を持たないとき）。`outcome` では決着の識別子（色を引く鍵）
  * @property {string} [place] 負けた場所の文字（`lost`）
  * @property {number} [nameDy] 名前の中心の、部品の中心からのずれ（`lost`）
@@ -186,7 +188,7 @@ export function resultHitTest(layout, x, y) {
 }
 
 /**
- * 結果の画面の中身の部品を上から順に並べる。
+ * 結果の画面の中身の部品を上から順に並べる。`model.heroForm` があるときだけ、「決着」のすぐ下にその部品を置く（以降の部品はその分下がる）。
  * @param {import('./resultText.js').ResultModel} model 描く内容
  * @param {ResultLayout} layout 配置
  * @returns {{ pieces: ResultPiece[], height: number }} 部品の並びと中身の高さ（部品の下端の最大 + 下の余白）
@@ -220,6 +222,7 @@ export function placeResultPieces(model, layout) {
   const row = (label, value, isNew) => add({ type: 'row', label, value, isNew, h: ROW_H });
 
   add({ type: 'outcome', key: model.outcomeId, text: model.outcome, h: OUTCOME_H });
+  if (model.heroForm !== null) add({ type: 'heroForm', text: model.heroForm, h: HERO_FORM_H });
   const cellW = w / 2;
   add({
     type: 'headline',
