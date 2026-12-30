@@ -600,6 +600,7 @@ import { buildJoker } from './buildJoker.js';
  * @property {string} name その姿の名前（表の `name`）。
  * @property {number} needLevel この姿になるのに要るレベル（表の `need_level`。前の姿以上）。
  * @property {Readonly<{start: number, step: number, max: number}>} power この姿の強さの決まり（`start`＝この姿になる強さで前の姿の最大と同じ値（`power_from`）、`step`＝放つたびの伸び（`power_step`）、`max`＝この姿の最大（`power_max`））。
+ * @property {boolean} bulwark この姿が敵の攻撃を一番先に受け止めるか（表の `bulwark`。`true` は `unit` が `'attack'` の英雄の姿だけ）。
  */
 
 /**

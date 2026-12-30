@@ -149,18 +149,19 @@ function maxLevelOf(where, skillRows) {
  * 姿の表の英雄1人分の行から、`HeroSpec` の `forms`（姿の識別子 → `HeroFormSpec`）を組み立てる（姿の行の決まりを確かめるのはここだけ）。
  * 前の姿の最大と次の姿の `power_from` がそろうので、姿が変わる瞬間に強さは動かない。初めの姿の最大は、1つ目の姿の `need_level` 以上のどのレベルでも `power_start` + 伸びの上限。
  * @param {string} heroWhere Error の文に出す英雄の名前（`表 heroes の行 newbie`）
- * @param {Readonly<Record<string, any>>} spec 値と `maxLevel` を組み立てた後の英雄の設定（`effect`・`power`・`maxLevel` を読む）
+ * @param {Readonly<Record<string, any>>} spec 値と `maxLevel` を組み立てた後の英雄の設定（`effect`・`power`・`maxLevel`・`unit` を読む）
  * @param {ReadonlyArray<import('./masterRows.js').MasterRow>} formRows 英雄1人の姿の行（表の行の順＝変わる順。1行以上）
  * @param {ReadonlySet<string>} heroIds 英雄の識別子の集まり（姿の識別子はこれと重ねない）
- * @returns {Record<string, {name: string, needLevel: number, power: {start: number, step: number, max: number}}>} 姿の識別子 → 姿の設定（凍結しない。呼ぶ側が英雄の設定と合わせて凍結する）
+ * @returns {Record<string, {name: string, needLevel: number, power: {start: number, step: number, max: number}, bulwark: boolean}>} 姿の識別子 → 姿の設定（凍結しない。呼ぶ側が英雄の設定と合わせて凍結する）
  * @throws {Error} 効き目が `power_start` を要る値に持たない英雄の行があるとき、列の型が違うとき、`id` が英雄の識別子と同じとき、`need_level` が 1〜上限の整数でないか前の姿より小さいとき、
- *   `power_step` が 0 で `power_from` と `power_max` が違うとき、`power_from` が前の姿の最大と違うとき（どの文にも表の名前と行の `id` を含める）
+ *   `power_step` が 0 で `power_from` と `power_max` が違うとき、`power_from` が前の姿の最大と違うとき、
+ *   `bulwark` が真偽でないとき、`bulwark` が `true` なのに英雄の `unit` が `attack` でないとき（受け止めた後の攻撃の計算が剣の兵を前提にする）（どの文にも表の名前と行の `id` を含める）
  */
 function buildForms(heroWhere, spec, formRows, heroIds) {
   if (!HERO_EFFECT_NEEDS[spec.effect].includes('power_start')) {
     throw new Error(`${heroWhere}: 効き目 ${spec.effect} は強さの式を使わないので、表 heroForms の行 ${formRows.map((row) => row.id).join('・')} は置けません`);
   }
-  /** @type {Record<string, {name: string, needLevel: number, power: {start: number, step: number, max: number}}>} */
+  /** @type {Record<string, {name: string, needLevel: number, power: {start: number, step: number, max: number}, bulwark: boolean}>} */
   const forms = {};
   let previousNeedLevel = 1;
   /** @type {number|null} 前の姿の最大（1つ目の姿の行では null） */
@@ -174,6 +175,13 @@ function buildForms(heroWhere, spec, formRows, heroIds) {
       if (typeof row[column] !== 'number') {
         throw new Error(`${where}: ${column} が数ではありません`);
       }
+    }
+    const bulwark = row.bulwark;
+    if (typeof bulwark !== 'boolean') {
+      throw new Error(`${where}: bulwark が真偽ではありません`);
+    }
+    if (bulwark && spec.unit !== 'attack') {
+      throw new Error(`${where}: bulwark が true なのに、英雄の unit が attack ではありません`);
     }
     if (heroIds.has(row.id)) {
       throw new Error(`${where}: id が英雄の識別子と同じです`);
@@ -201,7 +209,7 @@ function buildForms(heroWhere, spec, formRows, heroIds) {
     } else if (start !== previousMax) {
       throw new Error(`${where}: power_from ${start} が前の姿の最大 ${previousMax} と違います`);
     }
-    forms[row.id] = { name: row.name, needLevel, power: { start, step, max } };
+    forms[row.id] = { name: row.name, needLevel, power: { start, step, max }, bulwark };
     previousNeedLevel = needLevel;
     previousMax = max;
   }
