@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・軍勢を足す（上限で止まる）／0 にする（軍勢を持つ敵）・持ち越した溜めの操作・復讐の剣の溜まった量を足す／0 にする（復讐の剣を持つ敵）・チャージ中のメテオの量を減らす／0 にする（メテオを持つ敵）・行動の数を足す（上限で止まる）／0 にする（行動の積み上げを持つ敵）・持ち場の火を足す（上限で止まる）／全部消す（残り火を持つ敵）・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す・クリアの報酬を出す・ジョーカーを山札の一番上へ・英雄の休みの有無）と問い合わせ。
+ * 責務: DEBUG タブから呼ばれる、ゲームの状態を書き換えるデバッグ用の操作（兵のゲージ・ステージを移る（ACT の中）・ACT を移る・ボスへ・敵の切り替え・次の行動の指定・戦闘のターンの番号・城と敵の HP（親子の敵は親と子の HP も）・親と子の HP を 0 にする・待っている子の数を足す／0 にする（子を持つ敵）・軍勢を足す（上限で止まる）／0 にする（軍勢を持つ敵）・持ち越した溜めの操作・復讐の剣の溜まった量を足す／0 にする（復讐の剣を持つ敵）・チャージ中のメテオの量を減らす／0 にする（メテオを持つ敵）・行動の数を足す（上限で止まる）／0 にする（行動の積み上げを持つ敵）・持ち場の火を足す（上限で止まる）／全部消す（残り火を持つ敵）・攻城兵器の操作（出す・このターン発動にする・HP を 1 にする）・強化の取る（上限で止まる）・すべて外す・3択を出す・ACT バフを出す・クリアの報酬を出す・ジョーカーを山札の一番上へ・英雄の休みの有無・今の遊びの姿が変わる英雄の強さ）と問い合わせ。
  * 段取り中だけ効き、行動の回数は使わない（ルール層）。
  */
 
@@ -21,7 +21,8 @@ import { stageNumberAt } from './actPlace.js';
 import { clearEliteOf } from './elites.js';
 import { moveJokerToDeckTop } from './jokerDeck.js';
 import { hasRewardPick } from './clearReward.js';
-import { withoutHeroTroopsOf } from './heroes.js';
+import { withoutHeroTroopsOf, heroSpecOf } from './heroes.js';
+import { growthMarksOf } from './heroForms.js';
 import { upgradeIds, takeUpgrade, clearUpgrades, fixedUpgradeValue, isUpgradeCapped, takenUpgradeList } from './upgrades.js';
 
 /**
@@ -92,6 +93,59 @@ export function setHeroRest(game, on) {
   if (typeof on !== 'boolean') return false;
   if (game.heroRestOn === on) return false;
   game.heroRestOn = on;
+  return true;
+}
+
+/**
+ * 強さを選べる英雄（姿の表を持つ最初の英雄）の識別子。
+ * @param {import('./config.js').Rules} config ルールの設定
+ * @returns {string|null} 識別子。姿の表を持つ英雄がいなければ null
+ */
+function formHeroIdOf(config) {
+  return Object.keys(config.heroes).find((id) => heroSpecOf(config, id).forms) ?? null;
+}
+
+/**
+ * 強さの選択肢。1つ目は初めの強さ（伸びた回数 0。レベルは変えないので `level` は持たない）、続きは `growthMarksOf`（次に1回放つと次の姿になる所）。
+ * @param {import('./config.js').Rules} config ルールの設定
+ * @returns {{ level: number|null, appearances: number, power: number }[]} 選択肢の並び。姿の表を持つ英雄がいなければ空
+ */
+export function heroPowerChoices(config) {
+  const id = formHeroIdOf(config);
+  if (id === null) return [];
+  const spec = heroSpecOf(config, id);
+  return [{ level: null, appearances: 0, power: spec.power.start }, ...growthMarksOf(spec)];
+}
+
+/**
+ * 強さを選べるか（段取り中で、姿の表を持つ最初の英雄がどれかの枠にいる）。状態は変えない。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @returns {boolean} 選べるなら true
+ */
+export function canSetHeroPower(game) {
+  if (!isPlanning(game)) return false;
+  const id = formHeroIdOf(game.config);
+  return game.heroes.some((hero) => hero !== null && hero.id === id);
+}
+
+/**
+ * 今の遊びの、姿の表を持つ最初の英雄の強さを選択肢の値にする。伸びた回数を入れ、その姿に要るレベルに足りなければレベルも上げる
+ * （今のレベルのほうが高ければそのまま。初めの強さは回数だけ）。`changing` は偽にする。姿は回数とレベルから求まるので、ここでは決めない。
+ * 英雄の記録には触れない。行動の回数は使わない。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @param {number} index `heroPowerChoices` の番号
+ * @returns {boolean} 書き換えたら true（条件外・番号の外なら false）
+ */
+export function setHeroPower(game, index) {
+  if (!canSetHeroPower(game)) return false;
+  const choice = heroPowerChoices(game.config)[index];
+  if (!choice) return false;
+  const id = formHeroIdOf(game.config);
+  game.heroes = game.heroes.map((hero) => {
+    if (hero === null || hero.id !== id) return hero;
+    const level = choice.level === null ? hero.level : Math.max(hero.level, choice.level);
+    return { ...hero, level, appearances: choice.appearances, changing: false };
+  });
   return true;
 }
 

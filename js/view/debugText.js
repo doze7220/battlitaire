@@ -1,6 +1,6 @@
 /**
  * 責務: DEBUG タブの文字を凍結した定数で持ち、カテゴリの名前・ステージの表示・ACT とステージを移るボタン・始まりの場面を出すボタン・次の行動の選択肢・HP・FPS・
- * 強化のボタン・ジョーカーのボタン・英雄の段の行・英雄の経験値の表示・英雄の休みのボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・軍勢のボタン・復讐の溜まりのボタン・メテオの量のボタン・行動の数のボタン・持ち場の火のボタン・クリアの報酬を出すボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
+ * 強化のボタン・ジョーカーのボタン・英雄の段の行・英雄の経験値の表示・英雄の休みのボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・軍勢のボタン・復讐の溜まりのボタン・メテオの量のボタン・行動の数のボタン・持ち場の火のボタン・クリアの報酬を出すボタン・今の遊びの英雄の強さのボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
  */
 
 /**
@@ -13,7 +13,7 @@
  *   childToZero: string, parentToZero: string, minionClear: string, stockClear: string,
  *   legionClear: string, revengeClear: string, meteorClear: string, studyClear: string, emberClear: string, siegeSpawn: string, siegeFire: string, siegeHpOne: string,
  *   upgrades: string, upgradeOffer: string, actBuffOffer: string, upgradeClear: string, joker: string,
- *   heroes: string, heroUnlockAll: string, clearRewardOffer: string, heroLock: string, heroUnlock: string, heroLevelDown: string, heroLevelUp: string, heroExpAdd: string,
+ *   heroes: string, heroUnlockAll: string, clearRewardOffer: string, heroPower: string, heroLock: string, heroUnlock: string, heroLevelDown: string, heroLevelUp: string, heroExpAdd: string,
  *   fpsVisible: string, fps: string, bakedDrawing: string,
  *   rulesReset: string, lineup: string, lineupCurrent: string, lineupOther: string, lineupBoss: string,
  *   categoryPrev: string, categoryNext: string
@@ -57,6 +57,7 @@ export const DEBUG_TEXT = Object.freeze({
   heroes: '英雄の記録（次のステージから効く・保存しない）',
   heroUnlockAll: '全部解放',
   clearRewardOffer: 'クリアの報酬を出す',
+  heroPower: '今の遊びの見習い勇者の強さ',
   heroLock: '未解放にする',
   heroUnlock: '解放する',
   heroLevelDown: 'Lv −',
@@ -142,6 +143,15 @@ export function debugHeroExpText(now, need) {
  */
 export function debugHeroRestText(on) {
   return `英雄の休み: ${on ? 'あり' : 'なし'}`;
+}
+
+/**
+ * 今の遊びの英雄の強さを選ぶボタンの文字にする。
+ * @param {number} power 強さ
+ * @returns {string} 例「強さ 30」
+ */
+export function debugHeroPowerText(power) {
+  return `強さ ${power}`;
 }
 
 /**

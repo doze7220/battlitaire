@@ -43,6 +43,9 @@ import {
   openClearReward,
   putJokerOnDeck,
   setHeroRest,
+  heroPowerChoices,
+  canSetHeroPower,
+  setHeroPower,
 } from '../rules/debugControls.js';
 import {
   ruleGroups,
@@ -605,5 +608,29 @@ export class BoardDebug {
    */
   setHeroRest(on) {
     setHeroRest(this.game, on);
+  }
+
+  /**
+   * 強さのボタンに出す強さの並び（姿の表を持つ最初の英雄のもの。状態は変えない）。
+   * @returns {number[]} 強さの並び（添字が `setHeroPower` の番号）
+   */
+  heroPowerChoices() {
+    return heroPowerChoices(this.game.config).map((choice) => choice.power);
+  }
+
+  /**
+   * 今の遊びの英雄の強さを選べるか（条件はルール層が決める）。
+   * @returns {boolean} 選べるなら true
+   */
+  canSetHeroPower() {
+    return canSetHeroPower(this.game);
+  }
+
+  /**
+   * 今の遊びの英雄の強さを選択肢の値にする（条件と値はルール層が決める。見た目は描くときにルール層を読んで合うので anim は呼ばない）。
+   * @param {number} index `heroPowerChoices` の番号
+   */
+  setHeroPower(index) {
+    setHeroPower(this.game, index);
   }
 }

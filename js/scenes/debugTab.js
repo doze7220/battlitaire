@@ -8,7 +8,7 @@ import { addRuleCategory } from './debugRuleSliders.js';
 import { recordedHeroRows, recordedHeroRaises, setRecordedHeroUnlocked, setRecordedHeroLevel, addRecordedHeroExp, unlockAllRecordedHeroes } from './heroStore.js';
 import { createDebugLayout, DEBUG_FPS_POSITION } from '../view/debugLayout.js';
 import { heroLevelText } from '../view/heroText.js';
-import { DEBUG_TEXT, debugCategoryText, debugHeroRowText, debugHeroExpText, debugHeroRestText, jokerDeckText, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText, legionAddText, revengeAddText, meteorReduceText, studyAddText, emberAddText } from '../view/debugText.js';
+import { DEBUG_TEXT, debugCategoryText, debugHeroRowText, debugHeroExpText, debugHeroRestText, debugHeroPowerText, jokerDeckText, lineupRowText, debugStageText, intentChoiceText, hpText, fpsText, stageStepText, upgradeAddText, minionAddText, stockAddText, legionAddText, revengeAddText, meteorReduceText, studyAddText, emberAddText } from '../view/debugText.js';
 import { upgradeNameText } from '../view/upgradeText.js';
 import { troopBakesEnabled, setTroopBakesEnabled } from '../view/troopBakes.js';
 
@@ -425,10 +425,11 @@ function addUpgradeItems(area, debug, layout, close) {
 }
 
 /**
- * 「英雄」カテゴリの部品（見出し・「全部解放」・「英雄の休み: あり／なし」・「クリアの報酬を出す」・英雄ごとの状態の行と「解放する／未解放にする」「Lv −」「Lv ＋」。経験値で育つ英雄の行だけ、下の段に経験値の表示と「経験値 ＋1」）を足す。
+ * 「英雄」カテゴリの部品（見出し・「全部解放」・「英雄の休み: あり／なし」・「クリアの報酬を出す」・今の遊びの見習い勇者の強さのボタン・英雄ごとの状態の行と「解放する／未解放にする」「Lv −」「Lv ＋」。経験値で育つ英雄の行だけ、下の段に経験値の表示と「経験値 ＋1」）を足す。
  * 英雄の記録（heroStore.js）を変える操作は次のステージから効く（プレイ中の英雄 `game.heroes` は変えない。デバッグなので保存しない）。初めの英雄は未解放にできない（押せない）。
  * 「英雄の休み」のボタンは盤面のデバッグの口（`debug.setHeroRest`）を呼び、その文字は `debug.heroRest()` を描くたびに読む。
  * 「クリアの報酬を出す」は成り立ったときに窓を閉じる（上げられる英雄がいなければ何も起きない）。
+ * 強さのボタンは記録ではなくプレイ中の英雄を盤面のデバッグの口（`debug.setHeroPower`）で変える（選べないときは押せない）。
  * @param {object} area このカテゴリのスクロールする領域のオブジェクト
  * @param {object} debug 盤面のデバッグの口（BoardDebug）
  * @param {import('../view/debugLayout.js').DebugLayout['heroes']} layout 英雄の配置
@@ -454,6 +455,15 @@ function addHeroItems(area, debug, layout, heroIds, close) {
     onPress: () => {
       if (debug.openClearReward(recordedHeroRaises())) close();
     },
+  });
+  area.addValue({ ...layout.heroPowerLabel, label: DEBUG_TEXT.heroPower, read: () => '' });
+  debug.heroPowerChoices().forEach((power, i) => {
+    area.addButton({
+      ...layout.heroPowerButtons[i],
+      label: debugHeroPowerText(power),
+      enabled: () => debug.canSetHeroPower(),
+      onPress: () => debug.setHeroPower(i),
+    });
   });
   heroIds.forEach((id, i) => {
     const rowOf = () => recordedHeroRows().find((r) => r.id === id);

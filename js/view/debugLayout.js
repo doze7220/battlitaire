@@ -92,6 +92,7 @@ const ENEMY_COLS = 2;
  * `upgrades.upgradeAddButtons` は強化の種類ごとの「取る」（1段に `UPGRADE_COLS` 個ずつ。今は1つずつで幅は全幅）。
  * `heroes.heroRest`（英雄の休みの有無のボタン）は「全部解放」（`heroUnlockAll`）の右の空き（同じ段の右半分）。
  * `heroes.clearReward`（クリアの報酬を出すボタン）は「全部解放」の段の下の段の左半分。
+ * `heroes.heroPowerLabel` は「クリアの報酬を出す」の段の下の見出し、`heroes.heroPowerButtons` はそのすぐ下の3等分の幅の強さのボタン。
  * `heroes.heroRows` は英雄ごとに `label`＝全幅の状態の行、その下に `toggle`・`levelDown`・`levelUp`＝3等分の幅のボタン。
  * 経験値の段がある英雄だけ、ボタンの下の段に `expValue`＝左半分の経験値の表示、`expUp`＝右半分の「経験値 ＋1」を持つ（ほかの英雄は `null`）。
  * @typedef {Readonly<{
@@ -128,6 +129,7 @@ const ENEMY_COLS = 2;
  *   }>,
  *   heroes: Readonly<{
  *     heroLabel: object, heroUnlockAll: object, heroRest: object, clearReward: object,
+ *     heroPowerLabel: object, heroPowerButtons: ReadonlyArray<object>,
  *     heroRows: ReadonlyArray<Readonly<{
  *       label: object, toggle: object, levelDown: object, levelUp: object, expValue: object|null, expUp: object|null
  *     }>>
@@ -331,8 +333,12 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroExpRo
   const heroUnlockAllY = LABEL_H;
   /** クリアの報酬を出すボタンの y（全部解放の段の下）。 */
   const clearRewardY = heroUnlockAllY + BUTTON_H + GAP;
+  /** 今の遊びの強さの見出しの y（クリアの報酬を出すボタンの下）。 */
+  const heroPowerLabelY = clearRewardY + BUTTON_H + GAP;
+  /** 強さのボタンの y（見出しのすぐ下）。 */
+  const heroPowerButtonsY = heroPowerLabelY + LABEL_H;
   /** 英雄の最初の行の上端の y。 */
-  const heroRowsY = clearRewardY + BUTTON_H + GAP;
+  const heroRowsY = heroPowerButtonsY + BUTTON_H + GAP;
   const heroRows = [];
   /** 次の英雄の行の上端の y（経験値の段がある行の次は、その段の分だけ下がる）。 */
   let top = heroRowsY;
@@ -354,6 +360,10 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroExpRo
     heroUnlockAll: rect(heroUnlockAllY, BUTTON_H, 0, HALF_W),
     heroRest: rect(heroUnlockAllY, BUTTON_H, HALF_W + BUTTON_GAP, HALF_W),
     clearReward: rect(clearRewardY, BUTTON_H, 0, HALF_W),
+    heroPowerLabel: rect(heroPowerLabelY, LABEL_H),
+    heroPowerButtons: Object.freeze(
+      [0, 1, 2].map((i) => rect(heroPowerButtonsY, BUTTON_H, i * (THIRD_W + BUTTON_GAP), THIRD_W)),
+    ),
     heroRows: Object.freeze(heroRows),
   });
 
