@@ -1,6 +1,6 @@
 /**
  * 攻防の演出全体の管理。時計を進め（ヒットストップ）、終わったか・次へ進んでよいか・HP が 0 になったか・直前の進みの間に起きたきっかけを答え、
- * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・城が倒れずに残るときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・デス詠唱の「中断まで」の残りと「中断！」の文字・予告の札に出すメテオの量と「不発！」の文字・メテオの岩・予告の札に出す復讐の剣の溜まった量・城から敵へ飛ぶ金貨・返しで盾の兵から敵へ飛ぶ光・行動の積み上げの回る数と飛ぶ弾・予告の札に出す予告・城の守り・城の結界・城の減った最大 HP・穴と穴掘りの見た目と予告の札に出す穴掘りの値・敵のせりふの吹き出し・金貨が換わった城の弓兵・金貨が換わった罠）を作る。敵のせりふ（時間割の `line`）は出る時刻に始め、待つか出ている間は演出を終わりにしない。盤面に見せる火の列も答える。描画せず、ゲームの状態に触れない。
+ * 見た目の値（兵・ヒットマーク・倒れる絵・人数・石像の人数・消える数・首の姿勢・噛む先・盤面・エフェクト・姿勢・攻城兵器・怒りマークの脈打ちの倍率・軍勢の数・魅了の待つ弾と散る弾・魅了（小）の弾と文字・城が倒れずに残るときの「不屈！」の文字・敵の妨害を防いだときの「防いだ！」の文字・先頭で受け止めた量の呼び・デス詠唱の「中断まで」の残りと「中断！」の文字・予告の札に出すメテオの量と「不発！」の文字・メテオの岩・予告の札に出す復讐の剣の溜まった量・城から敵へ飛ぶ金貨・返しで盾の兵から敵へ飛ぶ光・行動の積み上げの回る数と飛ぶ弾・予告の札に出す予告・城の守り・城の結界・城の減った最大 HP・穴と穴掘りの見た目と予告の札に出す穴掘りの値・敵のせりふの吹き出し・金貨が換わった城の弓兵・金貨が換わった罠）を作る。敵のせりふ（時間割の `line`）は出る時刻に始め、待つか出ている間は演出を終わりにしない。盤面に見せる火の列も答える。描画せず、ゲームの状態に触れない。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -31,6 +31,7 @@ import { endureCallLook } from './endureShow.js';
 import { chantCallLook, chantLeftAt } from './chantShow.js';
 import { sampleMeteor } from './meteorFallShow.js';
 import { emberBattleLook } from './emberShow.js';
+import { bulwarkCallLook } from './bulwarkShow.js';
 import { revengeStockAt } from './revengeShow.js';
 import { createBurrowSample, sampleBurrow } from './burrowShow.js';
 import { sampleBowmen } from './bowmenShow.js';
@@ -70,6 +71,7 @@ const HORDE_BODY_KIND = 'goblin';
  * @property {import('./beguileShow.js').BeguileLook|null} beguile 魅了（小）の弾と「魅了！」の見た目（魅了（小）の段がなければ null。位置は view が求める）
  * @property {import('./endureShow.js').EndureCallLook|null} endure 「不屈！」の文字の倍率と濃さ（城が倒れずに残る段の時間割 `endure` を演出の時計で引いた値。出ていないとき・演出が終わったら・段がなければ null。位置は view が求める）
  * @property {import('./endureShow.js').EndureCallLook|null} ailmentGuardCall 「防いだ！」の文字の倍率と濃さ（時間割の `ailmentGuard` を演出の時計で引いた値。時間と値は「不屈！」と同じ。出ていないとき・演出が終わったら・防いでいなければ null。位置は view が求める）
+ * @property {import('./bulwarkShow.js').BulwarkCallLook|null} bulwark 先頭で受け止めた量の呼びの見た目（時間割の `bulwark` を演出の時計で引いた、そこまでに受けた量の合計・倍率・濃さ・足元の y。出ていないとき・演出が終わったら・受け止める勇者がいなければ null。x は view が求める）
  * @property {{left: number, call: (import('./chantShow.js').ChantCallLook|null)}|null} chant デス詠唱の「中断まで」の残り `left`（時間割の `chant` を演出の時計で引いた値）と「中断！」の文字の倍率と濃さ `call`（演出が終わったら・出ていないときは null）。記録がなければ（準備のターンでなければ）null。位置は view が求める
  * @property {number|null} meteorPower 予告の札に出すチャージのメテオの量（時間割の `meteorPower` を演出の時計で引いた値。記録がなければ（チャージのターンでなければ）null で、予告の値のまま出す）
  * @property {import('./chantShow.js').ChantCallLook|null} misfireCall 「不発！」の文字の倍率と濃さ（演出が終わったら・出ていないとき・記録がなければ null。位置は view が求める）
@@ -384,6 +386,7 @@ export class BattleDirector {
       beguile: this.beguileLook(),
       endure: finished ? null : endureCallLook(tl.endure, this.clock),
       ailmentGuardCall: finished ? null : endureCallLook(tl.ailmentGuard, this.clock),
+      bulwark: finished ? null : bulwarkCallLook(tl.bulwark, this.clock),
       chant: tl.chant === null ? null : { left: chantLeftAt(tl.chant, this.clock), call: finished ? null : chantCallLook(tl.chant, this.clock) },
       meteorPower: tl.meteorPower === null ? null : chantLeftAt(tl.meteorPower, this.clock),
       misfireCall: finished ? null : chantCallLook(tl.meteorPower, this.clock),
