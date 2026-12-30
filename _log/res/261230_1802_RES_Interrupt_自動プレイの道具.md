@@ -1,0 +1,350 @@
+# RES: 作業計画・作業レポート (Interrupt) : 計算だけで通しプレイを回す道具（攻め手・通常・守り手の3人の比べを基本に、難しさの山谷を表と CSV で出す）
+* 参照元REQ: `./_log/req/261230_1802_Interrupt_自動プレイの道具.md`
+
+## 1. 作業目的
+ゲームのルール層（`js/rules/`）を画面なしの Node で動かし、決まった遊び手に何回も通しで遊ばせて、難しさの山谷を Markdown の表と CSV で出す開発用のコマンド `node tools/autoPlay.mjs` を足す。引数なしで、攻守の傾向だけが違う3人（攻め手 0・通常 50・守り手 100）を同じ種の組で比べる。ゲームの動きと値（`js/`・`assets/`・`oz/`・`index.html`）は一切変えない。
+
+## 2. アーキテクチャ設計
+
+### 要件0: ファイルの分け方と、全部のタスクで守ること
+| ファイル | 単一の責務 | 主な公開の口 |
+| --- | --- | --- |
+| `tools/autoPlay.mjs` | 入口。引数を読み、回を配り、表と CSV を出す順だけを持つ。先頭のコメントに使い方を全部書く | （なし） |
+| `tools/autoPlay/args.mjs` | 引数の解釈・確かめ・使い方の文・条件の型 | `parseArgs(argv)`・`USAGE` |
+| `tools/autoPlay/playView.mjs` | 人に見える物だけを持つゲームの写し（見えない札・本物の乱数・種を持たない）と、その写しの写し | `viewOf(game)`・`copyView(view)` |
+| `tools/autoPlay/moves.mjs` | できる手の並びと、手を写し・本物に行うこと | `movesOf(view)`・`viewAfter(view, move)`・`playMove(game, move)` |
+| `tools/autoPlay/playerValues.mjs` | 遊び手の考え方の値（重み）と、攻守の傾向から重みを作ること | `PLAYER_VALUES`・`weightsOf(bias)` |
+| `tools/autoPlay/estimate.mjs` | 写し1つの「攻防の後の見込み」の点 | `estimate(view, weights, memo)`・`columnGainsOf(view, c, memo)` |
+| `tools/autoPlay/player.mjs` | 次の1手を選ぶ（読み 0・1）と、性格の型 `PlayStyle` | `chooseMove(view, style, random, memo)` |
+| `tools/autoPlay/heroPick.mjs` | 始めの英雄の記録を作ることと、ステージの始めの英雄の選び | `startRecordOf(heroes)`・`pickHeroes(game, recordRows, prefer)` |
+| `tools/autoPlay/upgradePick.mjs` | 3択の選び（順はこのファイルの1か所だけ） | `EFFECT_ORDER`・`pickUpgrade(game)` |
+| `tools/autoPlay/afterFall.mjs` | 城が落ちた敵を倒した扱いにする（道具が本物の `Game` を直接書き換えるのはここだけ） | `passFallenBattle(game)` |
+| `tools/autoPlay/run.mjs` | 1回の通しの進行と記録 | `playRun(task, watch)`・型 `RunTask`・`RunResult`・`RunRow`・`StageRow` |
+| `tools/autoPlay/pool.mjs` | 回を分けて同時に動かし、頼んだ順に結果を並べる | `runTasks(tasks, jobs, onProgress)` |
+| `tools/autoPlay/worker.mjs` | 1つのスレッドの入口（受けた `RunTask` を `playRun` に渡して返すだけ） | （なし） |
+| `tools/autoPlay/totals.mjs` | `RunRow`・`StageRow` の並びから表の数字を求める | `compareTotalsOf(...)`・`styleTotalsOf(...)` |
+| `tools/autoPlay/report.mjs` | 条件と集計から標準出力の Markdown の全文を作る | `reportText(...)` |
+| `tools/autoPlay/csv.mjs` | 行の並びを CSV にして書き出す | `writeCsv(folder, runRows, stageRows)` |
+
+* import してよいのは `js/rules/`・`js/master/`・`node:*`・`tools/autoPlay/` の中だけ。`oz`・`js/scenes/`・`js/view/`・`js/anim/`・`js/looks/` は import しない（型の参照も `js/rules/` だけ）。`js/master/` は読む必要がないので import しない（★・効き方は `RULES.upgrades` にある）。
+* ルールの判定・計算（置けるか・放つ量・攻防・激昂・金貨の換算・ステージの区切り・英雄の休み）は必ずルール層を呼ぶ。ゲームの値（ステージの数・数字の幅・見習い勇者の識別子・強さの最大など）は `RULES` か関数から取り、直書きしない。
+* `Math.random` は使わない。時間（`performance.now`）は、かかった時間を標準エラーに出すためだけに使い、結果・表・CSV に入れない。
+* 全部のファイルの最先頭に責務定義（3行以内の JSDoc）、全部の関数・型・定数に JSDoc を書く。
+
+### 要件1: コマンド
+* `parseArgs(argv)` は `{ conditions }` か `{ error: 理由の文 }` を返す（例外を投げない）。`error` のとき、入口は標準エラーに理由と `USAGE` を出し、`process.exitCode = 1` で終わる。
+* `conditions` の型 `Conditions`: `{ runs, seed, heroes: {id, level}[], prefer: string[], styles: PlayStyle[], jobs, csv: string|null }`。`styles` は、`--bias` があれば1人、なければ攻守 0・50・100 の3人（どれも同じ `depth`）。
+* 確かめ: `--runs`・`--jobs` は 1 以上の整数、`--seed` は `/^\d{8}$/`、`--bias` は 0〜100 の整数、`--depth` は `0` か `1`、`--csv` は値が要る（`--` で始まる値は誤り）。`--heroes` は `id:レベル` の並びで、知らない id・1 未満・`RULES.heroes[id].maxLevel` を超えるレベル・同じ id が2回は誤り。`--prefer` は知らない id・同じ id が2回が誤り（まだ仲間でない英雄は書いてよい。仲間になったら使う）。知らない引数・同じ引数が2回・値の欠けも誤り。英雄の誤りでは、使える id の一覧（`id 名前 上限`）も出す。
+* 既定: 種 `20260101`、`--jobs` は `Math.max(1, Math.floor(os.availableParallelism() / 2))`、`--depth` 1、回数は要件8。
+* 標準出力の先頭に条件（回数・種の始めと終わり・始めの英雄・優先・攻守・読み）を出す。`--jobs`・`--csv` の場所・かかった時間・進み具合は標準エラーだけに出す（標準出力を `--jobs` で変えないため）。
+
+### 要件2: 1回の通し（`run.mjs`）
+* `RunTask` = `{ seed, style, heroes, prefer }`（`postMessage` で渡せる値だけ）。回の番号 i の種は `conditions.seed + i`。ゲームは `new Game({ rng: createRng(rngStateOfSeed(seed)), seed, hero: selectedHeroOf(record) })`。遊び手の乱数は別に `createRng(rngStateOfSeed(seed + 2 ** 40))` で作る（ずらす数は名前付きの定数にし、意味を書く）。
+* 進行（この順を変えない。手本は `BoardScene`・`BattleShowScene`・`UpgradeChoiceScene` で、読むだけ）:
+  1. ステージの始め: `pickHeroes(game, heroRecordRows(record, RULES), prefer)` → `watch.onTurnStart` → `game.beginStageBattle()`。
+  2. 段取り: `while (!game.isOutOfActions())` の間、`viewOf(game)` → `chooseMove` → `playMove(game, move)`。手がない・本物で行えない（`null` が返る）ときは Error。
+  3. `game.canReleaseMarked()` なら `game.releaseMarked()` → 攻防の前の城の HP を控える → `game.resolveBattle()`（`null` なら Error）。
+  4. 落ちた（`result.outcome === 'lose'`）なら記録し、`passFallenBattle(game)`（要件6）。
+  5. `game.takeBossExp(heroExpGainsOf(record, RULES))` の返り値があれば `grantHeroExp`。
+  6. `game.canStartNextPhase()` なら `game.startNextPhase()` → `watch.onTurnStart` → 2 へ（変身もこの道）。
+  7. `game.stage === 'over'`（クリアの決着）か、最後のステージ（`game.actPlace().finalStage`）なら終わる。
+  8. `game.beginUpgradeChoice(heroRaisesOf(record, RULES))` → `game.upgradeOffer.heroGift` があれば `grantHero` → `game.chooseUpgrade(pickUpgrade(game))` → `game.settleHero(heroRecordRows(record, RULES))` → 1 へ。
+* 記録（`record`）は回ごとに `startRecordOf` で新しく作り、回の外に何も持ち出さない。
+* 1つのステージのターン数が `MAX_STAGE_TURNS`（100）に達しても終わらず、次のターンを始めようとしたら `status: 'cutoff'` で止める。進行の全体を `try` で包み、Error は `status: 'error'` と文・ステージ・ターンにして返す（投げない）。
+* `watch`（省ける。確かめ用の口で、結果を変えない）: `onTurnStart(game)`、`beforeMove(game, think)`（`think(gameLike)` は、遊び手の乱数の今の状態の写しを使って、その回と同じ性格で `chooseMove(viewOf(gameLike), …)` を行う）。
+* 記録する行:
+  * `RunRow`: `bias, depth, seed, status('clear'|'fell'|'cutoff'|'error'), fallStage, fallEnemy, reach, turnsToFall, opsToFall, stagesAfterFall, turnsAfterFall, newbiePower, newbieBrave, newbieMaxed, errorStage, errorTurn, errorMessage`。`reach` は落ちたステージの通しの番号、クリアは `totalStagesOf(RULES.acts) + 1`。`turnsToFall`・`opsToFall` は落ちた攻防まで（クリアならクリアまで）。操作の数は `playMove` 1回で 1（ひとりでに放つ `releaseMarked` は数えない）。`stagesAfterFall` は、同じ回の `after` の行のうち `continued` でない行の数（変身の後だけの戦いは、1つのステージとして数えない）。`turnsAfterFall` は、同じ回の `after` の行の全部（`continued` の行を含む）の `turns` の和（落ちた後に過ごしたターンを漏らさない）。クリアの回はどちらも 0。
+  * `StageRow`: `bias, depth, seed, status（その回の結果）, part('before'|'after'), stage, act, actStage, enemy（始めの姿）, won, turns, rage, castleLost, castleMax, fellEnemies（落ちたときの敵の並び）, heroes（枠ごとの id）, heroReleases（枠ごとの放った回数）, continued`。
+  * 初めて落ちたのが変身の前だったときは、そこで `before` の行を閉じ、変身の後を同じステージの `after` の行（`continued: true`）に分ける（落ちる前と後を混ぜないため）。100 ターンの数えは2つの行を合わせる。
+  * `castleLost` は、攻防ごとの `Math.max(0, 攻防の前の HP − 攻防の後の HP)` の和（`passFallenBattle` の前の値で数える）。`castleMax` はその行の始めの `game.castle.maxHp`。`rage` はどれかのターンで `game.enemyRage().enraged` が真。
+  * 英雄の放った回数は、`release`・`releaseAll`（列ごと）・`releaseMarked` の結果の `waiting` にいる `hero.heroId` を、放つ1回につき英雄ごとに 1 と数える（同じ英雄の札が2枚あっても 1。魅了で敵につく分は数えない）。
+  * 見習い勇者（`RULES.startHero.id`）の最後の値: 枠にいればその状態、いなければ `game.heroRoster.appearances[id] ?? 0` と記録のレベルで状態を作り、強さは `heroPowerOf`、勇者になったかは `game.heroRows(...)` の行の `formId !== id`、強さが最大（100）に届いたかは `lastFormNameOf(spec, appearances) !== null`。
+
+### 要件3: 英雄の選び（`heroPick.mjs`）
+* `startRecordOf(heroes)`: `initialHeroRecord(RULES)` に、`--heroes` の英雄を `setHeroUnlocked` → `setHeroLevel` で足す。
+* 使える英雄は、`game.heroRows(recordRows, slot)` を使える枠（`0 … game.heroSlotCount() − 1`）ごとに作り、どれかの枠で `pickable` が真の行（`pickable` は「ほかの枠で選ばれていない」も見るので、枠ごとの答えを合わせると「解放済みで休んでいない」になる。休みを自分で数え直さない）。
+* 並べ方: `--prefer` があればその順で使える最初の英雄、いなければ見習い勇者。なければ★の高い順 → レベルの高い順 → 一覧の順。2つ目の枠は1つ目の英雄を除いて同じ決まり。`--prefer` のときは、使える英雄がいなければ見習い勇者、それも1つ目で使っていれば空。
+* 替え方: 今の枠と同じなら何もしない。2つ目の枠の英雄が望みと違えば先に `changeHero(1, null, rows)` で空にし、1つ目 → 2つ目の順に `changeHero` で入れる（2人が入れ替わるときも通る順）。`changeHero` が `false` なら Error。
+
+### 要件4: 3択の選び（`upgradePick.mjs`）
+* `game.offerCards()` に `'repair'` があり、`castle.hp < currentMaxHpOf(castle) / 2` なら `'repair'`。
+* ほかは、強化の札を「★の高い順（`RULES.upgrades[id].star`。道中の強化は `null` で全部同じ）→ `EFFECT_ORDER` の順 → 札の上から」で選ぶ。通常の3択と ACT バフをこの1つの並べ方で扱う（表の種類で分けない）。強化の札がなければ `'repair'`。
+* `EFFECT_ORDER`（REQ の順を効き方の識別子にしたもの。`UPGRADE_EFFECTS` の 23 種と過不足なし）: `steadyActions, cardAll, comboBoost, autoTroop, castleShield, cardSuit, actionChance, castleMaxHp, victoryHeal, eliteChance, elitePower, cardRank, allSuitsBoost, battleActions, handSlot, heroSlot, extraJoker, castleEndure, freeHold, columnSlot, jokerReturn, releaseAll, ailmentGuard`。
+* 一覧にない効き方は一番後ろとして扱い、名前を `RunResult.unknownEffects` に入れて返す。出力の終わりに1行で出す（なければ出さない）。
+
+### 要件5: 遊び手
+**見えない物を持たせない作り（`playView.mjs`）**
+* 遊び手（`player.mjs`・`estimate.mjs`・`moves.mjs` の `movesOf`）は、本物の `Game` を受け取らず `viewOf(game)` の写しだけを受け取る。写しは次のとおり。
+  * 山札: 札ごとに見えている札（`game.visibleCards(d)` と、予言者が見せる `game.peekCards(d)`）だけを順に入れ、その下に「中身の分からない札」の印の札 `{ id: 負の数, suit: 山札のスート, rank: null }` を1枚だけ置く。印の札があるので写しの山札は空にならず、補充も戻る抽選も起きない。残りの見えている枚数を `known[d]` に持ち、取るたびに 1 減らす。`known[d]` が 0 の山札は手の並びに出さない。
+  * 捨て札は空。`rng`・`seed` は `null`。`random` は写しごとの決まった数列（0.5 から黄金比の小数部ずつ足して 1 で割った余り。精鋭の数が確率どおりの割合に近くなり、本物の乱数にも運にも頼らない）。
+  * 写し方は `{ __proto__: Game.prototype, ...source }` で浅く写し、その場で書き換わる入れ物（`decks` と各 `cards`・`discard`・`columns` の各列・`hand`・`gauges`・`waitingJokers`・`enemy`・`castle`）だけを新しくする。`structuredClone` と `Object.assign(Object.create(…))` は遅いので使わない（試作では `Object.assign` の形より約 2 倍速い）。
+  * `config` は、`upgrades` を取った強化だけにした設定に替える（取っていない強化は合計が 0 なので答えは同じで、ルール層が強化の一覧を毎回たどる時間が減る。試作では1回の通しで結果が同じだった。タスク2の確かめで、替えない設定と同じ手になることをもう一度見る）。
+  * 敵の予告と状態のうち、段取りの間に画面に出ない物は、`viewOf` が写しに入れない（`resolveEnemyBattle` が読む物もあるので、「遊び手が読まない」では足りない）。外す項目は次の3つで、この一覧と理由を `playView.mjs` の JSDoc に書く。
+
+    | 外す項目 | 写しでの形 | 理由 |
+    | --- | --- | --- |
+    | `enemy.intent.beguile`（魅了（小）で奪う人数。セイレーンのふつうの攻撃） | 項目ごと取り除いた新しい予告にする | 抽選はターンの始めに済むが、画面は攻防の演出の「魅了！」まで見せない。攻防の計算（`BATTLE_INPUTS` の `beguile`）が読むので、残すと見込みの点に出る |
+    | `enemy.behaviorState`（次に溜める・歌い出すなどまでの数え、抽選済みの量） | `createBehaviorState(敵の設定の behavior)` の初めの値に替える | 先の行動が分かる。攻防の計算の答えには使われない。この中で画面に出るのは数え下ろし（巨人などの「あとN」。`game.attackCountdown()` が `behaviorState` から求める。予告の側にはない）だけだが、遊び手は使わない。このため写しで `attackCountdown()` は呼ばない（初めの値からでは正しい答えにならない） |
+    | `enemy.siege.untilNext`（次の攻城兵器が出るまでのターン） | `null` に替える（`siege` が `null` の敵はそのまま） | 抽選済みの先の出来事。今出ている兵器 `engine` は画面に出るので残す |
+
+  * 残す項目（実コードで、画面に出ると確かめた物）: 予告の `kind`・`variant`・`amount`・`defense`・`minions`・`upcoming`・`mark`・`stock`・`strikeOrder`・`evade`・`petrify`・`bites`・`regenIn`・`rally`・`dig`・`chant`・`breakLine`・`death`・`revenge`・`meteor`（予告の札 `intentCards.js` か、始まりの文字 `battleText.js` の `enemyActionText`）。`burn` は技の名前と「敵情報」の説明で分かり、燃える枚数と列は攻防で抽選するので予告には答えが入っていない。`baseAmount`・`bitePercent`・`spendStock`・`flatAmount`・`fromLegion`・`deepWound`・`charmed` は、出ている量と技の名前から決まる計算用の値。敵の状態の `hp`・`parts`・`minions`・`siege.engine`・`stone`・`charm`・`legion`・`burrow`・`columnFires`・`study`・`embers`・`learned` は盤面か「敵情報」に出る。`defenseStock`・`stone.thawIn`・`stolenActions`・`lines` は、それまでに見えた出来事から分かる数え。
+  * 予告か敵の状態に項目が増えたら、画面に出るかを見て、出ない物をこの一覧に足す（これも JSDoc に書く）。
+* 魅了（小）は、起きるかもしれないことも見込みに入れない。写しで `startNextPhase` を呼ばない。
+
+**手の並び（`moves.mjs`）**: 手は `{ op, args }`。`place`・`discardTop`・`hold`・`placeFromHand`・`moveRun`・`release`・`releaseAll`。できるかは `placeableColumns`・`canDiscard`・`canHold`・`handPlaceableColumns`・`runStart`・`runTargetColumns`・`canRelease`・`canReleaseAll` が答える。結果が同じになる手だけを1つにする。
+* **空の列**: 次の3つが全部同じ空の列どうしの中だけ、一番左の1つにする（違えば別の手として出す）。
+  1. 火があるか（`isColumnOnFire(enemy.columnFires, c)`）。火の列に置いた札は燃えて捨て札へ行く。
+  2. ひとりでに放つ印の列か（`columnMark()` の列で、`marksRelease(kind)` が真）。印は列の番号に付いたままで、行動を使い切るとその列の束が放たれる。
+  3. 列の並び順が効くとき（列を選び直す印 `marksFollow(kind)` が出ている、または `hasReleaseAll()` が真）は、その列より左にある空でない列の数。♫ の印は枚数も合計も同じなら左の列に付き、総攻撃は左の列から順に放つ（残り火などで、放つ順により残る兵が変わる）。
+* **空の列への `moveRun`**: 列の番号が替わるだけで結果が同じときは出さない。次のどれかに当たれば出す（移す先は、上のとおり組ごとに1つ）。
+  * 元の列か移す先が、ひとりでに放つ印の列（印の列から束を逃がせる）。
+  * 移す先に火がある（束が燃える）。
+  * 列の並び順が効くときで、移すと空でない列どうしの順が変わる。
+  * 束が列の一部だけ（`runStart(c)` が 0 より大きい）、または束がジョーカーだけで数字が決まっている（空の列へ移すと数字が未定に戻る）。
+* **控えの空き枠**: 最初の1つだけ（枠の番号で変わる決まりはない。英雄の常駐は控えにあるかだけ、札の順は置いた順 `handOrder` で決まる）。
+* 次のターンの始めに付く印の列も、同点なら左の列になるが、このターンの見込みの点に入らないので見分けない。
+
+**性格の型 `PlayStyle`** = `{ bias: 0〜100 の整数, depth: 0|1 }`。種類を足すときはこの型に足す（今は2つだけ）。
+
+**重み（`playerValues.mjs`）**: 攻守で変わる重みは「0・50・100 の3点」で持ち、間は直線で結ぶ（`weightsOf(bias)`）。始めの値は、リポジトリの外の試作で決めた次の値。
+
+| 名前 | 0 | 50 | 100 | 意味 |
+| --- | --- | --- | --- | --- |
+| `castle` | 0 | 1.1 | 2.0 | 城の HP 1 の重み（0 は予告の攻撃を見ない） |
+| `fall` | 0 | 120 | 200 | 城が落ちる見込みの重さ |
+| `shieldStock` | 0 | 0.5 | 0.9 | 列に育てた盾 1 の重み |
+| `healStock` | 0 | 0.35 | 0.65 | 列に育てたハンマー 1 の重み |
+
+攻守で変わらない値: `attack` 1（敵に与えたダメージ 1）、`kill` 14（敵を倒す）、`side` 0.6（軍勢・兵器・穴掘りに当てた量 1）、`action` 4.5（次のターンの行動 1）、`coin` 0.7（残った金貨 1）、`coinStock` 0.8（列の金貨 1）、`goods` 1.2（弓兵・罠 1）、`keep` 0.86（列に残す量を次のターンの値に直す割合）、`smallStock` 0.25（放つ手間に見合わない小さい束の割合）、`shieldCap` 12・`threatCap` 1.1・`overShield` 0.15（備える盾の上限 = max(12, 盾で備える量 × 1.1)、超えた分の割合）、`threatStock` 1.6（先の大きい攻撃があるときの、備えるゲージのうち「備える量 × `threatCap`」までの倍率）、`threatRoll` 0.5（量が予告に出ない溜めの、次の攻撃の目安を幅のどこに見るか。0 が一番弱い・0.5 が真ん中・1 に近いほど強い。0 以上 1 未満）、`revengeWithin` 2（復讐の剣に備え始める残りのターン数。残りが 1 以上この数以下のとき備える）、`lowCastle` 0.8（城の HP が減っているほど重くする強さ）、`open` 0.5（次に置ける数字の広さ）、`hand` 1（控えの札1枚）、`reveal` 0.05（新しい札を見る手を先にする差）、`firsts` 8（1手目に残す手の数）、`releaseAt` 18・`lastReleaseAt` 9（読み 0 が束を放つ境目）、`healNow` 0.5（読み 0 が放つ列を選ぶときの、直せる HP 1 の重み。`castle` にかける割合）、`charmLoss` 0.5（魅了の印の列にある剣・盾 1 を、敵に渡す損として数える重み。`castle` にかける割合）。それぞれの意味をコメントに書く。
+
+**見込みの点（`estimate.mjs`）** = 攻防の分 + 列に残る分 + 盤面の分
+* 攻防の分（同じターンの中では `memo` に覚える。キーは、ゲージ・精鋭の数と上振れ・陣地の英雄の数・守り／先制／返しの有無・弓兵と罠の数・枠ごとの英雄の出た回数・列と控えにあるジョーカーの id（控えは置いた順）・石像と残り火の中身・ひとりでに放つ列の札の id・燃える予告のときは列ごとの枚数）:
+  * ひとりでに放つ印（`marksRelease(columnMark().kind)`）があれば、写しで `actionsLeft = 0` にして `releaseMarked()` してから計算する。
+  * `resolveEnemyBattle(写し).calc` を使う（攻防の計算を書き写さない）。与えたダメージ = 攻防の前の敵の HP − `calc.enemyHp`。
+  * 落ちない: `castle × (攻防の後の城の HP − 前の HP) × (1 + lowCastle × (1 − 小さい方の HP / 最大 HP))` を足す。
+  * 落ちる（`calc.outcome === 'lose'`）: 城の HP と最大 HP を大きく足した写しでもう一度計算し、減る量 `short` を求めて `−(fall + castle × short)`、与えたダメージは 0 とする（どうしても足りないときも、足りない量が少ない手を選べるようにする）。`castle` が 0 の遊び手は、落ちなかったときの計算をそのまま使う（予告の攻撃を見ない）。
+  * 倒したら `kill`。倒していなければ、メテオを溜めている間は与えたダメージで減る分に `castle × 0.5`、デス詠唱は中断の線 `breakLine` への近さに `castle × 10`、次に襲う子（`calc.minions`）に `−castle × 0.5`（この3つの係数も `playerValues.mjs` に置く）。
+  * 金貨は `computePhaseStart(写しのゲージ, config)` の `bonusActions × action + 残りの金貨 × coin`。
+* 列に残る分: 列ごとに「今その列だけを放ったら増えるゲージ」（`columnGainsOf`。写しのゲージを 0・行動を 1 にし、予告の印・石像・残り火を外して `release(c)` を呼び、ゲージを読む。`memo` のキーは列の札の id と、上の英雄・ジョーカーの部分）を重みで足し、`max(値 × smallStock, 値 − action)` にする。燃える見込みの札（`calc.burned`）の割合だけ減らす。ひとりでに放つ列は数えない。魅了の印（`marksCharm`）の列は、剣と盾を敵に渡す分として `−castle × charmLoss` で数える。合計に `keep` をかける。
+* 先の大きい攻撃: 次の項目のうち、**盾かハンマーで受け止められる攻撃だけ**を数え、一番大きいものを「備える量」とする。この攻防で敵を倒す見込みなら 0。どれで受け止められるかは、実コードの攻防の計算で1つずつ確かめた。
+
+    | 項目（敵） | 備える量 | 備えるゲージ |
+    | --- | --- | --- |
+    | `upcoming`（巨人の振りかぶり。`chant` の印がないもの） | `upcoming.amount` | 盾 |
+    | `revenge`（黒騎士。残り 1 ターン以上 `revengeWithin` ターン以下） | この攻防の後の溜まった量 `revengeStockAfter(intent.revenge, calc.events)`（この攻防で与えたダメージも溜まる） | 盾 |
+    | `meteor`（魔王のチャージ。残り 1 ターン以上） | この攻防の後の量 `meteorPowerAfter(intent.meteor.power, calc.events)`（0 なら不発なので備えない） | 盾 |
+    | `rally`（皇帝の構え） | 攻防の後の `enemy.legion.rally`（`resolveEnemyBattle` の返り値。この攻防で倒した軍勢は攻めてこない） | 盾 |
+    | 量が予告に出ない溜め（下の表。`takeoff`・`brace` のほか） | 下の目安 | 盾 |
+    | `takeoff`（グリフォンの強襲） | 下の目安 | ハンマー（修理 → 剣の順に受け、盾では止まらない） |
+    | `brace`（ヒュドラの一斉攻撃） | 下の目安のうち、盾を狙う首の分だけ | 盾 |
+
+  * **備えの対象から外す攻撃**（人には見えているが、盾を残しても受け止められない。理由を JSDoc に書く）:
+    * **デス**（エルダーリッチ。`chant` の印がある予告の `upcoming`）: デスの攻防は自軍の剣・盾・修理を 0 として計算し、場の兵は全員寝返って次の子になるので、盾を育てて放つと敵が増えるだけになる。英雄の守りがあるときは攻撃の全部が守りで防がれ、やはり盾は要らない。詠唱を止めることは、中断の線 `breakLine` への近さの点（攻防の分）で別に見る。
+    * **攻城兵器**（帝国軍。威力と「あとN」が札に出る）と**穴掘り**（ゴブリンキング。数と「次のターン城へ」が札に出る）: どちらも盾・修理の受け止めを通らず城へ当たる。防ぐには剣で先に壊す・倒すので、兵器・穴掘りに当てた量の点 `side` で見る。
+  * **量が予告に出ない溜め**: 予告が `kind: 'windup'` で、`variant` が次の表にあるとき、次の攻撃の量の目安を求める。表は `estimate.mjs` の1か所に「`variant` → 次の攻撃の行動を作る `enemyActions.js` の関数」で持つ（敵の識別子では分けない）。溜めの次に何が来るかは、「敵情報」の説明と経験で人が知っていることで、遊び手の知識として持つ（そう JSDoc に書く）。
+
+    | `variant` | 予告の名前（敵） | 次の攻撃を作る関数 |
+    | --- | --- | --- |
+    | `charge` | 溜める（狼） | `heavyAction` |
+    | `inhale` | 吸い込む（サラマンダー・ドラゴン・ダークドラゴン） | `breathAction` |
+    | `rage` | 怒りを溜める（猪の親） | `bigRushAction` |
+    | `crouch` | 身をかがめる（ゴーレム） | `tackleAction` |
+    | `takeoff` | 飛び立つ（グリフォン） | `swoopAction` |
+    | `brace` | 構え（ヒュドラ） | `volleyAction`（攻防の後の首の数も渡す。下の「ヒュドラ」） |
+
+  * 量の決め方: 写しをもう1つ作り、`random` を `() => threatRoll` に替え、敵の `hp`・`defenseStock` を `resolveEnemyBattle` の返り値の `enemy`（攻防の後の値）に替える。表の関数に、敵の設定の `behavior`・この `random`・`enemyUnitPoints()` を渡して行動を作り、`写し.intentOf(行動)` の `amount` を目安とする（ヒュドラだけは次のとおり）。幅は `RULES` の敵の設定から関数が読み、ステージの加算・激昂（`upcoming` と同じく今のターンの倍率）・ゴーレムの残った溜め・首ごとの割合はルール層がかけるので、道具に幅も式も書かない。
+  * 使うのは設定の決まった幅と、画面に出ている状態だけ。本物の乱数・`behaviorState` は使わず、次の攻撃の抽選の結果は分からないままにする。もう1つの写しで求めるので、元の写しの数列も進まない。攻防の分と一緒に `memo` に覚える。
+  * 対象から外す振りかぶり: `roar`（咆哮。次はふつうの爪）・`stun`（隙）・`gaze`（石化の視線。次はふつうの攻撃）・`sing`（歌い出す。次の魅了の量は敵につく束で決まり、決まった幅の強い攻撃ではない）。`gather`・`rally` と `variant` のない巨人の振りかぶりは、量が予告に出ているので上の項目で足りる。表にない `variant` は目安 0。
+  * **ヒュドラ**: 首の数は、HP を攻防の後の値にした写しの `enemyHeads().count`。1本なら、次は一斉攻撃ではなく全回復の準備になるので、目安は 0（`volleyAction` も呼ばない）。2本以上なら、目安を求める「もう1つの写し」に次の3つを入れて `写し.biteTargets()` を読み、`target` が盾の首の `amount` の和を目安とする（首ごとの攻撃は `strikeOrder` を使わず、受けきれない分もほかのゲージへ回らないため。狙いの並びは道具に書かない）。入れるのは、`enemy.intent` に次の予告、`gauges` の剣・盾・修理に 1、`heroTroops` に空の並び（`biteTargets` は先頭で受け止める勇者の分を剣から引くため）。元の写しを変えないよう、`enemy` と `gauges` は新しい入れ物にする。`biteTargetsOf` は道具から直接呼ばない（呼ぶのは `Game.biteTargets()` だけ、という `enemyHeads.js` の決まり）。修理を狙う首の分は、ハンマーの倍率を足さない（列のハンマーは `healStock` で既に数えている）。
+  * **備えるゲージの決め方と倍率**: ヒュドラは盾。ほかは、次の攻撃の予告の `strikeOrderOf(予告, config)` の先頭（量が予告に出ている攻撃は `config.strikeOrder` の先頭）。
+    * 盾のとき: 列の盾のうち、備える量 × `threatCap` までに `threatStock` をかけ（超えた分はそのまま）、備える盾の上限を重みの表のとおり広げる。
+    * ハンマーのとき: 列のハンマーのうち、備える量 × `threatCap` までに `threatStock` をかける（超えた分はそのまま）。盾には倍率をかけず、上限も `shieldCap` のままにする。
+    * 備える量が 0（デスの詠唱など、外した攻撃を含む）のとき: どちらにも倍率をかけず、上限も `shieldCap` のままにする。
+  * 攻守 0 は `shieldStock`・`healStock` が 0 なので、備えは点に出ない。
+* 盤面の分: `RULES` の数字の幅の1つずつについて `placeableColumnIndices(写しの rankedColumns(), その数字の札, config)` の数（2 まで）を足して `open` をかける。控えの札1枚ごとに `hand`。
+
+**読み 1（`player.mjs`）**: 残りの行動の中の**2手の組**を比べ、組の点が一番よい1手目を選ぶ。1手行うたびに（新しい札が見えるので）考え直す。
+1. 1手目の全部を写しで行って点を付け、上から `firsts` 個を残す。残りの行動が 1 なら、ここで一番よい手。
+2. 残した1手目ごとに、2手目の全部を写しで行って点を付ける（1手目で行動が尽きたものは、その点のまま比べる）。
+3. 点から、新しい札が見えない手ほど `reveal` を引く（`place`・`hold`・`discardTop` は 0、`placeFromHand`・`moveRun` は 1 倍、`release`・`releaseAll` は 2 倍）。順だけが違う組では、札を見る手が先になる。
+4. 順を入れ替えても同じになる組は片方だけ数える。**ただし省いてよいのは、両方が `place`・`hold`・`placeFromHand`・`discardTop` で、山札・列・枠が重ならないときだけ**（`release`・`moveRun` は列を空にして手の並びが変わるので省かない。試作で、放つ手まで省くと最初のボスを越える割合が 8 割から 5 割に落ちた）。順を入れ替えた組が手の並びにないとき（空の列をまとめたため）も省かない。省いた側で、もう一方の手のほうが札を見るなら、そちらを1手目にする。
+* 残りの行動を全部組み合わせる形（枝を絞る幅 6）も試したが、時間が約 2.5 倍で、届き方は2手の形より伸びなかった。
+
+**読み 0**: `release` できる列ごとに `columnGainsOf` を求め、「剣 × attack + min(予告の攻撃 − 今の盾, 盾) × castle + min(直せる HP, ハンマー) × castle × healNow + 金貨 × coinStock」が一番高い列を選ぶ。それが `releaseAt` 以上、または残りの行動が 1 で `lastReleaseAt` 以上、またはほかの手がなければ放つ。そうでなければ、放つ・総攻撃を除いた手から遊び手の乱数で1つ選ぶ。
+
+### 要件6: 城が落ちた後（`afterFall.mjs`）
+* `passFallenBattle(game)` は、決着が `'lose'` のゲームを「倒した扱い」の攻防の後に直す: `enemy.hp = 0`、`castle.hp = castle.maxHp`、`castle.lostMaxHp = 0`、`stage = 'result'`、`outcome = null`。ほかは触れない。道具が本物の `Game` を直接書き換えるのはこの関数だけで、先頭のコメントにそう書く（写しの作り方は `playView.mjs`）。
+* 変身する敵は、敵の HP 0 から `Game` が次の姿を決める（`canStartNextPhase` が真になる）ので、敵の識別子で分けない。変身しない最後のステージでは、進行の 7 で終わる（クリアにしない）。
+* 点・倒した数は足さない（結果に使わない）。
+
+### 要件7: 集計と出力
+* `totals.mjs` は `RunRow`・`StageRow` だけから求める（CSV と同じ行なので、CSV から同じ数字が計算し直せる）。`status` が `cutoff`・`error` の回は、両方の行ともほかの数字に入れず、回数だけ出す。
+* 3人の比べの表: 列は「攻め手（0）・通常（50）・守り手（100）」、1人のときは「攻守 N」。項目は REQ の表のとおり。
+  * 到達ステージの中央値は、偶数なら真ん中の2つの平均。一番先の欄は `reach` の最大で、クリアなら「クリア」。
+  * クリアターンは `part = before` で `won` の行の `turns` の平均。3人とも勝ったステージは、同じ種・同じステージで3人とも `before`・`won` の行があるものだけ（1人のときは「—」）。使ったステージの数も出す。
+  * 激昂に入った割合は `before` の行（落ちたステージを含む）のうち `rage` の割合。
+  * 1回の通しの長さは `turnsToFall`・`opsToFall` の平均。
+  * 表の下に1行: 「読み方: 守り手は激昂と時間を払っているので、少し先まで行くだけなら守りが強すぎるとは見ない。」
+* 遊び手ごとの表: 全体（クリアの割合、初めて落ちたステージの分布、落ちた敵と回数。敵の回数は「初めて落ちたとき」と「落ちた後」を別の列）、ステージごと（`totalStagesOf(RULES.acts)` 行。ACT-ステージは `actPlaceOf`。「初めて落ちるまで」と「落ちた後」を別の列の組。落ちた割合は `fellEnemies` が空でない行の割合、減った城の割合は行ごとの `castleLost / castleMax` の平均）、英雄（見出しに「落ちた後を含む」。連れたステージの数は `continued` の行を数えない。放った回数は全部の行の和）。回数 0 は「—」。
+  * ステージごとの表の「落ちた後」の組では、`continued` の行（変身の前で初めて落ちた回の、変身の後だけの戦い）を数えない（戦った回数・落ちた割合・減った城の割合・ターン数・激昂の全部。1ステージを通した戦いではなく、短いターン数が平均に混ざるため）。落ちた敵の種類と回数、英雄の放った回数には数える。
+  * 数えなかった行の数を、その遊び手のステージごとの表の下に1行で出す（0 のときは出さない）。
+* 終わりに、打ち切り・Error の回数と一覧（種・ステージ・ターン・文）、一覧にない効き方の行。回数の合計（クリア＋落ちた＋打ち切り＋Error＝回数）も出す。
+* CSV は `runs.csv` と `stages.csv`。UTF-8 の BOM 付き・改行 CRLF・見出しは日本語。値にカンマ・引用符・改行があれば引用符で囲む。`runs.csv` の落ちた後のステージ数・ターン数は、要件2の決め方で `stages.csv` の行から計算し直せる。`stages.csv` の「区分」は「初めて落ちるまで」「落ちた後」。`continued` の行かが分かる列も入れる（表を CSV から計算し直せるように）。`runs.csv` には、初めて落ちるまでのターン数・操作の数と、落ちた後のステージ数・ターン数を別の列で入れる。敵・英雄は id と名前の両方、割合は計算の元の数（整数）で入れる。フォルダは `mkdirSync(folder, { recursive: true })`。
+
+### 要件8: 速さ
+* `node:worker_threads` で回ごとに分ける。`pool.mjs` は空いたスレッドに次の回を渡し、結果を頼んだ順の配列に入れる（順がスレッドに左右されない）。`resourceLimits: { maxYoungGenerationSizeMb: 64 }` を付ける。スレッド自体が壊れたら、標準エラーに出して終了コード 1。
+* 試作の時間（この PC・6 スレッド・ほかのソフトが動いている状態）: 読み 1 は1回あたり約 6〜7 秒（ゲームの写し 約 10〜14 万回）、12 回 × 3 人が約 40〜55 秒。既定の回数は **12** を始めの値とし、タスク6で測って決める。100 回 × 3 人の見込みは約 5〜6 分。
+
+### 関連フォルダと論理クラス
+*   **対象フォルダ**: `./tools/`（開発用のスクリプト）、`./tools/autoPlay/`（新しいフォルダ）
+*   **関連する論理クラス**: `Game`（`js/rules/Game.js`）、`resolveEnemyBattle`（`enemyBattle.js`）、`RULES`（`config.js`）、英雄の記録の純粋な関数（`heroRecord.js`）、`toSuspendData`・`readSuspendData`（`suspendData.js`。確かめのスクリプトだけが使う）
+
+### 参照する責務
+*   `tools/`: 開発用のスクリプト（実行時に読まない。役目は各ファイルの先頭）。`js/` から import されない。`tools/check.mjs` の検査は `js/` だけが対象。
+*   `js/rules/`: ルール層（状態・操作・計算・設定）。import は中だけ。エンジンに触れないので Node でそのまま動く。
+*   `js/rules/Game.js`: ゲーム全体の状態と操作・問い合わせ。画面と道具は、問い合わせを読み、操作を呼ぶだけで状態を変える（例外は要件6の1つの関数）。
+*   `js/rules/enemyBattle.js` の `resolveEnemyBattle(game)`: 1回の攻防の計算。`game` を書き換えず、`game.random` だけを使う。
+*   `js/rules/enemyActions.js`: 敵の行動の形を作る関数の持ち主。量は設定の幅と渡した乱数から決まる。`Game.intentOf(行動)`: 行動にステージの加算・激昂・溜めなどを付けて予告にする（状態は変えない）。`enemyStrike.js` の `strikeOrderOf`: 当たる順の持ち主。
+*   `js/rules/enemyHeads.js`: 首の数・首ごとの噛む先の持ち主。道具は、噛む先は `Game.biteTargets()` で、首の数は `Game.enemyHeads()` で読む（`biteTargetsOf` を呼ぶのは `Game.biteTargets()` だけ）。`enemyRevenge.js` の `revengeStockAfter`・`enemyMeteor.js` の `meteorPowerAfter`: 攻防の後の溜まった量・メテオの量の持ち主。
+*   `js/rules/enemyBehaviors.js` の `createBehaviorState(behavior)`: 行動の決まりの状態の初めの値。写しから `behaviorState` を外すときに使う。
+*   `js/rules/columnFire.js` の `isColumnOnFire(fires, c)`: 列に残る火の決まりの持ち主。`columnMarks.js` の `marksRelease`・`marksFollow`・`marksCharm`: 列の印の種類ごとの性質の持ち主（印の列は `game.columnMark()` で読む）。
+*   `js/rules/heroRecord.js`: 英雄の記録の形と書き換えの純粋な計算。`heroRoster.js`: 選べるか・休み・枠の決まりの持ち主。
+*   `js/rules/upgradeOffer.js`: 3択の札の並び（`offerCards`）と修理の札を出すかの持ち主。
+*   `js/rules/actPlace.js`: ACT の区切りとステージの数の持ち主。`enemyForm.js`: 変身するかの持ち主。`enemyRage.js`: 激昂の持ち主。
+*   `js/rules/rng.js`: 種から作る乱数。`Math.random` は使わない。
+*   ルール層に足りない口・不具合を見つけたら、直さずに 5章に書く。
+
+### 開発資料（`PROJECT_ARCHITECTURE.md`）の更新予定
+*   特になし（`tools/` の行は「開発用のスクリプト（役目は各ファイルの先頭）」のままで正しく、層・import の向き・責務の持ち主・ソースの引き方は変わらない。このため開発資料の反映の固定タスクは置かない。タスクの途中で影響が分かったら、ここに書き、最後に反映のタスクを足す）。
+
+## 3. タスクリスト
+どのタスクも、終わりに次の3つを行う: ①足した全部の関数・型・定数に JSDoc があり、ファイルの先頭に責務定義があることを確かめる ②4章の自分の欄に作業の中身と確かめた結果を書く ③開発資料に影響があれば「更新予定」の欄に書く（資料の本体は変えない）。構文チェックは `node --check <ファイル>`（`.mjs` なので使える）。
+
+*   [ ] タスク1: 見えない物を持たない写しと、手の並び
+    *   **監査** : あり（遊び手が人に見えない札と先の乱数を使えない作りの要）
+    *   **対象ファイル** :
+        *   `./tools/autoPlay/playView.mjs` : 新規
+        *   `./tools/autoPlay/moves.mjs` : 新規
+    *   **作業内容** :
+        *   要件5の「見えない物を持たせない作り」「手の並び」のとおりに作る。JSDoc に、写しに入れない物と理由、新しくする入れ物の一覧、`Game` にその場で書き換わる入れ物が増えたらここに足すことを書く。
+        *   敵の予告と状態のうち、画面に出ないので写しから外す項目の一覧（要件5の表。`intent.beguile`・`behaviorState`・`siege.untilNext`）と理由、項目が増えたときの決まりも、`playView.mjs` の JSDoc に書く。作る時点の実コードで、一覧に漏れがないかをもう一度見る。
+        *   `playMove(game, move)` は、本物のゲームに手を行い、できなければ Error。返り値は `Game` の操作の結果。
+        *   確かめ（リポジトリの外のスクリプト）: 写しで手・攻防を行った後も、元のゲームの中身（`JSON.stringify` で比べる）が変わらない。
+        *   確かめ（同じく外のスクリプト。盤面は作って与える）: ①火のある盤面（ドラゴン。一番左の空の列に火、右に火のない空の列）で、両方の列へ置く手が並び、火のない列へ置いた札は燃えない。②混乱の印のある盤面（毒キノコ）で、印の列が空なら印の列とほかの空の列へ置く手が別に並び、印の列に束があれば空の列へ移す `moveRun` が並ぶ。③火も印も総攻撃もない盤面では、空の列へ置く手は1つで、空の列への `moveRun` が出ない。
+*   [ ] タスク2: 遊び手（重み・見込みの点・手の選び）
+    *   **監査** : あり（遊び手の考え方。ルールの計算を書き写していないか）
+    *   **対象ファイル** :
+        *   `./tools/autoPlay/playerValues.mjs` : 新規
+        *   `./tools/autoPlay/estimate.mjs` : 新規
+        *   `./tools/autoPlay/player.mjs` : 新規
+    *   **作業内容** :
+        *   要件5の重み・見込みの点・読み 0・読み 1 のとおりに作る。値は全部 `playerValues.mjs` に置き、意味をコメントに書く。
+        *   `memo` は呼ぶ側が1ターンに1つ渡す `Map`。`memo` があってもなくても同じ手を選ぶこと（キーの漏れがないこと）と、写しの `config` を取った強化だけにしてもしなくても同じ手を選ぶことを、リポジトリの外のスクリプトで確かめる。
+        *   確かめ（同じく外のスクリプト。盤面は作って与える）: ①狼の溜めるターンに、攻守 50・100 で備えが働く（先の大きい攻撃が 0 より大きく、盾の束を列に残す手の点が、目安を 0 にしたときより上がり、盾の束を残す手を選ぶ盤面がある）。攻守 0 では点が変わらない。②表の6つの `variant` の全部で目安が 0 より大きく、外した `roar`・`stun`・`gaze`・`sing` では 0。③表の関数が作る行動の `variant` が、`planBehaviorAction` がその溜めの次に出す行動と同じ（表がルールとずれていないか。ヒュドラは首2本以上で見る）。④グリフォンの飛び立つターンは、盾ではなくハンマーに倍率がかかる。⑤目安を求める前と後で、元の写しの中身と数列が変わらない。⑥エルダーリッチの詠唱のターンは、盾にもハンマーにも倍率がかからず、上限も広がらない（`upcoming` を外した予告と、列に残る分の点が同じ）。⑦ヒュドラの構えのターンは、攻防の後の首が4本のとき、目安が盾を狙う首1本分だけになり、盾 99 だけの陣地で一斉攻撃を実際に計算したときに盾が受けた量と同じ。攻防の後の首が1本なら目安 0 で、`planBehaviorAction` の次の行動も全回復の準備（`regrow`）。⑧復讐の剣・メテオ・総攻撃の備える量が、その攻防を行った後の次のターンの予告の量（`revenge.stock`・`meteor.power`・総攻撃の `amount`）と同じ。
+*   [ ] タスク3: 英雄と3択の選び
+    *   **監査** : あり（選びの決まりと、休み・枠の判定をルール層に任せているか）
+    *   **対象ファイル** :
+        *   `./tools/autoPlay/heroPick.mjs` : 新規
+        *   `./tools/autoPlay/upgradePick.mjs` : 新規
+    *   **作業内容** :
+        *   要件3・要件4のとおりに作る。`EFFECT_ORDER` が `UPGRADE_EFFECTS` のキーと過不足なく合うことを、リポジトリの外のスクリプトで確かめる。
+*   [ ] タスク4: 落ちた後の扱いと、1回の通しの進行
+    *   **監査** : あり（通しの進行・落ちた後の扱い・記録の分け方）
+    *   **対象ファイル** :
+        *   `./tools/autoPlay/afterFall.mjs` : 新規
+        *   `./tools/autoPlay/run.mjs` : 新規
+    *   **作業内容** :
+        *   要件2・要件6のとおりに作る。型 `RunTask`・`RunResult`（`{ run: RunRow, stages: StageRow[], unknownEffects: string[] }`）・`RunRow`・`StageRow` を `run.mjs` に書く。
+        *   確かめ（リポジトリの外のスクリプト。`watch` を使う）: 初めて落ちるまでの各ターンの始めが `readSuspendData(JSON の写し(toSuspendData(game)))` で `null` にならない。**ステージに入ったターンは `beginStageBattle` の前に調べる**（ゲームが保存するのもこの時で、閉じた後は「英雄を替えてよい」印が偽になり、読めない形になる）。
+*   [ ] タスク5: 引数・同時に動かす仕組み・入口
+    *   **監査** : あり（`--jobs` を変えても結果が同じになるか、誤りの扱い）
+    *   **対象ファイル** :
+        *   `./tools/autoPlay/args.mjs` : 新規
+        *   `./tools/autoPlay/pool.mjs` : 新規
+        *   `./tools/autoPlay/worker.mjs` : 新規
+        *   `./tools/autoPlay.mjs` : 新規
+    *   **作業内容** :
+        *   要件1・要件8のとおりに作る。入口は、条件 → 回の配り → （タスク6の）集計と出力 の順だけを持つ。このタスクでは出力の代わりに、回ごとの `RunRow` を標準出力に JSON で出す仮の形でよい（タスク6で替える）。
+        *   進み具合（終わった回 / 全部の回）・全体のかかった時間・遊び手ごとの1回あたりの計算の時間を標準エラーに出す。
+*   [ ] タスク6: 集計・表・CSV・既定の回数
+    *   **監査** : あり（「初めて落ちる前」と「落ちた後」が混ざらないか、集計の決まり）
+    *   **対象ファイル** :
+        *   `./tools/autoPlay/totals.mjs` : 新規
+        *   `./tools/autoPlay/report.mjs` : 新規
+        *   `./tools/autoPlay/csv.mjs` : 新規
+        *   `./tools/autoPlay.mjs` : 更新（仮の出力を、表と CSV に替える）
+        *   `./tools/autoPlay/args.mjs` : 更新（既定の回数を測った値にする。変わるときだけ）
+    *   **作業内容** :
+        *   要件7のとおりに作る。割合は小数1桁、平均は小数1桁（クリアターンは2桁）。
+        *   引数なしの時間を3回測り、1分ほどで終わる回数を既定にする。測った時間を4章に書く。
+        *   入口の先頭のコメントに、使い方の表・出力の読み方・CSV の列・落ちた後の扱い・遊び手の考え方の要点・時間の目安を書く。
+*   [ ] タスク7: 全部の確かめ（固定タスク）
+    *   **監査** : なし（確かめの実行と記録だけ。遊び手の考え方を直したときは、直した所の監査を「あり」とする）
+    *   **対象ファイル** :
+        *   `./tools/autoPlay/playerValues.mjs`・`./tools/autoPlay/estimate.mjs`・`./tools/autoPlay/player.mjs` : 更新（REQ の確かめ8で、直す必要があったときだけ。直して測り直すのは3回まで）
+    *   **作業内容** : 全部のタスクの後の状態で、REQ の【確かめること】1〜8 を通しで行い、結果を4章に書く。確かめのスクリプトはリポジトリの外に置く。
+        1. 全部の `.mjs` の構文チェックと `node tools/check.mjs`。`git status` で、`tools/autoPlay.mjs`・`tools/autoPlay/`・本 RES のほかに差分がない。
+        2. 同じ引数で2回、`--jobs 1` と既定で1回ずつ回し、標準出力と2つの CSV が同じ。
+        3. 敵の並びが `node tools/listStages.mjs --seed <種>` と同じ。3人とも、始めの英雄を変えても同じ。
+        4. 初めて落ちるまでの各ターンの始めが中断データとして読める（タスク4の調べ方）。
+        5. 山札の見えない札の順・捨て札・乱数の状態・種を入れ替えたゲームの写しでも同じ手を選ぶ（`watch.beforeMove`）。写しから外した項目（`intent.beguile`・`behaviorState`・`siege.untilNext`）を、付けた・外した・値を変えたゲームでも同じ手を選ぶ（`beguile` はセイレーンのふつうの攻撃のターンで見る）。考える前と後で `game.rng.state()` が同じ。
+        6. 回数の合計が合う。CSV だけから計算し直した値が、表の全部の数字と合う。
+        7. `--heroes` の回が指定した英雄とレベルで始まり、次の回に持ち越さない。間違った引数（種類ごとに1つ以上）で、使い方の文と終了コード 1。
+        8. 攻守 0・50・100 × 読み 0・1 の6通りを同じ種の組（24 回以上）で回し、到達ステージ・クリアターン・激昂の割合の表を書く。選ぶ手と結果が攻守で変わることを書く。読み 1 の3人に差が見えない、または読み 1 が読み 0 より先へ進めないときだけ、遊び手を直して測り直す。
+        *   100 回ずつの3人の比べの時間を1回測って書く（5 分を超えたら理由も）。
+
+## 4. 詳細作業内容
+※ 「3. タスクリスト」と同数の見出しを立て、タスク実行時にそれぞれ記入する。
+
+### タスク1: 見えない物を持たない写しと、手の並び
+*   **作業内容** :
+    *
+
+### タスク2: 遊び手（重み・見込みの点・手の選び）
+*   **作業内容** :
+    *
+
+### タスク3: 英雄と3択の選び
+*   **作業内容** :
+    *
+
+### タスク4: 落ちた後の扱いと、1回の通しの進行
+*   **作業内容** :
+    *
+
+### タスク5: 引数・同時に動かす仕組み・入口
+*   **作業内容** :
+    *
+
+### タスク6: 集計・表・CSV・既定の回数
+*   **作業内容** :
+    *
+
+### タスク7: 全部の確かめ（固定タスク）
+*   **作業内容** :
+    *
+
+## 5. 懸念事項・要確認ポイント
+* **計画のための試作**: 読みの深さと時間を決めるため、計画の段階でリポジトリの外に試作を作って測った（リポジトリの中は本 RES のほか何も変えていない。試作は残さない前提で、必要なことは2章に書いた）。上の始めの値での結果（12 回ずつ・種 20260101 から・同じ PC でほかのソフトが動いている状態）:
+
+  | 読み | 攻守 | 到達ステージの平均 | 中央値 | 一番先 | クリアターン | 激昂の割合 |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | 0 | 0 | 4.5 | 5 | 5 | 12.6 | 35.2% |
+  | 0 | 50 | 4.7 | 5 | 5 | 13.3 | 46.4% |
+  | 0 | 100 | 4.3 | 5 | 5 | 13.1 | 36.5% |
+  | 1 | 0 | 4.8 | 5 | 5 | 4.0 | 0.0% |
+  | 1 | 50 | 16.6 | 16 | クリア | 6.1 | 6.1% |
+  | 1 | 100 | 17.5 | 17 | クリア | 7.8 | 11.0% |
+
+  この表は、画面に出ない魅了（小）を写しから外す前・空の列の手をまとめすぎていたのを直す前・量が予告に出ない溜め（狼の「溜める」など）への備えを足す前の作りで測った数字なので、最後の値はタスク7の確かめ8の結果で読む。要件8の試作の時間も同じ作りの数字である。
+
+  この試作では、3人の速さ（クリアターン）と激昂の割合の差がはっきり出た。試作の敵の並びは `listStages --seed` と一致し、初めて落ちるまでのターンの始めは全部、中断データとして読めた。
+* **攻め手（攻守 0）は、ほとんどの回が最初のボス（ゴブリンキング）か巨人で落ちる**。予告の攻撃を全く見ない決まりのためで、道具の誤りではない。間の 25 では平均 7.8（36 回）まで伸びる。
+* **通常と守り手の到達ステージの差は小さく、ばらつきが大きい**（1回の通しの結果が、最初のボスを越えるかで大きく分かれる）。既定の 12 回では数ステージの差は偶然でも出る。山谷を見るときは 100 回ほどが要る。
+* **読み 1 は「残りの行動の全部」ではなく「2手の組を、1手ごとに考え直す」形にした**（要件5）。REQ の「どこまで組み合わせるかは計画で決める」に当たる判断である。
+* **100 回 × 3 人の時間は、目安の 5 分を少し超える見込み**（約 5〜6 分）。この PC の空き具合で大きく変わる（同じ計算で1回 3〜12 秒の幅が出た）。
+* **量が予告に出ない溜めの目安**: 画面に出ない設定の幅の真ん中（`threatRoll` 0.5）を、何度も遊んだ人が経験で知っている量として使う。今回の抽選の結果は使わない。
+* **備えの対象から外した攻撃**: デス・攻城兵器・穴掘りは、予告に量が出ていても盾で受け止められないので、盾の備えに数えない（要件5）。
+* **数え方で決めたこと**（REQ に書かれていない所）: 英雄の放った回数に、混乱でひとりでに放った分は入れ、魅了で敵についた分は入れない。初めて落ちたのが魔王（変身の前）のときは、同じステージの行を落ちる前と後の2つに分ける。違う数え方がよければ、タスク4・6の前に知らせてほしい。
+* **【関係する範囲】の外で読んだソースと理由**: `enemyBattle.js`（攻防の見込みに、ゲームを書き換えない計算が使えるかを見るため。使えた）、`phase.js`（金貨の換算）、`columnMarks.js`（ひとりでに放つ・魅了の印）、`piles.js`・`jokerDeck.js`・`card.js`（補充と戻る抽選で見えない札が写しに現れないかを見るため）、`elites.js`（写しの乱数の使われ方）、`castleHp.js`・`actPlace.js`・`gameStats.js`・`stageBonus.js`、`enemyMeteor.js`、マスターの表の見出し。監査の後の直しでは、予告と敵の状態が画面に出るかを見るために `js/view/`（`intentCards.js`・`intentParts.js`・`battleText.js`・`burrowView.js`・`enemyInfoText.js` など）・`js/looks/enemies/`・`js/scenes/BoardScene.js` を、列と枠で結果が変わる所を見るために `columnFire.js`・`hand.js`・`jokerReturn.js`・`releaseAll.js`・`releaseVanish.js`・敵の仕組みと `js/rules/behaviors/` のファイルを、溜めの次の攻撃の量の目安を求める口を見るために `enemyActions.js`・`enemyIntent.js`・`enemyTurn.js`・`enemyStrike.js`・`amountRoll.js` を、先の大きい攻撃をどのゲージで受け止められるかを見るために `battle.js`・`enemyDeath.js`・`enemyChant.js`・`enemyHeads.js`・`enemyRevenge.js`・`enemyLegion.js`・`enemySiege.js`・`enemyBurrow.js`・`enemyStock.js`・`trapGuard.js` を読んだ（道具はどれも、`js/rules/` のほかは import しない）。
+* 【今の作り】と実コードの矛盾は見つからなかった。補足: 中断データとして読める形かを調べるとき、ステージに入ったターンだけは `beginStageBattle` の前でないと読めない（タスク4に書いた）。
