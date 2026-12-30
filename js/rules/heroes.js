@@ -1,5 +1,5 @@
 /**
- * 英雄の種類の表（`RULES.heroes`）を引くこと・型（発動の時点）の表 `HERO_TYPES` と効き目の表 `HERO_EFFECTS`・選んでいる英雄の状態・放った札から出る英雄と効き目（守り・付け替え・先制・返し・束だけを強くする2つ・本人が足す金貨・つないだ札の量。常駐の型が放ったときに出る兵も）と束に効いた区切り・敵の守りを抜ける兵の判定・守りの修理の量・盾が受けた量から返す量・放つ計算でジョーカーをつなぐスート・ジョーカーの札に出す英雄の値を求める。
+ * 英雄の種類の表（`RULES.heroes`）を引くこと・型（発動の時点）の表 `HERO_TYPES` と効き目の表 `HERO_EFFECTS`・選んでいる英雄の状態・放った札から出る英雄と効き目（守り・付け替え・先制・返し・束だけを強くする2つ・本人が足す金貨・つないだ札の量。常駐の型が放ったときに出る兵も）と束に効いた区切り・敵の守りを抜ける兵と先頭で受け止める兵の判定・守りの修理の量・盾が受けた量から返す量・放つ計算でジョーカーをつなぐスート・ジョーカーの札に出す英雄の値を求める。
  * 常駐の型の判定と常駐の量（ターンの頭に足す量・城の弓兵・城の結界・城を直す量・山札の見える枚数・放った兵の行き先の変え方・束の金貨を兵に分ける値（分ける計算は `releaseMuster.js`）・金貨を換える英雄が足す金貨）・放ったジョーカーが控えに戻る確率・放った札の順の区切りと英雄・効き目の並び・陣地の英雄の精鋭への足し方とポイントの引き方・形の確かめも持つ（純粋関数。ルール層。乱数は呼ばない）。
  * 英雄の識別子で分岐しない（種類は表を引く）。同じ枠のジョーカーが何枚あっても効果は1回分（`heroCardIndexOf`）。枠ごとの効き目の合わせ方（付け替えが重なったら英雄ごとの束の一番上の札 `heroTopIndexOf` で上下を比べる）もここ。強さと姿は `heroForms.js` に聞く。import は `./card.js` と `./heroForms.js` だけ。
  */
@@ -1126,6 +1126,34 @@ export function heroPierceOf(heroTroops, heroes) {
     total: piercing.reduce((sum, troop) => sum + troop.power, 0),
     heroIds: [...new Set(piercing.map((troop) => troop.heroId))],
   };
+}
+
+/**
+ * 陣地の英雄のうち、敵の攻撃を先頭で受け止める兵の強さの合計と姿の識別子を求める。受け止める兵を見分けるのはここだけ（英雄の識別子で分岐しない。出たときの姿の `bulwark` が真か）。
+ * 陣地の英雄の項目は増やさず、そのつど表から引く（保存の形を変えない）。引数は書き換えない。
+ * @param {readonly HeroTroop[]} heroTroops 陣地の英雄。
+ * @param {HeroConfig['heroes']} heroes 英雄の種類の表（`RULES.heroes`）。
+ * @returns {{ total: number, formIds: string[] }|null} `total` は受け止める兵の強さの合計、`formIds` はその姿の識別子（重なりなし）。受け止める兵がいなければ `null`。
+ * @throws {Error} 表にない識別子のとき。
+ */
+export function heroBulwarkOf(heroTroops, heroes) {
+  const bulwarks = heroTroops.filter((troop) => heroSpecOf(/** @type {HeroConfig} */ ({ heroes }), troop.heroId).forms?.[troop.formId]?.bulwark === true);
+  if (bulwarks.length === 0) return null;
+  return {
+    total: bulwarks.reduce((sum, troop) => sum + troop.power, 0),
+    formIds: [...new Set(bulwarks.map((troop) => troop.formId))],
+  };
+}
+
+/**
+ * 剣のゲージから、先頭で受け止める兵の分を除いたゲージの値を返す（受け止める兵を、剣で受ける兵に数えないときに使う）。引数は書き換えない。
+ * @param {{ attack: number, defense: number, heal: number }} gauges 陣地のゲージの値。
+ * @param {{ total: number }|null} bulwark `heroBulwarkOf` の値。
+ * @returns {{ attack: number, defense: number, heal: number }} `attack` から `bulwark.total` を引いた（0 より小さくしない）写し。`bulwark` が `null` なら渡された `gauges` そのもの。
+ */
+export function gaugesBesideBulwark(gauges, bulwark) {
+  if (bulwark === null) return gauges;
+  return { ...gauges, attack: Math.max(0, gauges.attack - bulwark.total) };
 }
 
 /**

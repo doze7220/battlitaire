@@ -96,7 +96,7 @@ export function biteTargetsOf(spec, intent, gauges) {
  * @property {{ attack: number, defense: number, heal: number }} taken ゲージごとに受け止めた量
  * @property {Array<{ gauge: string, amount: number }>} steps 受け止めの並び（量が 1 以上のゲージだけ。首の番号の順で最初に出たゲージの順）
  * @property {number} rest 受け止めきれず城へ向かう量の合計
- * @property {Array<{ head: number, aim: string, target: string, amount: number, taken: number, castle: number }>} heads 首ごとの結果（`taken + castle = amount`）
+ * @property {Array<{ head: number, aim: string, target: string, amount: number, bulwark?: number, taken: number, castle: number }>} heads 首ごとの結果（`bulwark + taken + castle = amount`。`bulwark` は先頭で受け止める兵が受けた量で、1 以上の首だけが持つ）
  */
 
 /**
@@ -104,35 +104,47 @@ export function biteTargetsOf(spec, intent, gauges) {
  * 噛む先がゲージの首をゲージごとにまとめ、`absorbStrike([ゲージ], pools, 首の量の合計)` の `taken[ゲージ]` を、首の番号の順に首の量まで割り振る。
  * 並びがそのゲージ1つなので、受けきれない分はほかのゲージへ回らず城へ向かう（`rest`）。城を噛む首の量は全部が城。
  * 例（首3本（盾・剣・修理）・量 6・5・7・陣地は盾 4 だけ）: 盾が 4 受け止め、`rest` は 2 + 5 + 7 = 14。
+ * `shielded`（先頭で受け止める兵が受けた量。`absorbBulwark` の `taken`）は、陣地より先に、首の番号の順に首の量まで割り振って引き、残りを上の計算に通す（城を噛む首も引く）。
+ * 引いた量が 1 以上の首だけ、結果の行が `bulwark` を持つ（`amount` は元の量のまま）。
+ * 例（同じ首で `shielded` 8）: 盾の首は 6 を引いて残り 0、剣の首は 2 を引いて残り 3。盾は何も受けず、`rest` は 3 + 7 = 10。
  * 引数は書き換えない。
  * @param {BiteTarget[]} bites `biteTargetsOf` の戻り値
  * @param {{ attack: number, defense: number, heal: number }} pools ゲージの値（0以上の整数）
+ * @param {number} [shielded] 陣地より先に受けた量（0以上の整数。省くと 0）
  * @returns {BiteAbsorb} 受け止めの結果
  */
-export function absorbBites(bites, pools) {
+export function absorbBites(bites, pools, shielded = 0) {
   const taken = { attack: 0, defense: 0, heal: 0 };
   /** @type {Array<{ gauge: string, amount: number }>} */
   const steps = [];
   /** @type {Record<string, number>} */
   const left = {};
+  let shieldLeft = shielded;
+  const bulwarks = bites.map((bite) => {
+    const amount = Math.min(shieldLeft, bite.amount);
+    shieldLeft -= amount;
+    return amount;
+  });
   for (const gauge of STRIKE_GAUGES) {
-    const sum = bites.reduce((total, bite) => (bite.target === gauge ? total + bite.amount : total), 0);
+    const sum = bites.reduce((total, bite, i) => (bite.target === gauge ? total + bite.amount - bulwarks[i] : total), 0);
     left[gauge] = absorbStrike([gauge], pools, sum).taken[gauge];
   }
   let rest = 0;
-  const heads = bites.map((bite) => {
+  const heads = bites.map((bite, i) => {
+    const incoming = bite.amount - bulwarks[i];
     let takenByHead = 0;
     if (STRIKE_GAUGES.includes(bite.target)) {
-      takenByHead = Math.min(bite.amount, left[bite.target]);
+      takenByHead = Math.min(incoming, left[bite.target]);
       left[bite.target] -= takenByHead;
       taken[bite.target] += takenByHead;
       if (takenByHead >= 1 && !steps.some((step) => step.gauge === bite.target)) {
         steps.push({ gauge: bite.target, amount: 0 });
       }
     }
-    const castle = bite.amount - takenByHead;
+    const castle = incoming - takenByHead;
     rest += castle;
-    return { head: bite.head, aim: bite.aim, target: bite.target, amount: bite.amount, taken: takenByHead, castle };
+    const shield = bulwarks[i] >= 1 ? { bulwark: bulwarks[i] } : {};
+    return { head: bite.head, aim: bite.aim, target: bite.target, amount: bite.amount, ...shield, taken: takenByHead, castle };
   });
   for (const step of steps) step.amount = taken[step.gauge];
   return { taken, steps, rest, heads };

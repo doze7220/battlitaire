@@ -1,6 +1,6 @@
 /**
- * 責務: 敵の攻撃が城より前に当たる自軍のゲージの並び（当たる順）と空振りの、行動からの引き方と、並びに沿った受け止めの量の計算と、城の手前の受け止め（罠・弓兵・結界）の順と量の計算（ルール層。import は `trapGuard.js` だけ）。
- * 当たる順・空振り・城の手前の受け止めはここだけで引き・求め、攻防の計算（`battle.js`）・入力の組み立て（`enemyBattle.js`）はこの結果を使う。画面・演出は予告・出来事の項目を読むだけで決め直さない。罠で防げるかは `trapGuard.js` に聞く。
+ * 責務: 敵の攻撃が城より前に当たる自軍のゲージの並び（当たる順）と空振りの、行動からの引き方と、先頭で受け止める兵（勇者）・並びに沿った受け止め・城の手前の受け止め（罠・弓兵・結界）の順と量の計算（ルール層。import は `trapGuard.js` だけ）。
+ * 当たる順・空振り・勇者の受け止め・城の手前の受け止めはここだけで引き・求め、攻防の計算（`battle.js`）・入力の組み立て（`enemyBattle.js`）はこの結果を使う。画面・演出は予告・出来事の項目を読むだけで決め直さない。罠で防げるかは `trapGuard.js` に聞く。
  */
 
 import { trapsStop } from './trapGuard.js';
@@ -78,9 +78,37 @@ export function absorbStrike(order, pools, total) {
 }
 
 /**
+ * 先頭で受け止める兵（勇者）の受け止めの結果。
+ * @typedef {Object} BulwarkAbsorb
+ * @property {number} taken 受けた量
+ * @property {number} minions 受けた量のうち子の分
+ * @property {number} rest 受けきれず、当たる順の受け止めへ進む量
+ * @property {number} restMinions 進む量のうち子の分（渡された子の量から受けた子の分を引いた残り）
+ * @property {number} left このターンにあと受けられる量
+ */
+
+/**
+ * 攻撃の量 `total` を、当たる順（`absorbStrike`）・石の盾・城の手前（`absorbFront`）のどれよりも先に、勇者の残り `left` まで受ける。引数は書き換えない。
+ * 受けても勇者は倒れず、剣の量も減らない。子がいる攻撃は子が先に当たる。
+ * 同じターンに続けて呼ぶときは、返った `left` を次に渡す（1ターンに受ける合計は、初めの `left`＝勇者の強さの合計を超えない）。
+ * 呼ぶのは `battle.js` の「敵の攻撃の側」と「兵器の一撃」の2か所だけ。穴掘りの直接攻撃では呼ばない（素通り）。
+ * 例（残り 40、攻撃 25 → 兵器 20）: 25 を受けて残り 15、次に 15 を受けて 5 が先へ進む。
+ * @param {number} left このターンにあと受けられる量（0以上の整数。勇者がいなければ 0）
+ * @param {number} total 攻撃の量（0以上の整数。子を含む）
+ * @param {number} [minions] `total` のうち子の量（0以上 `total` 以下の整数。省くと 0）
+ * @returns {BulwarkAbsorb} 受け止めの結果
+ */
+export function absorbBulwark(left, total, minions = 0) {
+  const taken = Math.min(left, total);
+  const takenMinions = Math.min(minions, taken);
+  return { taken, minions: takenMinions, rest: total - taken, restMinions: minions - takenMinions, left: left - taken };
+}
+
+/**
  * 城の手前の受け止めの順（自軍のゲージの受け止め・守りを越えて城へ向かう量を、城の被害の前に受けるもの）。当たり方ごとに、先に受ける順の並び。
  * `strike` は敵の攻撃の側（先制の後・首ごとの噛みつき・デスを含む）、`siege` は兵器の一撃、`raid` は穴掘りの直接攻撃。
  * 識別子は `traps`（罠。1つが量 1 を受けて消える）・`bowmen`（弓兵。1人が量 1 を受けて落ちる）・`barrier`（結界）。罠は3つの並びの全部に書き、罠で防げない攻撃では `frontOrderOf` が抜く。
+ * 勇者の受け止め（`absorbBulwark`）はこの並びに入れない。`strike` と `siege` ではこの並びより先（当たる順の受け止めよりも先）に受け、`raid` は勇者を素通りする。
  * 受け止めを1つ足すときは、ここの並びに1語、`battle.js` の残りの組と出来事の種類の表に1項目を足す。
  * 外へは出さず、並びは `frontOrderOf` でだけ引く。
  */
