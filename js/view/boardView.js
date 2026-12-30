@@ -153,9 +153,10 @@ function arrivedMark(mark, pending) {
  * @param {import('./studyOrbView.js').StudyDraw|null} [study] 行動の積み上げの光の弾の値（戦闘の段へ渡す。省く・null は描かない）
  * @param {{ rest: import('./waitingCardView.js').WaitingCardLook[], moving: import('./waitingCardView.js').WaitingCardLook[], pendingIds: number[] }|null} [waiting] 攻防の後まで待つ札の見た目（`WaitingCards.look()`。省く・null は待つ札なし）
  * @param {{ look: import('../anim/emberShow.js').EmberLook, gameTime: number }|null} [embers] 残り火の見た目と、炎のゆらぎに使うゲーム内の累積時間（ms）。戦闘の段へはそのまま、人数の表示へは `look` を渡す（省く・null は火なし）
+ * @param {((card: import('../rules/card.js').Card) => import('../rules/heroes.js').JokerHero|null)|null} [heldHeroOf] 札 → まだ出しておく変わる前の英雄の値（姿が変わる見せ方で替わる前の間。`BattleShowScene.heldHero`）。null を返す札と、省く・null はルール層の今の値（`game.jokerHero`）を描く
  * @returns {void}
  */
-export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idle = null, entrance = null, markCall = null, siegeArrival = null, rageMark = null, charm = null, peekLift = null, totalGlow = null, legionArrival = null, burrowArrival = null, guardCall = null, guardMark = null, columnFire = null, enemyLine = null, study = null, waiting = null, embers = null) {
+export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idle = null, entrance = null, markCall = null, siegeArrival = null, rageMark = null, charm = null, peekLift = null, totalGlow = null, legionArrival = null, burrowArrival = null, guardCall = null, guardMark = null, columnFire = null, enemyLine = null, study = null, waiting = null, embers = null, heldHeroOf = null) {
   ctx.save();
   ctx.fillStyle = BACKGROUND_COLOR;
   ctx.fillRect(0, 0, layout.screen.width, layout.screen.height);
@@ -183,12 +184,14 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
 
   // 札の表に出す値はルール層の答えを入れるだけで、足し算も割り振りもしない。演出の途中の数字を別に持たない。
   const totals = game.cardTotals();
+  /** 札に出す英雄の値（姿が変わる見せ方で替わる前の札は、変わる前の値）。 */
+  const heroOf = (card) => heldHeroOf?.(card) ?? game.jokerHero(card);
   /** 列の札（コンボ数値つきの合計。列にない札は元の数字 + カード強化。光りは totalGlow）。 */
-  const columnFaceOf = (card) => ({ total: totals.get(card.id) ?? game.cardTotal(card), jokerRank: game.jokerRank(card), hero: game.jokerHero(card), glow: totalGlow?.get(card.id) ?? 0 });
+  const columnFaceOf = (card) => ({ total: totals.get(card.id) ?? game.cardTotal(card), jokerRank: game.jokerRank(card), hero: heroOf(card), glow: totalGlow?.get(card.id) ?? 0 });
   /** 動いている札（決まった数字を渡す）。 */
-  const flyingFaceOf = (card) => ({ total: game.cardTotal(card), jokerRank: game.jokerRank(card), hero: game.jokerHero(card), glow: 0 });
+  const flyingFaceOf = (card) => ({ total: game.cardTotal(card), jokerRank: game.jokerRank(card), hero: heroOf(card), glow: 0 });
   /** 山札・控え・玉に変わる前の札（決まった数字は渡さない）。 */
-  const looseFaceOf = (card) => ({ total: game.cardTotal(card), jokerRank: null, hero: game.jokerHero(card), glow: 0 });
+  const looseFaceOf = (card) => ({ total: game.cardTotal(card), jokerRank: null, hero: heroOf(card), glow: 0 });
 
   const pendingIds = waiting === null ? [] : waiting.pendingIds;
   const eliteStatus = game.eliteStatus();

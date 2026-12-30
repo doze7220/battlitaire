@@ -472,7 +472,7 @@ export class BoardScene extends Scene {
   }
 
   /**
-   * 攻防に入る（BATTLE! が消えたとき update が呼ぶ。`stolenActions` を 0 に戻す → 攻防の前の値の写し → 待っている兵の数（自動兵士の印のある数・行き先・元のゲージが替わった兵の番号・待っている精鋭も） → 攻防の解決 → ボスで入る経験値を決める（`game.takeBossExp`。呼ぶのはここだけで、攻防1回につき1回） → クリアの報酬を始められれば始めて保存し経験値を記録する（`settleClear`。演出の途中で閉じても報酬と経験値が残る） → 盤面の敵のせりふを消す → 放つ演出の作り直し（攻防の解決の後の `game.stoneTroops()` を渡す。視線の攻防の後は石のまま、解けたターンの攻防の後は null。作り直すので、解けた後の石像の絵は次のフェーズへ持ち越さない） → 攻防の演出のシーンを積む。待つ札の動き（`waitingCards`）も渡す）。
+   * 攻防に入る（BATTLE! が消えたとき update が呼ぶ。`stolenActions` を 0 に戻す → 攻防の前の値の写し → 待っている兵の数（自動兵士の印のある数・行き先・元のゲージが替わった兵の番号・待っている精鋭も） → 攻防の解決 → ボスで入る経験値を決める（`game.takeBossExp`。呼ぶのはここだけで、攻防1回につき1回） → クリアの報酬を始められれば始めて保存し経験値を記録する（`settleClear`。演出の途中で閉じても報酬と経験値が残る） → 盤面の敵のせりふを消す → 放つ演出の作り直し（攻防の解決の後の `game.stoneTroops()` を渡す。視線の攻防の後は石のまま、解けたターンの攻防の後は null。作り直すので、解けた後の石像の絵は次のフェーズへ持ち越さない） → 攻防の演出のシーンを積む。待つ札の動き（`waitingCards`）と中央の札の配置（`waitingCardLayout`）も渡す）。
    * 攻防を解決できなければ、`stolenActions` を 0 に戻すほかは何もしない。
    * @returns {void}
    */
@@ -506,6 +506,7 @@ export class BoardScene extends Scene {
       waitingConverted,
       onNextPhase: (next) => this.onNextPhase(next),
       waitingCards: this.waitingCards,
+      waitingCardLayout: this.waitingCardLayout,
       burnSeGate: this.burnSeGate,
     });
     Engine.pushScene(this.battleShow);
@@ -578,6 +579,7 @@ export class BoardScene extends Scene {
    * 「防いだ！」の見た目（`guardShow.look()`）も drawBoard の末尾へ渡す。
    * 敵のせりふの見た目（`lineShow.look()`）は drawBoard の引数へ渡す。
    * 攻防の後まで待つ札の見た目（`waitingCards.look(time.gameTime)`）は drawBoard の最後の引数へ渡す。攻防の演出のシーンが中央の札を描いている間（`drawsWaitingCards()`）は、`rest` を空にして渡す（`moving` はいつも渡す）。
+   * drawBoard の末尾には、札にまだ出しておく変わる前の英雄の値を引く関数（攻防の演出のシーンの `heldHero(card)`。シーンがなければ null を返す）も渡す。
    * 盤面の印の焼き付けは、残りの回数がある（`game.ailmentGuardsLeft()`）・攻防の演出で「防いだ！」がまだ出ていない（攻防の演出のシーンの `guardMarkHeld()`）・歌の魅了を防いだ文字を待っている（`guardShow.isPending()`）のどれかのときだけ drawBoard の末尾へ渡し、ほかは null を渡す（使ったかの状態は画面に持たない）。
    * 火の列は、攻防の演出のシーンを積んでいればその `columnFires()` の答え、なければ（答えが null のときも）ルール層の `game.enemy.columnFires` に盤面の動きの `heldFires`（置いた札が飛び立つまで火を見せ続ける列）を足したものを、炎のゆらぎに使う `time.gameTime` と一緒に drawBoard の引数へ渡す。
    * 行動の積み上げの光の弾の値（`studyViewOf` の値と `time.gameTime`。数えない敵は null）は drawBoard の引数へ渡す。
@@ -609,7 +611,7 @@ export class BoardScene extends Scene {
     const waiting = this.battleShow?.drawsWaitingCards() ? { ...waitingLook, rest: [] } : waitingLook;
     const conv = game.config.muscleConversion;
     const enlist = { gauge: conv.gauge, per: conv.per, into: game.coinHero()?.enlist?.into ?? null, goods: this.goodsNow(), heldTurn: held === null ? goodsOf(null, 0) : game.turnStartGoods() };
-    drawBoard(ctx, this.boardLayout(), game, boardUiFor(game, this.selection), animView, this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras, enlist), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy, game.config), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null }, this.deckPeek.look(), this.totalFlash.look(), this.legionArrival.look(game.legionView(), this.flow.isTurnStartPending(game)), this.burrowArrival.look(game.enemy.burrow?.waiting ?? 0, this.flow.isTurnStartPending(game)), this.guardShow.look(), guardMarked ? this.guardMarkBake : null, columnFire, this.lineShow.look(), study, waiting, embers);
+    drawBoard(ctx, this.boardLayout(), game, boardUiFor(game, this.selection), animView, this.releaseShow.view(game.gauges, held === null ? null : held.counts, game.eliteBoost(), held === null ? null : held.extras, enlist), burn, this.enemyIdle.look(), this.flow.entranceLook(game), this.markCall.look(), this.siegeArrival.look(game.siegeEngine(), this.flow.isTurnStartPending(game)), rageMarkPickOf(this.layout.battle, game.enemy.typeId, game.enemyRage(), game.enemy, game.config), { look: this.charmShow.look(), idle: game.charmedTroops()?.idle ?? null }, this.deckPeek.look(), this.totalFlash.look(), this.legionArrival.look(game.legionView(), this.flow.isTurnStartPending(game)), this.burrowArrival.look(game.enemy.burrow?.waiting ?? 0, this.flow.isTurnStartPending(game)), this.guardShow.look(), guardMarked ? this.guardMarkBake : null, columnFire, this.lineShow.look(), study, waiting, embers, (card) => this.battleShow?.heldHero(card) ?? null);
     drawBanner(ctx, this.bannerLayout, this.flow.bannerLook(), {
       turn: game.battleTurn,
       enemyTypeId: game.enemy.typeId,

@@ -1,5 +1,5 @@
 /**
- * 責務: 段取り・連鎖・ひとりでに放つ・準備終了・BATTLE!・敵の攻撃の始まり・激昂・攻防の効果音を決め Sound.playSe で鳴らすこと、決着・敵を倒したとき・英雄をもらうときのファンファーレの名前を決めること、効果音の音量を Sound に渡すこと。
+ * 責務: 段取り・連鎖・ひとりでに放つ・準備終了・BATTLE!・敵の攻撃の始まり・激昂・攻防・英雄の姿が変わるときの効果音を決め Sound.playSe で鳴らすこと、決着・敵を倒したとき・英雄をもらうときのファンファーレの名前を決めること、効果音の音量を Sound に渡すこと。
  * 光の弾の吸い込みと変身の音・ファンファーレを鳴らす・止めることと、音量の確かめの音も受け持つ。Sound.playSe・Sound.stopSe・Sound.seVolume を触るのはここだけ。燃える音は `playBurnSe` だけが鳴らし、間引くかは渡された BurnSeGate に尋ねる（burnSeGate.js）。
  * シーンから呼ばれる音の補助モジュール（Scene を継承しない）。ルールの判定はしない。連鎖・攻防のきっかけの音は draw では鳴らさない（鳴らす時は BoardScene.js・BattleShowScene.js の update のコメントを参照）。
  */
@@ -91,6 +91,9 @@ export const READY_SE = 'ready';
 /** 「BATTLE!」のロゴが出たときの音の名前。 @type {string} */
 export const BATTLE_START_SE = 'battleStart';
 
+/** 英雄の姿が変わるときの音の名前（「準備終了」と同じ）。試遊で決め直す。 @type {string} */
+export const HERO_CHANGE_SE = 'ready';
+
 /** 敵が激昂に替わったときの音の名前。 @type {string} */
 export const ENRAGE_SE = 'enrage';
 
@@ -153,6 +156,14 @@ export function playReadySe() {
  */
 export function playBattleStartSe() {
   Sound.playSe(BATTLE_START_SE);
+}
+
+/**
+ * 英雄の姿が変わる見せ方を始めるときの音を鳴らす（短い音なので、飛ばしても止めない）。
+ * @returns {void}
+ */
+export function playHeroChangeSe() {
+  Sound.playSe(HERO_CHANGE_SE);
 }
 
 /**
