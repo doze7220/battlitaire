@@ -1,5 +1,5 @@
 /**
- * 責務: 英雄ごとの見た目（体の絵・玉の色）の表と、英雄の強さの数字の文字の色・縁取りを持ち、識別子から見た目を引く。
+ * 責務: 英雄と姿ごとの見た目（体の絵・玉の色）の表と、英雄の強さの数字の文字の色・縁取りを持ち、識別子から見た目を引く。
  * ルール層は import せず、識別子の文字列をキーにする。数字の配置と文字の大きさは `js/looks/battleStageLooks.js` の `heroPowerLabel`。import は `./spriteView.js` の `SPRITE_IDS` だけ。
  */
 
@@ -13,8 +13,8 @@ import { SPRITE_IDS } from './spriteView.js';
  */
 
 /**
- * 英雄の識別子 → 見た目の凍結した表。値はどれも試遊で決め直す初期値。
- * キーは `RULES.heroes` と一致させる（`js/rules/config.js` の先頭の「足すときに書き足す所（英雄の種類）」）。
+ * 英雄の識別子か姿の識別子 → 見た目の凍結した表。値はどれも試遊で決め直す初期値。
+ * キーは `RULES.heroes` のキーと、その姿（`HeroSpec.forms`）の識別子を合わせた集まりと一致させる（`js/rules/config.js` の先頭の「足すときに書き足す所（英雄の種類）」）。
  * @type {Readonly<Record<string, Readonly<HeroLook>>>}
  */
 export const HERO_LOOKS = Object.freeze({
@@ -39,10 +39,12 @@ export const HERO_LOOKS = Object.freeze({
   mercenary: Object.freeze({ body: SPRITE_IDS.mercenary, orbColor: '#7f9440' }),
   hunter: Object.freeze({ body: SPRITE_IDS.hunter, orbColor: '#2e8b57' }),
   trapper: Object.freeze({ body: SPRITE_IDS.trapper, orbColor: '#6b4fa0' }),
+  brave: Object.freeze({ body: SPRITE_IDS.brave, orbColor: '#35d0ff' }),
+  true_brave: Object.freeze({ body: SPRITE_IDS.brave, orbColor: '#fff6b0' }),
 });
 
 /**
- * 表にない英雄の識別子のときの見た目（初期値。試遊で決め直す）。
+ * 表にない識別子のときの見た目（初期値。試遊で決め直す）。
  * @type {Readonly<HeroLook>}
  */
 export const DEFAULT_HERO_LOOK = Object.freeze({ body: SPRITE_IDS.soldier, orbColor: '#ffd84a' });
@@ -54,8 +56,8 @@ export const DEFAULT_HERO_LOOK = Object.freeze({ body: SPRITE_IDS.soldier, orbCo
 export const HERO_POWER_LABEL = Object.freeze({ color: '#ffe680', stroke: '#222222', strokeWidth: 3 });
 
 /**
- * 英雄の識別子から見た目を引く。表になければ `DEFAULT_HERO_LOOK`。
- * @param {string} id 英雄の識別子
+ * 英雄の識別子か姿の識別子から見た目を引く。表になければ `DEFAULT_HERO_LOOK`。
+ * @param {string} id 英雄の識別子か姿の識別子
  * @returns {Readonly<HeroLook>} 見た目
  */
 export function heroLook(id) {

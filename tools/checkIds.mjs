@@ -4,7 +4,7 @@
  */
 /**
  * 実行: `node tools/checkIds.mjs`（合格なら `checkIds: OK（…）` と終了コード 0、違いがあれば種類ごとに文を出して終了コード 1）。ゲームの実行時には読まない（`tools/check.mjs` の検査の対象外）。
- * 確かめるつながり: 敵（`ENEMIES` の `id` と `ENEMY_LOOKS`・`ENEMY_GUIDES`）、背景（`ACTS` の `backdrop_id`（重なりは1つに数える）と `BATTLE_STAGE_LOOKS.backdrops` のキー。どの ACT も使わない背景も見つかる）、強化（`UPGRADES` の `id` と `UPGRADE_TEXTS`、`UPGRADE_OFFER_SLOTS` の `slot`（重なりは1つに数える）と `UPGRADE_SLOT_TEXT`、`UPGRADE_OFFERS` の `id` と `UPGRADE_HEADING_TEXTS`）、英雄（`HEROES` の `id` と `HERO_LOOKS`・`HERO_GUIDE_TEXTS`）。どれも `flag` が 0 の行も含め、並びの順は問わず同じ集まりかを見る。
+ * 確かめるつながり: 敵（`ENEMIES` の `id` と `ENEMY_LOOKS`・`ENEMY_GUIDES`）、背景（`ACTS` の `backdrop_id`（重なりは1つに数える）と `BATTLE_STAGE_LOOKS.backdrops` のキー。どの ACT も使わない背景も見つかる）、強化（`UPGRADES` の `id` と `UPGRADE_TEXTS`、`UPGRADE_OFFER_SLOTS` の `slot`（重なりは1つに数える）と `UPGRADE_SLOT_TEXT`、`UPGRADE_OFFERS` の `id` と `UPGRADE_HEADING_TEXTS`）、英雄（`HEROES` の `id` と `HERO_FORMS` の `id` を合わせた集まりと `HERO_LOOKS`・`HERO_GUIDE_TEXTS`）。どれも `flag` が 0 の行も含め、並びの順は問わず同じ集まりかを見る。
  * 英雄の見え方の表 `js/view/heroStyle.js` は `assets/` のスプライトを import するので、`node:module` の `registerHooks` が使える Node（v22.15 以降。確かめた版は v24.15.0）が要る。読み込みの間だけ、`assets/` で始まる名前をプロジェクトの `assets/` の URL に読み替え（ほかの名前は読み替えない）、読み終えたら外す。
  */
 import { registerHooks } from 'node:module';
@@ -76,7 +76,7 @@ async function checkUpgradeIds() {
 }
 
 /**
- * 英雄の識別子のつながりの確かめ（`flag` が 0 の行も含め、並びの順は問わず同じ集まりか）: `HEROES` の `id` と `HERO_LOOKS`・`HERO_GUIDE_TEXTS`。
+ * 英雄の識別子のつながりの確かめ（`flag` が 0 の行も含め、並びの順は問わず同じ集まりか）: `HEROES` の `id`（英雄の識別子）と `HERO_FORMS` の `id`（姿の識別子）を合わせた集まりと、`HERO_LOOKS`・`HERO_GUIDE_TEXTS`。
  * `js/view/heroStyle.js` が import する `assets/` で始まる名前だけを、読み込みの間プロジェクトの `assets/` の URL に読み替える（`node:module` の `registerHooks`。読み終えたら外す）。
  * @returns {Promise<string[]>} 違いの文の並び（同じなら空）
  */
@@ -97,11 +97,12 @@ async function checkHeroIds() {
     hook.deregister();
   }
   const { HEROES } = await import('../js/master/heroes.js');
+  const { HERO_FORMS } = await import('../js/master/heroForms.js');
   const { HERO_GUIDE_TEXTS } = await import('../js/view/heroText.js');
-  const masterIds = HEROES.map((row) => row.id);
+  const masterIds = [...HEROES.map((row) => row.id), ...HERO_FORMS.map((row) => row.id)];
   return [
-    ...idSetProblems('HERO_LOOKS', 'HEROES', masterIds, Object.keys(HERO_LOOKS), '英雄の識別子'),
-    ...idSetProblems('HERO_GUIDE_TEXTS', 'HEROES', masterIds, Object.keys(HERO_GUIDE_TEXTS), '英雄の識別子'),
+    ...idSetProblems('HERO_LOOKS', 'HEROES・HERO_FORMS', masterIds, Object.keys(HERO_LOOKS), '英雄・姿の識別子'),
+    ...idSetProblems('HERO_GUIDE_TEXTS', 'HEROES・HERO_FORMS', masterIds, Object.keys(HERO_GUIDE_TEXTS), '英雄・姿の識別子'),
   ];
 }
 

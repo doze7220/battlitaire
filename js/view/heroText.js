@@ -1,6 +1,6 @@
 /**
- * 責務: 英雄の一覧の窓の文字（窓のタイトル・選択中・外す・枠の名前・未解放の名前と文・クリアの報酬の題とボタン）と、英雄ごとの短い説明の行（英雄の識別子がキー）を凍結した定数で持ち、
- * 星・レベル（短い形・名前を前に付けた形も）・休み・経験値の文字を持つ・作る。英雄の名前は `RULES.heroes` の `name` を使い、ここに書かない。何も import しない。
+ * 責務: 英雄の一覧の窓の文字（窓のタイトル・選択中・外す・枠の名前・未解放の名前と文・クリアの報酬の題とボタン）と、英雄と姿ごとの短い説明の行（英雄の識別子か姿の識別子がキー）を凍結した定数で持ち、
+ * 星・レベル（短い形・名前を前に付けた形も）・休み・経験値・姿が変わったことの文字を持つ・作る。英雄の名前は `RULES.heroes` の `name` を使い、ここに書かない。何も import しない。
  */
 
 /**
@@ -53,8 +53,8 @@ export function heroOtherSlotLabel(slot) {
 }
 
 /**
- * 英雄ごとの短い説明の行（英雄の識別子 → 行の配列）。
- * キーは `RULES.heroes` と一致させる（`js/rules/config.js` の先頭の「足すときに書き足す所（英雄の種類）」）。1〜2行。
+ * 英雄と姿ごとの短い説明の行（英雄の識別子か姿の識別子 → 行の配列）。
+ * キーは `RULES.heroes` のキーと、その姿（`HeroSpec.forms`）の識別子を合わせた集まりと一致させる（`js/rules/config.js` の先頭の「足すときに書き足す所（英雄の種類）」）。1〜2行。
  * 1行目だけをもらう画面（heroGiftView.js）が使う。英雄画面は1要素を1段落として幅に合わせて折り返す。
  * 折り返しの印（`|`・`{`）は書かない（ジョーカーの説明の窓にそのまま出るため）。
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
@@ -81,15 +81,26 @@ export const HERO_GUIDE_TEXTS = Object.freeze({
   mercenary: Object.freeze(['控えに置いている間、放った金貨が剣と盾の兵になる。', 'レベルが上がると、放つたびに追加の兵が増える。']),
   hunter: Object.freeze(['控えに置いている間、金貨が5枚貯まるごとに弓兵が増える。', 'レベルが上がると、金貨を放つたびに足される金貨が増える。']),
   trapper: Object.freeze(['控えに置いている間、金貨が5枚貯まるごとに罠が増える。', '罠は盾を越えた攻撃を防ぐ。レベルが上がると、金貨を放つたびに足される金貨が増える。']),
+  brave: Object.freeze(['剣の兵として出る。出るたびに、大きく強くなる（強さの最大は 100）。']),
+  true_brave: Object.freeze(['剣の兵として出る。これ以上ないほど強くなった。']),
 });
 
 /**
  * 英雄の説明の行を返す。表にない識別子は空の配列。
- * @param {string} id 英雄の識別子
+ * @param {string} id 英雄の識別子か姿の識別子
  * @returns {ReadonlyArray<string>} 説明の行
  */
 export function heroGuideLines(id) {
   return Object.hasOwn(HERO_GUIDE_TEXTS, id) ? HERO_GUIDE_TEXTS[id] : [];
+}
+
+/**
+ * 姿が変わったことの文字（例 `勇者になった！`）を作る。名前は呼ぶ側が姿の名前を渡す。
+ * @param {string} name 変わった後の姿の名前
+ * @returns {string} 姿が変わったことの文字
+ */
+export function heroFormText(name) {
+  return `${name}になった！`;
 }
 
 /**
