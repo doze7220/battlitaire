@@ -97,7 +97,7 @@ const KNOCK_DIRS = Object.freeze({
  * @property {number} freeAt 作るときだけ使う。最後の脚の終わりの時刻（次の脚はこれ以降に始める）
  * @property {number} points 作るときだけ使う。残りのポイント（名簿を組み立てる間だけ減らす。既定 1）
  * @property {number|null} woundAt 傷ついた姿になる時刻（ms。null なら傷つかない。始めから傷ついた体は現れる時刻）
- * @property {Array<{time: number, x: number, y: number, points: number}>} woundHits 攻防の途中で当たって残った当たり（傷ついた当たりと、空振りして残る剣の当たり（グリフォンが飛び去った後）。時刻と位置とその当たりで使ったポイント。始めから傷ついた体は空）
+ * @property {Array<{time: number, x: number, y: number, points: number}>} woundHits 攻防の途中で当たって残った当たり（傷ついた当たりと、空振りして残る剣の当たり（グリフォンが飛び去った後）と、先頭で受け止める勇者（`bulwark`）の当たり。時刻と位置とその当たりで使ったポイント。始めから傷ついた体は空）
  */
 
 /**
