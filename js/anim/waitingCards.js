@@ -23,7 +23,7 @@ import { WAITING_CARD_LOOKS } from '../looks/waitingCardLooks.js';
  * 札1枚の動き。
  * @typedef {Object} WaitingEntry
  * @property {import('../rules/card.js').Card} card 札
- * @property {import('../rules/heroes.js').JokerHero|null} hero 放った時の英雄の値
+ * @property {import('../rules/heroes.js').JokerHero|null} hero 放った時の英雄の値（姿が変わった攻防では、`changeHeroes` で変わった後の値に替わる）
  * @property {'incoming'|'rest'|'leaving'} phase 中央へ向かう途中・中央に着いた（寄る途中を含む）・行き先へ去る途中
  * @property {WaitingCardPose} from 今の動きの始めの値
  * @property {WaitingCardPose|null} to 今の動きの終わりの値（中央の置き場所が決まる前だけ null）

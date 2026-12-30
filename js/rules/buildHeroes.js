@@ -20,6 +20,7 @@
 import { activeRows } from './masterRows.js';
 import { groupRowsByRef, readValueRows } from './valueRows.js';
 import { deepFreeze } from './deepFreeze.js';
+import { firstMaxOf } from './heroForms.js';
 
 /**
  * ★（`star`）の下限。表の列の確かめの線で、遊びの釣り合いの値ではない。
@@ -191,9 +192,8 @@ function buildForms(heroWhere, spec, formRows, heroIds) {
       throw new Error(`${where}: power_step が 0 なのに power_from ${start} と power_max ${max} が違います`);
     }
     if (previousMax === null) {
-      const { start: firstStart, caps } = spec.power;
       for (let level = needLevel; level <= spec.maxLevel; level++) {
-        const firstMax = firstStart + caps[Math.min(level, caps.length) - 1];
+        const firstMax = firstMaxOf(spec, level);
         if (start !== firstMax) {
           throw new Error(`${where}: power_from ${start} が前の姿の最大 ${firstMax}（Lv ${level}）と違います`);
         }

@@ -22,11 +22,12 @@
 
 /**
  * そのレベルでの初めの姿の最大の強さ（`power.start` + 伸びの上限）。伸びの上限は `power.caps[min(レベル, 長さ) − 1]`（なければ 0）。
+ * この式はここだけ（`buildHeroes.js` の `buildForms` も、姿の行の確かめにこれを呼ぶ）。
  * @param {Spec} spec 強さの決まり（`power`）を持つ英雄の種類の設定。
  * @param {number} level レベル（1 以上）。
  * @returns {number} 最大の強さ。
  */
-function firstMaxOf(spec, level) {
+export function firstMaxOf(spec, level) {
   const { start, caps } = spec.power;
   return start + (caps[Math.min(level, caps.length) - 1] ?? 0);
 }

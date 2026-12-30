@@ -251,7 +251,8 @@ export class BattleDirector {
 
   /**
    * 演出が終わったか（演出の時計が時間割の終わりに達し、敵のせりふが待っても出てもいない）。
-   * 暗幕・内訳・決着の音・次のフェーズ・燃える札と火の見た目の終わりは、すべてこの答えを読む。
+   * 燃える札・火・残り火の見た目の終わり、次へ進むまでの間（`isReadyToLeave`）、`view()` の `finished` はこの答えを読む。
+   * 内訳・決着の音・次のフェーズなど、攻防が落ち着いた後に始めるものは `BattleShowScene.isSettled()` を読む（暗幕は `finished` に加えて、姿が変わる見せ方が済んだことも見る）。
    * @returns {boolean}
    */
   isFinished() {

@@ -167,7 +167,7 @@ export class Game {
     this.random = rng.next;
     /** @type {number} 敵の並びを決める種（整数。ステージの番号と合わせて敵の種類を決める） */
     this.seed = seed;
-    /** @type {(import('./heroes.js').HeroState|null)[]} 枠ごとの英雄（添字＝枠の番号。長さは `card.js` の `HERO_SLOT_COUNT`。`[LEAD_HERO_SLOT]` はいつも英雄、ほかは英雄か `null`（空）。使える枠（`heroSlotCount()`）の外は `null`。識別子・レベル・その英雄の出た回数。渡された英雄とレベル・回数 0 から。ステージの始まりの場面で替えられる。枠から引くのは `heroOfSlot`）。山札より前に作る（ジョーカーの枚数を枠ごとに求めるため） */
+    /** @type {(import('./heroes.js').HeroState|null)[]} 枠ごとの英雄（添字＝枠の番号。長さは `card.js` の `HERO_SLOT_COUNT`。`[LEAD_HERO_SLOT]` はいつも英雄、ほかは英雄か `null`（空）。使える枠（`heroSlotCount()`）の外は `null`。識別子・レベル・その英雄の出た回数・変わる前か `changing`。渡された英雄とレベル・回数 0 から。ステージの始まりの場面で替えられる。枠から引くのは `heroOfSlot`）。山札より前に作る（ジョーカーの枚数を枠ごとに求めるため） */
     this.heroes = createHeroSlots(config, hero);
     /** @type {import('./piles.js').Deck[]} 山札（スートごと） */
     this.decks = createDecks(config, this.random, jokerCountsOf(config, createUpgradeState(), this.heroes));

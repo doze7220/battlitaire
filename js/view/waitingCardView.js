@@ -10,7 +10,7 @@ import { WAITING_CARD_LOOKS } from '../looks/waitingCardLooks.js';
  * 描く札1枚の見た目。
  * @typedef {Object} WaitingCardLook
  * @property {import('../rules/card.js').Card} card 札
- * @property {import('../rules/heroes.js').JokerHero|null} [hero] 放った時の英雄の値（あれば `faceOf` の `hero` より優先する）
+ * @property {import('../rules/heroes.js').JokerHero|null} [hero] 放った時の英雄の値（姿が変わった攻防では、`changeHeroes` で変わった後の値に替わる。あれば `faceOf` の `hero` より優先する）
  * @property {number} x 左端
  * @property {number} y 上端
  * @property {number} w 描く幅
