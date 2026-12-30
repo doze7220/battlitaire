@@ -10,11 +10,12 @@ import { enterTroops, marchSquad, spawnTroops } from './troopRoster.js';
 /**
  * 出来事の並びから、襲う子の段（行進・盾の兵との相打ち・城への当たり）を作る。`minionAttack` がなければ空。
  * 相打ちの量は `block.minions`、城への当たりの量は `castleDamage.minions`（どちらも 0 のときは段を作らない）。
+ * 先頭で受け止める勇者が受けた子（出来事 `bulwarkBlock`（`siege` が真でないもの）の `minions`）が 1 以上なら、行進の前に段 `bulwarkBlock`（`kind: 'minion'`）を置き、行進の量は残りの子の数にする（残りが 0 なら行進の段を作らない）。
  * 守りで防いだ攻防（出来事 `guarded`。`siege` が真でないもの）の `minions` が 1 以上なら、`castleHit`（`kind: 'minion'`・`guarded: true`）を足す（守りのドームの縁で止まる子。城の HP は減らない）。
  * 罠・弓兵・結界が受けた子（`FRONT_STOPS` の出来事（`siege` が真でないもの）の `minions`）が 1 以上なら、城への当たりの前に、守りのドームと同じ楕円の縁で止まる `castleHit`（`guarded: true` と `traps`・`bowmen`・`barrier` の項目）を受ける順に足す。
  * 相打ちの段には、`block.raisedByMinions`（亡者との相打ちで亡者になる人数）があれば `raised` としてそのまま写す。
  * @param {Array<{type: string, amount: number, minions?: number, raisedByMinions?: number, siege?: boolean}>} events 攻防の出来事の並び（`BattleResult.events`）
- * @returns {import('./battleSteps.js').BattleStep[]} 子の段の並び（`minionMarch`・`block`・`castleHit`。段の種類 `block`・`castleHit` の `kind` は 'minion'）
+ * @returns {import('./battleSteps.js').BattleStep[]} 子の段の並び（`bulwarkBlock`・`minionMarch`・`block`・`castleHit`。段の種類 `bulwarkBlock`・`block`・`castleHit` の `kind` は 'minion'）
  */
 export function minionAttackSteps(events) {
   const attack = events.find((e) => e.type === 'minionAttack');
@@ -24,7 +25,12 @@ export function minionAttackSteps(events) {
   const blocked = block !== undefined ? (block.minions ?? 0) : 0;
   const damage = castle !== undefined ? (castle.minions ?? 0) : 0;
   /** @type {import('./battleSteps.js').BattleStep[]} */
-  const steps = [{ type: 'minionMarch', amount: attack.amount, pairs: blocked }];
+  const steps = [];
+  const bulwark = events.find((e) => e.type === 'bulwarkBlock' && e.siege !== true);
+  const received = bulwark !== undefined ? (bulwark.minions ?? 0) : 0;
+  if (received > 0) steps.push({ type: 'bulwarkBlock', amount: received, kind: 'minion' });
+  const marching = attack.amount - received;
+  if (received === 0 || marching > 0) steps.push({ type: 'minionMarch', amount: marching, pairs: blocked });
   if (blocked > 0) {
     const raised = block !== undefined && block.raisedByMinions !== undefined ? { raised: block.raisedByMinions } : {};
     steps.push({ type: 'block', amount: blocked, kind: 'minion', ...raised });
@@ -57,19 +63,19 @@ export function placeWaitingMinions(roster, count) {
 }
 
 /**
- * 待っていた子の数と、段の並びの子の行進の量が合うか確かめる（写しと出来事の食い違いを早く見つける）。
- * 行進の段がなければ量は 0 とみなす。
- * 確かめを省くのは先制の攻防で行進の段がないとき（先制で敵を倒した攻防。子は襲わず、待っていた子は待つ場所に残る）だけ。先制でない攻防は今までどおり確かめる。
+ * 待っていた子の数と、段の並びの子の行進の量と子の `bulwarkBlock`（勇者が受けた子）の量の和が合うか確かめる（写しと出来事の食い違いを早く見つける）。
+ * どちらの段もなければ量は 0 とみなす。
+ * 確かめを省くのは先制の攻防でどちらの段もないとき（先制で敵を倒した攻防。子は襲わず、待っていた子は待つ場所に残る）だけ。先制でない攻防は今までどおり確かめる。
  * @param {import('./battleSteps.js').BattleStep[]} steps 段の並び
  * @param {number} count 待っていた子の数
  * @param {boolean} firstStrike 先制の攻防なら true
  * @returns {void}
- * @throws {Error} 行進の量が count と違うとき
+ * @throws {Error} 行進の量と勇者が受けた子の量の和が count と違うとき
  */
 export function checkWaitingMinions(steps, count, firstStrike) {
-  const march = steps.find((s) => s.type === 'minionMarch');
-  if (firstStrike && march === undefined) return;
-  const amount = march !== undefined ? march.amount : 0;
+  const counted = steps.filter((s) => s.type === 'minionMarch' || (s.type === 'bulwarkBlock' && s.kind === 'minion'));
+  if (firstStrike && counted.length === 0) return;
+  const amount = counted.reduce((sum, s) => sum + s.amount, 0);
   if (amount !== count) {
     throw new Error(`buildBattleTimeline: 待っていた子の数 ${count} が襲う子の数 ${amount} と違います`);
   }

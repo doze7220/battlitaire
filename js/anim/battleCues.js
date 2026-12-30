@@ -9,15 +9,15 @@ import { hpChangeEnd } from './hpTrack.js';
  * 音を合わせるきっかけ。
  * @typedef {Object} BattleCue
  * @property {number} time きっかけの時刻（演出の時計の ms）
- * @property {string} type 段の種類（'block'・'enemyBlock'・'shieldBlock'・'castleHit'・'enemyHit'・'pierceHit'（敵の守りを抜ける兵の当たりごと）・'riposteHit'（英雄の返しが当たる時刻）・'heal'・'burn'・'emberLight'（持ち場に残り火が付く段の始め）・'strikeBlock'・'strikeCastle'・'strikeIntercept'・'siegeHit'・'legionHit'・'diggerHit'（剣が穴掘りに当たる段の当たりごと）・'burrowRaid'（穴掘りが城を直接攻撃する段の当たりの時刻）・'siegeFire'・'beguile'（魅了（小）の段の始め）・'petrify'（石化の視線の段の始め）・'death'（デスの段の始め）・'regrow'（全回復の段の始め）・'guardRepair'（守りの修理の段の始め））、または敵の攻撃の始まり（'enemyAttackStart'）
+ * @property {string} type 段の種類（'block'・'enemyBlock'・'shieldBlock'・'castleHit'・'enemyHit'・'pierceHit'（敵の守りを抜ける兵の当たりごと）・'riposteHit'（英雄の返しが当たる時刻）・'heal'・'burn'・'emberLight'（持ち場に残り火が付く段の始め）・'strikeBlock'・'strikeCastle'・'strikeIntercept'・'siegeHit'・'legionHit'・'diggerHit'（剣が穴掘りに当たる段の当たりごと）・'burrowRaid'（穴掘りが城を直接攻撃する段の当たりの時刻）・'siegeFire'・'bulwarkBlock'（先頭で受け止める勇者が敵の側の兵・子を受ける段）・'strikeBulwark'（勇者が打撃を受ける段）・'siegeBulwark'（勇者に兵器の石が着く時刻）・'beguile'（魅了（小）の段の始め）・'petrify'（石化の視線の段の始め）・'death'（デスの段の始め）・'regrow'（全回復の段の始め）・'guardRepair'（守りの修理の段の始め））、または敵の攻撃の始まり（'enemyAttackStart'）
  */
 
 /**
- * 敵の攻撃の段の種類（`BattleStep` の `heavy` の説明と同じ6つ）。この最初の段の start が 'enemyAttackStart' のきっかけの時刻になる。
+ * 敵の攻撃の段の種類（`BattleStep` の `heavy` の説明と同じ8つ）。この最初の段の start が 'enemyAttackStart' のきっかけの時刻になる。
  * @type {ReadonlySet<string>}
  */
 export const ENEMY_ATTACK_STEP_TYPES = Object.freeze(
-  new Set(['enemyMarch', 'block', 'castleHit', 'strikeBlock', 'strikeCastle', 'strikeIntercept']),
+  new Set(['enemyMarch', 'bulwarkBlock', 'strikeBulwark', 'block', 'castleHit', 'strikeBlock', 'strikeCastle', 'strikeIntercept']),
 );
 
 /**

@@ -1,6 +1,6 @@
 /**
  * 段の並びから、段の時刻（同時に始める段を含む）・兵の名簿・敵の体・ヒットマーク・当たりの記録・メテオの岩の記録（meteorFallShow.js。段 `meteorFall` の脚と消える時刻。消えるまでを演出の終わりに含める）・HP の変化・城の結界の表示値の変化・城の減った最大 HP の表示値の変化・金貨が換わった城の弓兵の記録（bowmenShow.js。突撃の段で走り出し、弓兵が受ける段で落ちる。動きと「−N」が終わるまでを演出の終わりに含める）・金貨が換わった罠の記録（trapShow.js。罠が受ける段で消える。動きと「−N」が終わるまでを演出の終わりに含める）・燃える札・音のきっかけの時刻を組み立てて時間割にする。
- * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`、穴掘りに当たる段・城への直接攻撃の段は `burrowShow.js` の `addDiggerHit`・`addBurrowRaid`、行動の積み上げの弾が生まれる時刻と着く時刻は `studyOrbShow.js` の `buildStudyTrack`。もぐる動きの時刻は `sinkBurrow` が決めるが、きっかけの時刻は返さない。例外を足したら、この並びに足す）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・デスの段（deathShow.js。兵が倒れて亡者として起き上がる。きっかけは段の始め）・首の段（headShow.js。全回復の段と、落ちる・生える首の時間割。落ちる首は段の下端 `boardLayout.battle.area` と首の絵の上端を読む）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。返しが本体に当たる段では、盾の兵から敵の体へ飛ぶ光の記録（riposteShow.js）を足す。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。穴掘りの体（burrowShow.js。穴掘りに当たる段 `diggerHit`・城への直接攻撃の段 `burrowRaid` と、段がすべて終わった後の生き残りのもぐる動き）も作る（量・守り・結界は段の写しだけを使う）。城が一度だけ倒れないで残る段（城の HP の表示が 0 で止まって戻る時刻と「不屈！」の出る時刻。式はここと `endureShow.js` の段の長さだけ）も置く。デス詠唱の「中断まで」の減りと「中断！」の記録（chantShow.js）は、敵の HP の変化がそろった後に作り、「中断！」が消える時刻を演出の終わりに含める。復讐の剣の溜まった量が増える記録（revengeShow.js）も、敵の HP の変化がそろった後に作る（増えるのは HP が減る時刻なので、演出の終わりは延びない）。メテオの量の減りと「不発！」の記録（meteorPowerShow.js）も、敵の HP の変化がそろった後に作り、「不発！」が消える時刻を演出の終わりに含める。敵の妨害を防いだときの「防いだ！」の出る時刻（段 `ailmentGuard` の始め、盗むは段の `theftGuarded` の城への当たりの時刻）も置く。列に残る火が付く時刻（段 `burn` の `fires` があるときの段の始め）も置く。持ち場の残り火が付く時刻（段 `emberLight` の始め）も置く。行動の積み上げの弾の記録（studyOrbShow.js）は、段がすべて組み上がった後に作り、最後の弾が着く時刻を演出の終わりに含める。敵のせりふが出る時刻（攻防の結果の `line` があるときだけ。式はここの `lineTrackOf` だけ。演出の終わりの時刻より後にはしない）も置く。城の減った最大 HP（ゲージの赤い部分）の表示値の変化は、段を1つ組み立てるたびに `maxHpShow.js` を呼んで作る（時刻の決め方はそちら。新しいきっかけは足さない）。
+ * きっかけの時刻の式はここだけにある（兵器に当たる段は `siegeShow.js` の `addSiegeHit`、軍勢に当たる段は `legionShow.js` の `addLegionHit`、全回復の段は `headShow.js` の `addRegrow`、穴掘りに当たる段・城への直接攻撃の段は `burrowShow.js` の `addDiggerHit`・`addBurrowRaid`、先頭で受け止める勇者が敵の側の兵・打撃を受ける段は `bulwarkShow.js` の `addBulwarkBlock`・`addStrikeBulwark`、行動の積み上げの弾が生まれる時刻と着く時刻は `studyOrbShow.js` の `buildStudyTrack`。もぐる動きの時刻は `sinkBurrow` が決めるが、きっかけの時刻は返さない。例外を足したら、この並びに足す）。描画も状態の変更も行わない。待っていた自軍の兵・城の弓兵の兵・石像・子の引き継ぎと、亡者に変わる兵（raiseShow.js）・攻城兵器の体（siegeShow.js）・軍勢の体と表示値（legionShow.js）・飛ぶ段と空振り（flightShow.js）・石像の段（stoneShow.js）・デスの段（deathShow.js。兵が倒れて亡者として起き上がる。きっかけは段の始め）・首の段（headShow.js。全回復の段と、落ちる・生える首の時間割。落ちる首は段の下端 `boardLayout.battle.area` と首の絵の上端を読む）の段ごとの呼び出しも行う。散る段（開始と長さ。時刻の式はここだけ）も置く。先頭で受け止める勇者の段（bulwarkShow.js。前に立つ・受ける。受けた量の呼びが消えるまでを演出の終わりに含める）の呼び出しも行う。魅了（小）の段（beguileShow.js）の呼び出しと、足した防御のシールドの並べ直し（enemyBody.js）の呼び出しも行う。返しが本体に当たる段では、盾の兵から敵の体へ飛ぶ光の記録（riposteShow.js）を足す。城への当たりの段に `stolen` があれば、金貨が飛ぶ記録（theftShow.js）を城の HP の表示が減り始める時刻から作る。守りで防いだ段の止まる位置と守りの修理の段も置く。穴掘りの体（burrowShow.js。穴掘りに当たる段 `diggerHit`・城への直接攻撃の段 `burrowRaid` と、段がすべて終わった後の生き残りのもぐる動き）も作る（量・守り・結界は段の写しだけを使う）。城が一度だけ倒れないで残る段（城の HP の表示が 0 で止まって戻る時刻と「不屈！」の出る時刻。式はここと `endureShow.js` の段の長さだけ）も置く。デス詠唱の「中断まで」の減りと「中断！」の記録（chantShow.js）は、敵の HP の変化がそろった後に作り、「中断！」が消える時刻を演出の終わりに含める。復讐の剣の溜まった量が増える記録（revengeShow.js）も、敵の HP の変化がそろった後に作る（増えるのは HP が減る時刻なので、演出の終わりは延びない）。メテオの量の減りと「不発！」の記録（meteorPowerShow.js）も、敵の HP の変化がそろった後に作り、「不発！」が消える時刻を演出の終わりに含める。敵の妨害を防いだときの「防いだ！」の出る時刻（段 `ailmentGuard` の始め、盗むは段の `theftGuarded` の城への当たりの時刻）も置く。列に残る火が付く時刻（段 `burn` の `fires` があるときの段の始め）も置く。持ち場の残り火が付く時刻（段 `emberLight` の始め）も置く。行動の積み上げの弾の記録（studyOrbShow.js）は、段がすべて組み上がった後に作り、最後の弾が着く時刻を演出の終わりに含める。敵のせりふが出る時刻（攻防の結果の `line` があるときだけ。式はここの `lineTrackOf` だけ。演出の終わりの時刻より後にはしない）も置く。城の減った最大 HP（ゲージの赤い部分）の表示値の変化は、段を1つ組み立てるたびに `maxHpShow.js` を呼んで作る（時刻の決め方はそちら。新しいきっかけは足さない）。
  */
 
 import { BATTLE_ANIM } from './battleAnimConfig.js';
@@ -16,6 +16,7 @@ import {
   finishTroops,
   marchSquad,
   markAutoTroops,
+  markBulwarkTroops,
   markConvertedTroops,
   markEliteTroops,
   markPierceTroops,
@@ -35,6 +36,15 @@ import { enterEnemyTroops, strikeCastle, strikeTroops } from './enemyAttacks.js'
 import { dashBack, dashForward } from './figureDash.js';
 import { addFlightLeg, swingAtNothing } from './flightShow.js';
 import { enemyDash, enemyPace } from './enemyShows.js';
+import {
+  addBulwarkBlock,
+  addStrikeBulwark,
+  bulwarkPoint,
+  bulwarkTrackEnd,
+  createBulwarkTrack,
+  noteBulwark,
+  standBulwark,
+} from './bulwarkShow.js';
 import { buildBeguileTrack } from './beguileShow.js';
 import { endureStepMs } from './endureShow.js';
 import { buildChantTrack, chantTrackEnd } from './chantShow.js';
@@ -63,7 +73,7 @@ import { checkWaitingMinions, hatchMinions, marchMinions, placeWaitingMinions } 
 import { raiseFallen, watchRaise } from './raiseShow.js';
 import { fallDeadTroops } from './deathShow.js';
 import { addLegionHit, createLegionBody, routLegion, sortieLegion } from './legionShow.js';
-import { addSiegeFire, addSiegeHit, breakSiegeAt, createSiegeBody, siegeBodyEnd } from './siegeShow.js';
+import { addSiegeBulwark, addSiegeFire, addSiegeHit, breakSiegeAt, createSiegeBody, siegeBodyEnd } from './siegeShow.js';
 import { addRegrow, buildHeadTrack, headTrackEnd } from './headShow.js';
 import { addBurrowRaid, addDiggerHit, burrowBodyEnd, createBurrowBody, sinkBurrow } from './burrowShow.js';
 import { bowmenTrackEnd, createBowmenTrack, dropBowmen, launchBowmen, returnBowmen } from './bowmenShow.js';
@@ -89,6 +99,7 @@ import { createTrapTrack, dropTraps, trapTrackEnd } from './trapShow.js';
  * @property {{start: number, columns: number[]}|null} columnFires 列に残る火が付く時刻と列の番号（段 `burn` に `fires` があるときだけ。`start` は段の始め＝札の明滅の始まり。なければ null）
  * @property {import('./emberShow.js').EmberBattleTrack|null} embers 持ち場の残り火の記録（攻防の前の数と、段 `emberLight` の始め・持ち場・数。火を持たない敵は null。火を持つ敵は段がなくても攻防の前の数を持つ）
  * @property {import('./enemyBody.js').EnemyBody} body 敵の体（群れ・シールド・倒れる絵）の記録
+ * @property {import('./bulwarkShow.js').BulwarkTrack|null} bulwark 先頭で受け止める勇者が受けた量の呼びの記録（`bulwarkCallLook` で時計から引く。勇者がいなければ null）
  * @property {import('./siegeShow.js').SiegeBody} siege 攻城兵器の体の記録（兵器がなければ `present: false` の空の記録）
  * @property {import('./legionShow.js').LegionBody} legion 軍勢の記録（軍勢の数の表示値の変化。軍勢を持たない敵は `present: false` の空の記録）
  * @property {import('./burrowShow.js').BurrowBody} burrow 穴掘りの体の記録（穴掘りを持たない敵・攻防の前の写しがなければ `present: false` の空の記録）
@@ -159,6 +170,7 @@ import { createTrapTrack, dropTraps, trapTrackEnd } from './trapShow.js';
  * @property {{start: number}|null} ailmentGuard 「防いだ！」が出る時刻（`markAilmentGuard` が入れる。なければ null）
  * @property {import('./meteorFallShow.js').MeteorTrack|null} meteor メテオの岩の記録（段 `meteorFall` の builder が入れる。なければ null）
  * @property {number|null} defeatedAt 敵全体の HP の表示が 0 になって倒れ始める時刻（ms。`settleDefeat` が最初の1回だけ入れる。倒れなければ null。立ったまま残る攻防でも入れる）
+ * @property {import('./bulwarkShow.js').BulwarkTrack|null} bulwark 先頭で受け止める勇者の記録（写しに勇者がいなければ null）
  * @property {boolean} standing 敵の絵を倒さず立ったまま残すか（`buildBattleTimeline` の引数。読むのは `settleDefeat` だけ）
  */
 
@@ -209,7 +221,29 @@ function addForm(state, step, t) {
 }
 
 /**
+ * 敵の側の兵が、盾の兵（防御の兵）と組になって前へ進む（`enemyMarch` と `enemyAdvance` が使う）。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {string} kind 敵の側の兵の種類
+ * @param {number} pairs 盾の兵と相打ちで消し合うポイントの量
+ * @param {number} t 進み始める時刻（ms）
+ * @returns {number} 長さ（ms）
+ */
+function advanceEnemy(state, kind, pairs, t) {
+  return marchSquad(state.roster, {
+    kind,
+    partnerKind: 'defense',
+    pairs,
+    dir: -1,
+    advanceX: state.roster.layout.enemyAdvanceX,
+    t,
+    moveScale: enemyPace(state.typeId).moveScale,
+    partnerScale: 1,
+  });
+}
+
+/**
  * 敵の側の兵が画面の外・口・軍勢の並びから出て、防御の兵とぶつかる位置まで進む段。
+ * `halt` の段は出て並ぶところで終える（先頭で受け止める勇者が受けた後の段 `enemyAdvance` で進む）。
  * 出る場所（段の `from`）が `'legion'` のときだけ、軍勢の数の表示値を段の量だけ段の始めに減らす（`sortieLegion`。敵の種類では分けない）。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
@@ -220,20 +254,50 @@ function addEnemyMarch(state, step, t) {
   const kind = step.kind ?? 'enemy';
   if (step.from === 'legion') sortieLegion(state.legion, step.amount, t);
   const arrived = enterEnemyTroops(state.roster, state.boardLayout.battle, state.typeId, kind, step.from ?? 'offscreen', step.amount, state.unit, t);
-  return (
-    arrived -
-    t +
-    marchSquad(state.roster, {
-      kind,
-      partnerKind: 'defense',
-      pairs: step.pairs ?? 0,
-      dir: -1,
-      advanceX: state.roster.layout.enemyAdvanceX,
-      t: arrived,
-      moveScale: enemyPace(state.typeId).moveScale,
-      partnerScale: 1,
-    })
-  );
+  if (step.halt === true) return arrived - t;
+  return arrived - t + advanceEnemy(state, kind, step.pairs ?? 0, arrived);
+}
+
+/**
+ * 先頭で受け止める勇者が敵の側の兵・炎・子を受ける段（`bulwarkShow.js` の `addBulwarkBlock`）。移動の時間はその敵の `moveScale` 倍。きっかけは最初の当たり。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {import('./battleSteps.js').BattleStep} step 段
+ * @param {number} t 開始時刻（ms）
+ * @returns {number} 段の長さ（ms）
+ */
+function addBulwarkBlockStep(state, step, t) {
+  const moveMs = BATTLE_ANIM.hitMoveMs * enemyPace(state.typeId).moveScale;
+  const { duration, cueTimes } = addBulwarkBlock(state.bulwark, state.roster, step, t, moveMs);
+  state.cueTimes.push(...cueTimes);
+  return duration;
+}
+
+/**
+ * 先頭で受け止める勇者が絵の敵の打撃を受ける段（`bulwarkShow.js` の `addStrikeBulwark`）。きっかけは最初の打撃の時刻。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {import('./battleSteps.js').BattleStep} step 段
+ * @param {number} t 開始時刻（ms）
+ * @returns {number} 段の長さ（ms）
+ */
+function addStrikeBulwarkStep(state, step, t) {
+  const { duration, cueTimes } = addStrikeBulwark(state.bulwark, state.roster, state.hitMarks, step, t);
+  state.cueTimes.push(...cueTimes);
+  return duration;
+}
+
+/**
+ * 兵器の石を先頭で受け止める勇者が受ける段。石が勇者へ飛び、着いた時刻を受けた量の記録ときっかけにする。
+ * 段の長さは石の着く時刻まで（続く `fromBulwark` の `siegeFire` の石は、着いた時刻から押し進む）。
+ * @param {BuildState} state 組み立て中の状態
+ * @param {import('./battleSteps.js').BattleStep} step 段（`amount` は受ける量）
+ * @param {number} t 開始時刻（ms）
+ * @returns {number} 段の長さ（ms）
+ */
+function addSiegeBulwarkStep(state, step, t) {
+  const arrival = addSiegeBulwark(state.siege, state.hitMarks, bulwarkPoint(state.roster), t);
+  noteBulwark(state.bulwark, step.amount, arrival);
+  state.cueTimes.push(arrival);
+  return arrival - t;
 }
 
 /**
@@ -717,7 +781,7 @@ function addBurrowRaidStep(state, step, t) {
 }
 
 /**
- * 攻城兵器が撃つ段。石が城へ飛んで着いた時刻から、城の HP の表示値が量だけ減る（`dropHp`。きっかけは着いた時刻）。
+ * 攻城兵器が撃つ段。石（`fromBulwark` の段は勇者に当たった石の残り）が城へ飛んで着いた時刻から、城の HP の表示値が量だけ減る（`dropHp`。きっかけは着いた時刻）。
  * 守りで防いだ段は石がドームの縁の範囲へ飛んでそこで止まり、城の HP の表示は減らない。結界の段（`step.barrier` が 1 以上）は着いた時刻で結界の表示値も減らし、弓兵が受ける段（`step.bowmen` が 1 以上）は着いた時刻で弓兵を落とす（`hitBowmen`）。
  * @param {BuildState} state 組み立て中の状態
  * @param {import('./battleSteps.js').BattleStep} step 段
@@ -726,7 +790,7 @@ function addBurrowRaidStep(state, step, t) {
  */
 function addSiegeFireStep(state, step, t) {
   const { hitArea, hpDrop } = castleTargetOf(state, step);
-  const arrival = addSiegeFire(state.siege, state.hitMarks, hitArea, t);
+  const arrival = addSiegeFire(state.siege, state.hitMarks, hitArea, t, step.fromBulwark === true);
   dropBarrier(state, step.barrier ?? 0, [arrival]);
   hitBowmen(state, step, t, [arrival]);
   return dropHp(state, 'castle', hpDrop, [arrival], t);
@@ -852,6 +916,11 @@ function addMeteorFallStep(state, step, t) {
 const STEP_BUILDERS = {
   form: addForm,
   enemyMarch: addEnemyMarch,
+  enemyAdvance: (state, step, t) => advanceEnemy(state, step.kind ?? 'enemy', step.pairs ?? 0, t),
+  bulwarkStand: (state, step, t) => standBulwark(state.bulwark, state.roster, t),
+  bulwarkBlock: addBulwarkBlockStep,
+  strikeBulwark: addStrikeBulwarkStep,
+  siegeBulwark: addSiegeBulwarkStep,
   minionMarch: (state, step, t) => marchMinions(state.roster, step, t, enemyPace(state.typeId).moveScale),
   minionSpawn: (state, step, t) => hatchMinions(state.roster, state.boardLayout.battle, state.typeId, step.amount, t),
   block: (state, step, t) => addClash(state, step.kind ?? 'enemy', step.amount, t),
@@ -910,6 +979,7 @@ export function lineTrackOf(line, times) {
  * 段ごとに、その段で終わり方が決まった兵とヒットマークから当たりの記録（`impacts`）も作る（時刻は名簿・打撃の値を写す）。
  * 攻防の前に城の弓兵がいれば（`before.archer`）、待っていた兵を置いた後に名簿へ弓兵の兵を1体足す（`spawnArcher`。家は `troopLayout.archerHome`。英雄なので最後に使われる＝矢は剣の兵の後。人数の表示の元には数えない）。
  * 攻防の前に敵の守りを抜ける兵がいれば（`before.pierce`）、待っていた兵のうちその英雄に印を付ける（`markPierceTroops`。抜ける兵の当たりは段 `pierceHit`）。
+ * 攻防の前に先頭で受け止める勇者がいれば（`before.bulwark`）、待っていた兵のうちその姿に印を付け（`markBulwarkTroops`）、受けた量の呼びの記録（`createBulwarkTrack`）を作って時間割の `bulwark` に入れ、呼びが消える時刻（`bulwarkTrackEnd`）を `endTime` に含める。
  * 攻防の前に金貨が換わった弓兵がいれば（`before.bowmen`）、城の弓兵の記録（`createBowmenTrack`）を作る。突撃の段で走り出した体は、名簿の弓兵が見えなくなってから城へ戻る（段がすべて終わった時刻より前にはしない。次に弓兵が受ける段があれば、その段で戻る。時刻の決め方は `hitBowmen`）。動きと「−N」が終わる時刻（`bowmenTrackEnd`）を `endTime` に含める。
  * 攻防の前に金貨が換わった罠があれば（`before.traps`）、罠の記録（`createTrapTrack`）を作る。罠が受ける段で消え、動きと「−N」が終わる時刻（`trapTrackEnd`）を `endTime` に含める。
  * 敵の体には親と子の HP（`before.enemyParts`）を渡す。攻防の前に石像があれば（`before.stone`）、状態が `'stone'` なら石像を家 0〜に置いて家の下駄を付けてから待っていた兵を出し、
@@ -974,6 +1044,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     ailmentGuard: null,
     meteor: null,
     defeatedAt: null,
+    bulwark: createBulwarkTrack(before),
     standing,
   };
   const stone = before.stone ?? null;
@@ -999,6 +1070,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     waitingTotal += waiting[kind];
   }
   markPierceTroops(state.roster, before.pierce?.heroIds ?? []);
+  markBulwarkTroops(state.roster, before.bulwark?.formIds ?? []);
   const archer = before.archer ?? null;
   if (archer !== null) spawnArcher(state.roster, troopLayout.archerHome, archer.heroId, archer.power, 0);
   state.body = createEnemyBody(state.roster, boardLayout.battle, before.enemyTypeId, before.enemyHp, before.enemyDefense, before.enemyMaxHp, before.enemyUnit, before.enemyParts, before.legion?.count ?? 0);
@@ -1061,6 +1133,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
   endTime = Math.max(endTime, riposteEnd(state.riposte));
   endTime = Math.max(endTime, bowmenTrackEnd(state.bowmen));
   endTime = Math.max(endTime, trapTrackEnd(state.traps));
+  endTime = Math.max(endTime, bulwarkTrackEnd(state.bulwark));
   if (state.ailmentGuard !== null) endTime = Math.max(endTime, state.ailmentGuard.start + BATTLE_ANIM.endureCallMs);
   const heads = buildHeadTrack(before, timed, state.enemyChanges, boardLayout.battle, before.enemyTypeId);
   endTime = Math.max(endTime, headTrackEnd(heads));
@@ -1098,6 +1171,7 @@ export function buildBattleTimeline(steps, before, troopLayout, boardLayout, wai
     embers: before.embers ? { before: before.embers, light: state.emberLight } : null,
     body: state.body,
     siege: state.siege,
+    bulwark: state.bulwark,
     legion: state.legion,
     burrow: state.burrow,
     hitMarks: state.hitMarks,
