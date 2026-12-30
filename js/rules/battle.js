@@ -107,7 +107,7 @@ const FRONT_EVENTS = Object.freeze({ traps: 'trapHit', bowmen: 'bowmenHit', barr
  * @property {number} amount 量（`enemyWindup`・`enemyGuard`・`lose`・`enemyDefeat`・`petrify`・`ailmentGuard` は 0。`death` は即死した人数。`enemyRegen` は増えた HP。`endure` は残った HP。`trapHit` は消えた罠の数。`bowmenHit` は落ちた弓兵の人数。`cardBurn` は燃えた枚数。`columnFire` は火が残る列の数。`stoneCrack` は砕けたポイント）
  * @property {{ attack: number, defense: number, heal: number }} [amounts] 石になった（`death` では即死した）自軍の剣・盾・修理の量（`petrify`・`death` のときだけ。入力の値。0 もそのまま）
  * @property {{ attack: number, defense: number, heal: number }} [dead] ゲージごとの即死した兵の人数（`death` のときだけ。入力 `death.dead` の写し）
- * @property {Array<{ head: number, aim: string, target: string, amount: number, taken: number, castle: number }>} [bites] 首ごとの結果（`enemyAttack` で首ごとの量を持つ行動のときだけ。`taken + castle = amount`）
+ * @property {Array<{ head: number, aim: string, target: string, amount: number, bulwark?: number, taken: number, castle: number }>} [bites] 首ごとの結果（`enemyAttack` で首ごとの量を持つ行動のときだけ。`bulwark + taken + castle = amount`。`bulwark` は先頭で受け止める勇者が受けた量で、1 以上の首だけが持つ）
  * @property {string} [gauge] 受け止めたゲージの識別子（`intercept` のときは `attack`・`heal`。`stoneCrack` は砕けた石の盾のゲージ）
  * @property {import('./cardBurn.js').BurnedCard[]} [burns] 燃えた札の並び（`cardBurn` のときだけ）
  * @property {number[]} [columns] 火が残る列の番号の並び（`columnFire` のときだけ。入力 `columnFires` の写し）
@@ -351,7 +351,7 @@ export function computeBattle(input) {
     const taken = strikeTaken(castleHp);
     ({ absorb, blocked, share, blockEvent, guardedTotal } = taken);
     front = frontAfter(front, taken.frontTaken);
-    bulwarkLeft -= taken.bulwarkTaken;
+    ({ bulwarkLeft } = taken);
     const remainAttack = attack - absorb.taken.attack;
     const bowmenPower = front.bowmen * bowmanPower;
     castleHp -= taken.damage;
@@ -391,7 +391,7 @@ export function computeBattle(input) {
       const taken = strikeTaken(castleHp);
       ({ absorb, blocked, share, blockEvent, guardedTotal } = taken);
       front = frontAfter(front, taken.frontTaken);
-      bulwarkLeft -= taken.bulwarkTaken;
+      ({ bulwarkLeft } = taken);
       castleHp -= taken.damage;
       castleLost += taken.maxHpLost;
       ({ castleHp, castleLost, endure, endured } = fallOnce(endure, endured, { events, castleHp, castleMaxHp, castleLost }));
@@ -532,13 +532,14 @@ function beguiledPeopleOf(taken) {
  * 勇者（残り `bulwarkLeft`）は守りがなければ一番先に受け、当たる順の受け止め・石の盾・子の分の内訳には、残りの量 `rest` と残りの子の数 `restMinions` を使う（`minions` を出来事に付けるかは受ける前の子の数で決める）。
  * 罠・弓兵・結界（`front`。どれも 0 ならなし）は、当たる順の受け止めの残りを城に当たる直前に `frontOrder` の順に量まで受け止める。子の分は子が先に盾を抜け、受ける順（`frontOrder`）→ 城の順に割る（`trapHit`・`bowmenHit`・`barrier`・`castleDamage` の `minions`）。`front` は書き換えない（受けた量 `frontTaken` を引くのは呼ぶ側）。
  * 首ごとの量を持つ行動で守りがないときは `attackEvent.bites` に首ごとの結果を付ける。
+ * 勇者が受けた後の残り（`absorbBulwark` の `left`。守りがあるときは受け取った `bulwarkLeft` のまま）は戻り値 `bulwarkLeft` で返し、呼ぶ側は引き算せずにそのまま次に使う。
  * 印 `enemyAction.deepWound` が真で、城の被害のうち敵自身の分（被害 − 子の分）が 1 以上なら、その量を `castleDamage` の `maxHpLost` と戻り値の `maxHpLost` にする（減った分に足すのは呼ぶ側）。
  * @param {{ events: BattleEvent[], enemyAction: BattleInput['enemyAction'], attackEvent: BattleEvent|null, pools: { attack: number, defense: number, heal: number }, total: number, minions: number, heroGuard: import('./heroes.js').HeroGuard|null, bulwarkLeft: number, stone: BattleInput['stone']|null, front: Readonly<Record<string, number>>, frontOrder: readonly string[], castleHp: number }} args 出来事の並び（書き足す）・敵の行動・敵の行動の出来事・受け止める自軍のゲージ・攻撃の合計（敵の攻撃 + 子）・襲う子の数・英雄の守り・勇者があと受けられる量・石の盾・城の手前の受け止めの残っている量・その受ける順・その時点の城の HP
- * @returns {{ absorb: any, blocked: number, damage: number, share: { blocked: number, damage: number }, blockEvent: BattleEvent|null, guardedTotal: number, frontTaken: Record<string, number>, maxHpLost: number, bulwarkTaken: number }} 受け止めの結果・盾が受け止めた量・城の被害・子の分の内訳（城の被害の分）・`block` の出来事（なければ null）・守りが防いだ量・罠と弓兵と結界が受けた量・城の最大 HP が減る量（なければ 0）・勇者が受けた量（引くのは呼ぶ側）
+ * @returns {{ absorb: any, blocked: number, damage: number, share: { blocked: number, damage: number }, blockEvent: BattleEvent|null, guardedTotal: number, frontTaken: Record<string, number>, maxHpLost: number, bulwarkLeft: number }} 受け止めの結果・盾が受け止めた量・城の被害・子の分の内訳（城の被害の分）・`block` の出来事（なければ null）・守りが防いだ量・罠と弓兵と結界が受けた量・城の最大 HP が減る量（なければ 0）・勇者がこのターンにあと受けられる量
  */
 function takeEnemyStrike({ events, enemyAction, attackEvent, pools, total, minions, heroGuard, bulwarkLeft, stone, front, frontOrder, castleHp }) {
   if (minions > 0) events.push({ type: 'minionAttack', amount: minions });
-  const bulwark = heroGuard !== null ? { taken: 0, minions: 0, rest: total, restMinions: minions } : absorbBulwark(bulwarkLeft, total, minions);
+  const bulwark = heroGuard !== null ? { taken: 0, minions: 0, rest: total, restMinions: minions, left: bulwarkLeft } : absorbBulwark(bulwarkLeft, total, minions);
   if (bulwark.taken > 0) events.push({ type: 'bulwarkBlock', amount: bulwark.taken, ...(minions > 0 ? { minions: bulwark.minions } : {}) });
   const absorb = heroGuard !== null
     ? { taken: { attack: 0, defense: 0, heal: 0 }, rest: 0, steps: [] }
@@ -576,7 +577,7 @@ function takeEnemyStrike({ events, enemyAction, attackEvent, pools, total, minio
   pushFront(events, frontOrder, ahead.taken, {}, minions > 0 ? frontMinions : null);
   const maxHpLost = enemyAction.deepWound === true ? damage - share.damage : 0;
   if (damage > 0) events.push({ type: 'castleDamage', amount: damage, ...(minions > 0 ? { minions: share.damage } : {}), ...(maxHpLost > 0 ? { maxHpLost } : {}) });
-  return { absorb, blocked, damage, share, blockEvent, guardedTotal, frontTaken: ahead.taken, maxHpLost, bulwarkTaken: bulwark.taken };
+  return { absorb, blocked, damage, share, blockEvent, guardedTotal, frontTaken: ahead.taken, maxHpLost, bulwarkLeft: bulwark.left };
 }
 
 /**
