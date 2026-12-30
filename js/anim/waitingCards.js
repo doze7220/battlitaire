@@ -5,6 +5,7 @@
 
 import { ANIM_TIMING } from './animConfig.js';
 import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
+import { HERO_CHANGE_ANIM } from './heroChangeConfig.js';
 import { WAITING_CARD_LOOKS } from '../looks/waitingCardLooks.js';
 
 /**
@@ -28,6 +29,7 @@ import { WAITING_CARD_LOOKS } from '../looks/waitingCardLooks.js';
  * @property {WaitingCardPose|null} to 今の動きの終わりの値（中央の置き場所が決まる前だけ null）
  * @property {number} elapsed 今の動きで経った時間（ms）
  * @property {number} duration 今の動きの時間（ms）
+ * @property {boolean} [guest] 中央に出すだけの見本の札の印（`addGuest` で加えた札だけが持つ）
  */
 
 /**
@@ -68,6 +70,7 @@ function samePose(a, b) {
  * 待つ札の動きの管理。盤面のシーンが1つ作り、攻防をまたいで持ち続ける。
  * 毎回の更新では `sync` → `ReleaseShow.update` → `join`（`departuresInLastUpdate` の値）→ `update` の順に呼ぶ。
  * `ids` は、ルール層の `waitingJokers` の id をその並び（放った順）のまま渡す。
+ * 姿が変わる演出の口（`addGuest`・`changeHeroes`・`dropGuests`）は、攻防の演出のシーンだけが呼ぶ。見本の札は `ids` にも行き先にもないので、残っていても `sync`・`leave`・`clear` で消える。
  */
 export class WaitingCards {
   /** 札を持たない状態で作る。 */
@@ -116,6 +119,7 @@ export class WaitingCards {
   /**
    * 去る途中でない札を `ids` の順にして、置き場所が変わった札の行き先を替える（`join`・`sync` の内部の口）。
    * 向かう途中の札は向かう途中のまま、残りの時間（寄る時間より短ければ寄る時間）で新しい位置へ向かう。
+   * `ids` にない見本の札（`addGuest`）は、並びの先頭（左端・手前）になる。
    * @param {number[]} ids 待つ札の id（放った順）
    * @param {PlacesFor} placesFor 中央の置き場所
    * @returns {void}
@@ -142,6 +146,58 @@ export class WaitingCards {
         : ANIM_TIMING.waitingCardShiftMs;
       entry.elapsed = 0;
     });
+  }
+
+  /**
+   * 中央に出すだけの見本の札を加え、置き場所より少し小さい所（中心は同じ）から寄せる。並びの先頭になり、ほかの札は新しい位置へ寄る。
+   * 寄っている間も中央に着いた札（`look` の `rest`）に入る。同じ id の札がすでにあれば置き換える。
+   * @param {import('../rules/card.js').Card} card 見本の札
+   * @param {import('../rules/heroes.js').JokerHero|null} hero 札に出す英雄の値
+   * @param {number[]} ids 待つ札の id（放った順。見本の札は含めない）
+   * @param {PlacesFor} placesFor 中央の置き場所
+   * @returns {void}
+   */
+  addGuest(card, hero, ids, placesFor) {
+    this.entries = this.entries.filter((entry) => entry.card.id !== card.id);
+    /** @type {WaitingEntry} */
+    const guest = {
+      card,
+      hero,
+      phase: 'rest',
+      from: { x: 0, y: 0, w: 0, h: 0, scale: 0, glow: 0 },
+      to: null,
+      elapsed: 0,
+      duration: ANIM_TIMING.waitingCardShiftMs,
+      guest: true,
+    };
+    this.entries.push(guest);
+    this.arrange(ids, placesFor);
+    const { x, y, w, h, scale } = guest.to;
+    const k = HERO_CHANGE_ANIM.guestFromScale;
+    guest.from = { x: x + (w * (1 - k)) / 2, y: y + (h * (1 - k)) / 2, w: w * k, h: h * k, scale: scale * k, glow: 0 };
+  }
+
+  /**
+   * 指定した札の英雄の値を替える（位置と動きは変えない）。
+   * @param {number[]} cardIds 替える札の id（見本の札を含む）
+   * @param {import('../rules/heroes.js').JokerHero} hero 新しい英雄の値
+   * @returns {void}
+   */
+  changeHeroes(cardIds, hero) {
+    for (const entry of this.entries) {
+      if (cardIds.includes(entry.card.id)) entry.hero = hero;
+    }
+  }
+
+  /**
+   * 見本の札を全部すぐ消し、残りを `ids` の順の置き場所へ寄せる。
+   * @param {number[]} ids 待つ札の id（放った順）
+   * @param {PlacesFor} placesFor 中央の置き場所
+   * @returns {void}
+   */
+  dropGuests(ids, placesFor) {
+    this.entries = this.entries.filter((entry) => entry.guest !== true);
+    this.arrange(ids, placesFor);
   }
 
   /**
