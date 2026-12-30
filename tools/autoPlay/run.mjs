@@ -81,7 +81,7 @@ const PLAYER_SEED_OFFSET = 2 ** 40;
  */
 
 /**
- * 1回の通しの結果。
+ * 1回の通しの結果（`postMessage` で渡せる値だけ）。
  * @typedef {Object} RunResult
  * @property {RunRow} run 通しの行
  * @property {StageRow[]} stages ステージの行（進んだ順）

@@ -1,11 +1,12 @@
 /** 責務: 自動プレイの道具の引数の解釈と確かめ、使い方の文、回の条件の型を持つこと。 */
+/* 引数を足すときは、`NAMES`・`USAGE`・`parseArgs` と、`tools/autoPlay.mjs` の先頭のコメントを合わせて直す。 */
 
 import { availableParallelism } from 'node:os';
 
 import { RULES } from '../../js/rules/config.js';
 
 /** `--runs` を指定しないときの、1人あたりの回数 */
-const DEFAULT_RUNS = 12;
+const DEFAULT_RUNS = 20;
 
 /** `--seed` を指定しないときの、始めの種 */
 const DEFAULT_SEED = 20260101;
