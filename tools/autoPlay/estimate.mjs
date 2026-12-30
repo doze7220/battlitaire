@@ -48,6 +48,7 @@ const PROBE_CARD_ID = -1000;
  * 溜めの次に何が来るかは、「敵情報」の説明と経験で人が知っていることで、遊び手の知識として持つ。
  * 載せない溜め: `roar`（次はふつうの爪）・`stun`（隙）・`gaze`（次はふつうの攻撃）・`sing`（次の量は敵につく束で決まる）。
  * `gather`・`rally` と `variant` のない巨人の振りかぶりは、量が予告に出ている。
+ * 敵の新しい溜め（量が予告に出ないもの）が増えたら、ここに1行足す。
  * @type {Readonly<Record<string, (behavior: any, random: () => number, unit: number, heads?: number) => import('../../js/rules/combatants.js').EnemyAction>>}
  */
 const WINDUP_ACTIONS = Object.freeze({
@@ -205,6 +206,7 @@ function heroKeyOf(view) {
 
 /**
  * 攻防の見込みの控えのキー。同じターンの中で、攻防の見込みを変えうる物を並べる。
+ * 攻防の結果を変える状態が段取りの間に変わる仕組みが増えたら、ここに足す（漏れると `memo` の有無で手が変わる）。ジョーカー・英雄の側は `heroKeyOf` に足す。
  * @param {import('./playView.mjs').PlayView} view 写し
  * @returns {string} キー
  */

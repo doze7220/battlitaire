@@ -3,7 +3,7 @@
 import { repairCastle } from '../../js/rules/castleHp.js';
 import { movesOf, viewAfter } from './moves.mjs';
 import { columnGainsOf, estimate } from './estimate.mjs';
-import { weightsOf } from './playerValues.mjs';
+import { BLINDNESS, weightsOf } from './playerValues.mjs';
 
 /**
  * 遊び手の性格。性格の種類を足すときはこの型に足す。
@@ -11,20 +11,6 @@ import { weightsOf } from './playerValues.mjs';
  * @property {number} bias 攻守の傾向（0 が攻め手、100 が守り手の整数）
  * @property {0|1} depth 読みの深さ（0: 放つ束だけを決め、ほかは適当に置く。1: 2手の組を比べる）
  */
-
-/**
- * 手の操作ごとの「新しい札の見えなさ」（`reveal` にかける倍率。山札の上を使う手は新しい札が見えるので 0）。
- * @type {Readonly<Record<import('./moves.mjs').Move['op'], number>>}
- */
-const BLINDNESS = Object.freeze({
-  place: 0,
-  hold: 0,
-  discardTop: 0,
-  placeFromHand: 1,
-  moveRun: 1,
-  release: 2,
-  releaseAll: 2,
-});
 
 /**
  * 順を入れ替えても同じ盤面になりうる操作と、その手が使う物（山札・列・控えの枠）。

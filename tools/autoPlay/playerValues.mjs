@@ -111,6 +111,20 @@ export const PLAYER_VALUES = Object.freeze({
   }),
 });
 
+/**
+ * 手の操作ごとの「新しい札の見えなさ」（`reveal` にかける倍率。山札の上を使う手は新しい札が見えるので 0）。
+ * @type {Readonly<Record<import('./moves.mjs').Move['op'], number>>}
+ */
+export const BLINDNESS = Object.freeze({
+  place: 0,
+  hold: 0,
+  discardTop: 0,
+  placeFromHand: 1,
+  moveRun: 1,
+  release: 2,
+  releaseAll: 2,
+});
+
 /** 攻守の傾向の中間の点（`byBias` の2番目の値の傾向）。両端は 0 とこの2倍 */
 const MIDDLE_BIAS = 50;
 
