@@ -39,11 +39,11 @@ function fixedSequence() {
 
 /**
  * 浅く写し、その場で書き換わる入れ物だけを新しくする（`structuredClone`・`Object.assign(Object.create(…))` は遅いので使わない）。
- * 新しくする入れ物: `decks` と各 `cards`・`discard`・`columns` の各列・`hand`・`gauges`・`waitingJokers`・`enemy`・`castle`・`known`。
+ * 新しくする入れ物: `decks` と各 `cards`・`discard`・`columns` の各列・`hand`・`gauges`・`waitingJokers`・`enemy`・`castle`。
  * ほかの項目と札・敵の中の入れ子は、ルール層が入れ直すだけで書き換えないので共有する。
  * ルール層の `Game` の操作に、その場で書き換わる入れ物が増えたら、ここに足す。
  * @param {import('../../js/rules/Game.js').Game|PlayView} source 元（書き換えない）
- * @returns {PlayView} 新しい写し（`decks`・`discard`・`known` は呼ぶ側が渡す元の中身の写し）
+ * @returns {PlayView} 新しい写し（`known` だけは元と共有なので、呼ぶ側が入れ直す）
  */
 function shallowCopy(source) {
   const copy = /** @type {any} */ ({ __proto__: Game.prototype, ...source });
