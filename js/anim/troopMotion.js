@@ -84,7 +84,7 @@ const KNOCK_DIRS = Object.freeze({
  * @property {boolean} auto 自動兵士か（印だけ。動き・時刻・結果には影響せず、見た目の色だけに使う。既定 false）
  * @property {boolean} converted 行き先が変わった兵・束の付け替えで元のゲージから替わった兵か（精鋭の印と一緒に付くことがある。印だけで、動き・時刻・当たる順・結果には影響せず、見た目だけに使う。名簿の `landTroops`・`burnLandingTroops`・`markConvertedTroops` が付ける。既定 false）
  * @property {boolean} elite 自軍の精鋭か（当たる順と見た目の色だけに使い、動き・時刻は変えない。精鋭の `points` は 2 以上。既定 false）
- * @property {string|null} hero 英雄の識別子（英雄の兵だけ。絵・大きさ・強さの数字だけに使い、動き・時刻は変えない。英雄は精鋭の印も持つ。既定 null）
+ * @property {string|null} hero 英雄の姿の識別子（姿の表を持たない英雄は英雄の識別子と同じ値。英雄の兵だけ。絵・大きさ・強さの数字だけに使い、動き・時刻は変えない。英雄は精鋭の印も持つ。既定 null）
  * @property {number} heroPower 強さの数字に出す値（英雄でなければ 0）
  * @property {boolean} pierce 敵の守りを抜ける英雄の兵か（前からの並びの順だけに使う。名簿の `markPierceTroops` が付ける。既定 false）
  * @property {boolean} archer 城の弓兵の兵か（エルフの弓兵と金貨が換わった弓兵。名簿の `attack` の兵だが剣のゲージの兵ではない印。人数の表示の元・石化・魅了（小）の兵の選びから除くためだけに使い、動き・時刻は変えない。既定 false）

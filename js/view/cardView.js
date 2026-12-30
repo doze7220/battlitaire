@@ -29,6 +29,8 @@ const BONUS_OUTLINE_WIDTH = 3;
 /** 右上の合計（強さ）の文字・色・縁取り・札の右端からの距離・左の内訳との間の幅。試遊で決め直す初期値 */
 const TOTAL_FONT = 'bold 20px sans-serif';
 const TOTAL_COLOR = '#ffffff';
+/** 強さがそれ以上伸びないジョーカーの、右上の強さの色。試遊で決め直す初期値 */
+const TOTAL_MAXED_COLOR = '#ff5a4a';
 const TOTAL_OUTLINE_COLOR = '#222222';
 const TOTAL_OUTLINE_WIDTH = 4;
 const TOTAL_OFFSET_X = 7;
@@ -102,9 +104,10 @@ export const NO_FACE = Object.freeze({});
  * @param {number} w 札の幅
  * @param {number} value 出す数
  * @param {number} glow 光りの強さ（0〜1）
+ * @param {string} [color=TOTAL_COLOR] 文字の色
  * @returns {number} 文字の左端の x（拡大しない大きさ）
  */
-function drawCornerTotal(ctx, x, y, w, value, glow) {
+function drawCornerTotal(ctx, x, y, w, value, glow, color = TOTAL_COLOR) {
   const text = String(value);
   const rightX = x + w - TOTAL_OFFSET_X;
   const baseY = y + RANK_BASELINE_Y;
@@ -116,7 +119,7 @@ function drawCornerTotal(ctx, x, y, w, value, glow) {
   ctx.lineJoin = 'round';
   ctx.lineWidth = TOTAL_OUTLINE_WIDTH;
   ctx.strokeStyle = TOTAL_OUTLINE_COLOR;
-  ctx.fillStyle = TOTAL_COLOR;
+  ctx.fillStyle = color;
   ctx.translate(rightX, baseY);
   if (glow > 0) {
     const k = 1 + TOTAL_GLOW_SCALE * glow;
@@ -134,7 +137,7 @@ function drawCornerTotal(ctx, x, y, w, value, glow) {
  * カードの表を描く。表の枠はスートごとのスプライト、その上に数字・合計・中央の絵を重ねる。
  * 数字の札: 左上に元の数字と内訳（+カード強化・+コンボ数値。0 の項は出さない）、右上に合計（`face.total.total`）、中央にスートの絵。
  * 内訳は合計の左端までに収まらなければ横に縮める。`face.total` がなければ左上の数字だけを描く。
- * ジョーカーの札（`card.joker === true`。札の形を読むだけ）: 左上に「Joker」（決まった数字があれば「4 Joker」）、中央に英雄の体の絵（`face.hero` がなければ「Joker」の文字）、右下に「Lv◯」、右上に強さ（`face.hero.power` が null でなければ）。
+ * ジョーカーの札（`card.joker === true`。札の形を読むだけ）: 左上に「Joker」（決まった数字があれば「4 Joker」）、中央に英雄の体の絵（`face.hero` がなければ「Joker」の文字）、右下に「Lv◯」、右上に強さ（`face.hero.power` が null でなければ。`face.hero.maxed` が真なら赤）。体の絵は今の姿（`face.hero.formId`）の絵。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {number} x 左端
  * @param {number} y 上端
@@ -231,7 +234,7 @@ function drawJokerFace(ctx, x, y, w, h, face) {
   const jokerRank = face.jokerRank ?? null;
   let maxWidth;
   if (hero !== null && hero.power !== null) {
-    const left = drawCornerTotal(ctx, x, y, w, hero.power, 0);
+    const left = drawCornerTotal(ctx, x, y, w, hero.power, 0, hero.maxed ? TOTAL_MAXED_COLOR : TOTAL_COLOR);
     maxWidth = Math.max(0, left - TOTAL_GAP_X - (x + RANK_OFFSET_X));
   }
   ctx.save();
@@ -248,7 +251,7 @@ function drawJokerFace(ctx, x, y, w, h, face) {
   } else {
     const aw = w * JOKER_ART_W_RATIO;
     const ah = h * JOKER_ART_H_RATIO;
-    drawUnitFit(ctx, heroLook(hero.heroId).body, { x: x + (w - aw) / 2, y: y + (h - ah) / 2, w: aw, h: ah }, SIDES.own);
+    drawUnitFit(ctx, heroLook(hero.formId).body, { x: x + (w - aw) / 2, y: y + (h - ah) / 2, w: aw, h: ah }, SIDES.own);
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
     ctx.font = JOKER_LEVEL_FONT;

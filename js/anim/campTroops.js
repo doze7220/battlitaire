@@ -65,7 +65,7 @@ export class CampTroops {
    * @param {number} t 兵が飛び出し始める時刻（ms）
    * @param {number} [elites] 足す count 体のうち、後ろの何体を精鋭にするか（省くと 0）
    * @param {number} [points] 精鋭1体のポイント（省くと 1）
-   * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ、足す最後の1体が英雄の印・強さの数字（`points`）を持つ）
+   * @param {string|null} [hero] 姿の識別子（姿の表を持たない英雄は英雄の識別子と同じ値）（省くと null。null でなければ、足す最後の1体が英雄の印・強さの数字（`points`）を持つ）
    * @param {boolean} [converted] 行き先が変わった兵・束の付け替えで元のゲージから替わった兵か（精鋭の印と一緒に付くことがある。省くと false。真なら足す全員に印 `converted` が付く）
    * @returns {number} 全員が家に着く時刻（ms。count が 0 以下なら t）
    */
@@ -108,7 +108,7 @@ export class CampTroops {
    * @param {number} t 兵が飛び出し始める時刻（ms）
    * @param {number} [elites] 後ろの何体を精鋭にするか（省くと 0）
    * @param {number} [points] 精鋭1体のポイント（省くと 1）
-   * @param {string|null} [hero] 英雄の識別子（省くと null）
+   * @param {string|null} [hero] 姿の識別子（姿の表を持たない英雄は英雄の識別子と同じ値）（省くと null）
    * @param {boolean} [converted] 行き先が変わった兵・束の付け替えで元のゲージから替わった兵か（省くと false。真なら全員に印 `converted` が付く）
    * @returns {number[]} 兵ごとの消える時刻（ms。slots と同じ順）
    */
@@ -294,7 +294,7 @@ export class CampTroops {
 
   /**
    * 待っている兵のうち、精鋭の番号と1体のポイント（種類ごと。番号の昇順）。
-   * 攻防の時間割へ引き継ぐ（`waitingElites`）。英雄は `hero`（英雄の識別子。英雄でなければ null）を持つ。
+   * 攻防の時間割へ引き継ぐ（`waitingElites`）。英雄は `hero`（姿の識別子（姿の表を持たない英雄は英雄の識別子と同じ値）。英雄でなければ null）を持つ。
    * @returns {{attack: Array<{index: number, points: number, hero: string|null}>, defense: Array<{index: number, points: number, hero: string|null}>, heal: Array<{index: number, points: number, hero: string|null}>}}
    */
   eliteUnits() {

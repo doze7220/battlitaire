@@ -20,7 +20,7 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * 区切り1つ・英雄1体（大きい玉1つ）の記録。
  * @typedef {Object} OrbSegment
  * @property {{type: 'segment'|'hero'|'effect', index: number}} part 結果の何か（`ReleasePart` の `type`・`index`。`segments`・`heroes`・`effects` の番号）。
- * @property {{id: string, power: number|null}|null} hero 英雄の玉なら英雄の識別子と強さ（兵を出さない効き目の玉の強さは null）。区切りの玉は null。
+ * @property {{id: string, power: number|null}|null} hero 英雄の玉なら識別子と強さ。識別子は、兵を出す英雄の玉が放った時の姿の識別子（姿の表を持たない英雄は英雄の識別子と同じ値）、兵を出さない効き目の玉が英雄の識別子（強さは null）。区切りの玉は null。
  * @property {string|null} suit スート（英雄の玉・効き目の玉は null）。
  * @property {string|null} gauge 玉の飛ぶ先のゲージ（`ReleaseResult.sequence` の `gauge`。行き先が変わった区切りは先のゲージ。効き目の玉の `null` は城へ飛ぶ。`toBundle` が真の玉は `null` でも飛ばない）。
  * @property {number} sum 札の合計（英雄の玉・効き目の玉は 0）。
@@ -90,7 +90,7 @@ import { clamp01, lerp, easeOutCubic, easeInOutQuad } from './easing.js';
  * 玉の見た目（束に効く英雄の光も同じ形）。
  * @typedef {Object} OrbLook
  * @property {string|null} suit スート（色を決める。英雄の玉・効き目の玉・光は null）。
- * @property {string|null} hero 英雄の識別子（英雄の玉・効き目の玉・光の色を決める。区切りの玉は null）。
+ * @property {string|null} hero 英雄の玉・効き目の玉・光の色を決める識別子（兵を出す英雄の玉は放った時の姿の識別子（姿の表を持たない英雄は英雄の識別子と同じ値）、効き目の玉と光は英雄の識別子。区切りの玉は null）。
  * @property {number} x 中心 x。
  * @property {number} y 中心 y。
  * @property {number} size 直径。
@@ -185,7 +185,7 @@ function addWaitingCards(cards, release, geometry, t0) {
 /**
  * 1回の放つの玉の記録を組み立てる。玉は `release.sequence`（放った札の順の区切りと英雄）の順に作る。
  * 区切りの玉は `release.segments[part.index]`、英雄の玉は `release.heroes[part.index]`、効き目の玉は `release.effects[part.index]` を読むだけ（英雄の強さ・人数を数え直さない）。
- * 英雄の玉は、ジョーカーの札1枚が玉に変わり（`cards: [release.cards[hero.cardIndex]]`）、`suit: null`・`sum: 0`・`bonus: 0`・`amount: 1`・`hero: {id, power}` になる。
+ * 英雄の玉は、ジョーカーの札1枚が玉に変わり（`cards: [release.cards[hero.cardIndex]]`）、`suit: null`・`sum: 0`・`bonus: 0`・`amount: 1`・`hero: {id, power}` になる（`id` は放った時の姿の `formId`。玉の色はこれで引く）。
  * 効き目の玉（兵を出さない）も、ジョーカーの札1枚が英雄の色の玉になり、`hero: {id, power: null}`・`suit: null`・`gauge: part.gauge`（`null` は城）・`amount: 0`・`effect: true` で、式は `elitePercent`（`effect.elitePercent`）か `mint`（`effect.mint`。英雄本人の金貨の量。`amount` には入れない）か `recruits`（`effect.recruits`。追加の兵の数）があるときだけ出す。
  * `effect.toBundle` が真の玉は飛ばない（`target` は合体する位置、`arriveAt` は `flyStart`）。その玉から `effect.boostedSegments` の区切りの玉へ、光の記録 `boosts` を1つずつ作る（効いた区切りは結果を読むだけで求め直さない）。札を持たず玉にならない本人の金貨の区切りへの光は、その区切りを `mintSegment` に持つ効き目の玉へ飛ぶ。分けたもう片方の区切り（`split.pair`）への光は、もとの区切りの玉へ飛ぶ。どの玉も持たない区切り（4スートそろいの分のもう片方など）への光は作らない。
  * `split`（金貨を2つのゲージの兵に分けた区切り）を持つ区切りの玉は、式の `amount` を `split.total` にする。`split.pair` があれば（効き目の玉は `mintSegment` の区切りのもの）、その区切りのゲージの陣地 `geometry.campTargets` を `pairTarget` にする（分け方は結果を読むだけで求め直さない）。
@@ -200,7 +200,7 @@ function addWaitingCards(cards, release, geometry, t0) {
  * 待つ札（`release.waiting`）には、中央へ動き始める時刻 `departAt` と放った時の `hero` を記録する。玉になる札は玉に変わる時刻。
  * 玉にならない待つ札（同じ枠の2枚目・兵も効き目も出ない英雄）は `segment: null` で `cards` の束の順の位置に入れ、束を下へたどって最初に見つかった玉になる札の `convertAt` を `departAt` にする（下になければ `t0 + orbStartDelayMs`）。
  * 玉にならない札は、玉・式・`chainTimes`・`holdUntil` の計算に入れない。
- * @param {{cards: Array<*>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}, turned?: boolean, converted?: {gauge: string, points: number, amount: number}, split?: {total: number, pair: (number|null)}}>, heroes?: Array<{heroId: string, gauge: string, power: number, cardIndex: number}>, effects?: Array<{heroId: string, cardIndex: (number|null), gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null, mint?: number, mintSegment?: number, recruits?: number}>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>, waiting?: Array<{cardIndex: number, hero: import('../rules/heroes.js').JokerHero|null}>}} release 放った結果（`ReleaseResult` の `cards`・`segments`・`heroes`・`effects`・`sequence`・`waiting`。`waiting` は束の下から順）
+ * @param {{cards: Array<*>, segments: Array<{suit: string, gauge: string, cards: Array<*>, sum: number, bonus: number, amount: number, heroBonus?: number, reshaped?: {base: number, boost: number}, turned?: boolean, converted?: {gauge: string, points: number, amount: number}, split?: {total: number, pair: (number|null)}}>, heroes?: Array<{heroId: string, formId: string, gauge: string, power: number, cardIndex: number}>, effects?: Array<{heroId: string, cardIndex: (number|null), gauge: string|null, toBundle?: boolean, boostedSegments?: number[], elitePercent?: number|null, mint?: number, mintSegment?: number, recruits?: number}>, sequence: Array<{type: 'segment'|'hero'|'effect', index: number, gauge: string|null}>, waiting?: Array<{cardIndex: number, hero: import('../rules/heroes.js').JokerHero|null}>}} release 放った結果（`ReleaseResult` の `cards`・`segments`・`heroes`・`effects`・`sequence`・`waiting`。`waiting` は束の下から順）
  * @param {{cardRects:Array<{x:number,y:number,w:number,h:number}>, mergePoints:Array<{x:number,y:number}>, targets:Array<{x:number,y:number}>, campTargets?:Object<string, {x:number,y:number}>, smallSize:number, bigSize:number, burstSize:number, smallBurstSize:number, arcRise:number, labelDir:number, labelMaxW:(number|null)}} geometry 放つ演出の配置。
  * @param {number} t0 放った時計の値。
  * @returns {ReleaseOrbs} 玉の記録。
@@ -283,7 +283,7 @@ export function createReleaseOrbs(release, geometry, t0) {
     } else if (p.hero !== null) {
       segs.push({
         part: partRef,
-        hero: { id: p.hero.heroId, power: p.hero.power },
+        hero: { id: p.hero.formId, power: p.hero.power },
         suit: null,
         gauge: p.part.gauge,
         sum: 0,

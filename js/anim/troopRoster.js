@@ -207,6 +207,7 @@ function sortRanked(list, kind, pierceRank = PIERCE_RANKS.camp) {
 /**
  * 自軍の兵のうち、英雄の識別子が `heroIds` にある兵に、敵の守りを抜ける印（`pierce`）を付け、前からの並びを並べ直す。
  * 城の弓兵の兵（`archer`）には付けない。`heroIds` が空なら何もしない。英雄の印を付けた後（`markEliteTroops`）に呼ぶ。
+ * 注意: 兵の `hero` は姿の識別子で、ここは英雄の識別子の並び `heroIds` と比べる。姿の表を持たない英雄は同じ値なので合うが、守りを抜ける英雄に姿を足すときは、この比べ方を見直す。
  * @param {TroopRoster} roster 名簿（その場で書き換える）
  * @param {readonly string[]} heroIds 抜ける英雄の識別子（攻防の前の写しの `pierce.heroIds`）
  * @returns {void}
@@ -335,11 +336,11 @@ export function spawnTroops(roster, kind, count, t, appearMs, auto = false) {
 
 /**
  * 種類 kind の兵のうち、指定の番号の兵に精鋭の印と精鋭のポイントを入れ、前からの並びを並べ直す（ふつうの兵 → 精鋭 → 英雄）。
- * 要素に英雄の識別子 `hero` があれば、その兵は英雄の印（`hero`・`heroPower`＝ポイント）も持つ（大きさは兵と同じ）。
+ * 要素に姿の識別子（姿の表を持たない英雄は英雄の識別子と同じ値） `hero` があれば、その兵は英雄の印（`hero`・`heroPower`＝ポイント）も持つ（大きさは兵と同じ）。
  * 動き・時刻は変えない（作った直後の、まだ脚と終わり方のない名簿に使う）。
  * @param {TroopRoster} roster 名簿（その場で書き換える）
  * @param {string} kind 種類
- * @param {Array<{index: number, points: number, hero?: string|null}>} elites 精鋭の番号と1体のポイント・英雄の識別子（英雄だけ。番号がいない兵は無視する）
+ * @param {Array<{index: number, points: number, hero?: string|null}>} elites 精鋭の番号と1体のポイント・姿の識別子（英雄だけ。姿の表を持たない英雄は英雄の識別子と同じ値。番号がいない兵は無視する）
  * @returns {void}
  */
 export function markEliteTroops(roster, kind, elites) {
@@ -367,7 +368,7 @@ export function markEliteTroops(roster, kind, elites) {
  * 人数の表示の元（`rosterPointDrops`・`rosterEndTimes`）には数えない。石化・魅了（小）の兵の選びからも除く（`petrifyTroops`・`buildBeguileTrack`）。
  * @param {TroopRoster} roster 名簿（その場で書き換える）
  * @param {{x: number, y: number}} home 弓兵の家の足元の位置（`layout.archerHome`）
- * @param {string} heroId 英雄の識別子（絵と強さの数字に使う）
+ * @param {string} heroId 英雄の識別子（兵の `hero` に入れ、絵と強さの数字に使う。弓兵の英雄は姿の表を持たないので、姿の識別子と同じ値）
  * @param {number} power 弓兵の剣（ポイント。強さの数字）
  * @param {number} t 現れる時刻（ms。すぐ現れる）
  * @returns {void}
@@ -504,7 +505,7 @@ export function removeTroops(roster, kind, count) {
  * @param {number} moveMs 家へ跳ぶ時間（ms）
  * @param {number} [elites] 足す count 体のうち、後ろの（番号の大きい方の）何体を精鋭にするか（省くと 0。count を超えない）
  * @param {number} [elitePoints] 精鋭1体のポイント（省くと 1。精鋭がいるときは 2 以上）
- * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ、足す最後の1体（精鋭）が英雄の印・強さの数字（`elitePoints`）を持つ）
+ * @param {string|null} [hero] 姿の識別子（姿の表を持たない英雄は英雄の識別子と同じ値）（省くと null。null でなければ、足す最後の1体（精鋭）が英雄の印・強さの数字（`elitePoints`）を持つ）
  * @param {boolean} [converted] 行き先が変わった兵・束の付け替えで元のゲージから替わった兵か（精鋭の印と一緒に付くことがある。省くと false。真なら足す全員に印 `converted` を付ける）
  * @returns {number} 全員が家に着く時刻（ms。count が 0 以下なら t）
  * @throws {Error} 未知の種類のとき
@@ -559,7 +560,7 @@ export function clearEliteTroops(roster, kind) {
  * @param {number} spread 動きの長さのばらつきの幅（割合。0 ならずれなし）
  * @param {number} [elites] 足す count 体のうち後ろの何体を精鋭にするか（省くと 0。`bodies` を渡すときは使わない）
  * @param {number} [elitePoints] 精鋭1体のポイント（省くと 1）
- * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ、足す最後の1体（精鋭）に英雄の印・強さの数字（`elitePoints`）を入れる）
+ * @param {string|null} [hero] 姿の識別子（姿の表を持たない英雄は英雄の識別子と同じ値）（省くと null。null でなければ、足す最後の1体（精鋭）に英雄の印・強さの数字（`elitePoints`）を入れる）
  * @param {boolean} [converted] 印 `converted`（行き先が変わった兵・束の付け替えで元のゲージから替わった兵）を全員に付けるか（省くと false）
  * @returns {number} 全員が家に着く時刻（ms。全員の「t＋遅れ＋長さ」の最大。count が 0 以下なら t）
  * @throws {Error} 未知の種類のとき
@@ -618,7 +619,7 @@ function jumpTroops(name, roster, kind, count, bodies, fromX, fromY, t, moveMs, 
  * @param {number} burnMs 着いてから消えるまでの時間（ms）
  * @param {number} [elites] slots のうち後ろの何体を精鋭にするか（省くと 0）
  * @param {number} [elitePoints] 精鋭1体のポイント（省くと 1）
- * @param {string|null} [hero] 英雄の識別子（省くと null。null でなければ、最後の1体（精鋭）が英雄の印・強さの数字を持つ）
+ * @param {string|null} [hero] 姿の識別子（姿の表を持たない英雄は英雄の識別子と同じ値）（省くと null。null でなければ、最後の1体（精鋭）が英雄の印・強さの数字を持つ）
  * @param {boolean} [converted] 印 `converted`（行き先が変わった兵・束の付け替えで元のゲージから替わった兵。精鋭の印と一緒に付くことがある）を全員に付けるか（省くと false）
  * @returns {number[]} 兵ごとの消える時刻（ms。slots と同じ順）
  */

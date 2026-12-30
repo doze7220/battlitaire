@@ -13,7 +13,8 @@ import { heroBenchedText, heroLevelText, heroStarText } from './heroText.js';
  * 英雄の枠1つの描く内容（ゲームの写し。計算しない）。
  * @typedef {Object} LineupHeroModel
  * @property {string|null} id 選んでいる英雄の識別子（空の枠は null）
- * @property {string} name 名前（空の枠は空文字）
+ * @property {string|null} formId 今の姿の識別子（絵を引く。空の枠は null）
+ * @property {string} name 今の姿の名前（空の枠は空文字）
  * @property {number} star ★の数（空の枠は 0）
  * @property {number} level レベル（空の枠は 0）
  * @property {number} maxLevel レベルの上限（空の枠は 0）
@@ -26,6 +27,7 @@ import { heroBenchedText, heroLevelText, heroStarText } from './heroText.js';
  * 替えた後の英雄が出るように、描くたびに呼ぶ。
  * @param {{
  *   heroOfSlot: function(number): ({ id: string, level: number }|null),
+ *   heroForm: function(number): ({ id: string, name: string }|null),
  *   heroSlotCount: function(): number,
  *   config: { heroes: Readonly<Record<string, { name: string, star: number, maxLevel: number }>> },
  *   canChangeHero: function(): boolean,
@@ -41,11 +43,12 @@ export function lineupHeroModels(game) {
     const changeable = game.canChangeHero();
     const benched = game.benchedHero(slot);
     if (hero === null) {
-      models.push({ id: null, name: '', star: 0, level: 0, maxLevel: 0, changeable, benched });
+      models.push({ id: null, formId: null, name: '', star: 0, level: 0, maxLevel: 0, changeable, benched });
       continue;
     }
     const spec = game.config.heroes[hero.id];
-    models.push({ id: hero.id, name: spec.name, star: spec.star, level: hero.level, maxLevel: spec.maxLevel, changeable, benched });
+    const form = game.heroForm(slot);
+    models.push({ id: hero.id, formId: form.id, name: form.name, star: spec.star, level: hero.level, maxLevel: spec.maxLevel, changeable, benched });
   }
   return models;
 }
@@ -88,7 +91,7 @@ export function drawLineupHero(ctx, slotLayout, model) {
   if (model.id === null) {
     drawLineupText(ctx, LINEUP_INTRO_TEXT.emptyHero, slotLayout.name.x, slotLayout.name.y, lk.heroName, 'left', 0, slotLayout.name.maxWidth);
   } else {
-    drawHeroFigure(ctx, { id: model.id, unlocked: true }, slotLayout.figureBox, slotLayout.figurePicture, lk.heroFigure.radius, null);
+    drawHeroFigure(ctx, { id: model.id, formId: model.formId, unlocked: true }, slotLayout.figureBox, slotLayout.figurePicture, lk.heroFigure.radius, null);
     drawLineupText(ctx, heroStarText(model.star), slotLayout.star.x, slotLayout.star.y, lk.heroStar, 'left', lk.heroStar.strokeWidth);
     drawLineupText(ctx, model.name, slotLayout.name.x, slotLayout.name.y, lk.heroName, 'left', 0, slotLayout.name.maxWidth);
     drawLineupText(ctx, heroLevelText(model.level, model.maxLevel), slotLayout.level.x, slotLayout.level.y, lk.heroLevel, 'left', 0);

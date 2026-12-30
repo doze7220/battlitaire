@@ -41,7 +41,7 @@ export function openHeroSilhouette(heroId, width, height) {
  * `silhouette` は `openHeroSilhouette` に `picture` と同じ `width`・`height` を渡して作ったものを渡す。
  * 状態は変えない。
  * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {{ id: string, unlocked: boolean }} row 英雄の行（`id`・`unlocked` だけ読む）
+ * @param {{ id: string, formId?: string, unlocked: boolean }} row 英雄の行（`id`・`formId`・`unlocked` だけ読む。絵は `formId`（今の姿の識別子）があればその姿、なければ `id` の英雄の絵）
  * @param {{ x: number, y: number, width: number, height: number }} box 枠（地を塗る矩形）
  * @param {{ x: number, y: number, width: number, height: number }} picture 絵の矩形（`box` と同じ座標。余白は引いた後のもの）
  * @param {number} radius 地の角の半径
@@ -56,7 +56,7 @@ export function drawHeroFigure(ctx, row, box, picture, radius, silhouette) {
   if (row.unlocked) {
     drawUnitFit(
       ctx,
-      heroLook(row.id).body,
+      heroLook(row.formId ?? row.id).body,
       { x: picture.x, y: picture.y, w: picture.width, h: picture.height },
       SIDES.own,
     );

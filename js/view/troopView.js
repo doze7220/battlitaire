@@ -263,7 +263,7 @@ export function createTroopBakes(battleLayout) {
  * @param {boolean} [wounded=false] 傷ついた姿で描くか（傾いて暗い。焼き付けがあればそれを貼る。傾き tilt は傷の傾きに重ねる）
  * @param {boolean} [auto=false] 自動兵士の絵で描くか（autoLook を持つ行で、wounded が偽のときだけ効く。精鋭の印も付いていれば自動兵士の絵が優先。`converted` で描くときは使わない。焼き付けがあればそれを貼る。傷ついた自動兵士はふつうの傷ついた姿）
  * @param {boolean} [elite=false] 精鋭の絵で描くか（eliteLook を持つ行だけ精鋭の絵にする。石像の灰色・傷ついた姿はその上にかかる。自動兵士の絵で描くときは使わない。`converted` で描く兵は `convertedLook.eliteLook` があればそれを使う）
- * @param {string|null} [hero=null] 英雄の識別子（英雄の兵だけ。null でなければ体を英雄ごとの絵（`heroLook(hero).body`）に差し替える。英雄ごとの体の絵の焼き付けはない（焼き付けは兵の種類ごと）ので焼き付けは使わず直接描く。英雄の絵には自動兵士の絵は使わない）
+ * @param {string|null} [hero=null] 英雄の姿の識別子（姿の表を持たない英雄は英雄の識別子と同じ値。英雄の兵だけ。null でなければ体を姿ごとの絵（`heroLook(hero).body`）に差し替える。英雄ごとの体の絵の焼き付けはない（焼き付けは兵の種類ごと）ので焼き付けは使わず直接描く。英雄の絵には自動兵士の絵は使わない）
  * @param {boolean} [converted=false] 行き先・元のゲージが替わった兵の絵で描くか（convertedLook を持つ行だけ。自動兵士の印より優先し、精鋭の印が付いていれば `convertedLook.eliteLook`、なければ `convertedLook` で描く。傷ついた姿もその体で描く（直接描く）。英雄の兵は英雄の体が優先）
  * @param {boolean} [bowman=false] 金貨が換わった弓兵の絵で描くか（bowLook を持つ行だけ。精鋭・自動兵士・`converted` の印より優先する。傷ついた姿もその体で描く。英雄の兵は英雄の体が優先）
  * @returns {void}
@@ -322,7 +322,7 @@ const OVER_FIGURE_KINDS = Object.freeze(new Set(['shield', 'flame']));
  * 帯で並ぶ群れの手前の兵は、`hordeFront` が null でなく、sortY が depthY より小さく、絵の手前に描く種類でなく、`isMinionInFront(hordeFront, sortY[i], x[i])` が真の兵（いま地面の上の足元の y が手前の範囲の上端以上で、x が体の枠の左端以上に立っている兵。種類によらない）。これも層 `'minionFront'`。
  * 奥の兵は sortY が depthY より小さく、絵の手前に描く種類でなく、絵の手前の子でも帯の群れの手前の兵でもない兵。手前の兵は奥の兵でも絵の手前の層の兵でもない兵（`minionFront`・`hordeFront` が null なら今と同じ奥・手前）。
  * 名簿の自動兵士・精鋭・行き先・元のゲージが替わった兵・金貨が換わった弓兵の印（`auto`・`elite`・`converted`・`bowman`）は、`drawTroop` の引数 `auto`・`elite`・`converted`・`bowman` へ渡す。
- * 名簿の英雄の識別子（`hero`。なければ null）は `drawTroop` の引数 `hero` へ渡し、英雄の兵には続けて頭の上に強さの数字（名簿の `heroPower`）を描く（文字だけ `drawHeroPower`）。
+ * 名簿の英雄の姿の識別子（`hero`。なければ null）は `drawTroop` の引数 `hero` へ渡し、英雄の兵には続けて頭の上に強さの数字（名簿の `heroPower`）を描く（文字だけ `drawHeroPower`）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('../anim/troopSwarm.js').TroopSwarmLook} troops 名簿の見た目
  * @param {number} size 兵の大きさ（直径。兵ごとの大きさが 0 のときに使う）

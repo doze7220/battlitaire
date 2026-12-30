@@ -53,7 +53,7 @@ const GUIDE_STYLE = Object.freeze({
  * 未解放（`row.unlocked` が偽）なら名前は「？？？」・文は「まだ仲間になっていない英雄」の1段落・レベルと休みと経験値は出さない。
  * 解放済みで `row.rest` が 1 以上なら休みの文字を出す。解放済みで `row.raised` があれば、レベルは上げた前後の文字（`heroGiftResultText`）にする。
  * 解放済みで、休みでなく、`row.raised` がなく、`row.exp.need` が数（経験値で育つ英雄で、上限でない）なら、経験値の文字（`heroBossCountText`）を出す。
- * @param {{ id: string, name: string, level: number, maxLevel: number, unlocked: boolean, rest?: number, raised?: { raise: string, level: number, nextLevel: number }|null, exp?: { now: number, need: number|null }|null }} row 一覧の行
+ * @param {{ id: string, formId?: string, name: string, level: number, maxLevel: number, unlocked: boolean, rest?: number, raised?: { raise: string, level: number, nextLevel: number }|null, exp?: { now: number, need: number|null }|null }} row 一覧の行
  * @returns {HeroDetailTexts} 出す文字
  */
 function detailTexts(row) {
@@ -65,7 +65,7 @@ function detailTexts(row) {
   const level = raised === null ? heroLevelText(row.level, row.maxLevel) : heroGiftResultText(raised);
   const need = row.exp?.need;
   const exp = rest === null && raised === null && typeof need === 'number' ? heroBossCountText(row.exp.now, need) : null;
-  return { name: row.name, level, raised: raised !== null, rest, exp, paragraphs: heroGuideLines(row.id) };
+  return { name: row.name, level, raised: raised !== null, rest, exp, paragraphs: heroGuideLines(row.formId ?? row.id) };
 }
 
 /**
@@ -80,7 +80,7 @@ function detailTexts(row) {
  * 状態は変えず、英雄の識別子で分岐しない。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{ x: number, y: number, w: number, h: number }} rect 説明の画面の矩形
- * @param {{ id: string, name: string, star: number, level: number, maxLevel: number, unlocked: boolean, rest?: number, raised?: { raise: string, level: number, nextLevel: number }|null, exp?: { now: number, need: number|null }|null }} row 見ている英雄の行（HeroRecordRow の形。休みのある場所から開くときは `rest` も持つ。レベルを上げた行は `raised` も持つ）
+ * @param {{ id: string, formId?: string, name: string, star: number, level: number, maxLevel: number, unlocked: boolean, rest?: number, raised?: { raise: string, level: number, nextLevel: number }|null, exp?: { now: number, need: number|null }|null }} row 見ている英雄の行（HeroRecordRow の形。休みのある場所から開くときは `rest` も持つ。レベルを上げた行は `raised` も持つ。遊びの中の行は今の姿の `formId` と `name` を持ち、絵と説明の文はその姿のものになる）
  * @param {{ draw: function(CanvasRenderingContext2D): void }|null} silhouette 未解放のときに描く焼き付け
  * @returns {void}
  */
