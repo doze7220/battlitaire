@@ -1,5 +1,5 @@
 /**
- * 責務: 攻防の攻城兵器の体（置く・剣が当たる・HP の表示値の変化・崩れて消える・城へ飛ぶ石）の記録と、時計からの見た目、出来事から兵器の段を作ることを持つ。
+ * 責務: 攻防の攻城兵器の体（置く・剣が当たる・HP の表示値の変化・崩れて消える・城へ飛ぶ石（受け止める勇者へ飛び、残りが城へ押し進む石を含む））の記録と、時計からの見た目、出来事から兵器の段を作ることを持つ。
  * 描画も状態の変更（ゲームの状態）も行わない。時間と動きは BATTLE_ANIM、大きな一撃かは enemyShows.js の表を読む。
  */
 
@@ -14,9 +14,10 @@ import { isHeavySiegeFire } from './enemyShows.js';
  * 飛ぶ石の記録。
  * @typedef {Object} SiegeShot
  * @property {number} start 石が出る時刻（ms）
- * @property {number} end 石が城に着く時刻（ms）
+ * @property {number} end 石が着く時刻（ms）
  * @property {{x: number, y: number}} from 石が出る位置
- * @property {{x: number, y: number}} to 石が着く位置（城の当たりの範囲の中心）
+ * @property {{x: number, y: number}} to 石が着く位置（当たりの範囲の中心、または受け止める勇者）
+ * @property {number} arcH 弧の高さ（px。0 なら真っすぐ）
  */
 
 /**
@@ -33,7 +34,7 @@ import { isHeavySiegeFire } from './enemyShows.js';
  * @property {number} turnsLeft 攻防の前の撃つまでのターン（なければ 0）
  * @property {import('./hpTrack.js').HpChange[]} hpChanges 兵器の HP の表示値の変化（時刻の順）
  * @property {number|null} goneAt 崩れて消え始める時刻（ms。壊れない・撃たない間は null）
- * @property {SiegeShot|null} shot 飛ぶ石の記録（撃たなければ null）
+ * @property {SiegeShot[]} shots 飛ぶ石の記録（時刻の順。撃たなければ空。勇者が受ける一撃は、勇者まで飛ぶ石と、残りが城へ押し進む石の2つ）
  */
 
 /**
@@ -102,7 +103,7 @@ export function createSiegeBody(battleLayout, typeId, siege) {
       turnsLeft: 0,
       hpChanges: [],
       goneAt: null,
-      shot: null,
+      shots: [],
     };
   }
   const places = battleLayout.siegePlaces;
@@ -122,7 +123,7 @@ export function createSiegeBody(battleLayout, typeId, siege) {
     turnsLeft: siege.turnsLeft,
     hpChanges: [],
     goneAt: null,
-    shot: null,
+    shots: [],
   };
 }
 
@@ -178,21 +179,61 @@ export function addSiegeHit(body, roster, step, t) {
 }
 
 /**
+ * 当たりの範囲の中心を返す。
+ * @param {{x: number, y: number, w: number, h: number}} area 当たりの範囲
+ * @returns {{x: number, y: number}} 中心の位置
+ */
+function centerOf(area) {
+  return { x: area.x + area.w / 2, y: area.y + area.h / 2 };
+}
+
+/**
  * 兵器が撃つ段。段の始めに石が `shotFrom` から城の当たりの範囲の中心へ `siegeShotMs` かけて飛び、
  * 着いた時刻に城へヒットマークを1つ出し、撃った兵器はその時刻から崩れて消える。盾の兵は動かさない。
+ * `fromBulwark`（勇者が受けきれなかった残り。`addSiegeBulwark` の後）なら、前の石が着いた時刻に、着いた所から `siegePushMs` かけて真っすぐ押し進む
+ * （間で石が消えない。兵器が崩れ始める時刻は前の石が着いた時刻のまま）。
+ * `fromBulwark` のとき、着く時刻は `t` でなく前の石が着いた時刻から数える（前の段が石の着く時刻で終わり、`siegePushMs` が `stepGapMs` より長いことが前提。そうでないと着く時刻が段の始め `t` より前になる）。
  * @param {SiegeBody} body 兵器の体
  * @param {import('./hitMarks.js').HitMarkList} hitMarks ヒットマークの記録（足す）
  * @param {{x: number, y: number, w: number, h: number}} castleHitArea 城の当たりの範囲
  * @param {number} t 段の始め（ms）
+ * @param {boolean} [fromBulwark] 勇者が受けた石の残りが進むなら true
  * @returns {number} 石が城に着く時刻（ms）
+ * @throws {Error} 兵器がないとき、`fromBulwark` なのに前の石がないとき
+ */
+export function addSiegeFire(body, hitMarks, castleHitArea, t, fromBulwark = false) {
+  if (!body.present) throw new Error('addSiegeFire: 兵器がありません');
+  const to = centerOf(castleHitArea);
+  if (fromBulwark) {
+    const previous = body.shots[body.shots.length - 1];
+    if (previous === undefined) throw new Error('addSiegeFire: 勇者へ飛んだ石がありません');
+    const end = previous.end + BATTLE_ANIM.siegePushMs;
+    body.shots.push({ start: previous.end, end, from: previous.to, to, arcH: 0 });
+    addHitMark(hitMarks, to.x, to.y, end);
+    return end;
+  }
+  const end = t + BATTLE_ANIM.siegeShotMs;
+  body.shots.push({ start: t, end, from: body.shotFrom, to, arcH: BATTLE_ANIM.siegeShotArcH });
+  addHitMark(hitMarks, to.x, to.y, end);
+  body.goneAt = end;
+  return end;
+}
+
+/**
+ * 兵器の石を受け止める勇者が受ける段。段の始めに石が `shotFrom` から勇者（`point`）へ `siegeShotMs` かけて弧を描いて飛び、
+ * 着いた時刻にヒットマークを1つ出し、撃った兵器はその時刻から崩れて消える。残りが城へ進むときは、この後に `addSiegeFire` を `fromBulwark` で呼ぶ。
+ * @param {SiegeBody} body 兵器の体
+ * @param {import('./hitMarks.js').HitMarkList} hitMarks ヒットマークの記録（足す）
+ * @param {{x: number, y: number}} point 石が着く位置（`bulwarkShow.js` の `bulwarkPoint`）
+ * @param {number} t 段の始め（ms）
+ * @returns {number} 石が勇者に着く時刻（ms）
  * @throws {Error} 兵器がないとき
  */
-export function addSiegeFire(body, hitMarks, castleHitArea, t) {
-  if (!body.present) throw new Error('addSiegeFire: 兵器がありません');
-  const to = { x: castleHitArea.x + castleHitArea.w / 2, y: castleHitArea.y + castleHitArea.h / 2 };
+export function addSiegeBulwark(body, hitMarks, point, t) {
+  if (!body.present) throw new Error('addSiegeBulwark: 兵器がありません');
   const end = t + BATTLE_ANIM.siegeShotMs;
-  body.shot = { start: t, end, from: body.shotFrom, to };
-  addHitMark(hitMarks, to.x, to.y, end);
+  body.shots.push({ start: t, end, from: body.shotFrom, to: point, arcH: BATTLE_ANIM.siegeShotArcH });
+  addHitMark(hitMarks, point.x, point.y, end);
   body.goneAt = end;
   return end;
 }
@@ -205,14 +246,14 @@ export function addSiegeFire(body, hitMarks, castleHitArea, t) {
 export function siegeBodyEnd(body) {
   let end = 0;
   if (body.present && body.goneAt !== null) end = body.goneAt + BATTLE_ANIM.siegeBreakMs;
-  if (body.shot !== null) end = Math.max(end, body.shot.end);
+  for (const shot of body.shots) end = Math.max(end, shot.end);
   return end;
 }
 
 /**
  * 時計からの兵器の見た目を `out` に書く（兵器がない体では何も書かない）。
  * 体は `goneAt` から `siegeBreakMs` かけて、足元を軸に傾き・沈み・薄くなり、その後は見えない。HP の表示値は変化の記録から求める。
- * 石は `shot.start`〜`shot.end` の間だけ見え、弧を描いて飛ぶ。
+ * 石は `shots` のどれかの `start`〜`end` の間だけ見え、石ごとの弧の高さ `arcH` で飛ぶ。
  * @param {SiegeBody} body 兵器の体
  * @param {number} clock 演出の時計（ms）
  * @param {SiegeBodyLook} out 書き込み先（呼ぶ側が1回作った入れ物。`body`・`shot` の中身も書き換える）
@@ -243,12 +284,15 @@ export function sampleSiege(body, clock, out) {
     look.alpha = 1 - u;
   }
   const stone = out.shot;
-  const shot = body.shot;
-  if (shot !== null && clock >= shot.start && clock < shot.end) {
+  let shot = null;
+  for (const s of body.shots) {
+    if (clock >= s.start && clock < s.end) shot = s;
+  }
+  if (shot !== null) {
     const u = clamp01((clock - shot.start) / (shot.end - shot.start));
     stone.visible = true;
     stone.x = lerp(shot.from.x, shot.to.x, u);
-    stone.y = lerp(shot.from.y, shot.to.y, u) - BATTLE_ANIM.siegeShotArcH * 4 * u * (1 - u);
+    stone.y = lerp(shot.from.y, shot.to.y, u) - shot.arcH * 4 * u * (1 - u);
   } else {
     stone.visible = false;
   }

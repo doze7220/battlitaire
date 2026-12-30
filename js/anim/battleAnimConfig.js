@@ -1,6 +1,6 @@
 /**
  * 攻防の演出の設定（段・兵の動き・亡者が待つ場所へ歩く時間・弾かれて落ちる距離・燃える札・段取りの間・自動兵士と攻城兵器の現れ方・駆けつける軍勢の兵が歩いて入る時間とずれ・総攻撃で軍勢の兵が押し寄せる時間・崩れ方・石像が解ける・消える兵の印・ターンの頭の金貨の「+N」の印・石像が現れる時間・視線で石になる・石の盾が砕ける時間・石の飛び方・敵の側の兵・打撃・ヒットマークの時間と大きさ、
- * 兵ごとの動きのずれ・攻撃の兵が当たる間隔、攻防のエフェクトの値・呼吸の深さと速さ・敵の絵の呼吸の深さと速さ、首が生える・首ごとの数字の時間と量（首が落ちる動きは兵と同じ弾んで落ちる式 `popHeight`・`popMs`・`fallAccel` を使う）、魅了の待つ弾が散る時間、魅了（小）の文字と弾の時間、行動回数を奪われるときの金貨が飛ぶ時間、城が倒れずに残る時間と「不屈！」の文字の時間、行動の積み上げの光の弾が飛ぶ時間、デス詠唱の「中断！」とメテオの「不発！」の文字の時間、メテオの岩が落ちる・押し進む・消える時間、デスで兵が倒れて亡者になる時間、城の弓兵の体が戻る時間と「−N」の印の時間と高さ）を1か所に凍結して持つ。これらの数値は、ほかのファイルに書かない。
+ * 兵ごとの動きのずれ・攻撃の兵が当たる間隔、攻防のエフェクトの値・呼吸の深さと速さ・敵の絵の呼吸の深さと速さ、首が生える・首ごとの数字の時間と量（首が落ちる動きは兵と同じ弾んで落ちる式 `popHeight`・`popMs`・`fallAccel` を使う）、魅了の待つ弾が散る時間、魅了（小）の文字と弾の時間、行動回数を奪われるときの金貨が飛ぶ時間、城が倒れずに残る時間と「不屈！」の文字の時間、行動の積み上げの光の弾が飛ぶ時間、デス詠唱の「中断！」とメテオの「不発！」の文字の時間、メテオの岩が落ちる・押し進む・消える時間、デスで兵が倒れて亡者になる時間、城の弓兵の体が戻る時間と「−N」の印の時間と高さ、受け止める勇者が前に立つ時間と受け止めた量の呼びの時間と倍率、受け止めきれなかった石が城へ押し進む時間）を1か所に凍結して持つ。これらの数値は、ほかのファイルに書かない。
  */
 
 /**
@@ -61,7 +61,7 @@
  * @property {number} siegeBreakMs 攻城兵器が（壊れた・撃った・本体を倒したときに）傾いて沈みながら薄くなって消えるまでの時間（ms）。試遊で決め直す。
  * @property {number} siegeBreakTilt 攻城兵器が崩れて消えるときの、足元を軸にした傾き（rad）。試遊で決め直す。
  * @property {number} siegeBreakSink 攻城兵器が崩れて消えるときの、沈む量（px）。試遊で決め直す。
- * @property {number} siegeShotMs 攻城兵器の石が城へ飛ぶ時間（ms）。試遊で決め直す。
+ * @property {number} siegeShotMs 攻城兵器の石が飛ぶ時間（ms。城（守りで防いだ石はドームの縁）へ飛ぶ石と、受け止める勇者へ飛ぶ石の両方に使う）。試遊で決め直す。
  * @property {number} siegeShotArcH 攻城兵器の石の弧の高さ（px。真ん中で直線より上へ持ち上がる量）。試遊で決め直す。
  * @property {number} legionSortieMs 総攻撃で軍勢の兵が、並んでいた場所から陣地の家まで動く時間（ms。その敵の `show.pace.moveScale` を掛ける）。試遊で決め直す。
  * @property {number} legionArriveMs 段取りの間に、駆けつけた軍勢の兵が歩いて並ぶ場所へ入る時間（ms）。試遊で決め直す。
@@ -147,6 +147,12 @@
  * @property {number} meteorFallMs メテオの岩が空から最初の的へ落ちる段の長さ（ms。岩が着くのはこの後の `stepGapMs` の終わり）。試遊で決め直す。
  * @property {number} meteorPushMs メテオの岩が前の的から次の的へ押し進む段の長さ（ms。同じく `stepGapMs` の終わりに着く）。試遊で決め直す。
  * @property {number} meteorFadeMs 最後の打撃の段が終わってから、メテオの岩が大きく薄くなって消えるまでの時間（ms）。試遊で決め直す。
+ * @property {number} bulwarkStandMs 受け止める勇者が前の立つ所へ進む時間（ms）。試遊で決め直す。
+ * @property {number} bulwarkCallMs 受け止めた量の呼びが、最後の当たりから消えるまでの時間（ms）。試遊で決め直す。
+ * @property {number} bulwarkCallPopMs 受け止めた量の呼びが、大きく出てから元の大きさになるまでの時間（ms）。試遊で決め直す。
+ * @property {number} bulwarkCallFadeMs 受け止めた量の呼びが、終わりに薄くなって消える時間（ms）。試遊で決め直す。
+ * @property {number} bulwarkCallPopScale 受け止めた量の呼びが出るときの倍率。試遊で決め直す。
+ * @property {number} siegePushMs 勇者が受けきれなかった兵器の石が、勇者から城（か縁）へ押し進む時間（ms）。`stepGapMs` より長くする（石の着く時刻が段の始めより前になるため）。試遊で決め直す。
  * @property {number} bowmenReturnMs 城の弓兵の体が城に戻る・空いた所に補うときに濃くなる時間（ms）。試遊で決め直す。
  * @property {number} bowmenMarkMs 攻防の間の城の弓兵と罠の「−N」の印が、浮いて消えるまでの時間（ms）。試遊で決め直す。
  * @property {number} bowmenMarkRise 城の弓兵と罠の「−N」の印が浮き上がる高さ（px）。試遊で決め直す。
@@ -301,6 +307,12 @@ export const BATTLE_ANIM = Object.freeze({
   meteorFallMs: 700,
   meteorPushMs: 250,
   meteorFadeMs: 400,
+  bulwarkStandMs: 450,
+  bulwarkCallMs: 900,
+  bulwarkCallPopMs: 150,
+  bulwarkCallFadeMs: 250,
+  bulwarkCallPopScale: 1.4,
+  siegePushMs: 250,
   bowmenReturnMs: 200,
   bowmenMarkMs: 900,
   bowmenMarkRise: 18,

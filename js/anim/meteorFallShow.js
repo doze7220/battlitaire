@@ -61,6 +61,7 @@ export function insertMeteorFallSteps(steps) {
 
 /**
  * 的の位置を求める。守り（結界を含む）は守りの縁の当たりの範囲の中心、城は城の当たりの範囲の中心、
+ * 先頭で受け止める勇者（`bulwark`）は立つ所の x と兵が当たる高さの中央、
  * 兵の種類（盾の兵など）は一番前の兵の x と兵が当たる高さの中央（兵がいなければ城）。
  * @param {import('./troopRoster.js').TroopRoster} roster 名簿（読むだけ）
  * @param {string} to 的
@@ -75,6 +76,7 @@ function targetPoint(roster, to) {
    */
   const center = (area) => ({ x: area.x + area.w / 2, y: area.y + area.h / 2 });
   if (to === 'guard') return center(guardHitArea);
+  if (to === 'bulwark') return { x: roster.layout.bulwarkX, y: (contactTop + contactBottom) / 2 };
   if (to !== 'castle') {
     const x = frontTroopX(roster, to);
     if (x !== null) return { x, y: (contactTop + contactBottom) / 2 };

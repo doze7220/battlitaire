@@ -225,7 +225,7 @@ function recordStrikeCastle(c) {
 }
 
 /**
- * その段で足されたヒットマーク（`c.watch.marksFrom` から後）すべてを、マークの位置・時刻で `hit`（量 1）にする（守りで防いだ打撃・兵器の石の当たり）。
+ * その段で足されたヒットマーク（`c.watch.marksFrom` から後）すべてを、マークの位置・時刻で `hit`（量 1）にする（守りで防いだ打撃・兵器の石の当たり・受け止める勇者への打撃）。
  * @param {RuleContext} c 引数
  * @returns {void}
  */
@@ -253,6 +253,9 @@ function recordRepair(c) {
  */
 const IMPACT_RULES = Object.freeze({
   block: recordAllHit,
+  bulwarkBlock: recordAllHit,
+  strikeBulwark: recordMarkHits,
+  siegeBulwark: recordMarkHits,
   enemyBlock: recordAllHit,
   shieldBlock: recordAllHit,
   strikeBlock: recordAllHit,
