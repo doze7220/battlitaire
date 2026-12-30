@@ -1,5 +1,5 @@
 /**
- * 兵1体ずつの名簿を作り（自動兵士・行き先が変わった兵・付け替えで替わった兵・精鋭・英雄・敵の守りを抜ける兵の印を付けることと抜ける兵の並び替え、城の弓兵の兵（エルフと金貨が換わった弓兵）と、残り火で燃える兵を足すことを含む）、段ごとに兵へ脚と終わり方を割り当てる
+ * 兵1体ずつの名簿を作り（自動兵士・行き先が変わった兵・付け替えで替わった兵・精鋭・英雄・敵の守りを抜ける兵・先頭で受け止める勇者の印を付けることと抜ける兵の並び替え、城の弓兵の兵（エルフと金貨が換わった弓兵）と、残り火で燃える兵を足すことを含む）、段ごとに兵へ脚と終わり方を割り当てる
  * （出す・置く・行進・当たる（敵の HP を減らす当たりの記録・空振りして当たって残る剣を含む）・相打ち・前からポイントを使って落とす・城へ入る・右へ帰す・家へ跳ばす（後ろの精鋭を含む）・入れ替えて家へ跳ばす（総攻撃で軍勢の兵が剣の兵になる）・段取りの間の名簿から消す・精鋭の印を消す・石像の分の家の下駄を持つ・自軍の家の位置を引く）。
  * 前から遅らせる式と、兵ごとのずれ（troopJitter.js）の足し方はここだけに置く。乱数は使わない。
  */
@@ -221,6 +221,22 @@ export function markPierceTroops(roster, heroIds) {
       if (!unit.archer && unit.hero !== null && heroIds.includes(unit.hero)) unit.pierce = true;
     }
     sortRanked(list, kind);
+  }
+}
+
+/**
+ * 自軍の兵のうち、姿の識別子（兵の `hero`）が `formIds` にある兵に、先頭で受け止める印（`bulwark`）を付ける。
+ * 城の弓兵の兵（`archer`）には付けない。前からの並びは変えない。`formIds` が空なら何もしない。英雄の印を付けた後（`markEliteTroops`）に呼ぶ。
+ * @param {TroopRoster} roster 名簿（その場で書き換える）
+ * @param {readonly string[]} formIds 受け止める勇者の姿の識別子（攻防の前の写しの `bulwark.formIds`）
+ * @returns {void}
+ */
+export function markBulwarkTroops(roster, formIds) {
+  if (formIds.length === 0) return;
+  for (const kind of OWN_KINDS) {
+    for (const unit of roster.ranked[kind] ?? []) {
+      if (!unit.archer && unit.hero !== null && formIds.includes(unit.hero)) unit.bulwark = true;
+    }
   }
 }
 
@@ -535,6 +551,7 @@ export function clearEliteTroops(roster, kind) {
     unit.hero = null;
     unit.heroPower = 0;
     unit.pierce = false;
+    unit.bulwark = false;
     unit.size = roster.layout.kindSizes[kind] ?? 0;
     unit.points = 1;
     cleared = true;
@@ -777,6 +794,7 @@ export function popTroops(roster, kind, times) {
  * まだ終わっていない kind の兵を前から、amount ポイントぶん使う（`spendFromFront`）。
  * 選んだ兵の数 n の時刻 `timesOf(n)` の k 番目（と兵の `freeAt` の遅い方）に、その兵の使う分だけポイントを減らす
  * （0 になれば跳ねて落ち、残れば傷ついた姿で残る）。動かさない。1体1ポイントなら `popTroops` と同じ。
+ * 先頭で受け止める勇者の兵（`bulwark`）は飛ばす（敵の打撃で剣を前から使うときに、勇者は打たれない）。
  * @param {TroopRoster} roster 名簿
  * @param {string} kind 種類
  * @param {number} amount 使うポイントの量
@@ -785,7 +803,7 @@ export function popTroops(roster, kind, times) {
  * @throws {Error} ポイントが足りないとき
  */
 export function spendFront(roster, kind, amount, timesOf) {
-  const active = activeOf(roster, kind);
+  const active = activeOf(roster, kind).filter((u) => !u.bulwark);
   const picks = spendFromFront(active.map((u) => u.points), Math.max(0, amount));
   const times = timesOf(picks.length);
   return picks.map((pick, k) => {
@@ -857,6 +875,7 @@ export function chargePairs(roster, kind, partnerKind, count, t, moveMs, pace = 
  * 進む側の k 体目に組があれば、最初の組の相手が（まだ踏み出していなければ）前へ踏み出し、自分はその手前まで進む。
  * 2つ目以降の組の相手は、最初の相手の踏み出した位置へ同じ開始と長さで進む（すでに踏み出した相手は動かさない）。
  * 組は名簿の `contacts` に足す（相打ちの段が読む）。組でない兵は家から advanceX だけ進む。1体1ポイントなら pairs 組の1対1。
+ * ただし組でない先頭で受け止める勇者の兵（`bulwark`）は、今いる所より後ろへは下がらない（行き先の x は、家から advanceX 進んだ所と今いる所の、進む向きで先の方）。
  * 動きの長さのばらつきを入れる。
  * @param {TroopRoster} roster 名簿
  * @param {{ kind: string, partnerKind: string, pairs: number, dir: number, advanceX: number, t: number, moveScale?: number, partnerScale?: number }} spec
@@ -915,7 +934,9 @@ export function marchSquad(roster, spec) {
       addTroopLeg(unit, start, firstX - dir * roster.layout.contactGap, firstY, ms);
     } else {
       const start = Math.max(t + delay, unit.freeAt);
-      addTroopLeg(unit, start, unit.homeX + dir * advanceX, unit.y, ms);
+      const ahead = unit.homeX + dir * advanceX;
+      const toX = unit.bulwark && dir * (unit.x - ahead) > 0 ? unit.x : ahead;
+      addTroopLeg(unit, start, toX, unit.y, ms);
     }
     span = k === 0 ? end : Math.max(span, end);
   }
@@ -1155,7 +1176,7 @@ export function rosterPointDrops(roster, kind) {
 /**
  * まだ終わっていない kind の兵のうち、家の x が一番前の兵（自軍は家の x の最大、敵の側は最小。同じなら番号の小さい方）の、いまいる x を返す。
  * 精鋭は前からの並びで後ろへ回るので、並びの先頭ではなく家の位置で決める。
- * 城の弓兵の兵（`archer`）は数えない（陣地の兵ではないため）。
+ * 城の弓兵の兵（`archer`）は数えない（陣地の兵ではないため）。先頭で受け止める勇者の兵（`bulwark`）も数えない（敵の駆け寄りの的にしない）。
  * @param {TroopRoster} roster 名簿
  * @param {string} kind 種類
  * @returns {number|null} 一番前の兵の x（終わっていない兵がいなければ null）
@@ -1164,7 +1185,7 @@ export function frontTroopX(roster, kind) {
   const sign = OWN_KINDS.includes(kind) ? -1 : 1;
   let front = null;
   for (const unit of activeOf(roster, kind)) {
-    if (unit.archer) continue;
+    if (unit.archer || unit.bulwark) continue;
     if (front === null || sign * (unit.homeX - front.homeX) < 0 || (unit.homeX === front.homeX && unit.index < front.index)) {
       front = unit;
     }

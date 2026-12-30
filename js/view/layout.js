@@ -104,6 +104,8 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {number} contactGap 相打ちでぶつかる2体の間隔（大きな体の敵は、体の大きさの差の半分だけ広げる）
  * @property {number} attackAdvanceX 相打ちの相手のいない攻撃の兵が進む距離
  * @property {number} enemyAdvanceX 相打ちにならない敵兵が左へ進む距離
+ * @property {number} bulwarkX 先頭で受け止める勇者が立つ x（`BATTLE_STAGE_LOOKS.troops.bulwark.x`）
+ * @property {function(number): Array<{ x: number, y: number }>} bulwarkPosts 先頭で受け止める勇者 count 体が立つ足元の点の並び（上から順。x は `bulwarkX`、y は基準の線を中央にした並び。毎回新しい配列。count が 0 以下なら空。立つ所を決めるのはここだけ）
  * @property {number} fieldTop 兵の足元の範囲（陣地と攻防の演出で兵が動く範囲）の上端の y
  * @property {number} fieldBottom 兵の足元の範囲の下端の y（groundY）
  * @property {number} contactTop 兵が城・敵に当たる・城に入るときの足元の y の上端（兵の足元の範囲の中央から `BATTLE_STAGE_LOOKS.troops.contactHalfH` 上。陣地での高さの割合のまま、この範囲へ縮めて当てる）
@@ -648,6 +650,16 @@ function createBattleLayout(width, coinBlockCount) {
     w: castle.w * castleLook.hitArea.w,
     h: castle.h * castleLook.hitArea.h,
   };
+  /**
+   * 先頭で受け止める勇者 count 体が立つ足元の点の並びを求める。基準の線を中央にして上下に `bulwark.gapY` ずつ離し、全体が `bulwark.spanY` を超えるときは間を詰める。
+   * @param {number} count 立つ数
+   * @returns {Array<{ x: number, y: number }>} 上から順の足元の点（count が 0 以下なら空）
+   */
+  function bulwarkPosts(count) {
+    const { x, gapY, spanY } = troopLook.bulwark;
+    const gap = count > 1 ? Math.min(gapY, spanY / (count - 1)) : 0;
+    return Array.from({ length: Math.max(0, count) }, (_, i) => ({ x, y: lineY + (i - (count - 1) / 2) * gap }));
+  }
   /** @type {TroopLayout} */
   const troops = {
     size: troopSize,
@@ -666,6 +678,8 @@ function createBattleLayout(width, coinBlockCount) {
     contactGap: troopLook.contactGap,
     attackAdvanceX: troopLook.attackAdvanceX,
     enemyAdvanceX: troopLook.enemyAdvanceX,
+    bulwarkX: troopLook.bulwark.x,
+    bulwarkPosts,
     fieldTop: groundY - fieldH,
     fieldBottom: groundY,
     contactTop,

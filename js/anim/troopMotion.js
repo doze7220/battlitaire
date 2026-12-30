@@ -1,6 +1,6 @@
 /**
  * 兵1体の動きの記録（脚・終わり方）の作成と追記、時計からの1体の見た目（位置・傾き・濃さ・待っているか）を求める。
- * 弾む・揺れる・進む向きと逆へ弾かれて落ちる・その場で消える・踏み込み（加速）・当たって残る（終わり方を決めずポイントだけ減らす）・落ちる終わり方をその場で消えるに替える（亡者に変わる兵）の式はここだけに置く。
+ * 弾む・揺れる・進む向きと逆へ弾かれて落ちる・その場で消える・踏み込み（加速）・当たって残る（終わり方を決めずポイントだけ減らす。先頭で受け止める勇者の当たりはいつもこれ）・落ちる終わり方をその場で消えるに替える（亡者に変わる兵）の式はここだけに置く。
  * 弾かれて落ちる動きは放物線。
  */
 
@@ -87,6 +87,7 @@ const KNOCK_DIRS = Object.freeze({
  * @property {string|null} hero 英雄の姿の識別子（姿の表を持たない英雄は英雄の識別子と同じ値。英雄の兵だけ。絵・大きさ・強さの数字だけに使い、動き・時刻は変えない。英雄は精鋭の印も持つ。既定 null）
  * @property {number} heroPower 強さの数字に出す値（英雄でなければ 0）
  * @property {boolean} pierce 敵の守りを抜ける英雄の兵か（前からの並びの順だけに使う。名簿の `markPierceTroops` が付ける。既定 false）
+ * @property {boolean} bulwark 先頭で受け止める勇者の兵か（真なら、ポイントを使い切っても終わり方が決まらず傷つきもしない（`spendTroopPoints`）。名簿の打撃の割り当て・駆け寄りの的から除き、行進で後ろへ下がらず、魅了（小）の兵の選び順にも使う。名簿の `markBulwarkTroops` が付ける。既定 false）
  * @property {boolean} archer 城の弓兵の兵か（エルフの弓兵と金貨が換わった弓兵。名簿の `attack` の兵だが剣のゲージの兵ではない印。人数の表示の元・石化・魅了（小）の兵の選びから除くためだけに使い、動き・時刻は変えない。既定 false）
  * @property {boolean} bowman 金貨が換わった弓兵の兵か（弓兵の絵で描くための見た目の印。名簿の `bowmenGoneAt`・`recallBowmen` で兵を選ぶのにも使う。`archer` の印も持つ。名簿の `spawnBowmen` が付ける。既定 false）
  * @property {TroopLeg[]} legs 移動の区間の並び（時刻の昇順）
@@ -120,7 +121,7 @@ const KNOCK_DIRS = Object.freeze({
  * @param {number} homeY 家の足元の y
  * @param {number} appearAt 現れ始める時刻（ms）
  * @param {number} appearMs 現れる時間（ms。0 ならすぐ）
- * @returns {TroopUnit} 脚・終わり方・傷のない記録（points は 1、woundAt は null、woundHits は空、auto・converted・elite・archer・bowman・pierce は false、hero は null、heroPower は 0）
+ * @returns {TroopUnit} 脚・終わり方・傷のない記録（points は 1、woundAt は null、woundHits は空、auto・converted・elite・archer・bowman・pierce・bulwark は false、hero は null、heroPower は 0）
  */
 export function createTroopUnit(kind, index, homeX, homeY, appearAt, appearMs) {
   return {
@@ -138,6 +139,7 @@ export function createTroopUnit(kind, index, homeX, homeY, appearAt, appearMs) {
     hero: null,
     heroPower: 0,
     pierce: false,
+    bulwark: false,
     archer: false,
     bowman: false,
     legs: [],
@@ -229,6 +231,7 @@ export function setTroopEnd(unit, type, time, fallOutY) {
 /**
  * 兵の残りのポイントを points だけ減らす。0 以下なら終わり方を決め（`setTroopEnd`）、残れば傷ついた姿になり（`woundAt` が null のときだけ time）、
  * 傷ついた当たり（time と今いる位置と使ったポイント）を `woundHits` に足す。終わるときの `end.points` は使う前の残り。1体1ポイントなら必ず終わり方が決まる。
+ * 例外: 先頭で受け止める勇者の兵（`bulwark`）は `touchTroopPoints` と同じ扱いで、残りが 0 以下になっても終わり方を決めず、傷ついた姿にもしない（落ちずに残り、後で受け止めて城へ帰る）。
  * @param {TroopUnit} unit 兵
  * @param {number} points 減らすポイント
  * @param {number} time 当たる時刻（ms。呼ぶ側が `unit.freeAt` 以降にそろえる）
@@ -237,6 +240,10 @@ export function setTroopEnd(unit, type, time, fallOutY) {
  * @throws {Error} 終わり方が決まるとき、すでに終わり方があれば（`setTroopEnd` と同じ）
  */
 export function spendTroopPoints(unit, points, time, fallOutY) {
+  if (unit.bulwark) {
+    touchTroopPoints(unit, points, time);
+    return;
+  }
   const before = unit.points;
   unit.points -= points;
   if (unit.points <= 0) {
@@ -250,7 +257,7 @@ export function spendTroopPoints(unit, points, time, fallOutY) {
 
 /**
  * 兵の残りのポイントを points だけ減らし、当たり（time と今いる位置と使ったポイント）を `woundHits` に足す。
- * `spendTroopPoints` と違い、残りが 0 以下になっても終わり方を決めず、傷ついた姿にもしない（当たって落ちずに残る。後で城へ帰る。グリフォンが飛び去った後の空振りの剣が使う）。
+ * `spendTroopPoints` と違い、残りが 0 以下になっても終わり方を決めず、傷ついた姿にもしない（当たって落ちずに残る。後で城へ帰る。グリフォンが飛び去った後の空振りの剣と、先頭で受け止める勇者の当たり（`spendTroopPoints` から）が使う）。
  * @param {TroopUnit} unit 兵
  * @param {number} points 減らすポイント
  * @param {number} time 当たる時刻（ms。呼ぶ側が `unit.freeAt` 以降にそろえる）
