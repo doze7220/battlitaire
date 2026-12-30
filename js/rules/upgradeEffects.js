@@ -24,7 +24,6 @@ import { jokerCardOf } from './piles.js';
 import { addJokerCards, removeJokerCards } from './jokerDeck.js';
 import { returnsLeftOf } from './jokerReturn.js';
 import { ailmentGuardsLeftOf } from './ailmentGuard.js';
-import { heroSpecOf } from './heroes.js';
 
 /**
  * 取った強化の1種類ぶんの記録。
@@ -74,7 +73,7 @@ import { heroSpecOf } from './heroes.js';
  * @property {Array} columns 列（長さは `upgradeBoosts.js` の `columnCountOf` と等しい。足す・減らすのは効き方 `columnSlot`）。
  * @property {Array} decks 山札（効き方 `extraJoker` が札を入れる・取り除く）。
  * @property {() => number} random プレイ用の乱数の関数（`Game.random`。効き方 `extraJoker` の取るが入れる山札と位置を決める）。
- * @property {(slot: number) => Object} heroOfSlot 枠の英雄を引く口（`Game.heroOfSlot`。効き方 `extraJoker` の `preview` が読む）。
+ * @property {(slot: number) => ({ id: string, name: string }|null)} heroForm 枠の英雄の今の姿を引く口（`Game.heroForm`。効き方 `extraJoker` の `preview` が読む）。
  * @property {Array} jokerState ジョーカーの状態（`joker.js`。札ごとの行。2人目の札も含む。長さは `upgradeBoosts.js` の `jokerCountOf` に等しい。足す・取り除くのは効き方 `extraJoker`・`heroSlot` の外す・2つ目の枠の札の出し入れ `Game.fitExtraHeroJokers`）。
  * @property {() => number} heroSlotCount 使える英雄の枠の数の問い合わせ（`Game.heroSlotCount`。効き方 `heroSlot` の `preview` が読む）。
  * @property {() => void} clearExtraHeroes 1つ目の枠のほかの英雄を外し、2人目の札を取り除く（`Game.clearExtraHeroes`。効き方 `heroSlot` の外すだけが呼ぶ）。
@@ -443,7 +442,7 @@ export const UPGRADE_EFFECTS = Object.freeze({
    * 札の枚数は1つ目の枠の札だけを `jokerPlacesOf(game, LEAD_HERO_SLOT)` で数える（`game.jokerState.length` は2人目の札を含むので使わない）。
    * 外す札は1つ目の枠の札の後ろの `taken.amount` 件（1つ目の枠の札は `index` が 0 から続くので、`index` の大きい札＝この効き方が足した札。2人目の札は取り違えない）。
    * 強化の表ではこの行を「列」の行より後ろに置く（「すべて外す」は表の順に外すので、先に列を戻して5本目の札を捨て札へ移してから、足した札を取り除くため）。
-   * 前後は1つ目の枠の札の枚数。英雄の名前は足す札の枠 `LEAD_HERO_SLOT` の英雄を `heroOfSlot` で引く（文字の側で足し算しない）。`status` は書かない（★の行は「強化」タブで `amount` を出す）。
+   * 前後は1つ目の枠の札の枚数。英雄の名前は足す札の枠 `LEAD_HERO_SLOT` の英雄の今の姿を `game.heroForm` で引く（文字の側で足し算しない）。`status` は書かない（★の行は「強化」タブで `amount` を出す）。
    */
   extraJoker: Object.freeze({
     ...EFFECT_DEFAULTS,
@@ -466,7 +465,7 @@ export const UPGRADE_EFFECTS = Object.freeze({
       return {
         before: lead,
         after: lead + value,
-        heroName: heroSpecOf(game.config, game.heroOfSlot(LEAD_HERO_SLOT).id).name,
+        heroName: game.heroForm(LEAD_HERO_SLOT).name,
       };
     },
   }),

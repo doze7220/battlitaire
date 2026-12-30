@@ -1,10 +1,11 @@
 /**
- * プレイの中の英雄の選び（出撃と休みの数え・選べるか・休みの後の英雄・出た回数の持ち越し・枠ごとの英雄の並び・替えてよいか・空にしてよいか）を求める純粋な計算。
- * 1つ目の枠はいつも英雄がいて、2つ目の枠は空になれる。乱数・保存・画面に触れない。英雄の識別子で分岐しない（★・設定・`startHero` だけを使う）。import は `./heroes.js` と `./card.js`（枠の番号）だけ。
+ * プレイの中の英雄の選び（出撃と休みの数え・選べるか・休みの後の英雄・出た回数の持ち越し・枠ごとの英雄の並び・遊びの中の今の姿・替えてよいか・空にしてよいか）を求める純粋な計算。
+ * 1つ目の枠はいつも英雄がいて、2つ目の枠は空になれる。乱数・保存・画面に触れない。英雄の識別子で分岐しない（★・設定・`startHero` だけを使う）。import は `./heroes.js`・`./heroForms.js`（今の姿）と `./card.js`（枠の番号）だけ。
  */
 
 import { HERO_SLOT_COUNT, LEAD_HERO_SLOT } from './card.js';
 import { createHeroState, hasExactKeys, heroSpecOf, isHeroState } from './heroes.js';
+import { heroFormOf, lastFormNameOf } from './heroForms.js';
 
 /**
  * プレイの中の英雄の選びの状態（`Game.heroRoster`）。休み・出た回数は識別子がキーの表で持つ。
@@ -23,7 +24,8 @@ import { createHeroState, hasExactKeys, heroSpecOf, isHeroState } from './heroes
 /**
  * 英雄の記録の行に、プレイの中の休み・選ばれている枠・選べるかを足した行。
  * `selected` はどれかの枠で選ばれているか、`slot` は選ばれている枠の番号（どの枠でもなければ `null`）、`pickable` は英雄画面を開いた枠に選べるか。
- * @typedef {import('./heroRecord.js').HeroRecordRow & { rest: number, slot: number|null, pickable: boolean }} PlayHeroRow
+ * `formId`・`name` は今の姿（`withPlayForms`）。
+ * @typedef {import('./heroRecord.js').HeroRecordRow & { formId: string, rest: number, slot: number|null, pickable: boolean }} PlayHeroRow
  */
 
 /**
@@ -104,16 +106,51 @@ function isFree(row) {
 }
 
 /**
+ * 行に、この遊びでの今の姿（`formId` と、その姿の `name`）を付ける。枠にいる英雄は枠の状態、いない英雄は預けた出た回数と行のレベルで `heroFormOf` を引く。
+ * 引数は書き換えない（記録の行は変わらない）。
+ * @template {import('./heroRecord.js').HeroRecordRow} Row
+ * @param {readonly Row[]} rows 英雄の行。
+ * @param {readonly (import('./heroes.js').HeroState|null)[]} heroes 枠ごとの英雄。
+ * @param {HeroRoster} roster 今の状態。
+ * @param {import('./heroes.js').HeroConfig} config 設定。
+ * @returns {(Row & { formId: string })[]} 行の写し。
+ */
+export function withPlayForms(rows, heroes, roster, config) {
+  return rows.map((row) => {
+    const hero = heroes.find((h) => h && h.id === row.id) ?? { id: row.id, level: row.level, appearances: roster.appearances[row.id] ?? 0, changing: false };
+    const form = heroFormOf(heroSpecOf(config, row.id), hero);
+    return { ...row, formId: form.id, name: form.name };
+  });
+}
+
+/**
+ * この遊びで最後の姿に届いた英雄の、その姿の名前を答える（枠の英雄と、預けた出た回数を見る）。引数は書き換えない。
+ * @param {readonly (import('./heroes.js').HeroState|null)[]} heroes 枠ごとの英雄。
+ * @param {HeroRoster} roster 今の状態。
+ * @param {import('./heroes.js').HeroConfig} config 設定。
+ * @returns {string|null} 最後の姿の名前（届いた英雄がいなければ `null`）。
+ */
+export function playLastFormName(heroes, roster, config) {
+  const counts = [...heroes.filter((hero) => hero !== null), ...Object.entries(roster.appearances).map(([id, appearances]) => ({ id, appearances }))];
+  for (const { id, appearances } of counts) {
+    const name = lastFormNameOf(heroSpecOf(config, id), appearances);
+    if (name !== null) return name;
+  }
+  return null;
+}
+
+/**
  * 記録の行に選び・選ばれている枠・休み・選べるかを付ける。選べるか（`pickable`）を決めるのは `isFree` とここだけ。引数は書き換えない。
  * @param {readonly import('./heroRecord.js').HeroRecordRow[]} recordRows 英雄の記録の行（`selected` は上書きする）。
  * @param {readonly (import('./heroes.js').HeroState|null)[]} heroes 枠ごとの英雄。
  * @param {HeroRoster} roster 今の状態。
  * @param {boolean} restOn 休みを効かせるか（偽なら休みを 0 として答える。DEBUG）。
  * @param {number} slot 英雄画面を開いた枠の番号（その枠に選べるかで `pickable` を答える）。
- * @returns {PlayHeroRow[]} 行の写し（`selected`・`slot`・`rest`・`pickable` を付けたもの）。`pickable` は `isFree(行)` かつ、ほかの枠で選ばれていないとき真。
+ * @param {import('./heroes.js').HeroConfig} config 設定。
+ * @returns {PlayHeroRow[]} 行の写し（今の姿の `formId`・`name` と、`selected`・`slot`・`rest`・`pickable` を付けたもの）。`pickable` は `isFree(行)` かつ、ほかの枠で選ばれていないとき真。
  */
-export function playHeroRows(recordRows, heroes, roster, restOn, slot) {
-  return recordRows.map((row) => {
+export function playHeroRows(recordRows, heroes, roster, restOn, slot, config) {
+  return withPlayForms(recordRows, heroes, roster, config).map((row) => {
     const rest = restOn ? roster.rests[row.id] ?? 0 : 0;
     const found = heroes.findIndex((h) => h !== null && h !== undefined && h.id === row.id);
     const rowSlot = found >= 0 ? found : null;

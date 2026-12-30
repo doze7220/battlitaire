@@ -1,6 +1,6 @@
 /**
  * 責務: ゲーム全体の状態（山札・捨て札・列・控えと控えに置いた順番・ゲージ・行動回数・城の弓兵と罠の数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制と返し・攻防の後まで待つジョーカーと控えに戻った回数・敵の妨害を防いだ回数・クリアの報酬・ボスを倒して入る経験値）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え・クリアの報酬・ボスを倒した経験値を決める）の提供。
- * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札のうち待たせる札・控えに戻る抽選は `heroAfter.js`、待つ札の攻防の後の行き先は `jokerReturn.js`、束の金貨に控えの英雄が効く計算は `releaseMuster.js`、金貨を換える計算と換わる先の一覧は `coinExchange.js`、金貨の行き先を変える控えの英雄のどれが効くかは `coinHero.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js`、敵のせりふの何回目か・どれを言うかは `enemyLines.js`、列に残る火の決まりは `columnFire.js` に、城を直す式は `castleHp.js` に任せる。
+ * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札のうち待たせる札・控えに戻る抽選は `heroAfter.js`、待つ札の攻防の後の行き先は `jokerReturn.js`、束の金貨に控えの英雄が効く計算は `releaseMuster.js`、金貨を換える計算と換わる先の一覧は `coinExchange.js`、金貨の行き先を変える控えの英雄のどれが効くかは `coinHero.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js`、敵のせりふの何回目か・どれを言うかは `enemyLines.js`、攻防の後に英雄の姿を決めるのは `heroChange.js`、今の姿は `heroForms.js`、列に残る火の決まりは `columnFire.js` に、城を直す式は `castleHp.js` に任せる。
  * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、残り火の画面に渡す値は `enemyEmbers.js`、魅了の数え方と予告・見せる値は `enemyCharm.js`、控えの英雄による放った兵の行き先の変更は `releaseConvert.js` に任せ、返った値を状態に入れる。このターンに自分で放って兵が出た持ち場の並びと行動の積み上げの数えは `enemyStudy.js` に任せる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js`、次の形態への変身は `enemyForm.js`、クリアの報酬の決まりは `clearReward.js`、経験値の計算は `heroExp.js` に任せる。`suspendData.js` は import しない。
  */
 
@@ -19,6 +19,8 @@ import {
 } from './joker.js';
 import { returnJokers, hiddenCountOf, fitSlotJokers } from './jokerDeck.js';
 import { heroSpecOf, releaseSlotHeroes, releaseEffectsOf, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitsOf, heroConvertsOf, mintGainsOf, jokerHeroOf, heroPierceOf } from './heroes.js';
+import { heroFormOf } from './heroForms.js';
+import { settleHeroForms } from './heroChange.js';
 import { convertRelease } from './releaseConvert.js';
 import { applyCoinHero } from './releaseMuster.js';
 import { COIN_GOODS, exchangeCoins, goodsOf } from './coinExchange.js';
@@ -63,7 +65,7 @@ import { stageBonusOf } from './stageBonus.js';
 import { bossExpGainOf } from './heroExp.js';
 import { unitPointsOf } from './unitPoints.js';
 import { computePhaseStart, phaseStartShift } from './phase.js';
-import { createHeroRoster, createHeroSlots, heroIdsOf, rosterAfterStage, playHeroRows, nextStageHeroes, canClearSlot, pickForSlot, switchHeroes, withoutExtraHeroes, closeHeroPick } from './heroRoster.js';
+import { createHeroRoster, createHeroSlots, heroIdsOf, rosterAfterStage, playHeroRows, nextStageHeroes, canClearSlot, pickForSlot, switchHeroes, withoutExtraHeroes, closeHeroPick, withPlayForms, playLastFormName } from './heroRoster.js';
 import { createGameStats, tallyBattle, addRelease, addDefeat } from './gameStats.js';
 import { createBattleRecord, recordRelease, recordBattle, countedSegmentsOf } from './battleRecord.js';
 import { scoreDefeat } from './score.js';
@@ -98,6 +100,8 @@ import { drawUpgradeOffer, offerHasRepair, defeatOfferKind, offerCardsOf } from 
  * @property {{ trigger: 'defeated'|'count_up', target: string|null, text: string }|null} line この攻防の後に敵が言うせりふ（`enemyLines.js` が決めた値の写し。演出が読む。なければ null）
  * @property {string[]} countUps この攻防で数が増えた行動の積み上げの種類の並び（`resolveEnemyBattle` が返した値の写し。`COUNT_KINDS` の順。演出が読む。増えなければ空）
  * @property {import('./enemyEmbers.js').EmberLight|null} embers この攻防の最後に残り火が付いた（または防いだ）結果（`resolveEnemyBattle` の `emberLight` の写し。演出はこれだけを読む。何も起きなければ null）
+ * @property {import('./heroChange.js').HeroChange[]} heroChanges この攻防の後に姿が変わった英雄（`settleHeroForms` が返した値。演出はこれだけを読む。変わらなければ空）
+ * @property {boolean} heroChangeShown 姿が変わる演出を見せるか（決着が 'lose' でなければ真。`heroChanges` が空でもこの値になる）
  */
 
 /**
@@ -721,11 +725,11 @@ export class Game {
    * 報酬の画面の行（作るのは `clearReward.js` の `rewardRows`。状態は変えない）。
    * @param {readonly import('./heroRecord.js').HeroRecordRow[]} recordRows 英雄の記録の行（`heroStore.js` の `recordedHeroRows()`）
    * @param {Object<string, import('./heroRecord.js').HeroRaise|null>} heroRaises `heroRecord.js` の `heroRaisesOf` の値
-   * @returns {import('./clearReward.js').ClearRewardRow[]} 行。段階が `'rewarding'` でなければ空の配列
+   * @returns {(import('./clearReward.js').ClearRewardRow & { formId: string })[]} 行（`formId`・`name` はこの遊びの今の姿）。段階が `'rewarding'` でなければ空の配列
    */
   clearRewardRows(recordRows, heroRaises) {
     if (!this.isChoosingReward()) return [];
-    return rewardRows(recordRows, heroRaises, this.clearReward, this.config);
+    return withPlayForms(rewardRows(recordRows, heroRaises, this.clearReward, this.config), this.heroes, this.heroRoster, this.config);
   }
 
   /**
@@ -892,12 +896,30 @@ export class Game {
 
   /**
    * 枠の英雄を引く。枠から英雄を引くのはここだけ（空の枠・使えない枠は `null`）。
-   * 枠の番号と組にして英雄を使う所（`jokerHero(card)`・効き方 `extraJoker` の `preview`・画面の枠の内容）は、これで引き、`this.heroes` を直接読まない。
+   * 枠の番号と組にして英雄を使う所（`jokerHero(card)`・`heroForm(slot)`・画面の枠の内容）は、これで引き、`this.heroes` を直接読まない。
    * @param {number} slot 英雄の枠の番号（`card.js` の `heroSlotOf` の値）
    * @returns {import('./heroes.js').HeroState|null} その枠の英雄の状態（空の枠は `null`）
    */
   heroOfSlot(slot) {
     return this.heroes[slot] ?? null;
+  }
+
+  /**
+   * 枠の英雄の今の姿（求めるのは `heroForms.js` の `heroFormOf`。攻防が終わるまでは前の姿）。状態は変えない。画面・効き方 `extraJoker` の `preview` が読む。
+   * @param {number} slot 英雄の枠の番号
+   * @returns {{ id: string, name: string }|null} 姿の識別子と名前（空の枠は `null`）
+   */
+  heroForm(slot) {
+    const hero = this.heroOfSlot(slot);
+    return hero === null ? null : heroFormOf(heroSpecOf(this.config, hero.id), hero);
+  }
+
+  /**
+   * この遊びで最後の姿に届いた英雄の、その姿の名前（求めるのは `heroRoster.js` の `playLastFormName`）。状態は変えない。
+   * @returns {string|null} 名前（届いた英雄がいなければ `null`）
+   */
+  lastFormName() {
+    return playLastFormName(this.heroes, this.heroRoster, this.config);
   }
 
   /**
@@ -1252,7 +1274,7 @@ export class Game {
    * @returns {import('./heroRoster.js').PlayHeroRow[]} 行（`selected` はどれかの枠で選ばれている英雄、`slot` はその枠の番号）
    */
   heroRows(recordRows, slot = LEAD_HERO_SLOT) {
-    return playHeroRows(recordRows, this.heroes, this.heroRoster, this.heroRestOn, slot);
+    return playHeroRows(recordRows, this.heroes, this.heroRoster, this.heroRestOn, slot, this.config);
   }
 
   /**
@@ -1540,6 +1562,7 @@ export class Game {
    * 最大の一撃の記録（`tallyBattle`）に渡す剣の量は、敵に当たりに行けた剣の量 `calc.strikingAttack`（受け止めで倒れた剣・空振りの剣を除く。ふつうの敵では放った剣の量と同じ。城の弓兵（`castleArcher`）の矢と弓兵（`castleBowmen`）の矢を含める）。先制の攻防では、当たりが受け止めの前なので受け止めで倒れる剣も含む（空振りの剣は除く）。
    * 敵を倒したときは、戦闘の記録からその敵の点を求めて結果の記録に足し（3択の段階の保存より前。乱数は呼ばない）、結果の `defeat.score` に載せる。負けた敵の分は入らない（城が落ちた攻防では足さない）。
    * 敵の HP が 0 でも次の形態へ変身するとき（`enemyForm.js` の `nextFormOf`）は、倒した扱いにしない（点・倒した数・倒した敵の並び・`defeat`・決着はなく、段階は 'result'。総ターン数・最大の一撃・戦闘の記録はふつうに足し、結果の `transform` に次の形態を入れる）。
+   * 最後に、強さが次の姿に届いた英雄の姿を決める（`heroChange.js` の `settleHeroForms`。どの決着でも決まり、結果の `heroChanges` に載せる。待っている札は動かさない）。
    * @returns {BattleResult|null} 結果。攻防に入れなければ `null`
    */
   resolveBattle() {
@@ -1588,6 +1611,8 @@ export class Game {
       this.stage = 'over';
       this.outcome = outcome;
     }
+    const settled = settleHeroForms(this.heroes, this.waitingJokers, this.config);
+    this.heroes = settled.heroes;
     return {
       type: 'battle',
       enemyAction: { ...enemyAction },
@@ -1609,6 +1634,8 @@ export class Game {
       line: saidLineOf(this.enemy.lines ?? null),
       countUps: countUps.slice(),
       embers: emberLight ? { ...emberLight } : null,
+      heroChanges: settled.changes,
+      heroChangeShown: outcome !== 'lose',
     };
   }
 
