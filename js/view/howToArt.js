@@ -76,8 +76,8 @@ const BATTLE = Object.freeze({
 const BATTLE_LOGO_SCALE = 0.7;
 
 /**
- * 盤面の予告の札（intentView.js）に似せた見た目。値は盤面の予告の札（`js/looks/intentLooks.js`）と同じ値を写している（import はしない）。
- * @type {Readonly<{ fill: string, edge: string, edgeWidth: number, radius: number, padX: number, padY: number, gap: number, gapAboveHead: number, font: string, textColor: string, strokeColor: string, strokeWidth: number }>}
+ * 盤面の右上の予告の札（intentView.js）に似せた、遊び方の絵だけの見た目。暗い背景でも見分けられるように縁を付け、盤面より大きく描く。
+ * @type {Readonly<{ fill: string, edge: string, edgeWidth: number, radius: number, padX: number, padY: number, gap: number, font: string, textColor: string, strokeColor: string, strokeWidth: number }>}
  */
 const INTENT_PLATE = Object.freeze({
   fill: 'rgba(20, 24, 36, 0.75)',
@@ -87,7 +87,6 @@ const INTENT_PLATE = Object.freeze({
   padX: 6,
   padY: 2,
   gap: 4,
-  gapAboveHead: 6,
   font: 'bold 30px sans-serif',
   textColor: '#ffffff',
   strokeColor: '#111827',
@@ -153,13 +152,12 @@ function drawCards(ctx, rect) {
 }
 
 /**
- * 巨人の頭の上の予告の札（板・攻撃の絵・数字）を描く。板の下端を頭の上端の gapAboveHead 上、横は centerX にそろえる。
+ * 巨人の予告の札（板・攻撃の絵・数字）を、戦闘の画面と同じ右上に描く。板の右上の角を区画の右上の角にそろえる。
  * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {number} centerX 札の中心 x
- * @param {number} headTop 巨人の頭の上端 y
+ * @param {import('./layout.js').Rect} rect 区画
  * @returns {void}
  */
-function drawIntentPlate(ctx, centerX, headTop) {
+function drawIntentPlate(ctx, rect) {
   const P = INTENT_PLATE;
   ctx.save();
   ctx.font = P.font;
@@ -167,8 +165,8 @@ function drawIntentPlate(ctx, centerX, headTop) {
   const textW = ctx.measureText(label).width;
   const plateW = P.padX * 2 + INTENT_CELL.w + P.gap + textW;
   const plateH = INTENT_CELL.h + P.padY * 2;
-  const x = centerX - plateW / 2;
-  const y = headTop - P.gapAboveHead - plateH;
+  const x = rect.x + rect.w - plateW;
+  const y = rect.y;
   roundRectPath(ctx, x, y, plateW, plateH, P.radius);
   ctx.fillStyle = P.fill;
   ctx.fill();
@@ -188,7 +186,7 @@ function drawIntentPlate(ctx, centerX, headTop) {
 }
 
 /**
- * 3ページ目: 上に BATTLE!、下に兵3体と巨人、巨人の頭の上に攻撃の予告の札。
+ * 3ページ目: 上に BATTLE!、下に兵3体と巨人、右上に巨人の攻撃の予告の札。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').Rect} rect 区画
  * @returns {void}
@@ -203,7 +201,7 @@ function drawBattle(ctx, rect) {
   const giantX = rect.x + rect.w * BATTLE.giantX;
   const giantRect = unitFitRect(SPRITE_IDS.giant, giantX, footY, rect.h * BATTLE.giantH);
   drawUnitFit(ctx, SPRITE_IDS.giant, giantRect, SIDES.enemy);
-  drawIntentPlate(ctx, giantX, giantRect.y);
+  drawIntentPlate(ctx, rect);
   ctx.restore();
 }
 
