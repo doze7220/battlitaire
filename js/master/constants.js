@@ -30,6 +30,8 @@ export const CONSTANTS = Object.freeze([
   Object.freeze({ flag: 1, id: 'castle_max_hp', value: 50, memo: '城の最大 HP（ゲーム開始時の城の HP でもある。初めの値。強化で増える分は含まない）。RULES.castleMaxHp' }),
   Object.freeze({ flag: 1, id: 'star_order_first_star_2', value: 'giant', memo: '★2 の敵の並びで、最初に出る敵（敵の基本データの表の id。巨人）。ゲームで最初のその★の敵なので、★ごとに1つの値。その ACT の顔ぶれにいなければ、その ACT の顔ぶれから選ぶ。RULES.starOrders[2].first' }),
   Object.freeze({ flag: 1, id: 'star_order_first_star_3', value: 'griffon', memo: '★3 の敵の並びで、最初に出る敵（敵の基本データの表の id。グリフォン）。ゲームで最初のその★の敵なので、★ごとに1つの値。その ACT の顔ぶれにいなければ、その ACT の顔ぶれから選ぶ。RULES.starOrders[3].first' }),
+  Object.freeze({ flag: 1, id: 'act_map_width_max', value: 3, memo: 'ACT の地図の1つの段に並ぶ地点の数の上限（その★の敵の種類が足りなければ少なくなる）。RULES.actMap.widthMax' }),
+  Object.freeze({ flag: 1, id: 'act_map_exits_max', value: 2, memo: 'ACT の地図の1つの地点（出発点の砦を含む）から出る道の数の上限。RULES.actMap.exitsMax' }),
   Object.freeze({ flag: 1, id: 'muscle_conversion_per', value: 5, memo: '金貨のゲージの換算: 金貨がこの量ごとに行動回数 +1。金貨を弓兵に換える英雄が効く間は、弓兵1人に換える量にも使う（この間は行動回数は増えない）。RULES.muscleConversion.per' }),
   Object.freeze({ flag: 1, id: 'muscle_conversion_max_bonus', value: 2, memo: '金貨のゲージの換算で増える行動回数の上限（最大 +この値）。RULES.muscleConversion.maxBonus' }),
   Object.freeze({ flag: 1, id: 'bowman_power', value: 1, memo: '城の弓兵（控えの英雄が金貨を換えた弓兵）1人の攻撃の量。RULES.bowmanPower' }),

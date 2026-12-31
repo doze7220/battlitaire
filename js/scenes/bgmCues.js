@@ -9,6 +9,9 @@ import { BATTLE_BGM, ENEMY_BATTLE_BGM } from '../audio/soundConfig.js';
 /** タイトルの曲の名前（`BGM_FILES` の名前）。 @type {string} */
 export const TITLE_BGM = 'title';
 
+/** 地図の画面の曲の名前（`BGM_FILES` の名前）。 @type {string} */
+export const MAP_BGM = 'map';
+
 /** 勝った後（3択・報酬・結果の画面）の曲の名前（`BGM_FILES` の名前）。 @type {string} */
 export const RESULT_BGM = 'result';
 

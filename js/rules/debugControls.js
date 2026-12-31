@@ -17,7 +17,8 @@ import { hasMeteor, intentWithMeteorPower } from './enemyMeteor.js';
 import { studyWithOneMore, clearedStudy } from './enemyStudy.js';
 import { embersWithMore, clearedEmbers } from './enemyEmbers.js';
 import { currentMaxHpOf } from './castleHp.js';
-import { stageNumberAt } from './actPlace.js';
+import { actPlaceOf, stageNumberAt } from './actPlace.js';
+import { actMapOf, routeFittedTo } from './actMap.js';
 import { clearEliteOf } from './elites.js';
 import { moveJokerToDeckTop } from './jokerDeck.js';
 import { hasRewardPick } from './clearReward.js';
@@ -176,8 +177,9 @@ export function switchEnemy(game, typeId) {
 }
 
 /**
- * 通しの番号のステージへ入り、そのステージのふつうの敵（HP 満タン・決まりの状態は初期値）にして予告を決める共通の処理。
- * 段取り中で、行き先が今の通しの番号と違うときだけ。行き先は呼ぶ側が `actPlace.js` の答えで決める（区切りを数え直さない）。
+ * 通しの番号のステージへ入り、そのステージの敵（HP 満タン・決まりの状態は初期値）にして予告を決める共通の処理。
+ * 選んだ道は行き先の段の長さに合わせ（`actMap.js` の `routeFittedTo`。同じ ACT なら重なる所までは今の道のまま）、道を選び終えた所から始める。敵は道の最後の地点の敵。
+ * 段取り中で、道を選ぶのを待っておらず、行き先が今の通しの番号と違うときだけ。行き先は呼ぶ側が `actPlace.js` の答えで決める（区切りを数え直さない）。
  * 通しのターンの番号・城の HP と本来の最大 HP・盤面・ゲージ・行動の回数・結果の集計は触らない（戦闘の記録は `spawnEnemy` で新しくなり、城の減った最大 HP は 0 に戻る）。戦闘のターンの番号は 1 に戻る。
  * @param {import('./Game.js').Game} game ゲーム
  * @param {number} target 行き先の通しの番号（ACT の表の中）
@@ -185,9 +187,26 @@ export function switchEnemy(game, typeId) {
  */
 function enterStageFor(game, target) {
   if (!isPlanning(game)) return false;
-  if (target === game.stageNumber) return false;
+  if (game.isRoutePending() || target === game.stageNumber) return false;
+  const { actIndex, actStage } = actPlaceOf(game.config.acts, target);
+  const walked = actIndex === game.actPlace().actIndex ? game.route : [];
+  const map = actMapOf(game.config, game.seed, actIndex);
   game.enterStage(target);
+  game.route = routeFittedTo(map, walked, actStage);
+  game.spawnEnemy(map.rows[actStage - 1].nodes[game.route[actStage - 1]].typeId);
   game.planIntent();
+  return true;
+}
+
+/**
+ * 今のステージで選んだ道を取り消し、道を選ぶのを待つ所へ戻す（地図の画面を出し直すため）。英雄は替えられるようにしない。
+ * 段取り中で、道を選び終えているときだけ。選び直すと、その地点の敵（HP 満タン）との戦いが 1 ターン目から始まる。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @returns {boolean} 戻したら true
+ */
+export function undoRoute(game) {
+  if (!isPlanning(game) || game.isRoutePending()) return false;
+  game.route = game.route.slice(0, -1);
   return true;
 }
 
@@ -779,7 +798,7 @@ export function upgradeChoices(config) {
  * 精鋭の確率・能力は次に放つときから効く。城の最大 HP は、取ったときにすぐ最大 HP も今の HP も増える。
  * 常時の行動は次のターンの頭から効く。城が一度だけ倒れないは取るとすぐ効く。
  * ジョーカーを足す強化は、その場で山札に札が増える（ゲームの乱数で入る山札と位置を決める）。
- * 英雄の枠を足す強化は、枠の数はその場で増え、2つ目の枠は次に始まりの場面が出たときから使える。
+ * 英雄の枠を足す強化は、枠の数はその場で増え、2つ目の枠は次に地図の画面が出たときから使える。
  * 控えに置くが無料は取るとすぐ効く（次に控えに置く操作から行動を使わない）。
  * ジョーカーがすぐ戻るは次に待っている札の行き先を決めるときから効く。
  * 総攻撃は取るとすぐ使える（放つボタンの下にバーが出る）。

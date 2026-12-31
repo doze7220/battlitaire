@@ -3,6 +3,7 @@
  * 段取り中で、写しを使うゲームだけに効く（ルール層）。
  */
 
+import { routeFittedTo } from './actMap.js';
 import { RULES } from './config.js';
 import { RULE_ITEMS, ruleItemById } from './debugRuleItems.js';
 import { fitPartsToMax } from './enemyParts.js';
@@ -210,6 +211,15 @@ export function ruleTiming(game, id) {
 }
 
 /**
+ * ★の抽選の値を変えると ACT の地図も変わるので、選んだ道を今の地図に合わせ直す（長さと今の敵はそのまま）。
+ * @param {import('./Game.js').Game} game ゲーム
+ * @returns {void}
+ */
+function fitRoute(game) {
+  game.route = routeFittedTo(game.actMap(), game.route, game.route.length);
+}
+
+/**
  * ルールの値を変える。組の決まり（最小 ≤ 最大）を守り、すぐ効く値は効かせる。
  * 項目に1体のポイントの刻み（`unit`）があるときは、その倍数でない値は変えない。
  * 敵の組の項目は、書いて組の決まりを合わせた後に、起動の確かめと同じ設定の確かめ（`behaviorSpecError`）を通し、外れたら項目と組の相手を元の値に戻して変えない（敵の識別子では分けない）。
@@ -241,6 +251,7 @@ export function setRuleValue(game, id, value) {
     return false;
   }
   applyNow(game, item);
+  fitRoute(game);
   return true;
 }
 
@@ -253,5 +264,6 @@ export function resetRuleValues(game) {
   if (!isTunable(game)) return false;
   for (const it of RULE_ITEMS) it.set(game.config, it.get(RULES));
   for (const it of RULE_ITEMS) applyNow(game, it);
+  fitRoute(game);
   return true;
 }

@@ -131,10 +131,12 @@ import cardFrontHammer from 'assets/sprites/card_front_hammer.js';
 import cardFrontGold from 'assets/sprites/card_front_gold.js';
 import cardFrontJoker from 'assets/sprites/card_front_joker.js';
 import cardBack from 'assets/sprites/card_back.js';
+import mapPaper from 'assets/sprites/map_paper.js';
+import mapFort from 'assets/sprites/map_fort.js';
+import mapSmoke from 'assets/sprites/map_smoke.js';
 import logoReady from 'assets/sprites/logo_ready.js';
 import logoBattle from 'assets/sprites/logo_battle.js';
 import logoTurn from 'assets/sprites/logo_turn.js';
-import logoStage from 'assets/sprites/logo_stage.js';
 import digit0 from 'assets/sprites/digit_0.js';
 import digit1 from 'assets/sprites/digit_1.js';
 import digit2 from 'assets/sprites/digit_2.js';
@@ -166,7 +168,7 @@ import intentBreath from 'assets/sprites/intent_breath.js';
  * `backgroundAct1`〜`backgroundAct6` は ACT ごとの戦闘の段の背景（ACT の順に1枚ずつ）、`sword`・`shield`・`hammer`・`gold` はスートの絵（カードの真ん中・ゲージ・人数の表示・予告の札）、`fire` はブレスの炎・燃える札の炎、`hit` はヒットマーク、`anger` は猪の親子の怒りの局面の怒りマーク（金色）、`rage` は激昂の怒りマーク（暗い赤）、`ailmentGuard` は状態異常防御がまだ使える間の盤面の印（星と丸。白の仮の絵）。
  * `soldier` は自軍の兵の体。種類ごとの絵は `soldierSword`・`soldierShield`・`soldierHammer`、自動兵士の絵は `soldierSwordAuto`・`soldierShieldAuto`・`soldierHammerAuto`、精鋭の絵は `soldierSwordElite`・`soldierShieldElite`・`soldierHammerElite`、放った後に行き先・元のゲージが替わった剣の兵の絵は `soldierWolf`・その精鋭は `soldierWolfElite`、金貨が換わった弓兵の絵は `soldierArcher`（ゴーレムの兵の `soldierGolem` は今は使う所がない）。群れの敵の兵の攻撃・守りの絵は `<敵>Sword`・`<敵>Shield`。`newbie`・`saint`・`berserker`・`merchant`・`elf`・`cavalry`・`paladin`・`warder`・`foreman`・`prophet`・`martialArtist`・`general`・`enchanter`・`assassin`・`avenger`・`alchemist`・`beastTamer`・`dwarf`・`mercenary`・`hunter`・`trapper`・`brave`（勇者と真の勇者の姿の体。手で書いた仮の絵）などの英雄の体は、`js/view/heroStyle.js` の英雄の見た目の表から引かれる。`trap` は金貨が換わった罠の絵（手で書いた仮の絵）。`goblinDigger` は穴掘りの体（剣のゴブリンの写しの仮の絵）、`goblinHole` は穴掘りの足元の穴（手で書いた仮の絵で `source` を持たず、エディタは `elements` から開く）。
  * `cardFront*` はスートごとのカードの表の枠（4つ）、`cardFrontJoker` はジョーカーの札の表の枠、`cardBack` はカードの裏。カードの表の枠・裏は手で書いた仮のスプライト（`source` を持ち、OZ Vector Editor の「開く」で開ける）。
- * @type {Readonly<{backgroundAct1: string, backgroundAct2: string, backgroundAct3: string, backgroundAct4: string, backgroundAct5: string, backgroundAct6: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, goblinKing: string, elderLich: string, basilisk: string, hydra: string, hydraHead1: string, hydraHead2: string, hydraHead3: string, hydraHead4: string, siren: string, salamander: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, darkDragon: string, soldier: string, soldierSword: string, soldierShield: string, soldierHammer: string, soldierSwordAuto: string, soldierShieldAuto: string, soldierHammerAuto: string, soldierSwordElite: string, soldierShieldElite: string, soldierHammerElite: string, soldierGolem: string, soldierWolf: string, soldierWolfElite: string, soldierArcher: string, newbie: string, saint: string, berserker: string, merchant: string, elf: string, cavalry: string, paladin: string, warder: string, foreman: string, prophet: string, martialArtist: string, general: string, enchanter: string, assassin: string, avenger: string, alchemist: string, beastTamer: string, dwarf: string, mercenary: string, hunter: string, trapper: string, brave: string, trap: string, imperial: string, imperialSword: string, imperialShield: string, demon: string, demonSword: string, demonShield: string, thief: string, thiefSword: string, thiefShield: string, catapult: string, goblin: string, goblinSword: string, goblinShield: string, goblinDigger: string, goblinHole: string, ogre: string, ogreSword: string, ogreShield: string, skeleton: string, skeletonSword: string, skeletonShield: string, wolf: string, wolfSword: string, wolfShield: string, boar: string, uribo: string, uriboSword: string, uriboShield: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, anger: string, rage: string, ailmentGuard: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardFrontJoker: string, cardBack: string}>}
+ * @type {Readonly<{backgroundAct1: string, backgroundAct2: string, backgroundAct3: string, backgroundAct4: string, backgroundAct5: string, backgroundAct6: string, castle: string, giant: string, golem: string, necromancer: string, undead: string, dragon: string, goblinKing: string, elderLich: string, basilisk: string, hydra: string, hydraHead1: string, hydraHead2: string, hydraHead3: string, hydraHead4: string, siren: string, salamander: string, griffon: string, emperor: string, blackKnight: string, demonLord: string, darkDragon: string, soldier: string, soldierSword: string, soldierShield: string, soldierHammer: string, soldierSwordAuto: string, soldierShieldAuto: string, soldierHammerAuto: string, soldierSwordElite: string, soldierShieldElite: string, soldierHammerElite: string, soldierGolem: string, soldierWolf: string, soldierWolfElite: string, soldierArcher: string, newbie: string, saint: string, berserker: string, merchant: string, elf: string, cavalry: string, paladin: string, warder: string, foreman: string, prophet: string, martialArtist: string, general: string, enchanter: string, assassin: string, avenger: string, alchemist: string, beastTamer: string, dwarf: string, mercenary: string, hunter: string, trapper: string, brave: string, trap: string, imperial: string, imperialSword: string, imperialShield: string, demon: string, demonSword: string, demonShield: string, thief: string, thiefSword: string, thiefShield: string, catapult: string, goblin: string, goblinSword: string, goblinShield: string, goblinDigger: string, goblinHole: string, ogre: string, ogreSword: string, ogreShield: string, skeleton: string, skeletonSword: string, skeletonShield: string, wolf: string, wolfSword: string, wolfShield: string, boar: string, uribo: string, uriboSword: string, uriboShield: string, slime: string, slimeChild: string, mushroom: string, sword: string, shield: string, hammer: string, gold: string, fire: string, hit: string, anger: string, rage: string, ailmentGuard: string, cardFrontSword: string, cardFrontShield: string, cardFrontHammer: string, cardFrontGold: string, cardFrontJoker: string, cardBack: string, mapPaper: string, mapFort: string, mapSmoke: string}>}
  */
 export const SPRITE_IDS = Object.freeze({
   backgroundAct1: 'backgroundAct1',
@@ -279,6 +281,9 @@ export const SPRITE_IDS = Object.freeze({
   cardFrontGold: 'cardFrontGold',
   cardFrontJoker: 'cardFrontJoker',
   cardBack: 'cardBack',
+  mapPaper: 'mapPaper',
+  mapFort: 'mapFort',
+  mapSmoke: 'mapSmoke',
 });
 
 /**
@@ -420,31 +425,32 @@ const SPRITE_TABLE = Object.freeze({
   [SPRITE_IDS.cardFrontGold]: Object.freeze({ sprite: cardFrontGold, ...CARD_ART_RANGE }),
   [SPRITE_IDS.cardFrontJoker]: Object.freeze({ sprite: cardFrontJoker, ...CARD_ART_RANGE }),
   [SPRITE_IDS.cardBack]: Object.freeze({ sprite: cardBack, ...CARD_ART_RANGE }),
+  [SPRITE_IDS.mapPaper]: Object.freeze({ sprite: mapPaper, minX: -360, maxX: 360, minY: -640, maxY: 640 }),
+  [SPRITE_IDS.mapFort]: Object.freeze({ sprite: mapFort, minX: -40, maxX: 40, minY: -92, maxY: 6 }),
+  [SPRITE_IDS.mapSmoke]: Object.freeze({ sprite: mapSmoke, minX: -32, maxX: 32, minY: -28, maxY: 28 }),
 });
 
 /**
  * ロゴのスプライトの識別子（SPRITE_IDS とは別。呼ぶ側はこの定数でロゴを指す）。
- * `ready` は準備終了、`battle` は BATTLE!、`phase` は TURN、`stage` は STAGE のロゴ。
- * @type {Readonly<{ready: string, battle: string, phase: string, stage: string}>}
+ * `ready` は準備終了、`battle` は BATTLE!、`phase` は TURN のロゴ。
+ * @type {Readonly<{ready: string, battle: string, phase: string}>}
  */
 export const LOGO_IDS = Object.freeze({
   ready: 'ready',
   battle: 'battle',
   phase: 'phase',
-  stage: 'stage',
 });
 
 /**
  * ロゴの識別子 → スプライトの凍結した表。
- * エディタで描くときの約束: 原点 (0, 0) を絵の中心にして描き、ゲームは `drawLogo` が受け取る倍率をかけて描く（1 で等倍）。bounds は描く大きさには使わない（`logoWidth` が幅を測るときだけ読む）。
- * 大きさの目安（板を含む）は、準備終了・BATTLE! が幅 640 以内・高さ 120 以内、TURN・STAGE が幅 480 以内・高さ 80 以内。
+ * エディタで描くときの約束: 原点 (0, 0) を絵の中心にして描き、ゲームは `drawLogo` が受け取る倍率をかけて描く（1 で等倍）。bounds は読まない。
+ * 大きさの目安（板を含む）は、準備終了・BATTLE! が幅 640 以内・高さ 120 以内、TURN が幅 480 以内・高さ 80 以内。
  * @type {Readonly<Record<string, {draw: function(CanvasRenderingContext2D): void, bounds: {minX: number, minY: number, maxX: number, maxY: number}}>>}
  */
 const LOGO_TABLE = Object.freeze({
   [LOGO_IDS.ready]: logoReady,
   [LOGO_IDS.battle]: logoBattle,
   [LOGO_IDS.phase]: logoTurn,
-  [LOGO_IDS.stage]: logoStage,
 });
 
 /**
@@ -820,21 +826,6 @@ export function drawLogo(ctx, id, cx, cy, scale) {
 }
 
 /**
- * ロゴを倍率 scale で描いたときの幅を求める（ロゴの絵の bounds の幅 × 倍率。並べる位置を求める側が使う）。
- * @param {string} id LOGO_IDS の値
- * @param {number} scale 倍率（1 で等倍）
- * @returns {number} 描く幅（px）
- * @throws {Error} 未知の識別子のとき
- */
-export function logoWidth(id, scale) {
-  if (!Object.prototype.hasOwnProperty.call(LOGO_TABLE, id)) {
-    throw new Error(`spriteView: 未知のロゴの識別子です: ${id}`);
-  }
-  const b = LOGO_TABLE[id].bounds;
-  return (b.maxX - b.minX) * scale;
-}
-
-/**
  * 予告の絵を、原点を中心 (cx, cy) に置き、1辺 size の枠に収まる倍率（size / INTENT_CELL.w）で描く。
  * size を省くと INTENT_CELL.w（倍率 1）で描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
@@ -855,18 +846,6 @@ export function drawIntentIcon(ctx, id, cx, cy, size = INTENT_CELL.w) {
   ctx.scale(k, k);
   INTENT_TABLE[id].draw(ctx);
   ctx.restore();
-}
-
-/**
- * 数字を倍率 scale で描いたときの幅を求める（枠の幅 × 倍率 × 桁数。`drawDigits` が並べる幅と同じ。数字の絵の bounds は読まない）。
- * value が 0 以上の整数でないときは 0。
- * @param {number} value 描く数（0 以上の整数）
- * @param {number} scale 倍率（1 で等倍）
- * @returns {number} 描く幅（px）
- */
-export function digitsWidth(value, scale) {
-  if (!Number.isInteger(value) || value < 0) return 0;
-  return DIGIT_CELL.w * scale * String(value).length;
 }
 
 /**

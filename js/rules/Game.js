@@ -1,5 +1,5 @@
 /**
- * 責務: ゲーム全体の状態（山札・捨て札・列・控えと控えに置いた順番・ゲージ・行動回数・城の弓兵と罠の数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制と返し・攻防の後まで待つジョーカーと控えに戻った回数・敵の妨害を防いだ回数・クリアの報酬・ボスを倒して入る経験値）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・始まりの場面での英雄の替え・クリアの報酬・ボスを倒した経験値を決める）の提供。
+ * 責務: ゲーム全体の状態（山札・捨て札・列・控えと控えに置いた順番・ゲージ・行動回数・城の弓兵と罠の数・フェーズと段階・城・敵・ステージ・結果と戦闘の記録・強化と3択・精鋭・ジョーカーの状態・枠ごとの英雄（2人まで）と英雄の選びの状態と陣地の英雄・英雄の守りと先制と返し・攻防の後まで待つジョーカーと控えに戻った回数・敵の妨害を防いだ回数・クリアの報酬・ボスを倒して入る経験値）の保持と、問い合わせ・操作（置く・捨てる・放つ・総攻撃・控えに入れる・控えから置く・束を移す・印の列をひとりでに放つ・ターンの始めに魅了の印の列を放って兵を敵につける・攻防・次のフェーズ・地図の道を選ぶ・地図の画面での英雄の替え・クリアの報酬・ボスを倒した経験値を決める）の提供。
  * ジョーカーの数字は `joker.js`、山札へ戻る抽選は `jokerDeck.js`、英雄（常駐の英雄の金貨・城の弓兵・城の結界・城を直す量・山札の見える枚数も。`Game` は問い合わせ `heroIncome`・`castleArcher`・`castleBarrier`・`castleMend` と、山札の番号を受け取る `peekCards` で、ジョーカーの場所を渡して聞くだけ。城の結界は英雄の結界と城のシールドを `upgradeBoosts.js` の `castleBarrierOf` で合わせる）は `heroes.js` に、放った札のうち待たせる札・控えに戻る抽選は `heroAfter.js`、待つ札の攻防の後の行き先は `jokerReturn.js`、束の金貨に控えの英雄が効く計算は `releaseMuster.js`、金貨を換える計算と換わる先の一覧は `coinExchange.js`、金貨の行き先を変える控えの英雄のどれが効くかは `coinHero.js`、総攻撃で放つ列は `releaseAll.js`、敵の妨害を防ぐ判定と残りの回数は `ailmentGuard.js`、敵のせりふの何回目か・どれを言うかは `enemyLines.js`、攻防の後に英雄の姿を決めるのは `heroChange.js`、今の姿は `heroForms.js`、列に残る火の決まりは `columnFire.js` に、城を直す式は `castleHp.js` に任せる。
  * 敵のターンの始まり（次の行動・予告・仕組みの数え）は `enemyTurn.js`、攻防の計算と攻防の後の敵の状態は `enemyBattle.js`、放つ結果の補正とターンの頭に陣地へ足す兵は `enemyCamp.js`、残り火の画面に渡す値は `enemyEmbers.js`、魅了の数え方と予告・見せる値は `enemyCharm.js`、控えの英雄による放った兵の行き先の変更は `releaseConvert.js` に任せ、返った値を状態に入れる。このターンに自分で放って兵が出た持ち場の並びと行動の積み上げの数えは `enemyStudy.js` に任せる。攻防では札の燃やし・記録・点を反映し、放つ計算とターンの始まりの行動に強化の足し分を渡す。操作は「何が起きたか」を返す。ACT の区切りとクリアの決着は `actPlace.js`、次の形態への変身は `enemyForm.js`、クリアの報酬の決まりは `clearReward.js`、経験値の計算は `heroExp.js` に任せる。`suspendData.js` は import しない。
  */
@@ -50,7 +50,7 @@ import { actPlaceOf, battleOutcomeOf } from './actPlace.js';
 import { nextFormOf, takeNextForm } from './enemyForm.js';
 import { learnedPowersOf, learnedRowsOf } from './enemyLearned.js';
 import { hasRewardPick, pickReward, rewardRows } from './clearReward.js';
-import { actLineupOf } from './actLineup.js';
+import { actMapOf, mapChoicesOf } from './actMap.js';
 import { enemyTypeIdOfStage } from './stageOrder.js';
 import { siegeEngineView } from './enemySiege.js';
 import { legionViewOf } from './enemyLegion.js';
@@ -165,9 +165,9 @@ export class Game {
     this.rng = rng;
     /** @type {() => number} 乱数の関数（`rng.next`） */
     this.random = rng.next;
-    /** @type {number} 敵の並びを決める種（整数。ステージの番号と合わせて敵の種類を決める） */
+    /** @type {number} ACT の地図と敵の並びを決める種（整数。選んだ道と合わせて敵の種類が決まる） */
     this.seed = seed;
-    /** @type {(import('./heroes.js').HeroState|null)[]} 枠ごとの英雄（添字＝枠の番号。長さは `card.js` の `HERO_SLOT_COUNT`。`[LEAD_HERO_SLOT]` はいつも英雄、ほかは英雄か `null`（空）。使える枠（`heroSlotCount()`）の外は `null`。識別子・レベル・その英雄の出た回数・変わる前か `changing`。渡された英雄とレベル・回数 0 から。ステージの始まりの場面で替えられる。枠から引くのは `heroOfSlot`）。山札より前に作る（ジョーカーの枚数を枠ごとに求めるため） */
+    /** @type {(import('./heroes.js').HeroState|null)[]} 枠ごとの英雄（添字＝枠の番号。長さは `card.js` の `HERO_SLOT_COUNT`。`[LEAD_HERO_SLOT]` はいつも英雄、ほかは英雄か `null`（空）。使える枠（`heroSlotCount()`）の外は `null`。識別子・レベル・その英雄の出た回数・変わる前か `changing`。渡された英雄とレベル・回数 0 から。地図の画面で道を選ぶ前に替えられる。枠から引くのは `heroOfSlot`）。山札より前に作る（ジョーカーの枚数を枠ごとに求めるため） */
     this.heroes = createHeroSlots(config, hero);
     /** @type {import('./piles.js').Deck[]} 山札（スートごと） */
     this.decks = createDecks(config, this.random, jokerCountsOf(config, createUpgradeState(), this.heroes));
@@ -183,7 +183,7 @@ export class Game {
     this.jokerState = createJokerState(this.decks);
     /** @type {import('./heroRoster.js').HeroRoster} 英雄の選びの状態（休み・どの枠にも選ばれていない英雄の出た回数・替えてよいか・枠ごとの休みで替わった英雄。決めるのは `heroRoster.js`） */
     this.heroRoster = createHeroRoster();
-    /** @type {Object<string, number>} そのターンの頭の計算（`computePhaseStart`）の前のゲージの写し（始まりの場面で英雄を替えたときの金貨・行動回数の差を求める基準。初めは全部 0） */
+    /** @type {Object<string, number>} そのターンの頭の計算（`computePhaseStart`）の前のゲージの写し（地図の画面で英雄を替えたときの金貨・行動回数の差を求める基準。初めは全部 0） */
     this.turnStartGauges = {};
     for (const gauge of config.gauges) this.turnStartGauges[gauge] = 0;
     /** @type {Object<string, number>|null} そのターンの頭に足した常駐の英雄の量（`{ ゲージ: 量 }`。入れるのは `advancePhase` と `takeHeroes`。はじめと再開の後は `null`。中断データに入れない。読むのは `turnStartIncome`） */
@@ -223,8 +223,10 @@ export class Game {
     this.outcome = null;
     /** @type {import('./combatants.js').Castle} 城 */
     this.castle = createCastle(config);
-    /** @type {number} ステージの番号（1 から。ACT をまたいだ通しの番号。何 ACT の何ステージかは `actPlace()`。段階 `stage` とは別。いまの敵はこの番号から決まる。敵の名前に付くレベル（Lv）はこの番号。最後の ACT のボスの先はない。ゲームの最初は 1 で、ルール層を作るときに入る。敵を倒した後の次のフェーズで 1 進める） */
+    /** @type {number} ステージの番号（1 から。ACT をまたいだ通しの番号。何 ACT の何ステージかは `actPlace()`。段階 `stage` とは別。いまの敵は、選んだ道の地点（`route`）で決まる。敵の名前に付くレベル（Lv）はこの番号。最後の ACT のボスの先はない。ゲームの最初は 1 で、ルール層を作るときに入る。敵を倒した後の次のフェーズで 1 進める） */
     this.stageNumber = 1;
+    /** @type {number[]} 今の ACT の地図で選んだ道（段の順に、選んだ地点の添字。ACT のステージ1に入ると空。長さが ACT の中のステージの番号より1つ短い間は、今のステージの道を選ぶのを待っている（`isRoutePending`）） */
+    this.route = [];
     /** @type {import('./combatants.js').Enemy} 敵 */
     this.enemy = undefined;
     /** @type {import('./battleRecord.js').BattleRecord} 今の敵との戦闘の記録（`spawnEnemy` で新しくなり（敵が替わる・デバッグの敵の切り替え。変身では続く）、`release`（`recordRelease`）と `resolveBattle`（`recordBattle`）で足す） */
@@ -261,15 +263,17 @@ export class Game {
 
   /**
    * ステージの番号を入れ、そのステージの敵（種と番号から決まる種類）に入れ替える（乱数は呼ばない。予告は呼ぶ側が `planIntent` で決める）。呼ぶのはコンストラクタ・`advancePhase`・デバッグの `moveStage`・`moveAct`・`moveToBoss`（`debugControls.js` の `enterStageFor` から）。
+   * ACT のステージ1に入ると、選んだ道を空にする。入れる敵は仮の敵で、`chooseRoute` が選んだ地点の敵に替える。
    * @param {number} stageNumber 新しいステージの番号（1 以上の整数）
    */
   enterStage(stageNumber) {
     this.stageNumber = stageNumber;
+    if (this.actPlace().actStage === 1) this.route = [];
     this.spawnEnemy(enemyTypeIdOfStage(this.config, this.seed, stageNumber));
   }
 
   /**
-   * 指定した種類の敵（今のステージの加算後の HP 満タン・決まりの状態は初期値・予告は null）に入れ替え、戦闘のターンを 1 に戻し、戦闘の記録を新しくし、ジョーカーが控えに戻った回数と敵の妨害を防いだ回数と城の減った最大 HP と城の弓兵と罠を 0 に戻す（減った最大 HP はその戦闘の間だけのもの。乱数は呼ばない。予告は呼ぶ側が `planIntent` で決める）。呼ぶのは `enterStage` とデバッグの `switchEnemy`。次の形態への変身では呼ばない（戦闘の記録などを続けるため。`enemyForm.js` の `takeNextForm` を使う）。
+   * 指定した種類の敵（今のステージの加算後の HP 満タン・決まりの状態は初期値・予告は null）に入れ替え、戦闘のターンを 1 に戻し、戦闘の記録を新しくし、ジョーカーが控えに戻った回数と敵の妨害を防いだ回数と城の減った最大 HP と城の弓兵と罠を 0 に戻す（減った最大 HP はその戦闘の間だけのもの。乱数は呼ばない。予告は呼ぶ側が `planIntent` で決める）。呼ぶのは `enterStage`・`chooseRoute` と、デバッグの敵の切り替え・ステージの移動（`debugControls.js`）。次の形態への変身では呼ばない（戦闘の記録などを続けるため。`enemyForm.js` の `takeNextForm` を使う）。
    * @param {string} typeId 敵の種類の識別子
    */
   spawnEnemy(typeId) {
@@ -999,12 +1003,45 @@ export class Game {
   }
 
   /**
-   * 今のステージの ACT の敵の並び（ステージ1からボスまで・ボスまでの数。乱数は呼ばず状態も変えない。毎回新しいオブジェクト）。
-   * 始まりの場面はこれを読み、ACT の区切り・並び・ボスまでの数を数え直さない。
-   * @returns {import('./actLineup.js').ActLineup} ACT の並び
+   * 今の ACT の地図（種と ACT だけで決まる。乱数は呼ばず状態も変えない。毎回新しいオブジェクト）。
+   * @returns {import('./actMap.js').ActMap} 地図
    */
-  actLineup() {
-    return actLineupOf(this.config, this.seed, this.stageNumber, this.enemy.typeId);
+  actMap() {
+    return actMapOf(this.config, this.seed, this.actPlace().actIndex);
+  }
+
+  /**
+   * 今のステージの道を選ぶのを待っているか（ステージに入ってから `chooseRoute` まで真）。状態は変えない。
+   * @returns {boolean} 待っていれば `true`
+   */
+  isRoutePending() {
+    return this.route.length < this.actPlace().actStage;
+  }
+
+  /**
+   * 今選べる地点の添字（地図の今の段の `nodes` の添字）。状態は変えない。
+   * @returns {number[]} 添字の並び。道を選ぶのを待っていなければ空
+   */
+  routeChoices() {
+    return this.isRoutePending() ? mapChoicesOf(this.actMap(), this.route) : [];
+  }
+
+  /**
+   * 進む地点を選んで戦闘に入る。選べない地点なら何もせず `false`。
+   * 仮の敵を選んだ地点の敵に入れ替えて予告を決め直し、以後は英雄を替えられなくする（`heroRoster.js` の `closeHeroPick`）。ターンの頭に金貨を換えた弓兵・罠は残す。
+   * @param {number} index 地図の今の段の地点の添字
+   * @returns {boolean} 選べたら `true`
+   */
+  chooseRoute(index) {
+    if (!this.routeChoices().includes(index)) return false;
+    const goods = Object.fromEntries(COIN_GOODS.map((name) => [name, this[name]]));
+    const { typeId } = this.actMap().rows[this.route.length].nodes[index];
+    this.route = [...this.route, index];
+    this.spawnEnemy(typeId);
+    Object.assign(this, goods);
+    this.planIntent();
+    this.heroRoster = closeHeroPick(this.heroRoster);
+    return true;
   }
 
   /**
@@ -1286,7 +1323,7 @@ export class Game {
   }
 
   /**
-   * 英雄を替えてよいか（ステージに入ってから、始まりの場面を閉じるまで真）。状態は変えない。
+   * 英雄を替えてよいか（ステージに入ってから、地図で道を選ぶまで真）。状態は変えない。
    * @returns {boolean} 替えてよければ `true`
    */
   canChangeHero() {
@@ -1328,7 +1365,7 @@ export class Game {
   }
 
   /**
-   * 始まりの場面で1つの枠の英雄を替える・空にする。`open` で、`heroRoster.js` の `pickForSlot` が替えてよいとしたときだけ替えて `true`（その枠の `benched` は `null` になる）。ほかは何もせず `false`。乱数は呼ばない。
+   * 地図の画面で1つの枠の英雄を替える・空にする。`open` で、`heroRoster.js` の `pickForSlot` が替えてよいとしたときだけ替えて `true`（その枠の `benched` は `null` になる）。ほかは何もせず `false`。乱数は呼ばない。
    * @param {number} slot 替える枠の番号
    * @param {string|null} id 替える英雄の識別子。`null` なら枠を空にする
    * @param {readonly import('./heroRecord.js').HeroRecordRow[]} recordRows 英雄の記録の行（`heroStore.js` の `recordedHeroRows()`）
@@ -1340,14 +1377,6 @@ export class Game {
     if (picked === null) return false;
     this.takeHeroes(picked.picks, picked.benched);
     return true;
-  }
-
-  /**
-   * 始まりの場面を閉じる（戦闘に入る）。以後は英雄を替えられない（`heroRoster.js` の `closeHeroPick`）。
-   * @returns {void}
-   */
-  beginStageBattle() {
-    this.heroRoster = closeHeroPick(this.heroRoster);
   }
 
   /**

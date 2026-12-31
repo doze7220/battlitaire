@@ -352,6 +352,19 @@ export function outcomeSeName(outcome, defeat, boss) {
   return null;
 }
 
+/** とんかちの音の、打つ順の再生速度 rate（「とんてんかんてん」。足りなければ頭へ戻る）。試遊で決め直す。 @type {ReadonlyArray<number>} */
+const HAMMER_RATES = Object.freeze([0.8, 1.2, 1, 1.2]);
+
+/**
+ * 地図の砦の工事の音を鳴らす。
+ * @param {import('../anim/mapShow.js').MapCue} cue 合図
+ * @returns {void}
+ */
+export function playMapCue(cue) {
+  if (cue.type === 'hammer') Sound.playSe('hammer', { rate: HAMMER_RATES[cue.index % HAMMER_RATES.length] });
+  else Sound.playSe('fortDone');
+}
+
 /** 効果音の音量を変えたときの確かめの音の名前（既存の効果音 `place`）。 @type {string} */
 export const SE_VOLUME_CHECK_SE = 'place';
 

@@ -3,7 +3,7 @@
  * `Sound` は触らず `bgmCues.js`・`soundCues.js` の口を呼ぶ。最前面になりうるシーンが `update` で `updateMusic(dt)` を呼ぶ。
  */
 import { BGM_TIMING, FANFARE_MS } from '../audio/soundConfig.js';
-import { TITLE_BGM, RESULT_BGM, battleBgmName, playSong, stopSong } from './bgmCues.js';
+import { TITLE_BGM, MAP_BGM, RESULT_BGM, battleBgmName, playSong, stopSong } from './bgmCues.js';
 import { START_SE, HERO_JOIN_SE, outcomeSeName, playFanfareSe, stopFanfareSe } from './soundCues.js';
 
 /*
@@ -110,12 +110,20 @@ export function playTitleMusic() {
 }
 
 /**
- * ゲームを始めるファンファーレを鳴らす。曲は続けて呼ぶ `playBattleMusic` の予約で決まる。
+ * ゲームを始めるファンファーレを鳴らす。曲は続けて呼ぶ `playMapMusic`・`playBattleMusic` の予約で決まる。
  * 待ちは、シーンの切り替えで時計が遅れる分（`startWaitCutMs`）だけ短くする。
  * @returns {void}
  */
 export function startGameMusic() {
   beginFanfare(START_SE, FANFARE_MS.start - BGM_TIMING.startWaitCutMs, null);
+}
+
+/**
+ * 地図の画面の曲にする。ファンファーレが鳴っている間は予約になる。もう流れていれば何も起きない。
+ * @returns {void}
+ */
+export function playMapMusic() {
+  requestSong(MAP_BGM);
 }
 
 /**

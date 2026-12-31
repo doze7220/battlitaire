@@ -53,7 +53,7 @@ function drawYoung(ctx, body, footX, footY, size) {
 /**
  * 敵の絵を描く（群れの絵と絵の両方を持つ敵は親の絵の手前に子を3体、群れの敵は体の絵を horde の数だけ、絵の敵は絵の実際の範囲で矩形に収めて1枚（首を持つ敵は全部の首も重ねる）。敵の側なので左右反転して描く。どれでもなければ描かない）。
  * 表にない種類（組み込みの名前を含む）は描かない。
- * 始まりの場面のアイコン・結果の画面・メニューの敵情報タブが共有する。
+ * 地図の画面のアイコン・結果の画面・メニューの敵情報タブが共有する。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 盤面の攻防の配置（enemyFigures を読む）
  * @param {string} typeId 敵の種類の識別子

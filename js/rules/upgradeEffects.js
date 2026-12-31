@@ -470,7 +470,7 @@ export const UPGRADE_EFFECTS = Object.freeze({
     },
   }),
   /**
-   * 英雄の枠を足す強化（英雄を2種類同時に選べる）。取るとすぐ枠の数（`heroSlotCountOf`）は増えるが、替えてよいのは始まりの場面の間だけなので、使えるのは次のステージから。
+   * 英雄の枠を足す強化（英雄を2種類同時に選べる）。取るとすぐ枠の数（`heroSlotCountOf`）は増えるが、替えてよいのは地図で道を選ぶ前だけなので、使えるのは次のステージから。
    * 外すと2つ目の枠と2人目の札がなくなる（`Game.clearExtraHeroes`）。前後は使える枠の数。`status` は書かない（★の行は「強化」タブで `amount` を出す）。
    */
   heroSlot: Object.freeze({

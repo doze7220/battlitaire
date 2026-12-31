@@ -17,7 +17,7 @@
  * @property {number} introFadeInMs 始まりのロゴ・文字が現れる長さ
  * @property {number} introFadeOutMs 始まりのロゴ・文字が消える長さ
  * @property {number} introScaleFrom 始まりのロゴ・数字が現れ始めるときの倍率
- * @property {number} enemyEnterMs 始まりの場面が閉じた後に敵が右から入ってくる長さ（合図 'entrance' の長さ）
+ * @property {number} enemyEnterMs 地図の画面が閉じた後に敵が右から入ってくる長さ（合図 'entrance' の長さ）
  */
 
 /**

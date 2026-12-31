@@ -1,15 +1,16 @@
 /**
- * 責務: ステージの一覧（★の確率・出うる敵・敵の強さの伸び・行動ごとの攻撃と防御の幅）と、種ごとの敵の並びを Markdown の表で出し、多くの日付で敵の並びの決まりが守られているかを確かめる開発用のスクリプト。
+ * 責務: ステージの一覧（★の確率・出うる敵・敵の強さの伸び・行動ごとの攻撃と防御の幅）と、種ごとの敵の並び・ACT の地図を Markdown の表で出し、多くの日付で敵の並びと地図の決まりが守られているかを確かめる開発用のスクリプト。
  * ルール層（`js/rules/`）・文字（`js/view/debugText.js`）・日付から種を作る関数（`js/scenes/dateSeed.js` の `seedOfDate`）を読むだけで、ファイルは書かない。ゲームの値は書き写さない。
  */
 /**
  * 実行:
  * - `node tools/listStages.mjs`: 一覧（Markdown の表。ステージの表と、ACT ごとの敵の表）。
- * - `node tools/listStages.mjs --seed 20261215`: その日付の種で実際に出る敵の並び（Markdown の表）。種は 8 桁の数。
+ * - `node tools/listStages.mjs --seed 20261215`: その日付の種の敵の並びと ACT の地図（Markdown の表）。種は 8 桁の数。
  * - `node tools/listStages.mjs --check [日数]`: 多くの日付で並びの決まりを確かめる。合格なら OK の文と終了コード 0、違反があれば日付・ステージ・破れた決まりを出して終了コード 1。日数の既定は 3,650、始まりの日は固定（2026-01-01）。
  * 知らない引数・8 桁の数でない種・1 以上の整数でない日数は、使い方の文を出して終了コード 1。ゲームの実行時には読まない（`tools/check.mjs` の検査の対象外）。
  * `--check` の確かめ（選び方の関数を呼び直さず、出た並びだけを見る）: 出た敵がその ACT の顔ぶれのその★の敵・ACT の最後がボス・ACT の最初の★が外れたときの★、
  * 動きの組の★は続けて同じ敵・同じ動きが出ない／ゲームの最初の N 回（N は、その★が顔ぶれに初めて出る ACT の動きの組の数）に同じ動きが2回出ず、出た動きがその組の中にある、くじ袋の★は袋の中で同じ敵が2回出ない／直前と同じ敵が出ない／袋の位置が ACT の中の数えと合う、
+ * 地図（`mapProblems`）は、段の数・段の★と並びの★が同じ・どの地点もその★のその ACT の敵・同じ段に同じ敵がない・並びの敵が段にいる・候補が1種類の段は1か所・地点と道の数の上限・道が交わらない・道は隣の地点だけへ出る・行き止まりと行けない地点がない・もう一度求めても同じ。
  * 最初の1体（`first`）、同じ種を後ろから・間に別の種を挟んで求めても並びが同じ。
  * 並びの決まりの名前（`motion`・`bag`）に対応する確かめをこのスクリプトが持つ。名前を足したときは、確かめも足す（知らない名前は違反として出す）。
  * `js/scenes/dateSeed.js` は `oz` を import するので、`node:module` の `registerHooks` が使える Node（v22.15 以降。確かめた版は v24.15.0）が要る。
@@ -21,6 +22,7 @@ import { RULES } from '../js/rules/config.js';
 import { actPlaceOf, stageNumberAt, totalStagesOf } from '../js/rules/actPlace.js';
 import { drawChanceOf, starDrawAt } from '../js/rules/starDraw.js';
 import { enemyTypeIdOfStage, stageBagSlotOf } from '../js/rules/stageOrder.js';
+import { actMapOf, isNeighbor } from '../js/rules/actMap.js';
 import { enemyTypeIdsOfStar, motionKeyOf, poolTypeIdsOf } from '../js/rules/enemyTypes.js';
 import { stageBonusOf } from '../js/rules/stageBonus.js';
 import { createEnemy } from '../js/rules/combatants.js';
@@ -50,7 +52,7 @@ const JUST_BELOW_ONE = 1 - Number.EPSILON / 2;
 const USAGE = [
   '使い方:',
   '  node tools/listStages.mjs                    ステージの一覧（Markdown の表）',
-  '  node tools/listStages.mjs --seed 20261215    その日付の種（8桁の数）で出る敵の並び（Markdown の表）',
+  '  node tools/listStages.mjs --seed 20261215    その日付の種（8桁の数）の敵の並びと ACT の地図（Markdown の表）',
   '  node tools/listStages.mjs --check [日数]     多くの日付で並びの決まりを確かめる（日数は1以上の整数。既定 3650。始まりは 2026-01-01）',
 ].join('\n');
 
@@ -343,7 +345,26 @@ function seedText(seed) {
       slot === null ? '' : `袋${slot.bag + 1}の${slot.slot + 1}番目`,
     ]);
   }
-  return [`## 敵の並び（種 ${seed}）`, '', tableText(['通し', 'ACT-ステージ', '★', '敵', '袋'], rows)].join('\n');
+  return [`## 敵の並び（種 ${seed}）`, '', tableText(['通し', 'ACT-ステージ', '★', '敵', '袋'], rows), '', mapText(seed)].join('\n');
+}
+
+/**
+ * ある種の ACT ごとの地図の表（1行＝1つの段。地点は左から「番号 敵の名前→次の段の行ける番号」）を作る。
+ * @param {number} seed 種（8 桁の整数）
+ * @returns {string} 見出しと表
+ */
+function mapText(seed) {
+  const parts = [`## ACT の地図（種 ${seed}）`];
+  RULES.acts.forEach((_, actIndex) => {
+    const map = actMapOf(RULES, seed, actIndex);
+    const rows = map.rows.map((row) => [
+      `${row.stageNumber}`,
+      row.star === null ? 'BOSS' : `★${row.star}`,
+      row.nodes.map((node, i) => `${i + 1} ${nameOf(node.typeId)}${node.next.length > 0 ? `→${node.next.map((to) => to + 1).join('・')}` : ''}`).join(' ／ '),
+    ]);
+    parts.push('', `### ACT${map.act}（出発点→${map.start.map((to) => to + 1).join('・')}）`, '', tableText(['通し', '★', '地点'], rows));
+  });
+  return parts.join('\n');
 }
 
 /**
@@ -469,6 +490,54 @@ function orderIndependenceProblems(seed, sequence) {
 }
 
 /**
+ * 1つの種の全 ACT の地図で、決まり（出た地図だけを見て確かめる分）が破れている所を集める。
+ * @param {number} seed 種
+ * @param {ReturnType<typeof sequenceOf>} sequence ステージごとの並び
+ * @returns {{n: number, place: import('../js/rules/actPlace.js').ActPlace, text: string}[]} 違反（なければ空）
+ */
+function mapProblems(seed, sequence) {
+  const problems = [];
+  const { widthMax, exitsMax } = RULES.actMap;
+  RULES.acts.forEach((act, actIndex) => {
+    const map = actMapOf(RULES, seed, actIndex);
+    const inAct = sequence.filter((entry) => entry.place.actIndex === actIndex);
+    const problem = (at, text) => problems.push({ n: inAct[at].n, place: inAct[at].place, text: `地図: ${text}` });
+    if (map.rows.length !== act.stages) problem(0, `段の数 ${map.rows.length} が ACT のステージ数 ${act.stages} と違う`);
+    if (JSON.stringify(actMapOf(RULES, seed, actIndex)) !== JSON.stringify(map)) problem(0, 'もう一度求めると違う地図になる');
+    let exitsOfBefore = [map.start];
+    map.rows.forEach((row, at) => {
+      const { n, star, typeId, place } = inAct[at];
+      const typeIds = row.nodes.map((node) => node.typeId);
+      if (row.stageNumber !== n) problem(at, `段の通しの番号 ${row.stageNumber} が違う`);
+      if (row.star !== star) problem(at, `段の★ ${row.star} が並びの★ ${star} と違う`);
+      const members = place.boss ? [act.boss] : enemyTypeIdsOfStar(RULES, actIndex, star);
+      if (!typeIds.every((id) => members.includes(id))) problem(at, `その ACT の★${star} でない敵がいる（${typeIds.join('・')}）`);
+      if (new Set(typeIds).size !== typeIds.length) problem(at, `同じ段に同じ敵がいる（${typeIds.join('・')}）`);
+      if (!typeIds.includes(typeId)) problem(at, `並びの敵 ${typeId} が段にいない`);
+      if (typeIds.length < 1 || typeIds.length > Math.min(widthMax, members.length)) problem(at, `地点の数 ${typeIds.length} が決まりの外`);
+      if (typeIds.length === 1 && Math.min(widthMax, members.length) > 1) problem(at, '敵が2種類以上いるのに地点が1か所');
+      const reached = new Set();
+      let right = 0;
+      for (const [from, exits] of exitsOfBefore.entries()) {
+        if (exits.length < 1 || exits.length > exitsMax) problem(at, `前の段から出る道の数 ${exits.length} が決まりの外`);
+        exits.forEach((to, i) => {
+          if (to < right) problem(at, '道が交わる');
+          if (!isNeighbor(from, exitsOfBefore.length, to, typeIds.length)) problem(at, '隣でない遠い地点へ道が出ている');
+          if (i > 0 && to !== exits[i - 1] + 1) problem(at, '隣でない地点へ分かれる');
+          right = to;
+          reached.add(to);
+        });
+      }
+      for (let i = 0; i < typeIds.length; i += 1) if (!reached.has(i)) problem(at, `行けない地点がある（${i + 1} 番目）`);
+      for (const to of reached) if (to < 0 || to >= typeIds.length) problem(at, `ない地点への道がある（${to + 1} 番目）`);
+      exitsOfBefore = row.nodes.map((node) => node.next);
+    });
+    if (exitsOfBefore.length !== 1 || exitsOfBefore[0].length !== 0) problem(act.stages - 1, '最後の段が、先のないボスの1か所でない');
+  });
+  return problems;
+}
+
+/**
  * `oz` を空の `Engine` を持つ `data:` の URL に読み替えて、`js/scenes/dateSeed.js` の `seedOfDate` を読み込む（読み込みの間だけ。読み終えたら外す）。
  * @returns {Promise<(date: {year: number, month: number, day: number}) => number>} `seedOfDate`
  */
@@ -519,14 +588,14 @@ async function runCheck(days) {
     const date = dateAt(i);
     const seed = seedOfDate(date);
     const sequence = sequenceOf(seed);
-    const found = [...rosterProblems(sequence), ...orderIndependenceProblems(seed, sequence)];
+    const found = [...rosterProblems(sequence), ...orderIndependenceProblems(seed, sequence), ...mapProblems(seed, sequence)];
     for (const p of found) {
       count += 1;
       if (lines.length < MAX_PRINTED) lines.push(`  ${dateText(date)}（種 ${seed}）ステージ ${p.n}（ACT${p.place.act}-${p.place.actStage}）: ${p.text}`);
     }
   }
   if (count === 0) {
-    console.log(`listStages --check: OK（${dateText(dateAt(0))} から ${days} 日分の並びで、決まりの違反なし）`);
+    console.log(`listStages --check: OK（${dateText(dateAt(0))} から ${days} 日分の並びと地図で、決まりの違反なし）`);
     return;
   }
   console.error(`listStages --check: 違反 ${count} 件`);

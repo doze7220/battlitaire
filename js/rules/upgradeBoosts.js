@@ -295,7 +295,7 @@ export function columnCountOf(config, state) {
 
 /**
  * 使える英雄の枠の数（`min(HERO_SLOT_COUNT, 1 + 全種類の heroSlots の合計)`）。英雄の枠の数を求めるのはここだけ。
- * 取るとすぐ増えるが、2つ目の枠を替えてよいのは始まりの場面が開いている間（`heroRoster.open`）だけなので、遊び手が使えるのは次のステージから。
+ * 取るとすぐ増えるが、2つ目の枠を替えてよいのは地図で道を選ぶ前（`heroRoster.open`）だけなので、遊び手が使えるのは次のステージから。
  * 画面・効き方 `heroSlot` の `preview` は `Game.heroSlotCount()` を読み、中断データの確かめはこれと比べる。
  * @param {{ upgrades: Object }} config ルールの設定
  * @param {import('./upgrades.js').UpgradeState} state 取った強化の状態

@@ -391,7 +391,7 @@ export const UPGRADE_TEXTS = Object.freeze({
     name: '英雄を2種類同時に選べる',
     choice: () => ({
       title: '英雄を2人連れていく',
-      detail: '次のステージから、始まりの場面で英雄を2人選べる',
+      detail: '次のステージから、地図の画面で英雄を2人選べる',
     }),
     taken: () => '英雄を2人連れていく',
   }),

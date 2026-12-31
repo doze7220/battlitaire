@@ -10,7 +10,7 @@ import { enemyEntranceOffset } from './enemyEntrance.js';
 /**
  * 合図の見た目。
  * @typedef {Object} BannerLook
- * @property {'ready'|'battle'|'entrance'|'phase'|null} kind 合図の種類（なければ null。'entrance' は始まりの場面が閉じた後に敵が入ってくる間だけの見えない合図）
+ * @property {'ready'|'battle'|'entrance'|'phase'|null} kind 合図の種類（なければ null。'entrance' は地図の画面が閉じた後に敵が入ってくる間だけの見えない合図）
  * @property {number} scale ロゴ・数字にかける倍率
  * @property {number} alpha 全体の濃さ（0〜1）
  * @property {number} dim 準備終了の暗幕の進み（0〜1。実際の濃さは描画側で掛ける）
@@ -108,7 +108,7 @@ export class BannerShow {
   }
 
   /**
-   * 敵の入り（始まりの場面が閉じた後に敵が右から入ってくる間。見えない合図）を始める。
+   * 敵の入り（地図の画面が閉じた後に敵が右から入ってくる間。見えない合図）を始める。
    * @returns {void}
    */
   showEntrance() {
