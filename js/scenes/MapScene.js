@@ -1,5 +1,5 @@
 /**
- * 責務: 地図の画面のシーン（盤面のシーンの上に積む）。進む地点・英雄の枠・名前を見る地点のタップを受け、道を選んだら中断データを保存し、消え終わったら呼ぶ側の口（onClose）を呼んで外れる。
+ * 責務: 地図の画面のシーン（盤面のシーンの上に積む）。進む地点・英雄の枠・名前を見る地点のタップを受け、道を選んだら中断データを保存して兵の移動と工事を見せ（音も鳴らす）、消え終わったら呼ぶ側の口（onClose）を呼んで外れる。
  * ルール層への操作は `game.chooseRoute` だけ（英雄は stageHeroList.js の英雄画面が替える）。動かない絵の焼き付けを init で作り destroy で手放す。
  */
 import { Engine, Scene } from 'oz';
@@ -7,8 +7,9 @@ import { MapShow } from '../anim/mapShow.js';
 import { mapReachOf } from '../rules/actMap.js';
 import { createMapLayout, mapHeroSlotAt, mapNodeAt } from '../view/mapLayout.js';
 import { mapHeroModels } from '../view/mapHeroView.js';
-import { createMapBake, drawMap, mapModel } from '../view/mapView.js';
+import { createMapBake, drawMap, mapModel, marchPathOf } from '../view/mapView.js';
 import { updateMusic } from './musicFlow.js';
+import { playMapCue } from './soundCues.js';
 import { createStageHeroList } from './stageHeroList.js';
 import { saveSuspend } from './suspendStore.js';
 
@@ -43,10 +44,10 @@ export class MapScene extends Scene {
     this.mapLayout = null;
     /** @type {MapShow|null} 画面の時計（init で作る） */
     this.show = null;
-    /** @type {{ draw: function(CanvasRenderingContext2D): void, dispose: function(): void }|null} 動かない絵の焼き付け */
+    /** @type {import('../view/mapView.js').MapBake|null} 動かない絵と兵の焼き付け */
     this.bake = null;
-    /** @type {{ pressed: import('../view/mapView.js').MapNodeRef|null, pressedSlot: number|null, named: import('../view/mapView.js').MapNodeRef|null }} 押している地点・英雄の枠と、名前を見せる地点 */
-    this.touch = { pressed: null, pressedSlot: null, named: null };
+    /** @type {{ pressed: import('../view/mapView.js').MapNodeRef|null, pressedSlot: number|null, named: import('../view/mapView.js').MapNodeRef|null, picked: number|null }} 押している地点・英雄の枠と、名前を見せる地点と、選んだ地点の添字 */
+    this.touch = { pressed: null, pressedSlot: null, named: null, picked: null };
     /** @type {boolean} 閉じる処理を済ませたか */
     this.finished = false;
   }
@@ -82,6 +83,7 @@ export class MapScene extends Scene {
     updateMusic(dt);
     if (this.finished) return;
     this.show.update(dt);
+    this.show.takeCues().forEach(playMapCue);
     if (this.show.isDone()) {
       this.finished = true;
       this.onClose();
@@ -90,7 +92,7 @@ export class MapScene extends Scene {
   }
 
   /**
-   * 'down' で押した物を覚え（題と現れは飛ばす）、'up' で同じ物の上なら働かせる。
+   * 'down' で押した物を覚え（題・現れ・兵の移動と工事は飛ばす）、'up' で同じ物の上なら働かせる。
    * 進めない地点は、押すと敵の名前を見せる（次に押すまで）。
    * @param {{ type: string, x: number, y: number }} pointer ポインタ入力
    * @returns {void}
@@ -105,7 +107,7 @@ export class MapScene extends Scene {
     const slot = this.game.canChangeHero() ? mapHeroSlotAt(this.mapLayout, x, y) : null;
     const selectable = node !== null && node.row === this.model.route.length && this.model.choices.includes(node.index);
     if (type === 'down') {
-      this.touch = { pressed: selectable ? node : null, pressedSlot: slot, named: selectable ? null : node };
+      this.touch = { pressed: selectable ? node : null, pressedSlot: slot, named: selectable ? null : node, picked: null };
       return;
     }
     if (type !== 'up') return;
@@ -123,7 +125,8 @@ export class MapScene extends Scene {
   choose(index) {
     if (!this.game.chooseRoute(index)) return;
     saveSuspend(this.game);
-    this.show.leave();
+    this.touch = { pressed: null, pressedSlot: null, named: null, picked: index };
+    this.show.leave(marchPathOf(this.mapLayout, this.model.route, index));
   }
 
   /**

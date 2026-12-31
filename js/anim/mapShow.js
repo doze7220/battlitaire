@@ -1,7 +1,8 @@
 /**
- * 責務: 地図の画面の段（ACT の題 → 現れ → 道を選ぶ → 消え）と時計を持ち、見た目の値を求める。
- * 描画・ゲームの状態の変更・音は行わない。
+ * 責務: 地図の画面の段（ACT の題 → 現れ → 道を選ぶ → 兵の移動と工事 → 消え）と時計を持ち、見た目の値を求める。
+ * 描画・ゲームの状態の変更・音は行わない（工事の音の合図は `takeCues` で渡す）。
  */
+import { fortDoneAt, hammerTimes, marchLook, marchTotalMs } from './fortMarch.js';
 import { MAP_ANIM } from './mapConfig.js';
 import { clamp01, lerp, easeOutCubic } from './easing.js';
 
@@ -16,11 +17,17 @@ import { clamp01, lerp, easeOutCubic } from './easing.js';
  * @property {number} crossAlpha 最後に倒した敵の ✗ の濃さ
  * @property {number} pulse 選べる地点の輪のふくらみ（0〜1）
  * @property {number} dashOffset 選べる道の破線の流れた長さ（px）
+ * @property {import('./fortMarch.js').MarchLook|null} march 修理の兵の移動と工事の見た目（道を選ぶ前は null）
+ */
+
+/**
+ * 工事の音の合図（とんかちの何回目か・砦が建った）。
+ * @typedef {{ type: 'hammer', index: number }|{ type: 'done' }} MapCue
  */
 
 /**
  * 地図の画面の段。
- * @typedef {'title'|'open'|'choose'|'closing'|'done'} MapPhase
+ * @typedef {'title'|'open'|'choose'|'march'|'closing'|'done'} MapPhase
  */
 
 /** 地図の画面の段と時計。 */
@@ -39,6 +46,10 @@ export class MapShow {
     this.clock = 0;
     /** @type {number} 画面を開いてからの時計（輪と破線の動きに使う） */
     this.age = 0;
+    /** @type {ReadonlyArray<{ x: number, y: number }>|null} 兵が進む点の列（道を選ぶまで null） */
+    this.path = null;
+    /** @type {MapCue[]} まだ渡していない音の合図 */
+    this.cues = [];
   }
 
   /**
@@ -47,9 +58,33 @@ export class MapShow {
    * @returns {void}
    */
   update(dt) {
+    if (this.phase === 'march') this.pushCues(this.clock, this.clock + dt);
     this.clock += dt;
     this.age += dt;
     if (this.clock >= this.phaseMs()) this.next();
+  }
+
+  /**
+   * 時計が before から after へ進む間に来た工事の音の合図をためる。
+   * @param {number} before 進む前の時計
+   * @param {number} after 進んだ後の時計
+   * @returns {void}
+   */
+  pushCues(before, after) {
+    hammerTimes().forEach((at, index) => {
+      if (before < at && at <= after) this.cues.push({ type: 'hammer', index });
+    });
+    if (before < fortDoneAt() && fortDoneAt() <= after) this.cues.push({ type: 'done' });
+  }
+
+  /**
+   * たまった音の合図を取り出して空にする。
+   * @returns {MapCue[]} 合図（来た順）
+   */
+  takeCues() {
+    const { cues } = this;
+    this.cues = [];
+    return cues;
   }
 
   /**
@@ -59,6 +94,7 @@ export class MapShow {
   phaseMs() {
     if (this.phase === 'title') return MAP_ANIM.titleMs;
     if (this.phase === 'open') return MAP_ANIM.fadeInMs + (this.crossed ? MAP_ANIM.crossMs : 0);
+    if (this.phase === 'march') return marchTotalMs();
     if (this.phase === 'closing') return MAP_ANIM.closeMs;
     return Infinity;
   }
@@ -69,16 +105,16 @@ export class MapShow {
    */
   next() {
     if (this.phase === 'title') this.fromTitle = true;
-    this.phase = /** @type {Record<string, MapPhase>} */ ({ title: 'open', open: 'choose', choose: 'closing', closing: 'done' })[this.phase];
+    this.phase = /** @type {Record<string, MapPhase>} */ ({ title: 'open', open: 'choose', choose: 'march', march: 'closing', closing: 'done' })[this.phase];
     this.clock = 0;
   }
 
   /**
-   * タップで、題か現れを飛ばす。
+   * タップで、題か現れか、兵の移動と工事を飛ばす。
    * @returns {void}
    */
   skip() {
-    if (this.phase === 'title' || this.phase === 'open') this.next();
+    if (this.phase === 'title' || this.phase === 'open' || this.phase === 'march') this.next();
   }
 
   /**
@@ -90,11 +126,14 @@ export class MapShow {
   }
 
   /**
-   * 道を選んだ後へ進む。
+   * 道を選んだ後へ進む（兵の移動を始める）。
+   * @param {ReadonlyArray<{ x: number, y: number }>} path 前の砦の足元から新しい砦の足元までの点の列
    * @returns {void}
    */
-  leave() {
-    if (this.phase === 'choose') this.next();
+  leave(path) {
+    if (this.phase !== 'choose') return;
+    this.path = path;
+    this.next();
   }
 
   /**
@@ -129,6 +168,7 @@ export class MapShow {
       crossAlpha: crossP,
       pulse: (1 - Math.cos((this.age / a.pulseMs) * Math.PI * 2)) / 2,
       dashOffset: (this.age / 1000) * a.dashSpeed,
+      march: this.path === null ? null : marchLook(this.path, phase === 'march' ? clock : marchTotalMs()),
     };
   }
 }

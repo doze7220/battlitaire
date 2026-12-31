@@ -15,8 +15,8 @@ const NODE_SIZE = Object.freeze({ radiusRatio: 0.32, radiusMin: 40, radiusMax: 5
 const NODE_HIT_PAD = Object.freeze({ x: 34, y: 9 });
 /** 道の端を地点の丸の縁から離す量と、道の曲がりの大きさ。試遊で決め直す。 */
 const ROAD_SHAPE = Object.freeze({ gap: 5, bend: 0.12 });
-/** 砦の高さ（出発点・新しい砦）と、地点の丸の縁からの横の距離・中心からの下へのずれ。試遊で決め直す。 */
-const FORT_SIZE = Object.freeze({ startHeight: 108, height: 58, gapX: 24, footDy: 36 });
+/** 砦の高さ（出発点・新しい砦）、出発点から道が出る丸の中心（足元からの高さ）と半径、地点の丸の縁からの横の距離・中心からの下へのずれ。試遊で決め直す。 */
+const FORT_SIZE = Object.freeze({ startHeight: 108, startRoadDy: 26, startRoadR: 66, height: 70, gapX: 36, footDy: 40 });
 
 /** 英雄の枠の数ごとの、枠の左端 x と幅。 */
 const HERO_PANELS = Object.freeze({
@@ -45,7 +45,7 @@ export const MAP_LOOK = Object.freeze({
   bossLeft: Object.freeze({ font: 'bold 24px sans-serif', color: '#6d4320', x: 40, y: 58 }),
   castle: Object.freeze({ font: 'bold 24px sans-serif', color: '#6d4320', x: 680, y: 58 }),
   guide: Object.freeze({ font: 'bold 24px sans-serif', color: '#6d4320', x: 360, y: 104 }),
-  bossMark: Object.freeze({ font: 'bold 24px sans-serif', color: '#b3271b', stroke: '#fff4d6', strokeWidth: 6, gap: 14 }),
+  bossMark: Object.freeze({ font: 'bold 24px sans-serif', color: '#b3271b', stroke: '#fff4d6', strokeWidth: 6, gap: 27 }),
   node: Object.freeze({ fill: '#fff7e0', color: '#8a5a2b', width: 4, shadow: 'rgba(90, 52, 20, 0.28)', shadowDy: 5 }),
   bossNode: Object.freeze({ fill: '#ffe9d2', color: '#b3271b', width: 7 }),
   faded: Object.freeze({ color: '#e6cf9d', alpha: 0.68 }),
@@ -56,6 +56,8 @@ export const MAP_LOOK = Object.freeze({
   cross: Object.freeze({ color: '#c8321f', width: 10, ratio: 0.62 }),
   label: Object.freeze({ font: 'bold 23px sans-serif', color: '#ffffff', fill: 'rgba(74, 42, 16, 0.92)', h: 34, padX: 12, radius: 12, dy: 10, maxWidth: 200 }),
   oldFortAlpha: 0.5,
+  soldierHeight: 27,
+  smokeSize: 60,
   heroPanel: Object.freeze({ fill: '#fff4d6', color: '#8a5a2b', width: 4, pressedFill: '#ffe0a8' }),
   heroFigureRadius: 12,
   heroStar: Object.freeze({ font: 'bold 22px sans-serif', color: '#ffd84a', stroke: '#3a2410', strokeWidth: 5 }),
@@ -196,7 +198,7 @@ export function roadCurve(from, to) {
  * @returns {{ x: number, y: number, r: number }} 丸
  */
 export function startSpot({ start }) {
-  return { x: start.x, y: start.y - start.height / 2, r: start.height / 2 };
+  return { x: start.x, y: start.y - FORT_SIZE.startRoadDy, r: FORT_SIZE.startRoadR };
 }
 
 /**
@@ -208,6 +210,30 @@ export function startSpot({ start }) {
 export function fortPlace(spot, from) {
   const side = from.x > spot.x + JITTER.x * 2 ? 1 : -1;
   return { x: spot.x + side * (spot.r + FORT_SIZE.gapX), y: spot.y + FORT_SIZE.footDy, height: FORT_SIZE.height };
+}
+
+/** 兵が進む道の曲線を分ける数と、道を外れて砦の場所へ向かう所（曲線の割合）。 */
+const MARCH_ROAD = Object.freeze({ steps: 10, until: 0.72 });
+
+/**
+ * 兵が進む点の列（前の砦の足元 → 道 → 新しい砦の足元）。
+ * @param {MapPoint} from 前の砦の足元
+ * @param {{ from: MapPoint, bend: MapPoint, to: MapPoint }} curve 間の道の曲線（`roadCurve`）
+ * @param {MapPoint} to 新しい砦の足元
+ * @returns {MapPoint[]} 点の列
+ */
+export function marchPath(from, curve, to) {
+  const points = [{ x: from.x, y: from.y }];
+  for (let i = 0; i <= MARCH_ROAD.steps; i += 1) {
+    const t = (i / MARCH_ROAD.steps) * MARCH_ROAD.until;
+    const u = 1 - t;
+    points.push({
+      x: u * u * curve.from.x + 2 * u * t * curve.bend.x + t * t * curve.to.x,
+      y: u * u * curve.from.y + 2 * u * t * curve.bend.y + t * t * curve.to.y,
+    });
+  }
+  points.push({ x: to.x, y: to.y });
+  return points;
 }
 
 /**

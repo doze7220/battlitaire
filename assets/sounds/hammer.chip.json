@@ -1,0 +1,11 @@
+{
+  "format": "oz-chip",
+  "formatVersion": 1,
+  "kind": "se",
+  "memo": "とんかちの「トン」。短い木の音に、かたい金の響きを少し添える",
+  "parts": [
+    {"wave":"noise","length":22,"pitch":5200,"volume":[[0,0.6],[22,0]]},
+    {"wave":"square","duty":0.5,"length":80,"pitch":[[0,620],[40,430]],"volume":[[0,0.9],[25,0.45],[80,0]]},
+    {"wave":"square","duty":0.25,"length":110,"pitch":1560,"volume":[[0,0.22],[110,0]]}
+  ]
+}

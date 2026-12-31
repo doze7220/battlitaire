@@ -10,7 +10,7 @@
  * 知らない引数・8 桁の数でない種・1 以上の整数でない日数は、使い方の文を出して終了コード 1。ゲームの実行時には読まない（`tools/check.mjs` の検査の対象外）。
  * `--check` の確かめ（選び方の関数を呼び直さず、出た並びだけを見る）: 出た敵がその ACT の顔ぶれのその★の敵・ACT の最後がボス・ACT の最初の★が外れたときの★、
  * 動きの組の★は続けて同じ敵・同じ動きが出ない／ゲームの最初の N 回（N は、その★が顔ぶれに初めて出る ACT の動きの組の数）に同じ動きが2回出ず、出た動きがその組の中にある、くじ袋の★は袋の中で同じ敵が2回出ない／直前と同じ敵が出ない／袋の位置が ACT の中の数えと合う、
- * 地図（`mapProblems`）は、段の数・段の★と並びの★が同じ・どの地点もその★のその ACT の敵・同じ段に同じ敵がない・並びの敵が段にいる・候補が1種類の段は1か所・地点と道の数の上限・道が交わらない・行き止まりと行けない地点がない・もう一度求めても同じ。
+ * 地図（`mapProblems`）は、段の数・段の★と並びの★が同じ・どの地点もその★のその ACT の敵・同じ段に同じ敵がない・並びの敵が段にいる・候補が1種類の段は1か所・地点と道の数の上限・道が交わらない・道は隣の地点だけへ出る・行き止まりと行けない地点がない・もう一度求めても同じ。
  * 最初の1体（`first`）、同じ種を後ろから・間に別の種を挟んで求めても並びが同じ。
  * 並びの決まりの名前（`motion`・`bag`）に対応する確かめをこのスクリプトが持つ。名前を足したときは、確かめも足す（知らない名前は違反として出す）。
  * `js/scenes/dateSeed.js` は `oz` を import するので、`node:module` の `registerHooks` が使える Node（v22.15 以降。確かめた版は v24.15.0）が要る。
@@ -22,7 +22,7 @@ import { RULES } from '../js/rules/config.js';
 import { actPlaceOf, stageNumberAt, totalStagesOf } from '../js/rules/actPlace.js';
 import { drawChanceOf, starDrawAt } from '../js/rules/starDraw.js';
 import { enemyTypeIdOfStage, stageBagSlotOf } from '../js/rules/stageOrder.js';
-import { actMapOf } from '../js/rules/actMap.js';
+import { actMapOf, isNeighbor } from '../js/rules/actMap.js';
 import { enemyTypeIdsOfStar, motionKeyOf, poolTypeIdsOf } from '../js/rules/enemyTypes.js';
 import { stageBonusOf } from '../js/rules/stageBonus.js';
 import { createEnemy } from '../js/rules/combatants.js';
@@ -518,10 +518,11 @@ function mapProblems(seed, sequence) {
       if (typeIds.length === 1 && Math.min(widthMax, members.length) > 1) problem(at, '敵が2種類以上いるのに地点が1か所');
       const reached = new Set();
       let right = 0;
-      for (const exits of exitsOfBefore) {
+      for (const [from, exits] of exitsOfBefore.entries()) {
         if (exits.length < 1 || exits.length > exitsMax) problem(at, `前の段から出る道の数 ${exits.length} が決まりの外`);
         exits.forEach((to, i) => {
           if (to < right) problem(at, '道が交わる');
+          if (!isNeighbor(from, exitsOfBefore.length, to, typeIds.length)) problem(at, '隣でない遠い地点へ道が出ている');
           if (i > 0 && to !== exits[i - 1] + 1) problem(at, '隣でない地点へ分かれる');
           right = to;
           reached.add(to);

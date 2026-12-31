@@ -46,6 +46,8 @@ export const SOUND_FILES = Object.freeze({
   meteor: './assets/sounds/meteor.chip.json',
   enrage: './assets/sounds/enrage.chip.json',
   burn: './assets/sounds/burn.chip.json',
+  hammer: './assets/sounds/hammer.chip.json',
+  fortDone: './assets/sounds/fortDone.chip.json',
 });
 
 /**

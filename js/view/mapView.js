@@ -4,11 +4,11 @@
  */
 import { roundRectPath } from './cardView.js';
 import { drawEnemyPortrait } from './enemyPortrait.js';
-import { MAP_LOOK, fortPlace, roadCurve, startSpot } from './mapLayout.js';
+import { MAP_LOOK, fortPlace, marchPath, roadCurve, startSpot } from './mapLayout.js';
 import { drawMapHeroes } from './mapHeroView.js';
 import { MAP_TEXT, actTitleText, bossLeftText, mapCastleText } from './mapText.js';
 import { drawMapText } from './mapTextView.js';
-import { SPRITE_IDS, drawSpriteFit, drawSpriteStretched } from './spriteView.js';
+import { SIDES, SPRITE_IDS, drawSpriteCentered, drawSpriteFit, drawSpriteStretched, drawUnitFit } from './spriteView.js';
 import { createPictureBake } from './troopBakes.js';
 
 /**
@@ -21,6 +21,14 @@ import { createPictureBake } from './troopBakes.js';
  * @property {string[][]} names 段ごと・地点ごとの敵の名前
  * @property {number} bossLeft ボスまでの戦いの数（次がボスなら 0）
  * @property {{ hp: number, maxHp: number }} castle 城の HP
+ */
+
+/**
+ * 地図の画面の焼き付け。
+ * @typedef {Object} MapBake
+ * @property {function(CanvasRenderingContext2D): void} draw 動かない絵の全体を描く
+ * @property {function(CanvasRenderingContext2D): void} drawSoldier 修理の兵1人を描く（右向き。原点は足元の中央）
+ * @property {function(): void} dispose 手放す
  */
 
 /**
@@ -94,6 +102,20 @@ function fortOf(layout, route, row) {
 }
 
 /**
+ * 今の砦から index の地点へ進む兵の点の列。
+ * @param {import('./mapLayout.js').MapLayout} layout 配置
+ * @param {ReadonlyArray<number>} route 選ぶ前の道
+ * @param {number} index 選んだ地点の添字
+ * @returns {import('./mapLayout.js').MapPoint[]} 点の列
+ */
+export function marchPathOf(layout, route, index) {
+  const row = route.length;
+  const to = [...route, index];
+  const from = row === 0 ? layout.start : fortOf(layout, route, row - 1);
+  return marchPath(from, roadCurve(spotBefore(layout, route, row), layout.spots[row][index]), fortOf(layout, to, row));
+}
+
+/**
  * 砦を1つ描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {{ x: number, y: number, height: number }} place 足元の中央と高さ
@@ -139,15 +161,25 @@ function drawStill(ctx, layout, battleLayout, map) {
 }
 
 /**
- * 動かない絵を1枚に焼き付ける。シーンの `init` で1回だけ呼び、使い終えたら `dispose()` で手放す。
+ * 動かない絵の全体と、修理の兵の絵を、1枚ずつ焼き付ける。シーンの `init` で1回だけ呼び、使い終えたら `dispose()` で手放す。
  * @param {import('./mapLayout.js').MapLayout} layout 配置
  * @param {import('./layout.js').BattleLayout} battleLayout 盤面の攻防の配置
  * @param {import('../rules/actMap.js').ActMap} map 地図
- * @returns {{ draw: function(CanvasRenderingContext2D): void, dispose: function(): void }} 焼き付け
+ * @returns {MapBake} 焼き付け
  */
 export function createMapBake(layout, battleLayout, map) {
   const { width, height } = layout.screen;
-  return createPictureBake((ctx) => drawStill(ctx, layout, battleLayout, map), { minX: 0, minY: 0, maxX: width, maxY: height });
+  const still = createPictureBake((ctx) => drawStill(ctx, layout, battleLayout, map), { minX: 0, minY: 0, maxX: width, maxY: height });
+  const h = MAP_LOOK.soldierHeight;
+  const soldier = createPictureBake((ctx) => drawUnitFit(ctx, SPRITE_IDS.soldierHammer, { x: -h / 2, y: -h, w: h, h }, SIDES.own), { minX: -h / 2 - 1, minY: -h - 1, maxX: h / 2 + 1, maxY: 1 });
+  return {
+    draw: (ctx) => still.draw(ctx),
+    drawSoldier: (ctx) => soldier.draw(ctx),
+    dispose: () => {
+      still.dispose();
+      soldier.dispose();
+    },
+  };
 }
 
 /**
@@ -201,9 +233,10 @@ function drawCross(ctx, spot, scale, alpha) {
  * @param {import('./mapLayout.js').MapLayout} layout 配置
  * @param {MapModel} model 描く内容
  * @param {import('../anim/mapShow.js').MapLook} look 見た目
+ * @param {number|null} picked 選んだ地点の添字（選ぶ前は null）
  * @returns {void}
  */
-function drawProgress(ctx, layout, model, look) {
+function drawProgress(ctx, layout, model, look, picked) {
   const { route, choices, reach } = model;
   const now = route.length;
   route.forEach((index, row) => strokeRoad(ctx, spotBefore(layout, route, row), layout.spots[row][index], MAP_LOOK.walkedRoad));
@@ -222,8 +255,8 @@ function drawProgress(ctx, layout, model, look) {
     drawCross(ctx, layout.spots[row][index], last ? look.crossScale : 1, last ? look.crossAlpha : 1);
   });
   const from = spotBefore(layout, route, now);
-  for (const index of choices) strokeRoad(ctx, from, layout.spots[now][index], MAP_LOOK.choiceRoad, look.dashOffset);
-  drawForts(ctx, layout, route);
+  for (const index of picked === null ? choices : [picked]) strokeRoad(ctx, from, layout.spots[now][index], MAP_LOOK.choiceRoad, look.dashOffset);
+  drawForts(ctx, layout, route, look.march !== null && look.march.fort !== null);
 }
 
 /**
@@ -231,16 +264,51 @@ function drawProgress(ctx, layout, model, look) {
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./mapLayout.js').MapLayout} layout 配置
  * @param {ReadonlyArray<number>} route 選んだ道
+ * @param {boolean} left 次の砦が建ち始めたか（真なら、今の砦も薄く描く）
  * @returns {void}
  */
-function drawForts(ctx, layout, route) {
+function drawForts(ctx, layout, route, left) {
   const places = [layout.start, ...route.map((_, row) => fortOf(layout, route, row))];
   places.forEach((place, i) => {
     ctx.save();
-    if (i < places.length - 1) ctx.globalAlpha *= MAP_LOOK.oldFortAlpha;
+    if (left || i < places.length - 1) ctx.globalAlpha *= MAP_LOOK.oldFortAlpha;
     drawFort(ctx, place);
     ctx.restore();
   });
+}
+
+/**
+ * 修理の兵・建つ途中の砦・煙を描く（兵は、砦の足元より奥なら砦の後ろ、手前なら前）。
+ * @param {CanvasRenderingContext2D} ctx 描画先
+ * @param {{ x: number, y: number, height: number }} place 新しい砦の配置
+ * @param {import('../anim/fortMarch.js').MarchLook} march 見た目
+ * @param {function(CanvasRenderingContext2D): void} drawSoldier 兵1人を描く関数（右向き。原点は足元の中央）
+ * @returns {void}
+ */
+function drawMarch(ctx, place, march, drawSoldier) {
+  const paint = (s) => {
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(s.tilt);
+    if (s.left) ctx.scale(-1, 1);
+    drawSoldier(ctx);
+    ctx.restore();
+  };
+  march.soldiers.filter((s) => s.y < place.y).forEach(paint);
+  if (march.fort !== null) {
+    ctx.save();
+    ctx.translate(place.x, place.y);
+    ctx.scale(march.fort.bounce, march.fort.grow);
+    drawFort(ctx, { x: 0, y: 0, height: place.height });
+    ctx.restore();
+  }
+  march.soldiers.filter((s) => s.y >= place.y).forEach(paint);
+  for (const puff of march.smoke) {
+    ctx.save();
+    ctx.globalAlpha *= puff.alpha;
+    drawSpriteCentered(ctx, SPRITE_IDS.mapSmoke, puff.x, puff.y, puff.scale * MAP_LOOK.smokeSize);
+    ctx.restore();
+  }
 }
 
 /**
@@ -250,12 +318,13 @@ function drawForts(ctx, layout, route) {
  * @param {MapModel} model 描く内容
  * @param {import('../anim/mapShow.js').MapLook} look 見た目
  * @param {MapNodeRef|null} pressed 押している地点
+ * @param {number|null} picked 選んだ地点の添字（選ぶ前は null。選んだ後はその地点だけ描く）
  * @returns {void}
  */
-function drawChoices(ctx, layout, model, look, pressed) {
+function drawChoices(ctx, layout, model, look, pressed, picked) {
   const row = model.route.length;
   const ring = MAP_LOOK.choice;
-  for (const index of model.choices) {
+  for (const index of picked === null ? model.choices : [picked]) {
     const spot = layout.spots[row][index];
     ctx.save();
     ctx.beginPath();
@@ -276,14 +345,15 @@ function drawChoices(ctx, layout, model, look, pressed) {
  * 見出し（ACT N・ボスまでの数・城の HP・案内）を描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {MapModel} model 描く内容
+ * @param {boolean} guided 案内を出すか（道を選ぶ前だけ）
  * @returns {void}
  */
-function drawHeading(ctx, model) {
+function drawHeading(ctx, model, guided) {
   const { act, bossLeft, castle, guide } = MAP_LOOK;
   drawMapText(ctx, actTitleText(model.map.act), act.x, act.y, act);
   drawMapText(ctx, model.bossLeft > 0 ? bossLeftText(model.bossLeft) : MAP_TEXT.bossNow, bossLeft.x, bossLeft.y, bossLeft, 'left');
   drawMapText(ctx, mapCastleText(model.castle.hp, model.castle.maxHp), castle.x, castle.y, castle, 'right');
-  drawMapText(ctx, MAP_TEXT.guide, guide.x, guide.y, guide);
+  if (guided) drawMapText(ctx, MAP_TEXT.guide, guide.x, guide.y, guide);
 }
 
 /**
@@ -300,14 +370,14 @@ export function drawMapBack(ctx, screen) {
 }
 
 /**
- * 地図の画面を描く。
+ * 地図の画面を描く。道を選んだ後は、修理の兵の移動と工事を一番上に描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./mapLayout.js').MapLayout} layout 配置
- * @param {{ draw: function(CanvasRenderingContext2D): void }} bake 動かない絵の焼き付け（`createMapBake`）
+ * @param {MapBake} bake 焼き付け（`createMapBake`）
  * @param {MapModel} model 描く内容
  * @param {import('../anim/mapShow.js').MapLook} look 見た目（`MapShow.look()`）
  * @param {import('./mapHeroView.js').MapHeroModel[]} heroModels 英雄の枠ごとの内容
- * @param {{ pressed: MapNodeRef|null, pressedSlot: number|null, named: MapNodeRef|null }} touch 押している地点・英雄の枠と、名前を見せる地点
+ * @param {{ pressed: MapNodeRef|null, pressedSlot: number|null, named: MapNodeRef|null, picked: number|null }} touch 押している地点・英雄の枠と、名前を見せる地点と、選んだ地点の添字
  * @returns {void}
  */
 export function drawMap(ctx, layout, bake, model, look, heroModels, touch) {
@@ -316,11 +386,12 @@ export function drawMap(ctx, layout, bake, model, look, heroModels, touch) {
   bake.draw(ctx);
   ctx.save();
   ctx.globalAlpha *= look.contentAlpha;
-  drawProgress(ctx, layout, model, look);
-  drawChoices(ctx, layout, model, look, touch.pressed);
+  drawProgress(ctx, layout, model, look, touch.picked);
+  drawChoices(ctx, layout, model, look, touch.pressed, touch.picked);
   if (touch.named !== null) drawNameLabel(ctx, layout.spots[touch.named.row][touch.named.index], model.names[touch.named.row][touch.named.index]);
-  drawHeading(ctx, model);
+  drawHeading(ctx, model, touch.picked === null);
   drawMapHeroes(ctx, layout, heroModels, touch.pressedSlot);
+  if (look.march !== null) drawMarch(ctx, fortOf(layout, [...model.route, touch.picked], model.route.length), look.march, bake.drawSoldier);
   ctx.restore();
   if (look.titleAlpha > 0) {
     const title = MAP_LOOK.title;

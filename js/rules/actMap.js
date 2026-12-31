@@ -52,8 +52,30 @@ import { enemyTypeIdOfStage } from './stageOrder.js';
 const PENALTY = Object.freeze({ sameAsBefore: 100, sameAsNextMain: 30, used: 5, sameMotion: 3 });
 
 /**
+ * 段の真ん中から数えた、地点の並びの位置（2か所の段なら −0.5・0.5、3か所の段なら −1・0・1）。
+ * @param {number} index 地点の添字
+ * @param {number} width 段の地点の数
+ * @returns {number} 位置
+ */
+function placeInRow(index, width) {
+  return index - (width - 1) / 2;
+}
+
+/**
+ * 次の段の地点が隣か（段の真ん中から数えた位置の差が1まで）。地図を横切る長い道を作らないための決まり。
+ * @param {number} index 前の段の地点の添字
+ * @param {number} from 前の段の地点の数
+ * @param {number} next 次の段の地点の添字
+ * @param {number} to 次の段の地点の数
+ * @returns {boolean} 隣なら true
+ */
+export function isNeighbor(index, from, next, to) {
+  return Math.abs(placeInRow(index, from) - placeInRow(next, to)) <= 1;
+}
+
+/**
  * 前の段から次の段への、交わらない道の形を全部並べる。1つの形は、前の段の地点ごとの行き先の添字の並び。
- * 左の地点から順に行き先の範囲を決め、次の地点の範囲は、前の範囲の右端か、その1つ右から始める（交わらず、飛ばす地点もない）。
+ * 行き先は隣の地点（`isNeighbor`）だけ。左の地点から順に行き先の範囲を決め、次の地点の範囲は、前の範囲の右端か、その1つ右から始める（交わらず、飛ばす地点もない）。
  * @param {number} from 前の段の地点の数
  * @param {number} to 次の段の地点の数
  * @param {number} exitsMax 1つの地点から出る道の数の上限
@@ -64,6 +86,7 @@ function pathShapes(from, to, exitsMax) {
   const grow = (shape, start) => {
     for (let count = 1; count <= exitsMax && start + count <= to; count += 1) {
       const exits = Array.from({ length: count }, (_, i) => start + i);
+      if (!exits.every((next) => isNeighbor(shape.length, from, next, to))) continue;
       const next = [...shape, exits];
       const end = start + count - 1;
       if (next.length === from) {
