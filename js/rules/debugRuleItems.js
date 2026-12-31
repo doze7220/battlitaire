@@ -12,7 +12,7 @@ import { unitPointsOf } from './unitPoints.js';
 
 /**
  * DEBUG タブで変えられるルールの値の項目。
- * 効く時期 `timing` の意味: 'nextChant'（今の準備のターンの予告・状態は変えず、次のデス詠唱の準備から効く）、'nextChantEnd'（今の間を空ける残りは変えず、次のスタン・デスから効く）、'nextRevenge'（今の残りのターンは変えず、次に復讐の剣の来るターンを決め直すときから効く）、'nextMeteor'（今の残りのターンと量は変えず、次にふだん・チャージの長さと量を決め直すときから効く）、'nextCharge'（今の溜めの残りは変えない）、'nextFortify'（今の数え下ろしは変えない）、'nextTackle'（今の並びは変えない）、'nextLanded'（今の並びは変えず、次の隙の数え直しから効く）、'nextGaze'（今の並びは変えず、次の石化の視線で引く間隔から効く）、'nextVolley'（今の並びは変えず、次の一斉攻撃で引く間隔から効く）、'nextCharm'（今の並びは変えず、次の魅了で引く間隔から効く）、'nextStage'（今の敵は変わらず、先の並び（一覧・始まりの場面のアイコン・次のステージ以降・ステージ移動の先）が変わる）、'nextSiege'（今出ている兵器は変えない）、'onAppear'（今の戦闘の並びは変えず、次にその敵が出てきた戦闘から効く。例外: 行動の決まりの最初のターンの項目（`behavior` の `first…Turn`）は、DEBUG で並びの続きの途中に「ふつう」（`multihead` は「噛みつき」、`lure` は「ふつう＋魅了（小）」も）を指定すると数え方が始め直しになり（`debugIntents.js` の `INTENT_TABLE`）、今の戦闘でも効く）。
+ * 効く時期 `timing` の意味: 'nextChant'（今の準備のターンの予告・状態は変えず、次のデス詠唱の準備から効く）、'nextChantEnd'（今の間を空ける残りは変えず、次のスタン・デスから効く）、'nextRevenge'（今の残りのターンは変えず、次に復讐の剣の来るターンを決め直すときから効く）、'nextMeteor'（今の残りのターンと量は変えず、次にふだん・チャージの長さと量を決め直すときから効く）、'nextCharge'（今の溜めの残りは変えない）、'nextFortify'（今の数え下ろしは変えない）、'nextTackle'（今の並びは変えない）、'nextLanded'（今の並びは変えず、次の隙の数え直しから効く）、'nextGaze'（今の並びは変えず、次の石化の視線で引く間隔から効く）、'nextVolley'（今の並びは変えず、次の一斉攻撃で引く間隔から効く）、'nextCharm'（今の並びは変えず、次の魅了で引く間隔から効く）、'nextStage'（今の敵は変わらず、先の並び（一覧・地図のアイコン・次のステージ以降・ステージ移動の先）が変わる）、'nextSiege'（今出ている兵器は変えない）、'onAppear'（今の戦闘の並びは変えず、次にその敵が出てきた戦闘から効く。例外: 行動の決まりの最初のターンの項目（`behavior` の `first…Turn`）は、DEBUG で並びの続きの途中に「ふつう」（`multihead` は「噛みつき」、`lure` は「ふつう＋魅了（小）」も）を指定すると数え方が始め直しになり（`debugIntents.js` の `INTENT_TABLE`）、今の戦闘でも効く）。
  * @typedef {Object} RuleItem
  * @property {string} id 識別子（例 'castle.maxHp'、'goblins.attack.min'）。
  * @property {string} group 組（'castle'・'stageStars'（★の抽選）・'rage'（激昂）か敵の種類の識別子）。

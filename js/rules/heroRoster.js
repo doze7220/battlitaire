@@ -12,7 +12,7 @@ import { heroFormOf, lastFormNameOf } from './heroForms.js';
  * @typedef {Object} HeroRoster
  * @property {Object<string, number>} appearances 今どの枠にも選ばれていない英雄の出た回数（識別子 → 1 以上の整数。0 は入れない。選んでいる英雄の分は `Game.heroes` の各英雄の `appearances` だけが持つ）。
  * @property {Object<string, number>} rests 残りの休みのステージ数（識別子 → 1 以上の整数。0 になったら消す）。
- * @property {boolean} open 英雄を替えてよいか（ステージに入ってから、始まりの場面を閉じるまで真）。
+ * @property {boolean} open 英雄を替えてよいか（ステージに入ってから、地図で道を選ぶまで真）。
  * @property {(string|null)[]} benched 枠ごと（長さ `HERO_SLOT_COUNT`。添字＝枠の番号）の、休みに入って替わった（空になった）英雄の識別子（替え直す・戦闘に入ると `null`）。
  */
 
@@ -241,7 +241,7 @@ export function canClearSlot(heroes, slot, slotCount) {
 }
 
 /**
- * 始まりの場面で1つの枠を替える／空にする決まり。替えてよい条件は次のとおり。
+ * 地図の画面で1つの枠を替える／空にする決まり。替えてよい条件は次のとおり。
  * - `slot` が `0 … slotCount − 1` の整数であること（でなければ `null`）。
  * - `id === null`（空にする）: `canClearSlot` が真のときだけ（1つ目の枠は空にできない）。
  * - `id` が文字列: 行があり `pickable`（ほかの枠の英雄・休み・未解放は選べない）で、今その枠にいる英雄と違うときだけ（同じ英雄なら替えない）。
@@ -317,7 +317,7 @@ export function withoutExtraHeroes(roster, heroes, config) {
 }
 
 /**
- * 始まりの場面を閉じる（戦闘に入る）。`open` を偽、`benched` を全部 `null` にする。もう偽なら同じオブジェクトを返す。
+ * 地図で道を選んで戦闘に入る。`open` を偽、`benched` を全部 `null` にする。もう偽なら同じオブジェクトを返す。
  * @param {HeroRoster} roster 今の状態。
  * @returns {HeroRoster} 閉じた状態。
  */
@@ -379,7 +379,7 @@ export function isHeroRoster(value, config) {
  * @param {HeroRoster} roster 英雄の選びの状態。
  * @param {readonly (import('./heroes.js').HeroState|null)[]} heroes 枠ごとの英雄。
  * @param {number} slotCount 使える枠の数（`heroSlotCountOf`）。
- * @param {boolean} firstTurn 段取りの段階で戦闘のターンが 1 か。
+ * @param {boolean} firstTurn 今のステージの道を選ぶ前か（英雄を替えてよい間）。
  * @returns {boolean} 食い違いがなければ `true`。
  */
 export function isHeroRosterConsistent(roster, heroes, slotCount, firstTurn) {

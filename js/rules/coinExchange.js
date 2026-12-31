@@ -9,7 +9,7 @@
  * - 別の英雄が控えを離れて効くようになった: `Game.placeFromHand` の最後 → `Game.enlistCoins`
  * - 放った（総攻撃の1列ごと・ひとりでの放ちを含む。魅了は呼ばない）: `Game.releaseColumn` でゲージに足した後 → `Game.enlistCoins`
  * - ターンの頭・控えに戻った: `Game.advancePhase` → `phase.js` の `computePhaseStart`
- * - 始まりの場面で英雄が替わった: `Game.takeHeroes` → `phase.js` の `phaseStartShift`
+ * - 地図の画面で英雄が替わった: `Game.takeHeroes` → `phase.js` の `phaseStartShift`
  * - DEBUG の「すべて外す」で効くようになった: `debugControls.js` の `clearAllUpgrades` → `Game.enlistCoins`
  *
  * 換わる先を足すときに書き足す所（どの英雄がどれに換えるかは、英雄のスキルデータの表の `enlist_into`）

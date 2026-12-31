@@ -91,7 +91,7 @@ const PLAYER_SEED_OFFSET = 2 ** 40;
 /**
  * 確かめ用の見る口（省ける。ゲームを書き換えなければ、結果は変わらない）。
  * @typedef {Object} RunWatch
- * @property {(game: Game) => void} [onTurnStart] ターンの始めに呼ぶ（ステージに入ったターンは `beginStageBattle` の前）
+ * @property {(game: Game) => void} [onTurnStart] ターンの始めに呼ぶ（ステージに入ったターンは、道を選んだ後）
  * @property {(game: Game, think: (gameLike: Game) => (import('./moves.mjs').Move|null)) => void} [beforeMove]
  *   手を選ぶ前に呼ぶ。`think` は、遊び手の乱数の今の状態の写しを使い、この回と同じ性格で `gameLike` の手を選ぶ
  */
@@ -179,7 +179,7 @@ function newbieOf(game, record) {
 
 /**
  * 1回の通しを行う。英雄の記録・ゲーム・乱数はこの回だけの新しい物で、回の外に何も持ち出さない。
- * 進む順はゲームの画面と同じ: 英雄を決める → `beginStageBattle` → 段取り → 印の列を放つ → 攻防 → 経験値 →
+ * 進む順はゲームの画面と同じ: 英雄を決める → 道を選ぶ（`chooseRoute`。行ける地点から遊び手の乱数で同じ確率で選ぶ） → 段取り → 印の列を放つ → 攻防 → 経験値 →
  * 次のフェーズ、または 3択 → 英雄をもらう → 選ぶ → 次のステージの英雄（`settleHero`）。
  * 城が落ちたら `passFallenBattle` で倒した扱いにして続ける。Error は投げず、`status: 'error'` にして返す。
  * @param {RunTask} task 頼み
@@ -237,9 +237,10 @@ export function playRun(task, watch = {}) {
       // ステージの始め
       stageTurns = 0;
       pickHeroes(game, heroRecordRows(record, RULES), prefer);
+      const choices = game.routeChoices();
+      if (!game.chooseRoute(choices[Math.floor(random.next() * choices.length)])) throw new Error('playRun: 進む道がありません');
       row = openStageRow(run, game, run.fallStage === null ? 'before' : 'after', game.enemy.typeId, false);
       startTurn();
-      game.beginStageBattle();
 
       // ターンを、敵を倒す（か通しが終わる）まで繰り返す
       for (;;) {

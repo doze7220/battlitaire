@@ -131,8 +131,8 @@ function addCategorySwitcher(tab, switcher) {
 }
 
 /**
- * 「進行」カテゴリの部品（ステージの表示・ACT とステージのボタン・始まりの場面を出すボタン・先の並びの一覧）を足す。
- * 「始まりの場面を出す」は `debug.replayLineup()` の後に窓を閉じる。先の並びの一覧の1行は `lineupRowText(debug.stageLineupRow(i))` の文字で、描くたびに読むだけ。
+ * 「進行」カテゴリの部品（ステージの表示・ACT とステージのボタン・地図を出すボタン・先の並びの一覧）を足す。
+ * 「地図を出す」は `debug.reopenMap()` の後に窓を閉じる。先の並びの一覧の1行は `lineupRowText(debug.stageLineupRow(i))` の文字で、描くたびに読むだけ。
  * @param {object} area このカテゴリのスクロールする領域のオブジェクト
  * @param {object} debug 盤面のデバッグの口（BoardDebug）
  * @param {import('../view/debugLayout.js').DebugLayout['progress']} layout 進行の配置
@@ -167,10 +167,10 @@ function addProgressItems(area, debug, layout, close) {
   });
 
   area.addButton({
-    ...layout.lineupIntroButton,
-    label: DEBUG_TEXT.lineupIntro,
+    ...layout.mapButton,
+    label: DEBUG_TEXT.showMap,
     onPress: () => {
-      debug.replayLineup();
+      debug.reopenMap();
       close();
     },
   });
@@ -553,7 +553,7 @@ function addDisplayItems(area, layout) {
  * 窓やタブは作り直さない。部品の中身は盤面のデバッグの口・英雄の記録の口・FPS の表示・焼き付けの設定につなぐ。
  * @param {object} debug 盤面のデバッグの口（BoardDebug）
  * @param {object} tab addTabs が返したタブのオブジェクト
- * @param {() => void} close メニューの窓を閉じる関数（「3択を出す」・「ACT バフを出す」・「クリアの報酬を出す」が成り立ったとき、「始まりの場面を出す」を押したときに呼ぶ）
+ * @param {() => void} close メニューの窓を閉じる関数（「3択を出す」・「ACT バフを出す」・「クリアの報酬を出す」が成り立ったとき、「地図を出す」を押したときに呼ぶ）
  * @returns {void}
  */
 function buildDebugTab(debug, tab, close) {

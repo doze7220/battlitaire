@@ -23,6 +23,7 @@ import { isHeroTroops, heroTroopsFitElites } from './heroes.js';
 import { isHeroSlots, isHeroRoster, isHeroRosterConsistent } from './heroRoster.js';
 import { enemyTypeIds, enemySpecOf, isBossSpec } from './enemyTypes.js';
 import { isStageEntryTurn } from './enemyForm.js';
+import { actMapOf, isRouteOnMap } from './actMap.js';
 import { isBehaviorState } from './enemyBehaviors.js';
 import { isStrikeOrderShape } from './enemyStrike.js';
 import { isBurnShape } from './cardBurn.js';
@@ -66,6 +67,7 @@ import { handSizeOf, columnCountOf, jokerCountOf, jokerCountsOf, heroSlotCountOf
  * @property {number[]} rng 乱数の状態（4つの整数）
  * @property {number} seed 敵の並びの種
  * @property {number} stageNumber ACT をまたいだ通しの番号（ACT の表の中）。ACT は保存せず `actPlace()` で求める
+ * @property {number[]} route 今の ACT の地図で選んだ道（段ごとの地点の添字。地図は保存せず、種と ACT から作り直す）
  * @property {'planning'|'choosing'|'rewarding'} stage 段階（'planning' はターンの始まり、'choosing' は3択を選んでいる、'rewarding' はクリアの報酬の英雄を選んでいる）
  * @property {'clear'|null} outcome 決着（クリアの報酬の段階だけ 'clear'。ほかは null。負けは保存しない）
  * @property {import('./clearReward.js').ClearReward|null} clearReward クリアの報酬（クリアの報酬の段階のときだけ。それ以外は null）
@@ -219,6 +221,13 @@ const FIELDS = Object.freeze({
     check: (value, config) => isIntFrom(value, 1) && hasStage(config.acts, /** @type {number} */ (value)),
     load: (game, value) => {
       game.stageNumber = /** @type {number} */ (value);
+    },
+  }),
+  route: Object.freeze({
+    save: (game) => [...game.route],
+    check: (value) => Array.isArray(value) && value.every((index) => isIntFrom(index, 0)),
+    load: (game, value) => {
+      game.route = [.../** @type {number[]} */ (value)];
     },
   }),
   stage: Object.freeze({
@@ -643,13 +652,37 @@ function isHeroConsistent(data) {
 
 /**
  * 英雄の選びの状態が、枠ごとの英雄・段階と食い違わないか（決めるのは `isHeroRosterConsistent`。ここで数え直さない）。
- * ステージに入ったターン（`enemyForm.js` の `isStageEntryTurn`。変身した後の TURN 1 は含まない）の段取りの段階だけ替えてよい状態（`open`）になる。使える枠の数は取った強化から `heroSlotCountOf` で求めて渡す（使えない枠に英雄がいるデータ・同じ英雄が2つの枠にいるデータを捨てる）。
+ * 今のステージの道を選ぶ前（`isRoutePendingData`）だけ替えてよい状態（`open`）になる。使える枠の数は取った強化から `heroSlotCountOf` で求めて渡す（使えない枠に英雄がいるデータ・同じ英雄が2つの枠にいるデータを捨てる）。
  * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
  * @param {Readonly<import('./config.js').Rules>} config ルールの設定
  * @returns {boolean} 合えば true
  */
 function isRosterConsistent(data, config) {
-  return isHeroRosterConsistent(data.heroRoster, data.heroes, heroSlotCountOf(config, data.upgrades), data.stage === 'planning' && isStageEntryTurn(data));
+  return isHeroRosterConsistent(data.heroRoster, data.heroes, heroSlotCountOf(config, data.upgrades), isRoutePendingData(data, config));
+}
+
+/**
+ * 今のステージの道を選ぶ前のデータか（選んだ道が、ACT の中のステージの番号より短い）。
+ * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
+ * @param {Readonly<import('./config.js').Rules>} config ルールの設定
+ * @returns {boolean} 選ぶ前なら true
+ */
+function isRoutePendingData(data, config) {
+  return data.route.length < actPlaceOf(config.acts, data.stageNumber).actStage;
+}
+
+/**
+ * 選んだ道が、地図の上でつながっていて、ステージの番号・段階と食い違わないか。
+ * 長さは ACT の中のステージの番号と同じ（選んだ後）か、1つ短い（選ぶ前。ステージに入ったターンの段取りの段階だけ）。
+ * @param {SuspendData} data 項目ごとの形の確かめを通ったデータ
+ * @param {Readonly<import('./config.js').Rules>} config ルールの設定
+ * @returns {boolean} 合えば true
+ */
+function isRouteConsistent(data, config) {
+  const { actIndex, actStage } = actPlaceOf(config.acts, data.stageNumber);
+  if (!isRouteOnMap(actMapOf(config, data.seed, actIndex), data.route)) return false;
+  if (!isRoutePendingData(data, config)) return data.route.length === actStage;
+  return data.route.length === actStage - 1 && data.stage === 'planning' && isStageEntryTurn(data);
 }
 
 /**
@@ -695,7 +728,7 @@ export function toSuspendData(game) {
 
 /**
  * 保存されていた値を確かめ、今の設定と合えば中断データとして返す（どんな値でも例外を投げない）。
- * 型の番号（今の `SAVE_VERSION` と違えば読み捨てる。番号の更新の前から開いたままのタブが、後から古い中断データを保存したときの備え）・各項目の形・`actionsLeft <= actionsMax`・ステージの番号が ACT の表の中か・段階の整合・控えの長さ（強化から決まる枠の数）・置いた順番の並びが控えにある札とちょうど合うか・列の長さと予告の印の列（強化から決まる列の数）・敵の火の列が範囲の中で札がないか・残り火で燃えた自動兵士の数が、取った強化の自動兵士の数（`turnGainsOf`）以下か（`isEmbersAutoConsistent`）・全部の札の組が今の設定と合うか・ジョーカーの状態がジョーカーの場所と合うか・陣地の英雄が精鋭の状態に収まり、ターンの始めでは空か・倒したボスの経験値が段階・敵・枠の英雄と合うか（`isHeroExpConsistent`）を見る。枠ごとの英雄の形（`isHeroSlots`）・英雄の選びの状態の形（`isHeroRoster`）と、枠ごとの英雄・段階との整合（選んでいる英雄が休み・出た回数の表にない、同じ英雄が2つの枠にいない、使えない枠（取った強化から `heroSlotCountOf`）に英雄がいない、`open` は段取りの段階でステージに入ったターン（`isStageEntryTurn`）のときだけ真、枠ごとの `benched` は `open` が真で休みにあるときだけ）も見る。敵の数値などは設定と比べない（残り火の上限も比べない）。
+ * 型の番号（今の `SAVE_VERSION` と違えば読み捨てる。番号の更新の前から開いたままのタブが、後から古い中断データを保存したときの備え）・各項目の形・`actionsLeft <= actionsMax`・ステージの番号が ACT の表の中か・段階の整合・選んだ道が地図の上でつながっていて長さが合うか（`isRouteConsistent`）・控えの長さ（強化から決まる枠の数）・置いた順番の並びが控えにある札とちょうど合うか・列の長さと予告の印の列（強化から決まる列の数）・敵の火の列が範囲の中で札がないか・残り火で燃えた自動兵士の数が、取った強化の自動兵士の数（`turnGainsOf`）以下か（`isEmbersAutoConsistent`）・全部の札の組が今の設定と合うか・ジョーカーの状態がジョーカーの場所と合うか・陣地の英雄が精鋭の状態に収まり、ターンの始めでは空か・倒したボスの経験値が段階・敵・枠の英雄と合うか（`isHeroExpConsistent`）を見る。枠ごとの英雄の形（`isHeroSlots`）・英雄の選びの状態の形（`isHeroRoster`）と、枠ごとの英雄・段階との整合（選んでいる英雄が休み・出た回数の表にない、同じ英雄が2つの枠にいない、使えない枠（取った強化から `heroSlotCountOf`）に英雄がいない、`open` は今のステージの道を選ぶ前だけ真、枠ごとの `benched` は `open` が真で休みにあるときだけ）も見る。敵の数値などは設定と比べない（残り火の上限も比べない）。
  * @param {unknown} raw 保存されていた値（`null`・配列・数・文字列・入れ子の欠けを含む）
  * @param {Readonly<import('./config.js').Rules>} [config] ルールの設定（既定は `RULES`）
  * @returns {SuspendData|null} 合えば `raw` の写し（参照を共有しない）。合わなければ `null`
@@ -718,6 +751,7 @@ export function readSuspendData(raw, config = RULES) {
     if (!hasAllCards(data, config)) return null;
     if (!isJokerConsistent(data, config)) return null;
     if (!isHeroConsistent(data)) return null;
+    if (!isRouteConsistent(data, config)) return null;
     if (!isRosterConsistent(data, config)) return null;
     /** @type {Record<string, unknown>} */
     const result = { version: SAVE_VERSION };

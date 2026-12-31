@@ -1,5 +1,5 @@
 /**
- * 責務: DEBUG タブの文字を凍結した定数で持ち、カテゴリの名前・ステージの表示・ACT とステージを移るボタン・始まりの場面を出すボタン・次の行動の選択肢・HP・FPS・
+ * 責務: DEBUG タブの文字を凍結した定数で持ち、カテゴリの名前・ステージの表示・ACT とステージを移るボタン・地図を出すボタン・次の行動の選択肢・HP・FPS・
  * 強化のボタン・ジョーカーのボタン・英雄の段の行・英雄の経験値の表示・英雄の休みのボタン・子・亡者のボタン・溜めのボタン・兵器のボタン・軍勢のボタン・復讐の溜まりのボタン・メテオの量のボタン・行動の数のボタン・持ち場の火のボタン・クリアの報酬を出すボタン・今の遊びの英雄の強さのボタン・先の並びの一覧の1行・ルールの値の項目名・組の見出し・効く時期・百分率を文字にする。何も import しない。
  */
 
@@ -8,7 +8,7 @@
  * @type {Readonly<{
  *   tab: string, troopsHeading: string, troopsLocked: string,
  *   troops: Readonly<{ attack: string, defense: string, heal: string }>,
- *   stage: string, lineupIntro: string, actPrev: string, actNext: string, toBoss: string, enemy: string, intent: string, noChoice: string, battleTurn: string,
+ *   stage: string, showMap: string, actPrev: string, actNext: string, toBoss: string, enemy: string, intent: string, noChoice: string, battleTurn: string,
  *   castleHp: string, enemyHp: string, hpToOne: string, hpToFull: string,
  *   childToZero: string, parentToZero: string, minionClear: string, stockClear: string,
  *   legionClear: string, revengeClear: string, meteorClear: string, studyClear: string, emberClear: string, siegeSpawn: string, siegeFire: string, siegeHpOne: string,
@@ -25,7 +25,7 @@ export const DEBUG_TEXT = Object.freeze({
   troopsLocked: '兵が動いている間は変えられません',
   troops: Object.freeze({ attack: '攻撃の兵', defense: '防御の兵', heal: '修理の兵' }),
   stage: 'ステージ',
-  lineupIntro: '始まりの場面を出す',
+  showMap: '地図を出す',
   actPrev: 'ACT −1',
   actNext: 'ACT +1',
   toBoss: 'ボスへ',

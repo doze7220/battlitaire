@@ -100,7 +100,7 @@ const ENEMY_COLS = 2;
  *   switcher: Readonly<{ prev: object, name: object, next: object }>,
  *   progress: Readonly<{
  *     stageLabel: object, actButtons: ReadonlyArray<object>, stageButtons: ReadonlyArray<object>,
- *     lineupIntroButton: object, lineupLabel: object, lineupRows: ReadonlyArray<object>
+ *     mapButton: object, lineupLabel: object, lineupRows: ReadonlyArray<object>
  *   }>,
  *   enemy: Readonly<{
  *     enemyLabel: object,
@@ -150,8 +150,8 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroExpRo
   // 進行
   const actButtonsY = LABEL_H;
   const stageButtonsY = actButtonsY + BUTTON_H + GAP;
-  const lineupIntroY = stageButtonsY + BUTTON_H + GAP;
-  const lineupLabelY = lineupIntroY + BUTTON_H + GAP;
+  const mapY = stageButtonsY + BUTTON_H + GAP;
+  const lineupLabelY = mapY + BUTTON_H + GAP;
   const lineupRowsY = lineupLabelY + LABEL_H;
   const progress = Object.freeze({
     stageLabel: rect(0, LABEL_H),
@@ -161,7 +161,7 @@ export function createDebugLayout(enemyCount, upgradeCount, deckCount, heroExpRo
     stageButtons: Object.freeze(
       [0, 1, 2, 3].map((i) => rect(stageButtonsY, BUTTON_H, i * (QUARTER_W + BUTTON_GAP), QUARTER_W)),
     ),
-    lineupIntroButton: rect(lineupIntroY, BUTTON_H, 0, HALF_W),
+    mapButton: rect(mapY, BUTTON_H, 0, HALF_W),
     lineupLabel: rect(lineupLabelY, LABEL_H),
     lineupRows: Object.freeze(
       Array.from({ length: LINEUP_ROWS }, (_, i) => rect(lineupRowsY + i * LINEUP_ROW_H, LINEUP_ROW_H)),

@@ -56,7 +56,7 @@ function wantedHeroesOf(game, recordRows, prefer) {
 }
 
 /**
- * ステージの始め（始まりの場面を閉じる前）に、使う英雄を選んで本物のゲームの枠を替える。今の枠と同じなら何もしない。
+ * ステージの始め（地図で道を選ぶ前）に、使う英雄を選んで本物のゲームの枠を替える。今の枠と同じなら何もしない。
  * 2つ目の枠が望みと違えば先に空にしてから、1つ目 → 2つ目の順に入れる（2人が入れ替わるときも通る順）。
  * @param {import('../../js/rules/Game.js').Game} game ゲーム
  * @param {readonly import('../../js/rules/heroRecord.js').HeroRecordRow[]} recordRows 英雄の記録の行（`heroRecordRows` の値）

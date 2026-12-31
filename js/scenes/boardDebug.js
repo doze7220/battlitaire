@@ -1,12 +1,13 @@
 /**
  * 責務: 盤面のデバッグの口。ルール層のデバッグ用の操作（ルールの値・攻城兵器を含む）を呼び、段取りの間の兵の数・戦闘の曲と激昂の音・
- * ステージの始まりの印（始まりの場面の出し直しを含む）・陣地の石像の絵を合わせ、魅了と「防いだ！」の演出を止め、DEBUG タブが読む値を答える（Scene を継承しない）。
+ * ステージの始まりの印（地図の画面の出し直しを含む）・陣地の石像の絵を合わせ、魅了と「防いだ！」の演出を止め、DEBUG タブが読む値を答える（Scene を継承しない）。
  */
 import {
   setTroopGauge,
   enemyChoices,
   switchEnemy,
   moveStage,
+  undoRoute,
   moveAct,
   moveToBoss,
   intentChoiceIdsOf,
@@ -322,10 +323,10 @@ export class BoardDebug {
   }
 
   /**
-   * 今のステージの始まりの場面を出し直す（段階の管理の `replayLineup` を呼ぶだけ。次の更新で出る）。
+   * 今のステージの道の選びを取り消して、地図の画面を出し直す（次の更新で出る）。
    */
-  replayLineup() {
-    this.flow.replayLineup();
+  reopenMap() {
+    if (undoRoute(this.game)) this.flow.reopenMap();
   }
 
   /**

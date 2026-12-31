@@ -96,7 +96,7 @@ export class UpgradeChoiceScene extends Scene {
 
   /**
    * 選んだ札でルール層の選ぶ操作を呼び、次のステージへ進んだら中断データを保存して、このシーンを外す（1回だけ）。
-   * 段取りへ戻るとき（DEBUG。`result.nextPhase` が null）は戦闘の曲を頼む。次のステージへ進むときは曲を替えない（始まりの場面が閉じるまで結果の曲が続く）。
+   * 段取りへ戻るとき（DEBUG。`result.nextPhase` が null）は戦闘の曲を頼む。次のステージへ進むときは曲を替えない（続けて出る地図の画面が地図の曲を頼む）。
    * 札の番号と選ぶ値の対応は `game.offerCards()` の並び（ここで数え直さない）。
    * 次のステージへ進んだときは、記録の行（`recordedHeroRows()`。もらう英雄は `init` で書き済み）を `game.settleHero` に渡して次のステージの英雄を決めさせ、その後に `saveSuspend` する（1ステージに1回だけ。この順を変えない）。
    * @returns {void}

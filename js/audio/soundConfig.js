@@ -55,6 +55,7 @@ export const SOUND_FILES = Object.freeze({
  */
 export const BGM_FILES = Object.freeze({
   title: './assets/bgm/title.chip.json',
+  map: './assets/bgm/map.chip.json',
   stage: './assets/bgm/stage.chip.json',
   rage: './assets/bgm/rage.chip.json',
   boss: './assets/bgm/boss.chip.json',
@@ -126,7 +127,7 @@ export const FANFARE_MS = Object.freeze({
 
 /**
  * BGM のフェードと待ち時間（すべてミリ秒。0 以上の有限数）。試遊で決め直す。
- * - startToStageMs: 始まりの場面（再開では TURN の表示）が出るまでの待ち
+ * - startToStageMs: 再開した盤面で、敵の入り・TURN の表示が出るまでの待ち
  * - rageFadeMs: 激昂の曲とふだんの曲を切り替えるクロスフェードの長さ
  * - knockoutFadeOutMs: HP が 0 になった瞬間に BGM を止めるフェードアウト
  * - headFadeInMs: 曲を頭から始めるときのフェードイン（0 で頭からすぐ）

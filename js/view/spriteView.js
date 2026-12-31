@@ -131,6 +131,8 @@ import cardFrontHammer from 'assets/sprites/card_front_hammer.js';
 import cardFrontGold from 'assets/sprites/card_front_gold.js';
 import cardFrontJoker from 'assets/sprites/card_front_joker.js';
 import cardBack from 'assets/sprites/card_back.js';
+import mapPaper from 'assets/sprites/map_paper.js';
+import mapFort from 'assets/sprites/map_fort.js';
 import logoReady from 'assets/sprites/logo_ready.js';
 import logoBattle from 'assets/sprites/logo_battle.js';
 import logoTurn from 'assets/sprites/logo_turn.js';
@@ -279,6 +281,8 @@ export const SPRITE_IDS = Object.freeze({
   cardFrontGold: 'cardFrontGold',
   cardFrontJoker: 'cardFrontJoker',
   cardBack: 'cardBack',
+  mapPaper: 'mapPaper',
+  mapFort: 'mapFort',
 });
 
 /**
@@ -420,6 +424,8 @@ const SPRITE_TABLE = Object.freeze({
   [SPRITE_IDS.cardFrontGold]: Object.freeze({ sprite: cardFrontGold, ...CARD_ART_RANGE }),
   [SPRITE_IDS.cardFrontJoker]: Object.freeze({ sprite: cardFrontJoker, ...CARD_ART_RANGE }),
   [SPRITE_IDS.cardBack]: Object.freeze({ sprite: cardBack, ...CARD_ART_RANGE }),
+  [SPRITE_IDS.mapPaper]: Object.freeze({ sprite: mapPaper, minX: -360, maxX: 360, minY: -640, maxY: 640 }),
+  [SPRITE_IDS.mapFort]: Object.freeze({ sprite: mapFort, minX: -40, maxX: 40, minY: -92, maxY: 6 }),
 });
 
 /**

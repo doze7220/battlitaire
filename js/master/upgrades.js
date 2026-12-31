@@ -87,5 +87,5 @@ export const UPGRADES = Object.freeze([
   // 並びの決まり: 「すべて外す」は表の順に untake を呼ぶので、次の行は必ず「列」（columnSlotStar3）の行より後ろに置く（列を戻して5本目の札を捨て札へ移してから、2枚目のジョーカーを取り除く）。
   Object.freeze({ flag: 1, id: 'extraJokerStar3', slot: 'actBuff', star: 3, weight: 84, effect: 'extraJoker', memo: '★3 ACT バフ: ジョーカー: 取るとその場で1つ目の枠の英雄のジョーカーの札が山札に増える（その回に1回だけ）' }),
   // 並びの決まり: 次の行（英雄の枠）は `extraJokerStar3` の行の後ろ（表の最後）に置く。外すは `extraJoker` が1つ目の枠の札だけ、`heroSlot` が2つ目の枠と2人目の札だけを取り除くので、どちらが先でも外した後のジョーカーは1つ目の枠の札1枚だけになる。
-  Object.freeze({ flag: 1, id: 'heroSlotStar3', slot: 'actBuff', star: 3, weight: 84, effect: 'heroSlot', memo: '★3 ACT バフ: 英雄を2種類同時に選べる: 次のステージから始まりの場面で英雄を2人選べる（その回に1回だけ）' }),
+  Object.freeze({ flag: 1, id: 'heroSlotStar3', slot: 'actBuff', star: 3, weight: 84, effect: 'heroSlot', memo: '★3 ACT バフ: 英雄を2種類同時に選べる: 次のステージから地図の画面で英雄を2人選べる（その回に1回だけ）' }),
 ]);
