@@ -70,6 +70,8 @@ const SIEGE_TEXT_STROKE_WIDTH = 4;
 const ENEMY_LABEL_FONT = 'bold 20px sans-serif';
 /** @type {number} 敵の名前・「激昂」の縁取りの線の太さ。 */
 const ENEMY_LABEL_STROKE_WIDTH = 5;
+/** @type {number} 激昂の間、敵の名前の右端と「激昂」の文字の左端の間に最低でも空ける幅（px。両方の縁取りの分を含む。試遊で決め直す）。 */
+const RAGE_NAME_GAP = 10;
 /** @type {string} 「激昂」の文字の色（試遊で決め直す）。 */
 const RAGE_COLOR = '#ff7a4d';
 
@@ -314,6 +316,29 @@ function drawTurnBox(ctx, box) {
 }
 
 /**
+ * 敵の名前とレベル（左詰め）と、激昂の間の「激昂」の文字（右詰め）を同じ行に描く。
+ * 激昂の間は、名前の最大の幅を「激昂」の文字の左端の手前までに縮める（名前が長いときだけ字が横に詰まる）。
+ * @param {CanvasRenderingContext2D} ctx 描画先
+ * @param {import('./layout.js').TopGaugeLayout} topLayout 最上部のゲージの配置
+ * @param {string} nameText 敵の名前とレベルの文字
+ * @param {string|null} rageText 「激昂」の文字（激昂していなければ null）
+ * @returns {void}
+ */
+function drawEnemyLabel(ctx, topLayout, nameText, rageText) {
+  const { enemyName, rage } = topLayout;
+  let nameMaxW = enemyName.maxW;
+  if (rageText !== null) {
+    ctx.font = ENEMY_LABEL_FONT;
+    const rageLeft = rage.x - ctx.measureText(rageText).width;
+    nameMaxW = Math.min(nameMaxW, rageLeft - RAGE_NAME_GAP - enemyName.x);
+  }
+  drawOutlinedText(ctx, nameText, enemyName.x, enemyName.y, 'left', ENEMY_LABEL_FONT, TEXT_COLOR, ENEMY_LABEL_STROKE_WIDTH, nameMaxW);
+  if (rageText !== null) {
+    drawOutlinedText(ctx, rageText, rage.x, rage.y, 'right', ENEMY_LABEL_FONT, RAGE_COLOR, ENEMY_LABEL_STROKE_WIDTH);
+  }
+}
+
+/**
  * 画面の最上部のゲージ（城と敵の HP・HP の数字・敵の名前とレベルと「激昂」・「TURN」の区画と戦闘ごとのターン番号・金貨）を描く。状態は変えない。
  * 左右の外側の端の HP の数字は縁取りの文字。敵の名前とレベルは左詰め、「激昂」は右詰め。段取りの間も攻防の演出中も同じ場所に描く。
  * 「激昂」は敵が激昂しているあいだだけ描く。
@@ -335,16 +360,10 @@ export function drawTopGauges(ctx, topLayout, values) {
   drawOutlinedText(ctx, String(values.castle.hp), topLayout.castleValue.x, topLayout.castleValue.y, 'left', HP_FONT);
   drawOutlinedText(ctx, String(values.enemy.hp), topLayout.enemyValue.x, topLayout.enemyValue.y, 'right', HP_FONT);
   drawOutlinedText(ctx, PHASE_LABEL, topLayout.phaseLabel.x, topLayout.phaseLabel.y, 'center', PHASE_LABEL_FONT);
-  drawOutlinedText(
-    ctx, enemyLabelText(values.enemy.name, values.level), topLayout.enemyName.x, topLayout.enemyName.y, 'left', ENEMY_LABEL_FONT,
-    TEXT_COLOR, ENEMY_LABEL_STROKE_WIDTH, topLayout.enemyName.maxW,
+  drawEnemyLabel(
+    ctx, topLayout, enemyLabelText(values.enemy.name, values.level),
+    values.rage.enraged ? rageLabelText(values.rage.percent) : null,
   );
-  if (values.rage.enraged) {
-    drawOutlinedText(
-      ctx, rageLabelText(values.rage.percent), topLayout.rage.x, topLayout.rage.y, 'right', ENEMY_LABEL_FONT,
-      RAGE_COLOR, ENEMY_LABEL_STROKE_WIDTH,
-    );
-  }
   if (values.siege !== undefined && values.siege !== null) {
     drawHpBar(ctx, topLayout.siegeBar, hpRatio(values.siege.hp, values.siege.maxHp), false, SIEGE_COLOR);
     drawOutlinedText(
