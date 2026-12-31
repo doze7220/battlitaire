@@ -55,7 +55,7 @@ export function heroOtherSlotLabel(slot) {
 /**
  * 英雄と姿ごとの短い説明の行（英雄の識別子か姿の識別子 → 行の配列）。
  * キーは `RULES.heroes` のキーと、その姿（`HeroSpec.forms`）の識別子を合わせた集まりと一致させる（`js/rules/config.js` の先頭の「足すときに書き足す所（英雄の種類）」）。1〜2行。
- * 1行目だけをもらう画面（heroGiftView.js）が使う。英雄画面は1要素を1段落として幅に合わせて折り返す。
+ * もらう画面（heroGiftView.js）と英雄画面は、1要素を1段落として幅に合わせて折り返し、全部出す。
  * 折り返しの印（`|`・`{`）は書かない（ジョーカーの説明の窓にそのまま出るため）。
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
  */
