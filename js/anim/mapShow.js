@@ -118,11 +118,11 @@ export class MapShow {
   }
 
   /**
-   * 道を選べる段か。
+   * 道を選べるか（選べる段に入ってすぐの短い間は、まだ選べない）。
    * @returns {boolean} 選べれば true
    */
   isChoosing() {
-    return this.phase === 'choose';
+    return this.phase === 'choose' && this.clock >= MAP_ANIM.chooseGuardMs;
   }
 
   /**

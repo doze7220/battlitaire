@@ -41,7 +41,7 @@
 *   シルエットの作り方: `js/view/silhouetteBake.js`。未解放の英雄を替える判断: `heroFigure.js`。
 *   ユニットの絵の向きと大きさ: `js/view/spriteView.js`。敵の側の左右反転は `drawUnit`・`drawUnitFit` と `troopView.js` の `drawTroop` だけ（ほかは陣営を渡す）。
 *   戦闘の段の基準の線（y）と、城・絵の敵の置き場所: `js/view/layout.js` の `createBattleLayout`（x の値は `js/looks/battleStageLooks.js`）。
-*   当たり判定: `js/view/layout.js`・`resultLayout.js`・`upgradeChoiceLayout.js`・`lineupIntroLayout.js`（`Engine.addButton` は使わない）。盤面の列の配置: `js/scenes/BoardScene.js` の `boardLayout`。
+*   当たり判定: `js/view/layout.js`・`resultLayout.js`・`upgradeChoiceLayout.js`・`mapLayout.js`（`Engine.addButton` は使わない）。盤面の列の配置: `js/scenes/BoardScene.js` の `boardLayout`。
 *   攻防の結果: `battle.js` の `computeBattle`。当たる順・空振り・受け止めの量は `enemyStrike.js`。
 *   束の補正の式と、札ごとの合計・内訳: `release.js`。敵の行動の形: `enemyActions.js`。
 *   敵の仕組みの呼び合わせ: `enemyTurn.js`・`enemyBattle.js`・`enemyCamp.js` の表（`Game.js` に書かない。例外は魅了の `charmMarked`）。

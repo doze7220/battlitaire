@@ -323,10 +323,14 @@ export class BoardDebug {
   }
 
   /**
-   * 今のステージの道の選びを取り消して、地図の画面を出し直す（次の更新で出る）。
+   * 今のステージの道の選びを取り消して、地図の画面を出し直す（次の更新で出る）。選び直すと敵が作り直されるので、魅了・「防いだ！」の演出を止め、陣地の石像の絵を消す。
    */
   reopenMap() {
-    if (undoRoute(this.game)) this.flow.reopenMap();
+    if (!undoRoute(this.game)) return;
+    this.charmShow.stop();
+    this.guardShow.stop();
+    this.releaseShow.dropStones();
+    this.flow.reopenMap();
   }
 
   /**

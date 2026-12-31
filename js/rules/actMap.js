@@ -237,14 +237,18 @@ export function isRouteOnMap(map, route) {
 }
 
 /**
- * 道を length 段の長さに合わせる（長ければ先頭から length 段だけ、短ければ一番左の行ける地点で足す）。DEBUG のステージの移動に使う。
+ * 道を地図と length 段の長さに合わせる（先頭から、地図の上でつながっている所まで・length 段までを残し、足りない分は一番左の行ける地点で足す）。DEBUG のステージの移動・ルールの値の変更に使う。
  * @param {ActMap} map 地図
  * @param {readonly number[]} route 元の道
  * @param {number} length 合わせる長さ（地図の段の数以下）
  * @returns {number[]} 合わせた道
  */
 export function routeFittedTo(map, route, length) {
-  const fitted = route.slice(0, length);
+  const fitted = [];
+  for (const index of route.slice(0, length)) {
+    if (!mapChoicesOf(map, fitted).includes(index)) break;
+    fitted.push(index);
+  }
   while (fitted.length < length) fitted.push(mapChoicesOf(map, fitted)[0]);
   return fitted;
 }

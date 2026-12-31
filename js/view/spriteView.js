@@ -137,7 +137,6 @@ import mapSmoke from 'assets/sprites/map_smoke.js';
 import logoReady from 'assets/sprites/logo_ready.js';
 import logoBattle from 'assets/sprites/logo_battle.js';
 import logoTurn from 'assets/sprites/logo_turn.js';
-import logoStage from 'assets/sprites/logo_stage.js';
 import digit0 from 'assets/sprites/digit_0.js';
 import digit1 from 'assets/sprites/digit_1.js';
 import digit2 from 'assets/sprites/digit_2.js';
@@ -433,27 +432,25 @@ const SPRITE_TABLE = Object.freeze({
 
 /**
  * ロゴのスプライトの識別子（SPRITE_IDS とは別。呼ぶ側はこの定数でロゴを指す）。
- * `ready` は準備終了、`battle` は BATTLE!、`phase` は TURN、`stage` は STAGE のロゴ。
- * @type {Readonly<{ready: string, battle: string, phase: string, stage: string}>}
+ * `ready` は準備終了、`battle` は BATTLE!、`phase` は TURN のロゴ。
+ * @type {Readonly<{ready: string, battle: string, phase: string}>}
  */
 export const LOGO_IDS = Object.freeze({
   ready: 'ready',
   battle: 'battle',
   phase: 'phase',
-  stage: 'stage',
 });
 
 /**
  * ロゴの識別子 → スプライトの凍結した表。
- * エディタで描くときの約束: 原点 (0, 0) を絵の中心にして描き、ゲームは `drawLogo` が受け取る倍率をかけて描く（1 で等倍）。bounds は描く大きさには使わない（`logoWidth` が幅を測るときだけ読む）。
- * 大きさの目安（板を含む）は、準備終了・BATTLE! が幅 640 以内・高さ 120 以内、TURN・STAGE が幅 480 以内・高さ 80 以内。
+ * エディタで描くときの約束: 原点 (0, 0) を絵の中心にして描き、ゲームは `drawLogo` が受け取る倍率をかけて描く（1 で等倍）。bounds は読まない。
+ * 大きさの目安（板を含む）は、準備終了・BATTLE! が幅 640 以内・高さ 120 以内、TURN が幅 480 以内・高さ 80 以内。
  * @type {Readonly<Record<string, {draw: function(CanvasRenderingContext2D): void, bounds: {minX: number, minY: number, maxX: number, maxY: number}}>>}
  */
 const LOGO_TABLE = Object.freeze({
   [LOGO_IDS.ready]: logoReady,
   [LOGO_IDS.battle]: logoBattle,
   [LOGO_IDS.phase]: logoTurn,
-  [LOGO_IDS.stage]: logoStage,
 });
 
 /**
@@ -829,21 +826,6 @@ export function drawLogo(ctx, id, cx, cy, scale) {
 }
 
 /**
- * ロゴを倍率 scale で描いたときの幅を求める（ロゴの絵の bounds の幅 × 倍率。並べる位置を求める側が使う）。
- * @param {string} id LOGO_IDS の値
- * @param {number} scale 倍率（1 で等倍）
- * @returns {number} 描く幅（px）
- * @throws {Error} 未知の識別子のとき
- */
-export function logoWidth(id, scale) {
-  if (!Object.prototype.hasOwnProperty.call(LOGO_TABLE, id)) {
-    throw new Error(`spriteView: 未知のロゴの識別子です: ${id}`);
-  }
-  const b = LOGO_TABLE[id].bounds;
-  return (b.maxX - b.minX) * scale;
-}
-
-/**
  * 予告の絵を、原点を中心 (cx, cy) に置き、1辺 size の枠に収まる倍率（size / INTENT_CELL.w）で描く。
  * size を省くと INTENT_CELL.w（倍率 1）で描く。
  * @param {CanvasRenderingContext2D} ctx 描画先
@@ -864,18 +846,6 @@ export function drawIntentIcon(ctx, id, cx, cy, size = INTENT_CELL.w) {
   ctx.scale(k, k);
   INTENT_TABLE[id].draw(ctx);
   ctx.restore();
-}
-
-/**
- * 数字を倍率 scale で描いたときの幅を求める（枠の幅 × 倍率 × 桁数。`drawDigits` が並べる幅と同じ。数字の絵の bounds は読まない）。
- * value が 0 以上の整数でないときは 0。
- * @param {number} value 描く数（0 以上の整数）
- * @param {number} scale 倍率（1 で等倍）
- * @returns {number} 描く幅（px）
- */
-export function digitsWidth(value, scale) {
-  if (!Number.isInteger(value) || value < 0) return 0;
-  return DIGIT_CELL.w * scale * String(value).length;
 }
 
 /**

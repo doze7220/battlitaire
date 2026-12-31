@@ -165,7 +165,7 @@ export class Game {
     this.rng = rng;
     /** @type {() => number} 乱数の関数（`rng.next`） */
     this.random = rng.next;
-    /** @type {number} 敵の並びを決める種（整数。ステージの番号と合わせて敵の種類を決める） */
+    /** @type {number} ACT の地図と敵の並びを決める種（整数。選んだ道と合わせて敵の種類が決まる） */
     this.seed = seed;
     /** @type {(import('./heroes.js').HeroState|null)[]} 枠ごとの英雄（添字＝枠の番号。長さは `card.js` の `HERO_SLOT_COUNT`。`[LEAD_HERO_SLOT]` はいつも英雄、ほかは英雄か `null`（空）。使える枠（`heroSlotCount()`）の外は `null`。識別子・レベル・その英雄の出た回数・変わる前か `changing`。渡された英雄とレベル・回数 0 から。地図の画面で道を選ぶ前に替えられる。枠から引くのは `heroOfSlot`）。山札より前に作る（ジョーカーの枚数を枠ごとに求めるため） */
     this.heroes = createHeroSlots(config, hero);
@@ -223,7 +223,7 @@ export class Game {
     this.outcome = null;
     /** @type {import('./combatants.js').Castle} 城 */
     this.castle = createCastle(config);
-    /** @type {number} ステージの番号（1 から。ACT をまたいだ通しの番号。何 ACT の何ステージかは `actPlace()`。段階 `stage` とは別。いまの敵はこの番号から決まる。敵の名前に付くレベル（Lv）はこの番号。最後の ACT のボスの先はない。ゲームの最初は 1 で、ルール層を作るときに入る。敵を倒した後の次のフェーズで 1 進める） */
+    /** @type {number} ステージの番号（1 から。ACT をまたいだ通しの番号。何 ACT の何ステージかは `actPlace()`。段階 `stage` とは別。いまの敵は、選んだ道の地点（`route`）で決まる。敵の名前に付くレベル（Lv）はこの番号。最後の ACT のボスの先はない。ゲームの最初は 1 で、ルール層を作るときに入る。敵を倒した後の次のフェーズで 1 進める） */
     this.stageNumber = 1;
     /** @type {number[]} 今の ACT の地図で選んだ道（段の順に、選んだ地点の添字。ACT のステージ1に入ると空。長さが ACT の中のステージの番号より1つ短い間は、今のステージの道を選ぶのを待っている（`isRoutePending`）） */
     this.route = [];
@@ -273,7 +273,7 @@ export class Game {
   }
 
   /**
-   * 指定した種類の敵（今のステージの加算後の HP 満タン・決まりの状態は初期値・予告は null）に入れ替え、戦闘のターンを 1 に戻し、戦闘の記録を新しくし、ジョーカーが控えに戻った回数と敵の妨害を防いだ回数と城の減った最大 HP と城の弓兵と罠を 0 に戻す（減った最大 HP はその戦闘の間だけのもの。乱数は呼ばない。予告は呼ぶ側が `planIntent` で決める）。呼ぶのは `enterStage` とデバッグの `switchEnemy`。次の形態への変身では呼ばない（戦闘の記録などを続けるため。`enemyForm.js` の `takeNextForm` を使う）。
+   * 指定した種類の敵（今のステージの加算後の HP 満タン・決まりの状態は初期値・予告は null）に入れ替え、戦闘のターンを 1 に戻し、戦闘の記録を新しくし、ジョーカーが控えに戻った回数と敵の妨害を防いだ回数と城の減った最大 HP と城の弓兵と罠を 0 に戻す（減った最大 HP はその戦闘の間だけのもの。乱数は呼ばない。予告は呼ぶ側が `planIntent` で決める）。呼ぶのは `enterStage`・`chooseRoute` と、デバッグの敵の切り替え・ステージの移動（`debugControls.js`）。次の形態への変身では呼ばない（戦闘の記録などを続けるため。`enemyForm.js` の `takeNextForm` を使う）。
    * @param {string} typeId 敵の種類の識別子
    */
   spawnEnemy(typeId) {

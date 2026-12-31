@@ -9,6 +9,7 @@
  * @property {number} fadeInMs 地図が現れる長さ
  * @property {number} crossMs 倒した敵に ✗ が付く長さ
  * @property {number} crossScaleFrom ✗ が現れ始めるときの倍率
+ * @property {number} chooseGuardMs 選べるようになってから、タップを受け始めるまでの間（題・現れを飛ばす連打で道が決まらないように）
  * @property {number} pulseMs 選べる地点の輪がふくらんで戻る長さ
  * @property {number} dashSpeed 選べる道の破線が流れる速さ（1秒あたりの px）
  * @property {number} closeMs 地図が消える長さ
@@ -25,6 +26,7 @@ export const MAP_ANIM = Object.freeze({
   fadeInMs: 250,
   crossMs: 350,
   crossScaleFrom: 1.9,
+  chooseGuardMs: 200,
   pulseMs: 1100,
   dashSpeed: 40,
   closeMs: 300,
