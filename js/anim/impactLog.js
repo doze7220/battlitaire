@@ -199,7 +199,7 @@ function recordRiposteHit(c) {
 }
 
 /**
- * その段で足されたヒットマークの最初の1つを、マークの位置・時刻で、量が `step.amount` の `castleDamage` 1つにする（石の当たり1つが量の全部の城の被害）。
+ * その段で足されたヒットマークの最初の1つを、マークの位置・時刻で、量が `step.amount` の `castleDamage` 1つにする（当たり1つが量の全部の城の被害）。
  * @param {RuleContext} c 引数
  * @returns {void}
  */
@@ -208,6 +208,16 @@ function recordSiegeFire(c) {
   const i = c.watch.marksFrom;
   if (i >= marks.time.length) return;
   addImpact(c.log, marks.x[i], marks.y[i], marks.time[i], IMPACT_KINDS.castleDamage, c.heavy, c.index, c.step.amount);
+}
+
+/**
+ * 穴掘りの直接攻撃。城の HP が減るなら兵器の石と同じく量が `step.amount` の `castleDamage` 1つ、減らない（結界で全部受け止めた。量 0）なら `hit` だけにする。
+ * @param {RuleContext} c 引数
+ * @returns {void}
+ */
+function recordBurrowRaid(c) {
+  if (c.step.amount > 0) recordSiegeFire(c);
+  else recordMarkHits(c);
 }
 
 /**
@@ -225,7 +235,7 @@ function recordStrikeCastle(c) {
 }
 
 /**
- * その段で足されたヒットマーク（`c.watch.marksFrom` から後）すべてを、マークの位置・時刻で `hit`（量 1）にする（守りで防いだ打撃・兵器の石の当たり・受け止める勇者への打撃）。
+ * その段で足されたヒットマーク（`c.watch.marksFrom` から後）すべてを、マークの位置・時刻で `hit`（量 1）にする（守りで防いだ打撃・兵器の石の当たり・穴掘りの直接攻撃、受け止める勇者への打撃、結界で全部受け止めた穴掘りの直接攻撃）。
  * @param {RuleContext} c 引数
  * @returns {void}
  */
@@ -267,6 +277,7 @@ const IMPACT_RULES = Object.freeze({
   legionHit: recordAllHit,
   siegeHit: recordEnemyHit,
   siegeFire: recordSiegeFire,
+  burrowRaid: recordBurrowRaid,
   strikeCastle: recordStrikeCastle,
   heal: recordRepair,
 });
@@ -279,6 +290,7 @@ const GUARDED_IMPACT_RULES = Object.freeze({
   castleHit: recordAllHit,
   strikeCastle: recordMarkHits,
   siegeFire: recordMarkHits,
+  burrowRaid: recordMarkHits,
 });
 
 /**
