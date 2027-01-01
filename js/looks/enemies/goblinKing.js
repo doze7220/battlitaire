@@ -52,8 +52,8 @@ export const goblinKingLook = Object.freeze({
     sprite: 'goblinDigger',
     holeSprite: 'goblinHole',
     size: 24,
-    wait: Object.freeze({ x: 575, y: 145, w: 45, h: 190, rows: 7 }),
-    raid: Object.freeze({ x: 330, y: 175, w: 30, h: 130, rows: 5, jitterX: 8, jitterY: 6 }),
+    wait: Object.freeze({ x: 575, y: 168, w: 45, h: 190, rows: 7 }),
+    raid: Object.freeze({ x: 330, y: 198, w: 30, h: 130, rows: 5, jitterX: 8, jitterY: 6 }),
   }),
   show: Object.freeze({
     body: 'retinue',

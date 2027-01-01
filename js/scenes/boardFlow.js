@@ -237,7 +237,7 @@ export class BoardFlow {
   }
 
   /**
-   * 盤面の最上部の TURN の区画を押してメニューの窓を開いてよいか（読むだけ。状態は変えない）。
+   * 盤面の最上部の TURN の区画か一番上の帯の歯車を押してメニューの窓を開いてよいか（読むだけ。状態は変えない）。
    * 真になる間: 敵の入り・フェーズの始まりを出し終えて合図が空のとき（札・玉・兵が動いている途中、行動を使い切ってから準備終了が出るまでの間を含む）。
    * 偽になる間: スタートの待ち・地図の画面・敵の入り・フェーズの始まりの待ちと合図の間（敵の入りの間を含む）、準備終了が出ている間・BATTLE! の間、3択の間、クリアの報酬の間。
    * @param {{stageNumber: number, phase: number, isChoosingUpgrade: function(): boolean, isChoosingReward: function(): boolean}} game ルール層の状態（読むだけ）

@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面（戦闘の段・最上部のゲージ・行動のゲージの帯・ソリティアの段）とタイトル画面・遊び方の画面の画面配置を一手に持ち、座標から「何に当たるか」を求める。
+ * 責務: 盤面（一番上の帯・戦闘の段・最上部のゲージ・行動のゲージの帯・ソリティアの段）とタイトル画面・遊び方の画面の画面配置を一手に持ち、座標から「何に当たるか」を求める。
  * 敵・城・兵の見え方と予告の札の値は js/looks/ から読み、敵ごとの配置の組み立ては enemyFigures.js・hordePlaces.js・minionPlaces.js・siegePlaces.js・burrowPlaces.js に任せる。
  * ルール層は import せず、数の情報は引数で受け取る。状態は変えない。背景の倍率は actBackdrop.js から得る。campSlots.js は R2 列の式を味方の兵と共有するため import する。英雄の説明の窓と敵のせりふの吹き出しの配置の組み立ては heroTipLayout.js・enemyLineLayout.js に任せる。
  */
@@ -124,6 +124,16 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  */
 
 /**
+ * 一番上の帯（スコアと歯車）の配置。
+ * @typedef {Object} StatusBandLayout
+ * @property {Rect} band 帯
+ * @property {{ x: number, y: number }} scoreLabel スコアの見出しの左端・中心 y
+ * @property {{ x: number, y: number }} scoreValue スコアの数字の左端・中心 y
+ * @property {{ x: number, y: number, size: number }} gear 歯車の中心と大きさ（歯の先までの直径）
+ * @property {Rect} gearHit 歯車の押せる範囲（見た目より広い。画面の右上の角から敵の HP ゲージの下端まで）
+ */
+
+/**
  * 敵の予告の枠の置き場所と大きさ（右上。左上の人数の表示と左右対称で同じ高さ。敵の位置・絵の動きによらない）。
  * 1段目はメイン予告、その下の `sub` はサブ行動予告エリア。
  * @typedef {Object} IntentPanelLayout
@@ -165,6 +175,8 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {Readonly<{ homes: ReadonlyArray<{ x: number, y: number }>, label: { x: number, y: number } }>} castleBowmen 金貨が換わった弓兵の体の足元の点の並びと、人数の数字の右端と中心の高さの点（凍結。城の絵の原点 `castlePlace` と `BATTLE_STAGE_LOOKS.castle.bowmen` のずらし量で決まる。家は先頭から多くても `max` 個。`castleBowmenView.js` が描く）
  * @property {Readonly<{ homes: ReadonlyArray<{ x: number, y: number }>, label: { x: number, y: number } }>} castleTraps 金貨が換わった罠の接地面の中央の点の並びと、数の数字の中心の点（凍結。城の絵の原点 `castlePlace` と `BATTLE_STAGE_LOOKS.castle.traps` のずらし量で決まる。家は先頭から多くても `max` 個。`castleTrapView.js` が描く）
  * @property {Object<string, import('./enemyFigures.js').EnemyFigure>} enemyFigures 敵の種類の識別子 → 敵の絵の配置（凍結。絵を持たない敵は含まれない）
+ * @property {StatusBandLayout} statusBand 一番上の帯（スコアと歯車）の配置。戦闘の段 `area` のすぐ上
+ * @property {{ x: number, y: number }} castleBarrierCount 城の結界の量の数字の右端と中心の高さ（凍結。守りのドーム `castleGuard` の左の肩の外側で、左上の人数の表示より下。`castleBarrierView.js` が描く）
  * @property {TopGaugeLayout} topGauges 画面の最上部のゲージ（城と敵の HP・敵の名前とレベル・戦闘ごとの TURN の番号・金貨）の配置
  * @property {IntentPanelLayout} intentPanel 敵の予告の枠の置き場所と大きさ（右上で左上の人数の表示と左右対称・同じ高さ。敵の位置・絵の動きによらない）
  * @property {number} intentBottom 右上の敵の予告のサブ行動予告エリアの下端の y（`intentPanel.sub` の `y + h`。求めるのは `createBattleLayout` だけ）。予告の下に置く表示（攻城兵器の HP ゲージ・「魅了！」の文字）はこれより下に出す。
@@ -220,7 +232,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * 盤面の配置。
  * @typedef {Object} Layout
  * @property {{ width: number, height: number }} screen 画面の大きさ
- * @property {{ battle: Rect, actionBar: Rect, solitaire: Rect }} sections 3つの領域（上から戦闘・行動のゲージの帯・ソリティア）
+ * @property {{ statusBand: Rect, battle: Rect, actionBar: Rect, solitaire: Rect }} sections 4つの領域（上から一番上の帯・戦闘・行動のゲージの帯・ソリティア）
  * @property {{ w: number, h: number }} card カードの幅と高さ
  * @property {Rect[]} decks 山札の表の札の矩形（選択枠・「捨てる」の帯・めくれ・飛ぶ札の始まり・精鋭の角・空き枠を出す。裏の札の重なりはこの上へ伸びる）
  * @property {DeckStackLayout} deckStack 山札の裏の札の重なりの形（描く側はこの値だけを読む）
@@ -235,12 +247,26 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {function(number, number): Rect[]} columnCardRects 列の番号と枚数から、下から順の各カードの矩形（長い列の詰めを含む。その配置の列の数の分）
  * @property {function(number, number, number[]=, number=): (Hit|null)} hitTest 座標（と列ごとのカードの枚数・控えの枠の数）から当たったものを返す（山札は表の札の矩形と重なりの場所を合わせた矩形で当たる。列・放つボタンはその配置の列の数の分。総攻撃のバーがある配置ではバーも）
  * @property {function(number, boolean=): Layout} forColumns 列の数と総攻撃のバーの有無（既定 false）から、列の部分（`columns`・`releaseButtons`・`releaseAllButton`・`columnCardRects`・`hitTest`）だけを作り直した配置を返す（純粋。列の数とバーの有無がどちらも同じならこの配置そのもの。ほかの項目は同じ物を共有し、覚えない。返した配置も `forColumns` を持つ）
- * @property {function(number, number): boolean} turnHitTest 座標が最上部の「TURN」の区画の押せる範囲（`topGauges.turnHit`。右端・下端は含まない）に入るか（`hitTest` には混ぜない）
+ * @property {function(number, number): boolean} menuHitTest 座標がメニューを開く2つの所（最上部の「TURN」の区画の押せる範囲 `topGauges.turnHit`・一番上の帯の歯車の押せる範囲 `battle.statusBand.gearHit`。どちらも右端・下端は含まない）のどちらかに入るか（`hitTest` には混ぜない）
  * @property {function((string|null), number, number): boolean} enemyLineHitTest 座標が、渡した文の敵のせりふの吹き出しの板（`battle.enemyLine.boxFor`。しっぽは含まない。右端・下端は含まない）に入るか（文が null なら偽。`hitTest` には混ぜない）
  */
 
-/** 最上段（戦闘）の高さ。300〜480 の範囲で変えてよい。画面は上から戦闘・行動のゲージの帯・ソリティア（残り）で、戦闘の段の高さはこの定数だけで決まる。試遊で決め直す。 */
-const BATTLE_H = 360;
+/** 一番上の帯（スコアと歯車）の高さ。戦闘の段はこの帯のすぐ下から始まる。試遊で決め直す。 */
+const STATUS_BAND_H = 36;
+/** 一番上の帯のスコアの見出し「SCORE」の左端 x。試遊で決め直す。 */
+const SCORE_LABEL_X = 20;
+/** 一番上の帯のスコアの数字の左端 x。試遊で決め直す。 */
+const SCORE_VALUE_X = 86;
+/** 歯車の中心の、画面の右端から内側への距離。試遊で決め直す。 */
+const GEAR_INSET_X = 36;
+/** 歯車の大きさ（歯の先までの直径）。試遊で決め直す。 */
+const GEAR_SIZE = 28;
+/** 歯車の押せる範囲の幅（画面の右端から。見た目より広い。下は敵の HP ゲージの下端まで）。試遊で決め直す。 */
+const GEAR_HIT_W = 100;
+/** 戦闘の段の高さ。背景の絵の見える高さと同じ値（`spriteView.js` の `SPRITE_TABLE` の背景の範囲の高さ）で、変えると背景の上端が帯から離れるか、背景の倍率が変わる。画面は上から一番上の帯・戦闘・行動のゲージの帯・ソリティア（残り）。 */
+const BATTLE_H = 347;
+/** 戦闘の段の下端の y。 */
+const BATTLE_BOTTOM = STATUS_BAND_H + BATTLE_H;
 /** 行動のゲージの帯（戦闘の段とソリティアの段の間）の高さ。ほかの段の位置・大きさは `BATTLE_H` とこの高さ・画面の大きさから計算する。試遊で決め直す。 */
 const ACTION_BAR_H = 36;
 /** 行動のゲージの帯の中のブロックの上下の余白。試遊で決め直す。 */
@@ -254,7 +280,7 @@ const ACTION_LABEL_SIZE = 14;
 /** 「ACTION POINT」のラベルと、その右の強化の表示（「+1(10%)」など）の間（px）。試遊で決め直す。 */
 const ACTION_STATUS_GAP = 8;
 /** 画面の上端から最上部の HP ゲージの上端までの距離。試遊で決め直す。 */
-const TOP_GAUGE_Y = 8;
+const TOP_GAUGE_Y = 44;
 /** HP ゲージの太さ（変える1か所）。試遊で決め直す。 */
 const HP_GAUGE_H = 20;
 /** 左右の HP ゲージの間の「PHASE」の欄の幅。試遊で決め直す。 */
@@ -262,7 +288,7 @@ const TOP_GAUGE_CENTER_W = 100;
 /** HP の数字の、ゲージの外側の端から内側への距離。試遊で決め直す。 */
 const HP_VALUE_INSET = 8;
 /** 敵の名前・「激昂」の行の中心 y（敵の HP ゲージの下）。試遊で決め直す。 */
-const ENEMY_LABEL_Y = 44;
+const ENEMY_LABEL_Y = 80;
 /** 敵の名前の最大の幅。試遊で決め直す。 */
 const ENEMY_NAME_MAX_W = 220;
 /** 右上の敵の予告の下端（`BattleLayout.intentBottom`）と攻城兵器の HP ゲージの上端の間（px）。数字（縁取り込み）はゲージの上端より約 5px 上まで出るので、それより大きくする。試遊で決め直す。 */
@@ -272,19 +298,19 @@ const SIEGE_GAUGE_H = 10;
 /** 攻城兵器の HP の文字の欄の幅（敵の HP ゲージの幅から引いてゲージを短くする）。 */
 const SIEGE_TEXT_W = 120;
 /** 「PHASE」の文字の中心 y。試遊で決め直す。 */
-const PHASE_LABEL_Y = 16;
+const PHASE_LABEL_Y = 52;
 /** フェーズの番号の中心 y。試遊で決め直す。 */
-const PHASE_VALUE_Y = 42;
+const PHASE_VALUE_Y = 78;
 /** 「TURN」の区画の見た目の幅（中央にそろえる）。試遊で決め直す。 */
 const TURN_BOX_W = 84;
 /** 「TURN」の区画の見た目の高さ。試遊で決め直す。 */
 const TURN_BOX_H = 58;
 /** 「TURN」の区画の見た目の上端 y。試遊で決め直す。 */
-const TURN_BOX_Y = 2;
+const TURN_BOX_Y = 38;
 /** 「TURN」の区画の押せる範囲の幅（中央にそろえる。見た目より広い）。試遊で決め直す。 */
 const TURN_HIT_W = 120;
 /** 「TURN」の区画の押せる範囲の高さ。試遊で決め直す。 */
-const TURN_HIT_H = 88;
+const TURN_HIT_H = 124;
 /** 「TURN」の区画の押せる範囲の上端 y。試遊で決め直す。 */
 const TURN_HIT_Y = 0;
 /** 城の HP ゲージと金貨のゲージの間。試遊で決め直す。 */
@@ -346,7 +372,7 @@ const COLUMN_KEEP_TOP = 3;
 const BOX_H = 40;
 /** 最上部のゲージの下端と人数の表示の枠の上端の間。試遊で決め直す。 */
 const TROOP_COUNTER_GAP_Y = 6;
-/** 人数の表示の枠の幅（数 3桁 + 精鋭の上振れ「+99」が項目に収まる幅。右端は x 298。TURN の見た目の区画（turnBox）とは重ならない。画面の幅 720 では押せる範囲 turnHit は x 300〜420・y 0〜88 で、人数の表示の右端 x 298 とは重ならない）。試遊で決め直す。 */
+/** 人数の表示の枠の幅（数 3桁 + 精鋭の上振れ「+99」が項目に収まる幅。右端は x 298。TURN の見た目の区画（turnBox）とは重ならない。画面の幅 720 では押せる範囲 turnHit は x 300〜420・y 0〜124 で、人数の表示の右端 x 298 とは重ならない）。試遊で決め直す。 */
 const TROOP_COUNTER_W = 278;
 /** 人数の表示のアイコンの大きさ（右上の敵の予告の枠も同じ値を使う） */
 const TROOP_COUNTER_ICON = 24;
@@ -356,6 +382,11 @@ const TROOP_COUNTER_PAD_X = 6;
 const TROOP_COUNTER_TEXT_GAP = 4;
 /** 人数の表示の項目の数（攻撃・防御・修理） */
 const TROOP_COUNTER_ITEMS = 3;
+
+/** 城の結界の数字の中心の、人数の表示の枠の下端から下への距離。試遊で決め直す。 */
+const BARRIER_COUNT_GAP_Y = 22;
+/** 城の結界の数字の右端と、守りのドームの左の縁の間。試遊で決め直す。 */
+const BARRIER_COUNT_GAP_X = 6;
 
 /** タイトル画面のゲーム名の中心 y の、画面の高さに対する割合 */
 const TITLE_TEXT_RATIO = 0.36;
@@ -414,6 +445,16 @@ const HOWTO_BUTTON_PAD_X = 12;
  */
 function inRect(r, x, y) {
   return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+}
+
+/**
+ * 守りのドーム（楕円の上半分）の、高さ y での中心から縁までの横の距離を求める。
+ * @param {{ baseY: number, rx: number, ry: number }} dome ドームの楕円
+ * @param {number} y 高さ
+ * @returns {number} 中心から縁までの距離（ドームより上なら 0）
+ */
+function domeHalfWidthAt(dome, y) {
+  return dome.rx * Math.sqrt(Math.max(0, 1 - ((dome.baseY - y) / dome.ry) ** 2));
 }
 
 /**
@@ -511,6 +552,23 @@ function createTopGaugeLayout(width, coinBlockCount, siegeTop) {
 }
 
 /**
+ * 一番上の帯（スコアと歯車）の配置を作る。歯車の押せる範囲は、渡された下端まで伸ばす。
+ * @param {number} width 画面の幅
+ * @param {number} hitBottom 歯車の押せる範囲の下端の y（敵の HP ゲージの下端）
+ * @returns {StatusBandLayout} 一番上の帯の配置
+ */
+function createStatusBandLayout(width, hitBottom) {
+  const centerY = STATUS_BAND_H / 2;
+  return {
+    band: { x: 0, y: 0, w: width, h: STATUS_BAND_H },
+    scoreLabel: { x: SCORE_LABEL_X, y: centerY },
+    scoreValue: { x: SCORE_VALUE_X, y: centerY },
+    gear: { x: width - GEAR_INSET_X, y: centerY, size: GEAR_SIZE },
+    gearHit: { x: width - GEAR_HIT_W, y: 0, w: GEAR_HIT_W, h: hitBottom },
+  };
+}
+
+/**
  * 最上段（戦闘）の配置を作る。地面の下端（groundY）は段の下端から `BATTLE_STAGE_LOOKS.ground.offset` 上。敵の絵の体の枠の下端は、`createEnemyFigures` が基準の線 `lineY` から `bottomDy` 下に置く。
  * 兵の足元の範囲は groundY から `troops.fieldH` 上まで。
  * 城の枠（足元を下端の中央に置く幅 `castle.width`・高さ `castle.height` の矩形）は背景（全部の ACT の背景に共通の範囲。`backdropFitScale`）と同じ倍率で、足元（枠の下端の中央）の x を城の置き場所 `castle.cx` から `castle.centerDx`×倍率 だけ前へずらした所、y を基準の線 `lineY` から `castle.bottomDy`×倍率 下に置く。
@@ -527,7 +585,7 @@ function createBattleLayout(width, coinBlockCount) {
   const { ground: groundLook, castle: castleLook, troops: troopLook, enemy: enemyLook, shieldMark, rageMark } = BATTLE_STAGE_LOOKS;
   const fieldH = troopLook.fieldH;
   const troopSize = troopLook.size;
-  const groundY = BATTLE_H - groundLook.offset;
+  const groundY = BATTLE_BOTTOM - groundLook.offset;
   /**
    * 戦闘の段の基準の線の y（兵の足元の範囲の真ん中）。城（`castle.cx`）と絵の敵（`enemy.cx`）の置き場所の y で、
    * 城・絵の敵の絵の原点と、背景の原点（背景の範囲の y 0）がこの線に載る。
@@ -537,7 +595,7 @@ function createBattleLayout(width, coinBlockCount) {
    * 兵が当たる高さの範囲・守りのドームの縁を求める高さもここから求める。この式（`groundY - fieldH / 2`）はここだけに書き、ほかで数え直さない。
    */
   const lineY = groundY - fieldH / 2;
-  const area = { x: 0, y: 0, w: width, h: BATTLE_H };
+  const area = { x: 0, y: STATUS_BAND_H, w: width, h: BATTLE_H };
   const backgroundScale = backdropFitScale(area);
   /** 城の枠の下端の中央の x。城の置き場所 `castle.cx` から `centerDx`（背景の倍率をかける。前が正で、城は自軍の側なので右）だけずれた所。城の枠の中央の x はここだけで求め、ほかは `castle`（`BattleLayout.castle`）から読む */
   const castleFootX = sidePointX(castleLook.cx, SIDES.own, castleLook.centerDx * backgroundScale);
@@ -570,7 +628,7 @@ function createBattleLayout(width, coinBlockCount) {
   const enemyFigures = createEnemyFigures({
     lineY,
     placeX: enemyLook.cx,
-    maxHeight: groundY - (enemyLook.figureTopPad + enemyLook.figureTopBox),
+    maxHeight: groundY - area.y - (enemyLook.figureTopPad + enemyLook.figureTopBox),
   });
   const intentSubLook = INTENT_LOOKS.subArea;
   const intentPanelRight = width - SIDE_MARGIN;
@@ -613,15 +671,18 @@ function createBattleLayout(width, coinBlockCount) {
     rx: (castle.w / 2) * (1 + guardLook.pad),
     ry: castle.h * (1 + guardLook.pad),
   });
+  const barrierCountY = counterBox.y + counterBox.h + BARRIER_COUNT_GAP_Y;
+  const castleBarrierCount = Object.freeze({
+    x: castleGuard.cx - domeHalfWidthAt(castleGuard, barrierCountY) - BARRIER_COUNT_GAP_X,
+    y: barrierCountY,
+  });
   const castleRiposte = Object.freeze({
     x: castlePlace.x + BATTLE_STAGE_LOOKS.castleRiposte.offsetX,
     y: castlePlace.y + BATTLE_STAGE_LOOKS.castleRiposte.offsetY,
   });
   const contactTop = lineY - troopLook.contactHalfH;
   const contactBottom = lineY + troopLook.contactHalfH;
-  const guardContactY = lineY;
-  const guardHitX =
-    castleGuard.cx + castleGuard.rx * Math.sqrt(Math.max(0, 1 - ((castleGuard.baseY - guardContactY) / castleGuard.ry) ** 2));
+  const guardHitX = castleGuard.cx + domeHalfWidthAt(castleGuard, lineY);
   const archerHome = Object.freeze({
     x: castle.x + castle.w * castleLook.archer.dx,
     y: castle.y + castle.h * castleLook.archer.dy,
@@ -690,7 +751,7 @@ function createBattleLayout(width, coinBlockCount) {
     guardHitX,
     guardHitArea: { x: guardHitX - guardLook.hitW, y: castleHitArea.y, w: guardLook.hitW, h: castleHitArea.h },
     castleEntryX: castlePlace.x,
-    fallOutY: BATTLE_H + troopSize,
+    fallOutY: BATTLE_BOTTOM + troopSize,
     campBands: {},
     kindSizes: {},
   };
@@ -874,17 +935,20 @@ function createBattleLayout(width, coinBlockCount) {
     return { x: corner.x + rageMark.inset.x, y: corner.y + rageMark.inset.y };
   }
 
+  const topGauges = createTopGaugeLayout(width, coinBlockCount, intentBottom + SIEGE_GAUGE_GAP_Y);
   return {
     area,
+    statusBand: createStatusBandLayout(width, topGauges.enemyBar.y + topGauges.enemyBar.h),
     groundY,
     castle,
     castlePlace,
     castleGuard,
+    castleBarrierCount,
     castleRiposte,
     castleArcher,
     castleBowmen,
     castleTraps,
-    topGauges: createTopGaugeLayout(width, coinBlockCount, intentBottom + SIEGE_GAUGE_GAP_Y),
+    topGauges,
     enemyFigures,
     enemyLine: createEnemyLineLayout(enemyLook.cx),
     intentPanel,
@@ -906,7 +970,7 @@ function createBattleLayout(width, coinBlockCount) {
 }
 
 /**
- * 盤面の配置を作る（列の部分は `columnCount` 本。別の列の数の配置は返した配置の `forColumns` で引く）。画面は上から戦闘（`BATTLE_H`）・行動のゲージの帯（`ACTION_BAR_H`）・ソリティア（残り）で、ほかの段の位置・大きさはそこと画面の大きさから計算する。
+ * 盤面の配置を作る（列の部分は `columnCount` 本。別の列の数の配置は返した配置の `forColumns` で引く）。画面は上から一番上の帯（`STATUS_BAND_H`）・戦闘（`BATTLE_H`）・行動のゲージの帯（`ACTION_BAR_H`）・ソリティア（残り）で、ほかの段の位置・大きさはそこと画面の大きさから計算する。
  * @param {Object} params 引数
  * @param {{ width: number, height: number }} params.screen 画面の大きさ
  * @param {number} params.deckCount 山札の数
@@ -918,9 +982,10 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
   const W = screen.width;
   const H = screen.height;
   const sections = {
-    battle: { x: 0, y: 0, w: W, h: BATTLE_H },
-    actionBar: { x: 0, y: BATTLE_H, w: W, h: ACTION_BAR_H },
-    solitaire: { x: 0, y: BATTLE_H + ACTION_BAR_H, w: W, h: H - BATTLE_H - ACTION_BAR_H },
+    statusBand: { x: 0, y: 0, w: W, h: STATUS_BAND_H },
+    battle: { x: 0, y: STATUS_BAND_H, w: W, h: BATTLE_H },
+    actionBar: { x: 0, y: BATTLE_BOTTOM, w: W, h: ACTION_BAR_H },
+    solitaire: { x: 0, y: BATTLE_BOTTOM + ACTION_BAR_H, w: W, h: H - BATTLE_BOTTOM - ACTION_BAR_H },
   };
 
   /**
@@ -1067,13 +1132,13 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
   }
 
   /**
-   * 座標が最上部の「TURN」の区画の押せる範囲に入るかを返す（盤面の操作の `hitTest` とは別）。
+   * 座標がメニューを開く所（最上部の「TURN」の区画か、一番上の帯の歯車）の押せる範囲に入るかを返す（盤面の操作の `hitTest` とは別）。
    * @param {number} x x 座標
    * @param {number} y y 座標
    * @returns {boolean} 入れば true
    */
-  function turnHitTest(x, y) {
-    return inRect(battle.topGauges.turnHit, x, y);
+  function menuHitTest(x, y) {
+    return inRect(battle.topGauges.turnHit, x, y) || inRect(battle.statusBand.gearHit, x, y);
   }
 
   /**
@@ -1087,7 +1152,7 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
     return text !== null && inRect(battle.enemyLine.boxFor(text), x, y);
   }
 
-  /** 列の数に関わらず共有する項目（`screen`・`sections`・`card`・`decks`・`deckStack`・`discard`・`hand`・`actionGauge`・`battle`・`heroTip`・`turnHitTest`・`enemyLineHitTest`） */
+  /** 列の数に関わらず共有する項目（`screen`・`sections`・`card`・`decks`・`deckStack`・`discard`・`hand`・`actionGauge`・`battle`・`heroTip`・`menuHitTest`・`enemyLineHitTest`） */
   const shared = {
     screen,
     sections,
@@ -1099,7 +1164,7 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
     actionGauge,
     battle,
     heroTip: createHeroTipLayout(W, stackTop),
-    turnHitTest,
+    menuHitTest,
     enemyLineHitTest,
   };
 

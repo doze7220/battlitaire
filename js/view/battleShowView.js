@@ -20,6 +20,7 @@ import { drawEnemyLine } from './enemyLineView.js';
 import { drawTroopCounter } from './troopCountView.js';
 import { drawEnemyIntent } from './intentView.js';
 import { drawTopGauges } from './topGaugeView.js';
+import { drawStatusBand } from './statusBandView.js';
 import { drawShieldCount } from './shieldCountView.js';
 import { drawActionGaugeLabel } from './actionGaugeView.js';
 import { drawWaitingCards } from './waitingCardView.js';
@@ -215,6 +216,9 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
     coinConversion: conv,
     coinInto: game.coinHero()?.enlist?.into ?? null,
   });
+  // 倒した敵の点は攻防の計算の直後にもう足してあるので、案内が出るまでは足す前のスコアを見せる（途中で結果が分からないように）
+  const score = game.gameStats().score;
+  drawStatusBand(ctx, battleLayout.statusBand, result.defeat === null || curtain ? score : score - result.defeat.score.total);
   if (curtain) {
     drawDefeat(ctx, battleLayout, result.defeat, tally);
     if (gaugeLabel !== null) drawActionGaugeLabel(ctx, gaugeLabel.layout, gaugeLabel.status);

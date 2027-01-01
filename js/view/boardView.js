@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面全体の描画の取りまとめ（背景・状態異常防御の盤面の印・戦闘の段（段取りの間の兵・怒りマーク・城の弓兵・金貨が換わった弓兵（castleBowmenView.js）・金貨が換わった罠（castleTrapView.js）・行動の積み上げの光の弾の値を渡す）・軍勢の数の数字（駆けつける動きの見た目を戦闘の段へ渡す）・敵のせりふの吹き出し・人数の表示（石像の人数を含む）・敵の予告（右上の枠）・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡し、残り火の見た目を戦闘の段と人数の表示へ渡し、金貨の「+N」の印も渡す）・行動のゲージの帯とラベル・山札・捨て札・攻防の後まで待つ札・列（火の列は列の部品へ渡す）・控え・英雄の説明の窓・放つボタン・総攻撃のバーの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
+ * 責務: 盤面全体の描画の取りまとめ（背景・状態異常防御の盤面の印・戦闘の段（段取りの間の兵・怒りマーク・城の弓兵・金貨が換わった弓兵（castleBowmenView.js）・金貨が換わった罠（castleTrapView.js）・行動の積み上げの光の弾の値を渡す）・軍勢の数の数字（駆けつける動きの見た目を戦闘の段へ渡す）・敵のせりふの吹き出し・人数の表示（石像の人数を含む）・敵の予告（右上の枠）・一番上の帯（スコアと歯車）・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡し、残り火の見た目を戦闘の段と人数の表示へ渡し、金貨の「+N」の印も渡す）・行動のゲージの帯とラベル・山札・捨て札・攻防の後まで待つ札・列（火の列は列の部品へ渡す）・控え・英雄の説明の窓・放つボタン・総攻撃のバーの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
  * 札が燃える段（置いた札が燃える間を含む）は、渡された見た目の値で列・捨て札の枚数・明滅の赤と炎・飛ぶ札を差し替える。印の列の染め・印・「混乱！」・「防いだ！」も描く。状態は読むだけで変えず、ルールの判定は行わない。
  */
 
@@ -13,6 +13,7 @@ import { drawBattleStage } from './battleStageView.js';
 import { drawEnemyIntent } from './intentView.js';
 import { restHeadPoses } from './headView.js';
 import { drawTopGauges } from './topGaugeView.js';
+import { drawStatusBand } from './statusBandView.js';
 import { isSiegeBodyShown } from './siegeView.js';
 import { drawActionGauge, drawActionGaugeLabel } from './actionGaugeView.js';
 import { drawTroopCounter, ROLE_ORDER } from './troopCountView.js';
@@ -220,6 +221,7 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
   if (!game.isChoosingUpgrade() && !game.isChoosingReward()) drawTroopCounter(ctx, layout.battle.troopCounter, troopCounts(game, release), troopExtras(game, release), release.stoneCounts, embers?.look ?? null);
   if (charmLook === null || !charmLook.intentHidden) drawEnemyIntent(ctx, layout.battle.intentPanel, game.enemy, game.attackCountdown(), entrance, siege, game.stoneTroops()?.vanish ?? null, game.biteTargets(), game.theftForecast(), burrowIntentOf(game.enemy.burrow ?? null), null, null, null, game.trapPassMarks());
   drawTopGauges(ctx, layout.battle.topGauges, topGaugeValues(game, release, siege));
+  drawStatusBand(ctx, layout.battle.statusBand, game.gameStats().score);
   for (let d = 0; d < layout.decks.length; d++) {
     if (isLifted(d)) drawDeckAt(d);
   }

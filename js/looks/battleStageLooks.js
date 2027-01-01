@@ -210,7 +210,7 @@ export const BATTLE_STAGE_LOOKS = Object.freeze({
     burstScale: 1.8,
   }),
   enemyLine: Object.freeze({
-    topY: 276,
+    topY: 299,
     maxW: 304,
     minW: 120,
     padX: 12,
