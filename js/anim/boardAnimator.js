@@ -30,7 +30,7 @@ import { heldFireColumns, samplePlacedBurn } from './placedBurn.js';
  * @typedef {Object} BoardAnimView
  * @property {FlyingCard[]} flying 着いていない移動中のカード（手前に描く。並び順に重ねる）
  * @property {Set<number>} hiddenCardIds 列・控えの描画で隠すカードの ID（先が列・控えで着いていないもの）
- * @property {number} discardPending 捨て札へ向かっていてまだ着いていない枚数
+ * @property {number[]} discardPendingIds 捨て札へ向かっていてまだ着いていない札の id
  * @property {Map<number, FlipLook>} deckFlips めくれ中の山札の番号 -> 見え方
  * @property {Map<number, number[]>} columnYs 詰め直し中の列の番号 -> 各カードの上端 y（下から順。動きがなければ空）
  * @property {import('./burnTrack.js').BurnBoardLook|null} burn 火の列に置いた札が燃える盤面の見た目（`columns` は火の列だけを持つ。燃える動きがなければ null）
@@ -122,7 +122,7 @@ export class BoardAnimator {
     const v = {
       flying: [],
       hiddenCardIds: new Set(),
-      discardPending: 0,
+      discardPendingIds: [],
       deckFlips: new Map(),
       columnYs: new Map(),
       burn: null,
@@ -134,7 +134,7 @@ export class BoardAnimator {
       const s = sampleCardTween(t, this.clock);
       if (s.arrived) continue;
       v.flying.push({ card: t.card, x: s.x, y: s.y, w: s.w, h: s.h });
-      if (t.dest === 'discard') v.discardPending += 1;
+      if (t.dest === 'discard') v.discardPendingIds.push(t.card.id);
       else v.hiddenCardIds.add(t.card.id);
     }
     for (const f of m.flips) {

@@ -968,12 +968,12 @@ export class Game {
   }
 
   /**
-   * 捨て札の枚数の表示の値（捨て札に実際にある札のうち、`exceptIds` にない札の数。待っている札は数えない）。状態は変えない。画面はこれを読む。
-   * @param {ReadonlyArray<number>} [exceptIds] 数えない札の id の並び（画面が捨て札へ動かしている途中の札）
-   * @returns {number} 枚数
+   * 捨て札に見せる札（捨て札に実際にある札のうち、`exceptIds` にない札。捨てた順で、最後が一番上。待っている札は入らない）。状態は変えない。画面はこれを読む。
+   * @param {ReadonlyArray<number>} [exceptIds] 除く札の id の並び（画面が捨て札へ動かしている途中の札）
+   * @returns {import('./card.js').Card[]} 札の並び（毎回新しい配列）
    */
-  discardCount(exceptIds = []) {
-    return this.discard.filter((card) => !exceptIds.includes(card.id)).length;
+  discardCards(exceptIds = []) {
+    return this.discard.filter((card) => !exceptIds.includes(card.id));
   }
 
   /**

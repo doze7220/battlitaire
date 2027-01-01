@@ -68,6 +68,14 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  */
 
 /**
+ * 捨て札の重なりの形。
+ * @typedef {Object} DiscardStackLayout
+ * @property {number} step 下の札を1枚ごとに上へずらす幅（山札の裏の札の重なりと同じ）
+ * @property {number} room 重なりに使える高さ（1枚ごとの幅の合計がこれを超えたら詰める）
+ * @property {Rect} count 枚数の板（一番上の札の下寄りの中央）
+ */
+
+/**
  * 金貨のゲージの配置（行動のゲージの帯の中の、行動のゲージのすぐ下。押せない）。
  * @typedef {Object} CoinGaugeLayout
  * @property {Rect} bar ゲージ全体（金貨の玉の飛ぶ先はこの中心）
@@ -231,6 +239,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {{ w: number, h: number }} card カードの幅と高さ
  * @property {Rect[]} decks 山札の表の札の矩形（選択枠・「捨てる」の帯・めくれ・飛ぶ札の始まり・精鋭の角・空き枠を出す。裏の札の重なりはこの上へ伸びる）
  * @property {DeckStackLayout} deckStack 山札の裏の札の重なりの形（描く側はこの値だけを読む）
+ * @property {DiscardStackLayout} discardStack 捨て札の重なりの形と枚数の板
  * @property {Rect} discard 捨て札の領域
  * @property {ColumnLayout[]} columns 列の領域（その配置の列の数の分）
  * @property {HandLayout} hand 控えの枠
@@ -338,6 +347,10 @@ const SOLITAIRE_PAD_TOP = 4;
 const SOLITAIRE_PAD_BOTTOM = 12;
 /** 山札の裏の札の重ねのずらし幅（表の札の上へ、1枚ごとに上へずらす量）。残りの枚数がずれた重なりで目で分かる数ピクセル程度の値で、重なりの場所の高さ（この値 × `DECK_STACK_MAX`）が札の高さの 1/4 ぐらいになるようにする。試遊で決め直す。 */
 const DECK_STACK_STEP = 4;
+/** 捨て札の枚数の板の幅・高さと、札の下端との間。試遊で決め直す。 */
+const DISCARD_COUNT_W = 46;
+const DISCARD_COUNT_H = 24;
+const DISCARD_COUNT_INSET_Y = 5;
 /** 山札の裏の札を重ねて描く最大の枚数。重なりの場所の高さ（`DECK_STACK_STEP` × この枚数）を決める値。山札の札が増えても、重なりの場所はこの枚数分のままで、これより多く残っていてもこの枚数までしか描かない。試遊で決め直す。 */
 const DECK_STACK_MAX = 9;
 /** 予言者の常駐で持ち上げた札（山札の2枚目以降）を、表の札の上へ1枚ごとに上へずらす量。左上の数字とスートが読めるよう、列の重ねのずらし幅の初期値と同じ値。持ち上げた札は重なりの場所より上（ソリティアの段の上の余白・行動のゲージの帯・戦闘の段の下の方）にかかってよい（山札を選んでいる間だけの一時的な表示。手前に描く順は `boardView.js` の `drawBoard` を参照）。試遊で決め直す。 */
@@ -1115,12 +1128,17 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
     return text !== null && inRect(battle.enemyLine.boxFor(text), x, y);
   }
 
-  /** 列の数に関わらず共有する項目（`screen`・`sections`・`card`・`decks`・`deckStack`・`discard`・`hand`・`actionGauge`・`coinGauge`・`battle`・`heroTip`・`menuHitTest`・`enemyLineHitTest`） */
+  /** 列の数に関わらず共有する項目（`screen`・`sections`・`card`・`decks`・`deckStack`・`discard`・`discardStack`・`hand`・`actionGauge`・`coinGauge`・`battle`・`heroTip`・`menuHitTest`・`enemyLineHitTest`） */
   const shared = {
     screen,
     sections,
     card: { w: cardW, h: cardH },
     decks,
+    discardStack: Object.freeze({
+      step: DECK_STACK_STEP,
+      room: DECK_STACK_STEP * DECK_STACK_MAX,
+      count: { x: discard.x + (discard.w - DISCARD_COUNT_W) / 2, y: discard.y + discard.h - DISCARD_COUNT_INSET_Y - DISCARD_COUNT_H, w: DISCARD_COUNT_W, h: DISCARD_COUNT_H },
+    }),
     deckStack: Object.freeze({ step: DECK_STACK_STEP, maxCards: DECK_STACK_MAX, peekStep: DECK_PEEK_STEP }),
     discard,
     hand,

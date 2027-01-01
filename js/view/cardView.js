@@ -50,7 +50,7 @@ const JOKER_LEVEL_OFFSET_Y = 6;
 const JOKER_LABEL = 'Joker';
 const JOKER_FONT = 'bold 20px sans-serif';
 const JOKER_CENTER_FONT = 'bold 26px sans-serif';
-const JOKER_COLOR = '#7a3cc8';
+export const JOKER_COLOR = '#7a3cc8';
 const EMPTY_STROKE = '#8a9a8a';
 const EMPTY_LINE_WIDTH = 2;
 /** 空の列の枠の破線の形（線と間の長さ。drawEmptySlot が ctx.setLineDash に渡す）。 */
