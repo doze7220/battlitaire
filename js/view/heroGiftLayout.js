@@ -17,6 +17,8 @@ const FRAME_RADIUS = 16;
 const TEXT = Object.freeze({ textX: 228, textW: 348, nameY: 56, starY: 108, resultY: 168 });
 /** 説明の左端・上端（板の左上から）・幅・行末にぶら下げてよい幅・行の高さ。試遊で決め直す。 */
 const GUIDE = Object.freeze({ guideX: 24, guideY: 228, guideW: 552, guideHang: 24, guideLineH: 40 });
+/** 説明の下端と板の下端の間に最低でも空ける幅。試遊で決め直す。 */
+const GUIDE_BOTTOM_PAD = 24;
 /** タップの案内の中心。試遊で決め直す。 */
 const HINT = Object.freeze({ x: 360, y: 888 });
 
@@ -72,4 +74,18 @@ export function createHeroGiftLayout(screen) {
     },
     hint: { ...HINT },
   };
+}
+
+/**
+ * 説明の行の数に合わせて板を下へ伸ばした配置を返す（元の配置は書き換えない）。元の高さに収まる行の数なら元のまま。
+ * 伸ばした分だけ、タップの案内も下へずらす。
+ * @param {Readonly<HeroGiftLayout>} layout 配置
+ * @param {number} lineCount 折り返した後の説明の行の数
+ * @returns {Readonly<HeroGiftLayout>} 説明が全部収まる配置
+ */
+export function fitHeroGiftLayout(layout, lineCount) {
+  const { panel, parts, hint } = layout;
+  const need = parts.guideY + parts.guideLineH * lineCount + GUIDE_BOTTOM_PAD;
+  const grow = Math.max(0, need - panel.h);
+  return { ...layout, panel: { ...panel, h: panel.h + grow }, hint: { ...hint, y: hint.y + grow } };
 }

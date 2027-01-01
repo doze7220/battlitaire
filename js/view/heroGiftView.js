@@ -5,6 +5,7 @@
  */
 
 import { drawChoiceBackdrop, drawPanel, choicePanelStroke } from './upgradeChoiceView.js';
+import { fitHeroGiftLayout } from './heroGiftLayout.js';
 import { HERO_GIFT_TEXT, heroGiftResultText } from './upgradeText.js';
 import { drawHeroFigure } from './heroFigure.js';
 import { heroGuideLines, heroStarText } from './heroText.js';
@@ -45,7 +46,7 @@ const GUIDE_STYLE = Object.freeze({
  * @property {string} name 英雄の名前
  * @property {number} star 英雄の★の数
  * @property {string} result 結果の文字（仲間になった・レベルが上がった）
- * @property {string} guide 英雄の説明の1行目
+ * @property {ReadonlyArray<string>} guide 英雄の説明の段落（1要素＝1段落）
  */
 
 /**
@@ -77,13 +78,13 @@ export function heroGiftModel(game) {
     name,
     star,
     result: heroGiftResultText(gift),
-    guide: heroGuideLines(gift.id)[0] ?? '',
+    guide: heroGuideLines(gift.id),
   };
 }
 
 /**
  * 英雄をもらう画面を描く。状態は変えない。
- * 説明の文は折り返し、横に縮めない。
+ * 説明の文は段落ごとに折り返して続けて全部描き、横に縮めない。板は行の数に合わせて下へ伸ばす（`fitHeroGiftLayout`）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./heroGiftLayout.js').HeroGiftLayout} layout 配置
  * @param {HeroGiftModel} model 描く内容
@@ -92,8 +93,8 @@ export function heroGiftModel(game) {
  */
 export function drawHeroGiftScreen(ctx, layout, model, look) {
   const { parts } = layout;
-  drawHeroPanelScreen(ctx, layout, { ...model, heading: HERO_GIFT_TEXT.heading }, look, () => {
-    const lines = wrapRichText(ctx, model.guide, parts.guideW, parts.guideHang, GUIDE_STYLE);
+  const lines = model.guide.flatMap((paragraph) => wrapRichText(ctx, paragraph, parts.guideW, parts.guideHang, GUIDE_STYLE));
+  drawHeroPanelScreen(ctx, fitHeroGiftLayout(layout, lines.length), { ...model, heading: HERO_GIFT_TEXT.heading }, look, () => {
     drawRichLines(ctx, lines, parts.guideX, parts.guideY, parts.guideLineH, GUIDE_STYLE);
   });
 }
