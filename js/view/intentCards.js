@@ -1,11 +1,11 @@
 /**
- * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろし・石像の消える数・次のターンの行動回数から引かれる数・首ごとの噛む先（`bites`）・穴掘りの値・「罠が効かない」印の答え（`trapPass`）・デス詠唱の中断までの残り（`chantLeft`）・復讐の剣の演出の量（`revengeStock`）・メテオの演出の量（`meteorPower`）から、1段目（メイン予告）の札の列と、サブ行動予告エリアに並べる物の列を組み立てる。
+ * 責務: 予告・敵の見え方の札の定義（`EnemyLook.intent`）・兵器の値・数え下ろし・石像の消える数・次のターンの行動回数から引かれる数・首ごとの噛む先（`bites`）・穴掘りの値・「罠が効かない」印の答え（`trapPass`）・デス詠唱の中断までの残り（`chantLeft`）・復讐の剣の演出の量（`revengeStock`）・メテオの演出の量（`meteorPower`）から、メイン予告の札の列と、サブ行動予告に並べる物の列を組み立てる。
  * 描かず文字の幅も測らない。状態は変えず、ルール層・anim は import しない。
  */
 /**
  * 足すときに書き足す所（予告の札の部分）:
  * - 部分の名前を足すときは、`js/view/intentCards.js` の `PART_BUILDERS` に1行と、`js/looks/enemyLooks.js` の `IntentPartName` に1つ。
- * - `omen` に出す文字の中の種類を足すときは、`js/view/battleText.js` の `OMEN_LABELS` に1行（敵の種類ごとに違う文字は `ENEMY_VARIANT_TEXTS` の `omen`）。`regen` のサブ行動予告エリアの文字は `battleText.js` の `regenCountText`、群れの文字は `regenLabelText`。復讐の剣（`revenge`）の文字は `battleText.js` の `revengeNameText`・`revengeAmountText`・`revengeTurnsText`。メテオ（`meteor`）の文字は `meteorNameText`・`meteorChargeLeadText`・`meteorAmountText`（残りのターンは `revengeTurnsText`）。
+ * - `omen` に出す文字の中の種類を足すときは、`js/view/battleText.js` の `OMEN_LABELS` に1行（敵の種類ごとに違う文字は `ENEMY_VARIANT_TEXTS` の `omen`）。`regen` のサブ行動予告の文字は `battleText.js` の `regenCountText`、群れの文字は `regenLabelText`。復讐の剣（`revenge`）の文字は `battleText.js` の `revengeNameText`・`revengeAmountText`・`revengeTurnsText`。メテオ（`meteor`）の文字は `meteorNameText`・`meteorChargeLeadText`・`meteorAmountText`（残りのターンは `revengeTurnsText`）。
  * - `bites` の噛む先の絵を足すときは、`js/view/suitStyle.js` の `BITE_TARGET_SPRITES` に1行。
  * - 攻撃の量・数を出す部分を足すときは、量の文字の直後に、`trapPass` の当たる項目（`strike`・`coming`・`siege`・`raid`）が真なら `trapPassIcon()` を足す（どれを真にするかは `js/rules/trapGuard.js` が決める）。
  */
@@ -27,7 +27,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  */
 
 /**
- * サブ行動予告エリアに出す文字（数え下ろし・「発動まで」・「全回復まで」・穴掘りの添え書き（「〜城へ」）・「中断まで」）。now が真なら「このターン発動」の文字の色（intentLooks.js の text.nowColor）で出す。
+ * サブ行動予告に出す文字（数え下ろし・「発動まで」・「全回復まで」・穴掘りの添え書き（「〜城へ」）・「中断まで」）。now が真なら「このターン発動」の文字の色（intentLooks.js の text.nowColor）で出す。
  * @typedef {{ text: string, now: boolean }} IntentNote
  */
 
@@ -38,19 +38,19 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  */
 
 /**
- * サブ行動予告エリアに右から並べる物1つ。札か、札に付く文字。
+ * サブ行動予告に右から並べる物1つ。札か、札に付く文字。
  * @typedef {{ type: 'card', card: IntentCard } | { type: 'note', note: IntentNote }} IntentSubItem
  */
 
 /**
- * `intentCardsOf` の結果。main は1段目（メイン予告）に右から並べる札（先頭が右端）、sub はサブ行動予告エリアに右から並べる物（先頭が右端）。
+ * `intentCardsOf` の結果。main はメイン予告に右から並べる札（先頭が右端）、sub はサブ行動予告（メイン予告の左に続ける所）に右から並べる物（先頭が右端）。
  * @typedef {Object} IntentRows
- * @property {IntentCard[]} main 1段目に右から並べる札
- * @property {IntentSubItem[]} sub サブ行動予告エリアに右から並べる物
+ * @property {IntentCard[]} main メイン予告に右から並べる札
+ * @property {IntentSubItem[]} sub サブ行動予告に右から並べる物
  */
 
 /**
- * 部分の組み立ての結果。group は中身の群れ、moreGroups は group の次に続ける群れ（1部分が複数の群れを作るときだけ。省くと続けない）、note はその部分の札に付く文字（サブ行動予告エリアに出す文字。なければ null）、join は前に出た部分の群れに続けるか。
+ * 部分の組み立ての結果。group は中身の群れ、moreGroups は group の次に続ける群れ（1部分が複数の群れを作るときだけ。省くと続けない）、note はその部分の札に付く文字（サブ行動予告に出す文字。なければ null）、join は前に出た部分の群れに続けるか。
  * @typedef {{ group: IntentPiece[], moreGroups?: IntentPiece[][], note: IntentNote|null, join: boolean }} IntentPartResult
  */
 
@@ -146,7 +146,7 @@ const PART_BUILDERS = Object.freeze({
     groups[0].unshift(icon('intent', actionLook !== null ? actionLook.icon : null));
     return { group: groups[0], moreGroups: groups.slice(1), note: null, join: false };
   },
-  /** 全回復の準備。「全回復の準備」の文字の群れと、サブ行動予告エリアに出す「全回復まで あとN」。 */
+  /** 全回復の準備。「全回復の準備」の文字の群れと、サブ行動予告に出す「全回復まで あとN」。 */
   regen: ({ action, parts }) => {
     if (!parts.regen) return null;
     return { group: [text(regenLabelText(), 'label')], note: { text: regenCountText(action.regenIn), now: false }, join: false };
@@ -179,7 +179,7 @@ const PART_BUILDERS = Object.freeze({
     if (label === null) return null;
     return { group: [text(label, 'label')], note: null, join: false };
   },
-  /** 石像がある間の消える数。ゲージごとのスートの絵と「−N」を、1種類1群れにして並べる（`vanish` の並びの順。0 の種類は出さず、全部 0 なら出ない）。サブ行動予告エリアに出す文字は持たない。 */
+  /** 石像がある間の消える数。ゲージごとのスートの絵と「−N」を、1種類1群れにして並べる（`vanish` の並びの順。0 の種類は出さず、全部 0 なら出ない）。サブ行動予告に出す文字は持たない。 */
   vanish: ({ vanish }) => {
     if (vanish === null) return null;
     const groups = [];
@@ -189,14 +189,14 @@ const PART_BUILDERS = Object.freeze({
     if (groups.length === 0) return null;
     return { group: groups[0], moreGroups: groups.slice(1), note: null, join: false };
   },
-  /** 次のターンの行動回数から引かれる数。「（AP −N）」を文字の見た目 label の群れで出す（渡された数を文字にするだけ。0 なら出ない）。サブ行動予告エリアに出す文字は持たない。 */
+  /** 次のターンの行動回数から引かれる数。「（AP −N）」を文字の見た目 label の群れで出す（渡された数を文字にするだけ。0 なら出ない）。サブ行動予告に出す文字は持たない。 */
   theft: ({ theft }) => {
     if (theft < 1) return null;
     return { group: [text(theftNoteText(theft), 'label')], note: null, join: false };
   },
   /**
    * 来る攻撃の量。攻撃の絵（なければ「？」）と、予告の upcoming.amount（読むだけ。割合・加算・倍率はかけ直さない）。
-   * 数え下ろしがあれば、サブ行動予告エリアで札のすぐ左に「攻撃まで あとN」を付ける。
+   * 数え下ろしがあれば、サブ行動予告で札のすぐ左に「攻撃まで あとN」を付ける。
    */
   upcoming: ({ action, parts, countdown }) => {
     if (!parts.upcoming) return null;
@@ -207,7 +207,7 @@ const PART_BUILDERS = Object.freeze({
       join: false,
     };
   },
-  /** 攻城兵器。兵器の絵（敵の見え方の兵器の絵。なければ「？」）と威力。サブ行動予告エリアで札のすぐ左に「発動まで」の文字。 */
+  /** 攻城兵器。兵器の絵（敵の見え方の兵器の絵。なければ「？」）と威力。サブ行動予告で札のすぐ左に「発動まで」の文字。 */
   siege: ({ look, siege, trapPass }) => {
     // 兵器が落ちて現れるまで、札も「発動まで」の文字も出さない。
     if (siege === null || !isSiegeBodyShown(siege)) return null;
@@ -220,7 +220,7 @@ const PART_BUILDERS = Object.freeze({
       join: false,
     };
   },
-  /** 穴掘り。穴掘りの絵（敵の見え方の穴掘りの絵。見え方に burrow がなければ出ない）と数。サブ行動予告エリアで札のすぐ左に「次のターン城へ」／「このターン城へ」（now なら今のターンの文字の色）。 */
+  /** 穴掘り。穴掘りの絵（敵の見え方の穴掘りの絵。見え方に burrow がなければ出ない）と数。サブ行動予告で札のすぐ左に「次のターン城へ」／「このターン城へ」（now なら今のターンの文字の色）。 */
   burrow: ({ look, burrow, trapPass }) => {
     if (burrow === null || look.burrow === undefined || look.burrow === null) return null;
     const group = [icon('sprite', look.burrow.sprite, SIDES.enemy), text(burrowCountText(burrow.count), 'amount')];
@@ -233,7 +233,7 @@ const PART_BUILDERS = Object.freeze({
   },
   /**
    * デス詠唱の準備のターンのデスの量。行動の絵・「デス」・予告の upcoming.amount（読むだけ）。
-   * サブ行動予告エリアに「中断まで N」（N は渡された chantLeft。null なら予告の breakLine。引き算しない）。
+   * サブ行動予告に「中断まで N」（N は渡された chantLeft。null なら予告の breakLine。引き算しない）。
    */
   chant: ({ action, parts, actionLook, chantLeft }) => {
     if (!parts.chant) return null;
@@ -247,7 +247,7 @@ const PART_BUILDERS = Object.freeze({
   /**
    * 復讐の剣。1枚の札に [「復讐の剣」と溜まった量] と [「あとNターン」か「このターン」] の群れを並べる。
    * 量は渡された revengeStock（null なら予告の revenge.stock）、残りのターンは予告の revenge.turnsLeft を読むだけ。
-   * このターン（turnsLeft が 0）は、revengeStock が null なら量を出さず（1段目の攻撃の札が量を出す）「このターン」を出し、数があれば量だけを出す。
+   * このターン（turnsLeft が 0）は、revengeStock が null なら量を出さず（メイン予告の攻撃の札が量を出す）「このターン」を出し、数があれば量だけを出す。
    */
   revenge: ({ action, parts, revengeStock }) => {
     if (!parts.revenge) return null;
@@ -260,7 +260,7 @@ const PART_BUILDERS = Object.freeze({
   },
   /**
    * メテオ。1枚の札に2つの群れを並べる。ふだんは [「チャージまで」]、チャージは [「メテオ」と量]、どちらも次の群れは [「あとNターン」]。
-   * メテオのターン（turnsLeft が 0）は [「メテオ」] と [「このターン」]（量は1段目の攻撃の札が出す）。
+   * メテオのターン（turnsLeft が 0）は [「メテオ」] と [「このターン」]（量はメイン予告の攻撃の札が出す）。
    * ふだんかチャージかは予告の meteor.power が null かで決まる。チャージの量は渡された meteorPower（null なら予告の meteor.power）、残りのターンは予告の meteor.turnsLeft を読むだけ。
    */
   meteor: ({ action, parts, meteorPower, trapPass }) => {
@@ -309,9 +309,9 @@ function buildCard(names, source) {
 }
 
 /**
- * 予告と敵の札の定義から、1段目（メイン予告）に右から並べる札と、サブ行動予告エリアに右から並べる物を組み立てる。引数は書き換えず、毎回新しい配列を返す。描かず、文字の幅も測らない。
+ * 予告と敵の札の定義から、メイン予告に右から並べる札と、サブ行動予告に右から並べる物を組み立てる。引数は書き換えず、毎回新しい配列を返す。描かず、文字の幅も測らない。
  * 定義（EnemyLook.intent.main・sub）の読み方:
- * - 部分を出すかどうかは intentParts の判定（attack・bites・defense・regen・rally・minions・mark・strikeOrder・omen・vanish・upcoming・chant・revenge・meteor）と、兵器の値があって体が見えるか（siege。isSiegeBodyShown）と、引かれる数が 1 以上か（theft）と、穴掘りの値があって敵の見え方に burrow があるか（burrow。サブ行動予告エリアで札のすぐ左に「次のターン城へ」／「このターン城へ」）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
+ * - 部分を出すかどうかは intentParts の判定（attack・bites・defense・regen・rally・minions・mark・strikeOrder・omen・vanish・upcoming・chant・revenge・meteor）と、兵器の値があって体が見えるか（siege。isSiegeBodyShown）と、引かれる数が 1 以上か（theft）と、穴掘りの値があって敵の見え方に burrow があるか（burrow。サブ行動予告で札のすぐ左に「次のターン城へ」／「このターン城へ」）。出ない部分は札から抜け、部分が1つも出ない札は並べない。
  * - 同じ札で、前に出た部分に続く minions は「+」（intentMinionJoinText）でつなぐ（前の部分の群れに「+」・子の絵・子の数を続ける。子を持つ敵の札の並び）。
  *   札の先頭に出る minions は子の絵・子の数だけ。ほかの部分は新しい群れ（側）になる。
  * - どの札がメイン予告かは、定義の main・sub のどちらに書いたかだけで決まる。
@@ -319,8 +319,8 @@ function buildCard(names, source) {
  * - main: look.intent.main の札を定義の順に。
  * - sub: 先頭に main の札に付く文字（部分の note。regen の「全回復まで あとN」）を定義の順に、続けて数え下ろし（countdown が null でなく main が空でないとき。ただし予告に来る攻撃の量（upcoming）が出て、定義の main か sub に部分 upcoming があるときは入れない。upcoming の部分の note が数え下ろしを持ち、画面では札のすぐ左に1つだけ出る）、その後に look.intent.sub の札を定義の順に、出た札ごとに札、その札に付く文字（siege の「発動まで あとN」。画面では札のすぐ左）の順に入れる。
  * - omen は、行動の中の種類が OMEN_LABELS か、その敵の ENEMY_VARIANT_TEXTS の omen（どちらも battleText.js）にあるときだけ、前の部分の次の群れとして文字（「目が光る」）を出す。
- * - bites は、予告の bites がある行動で首ごとの [噛む先の絵, 量] の群れを並べる（噛む先は引数 bites の `game.biteTargets()` の値。なければ「？」の絵）。regen は、予告の regenIn がある行動で「全回復の準備」の文字とサブ行動予告エリアの「全回復まで あとN」を出す。rally は、予告の rally がある行動で軍勢の兵の絵（見え方の `horde.skin`。なければ「？」）と人数の群れを出す。
- * - chant は、予告の chant が真の行動（デス詠唱の準備のターン）で、行動の絵・「デス」・デスの量の群れと、サブ行動予告エリアの「中断まで N」（N は引数 chantLeft。null なら予告の breakLine）を出す。
+ * - bites は、予告の bites がある行動で首ごとの [噛む先の絵, 量] の群れを並べる（噛む先は引数 bites の `game.biteTargets()` の値。なければ「？」の絵）。regen は、予告の regenIn がある行動で「全回復の準備」の文字とサブ行動予告の「全回復まで あとN」を出す。rally は、予告の rally がある行動で軍勢の兵の絵（見え方の `horde.skin`。なければ「？」）と人数の群れを出す。
+ * - chant は、予告の chant が真の行動（デス詠唱の準備のターン）で、行動の絵・「デス」・デスの量の群れと、サブ行動予告の「中断まで N」（N は引数 chantLeft。null なら予告の breakLine）を出す。
  * - revenge は、予告の revenge がある行動で「復讐の剣」と溜まった量・残りのターン（「あとNターン」／「このターン」）の札を出す（量は引数 revengeStock。null なら予告の値。部分の組み合わせは PART_BUILDERS の revenge）。
  * - meteor は、予告の meteor がある行動で「チャージまで」か「メテオ」と量・残りのターン（「あとNターン」／「このターン」）の札を出す（チャージの量は引数 meteorPower。null なら予告の値。部分の組み合わせは PART_BUILDERS の meteor）。
  * - vanish は、石像の消える数（vanish）が 1 以上の種類ごとに、スートの絵と「−N」の群れを並べた札を作る（全部 0 なら札を作らない）。
@@ -339,7 +339,7 @@ function buildCard(names, source) {
  * @param {number|null} [revengeStock=null] 復讐の剣の溜まった量（攻防の演出の間の値。null なら予告の revenge.stock を出す）
  * @param {number|null} [meteorPower=null] チャージのメテオの量（攻防の演出の間の値。null なら予告の meteor.power を出す）
  * @param {import('../rules/trapGuard.js').TrapPassMarks|null} [trapPass=null] 「罠が効かない」印の答え（`game.trapPassMarks()` の値か、攻防の前の写し。null なら印を出さない）
- * @returns {IntentRows} 1段目に右から並べる札と、サブ行動予告エリアに右から並べる物
+ * @returns {IntentRows} メイン予告に右から並べる札と、サブ行動予告に右から並べる物
  */
 export function intentCardsOf(typeId, action, countdown, siege, vanish = null, bites = null, theft = 0, burrow = null, chantLeft = null, revengeStock = null, meteorPower = null, trapPass = null) {
   if (!Object.prototype.hasOwnProperty.call(ENEMY_LOOKS, typeId)) {

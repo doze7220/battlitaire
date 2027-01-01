@@ -1,5 +1,5 @@
 /**
- * 責務: 敵の予告の枠（右上の決まった場所の1段目にメイン予告の札を右から並べ、その下のサブ行動予告エリアに札に付く文字とメイン以外の札を右詰めで並べて描く）。
+ * 責務: 敵の予告の枠（右上の決まった場所に、メイン予告の札と、その左に続けるサブ行動予告（札に付く文字とメイン以外の札）を右から1段に並べて描く。入りきらなければ縮める）。
  * 置き場所と大きさは layout.js の intentPanel、枠の見た目は js/looks/hudBoxLooks.js、予告だけの値は js/looks/intentLooks.js から読み、札の列は js/view/intentCards.js が組み立てる。状態は変えず、ルール層・anim は実行時に import しない。
  */
 
@@ -132,7 +132,7 @@ function drawCard(ctx, card, m, panel, left, y) {
 }
 
 /**
- * サブ行動予告エリアに出す文字の板の幅を測る（板の幅 = min(文字の幅, noteMaxW) + notePadX × 2）。
+ * サブ行動予告に出す文字の板の幅を測る（板の幅 = min(文字の幅, noteMaxW) + notePadX × 2）。
  * @param {CanvasRenderingContext2D} ctx 描画先（フォントを設定して測る。呼ぶ側の save／restore の中で呼ぶこと）
  * @param {import('./intentCards.js').IntentNote} note 文字
  * @param {import('./layout.js').IntentPanelLayout} panel 予告の枠の置き場所と大きさ
@@ -144,7 +144,7 @@ function measureNote(ctx, note, panel) {
 }
 
 /**
- * サブ行動予告エリアに出す文字の板（塗りと文字）を、左端 left・上端 y・幅 plateW で描く。now が真なら「このターン発動」の色で出す。
+ * サブ行動予告に出す文字の板（塗りと文字）を、左端 left・上端 y・幅 plateW で描く。now が真なら「このターン発動」の色で出す。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./intentCards.js').IntentNote} note 文字
  * @param {import('./layout.js').IntentPanelLayout} panel 予告の枠の置き場所と大きさ
@@ -167,44 +167,43 @@ function drawNotePlate(ctx, note, panel, plateW, left, y) {
 }
 
 /**
- * 予告の札（intentCardsOf の結果）を、1段目とサブ行動予告エリアに描く。
- * 1段目: rows.main の1枚目の右端を panel.right、上端を panel.top に置き、2枚目からはその左へ panel.cardGap をあけて並べる。折り返さず、広い札は左へはみ出してよい（縮めない）。
- * サブ行動予告エリア: rows.sub の1つ目の右端を panel.sub.x + panel.sub.w にそろえ、2つ目からはその左へ panel.sub.itemGap をあけて1段に並べる。入りきらなければ左へはみ出してよい（縮めない）。札・文字の板はエリアの高さ（panel.sub.h）の中で上下の真ん中に置く。
+ * 予告の札（intentCardsOf の結果）を、右上から左へ1段に並べて描く。
+ * メイン予告（rows.main）の1枚目の右端を panel.right、上端を panel.top に置き、その左へ panel.cardGap をあけてメイン予告の残りとサブ行動予告（rows.sub）を続ける。文字の板は札の上下の真ん中にそろえる。
+ * 左端 panel.left までに入りきらなければ、段の全体を縮めて（右端と上下の真ん中はそのまま）収める。今の敵の一番長い組み合わせで約0.9倍。
  * rows.main・rows.sub が空ならその分は何も描かない。引数は書き換えない。ctx の設定は内部で save／restore に囲む。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').IntentPanelLayout} panel 予告の枠の置き場所と大きさ
- * @param {import('./intentCards.js').IntentRows} rows 1段目の札とサブ行動予告エリアの物（どちらも先頭が右端）
+ * @param {import('./intentCards.js').IntentRows} rows メイン予告の札とサブ行動予告の物（どちらも先頭が右端）
  * @returns {void}
  */
 function drawIntentRows(ctx, panel, rows) {
   ctx.save();
-  let cursorRight = panel.right;
-  for (const card of rows.main) {
+  /** 札1枚を並べる物（幅と、左端の x を受け取って描く関数。上下の真ん中は y 0）にする。 */
+  const cardItem = (card) => {
     const m = measureCard(ctx, card, panel);
-    drawCard(ctx, card, m, panel, cursorRight - m.w, panel.top);
-    cursorRight -= m.w + panel.cardGap;
-  }
-  const area = panel.sub;
-  const cardY = area.y + (area.h - panel.h) / 2;
-  const noteY = area.y + (area.h - panel.noteH) / 2;
-  cursorRight = area.x + area.w;
-  for (const item of rows.sub) {
-    if (item.type === 'card') {
-      const m = measureCard(ctx, item.card, panel);
-      drawCard(ctx, item.card, m, panel, cursorRight - m.w, cardY);
-      cursorRight -= m.w + area.itemGap;
-    } else {
-      const plateW = measureNote(ctx, item.note, panel);
-      drawNotePlate(ctx, item.note, panel, plateW, cursorRight - plateW, noteY);
-      cursorRight -= plateW + area.itemGap;
-    }
+    return { w: m.w, draw: (left) => drawCard(ctx, card, m, panel, left, -panel.h / 2) };
+  };
+  /** 文字の板1枚を並べる物にする。 */
+  const noteItem = (note) => {
+    const w = measureNote(ctx, note, panel);
+    return { w, draw: (left) => drawNotePlate(ctx, note, panel, w, left, -panel.noteH / 2) };
+  };
+  const items = [...rows.main.map(cardItem), ...rows.sub.map((item) => (item.type === 'card' ? cardItem(item.card) : noteItem(item.note)))];
+  const rowW = items.reduce((sum, item) => sum + item.w, 0) + panel.cardGap * Math.max(0, items.length - 1);
+  const scale = Math.min(1, (panel.right - panel.left) / rowW);
+  ctx.translate(panel.right, panel.top + panel.h / 2);
+  ctx.scale(scale, scale);
+  let cursorRight = 0;
+  for (const item of items) {
+    item.draw(cursorRight - item.w);
+    cursorRight -= item.w + panel.cardGap;
   }
   ctx.restore();
 }
 
 /**
  * 敵の予告を、右上の決まった場所に枠として描く（人数の表示と同じ枠・数字のフォント。敵の位置・絵の動きによらない）。
- * 札の列（1段目の札とサブ行動予告エリアの物）は intentCardsOf が組み立て、並べ方は drawIntentRows が決める。引数は読むだけで書き換えない。
+ * 札の列（メイン予告の札とサブ行動予告の物）は intentCardsOf が組み立て、並べ方は drawIntentRows が決める。引数は読むだけで書き換えない。
  * enemy.intent が null、または enemy.hp が 0 以下なら何も描かない。entrance が null でなく visible が偽なら何も描かない（entrance.dx は使わない）。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').IntentPanelLayout} panel 予告の枠の置き場所と大きさ（`BattleLayout.intentPanel`）

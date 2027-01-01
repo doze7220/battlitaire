@@ -58,7 +58,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {{ x: number, y: number }} castleValue 城の HP の数字の左端・中心 y
  * @property {{ x: number, y: number }} enemyValue 敵の HP の数字の右端・中心 y
  * @property {{ x: number, y: number, maxW: number }} enemyName 敵の名前とレベルの左端・中心 y・最大の幅（敵の HP ゲージの下）
- * @property {Rect} siegeBar 攻城兵器の HP ゲージ（右上の敵の予告（サブ行動予告エリア）の下。`createBattleLayout` が `BattleLayout.intentBottom` から `SIEGE_GAUGE_GAP_Y` 下を渡す。左端が根元。兵器があるときだけ描く）
+ * @property {Rect} siegeBar 攻城兵器の HP ゲージ（右上の敵の予告の下。`createBattleLayout` が `BattleLayout.intentBottom` から `SIEGE_GAUGE_GAP_Y` 下を渡す。左端が根元。兵器があるときだけ描く）
  * @property {{ x: number, y: number }} siegeText 攻城兵器の HP の文字の右端・中心 y（右詰め）
  * @property {{ x: number, y: number }} rage 「激昂」の文字の右端・中心 y（敵の HP ゲージの下）
  * @property {{ x: number, y: number }} phaseLabel 「PHASE」の中心
@@ -134,31 +134,21 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  */
 
 /**
- * 敵の予告の枠の置き場所と大きさ（右上。左上の人数の表示と左右対称で同じ高さ。敵の位置・絵の動きによらない）。
- * 1段目はメイン予告、その下の `sub` はサブ行動予告エリア。
+ * 敵の予告の枠の置き場所と大きさ（右上。「TURN」の区画と敵の名前の下。敵の位置・絵の動きによらない）。
+ * メイン予告の札とサブ行動予告（数え下ろし・「全回復まで」・「発動まで」の文字とメイン以外の札）を、右から左へ1段に並べる。
  * @typedef {Object} IntentPanelLayout
- * @property {number} right 1段目の1枚目の札の右端の x（予告の枠の右端。サブ行動予告エリアの右端の余白もここから内側へ取る）
- * @property {number} top 1段目の札の上端の y（人数の表示の枠と同じ高さ）
- * @property {number} h 枠の高さ（人数の表示の枠と同じ）
+ * @property {number} right 1枚目の札の右端の x（段の右端）
+ * @property {number} left 段の左端の限り（人数の表示の枠の右。ここまでに入りきらなければ `intentView.js` が縮める）
+ * @property {number} top 札の上端の y
+ * @property {number} h 札の高さ
  * @property {number} padX 枠の左右の余白（人数の表示と同じ）
  * @property {number} iconW 絵の大きさ（四方。人数の表示と同じ）
  * @property {number} gap 絵と文字の間（人数の表示と同じ）
  * @property {number} sideGap 同じ枠の中の側と側の間（攻撃の側と防御の側）
- * @property {number} cardGap 1段目の札と札の間
- * @property {number} noteH サブ行動予告エリアに出す文字の板の高さ
- * @property {number} notePadX サブ行動予告エリアに出す文字の板の左右の余白
- * @property {number} noteMaxW サブ行動予告エリアに出す文字の最大の幅
- * @property {IntentSubAreaLayout} sub サブ行動予告エリア（1段目の下の枠。数え下ろし・「全回復まで」・「発動まで」の文字とメイン以外の札を右詰めで並べる）
- */
-
-/**
- * サブ行動予告エリア（右上の敵の予告の1段目の下の、名前の付いた枠）の置き場所と大きさ。
- * @typedef {Object} IntentSubAreaLayout
- * @property {number} x エリアの左端の x（右端は `x + w`）
- * @property {number} y エリアの上端の y
- * @property {number} w エリアの幅
- * @property {number} h エリアの高さ
- * @property {number} itemGap エリアの中の物と物の間
+ * @property {number} cardGap 札や文字の板どうしの間
+ * @property {number} noteH サブ行動予告に出す文字の板の高さ
+ * @property {number} notePadX サブ行動予告に出す文字の板の左右の余白
+ * @property {number} noteMaxW サブ行動予告に出す文字の最大の幅
  */
 
 /**
@@ -178,8 +168,8 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {StatusBandLayout} statusBand 一番上の帯（スコアと歯車）の配置。戦闘の段 `area` のすぐ上
  * @property {{ x: number, y: number }} castleBarrierCount 城の結界の量の数字の右端と中心の高さ（凍結。守りのドーム `castleGuard` の左の肩の外側で、左上の人数の表示より下。`castleBarrierView.js` が描く）
  * @property {TopGaugeLayout} topGauges 画面の最上部のゲージ（城と敵の HP・敵の名前とレベル・戦闘ごとの TURN の番号・金貨）の配置
- * @property {IntentPanelLayout} intentPanel 敵の予告の枠の置き場所と大きさ（右上で左上の人数の表示と左右対称・同じ高さ。敵の位置・絵の動きによらない）
- * @property {number} intentBottom 右上の敵の予告のサブ行動予告エリアの下端の y（`intentPanel.sub` の `y + h`。求めるのは `createBattleLayout` だけ）。予告の下に置く表示（攻城兵器の HP ゲージ・「魅了！」の文字）はこれより下に出す。
+ * @property {IntentPanelLayout} intentPanel 敵の予告の枠の置き場所と大きさ（右上。敵の位置・絵の動きによらない）
+ * @property {number} intentBottom 右上の敵の予告の段の下端の y（`intentPanel` の `top + h`。求めるのは `createBattleLayout` だけ）。予告の下に置く表示（攻城兵器の HP ゲージ・「魅了！」の文字）はこれより下に出す。
  * @property {TroopLayout} troops 兵の配置
  * @property {{ box: Rect, iconSize: number, items: Array<{ iconX: number, iconY: number, textX: number, textY: number }> }} troopCounter 人数の表示の配置（枠・アイコンの大きさ・攻撃・防御・修理の順の各項目のアイコン中心と文字の左端・中心 y）
  * @property {import('./defeatLayout.js').DefeatLayout} defeat 敵を倒したときの案内の配置（「〜を倒した！」・内訳の格子・合計・「タップで次へ」の位置。`defeatLayout.js` の `createDefeatLayout`）
@@ -368,7 +358,13 @@ const COLUMN_BOTTOM_GAP = 16;
 /** 長い列で、重ね幅を保って残す上からの枚数 */
 const COLUMN_KEEP_TOP = 3;
 
-/** 人数の表示の枠の高さ（右上の敵の予告の枠も同じ値を使う）。 */
+/** 右上の敵の予告の札の高さ。試遊で決め直す。 */
+const INTENT_H = 34;
+/** 「TURN」の区画の下端と、右上の敵の予告の段の上端の間。試遊で決め直す。 */
+const INTENT_GAP_Y = 4;
+/** 人数の表示の枠の右端と、右上の敵の予告の段の左端の限りの間。試遊で決め直す。 */
+const INTENT_GAP_X = 6;
+/** 人数の表示の枠の高さ。 */
 const BOX_H = 40;
 /** 最上部のゲージの下端と人数の表示の枠の上端の間。試遊で決め直す。 */
 const TROOP_COUNTER_GAP_Y = 6;
@@ -630,20 +626,11 @@ function createBattleLayout(width, coinBlockCount) {
     placeX: enemyLook.cx,
     maxHeight: groundY - area.y - (enemyLook.figureTopPad + enemyLook.figureTopBox),
   });
-  const intentSubLook = INTENT_LOOKS.subArea;
-  const intentPanelRight = width - SIDE_MARGIN;
-  const intentSub = Object.freeze({
-    x: intentPanelRight - intentSubLook.rightInset - intentSubLook.w,
-    y: counterBox.y + BOX_H + intentSubLook.gapY,
-    w: intentSubLook.w,
-    h: intentSubLook.h,
-    itemGap: intentSubLook.itemGapX,
-  });
   const intentPanel = Object.freeze({
-    sub: intentSub,
-    right: intentPanelRight,
-    top: counterBox.y,
-    h: BOX_H,
+    right: width - SIDE_MARGIN,
+    left: counterBox.x + counterBox.w + INTENT_GAP_X,
+    top: TURN_BOX_Y + TURN_BOX_H + INTENT_GAP_Y,
+    h: INTENT_H,
     padX: TROOP_COUNTER_PAD_X,
     iconW: TROOP_COUNTER_ICON,
     gap: TROOP_COUNTER_TEXT_GAP,
@@ -653,8 +640,8 @@ function createBattleLayout(width, coinBlockCount) {
     notePadX: intentCountdown.platePadX,
     noteMaxW: intentCountdown.maxW,
   });
-  // 予告の下端はサブ行動予告エリアの下端。予告の下に置く表示はこの値を読み、この式をほかで書かない。
-  const intentBottom = intentPanel.sub.y + intentPanel.sub.h;
+  // 予告の下に置く表示はこの値を読み、この式をほかで書かない。
+  const intentBottom = intentPanel.top + intentPanel.h;
 
   const campTop = groundY - fieldH;
   const campH = fieldH;
