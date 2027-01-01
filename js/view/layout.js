@@ -43,6 +43,13 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  */
 
 /**
+ * 放つ束の合計（1つの列分。放つボタンのすぐ上）の配置。
+ * @typedef {Object} ReleaseForecastLayout
+ * @property {Rect} plate 下地の板
+ * @property {Array<{ iconX: number, numberRight: number, y: number }>} cells 2行2列の4つの所（左上・右上・左下・右下の順。アイコンの中心 x・数字の右端 x・中心 y）
+ */
+
+/**
  * 行動のゲージの配置（戦闘の段とソリティアの段の間の帯。押せない）。
  * @typedef {Object} ActionGaugeLayout
  * @property {Rect} band 帯（`sections.actionBar`）
@@ -244,6 +251,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {ColumnLayout[]} columns 列の領域（その配置の列の数の分）
  * @property {HandLayout} hand 控えの枠
  * @property {Rect[]} releaseButtons 放つボタンの領域（その配置の列の数の分）
+ * @property {ReleaseForecastLayout[]} releaseForecasts 放つボタンの上の、放つ束の合計の配置（その配置の列の数の分。押せない）
  * @property {Rect|null} releaseAllButton 総攻撃のバーの領域（放つボタンの下。左端は一番左の放つボタンの左端、右端は一番右の放つボタンの右端。バーのない配置は null）
  * @property {ActionGaugeLayout} actionGauge 行動のゲージの帯とブロックと帯の上のラベル
  * @property {CoinGaugeLayout} coinGauge 金貨のゲージ（行動のゲージのすぐ下）
@@ -251,7 +259,7 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {import('./heroTipLayout.js').HeroTipLayout} heroTip 英雄の説明の窓の配置（山札の裏の札の重なりの場所の上。当たり判定には入れない）
  * @property {function(number, number): Rect[]} columnCardRects 列の番号と枚数から、下から順の各カードの矩形（長い列の詰めを含む。その配置の列の数の分）
  * @property {function(number, number, number[]=, number=): (Hit|null)} hitTest 座標（と列ごとのカードの枚数・控えの枠の数）から当たったものを返す（山札は表の札の矩形と重なりの場所を合わせた矩形で当たる。列・放つボタンはその配置の列の数の分。総攻撃のバーがある配置ではバーも）
- * @property {function(number, boolean=): Layout} forColumns 列の数と総攻撃のバーの有無（既定 false）から、列の部分（`columns`・`releaseButtons`・`releaseAllButton`・`columnCardRects`・`hitTest`）だけを作り直した配置を返す（純粋。列の数とバーの有無がどちらも同じならこの配置そのもの。ほかの項目は同じ物を共有し、覚えない。返した配置も `forColumns` を持つ）
+ * @property {function(number, boolean=): Layout} forColumns 列の数と総攻撃のバーの有無（既定 false）から、列の部分（`columns`・`releaseButtons`・`releaseForecasts`・`releaseAllButton`・`columnCardRects`・`hitTest`）だけを作り直した配置を返す（純粋。列の数とバーの有無がどちらも同じならこの配置そのもの。ほかの項目は同じ物を共有し、覚えない。返した配置も `forColumns` を持つ）
  * @property {function(number, number): boolean} menuHitTest 座標がメニューを開く2つの所（最上部の「TURN」の区画の押せる範囲 `topGauges.turnHit`・一番上の帯の歯車の押せる範囲 `battle.statusBand.gearHit`。どちらも右端・下端は含まない）のどちらかに入るか（`hitTest` には混ぜない）
  * @property {function((string|null), number, number): boolean} enemyLineHitTest 座標が、渡した文の敵のせりふの吹き出しの板（`battle.enemyLine.boxFor`。しっぽは含まない。右端・下端は含まない）に入るか（文が null なら偽。`hitTest` には混ぜない）
  */
@@ -365,8 +373,16 @@ const RELEASE_ALL_H = 44;
 const RELEASE_ALL_GAP = 8;
 /** 列のカードの重ねのずらし幅の初期値 */
 const COLUMN_STEP_DEFAULT = 36;
-/** 列の領域の下端と放つボタンの間のすき間 */
-const COLUMN_BOTTOM_GAP = 16;
+/** 放つ束の合計の板の幅（列が5本のときの1本の受け持つ幅 136 より狭くする）・高さ。高さの分だけ列の領域が低くなる。試遊で決め直す。 */
+const FORECAST_W = 120;
+const FORECAST_H = 50;
+/** 放つ束の合計の板と、列の領域の下端・放つボタンの上端の間のすき間。試遊で決め直す。 */
+const FORECAST_GAP_Y = 4;
+/** 放つ束の合計の1つの所（板の半分の幅）の中の、左端からアイコンの中心まで・数字の右端までの距離。試遊で決め直す。 */
+const FORECAST_ICON_DX = 16;
+const FORECAST_NUMBER_DX = 54;
+/** 放つ束の合計の、2つの行の中心の間。試遊で決め直す。 */
+const FORECAST_ROW_STEP = 24;
 /** 長い列で、重ね幅を保って残す上からの枚数 */
 const COLUMN_KEEP_TOP = 3;
 
@@ -1028,24 +1044,32 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
   const battle = createBattleLayout(W);
 
   /**
-   * 列の部分（列・放つボタン・総攻撃のバー・列のカードの矩形・当たり判定）を、列の数 `count` と総攻撃のバーの有無 `releaseAll` から作る。列の x の式（列1本の受け持つ幅 `slotW` を等分した中にカードを中央寄せ）はここだけに書く。
+   * 列の部分（列・放つボタン・放つ束の合計・総攻撃のバー・列のカードの矩形・当たり判定）を、列の数 `count` と総攻撃のバーの有無 `releaseAll` から作る。列の x の式（列1本の受け持つ幅 `slotW` を等分した中にカードを中央寄せ）はここだけに書く。
    * 放つボタンの上端と列の領域の高さの式もここだけに書く。バーがあるときは、放つボタンをバーとすき間の分だけ上げ、列の領域をその分低くする。
    * @param {number} count 列の数
    * @param {boolean} releaseAll 総攻撃のバーを置くか
-   * @returns {{ columns: ColumnLayout[], releaseButtons: Rect[], releaseAllButton: Rect|null, columnCardRects: Layout['columnCardRects'], hitTest: Layout['hitTest'] }} 列の部分
+   * @returns {{ columns: ColumnLayout[], releaseButtons: Rect[], releaseForecasts: ReleaseForecastLayout[], releaseAllButton: Rect|null, columnCardRects: Layout['columnCardRects'], hitTest: Layout['hitTest'] }} 列の部分
    */
   function createColumnPart(count, releaseAll) {
     /** 放つボタンの上端 */
     const releaseY = sections.solitaire.y + sections.solitaire.h - SOLITAIRE_PAD_BOTTOM - RELEASE_H
       - (releaseAll ? RELEASE_ALL_H + RELEASE_ALL_GAP : 0);
-    const areaH = releaseY - COLUMN_BOTTOM_GAP - columnTop;
+    const areaH = releaseY - FORECAST_GAP_Y * 2 - FORECAST_H - columnTop;
     const pitch = (W - SIDE_MARGIN * 2) / count;
     const columns = [];
     const releaseButtons = [];
+    /** @type {ReleaseForecastLayout[]} */
+    const releaseForecasts = [];
     for (let i = 0; i < count; i++) {
       const x = SIDE_MARGIN + pitch * i + (pitch - cardW) / 2;
       columns.push({ x, y: columnTop, w: cardW, h: areaH, step, cardW, cardH, slotW: pitch });
       releaseButtons.push({ x, y: releaseY, w: cardW, h: RELEASE_H });
+      const plate = { x: x + (cardW - FORECAST_W) / 2, y: releaseY - FORECAST_GAP_Y - FORECAST_H, w: FORECAST_W, h: FORECAST_H };
+      const cells = [0, 1, 2, 3].map((k) => {
+        const left = plate.x + (k % 2) * (FORECAST_W / 2);
+        return { iconX: left + FORECAST_ICON_DX, numberRight: left + FORECAST_NUMBER_DX, y: plate.y + FORECAST_H / 2 + (k < 2 ? -1 : 1) * (FORECAST_ROW_STEP / 2) };
+      });
+      releaseForecasts.push({ plate, cells });
     }
     const releaseAllButton = releaseAll
       ? {
@@ -1104,7 +1128,7 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
       return null;
     }
 
-    return { columns, releaseButtons, releaseAllButton, columnCardRects, hitTest };
+    return { columns, releaseButtons, releaseForecasts, releaseAllButton, columnCardRects, hitTest };
   }
 
   /**
@@ -1163,6 +1187,7 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
       ...shared,
       columns: part.columns,
       releaseButtons: part.releaseButtons,
+      releaseForecasts: part.releaseForecasts,
       releaseAllButton: part.releaseAllButton,
       columnCardRects: part.columnCardRects,
       hitTest: part.hitTest,

@@ -1,5 +1,5 @@
 /**
- * 責務: 印の列の描画（列の染め・放つ矢印の上の印・ひとりでに放つときの「混乱！」の文字）と、その大きさ・位置の定数。
+ * 責務: 印の列の描画（列の染め・放つボタンの角の印・ひとりでに放つときの「混乱！」の文字）と、その大きさ・位置の定数。
  * 状態は変えず、ルール層・anim は実行時に import しない。
  */
 
@@ -13,8 +13,10 @@ const MARK_TINT_PAD = 4;
 const MARK_TINT_CORNER = 10;
 /** 列の染めの縁の太さ（px） */
 const MARK_TINT_EDGE_WIDTH = 2;
-/** 放つ矢印の上の印の丸の直径（px） */
+/** 放つボタンの角の印の丸の直径（px） */
 const MARK_ICON_SIZE = 30;
+/** 印の丸の中心の、放つボタンの左上の角からの距離（px。矢印にも、上の放つ束の合計にも重ならない値。試遊で決め直す） */
+const MARK_ICON_INSET = 18;
 /** 印の丸の縁の太さ（px） */
 const MARK_ICON_EDGE_WIDTH = 2;
 /** 印の丸の縁の色 */
@@ -67,17 +69,16 @@ export function drawColumnMarkTint(ctx, columnLayout, kind) {
 }
 
 /**
- * 放つ矢印の上に印（紫の丸に絵）を描く（放つボタンの後に描く）。中心は列の中央・列の領域の下端と放つボタンの上端の中ほど。
+ * 放つボタンの左上の角の内側に印（紫の丸に絵）を描く（放つボタンの後に描く）。
  * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {{ x: number, y: number, w: number, h: number }} columnLayout 列の領域
  * @param {{ x: number, y: number, w: number, h: number }} releaseRect 放つボタンの領域
  * @param {string} kind 印の種類
  * @returns {void}
  */
-export function drawColumnMarkIcon(ctx, columnLayout, releaseRect, kind) {
+export function drawColumnMarkIcon(ctx, releaseRect, kind) {
   const look = markLookOf(kind);
-  const cx = columnLayout.x + columnLayout.w / 2;
-  const cy = (columnLayout.y + columnLayout.h + releaseRect.y) / 2;
+  const cx = releaseRect.x + MARK_ICON_INSET;
+  const cy = releaseRect.y + MARK_ICON_INSET;
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, MARK_ICON_SIZE / 2, 0, Math.PI * 2);

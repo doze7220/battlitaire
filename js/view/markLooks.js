@@ -9,7 +9,7 @@
  * @property {string} tint 列の領域を染める色（カードより奥に描く。薄い色）
  * @property {string} edge 列の領域の縁の色
  * @property {string} badgeFill ひとりでに放つときの呼びの文字の縁取りの色
- * @property {string} iconFill 放つ矢印の上の印の丸の塗りの色
+ * @property {string} iconFill 放つボタンの角の印の丸の塗りの色
  * @property {string} iconColor 印の絵の線の色
  * @property {string} icon 印の絵の名前（`MARK_ICONS` のキー）
  */

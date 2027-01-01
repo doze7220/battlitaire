@@ -18,6 +18,7 @@ import {
   jokerPlacesOf,
 } from './joker.js';
 import { returnJokers, hiddenCountOf, fitSlotJokers } from './jokerDeck.js';
+import { releaseForecastOf } from './releaseForecast.js';
 import { heroSpecOf, releaseSlotHeroes, releaseEffectsOf, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitsOf, heroConvertsOf, mintGainsOf, jokerHeroOf, heroPierceOf, heroBulwarkOf, gaugesBesideBulwark } from './heroes.js';
 import { heroFormOf } from './heroForms.js';
 import { settleHeroForms } from './heroChange.js';
@@ -875,6 +876,15 @@ export class Game {
       });
     }
     return totals;
+  }
+
+  /**
+   * 札の並びを1つの列として今放ったときの、行き先のゲージごとの合計（放つボタンの上に出す値。求め方と入れない量は `releaseForecast.js` の `releaseForecastOf`）。状態は変えず、乱数は呼ばない。
+   * @param {import('./card.js').Card[]} cards 列に見せている札（下から順）
+   * @returns {Object<string, number>} ゲージの識別子 → 合計（放つ束にないゲージのキーは持たない）
+   */
+  releaseForecast(cards) {
+    return releaseForecastOf(cards, this.heroes, this.config, releaseBoostOf(this.config, this.upgrades), this.linkSuits());
   }
 
   /**
