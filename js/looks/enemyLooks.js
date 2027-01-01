@@ -133,7 +133,7 @@ import { darkDragonLook } from './enemies/darkDragon.js';
  * @typedef {Object} FlightLook
  * @property {number} riseHeight 強襲の前に飛び上がる高さ（px）
  * @property {number} riseMs 強襲の前に飛び上がる時間（ms）
- * @property {number} leaveHeight 飛び立つで段の上へ消えるまで上がる高さ（px。足元から段の上端までより大きくする。足元はどの敵も y 340 より上）
+ * @property {number} leaveHeight 飛び立つで段の上へ消えるまで上がる高さ（px。足元から段の上端までより大きくする。足元はどの敵も y 360 より上）
  * @property {number} leaveMs 段の上へ消えるまでの時間（ms）
  * @property {number} landMs 飛び立つの終わりに元の位置へ舞い戻る時間（ms）
  */

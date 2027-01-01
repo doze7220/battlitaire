@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面全体の描画の取りまとめ（背景・状態異常防御の盤面の印・戦闘の段（段取りの間の兵・怒りマーク・城の弓兵・金貨が換わった弓兵（castleBowmenView.js）・金貨が換わった罠（castleTrapView.js）・行動の積み上げの光の弾の値を渡す）・軍勢の数の数字（駆けつける動きの見た目を戦闘の段へ渡す）・敵のせりふの吹き出し・人数の表示（石像の人数を含む）・敵の予告（右上の枠）・一番上の帯（スコアと歯車）・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡し、残り火の見た目を戦闘の段と人数の表示へ渡し）・行動のゲージの帯とラベル・金貨のゲージ（coinGaugeView.js。金貨の「+N」の印も渡す）・山札・捨て札・攻防の後まで待つ札・列（火の列は列の部品へ渡す）・控え・英雄の説明の窓・放つボタン・放つ束の合計・総攻撃のバーの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
+ * 責務: 盤面全体の描画の取りまとめ（背景・状態異常防御の盤面の印・戦闘の段（段取りの間の兵・怒りマーク・城の弓兵・金貨が換わった弓兵（castleBowmenView.js）・金貨が換わった罠（castleTrapView.js）・行動の積み上げの光の弾の値を渡す）・軍勢の数の数字（駆けつける動きの見た目を戦闘の段へ渡す）・敵のせりふの吹き出し・人数の表示（石像の人数を含む）・敵の予告（右上の枠）・一番上の帯（スコアと歯車）・最上部のゲージ（攻城兵器の値を戦闘の段とともに渡し、残り火の見た目を戦闘の段と人数の表示へ渡す）・行動のゲージの帯とラベル・金貨のゲージ（coinGaugeView.js。金貨の「+N」の印も渡す）・山札・捨て札・攻防の後まで待つ札・列（火の列は列の部品へ渡す）・控え・英雄の説明の窓・放つボタン・放つ束の合計・総攻撃のバーの部品を配置に従って順に呼び、玉に変わる前の札・動いているカード・玉と式を手前に描く）。
  * 札が燃える段（置いた札が燃える間を含む）は、渡された見た目の値で列・捨て札・明滅の赤と炎・飛ぶ札を差し替える。印の列の染め・印・「混乱！」・「防いだ！」も描く。状態は読むだけで変えず、ルールの判定は行わない。
  */
 
@@ -120,7 +120,7 @@ function arrivedMark(mark, pending) {
 }
 
 /**
- * 盤面全体を描く（背景 → 状態異常防御の盤面の印（`guardMark` があるとき。列の領域の真ん中。これより後に描くものすべての後ろ） → 戦闘の段（奥の兵・城・敵・手前の兵の順） → 軍勢の数の数字 → 行動のゲージの帯 → 行動のゲージのラベル → 金貨のゲージ → 持ち上がっていない山札・捨て札 → 中央に着いた待つ札（`waiting.rest`） → 敵のせりふの吹き出し（`enemyLine` があるとき。これより後に描く人数の表示・予告・列・合図より奥） → 人数の表示（石像の人数 `release.stoneCounts` も渡す。3択とクリアの報酬の間は描かない） → 敵の予告（人数の表示の直後。右上の決まった場所に描く。魅了の待ち・動きの間（`charmLook.intentHidden`）は描かない。3択の間も描く） → 最上部のゲージ → 持ち上がっている山札（`ui.peekCards` がある山札を丸ごと） → 列と放つボタン → 総攻撃のバー（`layout.releaseAllButton` があるとき） → 燃える札の明滅（赤を全部 → 炎を全部） → 玉に変わる前の札 → 控え → 英雄の説明の窓（`ui.heroTip` があるとき） → 動いているカード（燃えて飛ぶ札を含む。続けて中央へ向かう途中と行き先へ去る途中の待つ札 `waiting.moving`） → 玉と式 → 「混乱！」 → 「防いだ！」の順。「混乱！」はその列が今の配置にあるときだけ描く）。印の列（game.columnMark()。済んでいない印だけ）は、列の染めを札の奥に、印を放つボタンの手前に描く。札には game.cardTotals()・game.cardTotal(card)・game.jokerHero(card)・game.jokerRank(card) の答えから作った「札の表に出す値」（列の札は列の合計、山札・控え・玉に変わる前の札は元の数字 + カード強化、ジョーカーの札は英雄の絵・レベル・強さ。足し算はしない）を、行動のゲージのラベルには game.actionUpgradeStatus() の値（右の強化の表示）を、山札には game.eliteStatus() の値（左下の精鋭の角の表示。スートのゲージごとの状態）を渡して描く。game は読むだけで、何も書き換えない。
+ * 盤面全体を描く（背景 → 状態異常防御の盤面の印（`guardMark` があるとき。列の領域の真ん中。これより後に描くものすべての後ろ） → 戦闘の段（奥の兵・城・敵・手前の兵の順） → 軍勢の数の数字 → 行動のゲージの帯 → 行動のゲージのラベル → 金貨のゲージ → 持ち上がっていない山札・捨て札 → 中央に着いた待つ札（`waiting.rest`） → 敵のせりふの吹き出し（`enemyLine` があるとき。これより後に描く人数の表示・予告・列・合図より奥） → 人数の表示（石像の人数 `release.stoneCounts` も渡す。3択とクリアの報酬の間は描かない） → 敵の予告（人数の表示の直後。右上の決まった場所に描く。魅了の待ち・動きの間（`charmLook.intentHidden`）は描かない。3択の間も描く） → 最上部のゲージ → 一番上の帯（スコアと歯車） → 持ち上がっている山札（`ui.peekCards` がある山札を丸ごと） → 列と放つボタン・放つ束の合計 → 総攻撃のバー（`layout.releaseAllButton` があるとき） → 燃える札の明滅（赤を全部 → 炎を全部） → 玉に変わる前の札 → 控え → 英雄の説明の窓（`ui.heroTip` があるとき） → 動いているカード（燃えて飛ぶ札を含む。続けて中央へ向かう途中と行き先へ去る途中の待つ札 `waiting.moving`） → 玉と式 → 「混乱！」 → 「防いだ！」の順。「混乱！」はその列が今の配置にあるときだけ描く）。印の列（game.columnMark()。済んでいない印だけ）は、列の染めを札の奥に、印を放つボタンの手前に描く。札には game.cardTotals()・game.cardTotal(card)・game.jokerHero(card)・game.jokerRank(card) の答えから作った「札の表に出す値」（列の札は列の合計、山札・控え・玉に変わる前の札は元の数字 + カード強化、ジョーカーの札は英雄の絵・レベル・強さ。足し算はしない）を、行動のゲージのラベルには game.actionUpgradeStatus() の値（右の強化の表示）を、山札には game.eliteStatus() の値（左下の精鋭の角の表示。スートのゲージごとの状態）を渡して描く。game は読むだけで、何も書き換えない。
  * 魅了の見た目（`charm`）は2か所に分けて描く。札・玉・式・4スートそろいの文字は今の放つ演出と同じ位置（札は玉に変わる前の札の直後、飛ぶ弾の光の縁と玉と式は玉と式の直後）で描き、戦闘の段へは待つ弾だけを渡す（札・玉・式は戦闘の段の中では描かない）。
  * 戦闘の段へ、今のステージの背景の識別子（`backdropId: game.backdropId()`。背景を選ぶ）と、ルール層の敵の1体のポイント（`unitPoints: game.enemyUnitPoints()`）と、首の姿勢（`heads: restHeadPoses(game.enemyHeads())`。首の数はルール層の値を読むだけ）も渡す。首ごとの噛む先（`game.biteTargets()`。放つと陣地が変わるので毎回求める）と「罠が効かない」印の答え（`game.trapPassMarks()`）は予告に渡す。城の守りの印（`castleGuard`）と返す印（`castleRiposte`）は、それぞれの英雄の玉が城に着くまで（`release.castleOrbPending` にその印の `heroId` がある間）は渡さず、着いてからルール層の答え `game.castleGuard()`・`game.castleRiposte()` をそのまま渡す。城の弓兵（`castleArcher: game.castleArcher()`）はルール層の答えをそのまま渡す（攻防の演出の描画は別で、渡さない）。城の結界（`castleBarrier: game.castleBarrier()`）はルール層の答えをそのまま渡す。金貨が換わった弓兵・罠は放つ演出の表示の数と「+N」の印（`release.goods`）を `castleBowmen`・`castleTraps` に渡し、体は数から立てる。控えの効いていない札（`game.idleHandCardIds()`）は控えの描画へ渡す。
  * 山札には持ち上げて見せる札（`ui.peekCards`）と持ち上がりの割合（`peekLift`）を渡す。
@@ -213,8 +213,9 @@ export function drawBoard(ctx, layout, game, ui, anim, release, burn = null, idl
   for (let d = 0; d < layout.decks.length; d++) {
     if (!isLifted(d)) drawDeckAt(d);
   }
-  /** まだ捨て札に着いていない札（去る途中の待つ札・飛んでいる札・燃える札・玉に変わる前の札）。 */
-  const notDiscardedIds = [...pendingIds, ...anim.discardPendingIds, ...(burn === null ? [] : burn.discardPendingIds), ...release.cards.map((c) => c.card.id)];
+  /** まだ捨て札に着いていない札（去る途中の待つ札・飛んでいる札・燃える札・玉に変わる前の札（魅了の札も））。 */
+  const notDiscardedIds = [...pendingIds, ...anim.discardPendingIds, ...(burn === null ? [] : burn.discardPendingIds), ...release.cards.map((c) => c.card.id),
+    ...(charmLook === null ? [] : charmLook.cards.map((c) => c.card.id))];
   drawDiscard(ctx, layout.discard, game.discardCards(notDiscardedIds), layout.discardStack, looseFaceOf);
   if (waiting !== null) drawWaitingCards(ctx, waiting.rest, looseFaceOf);
 

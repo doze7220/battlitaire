@@ -507,7 +507,7 @@ export class BoardScene extends Scene {
 
   /**
    * 押したとき（'down'）だけ処理する。最初に、TURN の区画か一番上の帯の歯車（段階の管理の canOpenMenu が真で layout.menuHitTest に当たる）なら盤面の部品（game・releaseShow・charmShow・guardShow・flow）を渡してメニューの窓を積んで戻る（選択・盤面の操作・ルール層の操作には触れない。札が動いている間でも開ける）。
-   * TURN の区画の次に（札が動いている途中でも）、canOpenMenu が真で、せりふが出ていて、その吹き出し（layout.enemyLineHitTest）に当たれば、せりふを消して戻る（選択は変えない。準備終了が出ている間は canOpenMenu が偽なので、タップは BATTLE! になる）。
+   * メニューを開く所の次に（札が動いている途中でも）、canOpenMenu が真で、せりふが出ていて、その吹き出し（layout.enemyLineHitTest）に当たれば、せりふを消して戻る（選択は変えない。準備終了が出ている間は canOpenMenu が偽なので、タップは BATTLE! になる）。
    * 操作の前に札の合計の写し（snapshotTotals）を取り、操作の結果と一緒に showPlanningResult へ渡す。
    * 次に、札の動き・山札のめくれ・玉に変わる前の札が残っている間は無視する。
    * 魅了の演出か「防いだ！」が待っている・動いている間は何もしない（段取りの操作を受けない）。
