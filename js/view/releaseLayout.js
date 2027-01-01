@@ -156,5 +156,5 @@ function flyTarget(layout, gauge, coinGauge) {
   const camps = layout.battle.troops.camps;
   if (Object.prototype.hasOwnProperty.call(camps, gauge)) return centerOf(camps[gauge]);
   if (gauge !== coinGauge) throw new Error(`releaseGeometry: 飛ぶ先のないゲージ ${gauge}`);
-  return centerOf(layout.battle.topGauges.coinBar);
+  return centerOf(layout.coinGauge.bar);
 }

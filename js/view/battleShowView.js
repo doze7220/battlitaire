@@ -204,7 +204,6 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
   drawEnemyLine(ctx, battleLayout.enemyLine, look.line);
   drawTroopCounter(ctx, battleLayout.troopCounter, look.troopCounts, look.troopExtras, look.stoneCounts, embers?.look ?? null);
   drawEnemyIntent(ctx, battleLayout.intentPanel, { typeId: game.enemy.typeId, hp: look.enemyHp, intent: look.intent }, game.attackCountdown(), null, siege, look.vanish, look.bites, look.theftForecast, look.burrow?.intent ?? null, look.chant?.left ?? null, look.revengeStock, look.meteorPower, look.trapPass);
-  const conv = game.config.muscleConversion;
   drawTopGauges(ctx, battleLayout.topGauges, {
     turn: game.battleTurn,
     castle: { hp: look.castleHp, maxHp: game.castle.maxHp, lostMaxHp: look.castleLostMaxHp },
@@ -212,9 +211,6 @@ export function drawBattleShow(ctx, battleLayout, game, result, look, tally, rag
     level: game.stageNumber,
     rage: game.enemyRage(),
     siege: siege !== null ? { hp: siege.hp, maxHp: siege.maxHp } : null,
-    coins: game.gauges[conv.gauge] ?? 0,
-    coinConversion: conv,
-    coinInto: game.coinHero()?.enlist?.into ?? null,
   });
   // 倒した敵の点は攻防の計算の直後にもう足してあるので、案内が出るまでは足す前のスコアを見せる（途中で結果が分からないように）
   const score = game.gameStats().score;
