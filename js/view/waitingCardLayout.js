@@ -6,8 +6,8 @@
 /** 中央の札の、今の札に対する大きさの倍率（枠・絵・文字に同じく掛ける）。 */
 export const WAITING_CARD_SCALE = 0.8;
 
-/** 1枚目の上端の、行動のゲージの帯の上端からの上への距離（px）。試遊で決め直す。 */
-export const WAITING_CARD_RAISE_Y = 28;
+/** 1枚目の上端の、行動のゲージの帯の上端からの上への距離（px）。札の下端（光と揺れを含む）が山札の表の札にかからない値。試遊で決め直す。 */
+export const WAITING_CARD_RAISE_Y = 40;
 
 /** 次の札を右へずらす幅（px）。試遊で決め直す。 */
 export const WAITING_CARD_STEP_X = 68;

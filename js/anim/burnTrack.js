@@ -30,7 +30,7 @@ import { createCardTween, sampleCardTween } from './cardTween.js';
  * @property {Array<{card: *, x: number, y: number, w: number, h: number}>} flying 飛んでいる札
  * @property {Array<{rect: Rect, alpha: number}>} tints 明滅中の、赤を重ねる矩形と濃さ（なければ空）
  * @property {Array<{x: number, y: number, size: number}>} fires 明滅中の炎の中心と大きさ（なければ空）
- * @property {number} discardPending 捨て札にまだ着いていない枚数
+ * @property {number[]} discardPendingIds 捨て札にまだ着いていない札の id
  */
 
 /**
@@ -164,7 +164,8 @@ export function sampleBurnBoard(tracks, beforeColumns, clock) {
   const tints = [];
   /** @type {BurnBoardLook['fires']} */
   const fires = [];
-  let discardPending = 0;
+  /** @type {number[]} */
+  const discardPendingIds = [];
   for (const t of tracks) {
     const { delay, duration } = t.tween;
     if (clock >= delay) {
@@ -177,8 +178,8 @@ export function sampleBurnBoard(tracks, beforeColumns, clock) {
       if (t.tint !== null) tints.push({ rect: t.tint, alpha });
       fires.push({ x: t.fireAt.x, y: t.fireAt.y, size: t.from.w * BATTLE_ANIM.burnFireRatio });
     }
-    if (clock < delay + duration) discardPending += 1;
+    if (clock < delay + duration) discardPendingIds.push(t.card.id);
   }
   const columns = beforeColumns.map((col, c) => col.slice(0, col.length - removed[c]));
-  return { columns, flying, tints, fires, discardPending };
+  return { columns, flying, tints, fires, discardPendingIds };
 }

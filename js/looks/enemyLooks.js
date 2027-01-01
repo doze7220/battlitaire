@@ -133,7 +133,7 @@ import { darkDragonLook } from './enemies/darkDragon.js';
  * @typedef {Object} FlightLook
  * @property {number} riseHeight 強襲の前に飛び上がる高さ（px）
  * @property {number} riseMs 強襲の前に飛び上がる時間（ms）
- * @property {number} leaveHeight 飛び立つで段の上へ消えるまで上がる高さ（px。足元から段の上端までより大きくする。足元はどの敵も y 340 より上）
+ * @property {number} leaveHeight 飛び立つで段の上へ消えるまで上がる高さ（px。足元から段の上端までより大きくする。足元はどの敵も y 360 より上）
  * @property {number} leaveMs 段の上へ消えるまでの時間（ms）
  * @property {number} landMs 飛び立つの終わりに元の位置へ舞い戻る時間（ms）
  */
@@ -156,16 +156,16 @@ import { darkDragonLook } from './enemies/darkDragon.js';
 /**
  * 予告の札の部分の名前。`attack`＝攻撃の側（絵と量。量のない行動は量の代わりの文字）、`defense`＝防御の側（防御の絵と量。溜めの「+量」はここに添える）、
  * `strikeOrder`＝攻撃が城より前に受け止められる当たる順（修理・剣などの小さな絵。予告の `strikeOrder` がある行動だけ）、
- * `minions`＝子の数（子の絵と数）、`mark`＝列の印、`siege`＝攻城兵器（兵器の絵と威力。サブ行動予告エリアで札のすぐ左に「発動まで」の文字）、
+ * `minions`＝子の数（子の絵と数）、`mark`＝列の印、`siege`＝攻城兵器（兵器の絵と威力。サブ行動予告で札のすぐ左に「発動まで」の文字）、
  * `omen`＝攻撃の札に添える中の種類の文字（「目が光る」など。`battleText.js` の `OMEN_LABELS` の表で引き、敵の種類ごとに違う文字は `ENEMY_VARIANT_TEXTS` の `omen`。どちらにもない中の種類では出ない）、
  * `vanish`＝石像がある間の、放つと消える兵の数の札（種類ごとのスートの絵と「−N」。全部 0 なら札を作らない）、
  * `bites`＝首ごとの噛む先の絵と量（予告の `bites` を持つ行動だけ。噛む先は `game.biteTargets()` の値）、
- * `regen`＝全回復の準備の文字（サブ行動予告エリアに「全回復まで あとN」。予告の `regenIn` を持つ行動だけ）、
+ * `regen`＝全回復の準備の文字（サブ行動予告に「全回復まで あとN」。予告の `regenIn` を持つ行動だけ）、
  * `rally`＝総攻撃の構えで攻めてくる人数（軍勢の兵の絵と数。予告の `rally` を持つ行動だけ）、
  * `theft`＝攻撃が全部城に通ったときに次のターンの行動回数から引かれる数の文字「（AP −N）」（`game.theftForecast()` の値が 1 以上のときだけ。盗む敵の `attack` の次に置く）、
- * `upcoming`＝来る攻撃の量（攻撃の絵と量。予告の `upcoming` を持つ行動だけ。サブ行動予告エリアで札のすぐ左に数え下ろし「攻撃まで あとN」が付く）、
- * `burrow`＝穴掘り（穴掘りの絵と数。渡された穴掘りの値があり、見え方に `burrow` があるときだけ。サブ行動予告エリアで札のすぐ左に「次のターン城へ」／「このターン城へ」）、
- * `chant`＝デス詠唱の準備のターンのデスの量（行動の絵・「デス」・量。予告の `chant` を持つ行動だけ。サブ行動予告エリアに「中断まで N」）、
+ * `upcoming`＝来る攻撃の量（攻撃の絵と量。予告の `upcoming` を持つ行動だけ。サブ行動予告で札のすぐ左に数え下ろし「攻撃まで あとN」が付く）、
+ * `burrow`＝穴掘り（穴掘りの絵と数。渡された穴掘りの値があり、見え方に `burrow` があるときだけ。サブ行動予告で札のすぐ左に「次のターン城へ」／「このターン城へ」）、
+ * `chant`＝デス詠唱の準備のターンのデスの量（行動の絵・「デス」・量。予告の `chant` を持つ行動だけ。サブ行動予告に「中断まで N」）、
  * `revenge`＝復讐の剣（「復讐の剣」と溜まった量・残りのターン「あとNターン」／「このターン」。予告の `revenge` を持つ行動だけ。絵は持たない）、
  * `meteor`＝メテオ（ふだんは「チャージまで」、チャージは「メテオ」と量、どちらも残りのターン「あとNターン」。メテオのターンは「メテオ」と「このターン」。予告の `meteor` を持つ行動だけ。絵は持たない）。
  * @typedef {'attack'|'defense'|'strikeOrder'|'minions'|'mark'|'siege'|'omen'|'vanish'|'bites'|'regen'|'rally'|'theft'|'upcoming'|'burrow'|'chant'|'revenge'|'meteor'} IntentPartName
@@ -174,8 +174,8 @@ import { darkDragonLook } from './enemies/darkDragon.js';
 /**
  * 敵の予告の札の並び。どの部分を、どの札に、どの並びで出すかの定義だけを持つ（読み方は `js/view/intentCards.js` の `intentCardsOf` を参照）。
  * @typedef {Object} IntentLook
- * @property {ReadonlyArray<ReadonlyArray<IntentPartName>>} main 1段目（メイン予告。攻撃と防御の札）に右から並べる札。各札は左からの部分の名前の並び
- * @property {ReadonlyArray<ReadonlyArray<IntentPartName>>} sub サブ行動予告エリアに右から並べる札。各札は左からの部分の名前の並び
+ * @property {ReadonlyArray<ReadonlyArray<IntentPartName>>} main メイン予告（攻撃と防御の札）に右から並べる札。各札は左からの部分の名前の並び
+ * @property {ReadonlyArray<ReadonlyArray<IntentPartName>>} sub サブ行動予告（メイン予告の左に続ける所）に右から並べる札。各札は左からの部分の名前の並び
  */
 
 /**

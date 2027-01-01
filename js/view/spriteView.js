@@ -7,11 +7,11 @@
  * 足すときに書き足す所（スプライト）:
  * - ユニットの絵（兵・英雄・敵・子・亡者・部品・攻城兵器・城）: `assets/sprites/` に置き（ファイル名は下の「ファイル名」の項の付け方）、`js/view/spriteView.js` で import し、`SPRITE_IDS` と `SPRITE_TABLE` に `sprite` と `unit: true` だけの1行（範囲の値は書かない）。
  * - ユニットでない絵（背景・スートの絵・炎・ヒットマーク・怒りマーク・カードの枠・裏）: 同じく置いて import し、`SPRITE_IDS` と `SPRITE_TABLE` に範囲（minX〜maxY）つきの1行。範囲は `drawSpriteFit`・`drawSpriteCentered`・`drawSpriteStretched`・`spriteFitScale` が使う（ユニットの絵を渡すと Error）。
- * - 戦闘の段の背景の絵を足す・差し替えるときは、上の1行に加えて `js/looks/battleStageLooks.js` の `backdrops` に識別子をキーにした1行（どの ACT で使うかは、ACT の表 `js/master/acts.js` の `backdrop_id` からその識別子を指して決める）。背景の絵はどれも同じ範囲（今は x −360〜360・y −240〜120。原点の高さが戦闘の段の基準の線）で描き、`SPRITE_TABLE` の範囲も同じ値にする（城の位置の倍率を背景に共通の範囲から求めるため）。`js/view/actBackdrop.js` の `backdropFitScale` が比べるのは、`SPRITE_TABLE` に手で書いた範囲（から求める倍率）だけで、背景の間で違うと起動の後に Error になる。絵のファイルの実際の範囲（`bounds`）は見ないので、違う範囲で描いた絵に差し替えても止まらず、絵がはみ出したり隙間が空いたりする。
+ * - 戦闘の段の背景の絵を足す・差し替えるときは、上の1行に加えて `js/looks/battleStageLooks.js` の `backdrops` に識別子をキーにした1行（どの ACT で使うかは、ACT の表 `js/master/acts.js` の `backdrop_id` からその識別子を指して決める）。背景の絵はどれも同じ範囲（今は x −360〜360・y −227〜120。原点の高さが戦闘の段の基準の線）で描き、`SPRITE_TABLE` の範囲も同じ値にする（城の位置の倍率を背景に共通の範囲から求めるため）。`js/view/actBackdrop.js` の `backdropFitScale` が比べるのは、`SPRITE_TABLE` に手で書いた範囲（から求める倍率）だけで、背景の間で違うと起動の後に Error になる。絵のファイルの実際の範囲（`bounds`）は見ないので、違う範囲で描いた絵に差し替えても止まらず、絵がはみ出したり隙間が空いたりする。
  * - ユニットの絵の決まり: 絵は右向きに描く（絵の右側が前）。向きは描くときの陣営（`SIDES`）で決まり、自軍の側はそのまま、敵の側は描く関数が原点の縦の線を軸に左右反転する。反転するのは `drawUnit`・`drawUnitFit`・`troopView.js` の `drawTroop` の3か所だけで、`headView.js` などほかの描く所は陣営を渡すだけにする。
  * - 倍率: 倍率 `UNIT_SCALE`（画面の px ＝ エディタの px × 0.5）はどの絵も同じ。基準点（エディタの座標の原点 (0, 0)）は絵の種類で2つに分かれる。
  *   - 足元が原点の絵（自軍の兵・英雄・群れの兵・子・亡者・攻城兵器・罠）: 原点はキャラの左右の中心で地面に接する点（足元）で、ゲームはこの点をフィールドの立ち位置に合わせて置く。
- *   - 基準の線が原点の絵（城・絵の敵・ヒュドラの首）: 原点は戦闘の段の基準の線（`js/view/layout.js` の `createBattleLayout` の `lineY`。線の決まりはそこに書く）の上の置き場所に置く（城は `BattleLayout.castlePlace`、絵の敵は `EnemyFigure.origin`。首の絵は体と同じ点）。体の枠の下端は原点ではなく、線から `bottomDy` 下にある。背景の絵も原点が基準の線の高さに来る範囲（x −360〜360・y −240〜120）で描く。
+ *   - 基準の線が原点の絵（城・絵の敵・ヒュドラの首）: 原点は戦闘の段の基準の線（`js/view/layout.js` の `createBattleLayout` の `lineY`。線の決まりはそこに書く）の上の置き場所に置く（城は `BattleLayout.castlePlace`、絵の敵は `EnemyFigure.origin`。首の絵は体と同じ点）。体の枠の下端は原点ではなく、線から `bottomDy` 下にある。背景の絵も原点が基準の線の高さに来る範囲（x −360〜360・y −227〜120）で描く。
  * - 戦闘の段の大きさには表の範囲・`bounds` を使わず決まりの倍率で描く。城・絵の敵を置く高さも `bounds` から求めず、基準の線と見え方の `bottomDy` で決める。枠に収める所（`drawUnitFit`・`unitFitRect`）は絵の実際の範囲（`bounds`。なければ Error）で収める。
  * - 絵の上の点（絵の敵の前の縁・口・シールドの並べ先、攻城兵器の当たる位置など）は右向きの絵の座標で持つ（持つ所は `js/looks/enemyLooks.js` の型）。画面の位置にするときは `sidePointX` で陣営の向きに入れ替える。
  * - ファイル名: 戦闘の背景は `background_act<番号>.js`（ACT ごとに1枚）、ユニットの絵は `unit_<名前>.js`（城は `unit_castle.js`、金貨が換わった罠は `unit_trap.js`）、英雄は `unit_hero_<名前>.js`、自軍の兵は `unit_soldier.js`・種類ごとの絵は `unit_soldier_<種類>.js`・自動兵士は `unit_soldier_<種類>_auto.js`・精鋭は `unit_soldier_<種類>_elite.js`、放った後に行き先・元のゲージが替わった剣の兵（狼の姿）は `unit_soldier_wolf.js`・その精鋭は `unit_soldier_wolf_elite.js`、金貨が換わった弓兵は `unit_soldier_archer.js`（小さいゴーレムの `unit_soldier_golem.js` は今は使う所がない）、敵の群れの兵の種類ごとの絵は `unit_<敵>_<種類>.js`、首を持つ敵（ヒュドラ）の首の絵は `unit_<敵>_head<首の番号>.js`（首ごとに1枚。体と同じ原点で、その首の場所に描く）。種類の名前は剣 `sword`・盾 `shield`・修理 `hammer`。（`_doc/SPRITE_RULES.md` に発注者向けのメモもある。）
@@ -315,12 +315,12 @@ const CARD_ART_RANGE = Object.freeze({ minX: -50, maxX: 50, minY: -70, maxY: 70 
  * @type {Readonly<Record<string, Readonly<SpriteEntry>>>}
  */
 const SPRITE_TABLE = Object.freeze({
-  [SPRITE_IDS.backgroundAct1]: Object.freeze({ sprite: backgroundAct1, minX: -360, maxX: 360, minY: -240, maxY: 120 }),
-  [SPRITE_IDS.backgroundAct2]: Object.freeze({ sprite: backgroundAct2, minX: -360, maxX: 360, minY: -240, maxY: 120 }),
-  [SPRITE_IDS.backgroundAct3]: Object.freeze({ sprite: backgroundAct3, minX: -360, maxX: 360, minY: -240, maxY: 120 }),
-  [SPRITE_IDS.backgroundAct4]: Object.freeze({ sprite: backgroundAct4, minX: -360, maxX: 360, minY: -240, maxY: 120 }),
-  [SPRITE_IDS.backgroundAct5]: Object.freeze({ sprite: backgroundAct5, minX: -360, maxX: 360, minY: -240, maxY: 120 }),
-  [SPRITE_IDS.backgroundAct6]: Object.freeze({ sprite: backgroundAct6, minX: -360, maxX: 360, minY: -240, maxY: 120 }),
+  [SPRITE_IDS.backgroundAct1]: Object.freeze({ sprite: backgroundAct1, minX: -360, maxX: 360, minY: -227, maxY: 120 }),
+  [SPRITE_IDS.backgroundAct2]: Object.freeze({ sprite: backgroundAct2, minX: -360, maxX: 360, minY: -227, maxY: 120 }),
+  [SPRITE_IDS.backgroundAct3]: Object.freeze({ sprite: backgroundAct3, minX: -360, maxX: 360, minY: -227, maxY: 120 }),
+  [SPRITE_IDS.backgroundAct4]: Object.freeze({ sprite: backgroundAct4, minX: -360, maxX: 360, minY: -227, maxY: 120 }),
+  [SPRITE_IDS.backgroundAct5]: Object.freeze({ sprite: backgroundAct5, minX: -360, maxX: 360, minY: -227, maxY: 120 }),
+  [SPRITE_IDS.backgroundAct6]: Object.freeze({ sprite: backgroundAct6, minX: -360, maxX: 360, minY: -227, maxY: 120 }),
   [SPRITE_IDS.castle]: Object.freeze({ sprite: unitCastle, unit: true }),
   [SPRITE_IDS.giant]: Object.freeze({ sprite: unitGiant, unit: true }),
   [SPRITE_IDS.golem]: Object.freeze({ sprite: unitGolem, unit: true }),

@@ -1,10 +1,11 @@
 /**
- * 責務: 山札（一番上の表またはめくれ・その上に重ねる裏の札の重なり・選択枠・「捨てる」表示）と捨て札（着いていない分を除く枚数）の見た目を描く。
+ * 責務: 山札（一番上の表またはめくれ・その上に重ねる裏の札の重なり・選択枠・「捨てる」表示）と捨て札（一番上の表・縁の重なり・枚数・ジョーカーの印）の見た目を描く。
  * 山札の左下に精鋭の確率と能力を出す。予言者の常駐で持ち上げた2枚目以降（表向き）も描く。状態は変えず、ルール層は実行時に import しない。
  */
 
-import { NO_FACE, drawCardBack, drawCardFace, drawCardFlip, drawEmptySlot, drawHighlight, roundRectPath } from './cardView.js';
+import { JOKER_COLOR, NO_FACE, drawCardBack, drawCardFace, drawCardFlip, drawEmptySlot, drawHighlight, roundRectPath } from './cardView.js';
 import { ELITE_BODY_COLOR, ELITE_ACCENT_COLOR } from './eliteStyle.js';
+import { suitLook } from './suitStyle.js';
 
 const ELITE_FONT = 'bold 12px sans-serif';
 const ELITE_COLOR = '#ffffff';
@@ -19,13 +20,20 @@ const ELITE_BOARD_CORNER = 4;
 const SELECT_COLOR = '#ffd84a';
 const EMPTY_LABEL = '空';
 const DISCARD_LABEL = '捨て札';
-const DISCARD_FONT = '16px sans-serif';
-const DISCARD_COLOR = '#e8e8e8';
-const DISCARD_FILL = '#3a3f3a';
-const DISCARD_STROKE = '#8a9a8a';
-const DISCARD_LINE_WIDTH = 2;
 const DISCARD_CORNER = 8;
-const DISCARD_COUNT_FONT = 'bold 28px sans-serif';
+/** 捨て札の下の札の縁の線の色と太さ。ずらす幅がこの値（px）より狭いときは、線で色がつぶれるので引かない。試遊で決め直す */
+const DISCARD_EDGE_LINE_COLOR = 'rgba(0, 0, 0, 0.55)';
+const DISCARD_EDGE_LINE_WIDTH = 1;
+const DISCARD_EDGE_LINE_MIN_STEP = 2.5;
+/** 捨て札の枚数の板の塗り・数字の色とフォント。試遊で決め直す */
+const DISCARD_PLATE_FILL = '#3b3f3b';
+const DISCARD_COUNT_COLOR = '#ffffff';
+const DISCARD_COUNT_FONT = 'bold 18px sans-serif';
+/** ジョーカーが混ざっている印（丸に「J」）の文字・フォント・半径・板との間。試遊で決め直す */
+const DISCARD_JOKER_TEXT = 'J';
+const DISCARD_JOKER_FONT = 'bold 13px sans-serif';
+const DISCARD_JOKER_R = 9;
+const DISCARD_JOKER_GAP = 4;
 const BAND_TEXT = '捨てる';
 const BAND_H = 36;
 const BAND_FILL = 'rgba(160, 30, 30, 0.85)';
@@ -127,28 +135,70 @@ function drawEliteCorner(ctx, rect, elite) {
 }
 
 /**
- * 捨て札（枠・「捨て札」・枚数）を描く。
+ * 捨て札を描く。一番上の札を表で、下の札は縁だけを上へずらして重ねる（縁はスートの色、ジョーカーは別の色）。枚数は札の下寄りの板に出し、ジョーカーが混ざっていれば板の左に印を付ける。0枚なら空き枠。
+ * ずらす幅は `stack.step`。全部が `stack.room` に収まらない枚数になったら、収まる幅まで詰める。
  * @param {CanvasRenderingContext2D} ctx 描画先
- * @param {{ x: number, y: number, w: number, h: number }} rect 捨て札の領域
- * @param {number} count 捨て札の枚数（ルール層の値。待っている英雄の札と、捨て札へ去る途中の札は数えない）
- * @param {number} [pending] まだ着いていない飛行中のカードの枚数（出す枚数は count から引く。既定 0）
+ * @param {{ x: number, y: number, w: number, h: number }} rect 一番上の札の矩形（下の札の重なりはこの上へ伸びる）
+ * @param {import('../rules/card.js').Card[]} cards 捨て札にある札（最後が一番上。着いていない札は呼ぶ側が除く）
+ * @param {import('./layout.js').DiscardStackLayout} stack 重なりの形と枚数の板（`Layout.discardStack`）
+ * @param {(card: import('../rules/card.js').Card) => import('./cardView.js').CardFaceValues} faceOf 札 → 札の表に出す値
  * @returns {void}
  */
-export function drawDiscard(ctx, rect, count, pending = 0) {
+export function drawDiscard(ctx, rect, cards, stack, faceOf) {
   const { x, y, w, h } = rect;
+  if (cards.length === 0) {
+    drawEmptySlot(ctx, x, y, w, h, DISCARD_LABEL);
+    return;
+  }
+  const under = cards.length - 1;
+  const step = under === 0 ? 0 : Math.min(stack.step, stack.room / under);
   ctx.save();
-  roundRectPath(ctx, x, y, w, h, DISCARD_CORNER);
-  ctx.fillStyle = DISCARD_FILL;
+  ctx.lineWidth = DISCARD_EDGE_LINE_WIDTH;
+  ctx.strokeStyle = DISCARD_EDGE_LINE_COLOR;
+  for (let i = 0; i < under; i++) {
+    const card = cards[i];
+    roundRectPath(ctx, x, y - step * (under - i), w, h, DISCARD_CORNER);
+    ctx.fillStyle = card.joker === true ? JOKER_COLOR : suitLook(card.suit).color;
+    ctx.fill();
+    if (step >= DISCARD_EDGE_LINE_MIN_STEP) ctx.stroke();
+  }
+  ctx.restore();
+  const top = cards[under];
+  drawCardFace(ctx, x, y, w, h, top, faceOf(top));
+  drawDiscardCount(ctx, stack.count, cards.length, cards.some((card) => card.joker === true));
+}
+
+/**
+ * 捨て札の枚数の板と、ジョーカーが混ざっている印（板の左の丸に「J」）を描く。
+ * @param {CanvasRenderingContext2D} ctx 描画先
+ * @param {{ x: number, y: number, w: number, h: number }} plate 板の矩形
+ * @param {number} count 枚数
+ * @param {boolean} hasJoker ジョーカーが混ざっているか
+ * @returns {void}
+ */
+function drawDiscardCount(ctx, plate, count, hasJoker) {
+  const midY = plate.y + plate.h / 2;
+  ctx.save();
+  roundRectPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.h / 2);
+  ctx.fillStyle = DISCARD_PLATE_FILL;
   ctx.fill();
-  ctx.lineWidth = DISCARD_LINE_WIDTH;
-  ctx.strokeStyle = DISCARD_STROKE;
-  ctx.stroke();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = DISCARD_COLOR;
-  ctx.font = DISCARD_FONT;
-  ctx.fillText(DISCARD_LABEL, x + w / 2, y + h * 0.3);
+  ctx.fillStyle = DISCARD_COUNT_COLOR;
   ctx.font = DISCARD_COUNT_FONT;
-  ctx.fillText(String(Math.max(0, count - pending)), x + w / 2, y + h * 0.62);
+  ctx.fillText(String(count), plate.x + plate.w / 2, midY);
+  if (hasJoker) {
+    const cx = plate.x - DISCARD_JOKER_GAP - DISCARD_JOKER_R;
+    ctx.beginPath();
+    ctx.arc(cx, midY, DISCARD_JOKER_R, 0, Math.PI * 2);
+    ctx.fillStyle = JOKER_COLOR;
+    ctx.fill();
+    ctx.strokeStyle = DISCARD_COUNT_COLOR;
+    ctx.lineWidth = DISCARD_EDGE_LINE_WIDTH;
+    ctx.stroke();
+    ctx.fillStyle = DISCARD_COUNT_COLOR;
+    ctx.font = DISCARD_JOKER_FONT;
+    ctx.fillText(DISCARD_JOKER_TEXT, cx, midY);
+  }
   ctx.restore();
 }

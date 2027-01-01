@@ -18,6 +18,7 @@ import {
   jokerPlacesOf,
 } from './joker.js';
 import { returnJokers, hiddenCountOf, fitSlotJokers } from './jokerDeck.js';
+import { releaseForecastOf } from './releaseForecast.js';
 import { heroSpecOf, releaseSlotHeroes, releaseEffectsOf, campHeroesOf, releaseSequenceOf, heroTurnGainsOf, heroArcherOf, heroBarrierOf, heroMendOf, heroPeekCountOf, heroLinkSuitsOf, heroConvertsOf, mintGainsOf, jokerHeroOf, heroPierceOf, heroBulwarkOf, gaugesBesideBulwark } from './heroes.js';
 import { heroFormOf } from './heroForms.js';
 import { settleHeroForms } from './heroChange.js';
@@ -878,6 +879,15 @@ export class Game {
   }
 
   /**
+   * 札の並びを1つの列として今放ったときの、行き先のゲージごとの合計（放つボタンの上に出す値。求め方と入れない量は `releaseForecast.js` の `releaseForecastOf`）。状態は変えず、乱数は呼ばない。
+   * @param {import('./card.js').Card[]} cards 列に見せている札（下から順）
+   * @returns {Object<string, number>} ゲージの識別子 → 合計（放つ束にないゲージのキーは持たない）
+   */
+  releaseForecast(cards) {
+    return releaseForecastOf(cards, this.heroes, this.config, releaseBoostOf(this.config, this.upgrades), this.linkSuits());
+  }
+
+  /**
    * 列にない札（山札・控え・捨て札・持ち上げた札・動いている札など）の合計と内訳（元の数字 + カード強化。コンボ数値は 0）。ジョーカーの見分けは `card.js` の `isJoker` だけで行う。状態は変えない。
    * @param {import('./card.js').Card} card 札
    * @returns {import('./release.js').CardTotal|null} 数字の札の合計と内訳（ジョーカーは `null`）
@@ -968,12 +978,12 @@ export class Game {
   }
 
   /**
-   * 捨て札の枚数の表示の値（捨て札に実際にある札のうち、`exceptIds` にない札の数。待っている札は数えない）。状態は変えない。画面はこれを読む。
-   * @param {ReadonlyArray<number>} [exceptIds] 数えない札の id の並び（画面が捨て札へ動かしている途中の札）
-   * @returns {number} 枚数
+   * 捨て札に見せる札（捨て札に実際にある札のうち、`exceptIds` にない札。捨てた順で、最後が一番上。待っている札は入らない）。状態は変えない。画面はこれを読む。
+   * @param {ReadonlyArray<number>} [exceptIds] 除く札の id の並び（画面が捨て札へ動かしている途中の札）
+   * @returns {import('./card.js').Card[]} 札の並び（毎回新しい配列）
    */
-  discardCount(exceptIds = []) {
-    return this.discard.filter((card) => !exceptIds.includes(card.id)).length;
+  discardCards(exceptIds = []) {
+    return this.discard.filter((card) => !exceptIds.includes(card.id));
   }
 
   /**

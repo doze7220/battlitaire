@@ -4,15 +4,15 @@
  */
 
 /** 「倒した！」の中心の y（段の上端から）。 */
-const TITLE_Y = 92;
+const TITLE_Y = 88;
 /** 内訳の最初の行の中心の y（段の上端から）。 */
-const ITEM_FIRST_Y = 152;
+const ITEM_FIRST_Y = 146;
 /** 内訳の行の間（px）。 */
-const ITEM_ROW_GAP = 42;
+const ITEM_ROW_GAP = 41;
 /** 合計の中心の y（段の上端から）。 */
-const TOTAL_Y = 290;
+const TOTAL_Y = 280;
 /** タップの案内の中心の y（段の上端から）。 */
-const HINT_Y = 336;
+const HINT_Y = 325;
 /** 内訳の2列の中心の x（段の幅に対する割合）。 */
 const COLUMN_RATIOS = Object.freeze([0.27, 0.73]);
 /** 内訳の1列の幅から引く余白（px）。 */

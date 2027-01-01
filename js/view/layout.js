@@ -1,5 +1,5 @@
 /**
- * 責務: 盤面（戦闘の段・最上部のゲージ・行動のゲージの帯・ソリティアの段）とタイトル画面・遊び方の画面の画面配置を一手に持ち、座標から「何に当たるか」を求める。
+ * 責務: 盤面（一番上の帯・戦闘の段・最上部のゲージ・行動のゲージの帯・ソリティアの段）とタイトル画面・遊び方の画面の画面配置を一手に持ち、座標から「何に当たるか」を求める。
  * 敵・城・兵の見え方と予告の札の値は js/looks/ から読み、敵ごとの配置の組み立ては enemyFigures.js・hordePlaces.js・minionPlaces.js・siegePlaces.js・burrowPlaces.js に任せる。
  * ルール層は import せず、数の情報は引数で受け取る。状態は変えない。背景の倍率は actBackdrop.js から得る。campSlots.js は R2 列の式を味方の兵と共有するため import する。英雄の説明の窓と敵のせりふの吹き出しの配置の組み立ては heroTipLayout.js・enemyLineLayout.js に任せる。
  */
@@ -43,6 +43,13 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  */
 
 /**
+ * 放つ束の合計（1つの列分。放つボタンのすぐ上）の配置。
+ * @typedef {Object} ReleaseForecastLayout
+ * @property {Rect} plate 下地の板
+ * @property {Array<{ iconX: number, numberRight: number, y: number }>} cells 2行2列の4つの所（左上・右上・左下・右下の順。アイコンの中心 x・数字の右端 x・中心 y）
+ */
+
+/**
  * 行動のゲージの配置（戦闘の段とソリティアの段の間の帯。押せない）。
  * @typedef {Object} ActionGaugeLayout
  * @property {Rect} band 帯（`sections.actionBar`）
@@ -51,25 +58,38 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  */
 
 /**
- * 画面の最上部のゲージ（城と敵の HP・敵の名前と「激昂」・戦闘ごとの TURN の番号・金貨）の配置。
+ * 画面の最上部のゲージ（城と敵の HP・敵の名前と「激昂」・戦闘ごとの TURN の番号）の配置。
  * @typedef {Object} TopGaugeLayout
  * @property {Rect} castleBar 城の HP ゲージ（右端が根元）
  * @property {Rect} enemyBar 敵の HP ゲージ（左端が根元）
  * @property {{ x: number, y: number }} castleValue 城の HP の数字の左端・中心 y
  * @property {{ x: number, y: number }} enemyValue 敵の HP の数字の右端・中心 y
  * @property {{ x: number, y: number, maxW: number }} enemyName 敵の名前とレベルの左端・中心 y・最大の幅（敵の HP ゲージの下）
- * @property {Rect} siegeBar 攻城兵器の HP ゲージ（右上の敵の予告（サブ行動予告エリア）の下。`createBattleLayout` が `BattleLayout.intentBottom` から `SIEGE_GAUGE_GAP_Y` 下を渡す。左端が根元。兵器があるときだけ描く）
+ * @property {Rect} siegeBar 攻城兵器の HP ゲージ（右上の敵の予告の下。`createBattleLayout` が `BattleLayout.intentBottom` から `SIEGE_GAUGE_GAP_Y` 下を渡す。左端が根元。兵器があるときだけ描く）
  * @property {{ x: number, y: number }} siegeText 攻城兵器の HP の文字の右端・中心 y（右詰め）
  * @property {{ x: number, y: number }} rage 「激昂」の文字の右端・中心 y（敵の HP ゲージの下）
  * @property {{ x: number, y: number }} phaseLabel 「PHASE」の中心
  * @property {{ x: number, y: number }} phaseValue 戦闘ごとの TURN の番号の中心
  * @property {Rect} turnBox 「TURN」と番号を囲む区画の見た目の矩形（中央にそろえる）
  * @property {Rect} turnHit 「TURN」の区画の押せる範囲（`turnBox` より広い。中央にそろえる）
- * @property {Rect} coinBar 金貨のゲージ全体（城の HP ゲージの真下。右端は城の HP ゲージと同じで根元。左は「GOLD」の欄の分だけ狭い）
- * @property {{ x: number, y: number }} coinLabel 「GOLD」のラベルの右端 x・中心 y（中心 y は金貨のゲージの中心から `COIN_LABEL_DY` 下。右寄せで描く）
- * @property {Rect[]} coinBlocks 金貨のゲージのブロックの矩形（根元＝右端から順に `coinBlockCount` 個。0 以下なら空）
- * @property {function(number): Rect} coinBadge 根元から数えて i 番目の金貨のバッジの矩形（i がいくつでも返す）
- * @property {{ x: number, y: number }} coinBadgeCount バッジを丸1つにまとめたときの数字「×N」の右端 x・中心 y（根元の丸 `coinBadge(0)` の左。右寄せで描く）
+ */
+
+/**
+ * 捨て札の重なりの形。
+ * @typedef {Object} DiscardStackLayout
+ * @property {number} step 下の札を1枚ごとに上へずらす幅（山札の裏の札の重なりと同じ）
+ * @property {number} room 重なりに使える高さ（1枚ごとの幅の合計がこれを超えたら詰める）
+ * @property {Rect} count 枚数の板（一番上の札の下寄りの中央）
+ */
+
+/**
+ * 金貨のゲージの配置（行動のゲージの帯の中の、行動のゲージのすぐ下。押せない）。
+ * @typedef {Object} CoinGaugeLayout
+ * @property {Rect} bar ゲージ全体（金貨の玉の飛ぶ先はこの中心）
+ * @property {Rect[]} blocks ブロックの矩形（先頭が左端。`coinBlockCount` 個。0 以下なら空）
+ * @property {{ x: number, y: number }} label 「GOLD」のラベルの左端 x・中心 y（先頭のブロックに重ねて左寄せで描く）
+ * @property {function(number): Rect} badge 右端から数えて i 番目の満タンのバッジの矩形（最後のブロックに重なる。i がいくつでも返す）
+ * @property {{ x: number, y: number }} badgeCount バッジを丸1つにまとめたときの数字「×N」の右端 x・中心 y（右端の丸 `badge(0)` の左。右寄せで描く）
  */
 
 /**
@@ -124,31 +144,31 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  */
 
 /**
- * 敵の予告の枠の置き場所と大きさ（右上。左上の人数の表示と左右対称で同じ高さ。敵の位置・絵の動きによらない）。
- * 1段目はメイン予告、その下の `sub` はサブ行動予告エリア。
+ * 一番上の帯（スコアと歯車）の配置。
+ * @typedef {Object} StatusBandLayout
+ * @property {Rect} band 帯
+ * @property {{ x: number, y: number }} scoreLabel スコアの見出しの左端・中心 y
+ * @property {{ x: number, y: number }} scoreValue スコアの数字の左端・中心 y
+ * @property {{ x: number, y: number, size: number }} gear 歯車の中心と大きさ（歯の先までの直径）
+ * @property {Rect} gearHit 歯車の押せる範囲（見た目より広い。画面の右上の角から敵の HP ゲージの下端まで）
+ */
+
+/**
+ * 敵の予告の枠の置き場所と大きさ（右上。「TURN」の区画と敵の名前の下。敵の位置・絵の動きによらない）。
+ * メイン予告の札とサブ行動予告（数え下ろし・「全回復まで」・「発動まで」の文字とメイン以外の札）を、右から左へ1段に並べる。
  * @typedef {Object} IntentPanelLayout
- * @property {number} right 1段目の1枚目の札の右端の x（予告の枠の右端。サブ行動予告エリアの右端の余白もここから内側へ取る）
- * @property {number} top 1段目の札の上端の y（人数の表示の枠と同じ高さ）
- * @property {number} h 枠の高さ（人数の表示の枠と同じ）
+ * @property {number} right 1枚目の札の右端の x（段の右端）
+ * @property {number} left 段の左端の限り（人数の表示の枠の右。ここまでに入りきらなければ `intentView.js` が縮める）
+ * @property {number} top 札の上端の y
+ * @property {number} h 札の高さ
  * @property {number} padX 枠の左右の余白（人数の表示と同じ）
  * @property {number} iconW 絵の大きさ（四方。人数の表示と同じ）
  * @property {number} gap 絵と文字の間（人数の表示と同じ）
  * @property {number} sideGap 同じ枠の中の側と側の間（攻撃の側と防御の側）
- * @property {number} cardGap 1段目の札と札の間
- * @property {number} noteH サブ行動予告エリアに出す文字の板の高さ
- * @property {number} notePadX サブ行動予告エリアに出す文字の板の左右の余白
- * @property {number} noteMaxW サブ行動予告エリアに出す文字の最大の幅
- * @property {IntentSubAreaLayout} sub サブ行動予告エリア（1段目の下の枠。数え下ろし・「全回復まで」・「発動まで」の文字とメイン以外の札を右詰めで並べる）
- */
-
-/**
- * サブ行動予告エリア（右上の敵の予告の1段目の下の、名前の付いた枠）の置き場所と大きさ。
- * @typedef {Object} IntentSubAreaLayout
- * @property {number} x エリアの左端の x（右端は `x + w`）
- * @property {number} y エリアの上端の y
- * @property {number} w エリアの幅
- * @property {number} h エリアの高さ
- * @property {number} itemGap エリアの中の物と物の間
+ * @property {number} cardGap 札や文字の板どうしの間
+ * @property {number} noteH サブ行動予告に出す文字の板の高さ
+ * @property {number} notePadX サブ行動予告に出す文字の板の左右の余白
+ * @property {number} noteMaxW サブ行動予告に出す文字の最大の幅
  */
 
 /**
@@ -165,9 +185,11 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * @property {Readonly<{ homes: ReadonlyArray<{ x: number, y: number }>, label: { x: number, y: number } }>} castleBowmen 金貨が換わった弓兵の体の足元の点の並びと、人数の数字の右端と中心の高さの点（凍結。城の絵の原点 `castlePlace` と `BATTLE_STAGE_LOOKS.castle.bowmen` のずらし量で決まる。家は先頭から多くても `max` 個。`castleBowmenView.js` が描く）
  * @property {Readonly<{ homes: ReadonlyArray<{ x: number, y: number }>, label: { x: number, y: number } }>} castleTraps 金貨が換わった罠の接地面の中央の点の並びと、数の数字の中心の点（凍結。城の絵の原点 `castlePlace` と `BATTLE_STAGE_LOOKS.castle.traps` のずらし量で決まる。家は先頭から多くても `max` 個。`castleTrapView.js` が描く）
  * @property {Object<string, import('./enemyFigures.js').EnemyFigure>} enemyFigures 敵の種類の識別子 → 敵の絵の配置（凍結。絵を持たない敵は含まれない）
- * @property {TopGaugeLayout} topGauges 画面の最上部のゲージ（城と敵の HP・敵の名前とレベル・戦闘ごとの TURN の番号・金貨）の配置
- * @property {IntentPanelLayout} intentPanel 敵の予告の枠の置き場所と大きさ（右上で左上の人数の表示と左右対称・同じ高さ。敵の位置・絵の動きによらない）
- * @property {number} intentBottom 右上の敵の予告のサブ行動予告エリアの下端の y（`intentPanel.sub` の `y + h`。求めるのは `createBattleLayout` だけ）。予告の下に置く表示（攻城兵器の HP ゲージ・「魅了！」の文字）はこれより下に出す。
+ * @property {StatusBandLayout} statusBand 一番上の帯（スコアと歯車）の配置。戦闘の段 `area` のすぐ上
+ * @property {{ x: number, y: number }} castleBarrierCount 城の結界の量の数字の右端と中心の高さ（凍結。守りのドーム `castleGuard` の左の肩の外側で、左上の人数の表示より下。`castleBarrierView.js` が描く）
+ * @property {TopGaugeLayout} topGauges 画面の最上部のゲージ（城と敵の HP・敵の名前とレベル・戦闘ごとの TURN の番号）の配置
+ * @property {IntentPanelLayout} intentPanel 敵の予告の枠の置き場所と大きさ（右上。敵の位置・絵の動きによらない）
+ * @property {number} intentBottom 右上の敵の予告の段の下端の y（`intentPanel` の `top + h`。求めるのは `createBattleLayout` だけ）。予告の下に置く表示（攻城兵器の HP ゲージ・「魅了！」の文字）はこれより下に出す。
  * @property {TroopLayout} troops 兵の配置
  * @property {{ box: Rect, iconSize: number, items: Array<{ iconX: number, iconY: number, textX: number, textY: number }> }} troopCounter 人数の表示の配置（枠・アイコンの大きさ・攻撃・防御・修理の順の各項目のアイコン中心と文字の左端・中心 y）
  * @property {import('./defeatLayout.js').DefeatLayout} defeat 敵を倒したときの案内の配置（「〜を倒した！」・内訳の格子・合計・「タップで次へ」の位置。`defeatLayout.js` の `createDefeatLayout`）
@@ -220,32 +242,51 @@ import { INTENT_LOOKS } from '../looks/intentLooks.js';
  * 盤面の配置。
  * @typedef {Object} Layout
  * @property {{ width: number, height: number }} screen 画面の大きさ
- * @property {{ battle: Rect, actionBar: Rect, solitaire: Rect }} sections 3つの領域（上から戦闘・行動のゲージの帯・ソリティア）
+ * @property {{ statusBand: Rect, battle: Rect, actionBar: Rect, solitaire: Rect }} sections 4つの領域（上から一番上の帯・戦闘・行動のゲージの帯・ソリティア）
  * @property {{ w: number, h: number }} card カードの幅と高さ
  * @property {Rect[]} decks 山札の表の札の矩形（選択枠・「捨てる」の帯・めくれ・飛ぶ札の始まり・精鋭の角・空き枠を出す。裏の札の重なりはこの上へ伸びる）
  * @property {DeckStackLayout} deckStack 山札の裏の札の重なりの形（描く側はこの値だけを読む）
+ * @property {DiscardStackLayout} discardStack 捨て札の重なりの形と枚数の板
  * @property {Rect} discard 捨て札の領域
  * @property {ColumnLayout[]} columns 列の領域（その配置の列の数の分）
  * @property {HandLayout} hand 控えの枠
  * @property {Rect[]} releaseButtons 放つボタンの領域（その配置の列の数の分）
+ * @property {ReleaseForecastLayout[]} releaseForecasts 放つボタンの上の、放つ束の合計の配置（その配置の列の数の分。押せない）
  * @property {Rect|null} releaseAllButton 総攻撃のバーの領域（放つボタンの下。左端は一番左の放つボタンの左端、右端は一番右の放つボタンの右端。バーのない配置は null）
  * @property {ActionGaugeLayout} actionGauge 行動のゲージの帯とブロックと帯の上のラベル
+ * @property {CoinGaugeLayout} coinGauge 金貨のゲージ（行動のゲージのすぐ下）
  * @property {BattleLayout} battle 最上段（戦闘）
  * @property {import('./heroTipLayout.js').HeroTipLayout} heroTip 英雄の説明の窓の配置（山札の裏の札の重なりの場所の上。当たり判定には入れない）
  * @property {function(number, number): Rect[]} columnCardRects 列の番号と枚数から、下から順の各カードの矩形（長い列の詰めを含む。その配置の列の数の分）
  * @property {function(number, number, number[]=, number=): (Hit|null)} hitTest 座標（と列ごとのカードの枚数・控えの枠の数）から当たったものを返す（山札は表の札の矩形と重なりの場所を合わせた矩形で当たる。列・放つボタンはその配置の列の数の分。総攻撃のバーがある配置ではバーも）
- * @property {function(number, boolean=): Layout} forColumns 列の数と総攻撃のバーの有無（既定 false）から、列の部分（`columns`・`releaseButtons`・`releaseAllButton`・`columnCardRects`・`hitTest`）だけを作り直した配置を返す（純粋。列の数とバーの有無がどちらも同じならこの配置そのもの。ほかの項目は同じ物を共有し、覚えない。返した配置も `forColumns` を持つ）
- * @property {function(number, number): boolean} turnHitTest 座標が最上部の「TURN」の区画の押せる範囲（`topGauges.turnHit`。右端・下端は含まない）に入るか（`hitTest` には混ぜない）
+ * @property {function(number, boolean=): Layout} forColumns 列の数と総攻撃のバーの有無（既定 false）から、列の部分（`columns`・`releaseButtons`・`releaseForecasts`・`releaseAllButton`・`columnCardRects`・`hitTest`）だけを作り直した配置を返す（純粋。列の数とバーの有無がどちらも同じならこの配置そのもの。ほかの項目は同じ物を共有し、覚えない。返した配置も `forColumns` を持つ）
+ * @property {function(number, number): boolean} menuHitTest 座標がメニューを開く2つの所（最上部の「TURN」の区画の押せる範囲 `topGauges.turnHit`・一番上の帯の歯車の押せる範囲 `battle.statusBand.gearHit`。どちらも右端・下端は含まない）のどちらかに入るか（`hitTest` には混ぜない）
  * @property {function((string|null), number, number): boolean} enemyLineHitTest 座標が、渡した文の敵のせりふの吹き出しの板（`battle.enemyLine.boxFor`。しっぽは含まない。右端・下端は含まない）に入るか（文が null なら偽。`hitTest` には混ぜない）
  */
 
-/** 最上段（戦闘）の高さ。300〜480 の範囲で変えてよい。画面は上から戦闘・行動のゲージの帯・ソリティア（残り）で、戦闘の段の高さはこの定数だけで決まる。試遊で決め直す。 */
-const BATTLE_H = 360;
-/** 行動のゲージの帯（戦闘の段とソリティアの段の間）の高さ。ほかの段の位置・大きさは `BATTLE_H` とこの高さ・画面の大きさから計算する。試遊で決め直す。 */
-const ACTION_BAR_H = 36;
-/** 行動のゲージの帯の中のブロックの上下の余白。試遊で決め直す。 */
+/** 一番上の帯（スコアと歯車）の高さ。戦闘の段はこの帯のすぐ下から始まる。試遊で決め直す。 */
+const STATUS_BAND_H = 36;
+/** 一番上の帯のスコアの見出し「SCORE」の左端 x。試遊で決め直す。 */
+const SCORE_LABEL_X = 20;
+/** 一番上の帯のスコアの数字の左端 x。試遊で決め直す。 */
+const SCORE_VALUE_X = 86;
+/** 歯車の中心の、画面の右端から内側への距離。試遊で決め直す。 */
+const GEAR_INSET_X = 36;
+/** 歯車の大きさ（歯の先までの直径）。試遊で決め直す。 */
+const GEAR_SIZE = 28;
+/** 歯車の押せる範囲の幅（画面の右端から。見た目より広い。下は敵の HP ゲージの下端まで）。試遊で決め直す。 */
+const GEAR_HIT_W = 100;
+/** 戦闘の段の高さ。背景の絵の見える高さと同じ値（`spriteView.js` の `SPRITE_TABLE` の背景の範囲の高さ）で、変えると背景の上端が帯から離れるか、背景の倍率が変わる。画面は上から一番上の帯・戦闘・行動のゲージの帯・ソリティア（残り）。 */
+const BATTLE_H = 347;
+/** 戦闘の段の下端の y。 */
+const BATTLE_BOTTOM = STATUS_BAND_H + BATTLE_H;
+/** 行動と金貨のゲージの帯（戦闘の段とソリティアの段の間）の高さ。ほかの段の位置・大きさは `BATTLE_H` とこの高さ・画面の大きさから計算する。試遊で決め直す。 */
+const ACTION_BAR_H = 55;
+/** 行動のゲージの帯の上端からブロックの上端までの距離。試遊で決め直す。 */
 const ACTION_BLOCK_PAD_Y = 6;
-/** 行動のゲージのブロックどうしの間。試遊で決め直す。 */
+/** 行動のゲージのブロックの高さ。試遊で決め直す。 */
+const ACTION_BLOCK_H = 23;
+/** 行動のゲージ・金貨のゲージのブロックどうしの間。試遊で決め直す。 */
 const ACTION_BLOCK_GAP = 8;
 /** 行動のゲージの帯の上端から「ACTION POINT」のラベルの中心までの上への距離（戦闘の段に少しはみ出す）。試遊で決め直す。 */
 const ACTION_LABEL_DY = 4;
@@ -253,8 +294,19 @@ const ACTION_LABEL_DY = 4;
 const ACTION_LABEL_SIZE = 14;
 /** 「ACTION POINT」のラベルと、その右の強化の表示（「+1(10%)」など）の間（px）。試遊で決め直す。 */
 const ACTION_STATUS_GAP = 8;
+/** 行動のゲージのブロックの下端と金貨のゲージの上端の間。試遊で決め直す。 */
+const COIN_GAUGE_GAP_Y = 7;
+/** 金貨のゲージの太さ。試遊で決め直す。 */
+const COIN_GAUGE_H = 11;
+/** 金貨のゲージの左端から「GOLD」のラベルの左端までの距離（ラベルは先頭のブロックに重ねて描く）。試遊で決め直す。 */
+const COIN_LABEL_INSET_X = 6;
+/** 金貨のバッジの直径。試遊で決め直す。 */
+const COIN_BADGE_SIZE = 12;
+/** 金貨のバッジどうしの間と、ゲージの右端との間。試遊で決め直す。 */
+const COIN_BADGE_GAP_X = 4;
+
 /** 画面の上端から最上部の HP ゲージの上端までの距離。試遊で決め直す。 */
-const TOP_GAUGE_Y = 8;
+const TOP_GAUGE_Y = 44;
 /** HP ゲージの太さ（変える1か所）。試遊で決め直す。 */
 const HP_GAUGE_H = 20;
 /** 左右の HP ゲージの間の「PHASE」の欄の幅。試遊で決め直す。 */
@@ -262,7 +314,7 @@ const TOP_GAUGE_CENTER_W = 100;
 /** HP の数字の、ゲージの外側の端から内側への距離。試遊で決め直す。 */
 const HP_VALUE_INSET = 8;
 /** 敵の名前・「激昂」の行の中心 y（敵の HP ゲージの下）。試遊で決め直す。 */
-const ENEMY_LABEL_Y = 44;
+const ENEMY_LABEL_Y = 80;
 /** 敵の名前の最大の幅。試遊で決め直す。 */
 const ENEMY_NAME_MAX_W = 220;
 /** 右上の敵の予告の下端（`BattleLayout.intentBottom`）と攻城兵器の HP ゲージの上端の間（px）。数字（縁取り込み）はゲージの上端より約 5px 上まで出るので、それより大きくする。試遊で決め直す。 */
@@ -272,43 +324,23 @@ const SIEGE_GAUGE_H = 10;
 /** 攻城兵器の HP の文字の欄の幅（敵の HP ゲージの幅から引いてゲージを短くする）。 */
 const SIEGE_TEXT_W = 120;
 /** 「PHASE」の文字の中心 y。試遊で決め直す。 */
-const PHASE_LABEL_Y = 16;
+const PHASE_LABEL_Y = 52;
 /** フェーズの番号の中心 y。試遊で決め直す。 */
-const PHASE_VALUE_Y = 42;
+const PHASE_VALUE_Y = 78;
 /** 「TURN」の区画の見た目の幅（中央にそろえる）。試遊で決め直す。 */
 const TURN_BOX_W = 84;
 /** 「TURN」の区画の見た目の高さ。試遊で決め直す。 */
 const TURN_BOX_H = 58;
 /** 「TURN」の区画の見た目の上端 y。試遊で決め直す。 */
-const TURN_BOX_Y = 2;
+const TURN_BOX_Y = 38;
 /** 「TURN」の区画の押せる範囲の幅（中央にそろえる。見た目より広い）。試遊で決め直す。 */
 const TURN_HIT_W = 120;
 /** 「TURN」の区画の押せる範囲の高さ。試遊で決め直す。 */
-const TURN_HIT_H = 88;
+const TURN_HIT_H = 124;
 /** 「TURN」の区画の押せる範囲の上端 y。試遊で決め直す。 */
 const TURN_HIT_Y = 0;
-/** 城の HP ゲージと金貨のゲージの間。試遊で決め直す。 */
-const COIN_GAUGE_GAP_Y = 4;
-/** 金貨のゲージの太さ。試遊で決め直す。 */
-const COIN_GAUGE_H = 10;
-/** 金貨のゲージとバッジの間。試遊で決め直す。 */
-const COIN_BADGE_GAP_Y = 4;
-/** 金貨のゲージの左に取る「GOLD」のラベルの欄の幅（その分だけゲージが狭くなる）。試遊で決め直す。 */
-const COIN_LABEL_W = 52;
-/** 「GOLD」のラベルの右端と金貨のゲージの左端の間。試遊で決め直す。 */
-const COIN_LABEL_GAP_X = 6;
-/** 「GOLD」のラベルの中心を、金貨のゲージの中心から下へずらす量（px）。金貨のゲージ・城の HP の数字は動かさない。試遊で決め直す。 */
-const COIN_LABEL_DY = 2;
-/** 金貨のゲージのブロックどうしの間。試遊で決め直す。 */
-const COIN_BLOCK_GAP_X = 4;
-/** 金貨のバッジの直径。試遊で決め直す。 */
-const COIN_BADGE_SIZE = 12;
-/** 金貨のバッジどうしの間。試遊で決め直す。 */
-const COIN_BADGE_GAP_X = 4;
-/** まとめた金貨のバッジの数字「×N」の右端と、根元の丸の左端の間。試遊で決め直す。 */
-const COIN_BADGE_COUNT_GAP_X = 4;
-/** 最上部のゲージの下端の y（金貨のバッジの下端）。ほかの定数から求める */
-const TOP_GAUGES_BOTTOM = TOP_GAUGE_Y + HP_GAUGE_H + COIN_GAUGE_GAP_Y + COIN_GAUGE_H + COIN_BADGE_GAP_Y + COIN_BADGE_SIZE;
+/** 最上部の HP ゲージの下端の y。ほかの定数から求める */
+const TOP_GAUGES_BOTTOM = TOP_GAUGE_Y + HP_GAUGE_H;
 /** 左右の余白 */
 const SIDE_MARGIN = 20;
 /** 上の行のカードの横の間隔 */
@@ -318,11 +350,15 @@ const HAND_ROW_SLOTS = 1;
 /** カードの縦横比（高さ / 幅） */
 const CARD_ASPECT = 1.4;
 /** ソリティアの段の上の余白 */
-const SOLITAIRE_PAD_TOP = 16;
+const SOLITAIRE_PAD_TOP = 4;
 /** ソリティアの段の下の余白 */
 const SOLITAIRE_PAD_BOTTOM = 12;
-/** 山札の裏の札の重ねのずらし幅（表の札の上へ、1枚ごとに上へずらす量）。残りの枚数がずれた重なりで目で分かる数ピクセル程度の値で、重なりの場所の高さ（この値 × `DECK_STACK_MAX`）が札の高さの 1/2〜1/3 ぐらいになるようにする。試遊で決め直す。 */
-const DECK_STACK_STEP = 6;
+/** 山札の裏の札の重ねのずらし幅（表の札の上へ、1枚ごとに上へずらす量）。残りの枚数がずれた重なりで目で分かる数ピクセル程度の値で、重なりの場所の高さ（この値 × `DECK_STACK_MAX`）が札の高さの 1/4 ぐらいになるようにする。試遊で決め直す。 */
+const DECK_STACK_STEP = 4;
+/** 捨て札の枚数の板の幅・高さと、札の下端との間。試遊で決め直す。 */
+const DISCARD_COUNT_W = 46;
+const DISCARD_COUNT_H = 24;
+const DISCARD_COUNT_INSET_Y = 5;
 /** 山札の裏の札を重ねて描く最大の枚数。重なりの場所の高さ（`DECK_STACK_STEP` × この枚数）を決める値。山札の札が増えても、重なりの場所はこの枚数分のままで、これより多く残っていてもこの枚数までしか描かない。試遊で決め直す。 */
 const DECK_STACK_MAX = 9;
 /** 予言者の常駐で持ち上げた札（山札の2枚目以降）を、表の札の上へ1枚ごとに上へずらす量。左上の数字とスートが読めるよう、列の重ねのずらし幅の初期値と同じ値。持ち上げた札は重なりの場所より上（ソリティアの段の上の余白・行動のゲージの帯・戦闘の段の下の方）にかかってよい（山札を選んでいる間だけの一時的な表示。手前に描く順は `boardView.js` の `drawBoard` を参照）。試遊で決め直す。 */
@@ -337,16 +373,30 @@ const RELEASE_ALL_H = 44;
 const RELEASE_ALL_GAP = 8;
 /** 列のカードの重ねのずらし幅の初期値 */
 const COLUMN_STEP_DEFAULT = 36;
-/** 列の領域の下端と放つボタンの間のすき間 */
-const COLUMN_BOTTOM_GAP = 16;
+/** 放つ束の合計の板の幅（列が5本のときの1本の受け持つ幅 136 より狭くする）・高さ。高さの分だけ列の領域が低くなる。試遊で決め直す。 */
+const FORECAST_W = 120;
+const FORECAST_H = 50;
+/** 放つ束の合計の板と、列の領域の下端・放つボタンの上端の間のすき間。試遊で決め直す。 */
+const FORECAST_GAP_Y = 4;
+/** 放つ束の合計の1つの所（板の半分の幅）の中の、左端からアイコンの中心まで・数字の右端までの距離。試遊で決め直す。 */
+const FORECAST_ICON_DX = 16;
+const FORECAST_NUMBER_DX = 54;
+/** 放つ束の合計の、2つの行の中心の間。試遊で決め直す。 */
+const FORECAST_ROW_STEP = 24;
 /** 長い列で、重ね幅を保って残す上からの枚数 */
 const COLUMN_KEEP_TOP = 3;
 
-/** 人数の表示の枠の高さ（右上の敵の予告の枠も同じ値を使う）。 */
-const BOX_H = 40;
-/** 最上部のゲージの下端と人数の表示の枠の上端の間。試遊で決め直す。 */
-const TROOP_COUNTER_GAP_Y = 6;
-/** 人数の表示の枠の幅（数 3桁 + 精鋭の上振れ「+99」が項目に収まる幅。右端は x 298。TURN の見た目の区画（turnBox）とは重ならない。画面の幅 720 では押せる範囲 turnHit は x 300〜420・y 0〜88 で、人数の表示の右端 x 298 とは重ならない）。試遊で決め直す。 */
+/** 右上の敵の予告の札の高さ。試遊で決め直す。 */
+const INTENT_H = 34;
+/** 「TURN」の区画の下端と、右上の敵の予告の段の上端の間。試遊で決め直す。 */
+const INTENT_GAP_Y = 4;
+/** 人数の表示の枠の右端と、右上の敵の予告の段の左端の限りの間。試遊で決め直す。 */
+const INTENT_GAP_X = 6;
+/** 人数の表示の枠の高さ。試遊で決め直す。 */
+const BOX_H = 36;
+/** 最上部の HP ゲージの下端と人数の表示の枠の上端の間。試遊で決め直す。 */
+const TROOP_COUNTER_GAP_Y = 8;
+/** 人数の表示の枠の幅（数 3桁 + 精鋭の上振れ「+99」が項目に収まる幅。右端は x 298。TURN の見た目の区画（turnBox）とは重ならない。画面の幅 720 では押せる範囲 turnHit は x 300〜420・y 0〜124 で、人数の表示の右端 x 298 とは重ならない）。試遊で決め直す。 */
 const TROOP_COUNTER_W = 278;
 /** 人数の表示のアイコンの大きさ（右上の敵の予告の枠も同じ値を使う） */
 const TROOP_COUNTER_ICON = 24;
@@ -356,6 +406,11 @@ const TROOP_COUNTER_PAD_X = 6;
 const TROOP_COUNTER_TEXT_GAP = 4;
 /** 人数の表示の項目の数（攻撃・防御・修理） */
 const TROOP_COUNTER_ITEMS = 3;
+
+/** 城の結界の数字の中心の、人数の表示の枠の下端から下への距離。試遊で決め直す。 */
+const BARRIER_COUNT_GAP_Y = 22;
+/** 城の結界の数字の右端と、守りのドームの左の縁の間。試遊で決め直す。 */
+const BARRIER_COUNT_GAP_X = 6;
 
 /** タイトル画面のゲーム名の中心 y の、画面の高さに対する割合 */
 const TITLE_TEXT_RATIO = 0.36;
@@ -417,6 +472,16 @@ function inRect(r, x, y) {
 }
 
 /**
+ * 守りのドーム（楕円の上半分）の、高さ y での中心から縁までの横の距離を求める。
+ * @param {{ baseY: number, rx: number, ry: number }} dome ドームの楕円
+ * @param {number} y 高さ
+ * @returns {number} 中心から縁までの距離（ドームより上なら 0）
+ */
+function domeHalfWidthAt(dome, y) {
+  return dome.rx * Math.sqrt(Math.max(0, 1 - ((dome.baseY - y) / dome.ry) ** 2));
+}
+
+/**
  * 列のカードの y 座標（上端）を下から順に求める。描画と当たり判定の両方がこれを使う。
  * 収まる長さなら一定のずらし幅、収まらなければ一番上のカードを領域の下端にそろえ、
  * 上から COLUMN_KEEP_TOP 枚は重ね幅を保ち、残りは領域の上端までを均等に詰める。
@@ -446,49 +511,16 @@ export function columnCardYs(columnLayout, count) {
 
 /**
  * 画面の最上部のゲージの配置を作る。城の HP ゲージは中央の「PHASE」の欄の左（右端が根元）、
- * 敵の HP ゲージは右（左端が根元）で、長さは同じ。金貨のゲージは城の HP ゲージの真下に置き、
- * 右端（根元）は同じ位置のまま、左に「GOLD」のラベルの欄を取って狭める。ゲージは coinBlockCount 個の
- * ブロックに分け、根元から順に並べる。その下に赤い丸のバッジを根元から左へ並べる（まとめたときの数字の位置は根元の丸の左）。
+ * 敵の HP ゲージは右（左端が根元）で、長さは同じ。
  * 攻城兵器の HP ゲージは、渡された siegeTop に置く。
  * @param {number} width 画面の幅
- * @param {number} coinBlockCount 金貨のゲージのブロックの数（0 以下なら空）
  * @param {number} siegeTop 攻城兵器の HP ゲージの上端の y（`createBattleLayout` が予告の下端から求めて渡す）
  * @returns {TopGaugeLayout} 最上部のゲージの配置
  */
-function createTopGaugeLayout(width, coinBlockCount, siegeTop) {
+function createTopGaugeLayout(width, siegeTop) {
   const barW = width / 2 - TOP_GAUGE_CENTER_W / 2 - SIDE_MARGIN;
   const castleBar = { x: SIDE_MARGIN, y: TOP_GAUGE_Y, w: barW, h: HP_GAUGE_H };
   const enemyBar = { x: width / 2 + TOP_GAUGE_CENTER_W / 2, y: TOP_GAUGE_Y, w: barW, h: HP_GAUGE_H };
-  const coinBar = {
-    x: castleBar.x + COIN_LABEL_W,
-    y: castleBar.y + castleBar.h + COIN_GAUGE_GAP_Y,
-    w: castleBar.w - COIN_LABEL_W,
-    h: COIN_GAUGE_H,
-  };
-  const blockN = Math.max(0, Math.floor(coinBlockCount));
-  const blockW = (coinBar.w - COIN_BLOCK_GAP_X * (blockN - 1)) / blockN;
-  /** @type {Rect[]} */
-  const coinBlocks = [];
-  for (let i = 0; i < blockN; i++) {
-    coinBlocks.push({
-      x: coinBar.x + coinBar.w - (i + 1) * blockW - i * COIN_BLOCK_GAP_X,
-      y: coinBar.y,
-      w: blockW,
-      h: coinBar.h,
-    });
-  }
-  /**
-   * 根元（中央の側）から数えて i 番目の金貨のバッジの矩形を返す。
-   * @param {number} i 根元からの番号（0 から）
-   * @returns {Rect} バッジの矩形
-   */
-  const coinBadge = (i) => ({
-    x: coinBar.x + coinBar.w - COIN_BADGE_SIZE - i * (COIN_BADGE_SIZE + COIN_BADGE_GAP_X),
-    y: coinBar.y + coinBar.h + COIN_BADGE_GAP_Y,
-    w: COIN_BADGE_SIZE,
-    h: COIN_BADGE_SIZE,
-  });
-  const rootBadge = coinBadge(0);
   return {
     castleBar,
     enemyBar,
@@ -502,11 +534,23 @@ function createTopGaugeLayout(width, coinBlockCount, siegeTop) {
     phaseValue: { x: width / 2, y: PHASE_VALUE_Y },
     turnBox: { x: (width - TURN_BOX_W) / 2, y: TURN_BOX_Y, w: TURN_BOX_W, h: TURN_BOX_H },
     turnHit: { x: (width - TURN_HIT_W) / 2, y: TURN_HIT_Y, w: TURN_HIT_W, h: TURN_HIT_H },
-    coinBar,
-    coinLabel: { x: coinBar.x - COIN_LABEL_GAP_X, y: coinBar.y + coinBar.h / 2 + COIN_LABEL_DY },
-    coinBlocks,
-    coinBadge,
-    coinBadgeCount: { x: rootBadge.x - COIN_BADGE_COUNT_GAP_X, y: rootBadge.y + rootBadge.h / 2 },
+  };
+}
+
+/**
+ * 一番上の帯（スコアと歯車）の配置を作る。歯車の押せる範囲は、渡された下端まで伸ばす。
+ * @param {number} width 画面の幅
+ * @param {number} hitBottom 歯車の押せる範囲の下端の y（敵の HP ゲージの下端）
+ * @returns {StatusBandLayout} 一番上の帯の配置
+ */
+function createStatusBandLayout(width, hitBottom) {
+  const centerY = STATUS_BAND_H / 2;
+  return {
+    band: { x: 0, y: 0, w: width, h: STATUS_BAND_H },
+    scoreLabel: { x: SCORE_LABEL_X, y: centerY },
+    scoreValue: { x: SCORE_VALUE_X, y: centerY },
+    gear: { x: width - GEAR_INSET_X, y: centerY, size: GEAR_SIZE },
+    gearHit: { x: width - GEAR_HIT_W, y: 0, w: GEAR_HIT_W, h: hitBottom },
   };
 }
 
@@ -520,14 +564,13 @@ function createTopGaugeLayout(width, coinBlockCount, siegeTop) {
  * `createEnemyFigures`・`createEnemyLineLayout`（敵のせりふの吹き出しの配置）・`createDefeatLayout`（敵を倒したときの案内の配置）・`createSiegePlaces`・`createBurrowPlaces`・`createMinionPlaces`・`createFigureBands`・`createHordePlaces` を呼ぶだけ。
  * 結果の画面の配置は resultLayout.js が持つ。
  * @param {number} width 画面の幅
- * @param {number} coinBlockCount 金貨のゲージのブロックの数
  * @returns {BattleLayout} 戦闘の段の配置
  */
-function createBattleLayout(width, coinBlockCount) {
+function createBattleLayout(width) {
   const { ground: groundLook, castle: castleLook, troops: troopLook, enemy: enemyLook, shieldMark, rageMark } = BATTLE_STAGE_LOOKS;
   const fieldH = troopLook.fieldH;
   const troopSize = troopLook.size;
-  const groundY = BATTLE_H - groundLook.offset;
+  const groundY = BATTLE_BOTTOM - groundLook.offset;
   /**
    * 戦闘の段の基準の線の y（兵の足元の範囲の真ん中）。城（`castle.cx`）と絵の敵（`enemy.cx`）の置き場所の y で、
    * 城・絵の敵の絵の原点と、背景の原点（背景の範囲の y 0）がこの線に載る。
@@ -537,7 +580,7 @@ function createBattleLayout(width, coinBlockCount) {
    * 兵が当たる高さの範囲・守りのドームの縁を求める高さもここから求める。この式（`groundY - fieldH / 2`）はここだけに書き、ほかで数え直さない。
    */
   const lineY = groundY - fieldH / 2;
-  const area = { x: 0, y: 0, w: width, h: BATTLE_H };
+  const area = { x: 0, y: STATUS_BAND_H, w: width, h: BATTLE_H };
   const backgroundScale = backdropFitScale(area);
   /** 城の枠の下端の中央の x。城の置き場所 `castle.cx` から `centerDx`（背景の倍率をかける。前が正で、城は自軍の側なので右）だけずれた所。城の枠の中央の x はここだけで求め、ほかは `castle`（`BattleLayout.castle`）から読む */
   const castleFootX = sidePointX(castleLook.cx, SIDES.own, castleLook.centerDx * backgroundScale);
@@ -570,22 +613,13 @@ function createBattleLayout(width, coinBlockCount) {
   const enemyFigures = createEnemyFigures({
     lineY,
     placeX: enemyLook.cx,
-    maxHeight: groundY - (enemyLook.figureTopPad + enemyLook.figureTopBox),
-  });
-  const intentSubLook = INTENT_LOOKS.subArea;
-  const intentPanelRight = width - SIDE_MARGIN;
-  const intentSub = Object.freeze({
-    x: intentPanelRight - intentSubLook.rightInset - intentSubLook.w,
-    y: counterBox.y + BOX_H + intentSubLook.gapY,
-    w: intentSubLook.w,
-    h: intentSubLook.h,
-    itemGap: intentSubLook.itemGapX,
+    maxHeight: groundY - area.y - (enemyLook.figureTopPad + enemyLook.figureTopBox),
   });
   const intentPanel = Object.freeze({
-    sub: intentSub,
-    right: intentPanelRight,
-    top: counterBox.y,
-    h: BOX_H,
+    right: width - SIDE_MARGIN,
+    left: counterBox.x + counterBox.w + INTENT_GAP_X,
+    top: TURN_BOX_Y + TURN_BOX_H + INTENT_GAP_Y,
+    h: INTENT_H,
     padX: TROOP_COUNTER_PAD_X,
     iconW: TROOP_COUNTER_ICON,
     gap: TROOP_COUNTER_TEXT_GAP,
@@ -595,8 +629,8 @@ function createBattleLayout(width, coinBlockCount) {
     notePadX: intentCountdown.platePadX,
     noteMaxW: intentCountdown.maxW,
   });
-  // 予告の下端はサブ行動予告エリアの下端。予告の下に置く表示はこの値を読み、この式をほかで書かない。
-  const intentBottom = intentPanel.sub.y + intentPanel.sub.h;
+  // 予告の下に置く表示はこの値を読み、この式をほかで書かない。
+  const intentBottom = intentPanel.top + intentPanel.h;
 
   const campTop = groundY - fieldH;
   const campH = fieldH;
@@ -613,15 +647,18 @@ function createBattleLayout(width, coinBlockCount) {
     rx: (castle.w / 2) * (1 + guardLook.pad),
     ry: castle.h * (1 + guardLook.pad),
   });
+  const barrierCountY = counterBox.y + counterBox.h + BARRIER_COUNT_GAP_Y;
+  const castleBarrierCount = Object.freeze({
+    x: castleGuard.cx - domeHalfWidthAt(castleGuard, barrierCountY) - BARRIER_COUNT_GAP_X,
+    y: barrierCountY,
+  });
   const castleRiposte = Object.freeze({
     x: castlePlace.x + BATTLE_STAGE_LOOKS.castleRiposte.offsetX,
     y: castlePlace.y + BATTLE_STAGE_LOOKS.castleRiposte.offsetY,
   });
   const contactTop = lineY - troopLook.contactHalfH;
   const contactBottom = lineY + troopLook.contactHalfH;
-  const guardContactY = lineY;
-  const guardHitX =
-    castleGuard.cx + castleGuard.rx * Math.sqrt(Math.max(0, 1 - ((castleGuard.baseY - guardContactY) / castleGuard.ry) ** 2));
+  const guardHitX = castleGuard.cx + domeHalfWidthAt(castleGuard, lineY);
   const archerHome = Object.freeze({
     x: castle.x + castle.w * castleLook.archer.dx,
     y: castle.y + castle.h * castleLook.archer.dy,
@@ -690,7 +727,7 @@ function createBattleLayout(width, coinBlockCount) {
     guardHitX,
     guardHitArea: { x: guardHitX - guardLook.hitW, y: castleHitArea.y, w: guardLook.hitW, h: castleHitArea.h },
     castleEntryX: castlePlace.x,
-    fallOutY: BATTLE_H + troopSize,
+    fallOutY: BATTLE_BOTTOM + troopSize,
     campBands: {},
     kindSizes: {},
   };
@@ -874,17 +911,20 @@ function createBattleLayout(width, coinBlockCount) {
     return { x: corner.x + rageMark.inset.x, y: corner.y + rageMark.inset.y };
   }
 
+  const topGauges = createTopGaugeLayout(width, intentBottom + SIEGE_GAUGE_GAP_Y);
   return {
     area,
+    statusBand: createStatusBandLayout(width, topGauges.enemyBar.y + topGauges.enemyBar.h),
     groundY,
     castle,
     castlePlace,
     castleGuard,
+    castleBarrierCount,
     castleRiposte,
     castleArcher,
     castleBowmen,
     castleTraps,
-    topGauges: createTopGaugeLayout(width, coinBlockCount, intentBottom + SIEGE_GAUGE_GAP_Y),
+    topGauges,
     enemyFigures,
     enemyLine: createEnemyLineLayout(enemyLook.cx),
     intentPanel,
@@ -906,7 +946,7 @@ function createBattleLayout(width, coinBlockCount) {
 }
 
 /**
- * 盤面の配置を作る（列の部分は `columnCount` 本。別の列の数の配置は返した配置の `forColumns` で引く）。画面は上から戦闘（`BATTLE_H`）・行動のゲージの帯（`ACTION_BAR_H`）・ソリティア（残り）で、ほかの段の位置・大きさはそこと画面の大きさから計算する。
+ * 盤面の配置を作る（列の部分は `columnCount` 本。別の列の数の配置は返した配置の `forColumns` で引く）。画面は上から一番上の帯（`STATUS_BAND_H`）・戦闘（`BATTLE_H`）・行動のゲージの帯（`ACTION_BAR_H`）・ソリティア（残り）で、ほかの段の位置・大きさはそこと画面の大きさから計算する。
  * @param {Object} params 引数
  * @param {{ width: number, height: number }} params.screen 画面の大きさ
  * @param {number} params.deckCount 山札の数
@@ -918,35 +958,52 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
   const W = screen.width;
   const H = screen.height;
   const sections = {
-    battle: { x: 0, y: 0, w: W, h: BATTLE_H },
-    actionBar: { x: 0, y: BATTLE_H, w: W, h: ACTION_BAR_H },
-    solitaire: { x: 0, y: BATTLE_H + ACTION_BAR_H, w: W, h: H - BATTLE_H - ACTION_BAR_H },
+    statusBand: { x: 0, y: 0, w: W, h: STATUS_BAND_H },
+    battle: { x: 0, y: STATUS_BAND_H, w: W, h: BATTLE_H },
+    actionBar: { x: 0, y: BATTLE_BOTTOM, w: W, h: ACTION_BAR_H },
+    solitaire: { x: 0, y: BATTLE_BOTTOM + ACTION_BAR_H, w: W, h: H - BATTLE_BOTTOM - ACTION_BAR_H },
   };
 
   /**
-   * 帯の中に count 個のブロックを左から並べた矩形の並びを作る（純粋。覚えない）。
+   * 矩形の中に count 個のブロックを左から並べた矩形の並びを作る（純粋。覚えない）。
+   * @param {Rect} bar ブロックを並べる矩形
    * @param {number} count ブロックの数（0 以下なら空）
    * @returns {Rect[]} ブロックの矩形
    */
-  const blocksFor = (count) => {
+  const blocksIn = (bar, count) => {
     const blockCount = Math.max(0, count);
-    const blockW = (W - SIDE_MARGIN * 2 - ACTION_BLOCK_GAP * (blockCount - 1)) / blockCount;
-    const blocks = [];
-    for (let i = 0; i < blockCount; i++) {
-      blocks.push({
-        x: SIDE_MARGIN + (blockW + ACTION_BLOCK_GAP) * i,
-        y: sections.actionBar.y + ACTION_BLOCK_PAD_Y,
-        w: blockW,
-        h: sections.actionBar.h - ACTION_BLOCK_PAD_Y * 2,
-      });
-    }
-    return blocks;
+    const blockW = (bar.w - ACTION_BLOCK_GAP * (blockCount - 1)) / blockCount;
+    return Array.from({ length: blockCount }, (_, i) => ({ x: bar.x + (blockW + ACTION_BLOCK_GAP) * i, y: bar.y, w: blockW, h: bar.h }));
   };
+  const actionBlocks = { x: SIDE_MARGIN, y: sections.actionBar.y + ACTION_BLOCK_PAD_Y, w: W - SIDE_MARGIN * 2, h: ACTION_BLOCK_H };
   /** @type {ActionGaugeLayout} */
   const actionGauge = {
     band: sections.actionBar,
-    blocksFor,
+    blocksFor: (count) => blocksIn(actionBlocks, count),
     label: { x: SIDE_MARGIN, y: sections.actionBar.y - ACTION_LABEL_DY, size: ACTION_LABEL_SIZE, statusGap: ACTION_STATUS_GAP },
+  };
+
+  /** 金貨のゲージ（行動のゲージのブロックのすぐ下。ブロックの並べ方は行動のゲージと同じで、数が同じなら縦にそろう） */
+  const coinBar = { x: SIDE_MARGIN, y: sections.actionBar.y + ACTION_BLOCK_PAD_Y + ACTION_BLOCK_H + COIN_GAUGE_GAP_Y, w: W - SIDE_MARGIN * 2, h: COIN_GAUGE_H };
+  const coinCenterY = coinBar.y + coinBar.h / 2;
+  /**
+   * 右端から数えて i 番目の金貨のバッジの矩形を返す。
+   * @param {number} i 右端からの番号（0 から）
+   * @returns {Rect} バッジの矩形
+   */
+  const coinBadge = (i) => ({
+    x: coinBar.x + coinBar.w - (COIN_BADGE_SIZE + COIN_BADGE_GAP_X) * (i + 1),
+    y: coinCenterY - COIN_BADGE_SIZE / 2,
+    w: COIN_BADGE_SIZE,
+    h: COIN_BADGE_SIZE,
+  });
+  /** @type {CoinGaugeLayout} */
+  const coinGauge = {
+    bar: coinBar,
+    blocks: blocksIn(coinBar, Math.floor(coinBlockCount)),
+    label: { x: coinBar.x + COIN_LABEL_INSET_X, y: coinCenterY },
+    badge: coinBadge,
+    badgeCount: { x: coinBadge(0).x - COIN_BADGE_GAP_X, y: coinCenterY },
   };
 
   // カードの大きさは、上の行（山札・捨て札・控えの場所）が横幅に並ぶことから決める（控えの枠の数によらない）
@@ -984,27 +1041,35 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
   const columnTop = rowY + cardH + ROW_GAP_Y;
   const step = COLUMN_STEP_DEFAULT;
 
-  const battle = createBattleLayout(W, coinBlockCount);
+  const battle = createBattleLayout(W);
 
   /**
-   * 列の部分（列・放つボタン・総攻撃のバー・列のカードの矩形・当たり判定）を、列の数 `count` と総攻撃のバーの有無 `releaseAll` から作る。列の x の式（列1本の受け持つ幅 `slotW` を等分した中にカードを中央寄せ）はここだけに書く。
+   * 列の部分（列・放つボタン・放つ束の合計・総攻撃のバー・列のカードの矩形・当たり判定）を、列の数 `count` と総攻撃のバーの有無 `releaseAll` から作る。列の x の式（列1本の受け持つ幅 `slotW` を等分した中にカードを中央寄せ）はここだけに書く。
    * 放つボタンの上端と列の領域の高さの式もここだけに書く。バーがあるときは、放つボタンをバーとすき間の分だけ上げ、列の領域をその分低くする。
    * @param {number} count 列の数
    * @param {boolean} releaseAll 総攻撃のバーを置くか
-   * @returns {{ columns: ColumnLayout[], releaseButtons: Rect[], releaseAllButton: Rect|null, columnCardRects: Layout['columnCardRects'], hitTest: Layout['hitTest'] }} 列の部分
+   * @returns {{ columns: ColumnLayout[], releaseButtons: Rect[], releaseForecasts: ReleaseForecastLayout[], releaseAllButton: Rect|null, columnCardRects: Layout['columnCardRects'], hitTest: Layout['hitTest'] }} 列の部分
    */
   function createColumnPart(count, releaseAll) {
     /** 放つボタンの上端 */
     const releaseY = sections.solitaire.y + sections.solitaire.h - SOLITAIRE_PAD_BOTTOM - RELEASE_H
       - (releaseAll ? RELEASE_ALL_H + RELEASE_ALL_GAP : 0);
-    const areaH = releaseY - COLUMN_BOTTOM_GAP - columnTop;
+    const areaH = releaseY - FORECAST_GAP_Y * 2 - FORECAST_H - columnTop;
     const pitch = (W - SIDE_MARGIN * 2) / count;
     const columns = [];
     const releaseButtons = [];
+    /** @type {ReleaseForecastLayout[]} */
+    const releaseForecasts = [];
     for (let i = 0; i < count; i++) {
       const x = SIDE_MARGIN + pitch * i + (pitch - cardW) / 2;
       columns.push({ x, y: columnTop, w: cardW, h: areaH, step, cardW, cardH, slotW: pitch });
       releaseButtons.push({ x, y: releaseY, w: cardW, h: RELEASE_H });
+      const plate = { x: x + (cardW - FORECAST_W) / 2, y: releaseY - FORECAST_GAP_Y - FORECAST_H, w: FORECAST_W, h: FORECAST_H };
+      const cells = [0, 1, 2, 3].map((k) => {
+        const left = plate.x + (k % 2) * (FORECAST_W / 2);
+        return { iconX: left + FORECAST_ICON_DX, numberRight: left + FORECAST_NUMBER_DX, y: plate.y + FORECAST_H / 2 + (k < 2 ? -1 : 1) * (FORECAST_ROW_STEP / 2) };
+      });
+      releaseForecasts.push({ plate, cells });
     }
     const releaseAllButton = releaseAll
       ? {
@@ -1063,17 +1128,17 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
       return null;
     }
 
-    return { columns, releaseButtons, releaseAllButton, columnCardRects, hitTest };
+    return { columns, releaseButtons, releaseForecasts, releaseAllButton, columnCardRects, hitTest };
   }
 
   /**
-   * 座標が最上部の「TURN」の区画の押せる範囲に入るかを返す（盤面の操作の `hitTest` とは別）。
+   * 座標がメニューを開く所（最上部の「TURN」の区画か、一番上の帯の歯車）の押せる範囲に入るかを返す（盤面の操作の `hitTest` とは別）。
    * @param {number} x x 座標
    * @param {number} y y 座標
    * @returns {boolean} 入れば true
    */
-  function turnHitTest(x, y) {
-    return inRect(battle.topGauges.turnHit, x, y);
+  function menuHitTest(x, y) {
+    return inRect(battle.topGauges.turnHit, x, y) || inRect(battle.statusBand.gearHit, x, y);
   }
 
   /**
@@ -1087,19 +1152,25 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
     return text !== null && inRect(battle.enemyLine.boxFor(text), x, y);
   }
 
-  /** 列の数に関わらず共有する項目（`screen`・`sections`・`card`・`decks`・`deckStack`・`discard`・`hand`・`actionGauge`・`battle`・`heroTip`・`turnHitTest`・`enemyLineHitTest`） */
+  /** 列の数に関わらず共有する項目（`screen`・`sections`・`card`・`decks`・`deckStack`・`discard`・`discardStack`・`hand`・`actionGauge`・`coinGauge`・`battle`・`heroTip`・`menuHitTest`・`enemyLineHitTest`） */
   const shared = {
     screen,
     sections,
     card: { w: cardW, h: cardH },
     decks,
+    discardStack: Object.freeze({
+      step: DECK_STACK_STEP,
+      room: DECK_STACK_STEP * DECK_STACK_MAX,
+      count: { x: discard.x + (discard.w - DISCARD_COUNT_W) / 2, y: discard.y + discard.h - DISCARD_COUNT_INSET_Y - DISCARD_COUNT_H, w: DISCARD_COUNT_W, h: DISCARD_COUNT_H },
+    }),
     deckStack: Object.freeze({ step: DECK_STACK_STEP, maxCards: DECK_STACK_MAX, peekStep: DECK_PEEK_STEP }),
     discard,
     hand,
     actionGauge,
+    coinGauge,
     battle,
     heroTip: createHeroTipLayout(W, stackTop),
-    turnHitTest,
+    menuHitTest,
     enemyLineHitTest,
   };
 
@@ -1116,6 +1187,7 @@ export function createLayout({ screen, deckCount, columnCount, coinBlockCount })
       ...shared,
       columns: part.columns,
       releaseButtons: part.releaseButtons,
+      releaseForecasts: part.releaseForecasts,
       releaseAllButton: part.releaseAllButton,
       columnCardRects: part.columnCardRects,
       hitTest: part.hitTest,

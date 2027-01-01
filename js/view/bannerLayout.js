@@ -7,16 +7,16 @@
 export const BATTLE_LOGO_RATIO = 0.47;
 
 /** 始まりのロゴ（PHASE）の y の、戦闘の段の高さに対する割合。試遊で決め直す。 */
-export const INTRO_LOGO_RATIO = 0.27;
+export const INTRO_LOGO_RATIO = 0.3;
 
 /** 始まりの番号（数字の絵）の y の、戦闘の段の高さに対する割合。試遊で決め直す。 */
-export const INTRO_NUMBER_RATIO = 0.5;
+export const INTRO_NUMBER_RATIO = 0.53;
 
 /** フェーズの始まりの予告の文字の y の、戦闘の段の高さに対する割合。試遊で決め直す。 */
-export const INTRO_TEXT_RATIO = 0.69;
+export const INTRO_TEXT_RATIO = 0.72;
 
 /** フェーズの始まりの数え下ろしの文字の y の、戦闘の段の高さに対する割合。試遊で決め直す。 */
-export const INTRO_SUBTEXT_RATIO = 0.8;
+export const INTRO_SUBTEXT_RATIO = 0.83;
 
 /** 始まりの文字の左右の余白（px）。試遊で決め直す。 */
 export const INTRO_TEXT_MARGIN_X = 40;

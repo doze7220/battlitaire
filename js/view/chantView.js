@@ -7,7 +7,7 @@ import { chantBreakCallText, meteorMisfireCallText } from './battleText.js';
 import { BATTLE_STAGE_LOOKS } from '../looks/battleStageLooks.js';
 
 /**
- * 敵の絵のそばに呼びの文字を縁取りで描く。位置は敵の体の枠に対する比（`BATTLE_STAGE_LOOKS.chantBreak.textX`・`textY`）で、中心 y は予告の下端（サブ行動予告エリアの下端。`battleLayout.intentBottom`）から `intentGapY` より上に出さない（予告の枠・サブ行動予告エリアに重ならないため）。字体・色・縁は同じ表の値。
+ * 敵の絵のそばに呼びの文字を縁取りで描く。位置は敵の体の枠に対する比（`BATTLE_STAGE_LOOKS.chantBreak.textX`・`textY`）で、中心 y は予告の下端（`battleLayout.intentBottom`）から `intentGapY` より上に出さない（予告の枠・サブ行動予告に重ならないため）。字体・色・縁は同じ表の値。
  * 倍率（`call.scale`）は文字の中心を基準に、濃さ（`call.alpha`）は透明度にかける。
  * @param {CanvasRenderingContext2D} ctx 描画先
  * @param {import('./layout.js').BattleLayout} battleLayout 戦闘の段の配置（`layout.battle`）

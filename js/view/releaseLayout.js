@@ -70,7 +70,7 @@ function centerOf(r) {
  * @param {number} columnIndex 放った列の番号
  * @param {number} cardCount 放った札の枚数
  * @param {(string|null)[]} segmentGauges 玉ごとのゲージ（放った札の順の区切り・英雄・効き目の玉。`ReleaseResult.sequence` の `gauge`。`null` は城へ飛ぶ効き目の玉。ただし束に効く玉（`toBundle` が真）は `null` でも城へ飛ばず、求めた `targets` は使わない）
- * @param {string} coinGauge 金貨のゲージの識別子（陣地のない区切りのうち、最上部の金貨のゲージへ飛ぶもの）
+ * @param {string} coinGauge 金貨のゲージの識別子（陣地のない区切りのうち、金貨のゲージへ飛ぶもの）
  * @param {string[]} [bonusGauges] 4スートそろいの玉ごとのゲージ名（そろわないときは空。省くと空）
  * @param {boolean} [sideBySide] 列の受け持つ幅に収めるか（省くと false）
  * @returns {ReleaseGeometry} 放つ演出の配置
@@ -156,5 +156,5 @@ function flyTarget(layout, gauge, coinGauge) {
   const camps = layout.battle.troops.camps;
   if (Object.prototype.hasOwnProperty.call(camps, gauge)) return centerOf(camps[gauge]);
   if (gauge !== coinGauge) throw new Error(`releaseGeometry: 飛ぶ先のないゲージ ${gauge}`);
-  return centerOf(layout.battle.topGauges.coinBar);
+  return centerOf(layout.coinGauge.bar);
 }

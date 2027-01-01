@@ -74,7 +74,7 @@ export function drawBattleStage(ctx, battleLayout, { enemy, backdropId, figure =
   drawUnit(ctx, SPRITE_IDS.castle, battleLayout.castlePlace.x, battleLayout.castlePlace.y, SIDES.own);
   drawCastleArcher(ctx, battleLayout.castleArcher, castleArcher);
   drawCastleGuard(ctx, battleLayout.castleGuard, castleGuard);
-  drawCastleBarrier(ctx, battleLayout.castleGuard, castleBarrier);
+  drawCastleBarrier(ctx, battleLayout.castleGuard, battleLayout.castleBarrierCount, castleBarrier);
   drawCastleBowmen(ctx, battleLayout.castleBowmen, battleLayout.troops.size, castleBowmen);
   drawCastleRiposte(ctx, battleLayout.castleRiposte, castleRiposte);
   const studyShift = study === null ? null : studyBodyShift(figure, entrance, enemy.hp);

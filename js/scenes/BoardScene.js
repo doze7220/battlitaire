@@ -63,7 +63,7 @@ import { rageMarkPickOf } from './rageMarkPick.js';
  * @property {{id: string, level: number}} [hero] 最初のステージの英雄の識別子とレベル（ゲームへ渡す。新しいゲームのときだけ渡される。中断データから戻すときは undefined で、中断データの英雄のまま）
  * @property {import('../rules/suspendData.js').SuspendData|null} [suspend] 中断データ（省略は null＝新しいゲーム。あれば rng・seed はその中のものを使い、渡した値は使わない）
  * @property {(target: { game: import('../rules/Game.js').Game, battleLayout: import('../view/layout.js').BattleLayout, bests: {today: {score: number, isNew: boolean}, best: {score: number, isNew: boolean}}|null }) => Scene} createResult 結果の画面のシーンを作る関数（攻防の演出のシーンへ、ベストだけを受け取る形にして渡す。クリアの報酬の後は、盤面の `leaveClearReward` が直接呼んで積む）
- * @property {(target: import('./boardDebug.js').BoardMenuTarget) => Scene} createMenu メニューの窓のシーンを作る関数（TURN の区画を押したとき、盤面の部品 { game, releaseShow, charmShow, guardShow, flow, battleLayout } を渡して積む。使うかは関数の側が決める）
+ * @property {(target: import('./boardDebug.js').BoardMenuTarget) => Scene} createMenu メニューの窓のシーンを作る関数（TURN の区画か歯車を押したとき、盤面の部品 { game, releaseShow, charmShow, guardShow, flow, battleLayout } を渡して積む。使うかは関数の側が決める）
  * @property {import('../rules/config.js').Rules} [rules] ゲームに渡すルールの値（省略は config.js の RULES。デバッグ（`Engine.debug` が真）のゲームでは RULES と同じ形の写しが渡される）
  */
 
@@ -82,7 +82,7 @@ export class BoardScene extends Scene {
     this.seed = seed;
     /** @type {import('../rules/config.js').Rules|undefined} ゲームに渡すルールの値（undefined なら Game の既定の RULES） */
     this.rules = rules;
-    /** @type {(target: import('./boardDebug.js').BoardMenuTarget) => Scene} メニューの窓のシーンを作る関数（TURN の区画で、盤面の部品を渡して積む） */
+    /** @type {(target: import('./boardDebug.js').BoardMenuTarget) => Scene} メニューの窓のシーンを作る関数（TURN の区画か歯車で、盤面の部品を渡して積む） */
     this.createMenu = createMenu;
     /** @type {(target: { game: Game, battleLayout: import('../view/layout.js').BattleLayout, bests: {today: {score: number, isNew: boolean}, best: {score: number, isNew: boolean}}|null }) => Scene} 結果の画面のシーンを作る関数 */
     this.createResult = createResult;
@@ -506,8 +506,8 @@ export class BoardScene extends Scene {
   }
 
   /**
-   * 押したとき（'down'）だけ処理する。最初に、TURN の区画（段階の管理の canOpenMenu が真で layout.turnHitTest に当たる）なら盤面の部品（game・releaseShow・charmShow・guardShow・flow）を渡してメニューの窓を積んで戻る（選択・盤面の操作・ルール層の操作には触れない。札が動いている間でも開ける）。
-   * TURN の区画の次に（札が動いている途中でも）、canOpenMenu が真で、せりふが出ていて、その吹き出し（layout.enemyLineHitTest）に当たれば、せりふを消して戻る（選択は変えない。準備終了が出ている間は canOpenMenu が偽なので、タップは BATTLE! になる）。
+   * 押したとき（'down'）だけ処理する。最初に、TURN の区画か一番上の帯の歯車（段階の管理の canOpenMenu が真で layout.menuHitTest に当たる）なら盤面の部品（game・releaseShow・charmShow・guardShow・flow）を渡してメニューの窓を積んで戻る（選択・盤面の操作・ルール層の操作には触れない。札が動いている間でも開ける）。
+   * メニューを開く所の次に（札が動いている途中でも）、canOpenMenu が真で、せりふが出ていて、その吹き出し（layout.enemyLineHitTest）に当たれば、せりふを消して戻る（選択は変えない。準備終了が出ている間は canOpenMenu が偽なので、タップは BATTLE! になる）。
    * 操作の前に札の合計の写し（snapshotTotals）を取り、操作の結果と一緒に showPlanningResult へ渡す。
    * 次に、札の動き・山札のめくれ・玉に変わる前の札が残っている間は無視する。
    * 魅了の演出か「防いだ！」が待っている・動いている間は何もしない（段取りの操作を受けない）。
@@ -520,7 +520,7 @@ export class BoardScene extends Scene {
    */
   onPointer(pointer) {
     if (pointer.type !== 'down') return;
-    if (this.flow.canOpenMenu(this.game) && this.layout.turnHitTest(pointer.x, pointer.y)) {
+    if (this.flow.canOpenMenu(this.game) && this.layout.menuHitTest(pointer.x, pointer.y)) {
       Engine.pushScene(this.createMenu({ game: this.game, releaseShow: this.releaseShow, charmShow: this.charmShow, guardShow: this.guardShow, flow: this.flow, battleLayout: this.layout.battle }));
       return;
     }

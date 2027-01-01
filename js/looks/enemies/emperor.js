@@ -20,7 +20,7 @@ export const emperorLook = Object.freeze({
     mouth: null,
     shieldMax: null,
     shieldCount: null,
-    legionCount: Object.freeze({ x: 0.5, y: 0.08 }),
+    legionCount: Object.freeze({ x: -0.1, y: 0.79 }),
     minScale: 1,
   }),
   horde: Object.freeze({
